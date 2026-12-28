@@ -31,12 +31,8 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_set_aside::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::{
-    RemovableIndexContent,
-    removable_content,
-};
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::proved_gone_writer;
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::cut_lock_has_no_proof_of_its_writer;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::removable_content;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -69,17 +65,10 @@ pub(crate) fn remove_when(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,
     };
-    let Ok(opened) = file.metadata() else {
+    let Ok(opened) = file.metadata() else { return Unheld::Kept; };
+    let Some(content) = (if opened.is_file() { removable_content(&mut file, index) } else { None }) else {
         return Unheld::Kept;
     };
-    let Some(content) = (if opened.is_file() {
-        removable_content(&mut file, index)
-    } else {
-        None
-    }) else {
-        return Unheld::Kept;
-    };
-    let cut_content: bool = content == RemovableIndexContent::NotWholeIndex;
     let identity: LockMetadata = LockMetadata {
         device: opened.dev(),
         inode: opened.ino(),
@@ -94,10 +83,7 @@ pub(crate) fn remove_when(
     let pid_state: JudgedPidFile = Judge::pid_file_state(lock.as_path(), lock_born);
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
-    // A cut lock whose PID file names a number this table does not have is cleared only where a record of our own
-    // commands proves that very process ended: a Git of another PID namespace writes such a number too.
-    let pid_gone_without_record: bool = cut_content
-        && matches!(&pid_file, PidFile::Owner(pid, owner) if owner.gone() && proved_gone_writer(common_directory_of(index.parent().unwrap_or(Path::new("."))).as_path(), *pid).is_none());
+    let cut_lock_kept: bool = cut_lock_has_no_proof_of_its_writer(index, content, &pid_file);
     let disuse_proved: bool = match disuse {
         Disuse::Unowned => match &pid_file {
             // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
@@ -126,7 +112,7 @@ pub(crate) fn remove_when(
             },
         },
     };
-    if !disuse_proved || (cut_content && pid_gone_without_record) {
+    if !disuse_proved || cut_lock_kept {
         return Unheld::Kept;
     }
     let scanned: HolderEvidence = match walk {

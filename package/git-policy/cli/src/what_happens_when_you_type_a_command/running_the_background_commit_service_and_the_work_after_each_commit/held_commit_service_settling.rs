@@ -30,7 +30,6 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
     Settled,
     settled_words,
 };
-use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_pushes_settled_on_branch_for_look;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
@@ -43,10 +42,6 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     waiting_state_now,
 };
 
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::{
-    Handled,
-    RecoveryReport,
-};
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::HeldWatch;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
     Fingerprint,

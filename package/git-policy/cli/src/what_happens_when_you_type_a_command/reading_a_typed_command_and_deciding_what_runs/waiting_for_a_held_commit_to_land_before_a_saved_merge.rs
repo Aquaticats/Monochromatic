@@ -16,7 +16,7 @@
 //! await settleWhileTheServiceHoldsTheIndex(MERGE_LOCK_CEILING);
 //! ```
 
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_answers_without_moving::settle_a_held_commit_while_the_service_holds_the_index;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_waits_for_locks::settle_a_held_commit_while_the_service_holds_the_index;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 

@@ -2,7 +2,6 @@
 //! The merge itself is checked against real Git through the built executable,
 //! in `binary_merge_isolation_tests.rs`.
 
-use super::*;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::{
     editor_would_open,
     parse_maybe_bool,

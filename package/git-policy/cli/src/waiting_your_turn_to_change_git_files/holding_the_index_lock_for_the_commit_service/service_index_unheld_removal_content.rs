@@ -16,6 +16,9 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     judge_index_at,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::proved_gone_writer;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::PidFile;
 use std::io::{
     Seek,
     SeekFrom,
@@ -55,4 +58,25 @@ pub(crate) fn removable_content(
         IndexContent::NotWholeIndex => Some(RemovableIndexContent::NotWholeIndex),
         IndexContent::WholeIndex | IndexContent::Unjudged(_) => None,
     };
+}
+
+/// What:
+///  Whether a cut lock's PID file names no number this process table has and no wrapper record names it.
+/// Why:
+///  A cut lock whose PID file names a number this table does not have is cleared only where a record of our own
+///  commands proves that very process ended:
+///  a Git of another PID namespace writes such a number too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = cutLockHasNoProofOfItsWriter(index, content, pidFile);
+/// ```
+pub(crate) fn cut_lock_has_no_proof_of_its_writer(
+    index: &Path,
+    content: RemovableIndexContent,
+    pid_file: &PidFile,
+) -> bool {
+    let cut_content: bool = content == RemovableIndexContent::NotWholeIndex;
+    return cut_content
+        && matches!(pid_file, PidFile::Owner(pid, owner) if owner.gone() && proved_gone_writer(common_directory_of(index.parent().unwrap_or(Path::new("."))).as_path(), *pid).is_none());
 }

@@ -41,11 +41,8 @@
 //! or where a record of the wrapper's own commands proves that very process ended;
 //! where its PID file names a number this table does not have and no record of the wrapper's commands names it,
 //! the lock stays,
-//! beca
+//! because a Git in another PID namespace or container may be writing at that moment.
 //!  The judgement and removal after the proof of disuse live beside this file in
-//!  `service_index_unheld_removal_after_the_proof.rs`.
-
-use live beside this file in
 //!  `service_index_unheld_removal_after_the_proof.rs`.
 //!
 //! In TS you'd write (pseudocode):

@@ -177,17 +177,3 @@ fn effective_wait(
     }
     return wait;
 }
-
-impl HeldService {
-    /// What:
-    ///  Marks the next look as one that follows a pause.
-    /// Why:
-    ///  Only a pause tries a waiting record whose branch and locks are unchanged,
-    ///  for a Git that ended without touching its lock.
-    ///
-    /// In TS you'd write (pseudocode):
-    ///
-    pub(crate) fn pause_due(&mut self) {
-        self.pause = true;
-    }
-}

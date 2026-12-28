@@ -23,10 +23,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeRecoveryAction,
     MergeRefusal,
 };
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::{
-    Judged,
-    Standing,
-};
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::Judged;
+/// Whether one judgement holds the merge's content.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::holds_the_merge;
 /// The maps of records a settling asks by path.
 use std::collections::HashMap;
 /// `Path` is a borrowed filesystem path.
@@ -77,12 +76,6 @@ pub(super) fn moved_checkout_shows_begun_install(
         }
     }
     return (index_shows, wrote_file);
-}
-
-/// Whether one judgement holds the merge's content,
-/// which is the evidence that Git wrote that path.
-pub(super) fn holds_the_merge(judged: &Judged) -> bool {
-    return judged.standing == Standing::New;
 }
 
 /// What:

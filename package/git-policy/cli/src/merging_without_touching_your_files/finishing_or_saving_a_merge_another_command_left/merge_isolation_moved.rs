@@ -60,10 +60,10 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     Standing,
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved_head_entries::{
-    holds_the_merge,
     moved_checkout_shows_begun_install,
     only_the_record_goes,
 };
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::holds_the_merge;
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;

@@ -31,15 +31,13 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::{
     SetAsideOutcome,
     SetAsideRefusal,
-    entries_except_the_pointer,
     mount_a_clone_at_its_slot,
     set_aside_entries_below_unmounted_clone,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_of::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone_kept_folder::entries_except_the_pointer;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
     CloneMount,
     clone_mount_of,
-};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_rows::{
     read_mount_rows,
     slot_mount_of,
 };
