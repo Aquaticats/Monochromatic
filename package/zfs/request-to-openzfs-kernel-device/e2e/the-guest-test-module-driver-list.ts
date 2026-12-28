@@ -82,21 +82,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     driver: 'not yet joined: program fault, move_clone fails with errno 22 and two removals refuse with no staging claim',
     task: 'not yet joined',
   },
-  {
-    modules: ['zfs_enclosed_unit_guest',],
-    driver: 'not yet joined: the enclosed systemd unit reports working folder / instead of the other worktree',
-    task: 'not yet joined',
-  },
-  {
-    modules: ['zfs_removal_slot_unmount_guest',],
-    driver: 'not yet joined: the forced retry refuses while the staging claim still names the test process',
-    task: 'not yet joined',
-  },
-  {
-    modules: ['zfs_holder_scan_guest',],
-    driver: 'not yet joined: the cached OpenZFS userspace has no /sbin/mount.zfs helper for the holder scan mount',
-    task: 'not yet joined',
-  },
 ];
 
 /**

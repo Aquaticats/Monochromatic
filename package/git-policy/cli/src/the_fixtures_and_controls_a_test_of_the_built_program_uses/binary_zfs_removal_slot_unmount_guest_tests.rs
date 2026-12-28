@@ -37,6 +37,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     observe_the_clone_slot_under_root_control,
     publish_slot_identity_under_root_control,
 };
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -440,16 +441,21 @@ fn cut_after_unmount_scenario() {
     std::fs::create_dir_all(staging.as_path()).expect("the staging folder is made");
     std::fs::set_permissions(staging.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the staging folder holds 0700");
-    // What: a staging claim naming a live command and this request's nonce.
+    // What: a staging claim naming a separate live command and this request's nonce.
     // Why:  root's pass answers an unmount request only while the command that wrote it still waits
-    //  or a destruction plan names the same request (issue 7031).
+    //  or a destruction plan names the same request (issue 7031), and the cut kills that command before the retry.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeStagingClaim(common, cloneGuid, NONCE, liveOwnerToken());
+    // const owner = spawn('sleep', ['60']);
+    // writeStagingClaim(common, cloneGuid, NONCE, ownerToken(owner.pid));
+    // owner.kill();
     // ```
-    let owner: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
-        .expect("this process has an owner token")
+    let mut owner_command: std::process::Command = std::process::Command::new("sleep");
+    owner_command.arg("60");
+    let mut owner: Child = spawn_owned(&mut owner_command).expect("the cut removal's owner starts");
+    let owner_token: String = copy_owner_of_process(owner.id())
+        .expect("the owner process has an owner token")
         .token();
     let first: std::path::PathBuf = arm
         .place
@@ -465,7 +471,7 @@ fn cut_after_unmount_scenario() {
         "{{\"version\":\"v1\",\"kind\":\"staging-claim\",\"guid\":\"{guid}\",\"nonce\":\"{nonce}\",\"owner\":\"{owner}\",\"attempt\":\"00112233445566778899aabbccddeeff\",\"attempt-ended\":\"false\",\"device\":\"1\",\"inode\":\"1\",\"birth\":\"none\",\"owner-uid\":\"0\",\"mode\":\"0700\"}}\n",
         guid = arm.clone_guid.file_name(),
         nonce = NONCE,
-        owner = owner,
+        owner = owner_token,
     );
     std::fs::write(
         claims.join(format!("{}.staged", arm.clone_guid.file_name())),
@@ -491,6 +497,8 @@ fn cut_after_unmount_scenario() {
         arm.exists(arm.clone.as_str()),
         "the clone dataset stands after the cut"
     );
+    let _killed: std::io::Result<()> = owner.kill();
+    let _reaped: std::io::Result<std::process::ExitStatus> = wait_within(owner, FOLLOWER_END_WAIT);
     let retried: std::process::Output = remove_with_handler(&arm, &["--force"]);
     let said: String = Arm::said(&retried);
     assert_eq!(
