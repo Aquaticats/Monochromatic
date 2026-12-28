@@ -544,7 +544,7 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     let truncated = bytes[..200].to_vec();
     let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
     let played = match open(&damaged) {
-        Ok(mut source) => match source.next_chunk() {
+        Ok(mut opened) => match opened.next_chunk() {
             Ok(chunk) => !chunk.is_empty(),
             Err(_) => false,
         },
