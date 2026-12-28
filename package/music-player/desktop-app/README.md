@@ -3049,6 +3049,18 @@ such as `Moved to trash` with Undo,
 is said when it comes,
 wherever the keyboard is.
 
+In the song menu the card is a group named by the song at its top,
+with the song's name announced politely when the menu opens.
+Slint offers no menu or menu-item role,
+so a group of buttons is the closest fit for a menu of commands:
+the group gives what the menu belongs to and each entry is a button that runs one action.
+The entry the ring is on is the focused element:
+the first entry when the menu opens (a pointer opening gives it to a screen reader too while the ring waits for a key),
+and each Up or Down move makes the new entry the focused element,
+said once with its name,
+inline value and shortcut.
+Closing the menu returns the keyboard and the spoken element to where they were.
+
 ### Key hint badges
 
 Holding modifiers for 300 ms shows a small badge (the key letter) on each control that the held set triggers;

@@ -60,6 +60,18 @@ export component TrackMenu inherits Rectangle {
     // The card is the canvas color itself, pure white in light and pure black in dark, untinted (D119). It is told apart from
     // the page under it by the 1 px `outline-variant` outline drawn over its edge below, not by a fill.
     background: Theme.canvas;
+    // For assistive technology the card is one group named by the song at its top, and it delegates its focus to the
+    // entry that has the ring (the first entry before any key moves it): Slint finds that entry among the accessible
+    // elements inside the card by its `accessible-item-index`. Slint has no menu or menu-item role (its roles reach
+    // AccessKit as a list, group, button and so on), so a group of buttons is the closest fit for a menu of commands:
+    // the group gives what the menu belongs to and each entry is a button that runs one action. The polite live region
+    // announces the song's name when the menu appears, because a screen reader moving onto the first entry hears the
+    // entry and not the group's name.
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    accessible-live-region: AccessibleLiveness.polite;
+    // A menu opened by the pointer has no ring yet (-1); the first entry is still the one assistive technology is given.
+    accessible-delegate-focus: max(0, root.ring);
     border-radius: 12px;
     // No `clip`: a clip would cut the keyboard ring, which reaches 3 px past the edge of a row as wide as the card. The
     // last row's layer takes the card's bottom corner radii instead, so no tint pokes out of the rounded corners.
@@ -135,7 +147,10 @@ export component TrackMenu inherits Rectangle {
                 // The name never asks for width, so a long track name is ellipsized instead of widening the card.
                 preferred-width: 0px;
                 min-width: 0px;
-                accessible-role: text;
+                // The menu's keyboard stop carries the song's name for assistive technology, so the drawn heading adds
+                // no second accessible name.
+                accessible-role: none;
+                accessible-label: "";
             }
         }
 
@@ -233,10 +248,12 @@ export component TrackMenu inherits Rectangle {
                 row-touch := TouchArea {
                     mouse-cursor: pointer;
                     // Each row is a button named by its label (with the inline value, such as the file size) and described
-                    // by its shortcut, so a screen reader announces the action and the key that runs it.
+                    // by its shortcut, so a screen reader announces the action and the key that runs it. Its item index
+                    // is what the menu's delegated focus matches, so the highlighted entry is the focused element.
                     accessible-role: button;
                     accessible-label: item.value == "" ? item.label : item.label + ", " + item.value;
                     accessible-description: item.shortcut;
+                    accessible-item-index: index;
                     accessible-action-default => { root.select(index); }
                     clicked => { root.select(index); }
                 }
