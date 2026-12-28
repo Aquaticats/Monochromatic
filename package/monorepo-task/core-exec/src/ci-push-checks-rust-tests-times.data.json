@@ -42,7 +42,7 @@
   "package/git-policy/cli.fuzz": 297825,
   "package/git-policy/cli.mutation": 302424,
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": 8899,
-  "package/ide/app": 616217,
+  "package/ide/app": 1498343,
   "package/installing-a-user-unit/core-rust": 2605,
   "package/jsonc-edit/core-rust": 8695,
   "package/jsonc-edit/core-rust.fuzz": 16299,

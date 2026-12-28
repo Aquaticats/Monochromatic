@@ -25,6 +25,7 @@ import {
   longestShardEndOf,
   selectedFoldersOf,
   sumOf,
+  measuredTimeSourcesOf,
   overTaskLimitOf,
   unmeasuredAssumptionOf,
   type CheckEnds,
@@ -169,6 +170,13 @@ export function rustTestsEndsOf({
       measured: CRATE_TEST_MILLISECONDS,
       defaultMilliseconds: DEFAULT_CRATE_TEST_MILLISECONDS,
     },),
+    sources: measuredTimeSourcesOf({
+      id: 'rust-tests',
+      list: 'rust-tests',
+      items: folders,
+      measured: CRATE_TEST_MILLISECONDS,
+      defaultMilliseconds: DEFAULT_CRATE_TEST_MILLISECONDS,
+    },),
     overTaskLimit: overTaskLimitOf({
       items: folders,
       millisecondsOf: crateMillisecondsOf,
@@ -258,6 +266,13 @@ export function rustLintEndsOf({
       measured: RUST_LINT_MILLISECONDS,
       defaultMilliseconds: DEFAULT_RUST_LINT_MILLISECONDS,
     },),
+    sources: measuredTimeSourcesOf({
+      id: 'rust-lint',
+      list: 'rust-lint',
+      items: folders,
+      measured: RUST_LINT_MILLISECONDS,
+      defaultMilliseconds: DEFAULT_RUST_LINT_MILLISECONDS,
+    },),
     overTaskLimit: overTaskLimitOf({
       items: folders,
       millisecondsOf: lintMillisecondsOf,
@@ -327,6 +342,13 @@ export function closureRustEndsOf({
       : {}),
     assumptions: unmeasuredAssumptionOf({
       id: 'closure-rust',
+      items: folders,
+      measured: CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
+      defaultMilliseconds: CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+    },),
+    sources: measuredTimeSourcesOf({
+      id: 'closure-rust',
+      list: 'closure-packages',
       items: folders,
       measured: CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
       defaultMilliseconds: CLOSURE_MEASURED_PACKAGE_MILLISECONDS,

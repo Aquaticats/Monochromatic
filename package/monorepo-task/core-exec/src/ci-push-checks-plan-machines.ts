@@ -149,6 +149,42 @@ function movableEndsOf({
 }
 
 /**
+ The expected times on both machines and where the record came from, for one movable check's log line.
+
+ @param id - the check's id
+
+ @param ends - the check's ends and sources
+
+ @returns one line naming both ends and each source
+
+ @example
+ ```ts
+ expectedLineOf({ id: 'rust-tests', ends });
+ ```
+ */
+function expectedLineOf({
+  id,
+  ends,
+}: {
+  readonly id: string;
+  readonly ends: CheckEnds;
+},): readonly string[] {
+  /**
+   The GitHub end and, when the check may move, the Namespace end.
+   */
+  const endsText = `expected ${durationTextOf(ends.githubEndMilliseconds,)} on GitHub's machines${ends.namespaceEndMilliseconds === undefined ? '' : `, ${durationTextOf(ends.namespaceEndMilliseconds,)} on Namespace machines`}`;
+  /**
+   The check's source lines.
+   */
+  const { sources, } = ends;
+  /**
+   Where each selected item's record came from, or that it was assumed.
+   */
+  const sourcesText = sources.length === 0 ? 'source not recorded' : sources.join('; ',);
+  return [`${id}: ${endsText}; ${sourcesText}`];
+}
+
+/**
  The selected checks that run, in the order the plan lists them.
 
  @param decisions - every check's decision
@@ -284,6 +320,10 @@ export async function planMachinesOf({
    The assumed times the plan names in its log line.
    */
   const assumptions = new Set<string>();
+  /**
+   The expected time and source of each selected movable check, for the plan's log line.
+   */
+  const expectedLines: string[] = [];
   for (const entry of selected) {
     /**
      The check's decision.
@@ -306,6 +346,10 @@ export async function planMachinesOf({
         ...(ends.overTaskLimit === true ? { overTaskLimit: true, } : {}),
       },);
       for (const line of ends.assumptions) assumptions.add(line,);
+      expectedLines.push(...expectedLineOf({
+        id: decision.id,
+        ends,
+      },),);
       continue;
     }
     /**
@@ -383,13 +427,17 @@ export async function planMachinesOf({
    */
   const movedText = movedIds.length === 0 ? 'none' : movedIds.join(' ',);
   /**
+   The expected times and sources of every selected movable check, as words in the plan's log line.
+   */
+  const expectedText = expectedLines.length === 0 ? '' : `; expected: ${expectedLines.join('; ',)}`;
+  /**
    The assumed times, as words in the plan's log line.
    */
   const assumedText = assumptions.size === 0 ? '' : `; assumed: ${[...assumptions,].join('; ',)}`;
   /**
    The plan's log line about the run's end and what moved.
    */
-  const log = `run end: ${durationTextOf(choice.githubEndMilliseconds,)} on GitHub's machines, ${durationTextOf(choice.namespaceEndMilliseconds,)} with the moved checks; moved: ${movedText}${assumedText}`;
+  const log = `run end: ${durationTextOf(choice.githubEndMilliseconds,)} on GitHub's machines, ${durationTextOf(choice.namespaceEndMilliseconds,)} with the moved checks; moved: ${movedText}${expectedText}${assumedText}`;
   return {
     decisions: next,
     log,

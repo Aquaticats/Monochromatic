@@ -347,10 +347,14 @@ await describe({
         expect(planned.log,).toContain('1498.3 s',);
         expect(planned.log,).toContain('52367863690',);
         expect(planned.log,).toContain('GitHub',);
+        expect(planned.log,).toContain('Namespace',);
         const rustTestsMatrix = JSON.parse(planned.decisions[0]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
         expect(rustTestsMatrix[0]?.namespace,).toBe(true,);
         const rustLintMatrix = JSON.parse(planned.decisions[1]?.matrix ?? '[]',) as readonly { readonly namespace?: boolean; }[];
-        expect(rustLintMatrix[0]?.namespace,).toBe(true,);
+        expect(rustLintMatrix[0]?.namespace,).toBeUndefined();
+        const unmeasured = await planMachinesOf(planInputOf({ packages: 'package/no-measure/core-rust', },),);
+        expect(unmeasured.log,).toContain('assumed',);
+        expect(unmeasured.log,).toContain('no measured time',);
       },
     },),
     it({

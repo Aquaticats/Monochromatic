@@ -5,6 +5,8 @@
  machine's share of crates ran beside it.
  `ci-push-checks-renew-measured-times.ts` renews it each night from the newest finished whole runs of `main`,
  and a crate no run has measured takes the default.
+ The entry of `package/ide/app` is the 129 s crate time that run 52367863690's Rust Clippy and rustfmt job printed for it
+ on 2026-12-28 on a Namespace machine; the `869386` of run 52099269565 before it came from the full run on GitHub.
 
  @module
  */

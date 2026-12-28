@@ -9,6 +9,17 @@ import {
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import { measuredTimeSourceTextOf, } from './ci-push-checks-measured-time-sources.data.ts';
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ How many selected items the source line names one by one before it groups them by source.
+ */
+const DETAILED_SOURCE_ITEM_LIMIT = 3;
 
 /**
  One check's end on both machines and what the plan had to assume to get it.
@@ -26,6 +37,10 @@ export type CheckEnds = {
    What the plan assumed for a time the measured lists do not hold.
    */
   readonly assumptions: readonly string[];
+  /**
+   Where each selected item's expected time came from, or that it was assumed, for the plan's log line.
+   */
+  readonly sources: readonly string[];
   /**
    Whether a selected item is known or was seen not to end inside its task's limit on GitHub's machines.
    */
@@ -46,6 +61,97 @@ export type CheckEnds = {
  */
 export function selectedFoldersOf({ packages, }: { readonly packages: string; },): readonly string[] {
   return orderedFoldersOf(listedFoldersOf({ packages, },),);
+}
+
+/**
+ The source line of each selected item's expected time, or of its assumed default, for the plan's log line.
+
+ @param id - the check's id
+
+ @param list - the measured-time list name
+
+ @param items - the selected folders
+
+ @param measured - the table of measured times, by folder
+
+ @param defaultMilliseconds - the time one unmeasured item counts as
+
+ @returns one line per item up to three, or one line per source past three
+
+ @example
+ ```ts
+ measuredTimeSourcesOf({ id: 'rust-tests', list: 'rust-tests', items: ['package/a/core'], measured: {}, defaultMilliseconds: 30_000 });
+ ```
+ */
+export function measuredTimeSourcesOf({
+  id,
+  list,
+  items,
+  measured,
+  defaultMilliseconds,
+}: {
+  readonly id: string;
+  readonly list: string;
+  readonly items: readonly string[];
+  readonly measured: Readonly<Record<string, number>>;
+  readonly defaultMilliseconds: number;
+},): readonly string[] {
+  if (items.length === 0) return [];
+  if (items.length <= DETAILED_SOURCE_ITEM_LIMIT) {
+    return items.map(function sourceLine(item: string,): string {
+      /**
+       The item's measured time, or nothing when no run measured it.
+       */
+      const milliseconds = measured[item];
+      if (milliseconds === undefined) {
+        return `${id} ${item}: expected ${String(defaultMilliseconds,)} ms assumed, no measured time`;
+      }
+      /**
+       The item's source in words.
+       */
+      const source = measuredTimeSourceTextOf({
+        list,
+        item,
+      },);
+      return `${id} ${item}: expected ${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s (${String(milliseconds,)} ms) measured, ${source}`;
+    },);
+  }
+  /**
+   The selected items a measured list names.
+   */
+  const measuredItems = items.filter(function isMeasured(item: string,): boolean {
+    return measured[item] !== undefined;
+  },);
+  /**
+   The selected items no measured list names.
+   */
+  const missing = items.length - measuredItems.length;
+  /**
+   How many selected items each recorded source holds.
+   */
+  const bySource = new Map<string, number>();
+  for (const item of measuredItems) {
+    /**
+     The item's source in words.
+     */
+    const source = measuredTimeSourceTextOf({
+      list,
+      item,
+    },);
+    bySource.set(
+      source,
+      (bySource.get(source,) ?? 0) + 1,
+    );
+  }
+  return [
+    ...[...bySource,].map(function groupedSourceLine([source, count,]: readonly [
+      string,
+      number
+    ],): string {
+      return `${id}: ${String(count,)} selected item(s) expected from ${source}`;
+    },),
+    ...(missing === 0 ? [] : [`${id}: ${String(missing,)} of ${String(items.length,)} selected items have no measured time, assumed ${String(defaultMilliseconds,)} ms each`]),
+  ];
 }
 
 /**
