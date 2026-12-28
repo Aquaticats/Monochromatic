@@ -1339,3 +1339,56 @@ fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
         "and said the second ask was refused: {asked:?}"
     );
 }
+
+/// What:
+///  A service that is ending answers a work wake that it does not take it,
+///  so the add relinks its worktree itself instead of waiting for a claim that will not come.
+/// Why:
+///  The after-commit work loop stops reading its queue at a stop,
+/// and a connection that closed without an answer would read as the service holding the record.
+#[test]
+fn a_stopping_service_answers_a_work_wake_that_it_does_not_take_it() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_stopping_service_answers_a_work_wake_that_it_does_not_take_it",
+        || {
+            monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::prepare_to_notice()
+                .expect("the stop can be noticed");
+            assert!(
+                monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::record_from_a_signal_handler(libc::SIGTERM),
+                "the stop is recorded"
+            );
+            let (shared, _jobs) = shared_in("connection-work-stopping");
+            let line: String = encode_client(&ClientMessage::Work {
+                git_dir: PathBuf::from("/srv/repo/.git"),
+                review_key: None,
+                push_programs: Vec::new(),
+            });
+            let ((), _ticks) = with_a_ticker_beside(async {
+                let (_read_half, mut write_half, mut client) = connection();
+                answer_request(
+                    line.as_str(),
+                    &mut write_half,
+                    &shared,
+                    Instant::now(),
+                    a_retirement_of_its_own(),
+                )
+                .await;
+                drop(write_half);
+                let mut answer: String = String::new();
+                client
+                    .read_line(&mut answer)
+                    .await
+                    .expect("an answer arrives");
+                assert_eq!(
+                    decode_service(answer.trim_end_matches('\n')),
+                    Ok(ServiceMessage::Failed {
+                        id: String::new(),
+                        code: FailureCode::Unavailable,
+                        cause: None
+                    })
+                );
+            });
+        },
+    );
+}

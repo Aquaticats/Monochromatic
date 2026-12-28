@@ -1684,7 +1684,7 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
         ReviewKey::new(SECRET).expect("the key this control serves with"),
     )]));
     let _left: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
             common.as_path(),
             &lane_handlers,
             crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
