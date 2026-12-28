@@ -2572,10 +2572,10 @@ A kept worktree is named once for one reason:
 a later landing that keeps it for the same reason writes no new notice,
 comparing the reason's meaning without process numbers,
 their count and order,
-times or ignored-file order,
+or ignored-file order,
 while a new reason,
 another branch or a worktree made again is named again,
-and `doctor` lists every kept worktree with its reason each time.
+and `doctor` lists every kept worktree that still stands with its reason each time.
 A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
 which also remembers its last kept notice so that state goes with the worktree,
 and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;

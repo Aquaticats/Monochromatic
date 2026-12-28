@@ -4817,8 +4817,7 @@ A later landing that keeps the same worktree for the same reason writes no new n
 the last printed notice is compared by its meaning,
 leaving out process numbers,
 their count and order,
-dates and clock times,
-and ignored file names in another order,
+and the order of ignored file names,
 as `worktree_remove_hand_over_kept_notice_meaning.rs` writes it.
 A process ending and another starting in the same worktree is the same reason.
 A new reason,
@@ -4826,6 +4825,7 @@ another checked-out branch,
 or a worktree removed and made again is named again.
 Doctor lists every kept worktree with its reason each time it is asked,
 from a pending notice or from the notice its retry record remembers.
+It leaves out a remembered worktree whose directories are gone or are others now.
 A landed worktree a sweep keeps leaves a retry record under the common Git directory,
 `monochromatic-git-policy-cli/kept-landed-worktrees`,
 whose file name is the SHA-1 digest of the worktree path's bytes.

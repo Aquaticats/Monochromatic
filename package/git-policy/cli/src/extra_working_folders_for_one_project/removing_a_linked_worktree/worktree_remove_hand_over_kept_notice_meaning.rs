@@ -6,7 +6,6 @@
 //!  and a line naming it again should be quiet unless the reason changed;
 //!  process numbers,
 //!  their count and their order name which processes hold the worktree,
-//!  times name when a reading was made,
 //!  and ignored file names in another order name the same set.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,7 +27,6 @@ const PROCESS_NAMES_IT: &str = "a process names a path in it on its command line
 ///  Process numbers,
 ///  their count and their order name which processes hold the worktree,
 ///  and one process ending while another starts in the same worktree is the same reason;
-///  times name when a reading was made;
 ///  and ignored file names in another order name the same set.
 ///
 /// In TS you'd write (pseudocode):
@@ -57,8 +55,7 @@ fn meaning_of_sentence(sentence: &str) -> String {
     if sentence.contains("a path in it on ") {
         return String::from(PROCESS_NAMES_IT);
     }
-    let sorted: String = sort_file_list(sentence);
-    return mask_times(sorted.as_str());
+    return sort_file_list(sentence);
 }
 
 /// Sort the names of an ignored-file list,
@@ -111,148 +108,7 @@ fn is_more_count(item: &str) -> bool {
     return true;
 }
 
-/// Replace dates and clock times in a sentence with one place holder.
-fn mask_times(sentence: &str) -> String {
-    let bytes: &[u8] = sentence.as_bytes();
-    let mut out: String = String::with_capacity(sentence.len());
-    let mut at: usize = 0;
-    while at < bytes.len() {
-        if let Some(length) = time_length_at(bytes, at) {
-            out.push_str("<time>");
-            at += length;
-            continue;
-        }
-        let Some(character) = sentence[at..].chars().next() else {
-            break;
-        };
-        out.push(character);
-        at += character.len_utf8();
-    }
-    return out;
-}
-
-/// The length of a time at `at`,
-/// or nothing.
-fn time_length_at(
-    bytes: &[u8],
-    at: usize,
-) -> Option<usize> {
-    let mut length: Option<usize> = iso_time_length(bytes, at);
-    if length.is_none() {
-        length = clock_time_length(bytes, at);
-    }
-    return length;
-}
-
-/// Whether `count` digits stand at `at`.
-fn digits_at(
-    bytes: &[u8],
-    at: usize,
-    count: usize,
-) -> bool {
-    if at + count > bytes.len() {
-        return false;
-    }
-    let mut offset: usize = 0;
-    while offset < count {
-        if !bytes[at + offset].is_ascii_digit() {
-            return false;
-        }
-        offset += 1;
-    }
-    return true;
-}
-
-/// The ISO date `YYYY-MM-DD` with optional time,
-/// fraction and zone,
-/// or nothing.
-fn iso_time_length(
-    bytes: &[u8],
-    at: usize,
-) -> Option<usize> {
-    if !digits_at(bytes, at, 4)
-        || bytes.get(at + 4) != Some(&b'-')
-        || !digits_at(bytes, at + 5, 2)
-        || bytes.get(at + 7) != Some(&b'-')
-        || !digits_at(bytes, at + 8, 2)
-    {
-        return None;
-    }
-    if at > 0 && bytes[at - 1].is_ascii_digit() {
-        return None;
-    }
-    let mut length: usize = 10;
-    if matches!(
-        bytes.get(at + 10).copied(),
-        Some(b'T') | Some(b't') | Some(b' ')
-    ) && digits_at(bytes, at + 11, 2)
-        && bytes.get(at + 13) == Some(&b':')
-        && digits_at(bytes, at + 14, 2)
-        && bytes.get(at + 16) == Some(&b':')
-        && digits_at(bytes, at + 17, 2)
-    {
-        length = 19;
-        if bytes.get(at + length) == Some(&b'.') {
-            let mut end: usize = at + length + 1;
-            while end < bytes.len() && bytes[end].is_ascii_digit() {
-                end += 1;
-            }
-            if end > at + length + 1 {
-                length = end - at;
-            }
-        }
-        match bytes.get(at + length).copied() {
-            Some(b'Z') | Some(b'z') => length += 1,
-            Some(b'+') | Some(b'-') => {
-                if digits_at(bytes, at + length + 1, 2)
-                    && bytes.get(at + length + 3) == Some(&b':')
-                    && digits_at(bytes, at + length + 4, 2)
-                {
-                    length += 6;
-                }
-            }
-            _other => {}
-        }
-    } else if let Some(next) = bytes.get(at + 10)
-        && next.is_ascii_digit()
-    {
-        return None;
-    }
-    return Some(length);
-}
-
-/// A clock time `HH:MM` or `HH:MM:SS`,
-/// or nothing.
-fn clock_time_length(
-    bytes: &[u8],
-    at: usize,
-) -> Option<usize> {
-    if at > 0
-        && (bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b':' || bytes[at - 1] == b'-')
-    {
-        return None;
-    }
-    let mut cursor: usize = at;
-    let mut hour_digits: usize = 0;
-    while cursor < bytes.len() && bytes[cursor].is_ascii_digit() && hour_digits < 3 {
-        hour_digits += 1;
-        cursor += 1;
-    }
-    if hour_digits == 0 || hour_digits > 2 || bytes.get(cursor) != Some(&b':') {
-        return None;
-    }
-    cursor += 1;
-    if !digits_at(bytes, cursor, 2) {
-        return None;
-    }
-    cursor += 2;
-    if bytes.get(cursor) == Some(&b':') && digits_at(bytes, cursor + 1, 2) {
-        cursor += 3;
-    }
-    if let Some(next) = bytes.get(cursor)
-        && next.is_ascii_alphanumeric()
-    {
-        return None;
-    }
-    return Some(cursor - at);
-}
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_remove_hand_over_kept_notice_meaning_tests.rs"]
+mod tests;

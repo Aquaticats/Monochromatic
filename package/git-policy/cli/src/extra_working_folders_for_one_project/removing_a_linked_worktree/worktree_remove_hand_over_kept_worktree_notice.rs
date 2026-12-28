@@ -290,6 +290,15 @@ pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
         let Some(notice) = record.notice.as_ref() else {
             continue;
         };
+        // What: a record whose directories are gone or are others now names no kept worktree.
+        // Why:  a person who removed the worktree with another program would read that it was left in place until the
+        //       next landing drops the record.
+        let stands: bool =
+            identity_standing_there(record.worktree.as_path(), record.registration.as_path())
+                .is_ok_and(|standing| return standing == record.identity);
+        if !stands {
+            continue;
+        }
         let line: String = doctor_line(
             record.worktree.as_path(),
             notice.branch.as_str(),
@@ -302,3 +311,8 @@ pub(crate) fn doctor_kept_worktree_lines(common_dir: &Path) -> String {
     }
     return lines;
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_remove_hand_over_kept_worktree_notice_tests.rs"]
+mod tests;
