@@ -158,3 +158,12 @@ the owner chose "Add it,
 and check the list":
 the entry is added,
 and the check refuses a reference to a package that is not on the list.
+
+> "Agents' standing time,
+> not tokens,
+> is now the real cost" - if you think that's it,
+> you've not done the math.
+> Also,
+> for agents' time - only main (non-sub) agents count.
+
+So no line is called large before the whole bill is added up.
