@@ -96,9 +96,10 @@ fn kill_case(point: &str) -> Result<(), String> {
     // The packs the pack directory holds complete before the faulted command starts.
     let packs_before: Vec<String> =
         packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
-    let mut command: std::process::Command =
-        unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-    let output: Output = run_watched(&fixture, &mut command);
+    let output: Output = run_watched(
+        &fixture,
+        &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+    );
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
@@ -128,9 +129,10 @@ fn kill_case(point: &str) -> Result<(), String> {
         // A wrapped `git add` would remove this lock itself (`binary_dead_index_lock_tests.rs`), so none runs here.
         // A commit through a new service meets the lock. The service that made it is dead, nothing holds it and it is empty,
         //  so the owner's answer applies (2026-11-07, "Service removes it"): the new service removes it and the commit lands.
-        let mut command: std::process::Command =
-            unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-        let landed: Output = run_watched(&fixture, &mut command);
+        let landed: Output = run_watched(
+            &fixture,
+            &mut unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS),
+        );
         if landed.status.code() != Some(0) {
             return Err(format!(
                 "{label}: a commit over an empty lock nothing holds must land, exit {:?}: {}",

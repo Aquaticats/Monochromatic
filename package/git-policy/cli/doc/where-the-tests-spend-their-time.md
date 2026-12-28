@@ -81,13 +81,18 @@ and `13` take at least `60s` (`1015.9s` together).
 ## What was mended on this branch
 
 The shipping bound of a lock wait,
-of the scratch ceiling,
-of the held reference lock and of the commit service's start greeting is read through a test-only switch (`CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS`,
+of the scratch ceiling and of the held reference lock is read through a test-only switch (`CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS`,
 `SCRATCH_CEILING_VARIABLE`,
-`CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS`,
-`CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS`),
+`CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS`),
 compiled only with the `test-only-switches` feature.
 A release build reads no switch and keeps the shipping constant.
+
+The commit service's greeting wait has no switch.
+A wait for a service this command started,
+which has ended (nothing listens at its address any more),
+ends at once as it ends at its bound;
+a service that had greeted this command and then ended ends its wait the same way;
+a service another command started that has not greeted keeps the bound.
 
 The seven ceiling controls were measured on the rented machine `pl-lock`:
 `424.476s` test-time before at `1fd48075317` (`122.444s` wall) against `19.108s` test-time after at `744a0f2b087` (`6.323s` wall).
@@ -107,8 +112,14 @@ On the rented machine `perf-probe` at `a5c0c5525e9` they took:
 - `a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index`:
   2.712s (was 9.662s).
 
-The fault controls on this branch count every call of a list in one traced commit instead of one commit per call,
-and shorten the commit service's greeting wait to `200ms` in their faulted command.
+The fault controls on this branch count every call of a list in one traced commit instead of one commit per call.
+On `perf-probe` at `8aa02a27b21`,
+the three fault tests took `29.927s`,
+`31.825s` and `0.844s` (`a_disk_that_fills_during_a_commit`,
+`storage_that_fails_during_a_commit`,
+`lock_without_links::a_service_killed_at_each_step_of_taking_the_lock_without_links`),
+against `59.922s`,
+`61.958s` and `20.977s` on the same machine at `a5c0c5525e9`.
 What the fault cases of `perf-probe` at `a5c0c5525e9` spent their seconds on,
 from the controls' own timing lines:
 
@@ -133,10 +144,9 @@ from the controls' own timing lines:
   13 separate counting runs,
   each `1.01s` to `1.05s` in `flowcount setup` and `0.06s` to `0.13s` in `flowcount run`.
 
-The fault mends at `f0e6174e9ec` did not finish a green run on `perf-probe`:
-the library's test target failed to compile on a unit test that still named `START_WAIT` at `service_server_start_by_the_wrapper_tests.rs:247`.
-The `cfg(test)` import that repairs it is in the commit after it,
-and the fault controls' after times were not measured in this round.
+A green run at `8aa02a27b21` on `perf-probe` ran the ten tests:
+10 passed,
+`Summary [31.837s]`.
 
 ## What is left
 
@@ -150,7 +160,8 @@ and the fault controls' after times were not measured in this round.
 - The fault cases themselves are expected to be bounded by their fixture,
   commit,
   recovery and removal work rather than by the greeting wait;
-  that after measurement is open.
+  the two storage tests took `29.927s` and `31.825s` after,
+  against `59.922s` and `61.958s` before.
 
 ## Measured options not taken
 
