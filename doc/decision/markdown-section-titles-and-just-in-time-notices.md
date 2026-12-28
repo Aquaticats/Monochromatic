@@ -128,4 +128,13 @@ and a second one compared the words of every changed file with those before.
 The linter's own line break repairs ran with them.
 The templates of the skills for notes and for reports no longer ask for bold labels.
 
-The labels on the pages of the website stay bold until the owner has chosen how they look.
+The owner chose "Headings" for the labels on the website pages on 2026-12-27,
+over keeping them bold,
+which was the recommendation,
+and over plain labels.
+Each label on "About",
+"Portfolio" and "Contact" is a heading under its section,
+in English and Catalan,
+with its text below it.
+The rule holds for these pages like for every other document,
+so the linter settings need no exception.

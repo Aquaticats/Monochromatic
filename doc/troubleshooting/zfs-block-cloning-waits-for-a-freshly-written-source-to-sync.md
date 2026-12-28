@@ -42,8 +42,46 @@ and "for small files this may be slower than simply copying the file";
 with 0 it fails at once when a block is not written yet.
 `cp` then copies the bytes,
 which is what `--reflink=never` measures here.
-Not tried on this computer yet:
-changing it needs the administrator.
+
+Since 2026-12-27T21:21:28-05:00 it is 0 on the owner's computer,
+now and at every start,
+by `/etc/tmpfiles.d/zfs-bclone-wait-dirty.conf`,
+which writes `w /sys/module/zfs/parameters/zfs_bclone_wait_dirty - - - - 0`
+(the owner,
+asked with the question tool,
+chose "For good (Recommended)").
+A line in `/etc/modprobe.d/zfs.conf` would need a new initramfs;
+the file in `tmpfiles.d` does not.
+Measured in the same minute,
+with the disk mostly quiet,
+`cp` of a file of a few bytes written just before:
+
+- with 1:
+  3765,
+  76 and 26 ms,
+  and a minute earlier 666,
+  261 and 38 ms;
+- with 0:
+  27,
+  1 and 1 ms,
+  each copy the same bytes,
+  and 834 ms for a fresh file of 40 MB.
+
+What gives up when a clone answers `EAGAIN`
+(read in OpenZFS 2.4.5,
+`module/zfs/zfs_vnops.c` and `module/os/linux/zfs/zpl_file_range.c`,
+and in the Git wrapper):
+`copy_file_range` falls back to copying inside the module,
+so `cp`,
+`std::fs::copy` and `std::io::copy` copy the bytes.
+`FICLONE` fails.
+The wrapper's copy of ignored files and build folders copies the bytes after any refused clone
+(`worktree_copy_stage_file_copying.rs`);
+a worktree add that clones file by file (`worktree_clone_entry.rs`),
+which runs only where the dataset cannot be cloned,
+leaves the work to Git's own checkout.
+To go back:
+delete the file and write 1 to the parameter.
 
 What to do in our own code and tests:
 move a file that is no longer needed (`mv`,

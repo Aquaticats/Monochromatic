@@ -9,6 +9,7 @@ import { EXCUSE_LIST, } from './package-test-kinds-excuses.ts';
 import type { Finding, } from './package-test-kinds-check.ts';
 import type { TestKind, } from './package-test-kinds-needs.ts';
 import { RUST_FORMAT_EXCUSE_KIND, } from './package-test-kinds-rust-format.ts';
+import { RUST_TESTS_NOT_RUN_EXCUSE_KIND, } from './package-test-kinds-rust-tests-run.ts';
 import { SPEED_TEST_ENTRIES, } from './package-test-kinds-speed-entries.ts';
 
 /**
@@ -84,6 +85,11 @@ export function messageOf(finding: Finding,): string {
     ...(finding.example === '' ? [] : [`  One to copy from: ${finding.example}`,]),
     `  Or, while somebody is changing the crate, add to ${EXCUSE_LIST}:`,
     `    "${finding.folder}": { "${RUST_FORMAT_EXCUSE_KIND}": "<who has it>" }`,
+  ].join('\n',);
+  if (finding.problem === 'no-run-rust-tests') return [
+    `${finding.folder}: the crate holds Rust tests and no push check runs a task that tests them.`,
+    '  Make a push check run the crate\'s test task, or add to',
+    `  ${EXCUSE_LIST}: "${finding.folder}": { "${RUST_TESTS_NOT_RUN_EXCUSE_KIND}": "<why no push check runs them yet>" }`,
   ].join('\n',);
   if (finding.problem === 'unrun') return [
     `${finding.folder}: no Pants target runs these test files, so they can fail without anyone seeing it:`,

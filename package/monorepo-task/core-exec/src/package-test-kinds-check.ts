@@ -1,7 +1,8 @@
 /**
  The package test kinds check: every package has the tests its kind needs, or an entry that says why; no entry outlives
- its gap; some task runs every test file; and every Rust crate has a format check, or an entry that says why. An entry
- that leaves a crate's code for another system unlinted must still leave some.
+ its gap; some task runs every test file; every Rust crate has a format check, or an entry that says why; and every crate
+ with Rust tests has a push check that runs them, or an entry that says why. An entry that leaves a crate's code for another
+ system unlinted must still leave some.
 
  @module
  */
@@ -10,10 +11,12 @@ import { posix, } from 'node:path';
 
 import {
   EXCUSE_LIST,
-  excuseListOf,
   type Excuse,
-  type ExcuseList,
 } from './package-test-kinds-excuses.ts';
+import {
+  excuseListOfTree,
+  speedTestEntryListOfTree,
+} from './package-test-kinds-lists.ts';
 import { hasCode, } from './package-test-kinds-needs.ts';
 import {
   exampleTestFile,
@@ -32,12 +35,14 @@ import {
   RUST_FORMAT_EXCUSE_KIND,
   rustFormatChecksOf,
 } from './package-test-kinds-rust-format.ts';
+import {
+  RUST_TESTS_NOT_RUN_EXCUSE_KIND,
+  rustCratesWithoutRunTestsOf,
+} from './package-test-kinds-rust-tests-run.ts';
 import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
   SPEED_TEST_ENTRIES,
-  speedTestEntryListOf,
   type SpeedTestEntry,
-  type SpeedTestEntryList,
 } from './package-test-kinds-speed-entries.ts';
 import {
   suppliedTo,
@@ -83,48 +88,6 @@ function coversTheCrate(): boolean {
 }
 
 /**
- Reads the excuse list of a tree, empty when the tree holds none.
-
- @param tree - the checkout
-
- @returns the list
-
- @example
- ```ts
- await excusesOf(tree);
- ```
- */
-async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
-  if (!tree.paths
-    .includes(EXCUSE_LIST,)) return {
-      excuses: [],
-      problems: [],
-    };
-  return excuseListOf({ text: await tree.textOf(EXCUSE_LIST,), },);
-}
-
-/**
- Reads the speed-test entries of a tree, empty when the tree holds none.
-
- @param tree - the checkout
-
- @returns the list
-
- @example
- ```ts
- await speedEntriesOf(tree);
- ```
- */
-async function speedEntriesOf(tree: CheckoutTree,): Promise<SpeedTestEntryList> {
-  if (!tree.paths
-    .includes(SPEED_TEST_ENTRIES,)) return {
-      entries: [],
-      problems: [],
-    };
-  return speedTestEntryListOf({ text: await tree.textOf(SPEED_TEST_ENTRIES,), },);
-}
-
-/**
  Runs the check on a tree.
 
  @param tree - the checkout
@@ -148,11 +111,11 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
   /**
    The list of excuses.
    */
-  const list = await excusesOf(tree,);
+  const list = await excuseListOfTree(tree,);
   /**
    The list of speed-test entries.
    */
-  const speedList = await speedEntriesOf(tree,);
+  const speedList = await speedTestEntryListOfTree(tree,);
   /**
    The packages judged: every one but sidecars and fixtures.
    */
@@ -392,6 +355,24 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       problem: 'no-format-check',
       folder,
       example: format.example,
+    },);
+  }
+  /**
+   The crates whose Rust tests no push check runs.
+   */
+  const withoutRun = await rustCratesWithoutRunTestsOf({
+    tree,
+    repository,
+  },);
+  for (const folder of withoutRun) {
+    if (excusing({
+      folder,
+      kind: RUST_TESTS_NOT_RUN_EXCUSE_KIND,
+      covers: coversTheCrate,
+    },)) continue;
+    findings.push({
+      problem: 'no-run-rust-tests',
+      folder,
     },);
   }
   // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.
