@@ -45,6 +45,42 @@ type Workflow = {
 };
 
 /**
+ The patterns of the folders Pants neither lists nor watches.
+
+ @returns them as `pants.toml` writes them
+
+ @example
+ ```ts
+ const ignored = await ignoredByPants();
+ ```
+ */
+async function ignoredByPants(): Promise<readonly string[]> {
+  /**
+   The settings' text.
+   */
+  const text = await readFile(
+    join(
+      REPOSITORY_ROOT,
+      'pants.toml',
+    ),
+    'utf8',
+  );
+  /**
+   How the setting's line begins.
+   */
+  const lead = 'pants_ignore = ';
+  /**
+   The setting's value, which is a list of strings on one line.
+   */
+  const value = text.split('\n',)
+    .find(function setsIt(line,): boolean {
+      return line.startsWith(lead,);
+    },)
+    ?.slice(lead.length,);
+  return JSON.parse(value ?? '[]',) as readonly string[];
+}
+
+/**
  The steps of the fuzz job.
 
  @returns them in the order the job runs them
@@ -174,6 +210,27 @@ await describe({
         expect(takes({
           paths,
           file: `${campaign}/corpus/1`,
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'lies where Pants does not look, because a changed input starts the task again without end',
+      fn: async () => {
+        /**
+         The folders Pants leaves alone.
+         */
+        const paths = await ignoredByPants();
+        expect(takes({
+          paths,
+          file: 'package/xml-edit/core-rust.fuzz/artifacts/fuzz_parse_roundtrip/crash-1',
+        },),).toBe(true,);
+        expect(takes({
+          paths,
+          file: 'package/xml-edit/core-rust.fuzz/corpus/fuzz_parse_roundtrip/1',
+        },),).toBe(true,);
+        expect(takes({
+          paths,
+          file: 'package/xml-edit/core-rust.fuzz/seed/fuzz_parse_roundtrip/1',
         },),).toBe(false,);
       },
     },),

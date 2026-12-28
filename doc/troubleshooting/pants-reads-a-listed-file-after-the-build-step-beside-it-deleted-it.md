@@ -212,6 +212,33 @@ No listed file was at stake there.
 Inferred:
 a build creating its `dist` folder changes a directory that Pants had listed.
 
+### A task that writes a file it lists never ends
+
+The loop that prints the retry counts no attempts.
+A task that itself changes a file or a folder among its inputs is therefore canceled near its end and started again,
+each time it runs.
+
+On 2026-12-28 a fuzz task of `package/xml-edit/core-rust.fuzz` with a planted finding did that for 25 minutes,
+once in every 32 seconds,
+until the job was canceled (run 52196589971):
+
+```text
+# the job's log
+[INFO] Filesystem changed during run: retrying `@rule(pants.core.util_rules.adhoc_process_support.run_prepared_adhoc_process(environment:workspace))` in 500ms...
+[INFO] Canceled: Running the `adhoc_tool` at package/xml-edit/core-rust.fuzz:smoke (31.6s)
+[INFO] Starting: Running the `adhoc_tool` at package/xml-edit/core-rust.fuzz:smoke
+```
+
+`cargo fuzz` writes the input it found under `artifacts/`,
+and the task listed `artifacts/**` among its inputs.
+So a finding could end the task neither red nor green.
+
+What a task writes is no input of it:
+take it out of the task's lists,
+and name its folder in `pants_ignore` of `pants.toml`,
+because a `**/*` glob of a target beside it still lists it.
+The cost is that no task can take a file of such a folder as an input.
+
 ## Verification
 
 Version:
