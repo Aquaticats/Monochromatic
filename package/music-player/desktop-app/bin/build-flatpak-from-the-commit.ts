@@ -244,6 +244,10 @@ function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; w
         'version = "0.0.0"',
         'edition = "2021"',
         '',
+        // The scratch project sits under the desktop app's target folder, inside its Cargo workspace; an empty
+        // [workspace] table makes this project its own root so Cargo does not refuse it as an unlisted member.
+        '[workspace]',
+        '',
         '[dependencies]',
         dependencies,
         '',
