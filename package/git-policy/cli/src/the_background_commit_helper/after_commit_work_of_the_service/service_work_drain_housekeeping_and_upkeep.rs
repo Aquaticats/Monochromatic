@@ -63,28 +63,6 @@ fn id_of_claimed(item: &Claimed) -> String {
 }
 
 /// What:
-///  Whether this round may start the housekeeping item it is holding:
-/// its slice still has room,
-/// or no housekeeping of this round has started yet.
-/// Why:
-///   The bound is about how much housekeeping a round starts,
-/// so the first item of a round always starts.
-/// A round that could spend its whole slice on the listing,
-/// the settling of the claims it refused and the steps of the kinds before this one would otherwise leave every item for a
-///  later round that would spend its slice the same way,
-/// so a repository's trash would be left to a round that never comes and the loop of later rounds would spin.
-pub(super) fn may_start_housekeeping(
-    slice: &HousekeepingOfOneRound,
-    started: &mut bool,
-) -> bool {
-    if *started && slice.spent() {
-        return false;
-    }
-    *started = true;
-    return true;
-}
-
-/// What:
 ///  The last run of each housekeeping kind in each work directory,
 ///  in memory only.
 /// Why:

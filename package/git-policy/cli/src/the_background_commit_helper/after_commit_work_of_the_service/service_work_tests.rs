@@ -22,7 +22,9 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     A_HOST_THAT_RUNS_ONE_ITEM_AT_A_TIME,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::OTHER_SLOW_KINDS;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::PUSH_KINDS;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::RELINK_KINDS;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_planned_retry::PlannedRetry;
@@ -4226,6 +4228,64 @@ fn drain_with(
         look_again,
         seen,
     };
+}
+
+/// What:
+///  An item whose last run took longer than what is left of the bound does not begin while a relink waits.
+/// Why:
+///  The bound cannot cut an item that has begun,
+///  so what may begin keeps it:
+///  while anything waits,
+///  a kind whose last run outlasts the remaining slice stays pending for a later round.
+#[test]
+fn an_item_whose_last_run_outlasts_the_left_bound_does_not_begin_while_a_relink_waits() {
+    let repo: Repo = repo("work-last-run-while-waits");
+    let work: PathBuf = work_directory(repo.common.as_path());
+    let first: WorkItem = item(&repo, WorkKind::Trash, OID, BRANCH);
+    enqueue_all(&repo, std::slice::from_ref(&first));
+    let mut handler: Controlled = Controlled::answering_at_once(work.as_path());
+    handler.takes.push((String::from(BRANCH), ONE_ITEM_TAKES));
+    let _first_round: DrainOfAControl = drain_with(
+        &repo,
+        &handler,
+        OTHER_SLOW_KINDS,
+        ONE_ITEM_TAKES.mul_f32(4.0),
+        TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+    );
+    assert_eq!(
+        names(&repo, DONE).len(),
+        1,
+        "the first trash ran and its length is remembered"
+    );
+    let relink: WorkItem = item(
+        &repo,
+        WorkKind::Relink,
+        OTHER_OID,
+        "refs/monochromatic/relink",
+    );
+    let second: WorkItem = item(&repo, WorkKind::Trash, THIRD_OID, "refs/cli-git/trash-two");
+    enqueue_all(&repo, &[relink, second.clone()]);
+    let claimed = claim_next_of(work.as_path(), &ClaimTime::read(), RELINK_KINDS)
+        .expect("the queue is readable")
+        .expect("the relink waits claimed");
+    assert_eq!(claimed.item.kind, WorkKind::Relink);
+    let _second_round: DrainOfAControl = drain_with(
+        &repo,
+        &handler,
+        OTHER_SLOW_KINDS,
+        A_SLICE_ONE_ITEM_SPENDS,
+        TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+    );
+    assert_eq!(
+        names(&repo, DONE).len(),
+        1,
+        "the trash whose last run outlasted what is left did not begin while the relink waited"
+    );
+    assert!(
+        names(&repo, PENDING).contains(&second.id()),
+        "the trash stays pending for a later round"
+    );
+    remove(repo.root.as_path());
 }
 
 /// What:

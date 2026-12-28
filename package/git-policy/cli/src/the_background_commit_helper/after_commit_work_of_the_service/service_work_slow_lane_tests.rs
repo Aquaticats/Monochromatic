@@ -1875,7 +1875,7 @@ fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),
         Arc::clone(&counted),
-        OTHER_SLOW_KINDS,
+        RELINK_KINDS,
     ));
     assert_eq!(
         counted.relinks.load(Ordering::SeqCst),
@@ -2023,7 +2023,7 @@ fn a_dead_holders_relink_waits_out_its_lease_and_the_filling_waits_with_it() {
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
         git_dir.as_path(),
         Arc::clone(&counted),
-        OTHER_SLOW_KINDS,
+        RELINK_KINDS,
     ));
     assert_eq!(counted.relinks.load(Ordering::SeqCst), 1);
     let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
