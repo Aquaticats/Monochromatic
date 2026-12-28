@@ -1182,8 +1182,10 @@ run the real Git unchanged.
   and runs in the mounted worktree.
   A command that meets another command's claim writes no request:
   it goes on once the clone is mounted,
-  waits for the holder,
-  and refuses in one line naming that other command and any standing plan.
+  takes the claim itself once the holder ends,
+  and names what it waits for after a few seconds.
+  It refuses only while that other command holds the claim and a plan to destroy the clone stands,
+  in one line naming both.
   A command that finds its clone already mounted enters it when a shell still stands in the bare underlay below it;
   a `-C <slot>` from outside changes nothing.
   When a live removal holds the slot or the mount does not come back within the bound,
