@@ -23,19 +23,17 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
 import {
-  chmod,
-  mkdir,
   readdir,
   readFile,
-  symlink,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { text, } from 'node:stream/consumers';
 
+import {
+  LINUX_ONLY,
+  layOutPerson,
+  runEntry,
+} from './a-laid-out-person-and-a-run-of-an-entry-fixture.ts';
 import { JOURNAL_TIMEOUT_MS, } from './alert-journal.ts';
 import { readStreak, } from './alert-streak.ts';
 import {
@@ -50,21 +48,6 @@ const PACKAGE_FOLDER = join(
   import.meta.dirname,
   '..',
 );
-
-/**
- The repository's folder, which a unit reaches as `Monochromatic` in the home folder.
- */
-const REPOSITORY_FOLDER = join(
-  PACKAGE_FOLDER,
-  '..',
-  '..',
-  '..',
-);
-
-/**
- Why these tests are passed over elsewhere.
- */
-const LINUX_ONLY = process.platform === 'linux' ? false : 'the tests post on a private D-Bus bus, which is Linux';
 
 /**
  Longest one of these tests may take, in milliseconds: each starts a bus and Node several times.
@@ -255,147 +238,6 @@ async function unitTimeoutMs(): Promise<number> {
 //region A person of the test's own
 
 /**
- Lays out the folders one test's entry runs see: a home that holds the repository, data, config, state and
- runtime folders, and a stand-in `journalctl` that reports one error line.
-
- @param person - empty folder to lay out
- */
-async function layOutPerson(person: string,): Promise<void> {
-  await Promise.all([
-    'home',
-    'data',
-    'config',
-    'state',
-    'runtime',
-    'bin',
-  ].map(async function makeFolder(name,) {
-    await mkdir(join(
-      person,
-      name,
-    ),);
-  },),);
-  await symlink(
-    REPOSITORY_FOLDER,
-    join(
-      person,
-      'home',
-      'Monochromatic',
-    ),
-  );
-  /**
-   The stand-in for `journalctl`.
-   */
-  const journalctl = join(
-    person,
-    'bin',
-    'journalctl',
-  );
-  // A stand-in: the line is made up, in the shape of the ERROR lines the entry reads from rclone.
-  await writeFile(
-    journalctl,
-    '#!/bin/sh\necho "ERROR : disk full"\n',
-  );
-  await chmod(
-    journalctl,
-    0o700,
-  );
-}
-
-/**
- Runs one command line of a unit or a hook as the person laid out, on the given bus.
-
- @param command - command line for a shell
-
- @param person - folder `layOutPerson` filled
-
- @param address - bus the entry posts on, never the session's
-
- @param monitor - what systemd tells a handler about the run it handles
-
- @returns how the command ended, as `exit 0` or the name of a signal, and what it wrote to standard error
- */
-async function runEntry({
-  command,
-  person,
-  address,
-  monitor = {},
-}: Readonly<{
-  command: string;
-  person: string;
-  address: string;
-  monitor?: Readonly<Record<string, string>>;
-}>,): Promise<{ readonly ending: string; readonly errorOutput: string; }> {
-  /**
-   This process's environment.
-   */
-  const { env, } = process;
-  /**
-   The running command.
-   */
-  const child = spawn(
-    '/bin/sh',
-    [
-      '-c',
-      command,
-    ],
-    {
-      cwd: join(
-        person,
-        'home',
-      ),
-      env: {
-        PATH: `${join(
-          person,
-          'bin',
-        )}:${String(env.PATH,)}`,
-        HOME: join(
-          person,
-          'home',
-        ),
-        XDG_DATA_HOME: join(
-          person,
-          'data',
-        ),
-        XDG_CONFIG_HOME: join(
-          person,
-          'config',
-        ),
-        XDG_STATE_HOME: join(
-          person,
-          'state',
-        ),
-        XDG_RUNTIME_DIR: join(
-          person,
-          'runtime',
-        ),
-        DBUS_SESSION_BUS_ADDRESS: address,
-        ...monitor,
-      },
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
-    },
-  );
-  /**
-   Both streams read to their end, and the end of the command.
-   */
-  const [, errorOutput,] = await Promise.all([
-    text(child.stdout,),
-    text(child.stderr,),
-    once(
-      child,
-      'close',
-    ),
-  ],);
-  return {
-    ending: child.signalCode ?? `exit ${String(child.exitCode,)}`,
-    errorOutput,
-  };
-}
-
-/**
  Reads the file the desktop lists a channel by.
 
  @param person - folder `layOutPerson` filled
@@ -437,7 +279,7 @@ await describe({
          The folder the entry runs see as the person's.
          */
         const person = folder.path;
-        await layOutPerson(person,);
+        await layOutPerson({ person, journalLines: ['ERROR : disk full',], },);
         await using service = await startRecordingService({
           program: recordingService,
           args: ['--plasma',],
@@ -454,7 +296,7 @@ await describe({
           command: await unitCommand(FAILURE_UNIT_FILE,),
           person,
           address,
-          monitor: FAILED_RUN,
+          environment: FAILED_RUN,
         },);
         /**
          The clean run after it, as the success template runs the entry.
@@ -463,7 +305,7 @@ await describe({
           command: await unitCommand(RECOVERY_UNIT_FILE,),
           person,
           address,
-          monitor: CLEAN_RUN,
+          environment: CLEAN_RUN,
         },);
         /**
          The watcher's change hook that could not start a sync.
@@ -545,7 +387,7 @@ await describe({
          The folder the entry runs see as the person's.
          */
         const person = folder.path;
-        await layOutPerson(person,);
+        await layOutPerson({ person, journalLines: ['ERROR : disk full',], },);
         /**
          The failed sync, with no bus to post on.
          */
@@ -553,7 +395,7 @@ await describe({
           command: await unitCommand(FAILURE_UNIT_FILE,),
           person,
           address: NO_BUS,
-          monitor: FAILED_RUN,
+          environment: FAILED_RUN,
         },);
         expect(ran,).toMatchObject({ ending: 'exit 1', },);
         expect(ran.errorOutput,).toContain(
@@ -578,7 +420,7 @@ await describe({
          The folder the entry runs see as the person's.
          */
         const person = folder.path;
-        await layOutPerson(person,);
+        await layOutPerson({ person, journalLines: ['ERROR : disk full',], },);
         /**
          Longest the whole alert unit may run.
          */
@@ -601,7 +443,7 @@ await describe({
           command: await unitCommand(FAILURE_UNIT_FILE,),
           person,
           address: service.address,
-          monitor: FAILED_RUN,
+          environment: FAILED_RUN,
         },);
         expect(performance.now() - startedAt,).toBeLessThan(unitMs - JOURNAL_TIMEOUT_MS,);
         expect(ran,).toMatchObject({ ending: 'exit 1', },);
