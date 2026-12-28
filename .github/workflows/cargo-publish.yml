@@ -202,7 +202,7 @@ jobs:
     # The push checks' Rust tests run on a Namespace machine with a cache volume that keeps the Cargo build, the crates
     # registry, and the file-time list (ci-provider.md, the cache of run 52255886533). A GitHub machine built the same
     # task cold in run 52260156210 and was still compiling after 20 minutes.
-    runs-on: fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]')
+    runs-on: ${{ fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
     # A crate's test task carries its own limit, 30 minutes at most (cargo-shadow's), and the setup before it took under
     # 3 minutes in run 51689012866 (read 2026-12-24), so a hung test ends by its task, with its output, before the job does.
     timeout-minutes: 45
