@@ -24,6 +24,7 @@ import {
   askBeamMachine,
   claimTokenOf,
 } from './beam-machine-question.ts';
+import { RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS, } from '../run-commit/command-start-claim.ts';
 import {
   createBeamStreams,
   spawnBeamSending,
@@ -271,6 +272,50 @@ export function createBeamStartWatch({
     },);
   }
   /**
+   Resolves the phase once every sending has ended, using the status of the
+   sending the claim file names when it can be read and otherwise the first
+   sending whose status is not the claim-taken one.
+
+   @param fallbackSending - sending whose end triggered this resolution
+   */
+  async function resolveAllEnded(fallbackSending: BeamSending,): Promise<void> {
+    if (startClaimPath === undefined) {
+      resolveResult(fallbackSending.code ?? 1,);
+      return;
+    }
+    /**
+     Who holds the claim, read with one bounded question when every sending
+     has ended.
+     */
+    const claim = await claimTokenOf({
+      deadlineMs: questionTimeoutMs,
+      name,
+      path: startClaimPath,
+    },);
+    if (state.settled)
+      return;
+    if (claim.kind === 'token') {
+      /**
+       Sending whose token the claim file names, when one still stands.
+       */
+      const owner = sendings.find(function ownsToken(sending: BeamSending,): boolean {
+        return sending.token === claim.token;
+      },);
+      if (owner !== undefined) {
+        resolveResult(owner.code ?? 1,);
+        return;
+      }
+    }
+    /**
+     First sending whose status is not the duplicate's claim-taken status.
+     */
+    const runner = sendings.find(function notDuplicate(sending: BeamSending,): boolean {
+      return sending.code !== RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS;
+    },);
+    resolveResult(runner?.code ?? fallbackSending.code
+      ?? 1,);
+  }
+  /**
    Interprets one sending's end: with more than one sending, its end counts
    only when the claim file names its token or when every sending has ended.
 
@@ -288,7 +333,7 @@ export function createBeamStartWatch({
       return;
     }
     if (allSendingsEnded()) {
-      resolveResult(code,);
+      await resolveAllEnded(sending,);
       return;
     }
     /**
@@ -306,7 +351,7 @@ export function createBeamStartWatch({
       return;
     }
     if (allSendingsEnded())
-      resolveResult(code,);
+      await resolveAllEnded(sending,);
   }
   /**
    Spawns one sending of the phase and records it for the watch.
