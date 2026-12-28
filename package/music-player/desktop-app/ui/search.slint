@@ -208,6 +208,7 @@ export component SearchPage inherits Rectangle {
             accessible-label: "Search music";
             accessible-value: field.text;
             accessible-delegate-focus: root.ring;
+            accessible-item-count: root.rows.length;
 
             field := TextInput {
                 x: 0px;
@@ -293,15 +294,17 @@ export component SearchPage inherits Rectangle {
                             width: parent.width;
                             height: parent.height;
                             mouse-cursor: pointer;
-                            // A result is one button that opens it, announced with its name, kind and parent folder; the playing
-                            // track reads as checked, like a track row in the list. The pieces of the title and the parent line
-                            // stay as they are and add no label of their own to the row.
-                            accessible-role: button;
+                            // A result is one list item that opens it, announced with its name, kind and parent folder;
+                            // the current track says "Current track, playing" or "Current track, paused" in its
+                            // description, like the Android search row's state description, and no row is a toggle button.
+                            // The pieces of the title and the parent line stay as they are and add no label of their own.
+                            accessible-role: list-item;
                             accessible-label: row.spoken;
-                            accessible-checkable: row.kind == 1;
-                            accessible-checked: row.current;
+                            accessible-description: row.current ? (row.playing ? "Current track, playing" : "Current track, paused") : "";
                             accessible-item-index: row.index;
                             accessible-item-count: root.rows.length;
+                            accessible-item-selectable: row.current;
+                            accessible-item-selected: row.current;
                             accessible-action-default => { root.open(row.index); }
                             clicked => { root.open(row.index); }
                         }

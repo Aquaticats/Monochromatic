@@ -872,7 +872,7 @@ fn selected_name(
     return elements(app, "FolderPickerPane::name-touch")
         .into_iter()
         .find(|name| {
-            return name.accessible_checked() == Some(true)
+            return name.accessible_item_selected() == Some(true)
                 && box_of(name).0 >= pane_left - 0.5
                 && box_of(name).2 > 0.0;
         });

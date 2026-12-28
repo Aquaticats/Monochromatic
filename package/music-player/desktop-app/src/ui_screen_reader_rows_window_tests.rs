@@ -55,13 +55,18 @@ use crate::ui_test_support::{
 /// `SpokenRow` holds what a screen reader is given for the focused element when delegated focus is resolved.
 /// Why:
 /// each list test checks the row's role,
-/// its name and its state together,
-/// as AccessKit finds them.
+/// its name,
+/// its description and its state together,
+/// as AccessKit finds them,
+/// and that no row is a toggle button.
 struct SpokenRow {
     role: AccessibleRole,
     name: String,
+    description: Option<String>,
     checkable: Option<bool>,
     checked: Option<bool>,
+    item_selectable: Option<bool>,
+    item_selected: Option<bool>,
     item_index: Option<usize>,
     item_count: Option<usize>,
 }
@@ -100,6 +105,10 @@ fn focused_row(app: &AppWindow) -> SpokenRow {
     let delegated = accessible_focus_delegate_position(&parent)
         .and_then(|position| return accessible_descendents(&parent).nth(position));
     let row = delegated.unwrap_or(parent);
+    let description = row
+        .accessible_string_property(AccessibleStringProperty::Description)
+        .map(|text| return text.to_string())
+        .filter(|text| return !text.is_empty());
     let item_index = row
         .accessible_string_property(AccessibleStringProperty::ItemIndex)
         .and_then(|text| return text.parse::<usize>().ok());
@@ -109,8 +118,11 @@ fn focused_row(app: &AppWindow) -> SpokenRow {
     return SpokenRow {
         role,
         name,
+        description,
         checkable: read_bool(&row, AccessibleStringProperty::Checkable),
         checked: read_bool(&row, AccessibleStringProperty::Checked),
+        item_selectable: read_bool(&row, AccessibleStringProperty::ItemSelectable),
+        item_selected: read_bool(&row, AccessibleStringProperty::ItemSelected),
         item_index,
         item_count,
     };
@@ -175,16 +187,15 @@ fn many_folders(count: usize) -> Vec<String> {
 }
 
 /// What:
-/// `seed_search_rows` gives the Search page `count` track results with spoken names of their own,
-/// and opens Search.
+/// `search_view` builds `count` track results with spoken names of their own,
+/// with the first one current and playing or paused as `playing` says.
 /// Why:
 /// the Search service answers on a worker thread;
-/// the test needs the rows and their names at once,
-/// and the page is opened with its real chord so the query field takes the keyboard the way it does for a person.
-fn seed_search_rows(
-    app: &AppWindow,
+/// the tests need the rows and their names at once.
+fn search_view(
     count: usize,
-) {
+    playing: bool,
+) -> crate::ui_search_model::SearchView {
     use search_core::search_results::{
         SearchResult,
         SearchResultKind,
@@ -212,22 +223,33 @@ fn seed_search_rows(
                 parent: Vec::new(),
                 has_parent: false,
                 current: position == 0,
-                playing: false,
+                playing: position == 0 && playing,
                 spoken: format!("Lied {position:03}, Track, Abba"),
                 index: i32::try_from(position).unwrap_or(0),
             };
         })
         .collect();
-    let view = crate::ui_search_model::SearchView {
+    return crate::ui_search_model::SearchView {
         rows,
         results,
         status_title: String::new(),
         status_detail: String::new(),
     };
+}
+
+/// What:
+/// `seed_search_rows` gives the Search page `count` paused track results with spoken names of their own,
+/// and opens Search.
+/// Why:
+/// the page is opened with its real chord so the query field takes the keyboard the way it does for a person.
+fn seed_search_rows(
+    app: &AppWindow,
+    count: usize,
+) {
     press(app, ShortcutAction::Search);
     advance(32);
     crate::ui_search_apply::install_rows_model(app);
-    crate::ui_search_apply::show_view(app, view, "lied", false);
+    crate::ui_search_apply::show_view(app, search_view(count, false), "lied", false);
     settle();
     advance(200);
 }
@@ -289,7 +311,7 @@ fn the_keyboard_row_of_the_track_list_is_the_focused_accessible_element_as_the_r
     let first = focused_row(&app);
     assert_eq!(
         first.role,
-        AccessibleRole::Button,
+        AccessibleRole::ListItem,
         "the focused element is the row, not the list"
     );
     assert!(
@@ -303,25 +325,30 @@ fn the_keyboard_row_of_the_track_list_is_the_focused_accessible_element_as_the_r
         "the row is said once: {}",
         first.name
     );
-    assert_eq!(first.checkable, Some(true));
-    assert_eq!(
-        first.checked,
-        Some(true),
-        "the playing track reads as checked"
-    );
+    assert_eq!(first.description.as_deref(), Some("Current track"));
+    assert_eq!(first.checkable, None, "a track row is no toggle button");
+    assert_eq!(first.checked, None);
+    assert_eq!(first.item_selectable, Some(true));
+    assert_eq!(first.item_selected, Some(true));
     assert_eq!(first.item_index, Some(0));
     assert_eq!(first.item_count, Some(80));
     // Down moves the ring one row down: the new row is the focused element.
     tap(&app, "Down");
     advance(64);
     let down = focused_row(&app);
-    assert_eq!(down.role, AccessibleRole::Button);
+    assert_eq!(down.role, AccessibleRole::ListItem);
     assert!(
         down.name.starts_with("00001"),
         "Down moves to the next row, said {}",
         down.name
     );
-    assert_eq!(down.checked, Some(false));
+    assert_eq!(
+        down.description, None,
+        "only the current track is named as such"
+    );
+    assert_eq!(down.checkable, None);
+    assert_eq!(down.item_selectable, Some(false));
+    assert_eq!(down.item_selected, Some(false));
     assert_eq!(down.item_index, Some(1));
     // Up moves back.
     tap(&app, "Up");
@@ -334,7 +361,7 @@ fn the_keyboard_row_of_the_track_list_is_the_focused_accessible_element_as_the_r
     tap(&app, "PageDown");
     advance(64);
     let page = focused_row(&app);
-    assert_eq!(page.role, AccessibleRole::Button);
+    assert_eq!(page.role, AccessibleRole::ListItem);
     assert_ne!(page.item_index, Some(0), "Page Down moved the ring");
     assert!(
         page.name
@@ -347,7 +374,7 @@ fn the_keyboard_row_of_the_track_list_is_the_focused_accessible_element_as_the_r
     tap(&app, "End");
     advance(64);
     let last = focused_row(&app);
-    assert_eq!(last.role, AccessibleRole::Button);
+    assert_eq!(last.role, AccessibleRole::ListItem);
     assert!(
         last.name.starts_with("00079"),
         "End lands on the last row, said {}",
@@ -378,38 +405,40 @@ fn the_keyboard_row_of_the_folder_names_is_the_focused_accessible_element_as_the
     let first = focused_row(&app);
     assert_eq!(
         first.role,
-        AccessibleRole::Button,
+        AccessibleRole::ListItem,
         "the focused element is the folder name, not the list"
     );
     assert_eq!(first.name, "Aband 000");
-    assert_eq!(first.checkable, Some(true));
-    assert_eq!(
-        first.checked,
-        Some(true),
-        "the shown folder reads as selected"
-    );
+    assert_eq!(first.description.as_deref(), Some("Current folder"));
+    assert_eq!(first.checkable, None, "a folder name is no toggle button");
+    assert_eq!(first.checked, None);
+    assert_eq!(first.item_selectable, Some(true));
+    assert_eq!(first.item_selected, Some(true));
     assert_eq!(first.item_index, Some(0));
     assert_eq!(first.item_count, Some(60));
     // Down moves to the next folder name.
     tap(&app, "Down");
     advance(64);
     let down = focused_row(&app);
-    assert_eq!(down.role, AccessibleRole::Button);
+    assert_eq!(down.role, AccessibleRole::ListItem);
     assert_eq!(down.name, "Aband 001");
-    assert_eq!(down.checked, Some(false));
+    assert_eq!(down.description, None);
+    assert_eq!(down.checkable, None);
+    assert_eq!(down.item_selectable, Some(false));
+    assert_eq!(down.item_selected, Some(false));
     assert_eq!(down.item_index, Some(1));
     // Page Down moves by a page; the name it lands on is the focused element.
     tap(&app, "PageDown");
     advance(64);
     let page = focused_row(&app);
-    assert_eq!(page.role, AccessibleRole::Button);
+    assert_eq!(page.role, AccessibleRole::ListItem);
     assert_ne!(page.item_index, Some(1));
     assert_eq!(page.item_count, Some(60));
     // End lands on the last folder name.
     tap(&app, "End");
     advance(64);
     let last = focused_row(&app);
-    assert_eq!(last.role, AccessibleRole::Button);
+    assert_eq!(last.role, AccessibleRole::ListItem);
     assert_eq!(last.name, "Cband 059");
     assert_eq!(last.item_index, Some(59));
     // Home lands on the first.
@@ -420,7 +449,7 @@ fn the_keyboard_row_of_the_folder_names_is_the_focused_accessible_element_as_the
     tap(&app, "b");
     advance(64);
     let letter = focused_row(&app);
-    assert_eq!(letter.role, AccessibleRole::Button);
+    assert_eq!(letter.role, AccessibleRole::ListItem);
     assert_eq!(letter.name, "Bband 020");
     assert_eq!(letter.item_index, Some(20));
     // The folder name stays reachable with its default action for the screen reader's own keys.
@@ -432,7 +461,7 @@ fn the_keyboard_row_of_the_folder_names_is_the_focused_accessible_element_as_the
                 .is_some_and(|label| return label.as_str() == "Bband 020");
         })
         .expect("the ringed folder name is an accessible element");
-    assert_eq!(row.accessible_role(), Some(AccessibleRole::Button));
+    assert_eq!(row.accessible_role(), Some(AccessibleRole::ListItem));
     row.invoke_accessible_default_action();
     settle();
     advance(64);
@@ -458,21 +487,27 @@ fn the_search_result_row_the_ring_is_on_is_the_focused_accessible_element_while_
     let first = focused_row(&app);
     assert_eq!(
         first.role,
-        AccessibleRole::Button,
+        AccessibleRole::ListItem,
         "the screen reader is given the result row, not the field"
     );
     assert_eq!(first.name, "Lied 000, Track, Abba");
-    assert_eq!(first.checkable, Some(true));
-    assert_eq!(first.checked, Some(true));
+    assert_eq!(first.description.as_deref(), Some("Current track, paused"));
+    assert_eq!(first.checkable, None, "a result row is no toggle button");
+    assert_eq!(first.checked, None);
+    assert_eq!(first.item_selectable, Some(true));
+    assert_eq!(first.item_selected, Some(true));
     assert_eq!(first.item_index, Some(0));
     assert_eq!(first.item_count, Some(30));
     // Down moves the ring to the next result row, which becomes the focused element.
     tap(&app, "Down");
     advance(64);
     let down = focused_row(&app);
-    assert_eq!(down.role, AccessibleRole::Button);
+    assert_eq!(down.role, AccessibleRole::ListItem);
     assert_eq!(down.name, "Lied 001, Track, Abba");
-    assert_eq!(down.checked, Some(false));
+    assert_eq!(down.description, None);
+    assert_eq!(down.checkable, None);
+    assert_eq!(down.item_selectable, Some(false));
+    assert_eq!(down.item_selected, Some(false));
     assert_eq!(down.item_index, Some(1));
     // The field still has the keyboard for typing, and typed letters still go into it.
     assert_eq!(focus_label(&app), "search-field");
@@ -495,9 +530,19 @@ fn the_search_result_row_the_ring_is_on_is_the_focused_accessible_element_while_
     tap(&app, "Up");
     advance(64);
     let up = focused_row(&app);
-    assert_eq!(up.role, AccessibleRole::Button);
+    assert_eq!(up.role, AccessibleRole::ListItem);
     assert_eq!(up.name, "Lied 000, Track, Abba");
     assert_eq!(up.item_index, Some(0));
+    // The same current result, now playing, says so in its description.
+    crate::ui_search_apply::show_view(&app, search_view(30, true), "lied", true);
+    settle();
+    advance(64);
+    let playing_row = focused_row(&app);
+    assert_eq!(
+        playing_row.description.as_deref(),
+        Some("Current track, playing")
+    );
+    assert_eq!(playing_row.item_selected, Some(true));
 }
 
 #[test]
@@ -524,7 +569,7 @@ fn a_ring_row_scrolled_out_of_view_leaves_the_focus_on_the_named_list_until_it_c
     tap(&app, "Down");
     advance(64);
     let back = focused_row(&app);
-    assert_eq!(back.role, AccessibleRole::Button);
+    assert_eq!(back.role, AccessibleRole::ListItem);
     assert_eq!(back.name, "Cband 059");
     assert_eq!(back.item_index, Some(59));
 }
@@ -540,14 +585,15 @@ fn the_folder_list_keeps_the_keyboard_and_the_rows_stay_clickable() {
     let rows = ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch");
     let mut found = 0;
     for row in rows {
-        if row.accessible_role() == Some(AccessibleRole::Button) && row.accessible_label().is_some()
+        if row.accessible_role() == Some(AccessibleRole::ListItem)
+            && row.accessible_label().is_some()
         {
             found += 1;
         }
     }
     assert!(
         found > 0,
-        "the names in view are named buttons for the screen reader"
+        "the names in view are named list items for the screen reader"
     );
     // Clicking a name still selects the folder.
     let target = ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch")
@@ -566,7 +612,7 @@ fn the_folder_list_keeps_the_keyboard_and_the_rows_stay_clickable() {
     );
     advance(64);
     let selected = ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch")
-        .find(|element| return element.accessible_checked() == Some(true))
+        .find(|element| return element.accessible_item_selected() == Some(true))
         .expect("a selected name");
     assert_eq!(
         selected.accessible_label().unwrap_or_default().as_str(),
