@@ -155,6 +155,8 @@ use crate::gate_manifest_fixture_root::fixture_root_arguments;
 /// // The --security-opt, --volume and --env words of test-native-container.ts.
 /// ```
 use crate::remote_verdict_program_bounds::clippy_toolchain_arguments;
+/// Import the suite's PowerShell mount arguments resolved from the host search path.
+use crate::remote_verdict_program_bounds::host_pwsh_suite_arguments;
 
 /// The fixed command tail of the Clippy container after the image name.
 ///
@@ -285,6 +287,7 @@ impl<'inputs, 'content, 'printer> GateCheckRunLayers
         return Box::pin(async move {
             let run = &self.inputs.run.suite;
             let mut arguments: Vec<String> = fixture_root_arguments();
+            arguments.extend(host_pwsh_suite_arguments(self.inputs.environment));
             arguments.push(self.inputs.image.to_string());
             arguments.extend(suite_command_of(&SuiteCommandChoice {
                 filter: self.inputs.filter,

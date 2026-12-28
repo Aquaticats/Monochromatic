@@ -85,6 +85,10 @@ export function planOutputs({
       JSON.stringify(plan.alphaReleases),
     ],
     [
+      planOutputFields.testedAlphaReleases,
+      JSON.stringify(plan.testedAlphaReleases),
+    ],
+    [
       planOutputFields.speedChecks,
       JSON.stringify(plan.speedChecks),
     ],
@@ -143,6 +147,10 @@ export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[
     ],
     [
       planOutputFields.alphaReleases,
+      '[]',
+    ],
+    [
+      planOutputFields.testedAlphaReleases,
       '[]',
     ],
     [

@@ -268,6 +268,7 @@ function legOf(
     directory: `package/${crate}/cli`,
     locked: false,
     alpha: false,
+    requiresTestPass: true,
     notTestedBecause: '',
     // As forbidden-strings and monochromatic-lint: the release does not wait for the publish job.
     requiresPublishPass: false,
@@ -815,6 +816,7 @@ await describe({
               crate: 'a',
               changes: {
                 alpha: true,
+                requiresTestPass: false,
                 version: '1.0.0-alpha.1',
                 notTestedBecause: 'its suite runs elsewhere',
               },
@@ -839,11 +841,85 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a tested alpha\'s release without a passed record, while its publish job needs none',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const leg = legOf({
+              crate: 'a',
+              changes: {
+                alpha: true,
+                requiresTestPass: true,
+                version: '1.0.0-alpha.1',
+              },
+            },);
+            const publish = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({
+                crate: 'a',
+                changes: {
+                  alpha: true,
+                  requiresTestPass: false,
+                  version: '1.0.0-alpha.1',
+                },
+              },),
+            },);
+            expect(publish.status,).toBe(0,);
+            const missing = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg,
+            },);
+            expect(missing.status,).toBe(1,);
+            expect(missing.stderr,).toContain('a 1.0.0-alpha.1 is released only after its tests passed in this run',);
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+                'a',
+              ),
+              `${COMMIT}\n`,
+            );
+            const red = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg,
+            },);
+            expect(red.status,).toBe(1,);
+            expect(red.stderr,).toContain('only after its tests passed',);
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'tested-record',
+                'a',
+              ),
+              `${COMMIT}\npassed\n`,
+            );
+            const passed = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg,
+            },);
+            expect(passed.status,).toBe(0,);
+          },
+        },),
+        it({
           name: 'lets nothing past without a record but a leg the plan marked as an alpha',
           fn: async () => {
             await using fixture = await createStepFixture();
             // Not marked, whatever its version looks like; no mark at all; and a mark that is only a text.
-            for (const changes of [{ version: '1.0.0-alpha.1', }, { alpha: undefined, }, { alpha: 'true', },]) {
+            for (const changes of [{ version: '1.0.0-alpha.1', }, { alpha: undefined, }, { alpha: 'true', }, { alpha: true, requiresTestPass: 'true', },]) {
               for (const [program, step,] of [[PUBLISH_PROGRAM, 'require-tested',], [RELEASE_PROGRAM, 'refuse-unready',],] as const) {
                 // oxlint-disable-next-line eslint/no-await-in-loop -- one step at a time keeps a failure's leg named.
                 const run = await runStepOf({

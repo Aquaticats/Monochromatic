@@ -1,8 +1,7 @@
 //! What:
 //!  The reference locks that can refuse the branch write of a held commit,
 //!  the ones still standing,
-//!  whether the write may be tried now,
-//!  and whether a settlement may remove one at all.
+//!  and whether the write may be tried now.
 //! Why:
 //!   A live holder lets go within its step,
 //!  so a landing waits for one and lands;
@@ -19,7 +18,8 @@
 //! const locks = standingLocks(candidates); if (locks.length === 0) return { ready: true };
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::{
     Candidate,
     locks_that_can_refuse_a_write,
@@ -35,11 +35,15 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     remove_if_unowned,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::kept_for_an_unseen_git_words;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::{
     PidFile,
     host_pid_process,
     read_pid_file_evidence,
+};
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::{
     the_bounded_holder_scan_where_only_a_writer_counts,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::live_git_writer_in_repository;
@@ -52,17 +56,7 @@ use std::path::{
 };
 use std::time::Instant;
 
-/// Whether a settlement may remove a reference lock that the judgement proves stale.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Clearing {
-    /// Never remove one:
-    /// the caller is a command resuming work,
-    /// not a landing.
-    Never,
-    /// Clear the ones a proof reaches,
-    /// as the landing that waits for them does.
-    Proved,
-}
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 
 /// The Git directories whose reference locks can refuse a batch's branch write:
 /// the common one holds the references,
@@ -112,6 +106,32 @@ pub(crate) fn locks_now(held: &Held) -> Vec<PathBuf> {
     locks.sort();
     locks.dedup();
     return locks;
+}
+
+/// What:
+///  Whether an earlier held commit of the same branch and worktree still waits for a lock.
+/// Why:
+///   A person who reads the answer of a held commit is told that it lands after the earlier one
+///   only when that earlier held commit really stands in front of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function afterAnEarlier(held): boolean {
+///   return list(held.gitDir).some((other) => other.seq < held.seq && sameBranch(other, held) && locksNow(other).length > 0);
+/// }
+/// ```
+pub(crate) fn after_an_earlier(held: &Held) -> bool {
+    let (records, _damaged) = list(held.git_dir.as_path());
+    for earlier in records {
+        if earlier.seq < held.seq
+            && earlier.git_dir == held.git_dir
+            && earlier.reference.bytes() == held.reference.bytes()
+            && !locks_now(&earlier).is_empty()
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -304,6 +324,9 @@ pub(crate) fn readiness(
                 held.index.as_path(),
                 &the_bounded_holder_scan_where_only_a_writer_counts,
             );
+            if let Unheld::KeptForAnUnseenGit = &outcome {
+                service_error_line(kept_for_an_unseen_git_words(index_lock.as_path()).as_str());
+            }
             if matches!(outcome, Unheld::Removed(_)) {
                 // The lock is set aside, so the branch may move.
             } else if index_lock.symlink_metadata().is_ok() {

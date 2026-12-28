@@ -13,7 +13,6 @@
 //! ```
 
 use crate::converting_the_main_checkout::single_owner_claim::{
-    BusyOwner,
     ClaimOutcome,
     take_claim,
 };
@@ -50,9 +49,13 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::time::{
-    Duration,
-    Instant,
+
+use super::confirming_the_mount_of_a_command_above_an_unmounted_clone::{
+    MountBack,
+    MountPresence,
+    UnmountedCloneSeams,
+    confirmed_mount_presence,
+    independent_mount_device,
 };
 
 /// What:
@@ -78,129 +81,6 @@ fn take_out_the_standing_plan(
 }
 
 /// What:
-///  What asking for the mount back came to.
-/// Why:
-///  A command that finds another command's claim waits for the mount without writing a request,
-///  and a command that finds a live removal does not write over its request either.
-#[derive(Clone, Debug)]
-pub(super) enum MountBack {
-    /// The clone is mounted at its slot now.
-    Mounted,
-    /// Another live process holds the slot's claim.
-    ClaimHeldByAnother(BusyOwner),
-    /// The binding record is gone or names another clone,
-    /// so the worktree was removed while the command waited.
-    RemovedWhileWaiting,
-    /// The request was made and the mount did not come back within the wait.
-    Failed(String),
-}
-
-/// What:
-///  The clock and pause the wait for another command's mount uses.
-/// Why:
-///  A control measures the wait with its own clock and never sleeps.
-pub(super) trait MountWaitClock {
-    /// The elapsed time since the wait began,
-    /// or a steady reading the control advances.
-    fn now(&self) -> Duration;
-    /// Pause the wait for the given duration,
-    /// or advance a control's clock.
-    fn sleep(
-        &self,
-        duration: Duration,
-    );
-}
-
-/// What:
-///  The release clock over monotonic time.
-/// Why:
-///  The wait ends at the protocol's bound and pauses between looks.
-pub(super) struct LiveMountWaitClock {
-    started: Instant,
-}
-
-impl LiveMountWaitClock {
-    /// A clock whose zero is now.
-    pub(super) fn start() -> LiveMountWaitClock {
-        return LiveMountWaitClock {
-            started: Instant::now(),
-        };
-    }
-}
-
-impl MountWaitClock for LiveMountWaitClock {
-    fn now(&self) -> Duration {
-        return self.started.elapsed();
-    }
-
-    fn sleep(
-        &self,
-        duration: Duration,
-    ) {
-        std::thread::sleep(duration);
-    }
-}
-
-/// What:
-///  The machine answers this rule reads.
-/// Why:
-///  A control shows every branch without a pool,
-///  a mount table or a claim file,
-///  and the release reads the same seams.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface UnmountedCloneSeams { mountStands; liveOwner; requestMountBack; enterMounted }
-/// ```
-pub(super) trait UnmountedCloneSeams {
-    /// The device of the clone's own mount at the slot,
-    /// when it stands there.
-    fn mount_device(
-        &self,
-        slot_path: &Path,
-        clone_dataset: &str,
-    ) -> Result<Option<u64>, String>;
-    /// Whether this process's working folder is already on that mounted device.
-    fn process_is_in_mounted_tree(
-        &self,
-        process_start: &Path,
-        mounted_device: u64,
-    ) -> Result<bool, String>;
-    /// Ask the root handler for the mount back while holding the slot's claim,
-    /// or answer the live owner that holds it.
-    fn request_mount_back(
-        &self,
-        common_dir: &Path,
-        slot: &str,
-        record: &BindingRecord,
-        slot_path: &Path,
-    ) -> Result<MountBack, String>;
-    /// Whether the live claim owner is a removal.
-    fn holder_is_a_removal(
-        &self,
-        common_dir: &Path,
-        record: &BindingRecord,
-        slot_path: &Path,
-    ) -> Result<bool, String>;
-    /// The entries inside the bare folder besides its `.git` pointer.
-    fn files_besides_git(
-        &self,
-        slot_path: &Path,
-    ) -> Result<Option<(Vec<OsString>, bool)>, String>;
-    /// Report in one line what a wait for another command's mount waits for.
-    fn note_waiting(
-        &self,
-        _line: &str,
-    ) {
-    }
-    /// Move this process into the mounted worktree so its relative names reach the clone.
-    fn enter_mounted(
-        &self,
-        process_start: &Path,
-    ) -> Result<(), String>;
-}
-
-/// What:
 ///  The release answers over this machine.
 /// Why:
 ///  One value keeps the trait's live arms together,
@@ -220,6 +100,14 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
     ) -> Result<Option<u64>, String> {
         return the_mount_at(slot_path, clone_dataset)
             .map(|found| return found.map(|mount| return mount.device));
+    }
+
+    fn confirm_mount_device(
+        &self,
+        slot_path: &Path,
+        clone_dataset: &str,
+    ) -> Result<Option<u64>, String> {
+        return independent_mount_device(slot_path, clone_dataset);
     }
 
     fn process_is_in_mounted_tree(
@@ -268,12 +156,16 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             let _released = claim.release();
             return Ok(MountBack::RemovedWhileWaiting);
         }
-        if self
-            .mount_device(slot_path, fresh.clone_dataset.as_str())?
-            .is_some()
-        {
-            let _released = claim.release();
-            return Ok(MountBack::Mounted);
+        match confirmed_mount_presence(self, slot_path, fresh.clone_dataset.as_str()) {
+            MountPresence::Mounted(_device) => {
+                let _released = claim.release();
+                return Ok(MountBack::Mounted);
+            }
+            MountPresence::ConfirmedAbsent => {}
+            MountPresence::Unreadable(reason) => {
+                let _released = claim.release();
+                return Ok(MountBack::Unreadable(reason));
+            }
         }
         if let Err(reason) = take_out_the_standing_plan(common_dir, &fresh) {
             let _released = claim.release();

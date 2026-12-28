@@ -12,6 +12,7 @@
 use super::sweep_unmount_already_happened::answer_an_unmount_that_has_already_happened;
 use super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered;
 use super::sweep_unmount_under_the_claim_end_record::{canonical_slot_for_the_answer, end_the_slot_record_after_unmount};
+use super::a_plan_that_proves_an_unmounted_clone::a_plan_answers_done_when_mounted_nowhere;
 use super::sweep_unmount_under_the_claim_turn_slot_record_state::{
     previous_done_and_still_mounted,
     the_clone_is_mounted_nowhere,
@@ -93,16 +94,41 @@ pub(super) fn answer_unmount_under_the_claim(
                     0,
                 );
             }
+            let mounted_nowhere: bool = the_clone_is_mounted_nowhere(
+                verified.dataset_name.as_str(),
+                canonical_slot_for_the_answer.as_path(),
+            );
+            let plan_answers_done: bool = match std::fs::metadata(context.checkout) {
+                Ok(facts) => a_plan_answers_done_when_mounted_nowhere(
+                    context.checkout,
+                    facts.uid(),
+                    verified,
+                    canonical_slot_for_the_answer.as_path(),
+                    mounted_nowhere,
+                ),
+                Err(_error) => false,
+            };
+            if plan_answers_done {
+                return answer_an_unmount_that_has_already_happened(
+                    context,
+                    verified,
+                    request,
+                    canonical_slot_for_the_answer.as_path(),
+                    0,
+                );
+            }
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                 context,
                 verified,
                 request,
                 "slot-identity",
                 format!(
-                    "no slot identity record stands for `{}`; a previous unmount's done receipt {} and the host table {} a mount of the clone. Ways forward: check the slot record and the clone's mount state, then retry",
+                    "no slot identity record stands for `{}`; a previous unmount's done receipt {} and the host table {} a mount of the clone, and no destruction plan under this account's rules proves this clone's unmount. Ways forward: run `git worktree remove -- {}` again, or run `git monochromatic-git-policy-cli cancel-worktree-removal -- {}` to request the mount back",
                     verified.slot,
                     if previous_done { "stands" } else { "does not stand" },
-                    if still_mounted { "still lists" } else { "does not list" }
+                    if still_mounted { "still lists" } else { "does not list" },
+                    verified.slot,
+                    verified.slot
                 ),
             );
         }

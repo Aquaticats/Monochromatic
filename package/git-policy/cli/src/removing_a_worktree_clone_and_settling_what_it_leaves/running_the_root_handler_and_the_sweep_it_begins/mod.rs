@@ -10,6 +10,8 @@
 //!
 //! - `sweep_unmount_already_happened.rs`:
 //!   the answer to an unmount request whose clone is already unmounted.
+//! - `a_plan_that_proves_an_unmounted_clone.rs`:
+//!   whether the account's own plan proves this clone's unmount for root.
 //! - `sweep_unmount_request_may_be_answered.rs`:
 //!   whether one durable unmount request's command still waits or a destruction plan names it.
 //! - `sweep_unmount_under_the_claim_end_record.rs`:
@@ -48,6 +50,9 @@
 //! ```
 /// The answer to a request whose clone is already unmounted.
 mod sweep_unmount_already_happened;
+
+/// Whether the account's own plan proves this clone's unmount for root.
+pub(super) mod a_plan_that_proves_an_unmounted_clone;
 
 /// Whether one durable unmount request may be answered.
 pub mod sweep_unmount_request_may_be_answered;

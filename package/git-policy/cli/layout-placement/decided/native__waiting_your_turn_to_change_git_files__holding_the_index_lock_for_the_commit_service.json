@@ -1,4 +1,10 @@
 {
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/own_descriptors_that_write_the_lock.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "own_descriptors_that_write_the_lock",
+    "why": "It counts the descriptors of this process that write to a lock, the last thing the removal of a dead lock decides on."
+  },
   "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/removing_a_dead_lock_before_a_command_begins.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
@@ -11,17 +17,17 @@
     "file": "service_git_writer_look",
     "why": "It asks whether a live Git process working in this repository started at or before a lock, as the outside look the unowned removal takes."
   },
-  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/own_descriptors_that_write_the_lock.rs": {
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_git_writer_look_paths_of_a_git_process.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
-    "file": "own_descriptors_that_write_the_lock",
-    "why": "It counts the descriptors of this process that write to a lock, the last thing the removal of a dead lock decides on."
+    "file": "service_git_writer_look_paths_of_a_git_process",
+    "why": "It decides from its folders and arguments whether a live Git process works in this index's Git directory, for the look at Git writers beside it."
   },
-  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_set_aside.rs": {
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_content.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
-    "file": "service_index_unheld_removal_set_aside",
-    "why": "It checks a judged lock's identity again and names the discarded folder where a removed lock and its stale PID file are set aside."
+    "file": "service_index_unheld_removal_content",
+    "why": "It decides whether an open index lock carries no service marker and its content may be removed."
   },
   "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_proof.rs": {
     "crate": "cli",
@@ -29,10 +35,10 @@
     "file": "service_index_unheld_removal_proof",
     "why": "It holds what a removal of an unheld index lock proved and the lines the journal and the person are told about it."
   },
-  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_git_writer_look_paths_of_a_git_process.rs": {
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_set_aside.rs": {
     "crate": "cli",
     "folder": "holding_the_index_lock_for_the_commit_service",
-    "file": "service_git_writer_look_paths_of_a_git_process",
-    "why": "It decides from its folders and arguments whether a live Git process works in this index's Git directory, for the look at Git writers beside it."
+    "file": "service_index_unheld_removal_set_aside",
+    "why": "It checks a judged lock's identity again and names the discarded folder where a removed lock and its stale PID file are set aside."
   }
 }

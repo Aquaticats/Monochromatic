@@ -187,6 +187,9 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     // A round that cannot hand its claims back is over: the set went with a job the system refused a thread for, so nothing here
     //  can settle what it claimed, and every record keeps its lease for the next round.
     'round: loop {
+        if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+            break;
+        }
         // One listing of `pending` for the whole round: each claim of it carries the reading of the moment it is taken, not of
         //  the start of the round, which a long round makes most of a lease old.
         // What: whether this look may claim housekeeping now: not once its slice is spent.

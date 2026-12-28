@@ -73,10 +73,14 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderField,
     CloneFolderIdentity,
+    HoldCloneSlotRequest,
     SLOT_IDENTITY_STORE_PATH,
+    SlotIdentityStore,
     StoreRefusal,
     hold_the_worktrees_parent,
+    observe_the_clone_slot_under_root_control,
     publish_parent_identity_under_root_control,
+    publish_slot_identity_under_root_control,
     replace_parent_identity_under_root_control,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
@@ -1232,6 +1236,49 @@ impl Fixture {
         return folder;
     }
 
+    /// Retire every commit service a control of this guest left running,
+    /// so only the service of the waking command can claim the ask it makes.
+    /// Why:
+    ///  A service lives three hours idle and watches this repository's work queue.
+    ///  An earlier test's service could claim the waking command's maintenance item
+    ///  and settle the add without the hold this arm asked for.
+    fn retire_the_services_of_this_guest(&self) {
+        let mut sockets: Vec<PathBuf> = Vec::new();
+        let mut runtime_dirs: Vec<PathBuf> = vec![self.runtime_folder()];
+        if let Ok(listing) = std::fs::read_dir("/run/cli-git-arm") {
+            for entry in listing.flatten() {
+                runtime_dirs.push(entry.path());
+            }
+        }
+        for runtime in runtime_dirs {
+            let socket_dir: PathBuf = runtime.join("monochromatic-git-policy-cli");
+            let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) else {
+                continue;
+            };
+            for entry in listing.flatten() {
+                if entry.path().extension().is_some_and(|found| {
+                    return found == "sock";
+                }) {
+                    sockets.push(entry.path());
+                }
+            }
+        }
+        for socket in &sockets {
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(
+                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket.clone()),
+            );
+        }
+        let started: Instant = Instant::now();
+        let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+        while started.elapsed() < bound
+            && sockets.iter().any(|socket| {
+                return socket.exists();
+            })
+        {
+            std::thread::sleep(POLL);
+        }
+    }
+
     /// The test build can die at an exact step.
     /// The release excludes those switches.
     /// Only after that step may the guest use a separately verified release for recovery.
@@ -1497,7 +1544,15 @@ impl Fixture {
     /// One wrapper command of the add,
     /// with the harness's hermetic environment and its streams captured.
     fn add_command_runner(&self) -> Command {
-        let mut command: Command = Command::new(self.bin_folder().join("git"));
+        return self.command_runner_with_program(self.bin_folder().join("git").as_path());
+    }
+
+    /// One command with the add's hermetic environment and captured streams.
+    fn command_runner_with_program(
+        &self,
+        program: &Path,
+    ) -> Command {
+        let mut command: Command = Command::new(program);
         command
             .current_dir(self.root.as_path())
             .env_clear()
@@ -1519,6 +1574,22 @@ impl Fixture {
             .env_remove(STOP_VARIABLE)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        return command;
+    }
+
+    /// One wrapper command in a chosen directory under an AppArmor profile.
+    fn wrapper_under_profile_at(
+        &self,
+        directory: &Path,
+        profile: &str,
+        arguments: &[&str],
+    ) -> Command {
+        let aa_exec: PathBuf = aa_exec_program();
+        let mut command: Command = self.command_runner_with_program(aa_exec.as_path());
+        command.current_dir(directory);
+        command.args(["--profile", profile, "--"]);
+        command.arg(self.bin_folder().join("git"));
+        command.args(arguments);
         return command;
     }
 
@@ -1615,6 +1686,9 @@ impl Fixture {
     ///  this step answers each request with the kernel's own mount and the product's receipt.
     ///  The receipt is the crate's own writer,
     ///  so its grammar is proved by the same reader the add uses.
+    ///  A mount request first publishes the slot's first-observation identity record,
+    ///  as the built root handler's sweep does before its attach,
+    ///  so the clone this stand-in mounts carries the record a later removal's unmount turn requires.
     fn serve_one_clone_step(
         &self,
         name: &str,
@@ -1627,6 +1701,7 @@ impl Fixture {
         self.serve_one_origin_snapshot_step(clone.as_str());
         let intent: String = self.intent_value(clone.as_str());
         if intent.ends_with(":mount") && self.mounted_at(slot.as_path()) == false {
+            self.ensure_the_slot_identity_record(name);
             // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
             // Why:  a `mount` the kernel holds answering would hold the guest run.
             let mut mount: Command = Command::new("/usr/bin/mount");
@@ -1679,6 +1754,69 @@ impl Fixture {
             ReceiptsFolder::live()
                 .publish(&receipt)
                 .expect("the unmount receipt is filed");
+        }
+    }
+
+    /// What:
+    ///  Publish this slot's first-observation identity record when the store holds none,
+    ///  before the stand-in mounts the clone over the empty slot folder.
+    /// Why:
+    ///  The built root handler's sweep records the slot folder's identity before its attach,
+    ///  and the unmount turn of a removal served by that handler requires the record;
+    ///  this fixture is the handler's stand-in for the mount request,
+    ///  so it writes the slot's own record with the product's own writer and never another slot's.
+    fn ensure_the_slot_identity_record(
+        &self,
+        name: &str,
+    ) {
+        let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+        // What: open the store the way root does before reading whether this slot has a record.
+        // Why:  a record already standing belongs to this slot's earlier mount and is reused as the route does.
+        let held: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(store) {
+            Ok(held) => held,
+            Err(refusal) => panic!(
+                "the slot identity store does not open: {}",
+                refusal.message()
+            ),
+        };
+        match held.slot(name) {
+            Ok(_recorded) => return,
+            Err(StoreRefusal::NoSlotRecord {
+                ..
+            }) => {}
+            Err(refusal) => panic!(
+                "the slot identity record at `{name}` cannot be read: {}",
+                refusal.message()
+            ),
+        }
+        // What: observe the empty slot folder and publish its identity, the two calls the sweep makes.
+        // Why:  only the folder the step opens is recorded, and a publication that lost a race keeps the winner's record.
+        let request: HoldCloneSlotRequest = HoldCloneSlotRequest {
+            checkout: self.root.as_path(),
+            slot: name,
+            store,
+        };
+        let observed = match observe_the_clone_slot_under_root_control(&request) {
+            Ok(observed) => observed,
+            Err(refusal) => panic!(
+                "the slot `{name}` cannot be observed before its clone mounts: {}",
+                refusal.message()
+            ),
+        };
+        match publish_slot_identity_under_root_control(
+            store,
+            name,
+            &observed.slot_identity,
+            &observed.parent_identity,
+        ) {
+            Ok(()) => {}
+            Err(StoreRefusal::SlotAlreadyRecorded {
+                ..
+            }) => {}
+            Err(refusal) => panic!(
+                "the slot identity record at `{name}` does not publish: {}",
+                refusal.message()
+            ),
         }
     }
 
@@ -2015,6 +2153,10 @@ impl Fixture {
             let _gone: std::io::Result<()> =
                 std::fs::remove_file(self.home().join(format!("{name}.{form}")));
         }
+        // What: remove this slot's own identity record last.
+        // Why:  a later arm at the same name must never take this arm's record for its own.
+        let store_slot: PathBuf = Path::new(SLOT_IDENTITY_STORE_PATH).join(name);
+        let _slot_record: std::io::Result<()> = std::fs::remove_file(store_slot.as_path());
     }
 
     /// Unmount one slot's clone,
@@ -2418,6 +2560,7 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Command {
+        self.retire_the_services_of_this_guest();
         let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
@@ -7611,6 +7754,202 @@ pub(super) fn assert_last_line_says_what_the_worktree_has(said: &str) {
     );
 }
 
+/// The AppArmor profile the working-under-fdinfo-denial test loads in its guest only.
+const FDINFO_DENYING_PROFILE_NAME: &str = "monochromatic-git-fdinfo-denied";
+/// The file the test writes under the guest's AppArmor profile folder.
+const FDINFO_DENYING_PROFILE_PATH: &str = "/etc/apparmor.d/monochromatic-git-fdinfo-denied";
+/// A profile that allows every operation and denies reading every process's `fdinfo`.
+const FDINFO_DENYING_PROFILE_TEXT: &str = "#include <tunables/global>\n\nprofile monochromatic-git-fdinfo-denied flags=(attach_disconnected) {\n  include <abstractions/base>\n  capability,\n  network,\n  mount,\n  umount,\n  pivot_root,\n  signal,\n  ptrace,\n  unix,\n  dbus,\n  /** rwklm,\n  /** mrix,\n  deny /proc/*/fdinfo/** r,\n}\n";
+
+/// The guest program that enters an AppArmor profile before starting a command.
+fn aa_exec_program() -> PathBuf {
+    let path: Option<std::ffi::OsString> = std::env::var_os("PATH");
+    if let Some(search_path) = path {
+        for folder in std::env::split_paths(&search_path) {
+            let candidate: PathBuf = folder.join("aa-exec");
+            if candidate.is_file() {
+                return candidate;
+            }
+        }
+    }
+    panic!(
+        "aa-exec is not installed in the guest, so the profile cannot confine the test's commands"
+    );
+}
+
+/// The loaded profile,
+/// removed again when the test ends.
+struct LoadedFdinfoDenyingProfile;
+
+impl Drop for LoadedFdinfoDenyingProfile {
+    fn drop(&mut self) {
+        let mut remove: Command = Command::new("apparmor_parser");
+        remove
+            .args(["--remove", "--skip-cache"])
+            .arg(FDINFO_DENYING_PROFILE_PATH);
+        let _removed: Result<Output, std::io::Error> =
+            output_of_within_bound(&mut remove, COMMAND_CEILING);
+        let _gone: std::io::Result<()> = std::fs::remove_file(FDINFO_DENYING_PROFILE_PATH);
+    }
+}
+
+/// Write and load the test's profile in the guest.
+fn load_the_fdinfo_denying_profile() -> LoadedFdinfoDenyingProfile {
+    std::fs::write(FDINFO_DENYING_PROFILE_PATH, FDINFO_DENYING_PROFILE_TEXT)
+        .expect("the test profile is written in the guest");
+    let mut parse: Command = Command::new("apparmor_parser");
+    parse
+        .args(["--replace", "--skip-cache"])
+        .arg(FDINFO_DENYING_PROFILE_PATH);
+    let parsed: Output = output_of_within_bound(&mut parse, COMMAND_CEILING)
+        .expect("apparmor_parser answers within the arm's ceiling");
+    assert!(
+        parsed.status.success(),
+        "the test profile loads in enforce mode: {}",
+        String::from_utf8_lossy(parsed.stderr.as_slice())
+    );
+    let profiles: String = std::fs::read_to_string("/sys/kernel/security/apparmor/profiles")
+        .expect("the guest lists its loaded AppArmor profiles");
+    let expected: String = format!("{FDINFO_DENYING_PROFILE_NAME} (enforce)");
+    assert!(
+        profiles
+            .lines()
+            .any(|line| return line == expected.as_str()),
+        "the test profile is enforced in the guest: {profiles}"
+    );
+    return LoadedFdinfoDenyingProfile;
+}
+
+/// What:
+///  A Git command in a ZFS worktree clone under an AppArmor profile that denies reading every
+///  process's `fdinfo` answers `status` and makes a commit.
+/// Why:
+///  GitHub CLI starts the wrapper under an AppArmor profile that denies `fdinfo`,
+///  so the wrapper's first mount reading fails although the clone is mounted.
+///  The test first proves the denial is real,
+///  then checks the wrapper still answers there.
+#[test]
+fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "apparmor-fdinfo";
+    let restore: SharedFixtureRestore = fixture.shared_restore(Some(name));
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    let add_said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
+    assert!(
+        added.status.success(),
+        "the wrapper makes the worktree clone: {add_said}"
+    );
+    assert!(
+        add_said.contains("made the worktree as a ZFS clone"),
+        "the worktree is a ZFS clone: {add_said}"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted at its slot"
+    );
+    let _profile: LoadedFdinfoDenyingProfile = load_the_fdinfo_denying_profile();
+    let mut read: Command = Command::new(aa_exec_program());
+    read.args([
+        "--profile",
+        FDINFO_DENYING_PROFILE_NAME,
+        "--",
+        "/usr/bin/head",
+        "--bytes=1",
+        "/proc/self/fdinfo/0",
+    ])
+    .env_clear()
+    .env("PATH", "/usr/bin:/bin")
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+    let denied: Output = output_of_within_bound(&mut read, COMMAND_CEILING)
+        .expect("the denial probe runs within the arm's ceiling");
+    let denied_said: String = String::from_utf8_lossy(denied.stderr.as_slice()).into_owned();
+    assert!(
+        !denied.status.success() && denied_said.contains("Permission denied"),
+        "the loaded profile really denies reading fdinfo: {denied_said}"
+    );
+    let mut status_command: Command = fixture.wrapper_under_profile_at(
+        slot.as_path(),
+        FDINFO_DENYING_PROFILE_NAME,
+        &["status", "--porcelain"],
+    );
+    let status: Output = output_of_within_bound(&mut status_command, COMMAND_CEILING)
+        .expect("the status under the profile answers within the arm's ceiling");
+    let status_said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    assert!(
+        status.status.success(),
+        "status in the mounted clone under the profile succeeds: {status_said}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(status.stdout.as_slice()).trim(),
+        "",
+        "the clone is clean before the commit"
+    );
+    let before: String = fixture
+        .git(&[
+            "-C",
+            slot.to_str().expect("the slot path is text"),
+            "rev-parse",
+            "HEAD",
+        ])
+        .trim()
+        .to_string();
+    std::fs::write(slot.join("plain.txt"), b"changed under the profile\n")
+        .expect("the tracked file is edited in the clone");
+    let mut commit: Command = fixture.wrapper_under_profile_at(
+        slot.as_path(),
+        FDINFO_DENYING_PROFILE_NAME,
+        &[
+            "commit",
+            "--quiet",
+            "--message=under the fdinfo denial",
+            "--",
+            "plain.txt",
+        ],
+    );
+    let committed: Output = output_of_within_bound(&mut commit, COMMAND_CEILING)
+        .expect("the commit under the profile answers within the arm's ceiling");
+    let commit_said: String = String::from_utf8_lossy(committed.stderr.as_slice()).into_owned();
+    assert!(
+        committed.status.success(),
+        "commit in the mounted clone under the profile succeeds: {commit_said}"
+    );
+    let after: String = fixture
+        .git(&[
+            "-C",
+            slot.to_str().expect("the slot path is text"),
+            "rev-parse",
+            "HEAD",
+        ])
+        .trim()
+        .to_string();
+    assert_ne!(
+        after, before,
+        "the commit landed under the profile: {commit_said}"
+    );
+    assert_eq!(
+        fixture
+            .git(&[
+                "-C",
+                slot.to_str().expect("the slot path is text"),
+                "log",
+                "-1",
+                "--format=%s",
+            ])
+            .trim(),
+        "under the fdinfo denial",
+        "the commit under the profile is the newest commit"
+    );
+    fixture.retire_the_services_of_this_guest();
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
 #[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
 mod claims_and_kept;
@@ -7623,9 +7962,3 @@ mod origin_snapshot_mount;
 /// the given-up attempt's own objects and the new order's kills run inside the add suite.
 #[path = "binary_zfs_add_old_roots_and_kills_guest_tests.rs"]
 mod old_roots_and_kills;
-
-/// The leave-out list route against the real pool:
-/// one snapshot pair per change,
-/// compared with a full walk of the same snapshot.
-#[path = "binary_zfs_leave_out_pool_guest_tests.rs"]
-mod leave_out_pool;

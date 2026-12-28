@@ -147,7 +147,7 @@ fn quoting_leaves_plain_names_alone_and_escapes_single_quotes() {
         shell_quote(Path::new("/repo/.git/refs/heads/main.lock")),
         "/repo/.git/refs/heads/main.lock"
     );
-    assert_eq!(shell_quote(Path::new("/r/it's.lock")), "'/r/it'\\''s.lock'");
+    assert_eq!(shell_quote(Path::new("/r/it's.lock")), "\"/r/it's.lock\"");
     assert_eq!(shell_quote(Path::new("")), "''");
 }
 

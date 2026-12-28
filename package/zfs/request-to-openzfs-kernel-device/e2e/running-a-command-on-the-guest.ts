@@ -18,6 +18,7 @@ import {
   type GuestScript,
 } from './the-command-a-guest-is-sent.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
+import { trackChildProgram, } from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region One command and its log
 
@@ -111,25 +112,44 @@ export async function answerToAGuestCommand({
   /**
    The command's process, its two output streams read as they arrive.
    */
-  const child = spawn(
-    'mvm',
-    [
-      ...options.backend
-        .mvmArgumentWords,
-      'exec',
-      options.name,
-      '--',
-      command,
-    ],
-    {
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
+  const child = (options.backend
+    .local
+    === true)
+    ? spawn(
+      'sh',
+      [
+        '-ec',
+        command,
       ],
-      timeout,
-    },
-  );
+      {
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+        timeout,
+      },
+    )
+    : spawn(
+      'mvm',
+      [
+        ...options.backend
+          .mvmArgumentWords,
+        'exec',
+        options.name,
+        '--',
+        command,
+      ],
+      {
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+        timeout,
+      },
+    );
+  trackChildProgram(child,);
   /**
    The stream the command writes its standard output to, which is a pipe because this call asked for one.
    */
@@ -203,27 +223,46 @@ export async function guest({
     timeout,
   },);
   /**
-   The `mvm exec` process, its whole output written into the log.
+   The `mvm exec` process, or this machine's own shell, its whole output written into the log.
    */
-  const child = spawn(
-    'mvm',
-    [
-      ...options.backend
-        .mvmArgumentWords,
-      'exec',
-      options.name,
-      '--',
-      command,
-    ],
-    {
-      stdio: [
-        'ignore',
-        output.fd,
-        output.fd,
+  const child = (options.backend
+    .local
+    === true)
+    ? spawn(
+      'sh',
+      [
+        '-ec',
+        command,
       ],
-      timeout,
-    },
-  );
+      {
+        stdio: [
+          'ignore',
+          output.fd,
+          output.fd,
+        ],
+        timeout,
+      },
+    )
+    : spawn(
+      'mvm',
+      [
+        ...options.backend
+          .mvmArgumentWords,
+        'exec',
+        options.name,
+        '--',
+        command,
+      ],
+      {
+        stdio: [
+          'ignore',
+          output.fd,
+          output.fd,
+        ],
+        timeout,
+      },
+    );
+  trackChildProgram(child,);
   /**
    What the child's own `close` event carried: its status first, which is nothing when a signal ended it.
    */
@@ -266,8 +305,16 @@ export async function guestCapture({
    */
   const answer = await answerToAGuestCommand({
     options,
-    command: `test "$(hostname)" = ${options.backend
-      .hostnameOf(options.name)} && ${script}`,
+    command: (options.backend
+      .local
+      === true)
+      ? guestCommandOf({
+        options,
+        script,
+        timeout,
+      },)
+      : `test "$(hostname)" = ${options.backend
+        .hostnameOf(options.name)} && ${script}`,
     timeout,
   },);
   await writeFile(
@@ -356,6 +403,7 @@ export async function guestThroughTheCut({
       timeout,
     },
   );
+  trackChildProgram(child,);
   // The settled promise swallows the transport's failure as the synchronous spawner did: what the arm wrote on the
   // guest's own disk is what this step judges next.
   await Promise.allSettled([

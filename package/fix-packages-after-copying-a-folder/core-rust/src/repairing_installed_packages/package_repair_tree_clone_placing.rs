@@ -33,6 +33,10 @@ use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_p
     say_where,
 };
 /// Import the removal of a CMake cache that names another folder and its answer.
+use crate::repairing_installed_packages::package_repair_tree_clone_open_files::{
+    hold_open_file_room,
+    is_out_of_open_files,
+};
 use crate::repairing_installed_packages::package_repair_tree_clone_cmake_cache::{
     CacheAnswer,
     remove_a_cmake_cache_that_names_another_folder,
@@ -166,6 +170,7 @@ fn place_with_bytes(
     if let Err(failure) = copy(&from, &to) {
         // A file without read permission cannot be cloned or copied by anyone but its owner's chmod, which the source is never given:
         //  the file stays out of the destination (a missing file only makes Cargo rebuild what needs it) and is named.
+        let _check_room = hold_open_file_room(1);
         if matches!(std::fs::File::open(&from), Err(ref denied) if denied.kind() == std::io::ErrorKind::PermissionDenied)
         {
             // The partial file is removed only when this clone made it.
@@ -203,9 +208,13 @@ fn place_with_bytes(
     let times: FileTimes = FileTimes::new()
         .set_accessed(before.accessed().unwrap_or(std::time::UNIX_EPOCH))
         .set_modified(before.modified().unwrap_or(std::time::UNIX_EPOCH));
-    let made: std::fs::File =
-        say_where(std::fs::File::open(&to), to.as_path(), "cannot be opened")?;
-    say_where(made.set_times(times), to.as_path(), "cannot take its times")?;
+    let _times_room = hold_open_file_room(1);
+    match std::fs::File::open(&to) {
+        Ok(made) => say_where(made.set_times(times), to.as_path(), "cannot take its times")?,
+        // The copy already gave the destination the source's times, so a process out of open files loses nothing here.
+        Err(refused) if is_out_of_open_files(&refused) => {}
+        Err(refused) => return Err(format!("{} cannot be opened ({refused})", to.display())),
+    }
     return Ok((None, before.len()));
 }
 

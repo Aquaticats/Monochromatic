@@ -94,6 +94,9 @@
 //!   the marks of the rules text,
 //!   and the status every ending of a coordinated run answers with.
 //!
+//! - `index_writer_forward_merge_lock_retry.rs`:
+//!   running a native merge again when a lock was taken after the wait and the merge changed nothing.
+//!
 //! - `pull_isolation.rs`:
 //!   a pull that merges,
 //!   read as its fetch and its merge of `FETCH_HEAD`:
@@ -152,6 +155,8 @@
 //!   the commit service units of worktrees that no longer exist,
 //!   and the batches an earlier release left open for this worktree.
 //!
+//! - `waiting_for_a_held_commit_to_land_before_a_saved_merge.rs`:
+//!   waiting for another program to land a held commit whose lock is gone before a saved merge is made or installed.
 //! - `first_step_of_a_command.rs`:
 //!   the startup step of a wrapped,
 //!   read-only or direct command:
@@ -475,6 +480,9 @@ pub mod lfs_install_arguments;
 /// which the rewrite and its notice read once.
 mod lfs_install_request;
 
+/// Waiting for a held commit whose lock is gone to land before a saved merge is made or installed.
+pub mod waiting_for_a_held_commit_to_land_before_a_saved_merge;
+
 /// The startup step of a command:
 /// isolated merges whose process died,
 /// and what an earlier release left behind.
@@ -488,15 +496,18 @@ pub mod kept_reference_command;
 /// and taking one back.
 pub mod parked_merge_command;
 
+/// What a coordinated run reads before its command and does after its status.
+pub mod index_writer_forward_after_the_run;
+
+/// Running a native merge again when a lock was taken after the wait and the merge changed nothing.
+pub mod index_writer_forward_merge_lock_retry;
+
 /// The callback that hands an isolated merge's corrections to the commit command's private-index staging.
 pub mod index_writer_forward_stage_corrections;
 
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.
 pub mod index_writer_forward;
-
-/// What a coordinated run reads before its command and does after its status.
-pub mod index_writer_forward_after_the_run;
 
 /// A coordinated forwarded index writer as a step:
 /// the command,

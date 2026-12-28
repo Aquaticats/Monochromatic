@@ -5,7 +5,9 @@
 //        backend the account share is given, and runs the stop-signal claims.
 // Why a stand-in: a real rented machine bills and takes minutes; no claim about real `mvm` rests on this file.
 
-import { mkdir, } from 'node:fs/promises';
+import {
+  mkdir,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -20,6 +22,18 @@ import {
 import {
   runAOneGuestShareWithStandIn,
 } from './running-a-guest-share-against-the-mvm-stand-in.ts';
+import {
+  holdTheAddSuiteArchiveClaims,
+} from './holding-the-add-suite-archive-claims.ts';
+import {
+  holdTheAddSuiteFailedArchiveClaims,
+} from './holding-the-add-suite-failed-archive-claims.ts';
+import {
+  holdTheAddSuiteSignalAndCreateClaims,
+} from './holding-the-add-suite-signal-and-create-claims.ts';
+import {
+  holdTheStandInStoreClaims,
+} from './holding-the-stand-in-store-claims.ts';
 import {
   holdTheAddSuiteStopSignalClaims,
 } from './holding-the-add-suite-stop-signal-claims.ts';
@@ -122,6 +136,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'require-archive-listed': 'yes',
       'run-commit-record-after-listings': '3',
       'run-commit-sleep-ms': '400',
+      'run-commit-pull': 'yes',
     },
   },);
   /**
@@ -159,14 +174,24 @@ export async function holdTheAddSuiteStopAndBackendClaims({
     .findIndex(function isCreate(call: string,): boolean {
       return call.includes(' create ') && (!call.includes(' run-commit '));
     },);
+  /**
+   Whether a guest was asked for before the archive machine was listed.
+   */
+  const tooEarlyCall = suiteRun.calls
+    .some(function isTooEarly(call: string,): boolean {
+      return call.startsWith('guest-asked-for-before-the-archive-machine',);
+    },);
+  /**
+   Whether every part of this claim held.
+   */
+  const archiveFirstHolds = (runCommitAt !== (-1))
+    && (firstCreateAt > runCommitAt)
+    && (!tooEarlyCall);
   hold({
-    claim: 'the suite asks for the archive first and asks for no guest before the archive machine is listed',
-    holds: (runCommitAt !== (-1))
-      && (firstCreateAt > runCommitAt)
-      && (!suiteRun.calls
-        .some(function isTooEarly(call: string,): boolean {
-          return call.startsWith('guest-asked-for-before-the-archive-machine',);
-        },)),
+    claim: archiveFirstHolds
+      ? 'the suite asks for the archive first and asks for no guest before the archive machine is listed'
+      : `the suite asks for the archive first and asks for no guest before the archive machine is listed: runCommitAt=${String(runCommitAt,)}, firstCreateAt=${String(firstCreateAt,)}, tooEarly=${String(tooEarlyCall,)}, calls=${JSON.stringify(suiteRun.calls,)}, said=${JSON.stringify(suiteRun.said,)}`,
+    holds: archiveFirstHolds,
   },);
   /**
    The world of the child create step.
@@ -217,6 +242,10 @@ export async function holdTheAddSuiteStopAndBackendClaims({
         return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
       },),
   },);
+  await holdTheAddSuiteArchiveClaims({ folder, },);
+  await holdTheAddSuiteFailedArchiveClaims({ folder, },);
+  await holdTheAddSuiteSignalAndCreateClaims({ folder, },);
+  await holdTheStandInStoreClaims({ folder, },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }
 

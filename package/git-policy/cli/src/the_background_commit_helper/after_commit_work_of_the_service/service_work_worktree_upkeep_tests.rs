@@ -64,7 +64,7 @@ fn the_upkeep_of_a_shallow_repository_starts_no_maintenance() {
         .expect("git");
     };
     run(&["init", "--quiet", "--initial-branch=main"]);
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let item: WorkItem = WorkItem {
         kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
         repository: root.clone(),

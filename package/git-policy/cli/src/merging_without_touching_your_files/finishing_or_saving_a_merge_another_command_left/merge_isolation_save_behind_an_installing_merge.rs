@@ -50,7 +50,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 };
 /// The save's side ref,
 /// from the file that already keeps merges there.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::keep_on_a_side_ref;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_keep_a_saved_merge_on_a_side_ref::keep_on_a_side_ref;
 /// The command's own ending.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
     Bail,
@@ -111,6 +111,9 @@ pub(crate) fn save_behind_an_installing_merge(
     }
     later.carried = None;
     later.typed_ref = the_ref_the_person_typed(session, reference);
+    // Behind an installing merge the saved merge keeps the commit that was typed, as a merge saved behind a held index does;
+    // a pull has no typed branch name and resolves it from the saved merge's second parent.
+    later.saved_behind_index_lock = true;
     let Some(side_ref) = keep_on_a_side_ref(session, plan.new_oid) else {
         return Err(refused(
             2,

@@ -75,6 +75,8 @@ await describe({
           publishWaitsFor: [],
           heldWhenADependencyStateFails: false,
           notTestedBecause: '',
+          alphasNeedTests: false,
+          testsOnNamespaceMachine: false,
           keepsOlderVersions: false,
           githubRelease: {
             builds: [{
@@ -98,6 +100,21 @@ await describe({
             speedCheck: '',
           },
         });
+      },
+    }),
+    it({
+      name: 'reads the switch that makes an alpha wait for its tests, and defaults it off',
+      fn: async () => {
+        expect(parseCrateRegistry(registryWith({ alphasNeedTests: true })).get('a')?.publishSettings.alphasNeedTests).toBe(true);
+        expect(parseCrateRegistry(registryWith({})).get('a')?.publishSettings.alphasNeedTests).toBe(false);
+      },
+    }),
+    it({
+      name: 'reads the switch that gives the crate\'s release tests the Namespace machine, defaults it off, and refuses a non-boolean',
+      fn: async () => {
+        expect(parseCrateRegistry(registryWith({ testsOnNamespaceMachine: true })).get('a')?.publishSettings.testsOnNamespaceMachine).toBe(true);
+        expect(parseCrateRegistry(registryWith({})).get('a')?.publishSettings.testsOnNamespaceMachine).toBe(false);
+        expect(refusalOf({ testsOnNamespaceMachine: 'yes' })).toContain('crate "a" "testsOnNamespaceMachine" needs true or false; got "yes".');
       },
     }),
     it({

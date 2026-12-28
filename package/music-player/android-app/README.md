@@ -903,6 +903,10 @@ They cover the Compose call sites that no pure function can reach:
   `Ctrl+F` on an open page puts the caret at the end without selecting,
   a caret the person placed in the middle is kept,
   and it comes back after the state is saved and restored,
+- the Search field's TalkBack name,
+  in `SearchFieldSpeechWiringTest`:
+  TalkBack is given `Search music` once on the empty field and once beside a typed word,
+  while the empty field stays a typeable edit box,
 - a tap on a Search result through the real host,
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
@@ -951,6 +955,12 @@ They cover the Compose call sites that no pure function can reach:
   both buttons can be brought up at the largest text size on a small phone,
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
+- the message of the empty player in the nodes Android gives TalkBack,
+  in `EmptyMessageSpeechWiringTest`:
+  for every state that draws the message,
+  one screen-reader-focusable heading and polite live region carries the whole text,
+  has no child stop,
+  and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
   a title that fits keeps the word `Open`,
@@ -1352,7 +1362,7 @@ notification or another app,
 reads the kept value before its first sample.
 Every target is at least 48 dp high;
 a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
-TalkBack reads it as a slider named **Volume** with its percentage.
+TalkBack reaches the slider once and reads it as a slider named **Volume** with its percentage.
 
 ## Memory for track levels in Settings
 
@@ -2264,6 +2274,17 @@ tint,
 state layer,
 bold or size change;
 hover and press keep their own state layers.
+The deck's position slider and the Settings volume slider are one TalkBack stop each,
+at the slider node itself:
+the position slider says **Track position** and its elapsed and total time,
+such as **0:03 of 0:12**,
+and the volume slider says **Volume** and its percentage.
+While TalkBack rests on the position slider,
+the spoken time stays at the moment focus arrived while the song plays on;
+a seek,
+another song or a jump from the media controls puts the new time there once,
+and without TalkBack's focus the time follows the song.
+A TalkBack slider step moves the position by a twentieth of the song and the volume in whole percentages.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
 a spec of widths,
 gap and square-corner radius,
@@ -2275,6 +2296,71 @@ which only the track menu still does.
 `FocusRingContrastTest` checks the `primary` ring at 3 to 1 or better against every surface a focused element sits on,
 and the `on-primary` ring against the `primary` ring,
 in both appearances and over a sweep of accent roots.
+
+## Reading order for TalkBack
+
+On the unfolded screen TalkBack reads whole regions in a fixed order,
+not the left-to-right interleaving that plain layout geometry would give (D39,
+D76,
+D201).
+[`UnfoldedReadingOrder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/UnfoldedReadingOrder.kt)
+owns the region numbers,
+and `UnfoldedReadingOrderWiringTest` reads Android's traversal links to check the order.
+
+The unfolded player reads:
+
+- the folder area first:
+  the left header and the folder browser with its alphabet rail and folder grid,
+- the playback deck second,
+- the track pane last:
+  the right header and the track rows or the empty-player message.
+
+The two left-pane regions stay contiguous before the track pane.
+The four play orders inside the deck stay Repeat,
+In order,
+Shuffle folder,
+Shuffle all.
+
+The unfolded Search page reads:
+
+- the linear Search region first:
+  Back,
+  the query field,
+  Clear when present,
+  then the current results or status,
+- the retained folder region next as a whole:
+  its header,
+  alphabet rail and folder grid,
+- the complete playback deck last.
+
+The alphabet rail never sits between the query and the results,
+and Search is not an accessibility modal or focus trap.
+The cover Search page keeps only its full-width destination.
+
+The wide Settings page reads the whole left half first:
+Back,
+the heading and the settings list.
+It then reads the whole right half,
+with that pane's own heading first
+(`Track rows`,
+`Playing track`,
+`Permissions` or `Licenses`)
+and its contents after it.
+
+The folded cover keeps its top-to-bottom reading order on the player,
+Search and Settings,
+and its cover Search page has no retained folder region or deck.
+
+Where the floating and short-window controls come in the unfolded order:
+
+- the message with Undo follows the whole track pane and comes last,
+- the empty-player message stands inside the track pane,
+  after the right header and before its Allow access and Open a folder buttons,
+- the round deck button of a short window takes the deck's place:
+  after the folder area and before the track pane on the player,
+  and after the retained folder region at the end on Search.
+
+The Tab key order stays the keyboard focus order and is not changed by this reading order.
 
 ## Playback modes and the track menu
 
@@ -2536,6 +2622,14 @@ The desktop app follows the same rule.
 `PlayerControllerRowTest`,
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
 
+The current song's row tells a screen reader `Current track` as its state (D40),
+so TalkBack reads that state,
+the visible title,
+the line below it and the button role in that order.
+The other rows say no state,
+and a row being opened says `Opening` instead.
+`wiring/CurrentTrackSpeechWiringTest` checks the Android accessibility nodes for it.
+
 ## How the heading fits
 
 The playing folder and title can each wrap to a second line at any text size.
@@ -2575,6 +2669,17 @@ One row is chosen only when that leftover still holds the rendered `Camellia` wi
 the extra width is given to the Shuffle segment only after that choice (D136).
 Where the transport buttons and the mode control share one line the control keeps hugging its content,
 as the owner chose on 2026-12-03 in D136 ("Align only on its own row").
+TalkBack reads each of the four play orders with its place,
+from **1 of 4** to **4 of 4**,
+in the reading order,
+in every arrangement of the mode control.
+`TransportDeck.kt` marks the group as a vertical list of four rows and gives each segment its row,
+because Compose's automatic `selectableGroup` positions count placement order among layout siblings,
+which in the two-by-two arrangement came out 0,
+2,
+0, 2.
+`PlayOrderPlacesWiringTest` checks the nodes Android receives in the one-row,
+two-row and four-row arrangements.
 
 The template editor's field list,
 which Settings shows when the editor is embedded,
@@ -2771,6 +2876,17 @@ the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` car
 records the field's type,
 the key port,
 the restore guard and the measurement behind the chord.
+
+### Search field speech
+
+D75 keeps the field's accessible name **Search music**,
+separate from the current value.
+Compose gives the field a child with that name,
+while the drawn placeholder also carried the same words as text,
+so TalkBack heard the name twice on an empty field.
+The placeholder is hidden from accessibility while still drawn,
+so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
+`wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
 ### Search page style
 

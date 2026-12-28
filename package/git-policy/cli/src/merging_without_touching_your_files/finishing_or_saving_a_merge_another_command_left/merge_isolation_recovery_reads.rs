@@ -35,7 +35,10 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     run_git_checked_awaiting,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Whether an index entry is the merge's own,
@@ -348,4 +351,37 @@ pub(crate) async fn is_ancestor_awaiting(
             began: true,
         }),
     };
+}
+
+/// What:
+///  The reference lock that can refuse a write of `target` and stands now,
+///  or nothing when no such lock stands.
+/// Why:
+///  A branch write another program's lock refuses is a wait with the install put back,
+///  never a stop that leaves the merge partly installed;
+///  and a line that names the lock needs the lock's own path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lockStands = (place, target) => locksThatCanRefuseAWrite(rootsOf(place), target, []).find((candidate) => exists(candidate.lock))?.lock;
+/// ```
+pub(crate) fn reference_lock_that_can_refuse_write(
+    place: &RecoveryPlace,
+    target: &str,
+) -> Option<PathBuf> {
+    let mut roots: Vec<PathBuf> = vec![place.common_dir.clone()];
+    if place.git_dir != place.common_dir {
+        roots.push(place.git_dir.clone());
+    }
+    let candidates = crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::locks_that_can_refuse_a_write(
+        roots.as_slice(),
+        target.as_bytes(),
+        &[],
+    );
+    for candidate in candidates {
+        if candidate.lock.symlink_metadata().is_ok() {
+            return Some(candidate.lock);
+        }
+    }
+    return None;
 }

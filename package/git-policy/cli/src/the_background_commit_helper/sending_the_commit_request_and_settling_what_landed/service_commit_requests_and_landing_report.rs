@@ -91,6 +91,7 @@ pub(crate) fn request_for_embedded(
         reference: ready.reference.clone(),
         base: ready.base.clone(),
         changes: ready.changes.clone().unwrap_or_default(),
+        named_paths: ready.named_paths_as_paths(),
         message: made.message.clone(),
         author: Some(made.author.clone()),
         committer: made.committer.clone(),

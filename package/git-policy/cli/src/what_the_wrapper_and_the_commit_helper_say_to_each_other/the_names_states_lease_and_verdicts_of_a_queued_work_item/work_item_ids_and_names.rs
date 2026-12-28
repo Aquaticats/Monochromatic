@@ -21,6 +21,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_
 /// The queue and its callers must agree on the same wire value.
 pub(crate) const WORKTREE_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-service/worktree-remove";
 
+/// The reference of an upkeep record that asks the service to try one cut-off ZFS add.
+pub(crate) const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
+
 /// The most characters an object name has:
 /// 64 hexadecimal digits of a SHA-256 name.
 /// With the longest kind,

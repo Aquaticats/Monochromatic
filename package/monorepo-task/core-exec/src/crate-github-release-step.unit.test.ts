@@ -79,6 +79,7 @@ function releaseLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     speedCheck: '',
     notTestedBecause: '',
     alpha: false,
+    requiresTestPass: true,
     toCratesIo: false,
     ...changes,
   };

@@ -52,3 +52,58 @@ export function commandStatusPathIn(directory: string,): string {
 }
 
 //endregion Paths
+
+//region Reading
+
+/**
+ Sentinel saying the text holds no whole guest exit status.
+ */
+export const NO_COMMAND_STATUS: unique symbol = Symbol('NO_COMMAND_STATUS: text holds no whole guest exit status',);
+
+/**
+ Highest exit status a guest process may report.
+ */
+const MAX_EXIT_STATUS = 255;
+
+/**
+ Parses one guest status text into an exit status, or answers
+ {@link NO_COMMAND_STATUS} when it holds no whole status from zero to 255.
+
+ @param text - trimmed text the guest status file held
+
+ @returns the exit status, or {@link NO_COMMAND_STATUS}
+
+ @example
+ ```ts
+ commandStatusFromText('255'); // 255
+ ```
+ */
+export function commandStatusFromText(text: string,): number | typeof NO_COMMAND_STATUS {
+  if (text === '')
+    return NO_COMMAND_STATUS;
+  /**
+   Numeric status read from the file.
+   */
+  const status = Number(text,);
+  /**
+   Whether the parsed number is a whole status.
+   */
+  const isInteger = Number.isInteger(status,);
+  /**
+   Whether the parsed number fits one exit status.
+   */
+  const inRange = (status >= 0) && (status <= MAX_EXIT_STATUS);
+  /**
+   Whether the text held only that status's digits, with no sign or decimal.
+   */
+  const sameDigits = String(status,) === text;
+  if (
+    (!isInteger)
+      || (!inRange)
+      || (!sameDigits)
+  )
+    return NO_COMMAND_STATUS;
+  return status;
+}
+
+//endregion Reading

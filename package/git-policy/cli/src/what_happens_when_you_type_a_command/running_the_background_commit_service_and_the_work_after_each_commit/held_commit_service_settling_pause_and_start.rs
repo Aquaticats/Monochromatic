@@ -17,11 +17,11 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     Handled,
     RecoveryReport,
 };
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::{
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldService;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
     HELD_LOCK_POLL_FIRST,
     HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH,
     HELD_LOCK_POLL_LARGEST_WITH_WATCH,
-    HeldService,
 };
 use std::collections::HashMap;
 use std::collections::HashSet;

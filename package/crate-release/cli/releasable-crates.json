@@ -53,9 +53,51 @@
       "--bin",
       "run_release_host_controls"
     ],
+    "releaseChecks": [
+      {
+        "name": "release check",
+        "workflow": "git-wrapper-release-check.yml",
+        "calledJobNames": [
+          "release gate stages",
+          "release checks beside the gate",
+          "release check verdict"
+        ],
+        "verdictJob": "release check verdict",
+        "sources": [
+          {
+            "kind": "gateLog",
+            "artifact": "git-wrapper-release-check-gate-logs",
+            "file": "rented-gate.log"
+          },
+          {
+            "kind": "nextestLog",
+            "artifact": "git-wrapper-release-check-checks-logs",
+            "file": "rented-checks.log"
+          }
+        ]
+      },
+      {
+        "name": "ZFS run",
+        "workflow": "git-wrapper-zfs-worktree-tests.yml",
+        "calledJobNames": [
+          "build the ZFS add tests archive",
+          "share (",
+          "check every share and test"
+        ],
+        "verdictJob": "check every share and test",
+        "sources": [
+          {
+            "kind": "jobLog",
+            "job": "check every share and test"
+          }
+        ]
+      }
+    ],
     "checkBins": ["monochromatic-git-policy-cli"],
     "publishCache": "gpc",
     "lockedPublish": true,
+    "alphasNeedTests": true,
+    "testsOnNamespaceMachine": true,
     "publishWaitsFor": ["forbidden-strings"],
     "githubRelease": {
       "builds": {

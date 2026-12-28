@@ -7,6 +7,7 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
@@ -90,6 +91,110 @@ export async function awsMachinesIn({
     ...((name === undefined) ? {} : { filter: `Name=tag:Name,Values=${VM_PREFIX}${name}`, }),
     region,
   },);
+}
+
+/**
+ Every machine of one name Amazon still lists in a region, ended ones too, so a
+ caller can read its state and StateReason after its connection broke.
+
+ @param name - machine name without mvm's prefix
+
+ @param region - region asked
+
+ @param signal - abort signal bounding the read
+
+ @returns the machines of the name, in Amazon's answer
+
+ @example
+ ```ts
+ const machines = await awsMachinesOfNameIncludingEnded({ name: 'dev', region: 'us-east-1' });
+ ```
+ */
+export async function awsMachinesOfNameIncludingEnded({
+  name,
+  region,
+  signal,
+}: {
+  readonly name: string;
+  readonly region: string;
+  readonly signal?: AbortSignal;
+},): Promise<readonly AwsInstance[]> {
+  return instancesOf({
+    answer: await readAws({
+      args: [
+        'ec2',
+        'describe-instances',
+        '--filters',
+        `Name=tag:${AWS_MARK_TAG},Values=${AWS_MARK_VALUE}`,
+        `Name=tag:Name,Values=${VM_PREFIX}${name}`,
+      ],
+      region,
+      ...((signal === undefined) ? {} : { signal, }),
+    },),
+    region,
+  },);
+}
+
+/**
+ Amazon's spot request status code for one machine, or empty text when Amazon
+ lists no spot request for it.
+
+ @param instanceId - Amazon's id of the machine
+
+ @param region - region asked
+
+ @param signal - abort signal bounding the read
+
+ @returns the spot request's Status.Code, or empty text
+
+ @example
+ ```ts
+ const code = await awsSpotStatusOfInstance({ instanceId: 'i-0', region: 'us-east-1' });
+ ```
+ */
+export async function awsSpotStatusOfInstance({
+  instanceId,
+  region,
+  signal,
+}: {
+  readonly instanceId: string;
+  readonly region: string;
+  readonly signal?: AbortSignal;
+},): Promise<string> {
+  /**
+   Amazon's answer about the machine's spot request.
+   */
+  const answer = await readAws({
+    args: [
+      'ec2',
+      'describe-spot-instance-requests',
+      '--filters',
+      `Name=instance-id,Values=${instanceId}`,
+    ],
+    region,
+    ...((signal === undefined) ? {} : { signal, }),
+  },);
+  /**
+   The requests in that answer.
+   */
+  const requests = (isRecord(answer,) && Array.isArray(answer.SpotInstanceRequests,))
+    ? answer.SpotInstanceRequests
+    : [];
+  for (const request of requests) {
+    if ((!isRecord(request,)) || (!isRecord(request.Status,)))
+      continue;
+    /**
+     Status record of this spot request.
+     */
+    const status = request.Status;
+    /**
+     Its code, when it names one.
+     */
+    const code = status.Code;
+    if ((typeof code) === 'string')
+      return code;
+  }
+  return '';
 }
 
 /**

@@ -192,7 +192,7 @@ pub fn try_verdict_of(
                     Some(words) => matches_filter(entry.name.as_str(), words),
                     None => true,
                 };
-                if included && !red && report.tests_run.is_some_and(|count| return count > 0) {
+                if included && !red && the_wrappers_tests_ran(report) {
                     list_now_passing.push(entry.clone());
                 }
             }
@@ -207,6 +207,24 @@ pub fn try_verdict_of(
         list_now_passing,
         problems,
     };
+}
+
+/// Whether the tests of the wrapper crate itself ran.
+///
+/// A crate that does not compile ends its test step without one test,
+/// and the summary of another package of the same run says nothing about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ran = testsRun > 0 && (testStep.status === 0 || reds.length > 0);
+/// ```
+fn the_wrappers_tests_ran(report: &crate::remote_try_log::LogReport) -> bool {
+    return report.tests_run.is_some_and(|count| return count > 0)
+        && report
+            .steps
+            .iter()
+            .find(|record| return record.name == "TESTS")
+            .is_some_and(|record| return record.status == 0 || !report.reds.is_empty());
 }
 
 /// Add the test-run problems:

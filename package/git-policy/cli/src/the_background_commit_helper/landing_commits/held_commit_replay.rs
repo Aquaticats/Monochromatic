@@ -30,10 +30,13 @@
 ///  which this program states and the library spells none of.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::stored_commit_fields;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::rebuilt_onto;
+use crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::{
+    is_ancestor,
+    parents_of,
+    raw_commit,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
@@ -41,11 +44,13 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     attribute_tree_variables_on_the_runtime,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
 };
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -122,29 +127,6 @@ fn current_value(
     } else {
         None
     };
-}
-
-/// The parents of a commit,
-/// as the object store names them.
-fn parents_of(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<Vec<String>> {
-    let request: GitRequest = GitRequest::new(
-        repository,
-        &["rev-list", "--parents", "--max-count=1", commit],
-    );
-    let output: GitOutput = run_git(git, &request).ok()?;
-    if !output.succeeded() {
-        return None;
-    }
-    let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let mut words = text.split_whitespace();
-    if words.next() != Some(commit) {
-        return None;
-    }
-    return Some(words.map(str::to_string).collect());
 }
 
 /// What:
@@ -229,60 +211,6 @@ fn merged_tree(
 }
 
 /// What:
-///  The raw commit object `commit`,
-///  as Git stored it.
-/// Why:
-///   The commit made again keeps every header line the prepared one carries,
-///  and the object's bytes are the only record of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git('cat-file', 'commit', commit).stdout
-/// ```
-/// What:
-///  The tree `commit` names,
-///  or nothing when Git gives no answer.
-/// Why:
-///   A merged tree equal to the tip's tree means the change is already in the branch,
-///  so no commit is written without a change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git('rev-parse', `${commit}^{tree}`)
-/// ```
-fn tree_of(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<String> {
-    let peeled: String = format!("{commit}^{{tree}}");
-    let request: GitRequest = GitRequest::new(repository, &["rev-parse", "--verify", &peeled]);
-    let output: GitOutput = run_git(git, &request).ok()?;
-    if !output.succeeded() {
-        return None;
-    }
-    return Some(
-        String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_string(),
-    );
-}
-
-fn raw_commit(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<Vec<u8>> {
-    let request: GitRequest = GitRequest::new(repository, &["cat-file", "commit", commit]);
-    let output: GitOutput = run_git(git, &request).ok()?;
-    return if output.succeeded() {
-        Some(output.stdout)
-    } else {
-        None
-    };
-}
-
-/// What:
 ///  The change of every commit of the held batch onto the branch as it is now.
 /// Why:
 ///   A batch is landed as one chain,
@@ -316,23 +244,35 @@ pub fn onto(
             ),
         };
     };
-    let site: BuildSite<'_> = BuildSite {
-        context: git,
-        cwd: held.repository.as_path(),
-        scratch: message_folder.path(),
-        signing: None,
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let old_parents: Option<Vec<String>> = match old_is_a_commit {
+        true => parents_of(git, held.repository.as_path(), held.old.as_str()),
+        false => None,
     };
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
-    for prepared in &held.commits {
+    let mut member_paths: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for (position, prepared) in held.commits.iter().enumerate() {
+        // The very same commit lying on the branch already: nothing to carry.
+        if is_ancestor(git, held, prepared.as_str(), head.as_str()) {
+            base = prepared.clone();
+            continue;
+        }
         let Some(parents) = parents_of(git, held.repository.as_path(), prepared.as_str()) else {
             return Replay::Cannot {
                 because: format!("the commit {prepared} cannot be read"),
             };
         };
+        let is_amend: bool = old_parents.as_ref() == Some(&parents);
+        let is_merge_conclusion: bool = parents.len() == 2
+            && !is_amend
+            && old_is_a_commit
+            && parents.first().map(String::as_str) == Some(held.old.as_str())
+            && base == held.old;
         match parents.len() {
             1 => {}
+            0 if !old_is_a_commit || is_amend => {}
             0 => {
                 return Replay::Cannot {
                     because: format!(
@@ -340,6 +280,8 @@ pub fn onto(
                     ),
                 };
             }
+            _ if is_amend => {}
+            _ if is_merge_conclusion => {}
             many => {
                 return Replay::Cannot {
                     because: format!(
@@ -348,31 +290,31 @@ pub fn onto(
                 };
             }
         }
-        let merged: String =
-            match merged_tree(git, held, base.as_str(), head.as_str(), prepared.as_str()) {
-                Err(because) => {
-                    return Replay::Cannot {
-                        because,
-                    };
-                }
-                Ok(Ok(merged)) => merged,
-                Ok(Err(paths)) => {
-                    return Replay::Conflict {
-                        paths,
-                    };
-                }
-            };
-        // The change reached the tip another way first: the merged tree equals the tip's tree, so the commit counts as there
-        //  already and no empty commit is written.
-        let Some(tip_tree) = tree_of(git, held.repository.as_path(), head.as_str()) else {
-            return Replay::Cannot {
-                because: format!("the tree of the branch tip {head} cannot be read"),
-            };
+        let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
+        let named_paths: &[Vec<u8>] = held.named_paths.get(position).map_or(&[], Vec::as_slice);
+        let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), named_paths, &mut member_paths, capture, message_folder.path()) {
+                Ok(tree) => tree,
+                Err(because) => return Replay::Cannot { because },
         };
-        if merged == tip_tree {
-            base = prepared.clone();
-            continue;
-        }
+        let merged: String = match merged_tree(
+            git,
+            held,
+            merge_base.as_str(),
+            head.as_str(),
+            prepared.as_str(),
+        ) {
+            Err(because) => {
+                return Replay::Cannot {
+                    because,
+                };
+            }
+            Ok(Ok(merged)) => merged,
+            Ok(Err(paths)) => {
+                return Replay::Conflict {
+                    paths,
+                };
+            }
+        };
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
             return Replay::Cannot {
                 because: format!("the commit {prepared} cannot be read"),
@@ -390,15 +332,28 @@ pub fn onto(
                 ),
             };
         }
-        match rebuilt_onto(&fields, &site, merged.as_str(), head.as_str()) {
+        // A merge conclusion keeps the branch it merged as its further parent.
+        let mut new_parents: Vec<&str> = vec![head.as_str()];
+        if is_merge_conclusion {
+            new_parents.extend(parents.iter().skip(1).map(String::as_str));
+        }
+        match crate::the_background_commit_helper::landing_commits::held_commit_replay_member::write_carried_commit(
+            git,
+            held,
+            &fields,
+            prepared.as_str(),
+            merged.as_str(),
+            new_parents.as_slice(),
+            message_folder.path(),
+        ) {
             Ok(rebuilt) => {
                 written.push(rebuilt.clone());
                 head = rebuilt;
                 base = prepared.clone();
             }
-            Err(_stop) => {
+            Err(because) => {
                 return Replay::Cannot {
-                    because: format!("the commit made from {prepared} could not be written"),
+                    because,
                 };
             }
         }

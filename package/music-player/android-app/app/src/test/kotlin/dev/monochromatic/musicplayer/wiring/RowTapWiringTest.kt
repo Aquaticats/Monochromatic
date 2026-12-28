@@ -2,11 +2,11 @@ package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -18,6 +18,7 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,9 +64,9 @@ class RowTapWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** The list row titled for [track], which is the only node with that text that carries a selected state. */
+    /** The list row titled for [track], found inside the track list rather than among the deck's controls. */
     private fun row(track: Int): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(titleOf(track)) and (isSelected() or isNotSelected()))
+        composeTestRule.onNode(hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
 
     /** Taps the row of [track] and waits for the frames the tap causes. */
     private fun tap(track: Int) {
@@ -79,7 +80,7 @@ class RowTapWiringTest {
         controller.openLibrary(alpha(count = 6))
         showHost()
         tap(2)
-        row(2).assertIsSelected()
+        row(2).assert(currentTrackRowState())
         assertEquals(2, controller.uiState.currentIndex)
         assertFalse(engine.playing)
         assertEquals(listOf("content://invented/alpha/2" to false), engine.loads)
@@ -101,7 +102,7 @@ class RowTapWiringTest {
         assertTrue("the fourth tap resumes it", engine.playing)
         assertEquals("selection, start, pause and resume never reload the track", 1, engine.loads.size)
         tap(4)
-        row(4).assertIsSelected()
+        row(4).assert(currentTrackRowState())
         assertEquals(4, controller.uiState.currentIndex)
         assertFalse("selecting another row stops the playing track", engine.playing)
         assertFalse(controller.uiState.playing)
@@ -116,7 +117,7 @@ class RowTapWiringTest {
         showHost()
         tap(3)
         assertFalse(engine.playing)
-        row(3).assertIsSelected()
+        row(3).assert(currentTrackRowState())
         assertEquals(1, engine.loads.size)
     }
 

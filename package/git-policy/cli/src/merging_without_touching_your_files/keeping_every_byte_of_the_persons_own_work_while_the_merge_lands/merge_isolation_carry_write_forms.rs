@@ -22,6 +22,7 @@
 /// ```ts
 /// type IndexWrite = { kind: 'leave' } | { kind: 'entry'; mode: string; oid: string } | { kind: 'remove' };
 /// ```
+#[derive(Clone)]
 pub(crate) enum IndexWrite {
     /// The layer already holds it.
     Leave,
@@ -37,6 +38,7 @@ pub(crate) enum IndexWrite {
 /// ```ts
 /// type FileWrite = { kind: 'leave' } | { kind: 'bytes'; bytes: Uint8Array; mode: string; thePersonsBits?: number } | { kind: 'remove' };
 /// ```
+#[derive(Clone)]
 pub(crate) enum FileWrite {
     /// The layer already holds it.
     Leave,

@@ -145,14 +145,14 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 /// The lock's metadata and its identity without following a link.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::read_lock_metadata;
 #[cfg(not(target_os = "linux"))]
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
 /// The one reason a removal may act through:
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
 /// The proof a record of this repository gives about the writer of a PID file,
 /// and the one read of every record of the repository a pass judges its locks against.
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::RecordedHolders;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
 /// How a lock's PID file is read and judged,
 /// and the file systems a lock of this machine sits on.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;

@@ -307,12 +307,30 @@ pub(crate) fn examine_and_remove(
     if let Err(reason) = nothing_new_would_go_with_it(place.common_dir, one) {
         return Examined::Kept(reason);
     }
+    // What: whether the destination branch still contains the recorded tip, asked before any file is read.
+    // Why:  a branch reason needs no file content, so a worktree kept for it costs no comparison of copied files.
+    if let Some(record) = landing {
+        // Even a first sweep may have waited in the queue through a rewind.
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands(
+            place.context, place.common_dir, record,
+        ) {
+            Ok(true) => {}
+            Ok(false) => {
+                return Examined::Kept(format!(
+                    "the branch {} no longer has the same tip merged into {}, so the worktree stays",
+                    record.branch, record.destination
+                ));
+            }
+            Err(reason) => return Examined::Kept(reason),
+        }
+    }
     let look: SecondLook<'_> = SecondLook {
         context: place.context,
         common_dir: place.common_dir,
         proc_root: place.proc_root,
         landed_on,
         source: source_root,
+        file_comparison: None,
     };
     // What: the complete list of processes that keep this worktree, when processes kept it.
     // Why:  the person's message names only a few, and the service's log keeps every process once.
@@ -348,7 +366,8 @@ pub(crate) fn examine_and_remove(
     // Keep the request's own proof with the registration. A later sweep
     // can retire a retry without cancelling a removal already in flight.
     if let Some(record) = landing {
-        // Even a first sweep may have waited in the queue through a rewind.
+        // Even a first sweep may have waited in the queue through a rewind, and the look above may have read files for minutes,
+        // so the branch is asked again.
         match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands(
             place.context, place.common_dir, record,
         ) {

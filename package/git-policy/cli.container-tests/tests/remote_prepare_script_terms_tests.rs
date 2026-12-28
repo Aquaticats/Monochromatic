@@ -187,6 +187,15 @@ fn locked_pins_match_the_lock_rows() {
     );
     assert_eq!(pins.node.release, field(&tools["node"], "version"));
     assert_eq!(pins.pants.release, field(&tools["pants"], "version"));
+    assert_eq!(pins.pwsh.release, field(&tools["pwsh"], "version"));
+    assert_eq!(
+        pins.pwsh.tarball_url,
+        field(&tools["pwsh"]["artifacts"]["linux-x64"], "url")
+    );
+    assert_eq!(
+        pins.pwsh.tarball_sha256,
+        field(&tools["pwsh"]["artifacts"]["linux-x64"], "sha256")
+    );
     assert_eq!(pins.rust, field(&tools["rust"], "version"));
     assert_eq!(
         pins.nextest,

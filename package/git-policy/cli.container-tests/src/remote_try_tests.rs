@@ -119,6 +119,18 @@ fn zero_tests_matched_is_an_error_not_a_success() {
 }
 
 #[test]
+fn one_test_that_ran_alone_is_a_green_run() {
+    // The runner words the count of a single test in the singular.
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 0 after 133 s\n     Summary [   0.051s] 1 test run: 1 passed, 16178 skipped\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    assert_eq!(report.tests_run, Some(1));
+    let step: TryStep =
+        try_step_of(&[String::from("tests"), String::from("one_name")]).expect("tests step");
+    let verdict = try_verdict_of(&step, &report, &[]);
+    assert!(verdict.ok, "{:?}", verdict.problems);
+}
+
+#[test]
 fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
     let step: TryStep =
@@ -144,6 +156,19 @@ fn a_listed_test_that_passed_is_named() {
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert_eq!(verdict.list_now_passing.len(), 1);
     assert!(verdict.list_now_passing[0].name.contains("unlock"));
+}
+
+/// A wrapper crate that does not compile runs no test,
+/// so no listed test is called passing by the summary of the package beside it.
+#[test]
+fn a_test_step_that_did_not_compile_calls_no_listed_test_passing() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nTESTS 101 after 70 s\n     Summary [   1.0s] 5 tests run: 5 passed, 0 skipped\nTESTS 0 cli.fuzz\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    assert_eq!(report.tests_run, Some(5));
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(verdict.list_now_passing.is_empty());
 }
 
 #[test]

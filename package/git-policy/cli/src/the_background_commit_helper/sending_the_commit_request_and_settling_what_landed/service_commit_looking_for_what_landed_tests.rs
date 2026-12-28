@@ -63,6 +63,7 @@ fn a_record(
         git_dir: PathBuf::from("/nowhere/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
 }
@@ -316,6 +317,7 @@ fn a_request_of(repo: &Path) -> CommitRequest {
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
 }
 
@@ -344,7 +346,7 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         &[held_commit.as_str()],
     );
     write_intent(journal.as_path(), &record).expect("the open record");
-    let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
+    let held: crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held = crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
         seq: 9,
         journal: journal.clone(),
         repository: git_dir.parent().expect("the worktree").to_path_buf(),
@@ -357,7 +359,12 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         index: git_dir.join("index"),
         reflog: b"commit: held".to_vec(),
         locks: vec![git_dir.join("refs/heads/main.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(git_dir.as_path(), &held)
         .expect("the record of the hold");

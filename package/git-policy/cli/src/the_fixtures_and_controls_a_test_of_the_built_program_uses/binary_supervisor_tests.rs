@@ -79,10 +79,8 @@ use crate::supervisor_registry::{
     hold_idle_judgment,
     waiting_for,
 };
-use crate::supervisor_shared_bound_commands::{
-    is_shared,
-    is_shared_command_line,
-};
+use crate::supervisor_shared_bound_commands::is_shared;
+use crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE;
 use crate::supervisor_what_the_monitor_saw::{
     disk_wait_looks,
     is_watching,
@@ -456,45 +454,19 @@ fn the_readers_take_the_fields_whatever_the_command_is_called() {
     assert_eq!(parse_io(""), 0);
 }
 
-/// Only `timeout --signal=KILL <the shared backstop> <program>` is the shared bound;
+/// Only the shared backstop in a command's environment is the shared bound;
 /// a commit's longer bound and every other program are not,
 /// and a command built by the harness agrees with the reader.
 #[test]
 fn only_the_shared_backstop_makes_a_command_shared() {
-    let shared: [&str; 4] = [
-        "/usr/bin/timeout",
-        "--signal=KILL",
-        SHARED_BACKSTOP_SECONDS,
-        "/x/git",
-    ];
-    assert!(is_shared_command_line(&shared));
-    assert!(is_shared_command_line(&[
-        "timeout",
-        "--signal=KILL",
-        SHARED_BACKSTOP_SECONDS,
-        "/x/git",
-        "status"
-    ]));
+    assert!(is_shared(
+        Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, SHARED_BACKSTOP_SECONDS)
+    ));
     assert!(
-        !is_shared_command_line(&["/usr/bin/timeout", "--signal=KILL", "120", "/x/git"]),
+        !is_shared(Command::new("/x/git").env(COMMAND_BOUND_VARIABLE, "120")),
         "a commit's bound"
     );
-    assert!(!is_shared_command_line(&[
-        "/usr/bin/timeout",
-        "--signal=TERM",
-        SHARED_BACKSTOP_SECONDS,
-        "/x/git"
-    ]));
-    assert!(!is_shared_command_line(&[
-        "/usr/bin/sleep",
-        "--signal=KILL",
-        SHARED_BACKSTOP_SECONDS,
-        "/x/git"
-    ]));
-    assert!(
-        !is_shared_command_line(&["/usr/bin/timeout", "--signal=KILL", SHARED_BACKSTOP_SECONDS]),
-        "no program"
-    );
+    assert!(!is_shared(&Command::new("/x/git")));
     let made: Fixture = fixture("supervisor-shared");
     let path = wrapper_first_path(&made);
     assert!(is_shared(&bounded(
@@ -1252,7 +1224,7 @@ fn a_command_is_found_after_it_execs_into_the_shared_bound() {
     make_fifo(made.root.join("gate").as_path());
     crate::supervisor_monitor::ensure_monitor();
     let script: String = format!(
-        "read line < \"$PWD/gate\"; exec /usr/bin/timeout --signal=KILL {SHARED_BACKSTOP_SECONDS} /bin/sleep 1000"
+        "read line < \"$PWD/gate\"; export {COMMAND_BOUND_VARIABLE}={SHARED_BACKSTOP_SECONDS}; exec /bin/sleep 1000"
     );
     let mut child: Child = start(&made, script.as_str());
     // The monitor looks at the script a few times while it is still only a shell.

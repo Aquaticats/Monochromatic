@@ -22,11 +22,12 @@
 //!  (a Kimi K3.1 Pro review of the jam-fix integration,
 //! its finding that a settled held batch is left out of the report).
 
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     Holding,
     hold,
 };
+
 use crate::what_a_landed_commit_owes_the_index::owed_index_update;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::recover;
@@ -195,6 +196,7 @@ fn held_batch(world: &World) -> Held {
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(world.context.journal.as_path(), &intent).expect("the intent");
@@ -222,6 +224,7 @@ fn held_batch(world: &World) -> Held {
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     return hold(holding).expect("the held record");
 }

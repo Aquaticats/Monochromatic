@@ -851,6 +851,15 @@ await describe({
             const merge = jobs.find(function isMerge(job) {
               return job.id === 'merge-release';
             });
+            /**
+             The two checks beside a release, which merge-release deliberately does not wait for.
+             */
+            const longChecks = ['git-wrapper-release-check', 'git-wrapper-zfs-worktree-tests'];
+            const ids = jobs.map(function idOf(job) {
+              return job.id;
+            });
+            for (const check of longChecks)
+              expect(ids).toContain(check);
             const needs = (merge?.lines.find(function isNeeds(line) {
               return line.trim()
                 .startsWith('needs:');
@@ -862,7 +871,7 @@ await describe({
                 return job.id;
               })
               .filter(function isOther(id) {
-                return id !== 'merge-release';
+                return (id !== 'merge-release') && (!longChecks.includes(id));
               })
               .toSorted());
           },
@@ -879,6 +888,47 @@ await describe({
               return id.startsWith('publish-');
             })
               .toSorted()).toEqual(publishJobNames.toSorted());
+          },
+        }),
+        it({
+          name: 'gives each crate a publish group of its own, so one crate\'s two long checks hold no other crate\'s release',
+          fn: async () => {
+            /**
+             The publish workflow's group expression.
+             */
+            const publishExpression = concurrencyValue({ block: concurrencyBlock({ lines: publishLines }), name: 'group' });
+            /**
+             Two different crates of the registry.
+             */
+            const crates = registryCrateNames(registry);
+            const first = crates[0] ?? '';
+            const second = crates.find(function isOther(crate) {
+              return crate !== first;
+            }) ?? '';
+            expect(first).not.toBe('');
+            expect(second).not.toBe('');
+            const firstGroup = groupForCrate({ expression: publishExpression, crate: first, dryRun: false });
+            const secondGroup = groupForCrate({ expression: publishExpression, crate: second, dryRun: false });
+            expect(firstGroup).not.toBe(secondGroup);
+            expect(groupForCrate({ expression: publishExpression, crate: first, dryRun: false })).toBe(firstGroup);
+          },
+        }),
+        it({
+          name: 'starts cargo-publish through the program that cancels an older run whose deciding jobs passed and only checks remain',
+          fn: async () => {
+            const publishJob = jobBlocks(releaseLines)
+              .find(function isPublish(job) {
+                return job.id === 'publish';
+              });
+            expect(publishJob).toBeDefined();
+            const text = (publishJob?.lines ?? [])
+              .filter(function isCode(line) {
+                return !line.trim()
+                  .startsWith('#');
+              })
+              .join('\n');
+            expect(text).toContain('node package/crate-release/cli/bin/start-cargo-publish.ts');
+            expect(text).not.toContain('gh workflow run');
           },
         }),
         it({

@@ -66,7 +66,15 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
-    fill_one_with_stats,
+    fill_one_with_stats_classified,
+};
+/// Import the test for an out-of-open-files error in the words a filling failed with,
+/// and the bound and pauses its wait takes.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+    FIRST_OPEN_FILE_PAUSE,
+    LONGEST_OPEN_FILE_PAUSE,
+    WAIT_FOR_OPEN_FILES,
+    said_out_of_open_files,
 };
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
@@ -290,7 +298,7 @@ pub(crate) async fn prewarm_awaiting_with(
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;
-    let mut failures: Vec<String> = Vec::new();
+    let mut failures: Vec<(String, bool)> = Vec::new();
     let mut entries_cloned: u64 = 0;
     let mut bytes_cloned: u64 = 0;
     let mut source_stale: bool = false;
@@ -305,7 +313,24 @@ pub(crate) async fn prewarm_awaiting_with(
             return refusal;
         }
         source_stale = source_stale || source_build_stale(entry);
-        match fill_one_with_stats(&fill, entry).await {
+        // What: a filling that met the process or the system out of open files waits and goes on, for a bounded time.
+        // Why:  another filling, a commit or a background sync closes its files meanwhile, and a filling given up on
+        //       leaves the worktree without its build directory for good.
+        // In TS: `let outcome = await fillOne(fill, entry); while (outcome fails with EMFILE && waited < 30s) { await wait(pause); outcome = await fillOne(fill, entry); }`
+        let mut outcome: Result<(Filled, monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillingStats), monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillFailure> =
+            fill_one_with_stats_classified(&fill, entry).await;
+        let mut waited: std::time::Duration = std::time::Duration::ZERO;
+        let mut pause: std::time::Duration = FIRST_OPEN_FILE_PAUSE;
+        while let Err(failure) = &outcome
+            && said_out_of_open_files(failure.reason.as_str())
+            && waited < WAIT_FOR_OPEN_FILES
+        {
+            tokio::time::sleep(pause).await;
+            waited += pause;
+            pause = (pause * 2).min(LONGEST_OPEN_FILE_PAUSE);
+            outcome = fill_one_with_stats_classified(&fill, entry).await;
+        }
+        match outcome {
             Ok((Filled::Published, stats)) => {
                 published += 1;
                 entries_cloned += stats.entries;
@@ -316,7 +341,7 @@ pub(crate) async fn prewarm_awaiting_with(
                 entries_cloned += stats.entries;
                 bytes_cloned += stats.bytes;
             }
-            Err(reason) => failures.push(reason),
+            Err(failure) => failures.push((failure.reason, failure.source_missing)),
         }
     }
     let worked_ms: u128 = work_began.elapsed().as_millis();
@@ -332,10 +357,21 @@ pub(crate) async fn prewarm_awaiting_with(
         source_stale,
     );
     log(line.as_str());
-    return match failures.first() {
-        None => Verdict::Done,
-        Some(first_failure) => Verdict::Failed(first_failure.clone()),
+    let Some((first_failure, _)) = failures.first() else {
+        return Verdict::Done;
     };
+    // What: a filling still out of open files keeps its record pending for the next round, which finishes it.
+    // Why:  a failed record is never scanned again and leaves the worktree without its build directory.
+    // In TS: `if (outOfOpenFiles(firstFailure)) return retry(firstFailure)`
+    if said_out_of_open_files(first_failure.as_str()) {
+        return Verdict::Retry(first_failure.clone());
+    }
+    // A source that disappeared while it was copied (a cleanup between its build and this filling) may be built again,
+    // so a failure whose source folder was absent returns to the queue rather than staying a failed record nothing scans.
+    if failures.iter().all(|(_, missing)| return *missing) {
+        return Verdict::Retry(first_failure.clone());
+    }
+    return Verdict::Failed(first_failure.clone());
 }
 
 /// What:

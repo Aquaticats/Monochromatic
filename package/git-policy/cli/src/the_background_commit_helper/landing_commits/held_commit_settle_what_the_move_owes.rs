@@ -25,10 +25,11 @@
 //! const lock = indexLockOf(held, intent); const waits = finish(git, held, intent, lock);
 //! ```
 
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     forget,
 };
+
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -227,6 +228,7 @@ pub(crate) fn finish(
     lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock>,
 ) -> bool {
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::hold_the_pushes_of(intent);
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::mark_the_pushes_passed(intent);
     crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::remove_stale(intent.index.as_path(), intent.seq);
     let waits: bool = match lock {
         Some(held_lock) => install_entries(git, held, intent, held_lock),
@@ -279,6 +281,7 @@ pub(crate) fn finish_a_moved_branch(
     moved.new = current.to_string();
     let waits: bool = finish(git, held, &moved, lock);
     forget(held.git_dir.as_path(), held.seq);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
     return if waits {
         Settled::LandedTheIndexWaits {
             commit: current.to_string(),

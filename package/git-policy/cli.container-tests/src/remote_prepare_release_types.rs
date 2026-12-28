@@ -56,4 +56,6 @@ pub struct RentedMachinePins {
     pub lint: DownloadedRelease,
     /// Locked Pants executable and digest.
     pub pants: DownloadedRelease,
+    /// Locked PowerShell 7 archive and digest.
+    pub pwsh: DownloadedRelease,
 }

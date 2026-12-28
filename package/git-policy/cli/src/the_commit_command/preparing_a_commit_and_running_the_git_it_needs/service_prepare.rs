@@ -46,6 +46,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionStop,
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records_after_a_retry;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::named_paths_of_selection::named_paths_of_selection;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,
@@ -239,6 +240,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;
+    let named_paths: Vec<Vec<u8>> = named_paths_of_selection(context, cwd, &index_selection);
     let candidate_paths: Vec<Vec<u8>> = list_changed_index_paths(
         context,
         cwd,
@@ -254,14 +256,16 @@ pub(crate) fn prepare<F: RepositoryFacts>(
                 setup.reference.short().spoken().as_str(),
             )));
         }
-        return Ok(Prepared::Ready(shape.by_git(
+        let mut empty_ready: Box<Ready> = shape.by_git(
             setup.capture,
             Vec::new(),
             None,
             Vec::new(),
             invocation.arguments.to_vec(),
             setup.scratch,
-        )));
+        );
+        empty_ready.named_paths = named_paths;
+        return Ok(Prepared::Ready(empty_ready));
     }
     part.next("policies");
     // What: `the_policies` runs the checks over the commit's own index and hands back the checks the records are read through.
@@ -381,6 +385,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         pass.arguments.clone(),
         setup.scratch,
     );
+    ready.named_paths = named_paths;
     ready.winning_commit = winning_commit.map(str::to_owned);
     ready.needs_native = forced;
     // A path in conflict that the commit takes is committed with the bytes the worktree holds, markers included.

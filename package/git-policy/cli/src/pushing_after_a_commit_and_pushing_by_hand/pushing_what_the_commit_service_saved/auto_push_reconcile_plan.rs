@@ -37,6 +37,14 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     PushAttempt,
     SingleFlightError,
 };
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
+    PushGit,
+    run_query_awaiting,
+};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::{
+    argv,
+    is_ancestor_awaiting,
+};
 
 /// What:
 ///  What one reconcile run integrates,
@@ -290,4 +298,90 @@ pub fn attempt_of(
         // ```
         Err(stopped) => Err(stopped),
     };
+}
+
+/// What a reconcile run answers with:
+/// its end,
+/// or the merge push it must have run before it can go on.
+/// Why:
+///   The push of an integrated race is a command the top level runs,
+///   never one this loop runs itself,
+///   so the loop stops where that push goes and is entered again with its answer
+///   (`doc/planning/cli-git-source-layout-target-tree.md`,
+///   "Run this next").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReconcileStep = { done: Integrated } | { pushMerge: { destination: Destination; mergeOid: string } };
+/// ```
+pub(crate) enum ReconcileStep {
+    /// The run is over:
+    /// the merge was published,
+    /// or the run says why it was not.
+    Done(Result<Integrated, SingleFlightError>),
+    /// Publish this merge to this destination,
+    /// then answer the run with the attempt that push ended in.
+    PushMerge {
+        /// Where the merge goes.
+        destination: Destination,
+        /// The merge commit the push publishes.
+        merge_oid: String,
+    },
+}
+
+/// What:
+///  Whether the local tip is a merge whose parents are both in the remote tip and whose tree equals it.
+/// Why:
+///  Two commands can make the same merge under two commit ids;
+///  merging those ids would add a second merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function localMergeIsAlreadyInRemote(git, local, remoteTip): Promise<boolean>;
+/// ```
+pub(crate) async fn local_merge_is_already_in_remote(
+    git: &PushGit,
+    local: &str,
+    remote_tip: &str,
+) -> Result<bool, SingleFlightError> {
+    let second = run_query_awaiting(
+        git,
+        &argv(&["rev-parse", "--verify", "--quiet", &format!("{local}^2")]),
+    )
+    .await?;
+    let first = run_query_awaiting(
+        git,
+        &argv(&["rev-parse", "--verify", "--quiet", &format!("{local}^1")]),
+    )
+    .await?;
+    if second.code != Some(0) || first.code != Some(0) {
+        return Ok(false);
+    }
+    let second_tip: String = String::from_utf8_lossy(second.stdout.as_slice())
+        .trim()
+        .to_owned();
+    let first_tip: String = String::from_utf8_lossy(first.stdout.as_slice())
+        .trim()
+        .to_owned();
+    let trees = run_query_awaiting(
+        git,
+        &argv(&[
+            "rev-parse",
+            &format!("{local}^{{tree}}"),
+            &format!("{remote_tip}^{{tree}}"),
+        ]),
+    )
+    .await?;
+    let mut tree_lines: Vec<String> = Vec::new();
+    for line in String::from_utf8_lossy(trees.stdout.as_slice()).lines() {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            tree_lines.push(trimmed.to_owned());
+        }
+    }
+    return Ok(trees.code == Some(0)
+        && tree_lines.len() == 2
+        && tree_lines[0] == tree_lines[1]
+        && is_ancestor_awaiting(git, &first_tip, remote_tip).await? == Some(true)
+        && is_ancestor_awaiting(git, &second_tip, remote_tip).await? == Some(true));
 }

@@ -281,6 +281,7 @@ fn settle_merges(
     if !merge_intents_to_recover(git_dir)? && !any_kept_copy(git_dir) {
         return Ok(());
     }
+    super::waiting_for_a_held_commit_to_land_before_a_saved_merge::wait_for_a_held_commit_being_landed(context, git_dir);
     let place: RecoveryPlace = RecoveryPlace {
         git: context.clone(),
         cwd: PathBuf::from("."),

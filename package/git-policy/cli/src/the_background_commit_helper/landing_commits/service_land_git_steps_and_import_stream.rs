@@ -504,13 +504,19 @@ pub fn keep_what_an_ended_step_built(
         ..context.git.clone()
     };
     let scratch: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::scratch_ref(seq);
-    let Ok(tip) = checked(
+    // A commit Git built for the request is named by the request even when the scratch write was refused,
+    //  so its name and where it is kept still reach the person.
+    let tip: String = match checked(
         &git,
         first.repository.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],
         None,
-    ) else {
-        return;
+    ) {
+        Ok(found) => found,
+        Err(_) => match first.commit.as_deref() {
+            Some(commit) => commit.to_string(),
+            None => return,
+        },
     };
     let _kept = keep_an_unlanded_commit(
         &git,

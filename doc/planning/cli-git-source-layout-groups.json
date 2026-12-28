@@ -6977,11 +6977,6 @@
         "the_record_and_the_lock_the_zfs_clone_route_keeps",
         "lock_classification"
       ],
-      "lock_holder_record_reads": [
-        "cli",
-        "clearing_the_locks_left_by_processes_that_have_ended",
-        "lock_holder_record_reads"
-      ],
       "lock_installation": [
         "cli",
         "the_record_and_the_lock_the_zfs_clone_route_keeps",

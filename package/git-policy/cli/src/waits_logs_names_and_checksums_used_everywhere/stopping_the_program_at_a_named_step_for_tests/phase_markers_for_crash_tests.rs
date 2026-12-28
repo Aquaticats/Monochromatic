@@ -105,6 +105,14 @@ pub enum Phase {
     /// The checkout was updated and the branch moved for an isolated merge,
     /// whose intent record is still on disk.
     MergeApplied,
+    /// A native merge waited for the index lock and has not yet started Git.
+    /// Why:
+    ///  A control takes the index lock in the window between the wait's end and Git's start.
+    MergeBeforeNativeGit,
+    /// A native merge's Git was refused for the index lock and the wrapper has not yet read the state before a rerun.
+    /// Why:
+    ///  A control lands a commit that changes HEAD and the index between Git's refusal and the state read.
+    MergeBeforeRetryStateRead,
     /// The index records of one carry back are written,
     /// and no worktree file of that carry yet.
     /// Why:
@@ -269,6 +277,8 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeClearFile,
     Phase::MergeCleared,
     Phase::MergeApplied,
+    Phase::MergeBeforeNativeGit,
+    Phase::MergeBeforeRetryStateRead,
     Phase::MergeSavedRecordWritten,
     Phase::MergeSavedMadeAgainMade,
     Phase::MergeRecoveryPlanned,
@@ -323,6 +333,8 @@ impl Phase {
             Phase::MergeCarryFile => return "merge-carry-file",
             Phase::MergeCarriedBack => return "merge-carried-back",
             Phase::MergeApplied => return "merge-applied",
+            Phase::MergeBeforeNativeGit => return "merge-before-native-git",
+            Phase::MergeBeforeRetryStateRead => return "merge-before-retry-state-read",
             Phase::ServiceStaged => return "service-staged",
             Phase::ShadowHanded => return "shadow-handed",
             Phase::ShadowBuilt => return "shadow-built",
@@ -499,7 +511,24 @@ fn refusal_of(value: &str) -> PhaseSignalError {
 }
 
 /// What:
-///  Parses the marker variable.
+///  Parse one or more markers separated by a line feed.
+/// Why:
+///  A control can arm two phases in one command so one run reaches both gates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parsePhaseSignals('phase-one:pause:/dir\nphase-two:pause:/dir');
+/// ```
+fn parse_phase_signals(value: &str) -> Result<Vec<PhaseSignal>, PhaseSignalError> {
+    let mut signals: Vec<PhaseSignal> = Vec::new();
+    for part in value.split('\n') {
+        signals.push(parse_phase_signal(part)?);
+    }
+    return Ok(signals);
+}
+
+/// What:
+///  Parses one marker line.
 /// Why:
 ///   The phase must match exactly,
 /// the action must be `kill` or `pause`,
@@ -684,10 +713,14 @@ pub(crate) fn reach_with_value(
         Some(text) if !text.is_empty() => text,
         _ => return Ok(()),
     };
-    let signal: PhaseSignal = parse_phase_signal(armed).map_err(PhaseMarkerError::Malformed)?;
-    if signal.phase != phase {
+    let signals: Vec<PhaseSignal> =
+        parse_phase_signals(armed).map_err(PhaseMarkerError::Malformed)?;
+    let Some(signal) = signals
+        .into_iter()
+        .find(|signal| return signal.phase == phase)
+    else {
         return Ok(());
-    }
+    };
     let stem: String = match occurrence {
         Some(number) => format!("{}-{number}", phase.name()),
         None => phase.name().to_string(),

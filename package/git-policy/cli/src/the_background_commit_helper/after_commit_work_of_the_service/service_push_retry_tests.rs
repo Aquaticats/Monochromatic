@@ -288,7 +288,7 @@ fn a_stopped_push_is_tried_again_without_a_new_commit_and_lands() {
     let stage: Stage = stage("push-retry-stall-once");
     let git_dir: PathBuf = stage.repo.join(".git");
     let handlers: Arc<GitHandlers> = Arc::new(
-        GitHandlers::new(git_context())
+        GitHandlers::new_for_a_test(git_context())
             .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
     );
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
@@ -353,7 +353,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
     let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
-    let handlers: GitHandlers = GitHandlers::new(context);
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(context);
     let verdict: Verdict = handlers.push(std::slice::from_ref(&stage.item));
     assert!(
         marker.exists(),
@@ -401,7 +401,7 @@ fn an_accepted_push_leaves_the_servers_own_remote_lines_for_the_person() {
     std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("hook is executable");
     let git_dir: PathBuf = stage.repo.join(".git");
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
     assert_eq!(
@@ -447,7 +447,7 @@ fn a_delivered_push_whose_tracking_reference_was_locked_tells_the_person() {
     )
     .trim()
     .to_owned();
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
     assert_eq!(
@@ -1023,8 +1023,11 @@ fn the_after_commit_work_drains_a_wake_as_a_task_of_the_runtime() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let (wake, running) =
-        start_the_loop_in_a_task(GitHandlers::new(git_context()), plans, Arc::clone(&busy));
+    let (wake, running) = start_the_loop_in_a_task(
+        GitHandlers::new_for_a_test(git_context()),
+        plans,
+        Arc::clone(&busy),
+    );
     wake.send((git_dir, None))
         .expect("the after-commit work takes the wake");
     assert!(
@@ -1072,7 +1075,7 @@ fn a_stopped_push_is_still_tried_again_after_the_service_restarts() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let handlers: Arc<GitHandlers> = Arc::new(
-        GitHandlers::new(git_context())
+        GitHandlers::new_for_a_test(git_context())
             .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
     );
     let commits_before: String = git_text(stage.repo.as_path(), &["rev-list", "--count", "--all"]);
@@ -1145,7 +1148,7 @@ fn a_plan_the_start_could_not_read_is_read_again_and_delivered() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let handlers: Arc<GitHandlers> = Arc::new(
-        GitHandlers::new(git_context())
+        GitHandlers::new_for_a_test(git_context())
             .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
     );
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -1250,7 +1253,7 @@ fn the_wait_for_a_service_push_holds_past_five_stall_windows() {
 fn a_push_of_a_branch_the_person_deleted_settles_with_one_notice() {
     let (root, git_dir, work, item, gone): (PathBuf, PathBuf, PathBuf, WorkItem, String) =
         deleted_branch_world("push-deleted-branch", false);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     assert_eq!(
         round_of(git_dir.as_path(), &handlers, &mut retries),
@@ -1309,7 +1312,7 @@ fn a_push_of_a_branch_the_person_deleted_settles_with_one_notice() {
 fn a_push_of_a_commit_no_ref_holds_says_so() {
     let (root, git_dir, work, item, gone): (PathBuf, PathBuf, PathBuf, WorkItem, String) =
         deleted_branch_world("push-deleted-branch-everywhere", true);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     assert_eq!(
         round_of(git_dir.as_path(), &handlers, &mut retries),
@@ -1405,7 +1408,7 @@ fn a_failed_push_of_a_branch_that_exists_is_not_settled_as_a_gone_branch() {
         transport: false,
     };
     enqueue(work.as_path(), &item).expect("enqueue");
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     assert!(
         round_of(git_dir.as_path(), &handlers, &mut retries).is_some(),
@@ -1478,7 +1481,7 @@ fn a_notice_of_a_gone_branch_says_when_the_refs_could_not_be_read() {
         transport: false,
     };
     enqueue(work.as_path(), &item).expect("enqueue");
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     assert_eq!(
         round_of(git_dir.as_path(), &handlers, &mut retries),
@@ -1554,7 +1557,7 @@ fn a_push_whose_branch_question_could_not_be_asked_names_git_and_the_folder() {
             let scratch: PathBuf =
                 PathBuf::from(std::env::var_os("HOME").expect("the fixture's home"))
                     .join(".local/state/monochromatic-git-policy-cli/scratch");
-            let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+            let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
             let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
             assert!(
                 round_of(git_dir.as_path(), &handlers, &mut retries).is_some(),
@@ -1767,7 +1770,7 @@ fn round_with_real_git(
     retries: &mut PushRetries,
 ) -> Option<Duration> {
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     return round_of(stage.repo.join(".git").as_path(), &handlers, retries);
 }
 
@@ -2303,7 +2306,7 @@ fn a_background_push_that_needs_a_login_never_starts_the_hosts_askpass_program()
     git_logs_the_recorders_question(&stage, url.as_str(), &names, log.as_path());
     std::fs::remove_file(log.as_path()).expect("the arm's log goes before the control reads it");
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(&names));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(&names));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     let wake: Option<Duration> =
         round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
@@ -2356,7 +2359,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     let path: String = format!("{}:/usr/bin:/bin", bin.display());
     let names: [(&str, &str); 2] = askpass_names(program.as_path());
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(&names));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(&names));
     let item: WorkItem = WorkItem {
         kind: WorkKind::Push,
         repository: stage.repo.to_path_buf(),
@@ -2502,7 +2505,7 @@ fn a_failed_push_whose_output_names_a_url_with_a_password_leaves_it_in_no_file_t
         "Git's own words carry the credentials, so the scan below is not vacuous"
     );
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         let _wake = round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
@@ -2589,7 +2592,7 @@ fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal
         transport: false,
     };
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let mut verdict: Option<Verdict> = None;
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         verdict = Some(handlers.push(std::slice::from_ref(&item)));
@@ -2733,7 +2736,7 @@ fn a_claim_left_by_a_killed_service_is_run_by_its_successor_with_no_wake() {
         stage.landed.as_str(),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE - Duration::from_secs(2),
     );
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     std::thread::scope(|scope| {
@@ -2774,7 +2777,7 @@ fn a_wake_writes_the_repository_down_for_the_next_service() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let store: PathBuf = stage.root.join("journal").join(WATCH_DIRECTORY);
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     assert!(
         ClaimWatch::restored(store.as_path(), None)
@@ -2839,7 +2842,7 @@ fn a_claim_whose_holder_renewed_it_is_left_alone_while_pending_work_is_run() {
     enqueue(work_directory(git_dir.as_path()).as_path(), &item).expect("enqueue");
     let claimed: PathBuf =
         claim_as_a_dead_service_did(&stage, stage.landed.as_str(), Duration::ZERO);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     std::thread::scope(|scope| {
@@ -2915,7 +2918,7 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
         },
     )
     .expect("the plan is kept");
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     std::thread::scope(|scope| {
         let (sender, running) = start_service_watching_with(
@@ -2973,7 +2976,7 @@ fn a_note_that_could_not_be_written_is_written_after_the_fault_is_mended() {
     let git_dir: PathBuf = stage.repo.join(".git");
     let (blocker, store): (PathBuf, PathBuf) = block_the_notes(&stage);
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let pending: PathBuf = work_directory(git_dir.as_path())
         .join("pending")
@@ -3031,7 +3034,7 @@ fn a_store_that_could_not_be_listed_at_the_start_is_listed_again_and_its_claim_i
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE - Duration::from_secs(2),
     );
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     std::thread::scope(|scope| {
         let (sender, running) =
@@ -3192,7 +3195,7 @@ fn a_stopped_push_whose_reference_landed_is_settled_by_its_retry_and_claims_noth
     let stage: Stage = stage_with("push-retry-post-receive-once", "post-receive");
     let git_dir: PathBuf = stage.repo.join(".git");
     let handlers: Arc<GitHandlers> = Arc::new(
-        GitHandlers::new(git_context())
+        GitHandlers::new_for_a_test(git_context())
             .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
     );
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
@@ -3474,7 +3477,7 @@ fn the_awaited_push_of_the_handlers_answers_what_the_synchronous_one_answers() {
     let (task_repo, task_remote, task_landed) =
         repository_with_a_landed_commit(root.as_path(), "task");
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let from_a_thread: Verdict = handlers.push(std::slice::from_ref(&push_item(
         thread_repo.as_path(),
         thread_landed.as_str(),
@@ -3535,7 +3538,7 @@ fn the_awaited_maintenance_of_the_handlers_answers_what_the_synchronous_one_answ
     let (task_repo, _task_remote, task_landed) =
         repository_with_a_landed_commit(root.as_path(), "task");
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let from_a_thread: Verdict =
         handlers.maintenance(&push_item(thread_repo.as_path(), thread_landed.as_str()));
     let from_a_task: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
@@ -3607,7 +3610,7 @@ fn a_plan_the_start_could_not_list_is_listed_again_and_its_push_is_made() {
         },
     )
     .expect("the plan an earlier service promised");
-    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
+    let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new_for_a_test(git_context()));
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     std::thread::scope(|scope| {
         let (sender, running) = start_the_loop_with(scope, &handlers, retries_at_the_start, &busy);
@@ -3951,7 +3954,7 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
     // The plan is due at once, which is the state of one whose pause has passed.
     let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
     assert_ne!(
         tip_of(remote.as_path()),
@@ -4365,7 +4368,7 @@ fn a_push_the_retry_plan_lands_keeps_what_the_server_said() {
     )
     .expect("the plan");
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(git_context()).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
     assert_eq!(
@@ -4933,7 +4936,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         git_context();
     context.real_git = stand_in;
     let handlers: Arc<GitHandlers> =
-        Arc::new(GitHandlers::new(context).with_push_environment(NO_PROMPT));
+        Arc::new(GitHandlers::new_for_a_test(context).with_push_environment(NO_PROMPT));
     let mut retries: PushRetries = PushRetries::with_first_pause(PAUSE);
     let first: Option<Duration> =
         round_of(stage.repo.join(".git").as_path(), &handlers, &mut retries);
@@ -4986,7 +4989,8 @@ fn line_of_one_push(
     stage: &Stage,
     environment: &[(&str, &str)],
 ) -> String {
-    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(environment);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(environment);
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         drain(
             stage.repo.join(".git").as_path(),
@@ -5169,7 +5173,7 @@ fn the_line_of_a_push_says_when_git_lfs_was_started_and_why() {
 fn the_line_of_a_push_that_landed_on_a_later_try_says_each_step() {
     let stage: Stage = stage("push-line-later-try");
     let handlers: Arc<GitHandlers> = Arc::new(
-        GitHandlers::new(git_context())
+        GitHandlers::new_for_a_test(git_context())
             .with_push_environment(&[("CLI_GIT_PUSH_DEADLINE_SECONDS", STALL_SECONDS)]),
     );
     let git_dir: PathBuf = stage.repo.join(".git");
@@ -5237,7 +5241,8 @@ fn the_line_of_a_push_from_a_linked_worktree_says_the_time_of_the_transfers_ques
             .to_owned(),
         ..stage.item.clone()
     };
-    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
     let verdict: Verdict = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
         clock.timing(handlers.push_awaiting(std::slice::from_ref(&item))),
@@ -5264,7 +5269,8 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
         pointer.as_str(),
         Some(object.as_str()),
     );
-    let handlers: GitHandlers = GitHandlers::new(git_context()).with_push_environment(NO_PROMPT);
+    let handlers: GitHandlers =
+        GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
     let clock = PushStepClock::starting();
     let item: WorkItem = WorkItem {
         oid: git_text(stage.repo.as_path(), &["rev-parse", "HEAD"])

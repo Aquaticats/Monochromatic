@@ -51,6 +51,12 @@ on:
         description: 'Dry run (package, build and verify; no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
+      # A real release always starts the two Git wrapper checks beside it. A dry run starts them only when this asks,
+      # because they take about 25 minutes and nobody waits for them.
+      run-git-wrapper-release-checks:
+        description: 'Start the two Git wrapper release checks in a dry run'
+        type: boolean
+        default: false
       # Read by the detect job's guard only. Every checkout, the archives, the .crate and the attestations use github.sha,
       # the commit this run was dispatched on, and each release tag names that same commit. A run on a release branch is
       # refused without it.
@@ -90,10 +96,13 @@ permissions:
   contents: read
 
 # Uploads share one queue across all refs. A rehearsal cannot upload or attest anything.
-# Give each crate its own rehearsal group so a dry run cannot displace a pending publication.
+# Give each crate its own group, rehearsal and real alike, so a dry run cannot displace a pending publication and the
+# next release of another crate waits neither for a release nor for the two long Git wrapper checks beside it. A newer
+# run of the same crate and kind waits in its crate's group; crate-release.yml's publish step rereads and cancels an older
+# run of that crate and kind only when merge-release ended and passed and only checks of an older commit remain.
 # GitHub cancelled three shadow rehearsals in one burst under the single pending slot on 2026-12-13.
 concurrency:
-  group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || 'cargo-publish' }}
+  group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || format('cargo-publish-{0}', inputs.crate) }}
   cancel-in-progress: false
   queue: max
 
@@ -121,6 +130,7 @@ jobs:
       build_binaries: ${{ steps.detect.outputs.build_binaries }}
       releases: ${{ steps.detect.outputs.releases }}
       releases_alpha: ${{ steps.detect.outputs.releases_alpha }}
+      releases_alpha_tested: ${{ steps.detect.outputs.releases_alpha_tested }}
       speed_checks: ${{ steps.detect.outputs.speed_checks }}
       detection_failed: ${{ steps.detect.outputs.detection_failed }}
       detection_errors: ${{ steps.detect.outputs.detection_errors }}
@@ -181,8 +191,9 @@ jobs:
         exit 1
 
   # The tests of every crate this run publishes or releases, before anything of it is attested, uploaded or released. An
-  # alpha has none here: it waits for no extra work (the owner's standing rule of 2026-11-11, package/crate-release/cli's
-  # README), and the jobs that publish and release alphas need no job of this kind. It
+  # alpha has none here, except where its registry entry says its alphas need their tests: an alpha otherwise waits for
+  # no extra work (the owner's standing rule of 2026-11-11, package/crate-release/cli's README), and the jobs that
+  # publish and release it need no job of this kind. It
   # is a job of its own that holds no publishing credential: a crate's tests and everything they compile run as code, and
   # a publish job holds the token crates.io trusts. One entry per crate and no fail-fast, so one crate's failure stops that
   # crate alone: its publish job and its release job refuse without the record its entry uploads here, and every other
@@ -197,7 +208,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.detect.outputs.crate_tests) }}
     name: test-crate (${{ matrix.crate }})
-    runs-on: ubuntu-latest
+    # The crate's registry entry says its release tests take the Namespace machine with the kept build cache; every other crate runs
+    # on GitHub's ubuntu-latest (doc/decision/ci-provider.md, package/crate-release/cli/README.md).
+    runs-on: ${{ matrix.runner }}
     # A crate's test task carries its own limit, 30 minutes at most (cargo-shadow's), and the setup before it took under
     # 3 minutes in run 51689012866 (read 2026-12-24), so a hung test ends by its task, with its output, before the job does.
     timeout-minutes: 45
@@ -210,6 +223,14 @@ jobs:
         fetch-depth: 1
         # Nothing here pushes, and the tests run with no token in .git/config.
         persist-credentials: false
+
+    - name: Prepare a Namespace machine and the caches it keeps
+      if: ${{ matrix.namespaceMachine }}
+      uses: ./.github/actions/namespace-machine-setup
+      with:
+        caches: 'true'
+        containers: 'true'
+        control-group: 'true'
 
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/pants-setup
@@ -554,6 +575,29 @@ jobs:
       contents: read
     uses: ./.github/workflows/async-prompt-speed.yml
 
+  # The Git wrapper's release check beside its release: its stages run on GitHub's machines and name every test that
+  # failed, and nobody waits for it. The job runs only when the release builds the wrapper, alphas included, and checks
+  # the commit the release is made from. A dry run starts it only when the input asks, because it takes about 25 minutes.
+  # Its contents: read is the least the called workflow needs and the only permission it is given.
+  git-wrapper-release-check:
+    needs: detect
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/git-wrapper-release-check.yml
+    with:
+      commit: ${{ github.sha }}
+
+  # The Git wrapper's ZFS worktree-add suite beside its release, called and bounded like the release check.
+  git-wrapper-zfs-worktree-tests:
+    needs: detect
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/git-wrapper-zfs-worktree-tests.yml
+    with:
+      commit: ${{ github.sha }}
+
   # Immutable releases (a repository setting) mean `gh release create` must name every file at creation time, so one job
   # waits for every build, writes the checksums file and creates the release in one call
   # (.github/actions/cargo-github-release-crate). Each entry refuses on its own: a missing archive, tests of its crate that
@@ -617,12 +661,43 @@ jobs:
         leg: ${{ toJSON(matrix) }}
         speed-check-result: ${{ needs.async-prompt-speed.result }}
 
+  # The releases of alphas whose registry entry says their alphas need their tests. This job waits for test-crate, and
+  # its release action refuses a crate without the passed test record. It has a job of its own, so the release of
+  # another alpha of the same push still waits for no test job.
+  create-release-alpha-tested:
+    needs: [detect, test-crate, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha_tested != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.releases_alpha_tested) }}
+    name: create-release-alpha-tested (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    # As create-release.
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        # gh takes its token from GH_TOKEN in the step that creates the release.
+        persist-credentials: false
+
+    - name: Create the release
+      uses: ./.github/actions/cargo-github-release-crate
+      with:
+        leg: ${{ toJSON(matrix) }}
+        speed-check-result: ${{ needs.async-prompt-speed.result }}
+
   # The version bump of a release branch reaches the default branch here, after the version is published and only then:
   # main never holds a version that is not out. The program merges nothing when a job failed, so the branch stays for the
   # failed jobs to run again, and fails when GitHub refuses the merge, saying how to do it by hand. A dry run rehearses
   # the merge on a throwaway branch and deletes the trial branches. A push this job's token makes starts no workflow.
   merge-release:
-    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha]
+    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha, create-release-alpha-tested]
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: ubuntu-latest
     # A few API calls after the setup the detect job does, whose longest measured run was 1.8 minutes.

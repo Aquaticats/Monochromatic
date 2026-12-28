@@ -131,6 +131,13 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
             continue;
         }
         upkept.push(item.item.repository.clone());
+        if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+            match settle_all_awaiting(held, work_dir, vec![item], PENDING).await {
+                Some(back) => held = back,
+                None => return None,
+            }
+            continue;
+        }
         let upkeep_began: Instant = Instant::now();
         match handlers.maintenance_awaiting(&item.item).await {
             Verdict::Failed(reason) | Verdict::Retry(reason) => {
@@ -160,7 +167,12 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
                 upkeep_began.elapsed().as_millis()
             ).as_str()),
         };
-        match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
+        let settled_state: &'static str = if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+            PENDING
+        } else {
+            DONE
+        };
+        match settle_all_awaiting(held, work_dir, vec![item], settled_state).await {
             Some(back) => held = back,
             None => return None,
         }

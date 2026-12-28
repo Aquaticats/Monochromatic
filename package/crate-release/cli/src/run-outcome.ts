@@ -1,3 +1,4 @@
+import { jobsNotDecidingRelease, } from './constants.ts';
 import {
   isRecord,
   parseJson,
@@ -134,7 +135,7 @@ function parseSteps(job: Readonly<Record<string, unknown>>): readonly RunStep[] 
  parseJobs([]);
  ```
  */
-function parseJobs(jobs: readonly unknown[]): readonly RunJob[] {
+export function parseRunJobs(jobs: readonly unknown[]): readonly RunJob[] {
   return jobs
     .flatMap(function toJob(job) {
       return isRecord(job)
@@ -246,7 +247,7 @@ export function parseRunOutcome({
     status,
     conclusion: conclusionOf(conclusion),
     ...(((typeof attempt) === 'number') ? { attempt: attempt as number } : {}),
-    jobs: parseJobs(jobs),
+    jobs: parseRunJobs(jobs),
   });
 }
 
@@ -356,6 +357,46 @@ export function jobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
   return outcome.jobs
     .filter(function didNotPass(job) {
       return (job.conclusion !== '') && (!passingConclusions.includes(job.conclusion));
+    });
+}
+
+/**
+ Whether a job's result decides whether a release is out.
+
+ The jobs of a called workflow are named `<calling job> / <job>`, so the two long checks beside a wrapper release are
+ recognized by their calling job and every other job counts, including one added later that nothing lists yet.
+
+ @param name - the job name GitHub reports
+
+ @returns false for a job of either long check, true for every other job
+
+ @example
+ ```ts
+ isReleaseDecidingJobName('publish-crate (forbidden-strings)');
+ ```
+ */
+export function isReleaseDecidingJobName(name: string): boolean {
+  return !jobsNotDecidingRelease.some(function isCheckJob(callingJob) {
+    return (name === callingJob) || name.startsWith(`${callingJob} / `);
+  });
+}
+
+/**
+ List the jobs of a run that decide whether a release is out and ended without passing.
+
+ @param outcome - what the run says about itself
+
+ @returns the deciding jobs whose conclusion is not a passing one; empty when every deciding job passed
+
+ @example
+ ```ts
+ releaseJobsThatDidNotPass(outcome);
+ ```
+ */
+export function releaseJobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
+  return jobsThatDidNotPass(outcome)
+    .filter(function decidesRelease(job) {
+      return isReleaseDecidingJobName(job.name);
     });
 }
 

@@ -199,6 +199,8 @@
 //!   the two refusals of a command that would work in a folder settling an add can take away.
 //! - `unfinished_add_settling_one_slot.rs`:
 //!   settling the unfinished add of one slot under that slot's claim.
+//! - `confirming_the_mount_of_a_command_above_an_unmounted_clone.rs`:
+//!   the two independent mount readings and the seam trait a command above an unmounted clone asks.
 //! - `the_mount_request_and_seams_of_a_command_above_an_unmounted_clone.rs`:
 //!   the live seams a command in the folder of an unmounted clone asks.
 //! - `the_wait_and_lines_of_a_command_above_an_unmounted_clone.rs`:
@@ -391,7 +393,7 @@ pub(crate) mod add_proof_objects;
 pub(crate) mod add_proof_retry;
 
 /// Asking the commit service to take up what an add leaves for it.
-mod add_ask_the_commit_service;
+pub(crate) mod add_ask_the_commit_service;
 
 /// Naming the processes that keep an add's copy.
 pub(crate) mod add_proof_who_holds_the_copy;
@@ -450,6 +452,8 @@ pub mod add_route_run;
 mod refusing_a_command_in_the_folder_of_an_unfinished_add;
 
 /// Asking for the mount back before a command runs in the bare folder of an unmounted clone.
+mod confirming_the_mount_of_a_command_above_an_unmounted_clone;
+
 mod the_mount_request_and_seams_of_a_command_above_an_unmounted_clone;
 
 mod the_wait_and_lines_of_a_command_above_an_unmounted_clone;

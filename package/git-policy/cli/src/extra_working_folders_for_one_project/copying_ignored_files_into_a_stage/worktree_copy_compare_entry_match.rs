@@ -95,25 +95,121 @@ fn opened_regular_file(path: &Path) -> Result<Option<std::fs::File>, WorktreeCop
 }
 
 /// What:
+///  The question that opens one regular file for comparison,
+///  so a control can count the opens the comparison makes.
+/// Why:
+///  The landed sweep must read an unchanged copied file once and not again,
+///  and a control proves that count through this interface instead of the machine's own open count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface OpensRegularFiles { openRegularFile(path: string): File | undefined }
+/// ```
+pub(crate) trait OpensRegularFiles {
+    /// Open one side without waiting and without following a link,
+    /// or answer nothing when it is not a regular file.
+    fn open_regular_file(
+        &self,
+        path: &Path,
+    ) -> Result<Option<std::fs::File>, WorktreeCopyError>;
+}
+
+/// What:
+///  The real opener every comparison outside a control uses.
+/// Why:
+///  One zero-sized value lets the live path and a control share every line of the comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liveOpener: OpensRegularFiles = { openRegularFile: openedRegularFile };
+/// ```
+pub(crate) struct LiveRegularFileOpener;
+
+/// The one live opener,
+/// borrowed where a comparison has no opener of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIVE_REGULAR_FILE_OPENER = new LiveRegularFileOpener();
+/// ```
+pub(crate) static LIVE_REGULAR_FILE_OPENER: LiveRegularFileOpener = LiveRegularFileOpener;
+
+impl OpensRegularFiles for LiveRegularFileOpener {
+    fn open_regular_file(
+        &self,
+        path: &Path,
+    ) -> Result<Option<std::fs::File>, WorktreeCopyError> {
+        return opened_regular_file(path);
+    }
+}
+
+/// What:
+///  The question whether two regular files hold the same bytes,
+///  so a caller can remember the answer or replace the read in a control.
+/// Why:
+///  The landed sweep asks the same comparison many times,
+///  and a control counts how often it is made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ComparesRegularFileBytes { sameBytes(left: string, right: string): boolean }
+/// ```
+pub(crate) trait ComparesRegularFileBytes {
+    /// Whether both files hold the same bytes.
+    fn same_bytes(
+        &self,
+        left: &Path,
+        right: &Path,
+    ) -> Result<bool, WorktreeCopyError>;
+}
+
+/// What:
+///  The comparison that reads both files every time through the opener it was given.
+/// Why:
+///  It is the fresh read a removal makes and the base the remembering comparison falls back to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class OpenRegularFilesComparer { constructor(private opener: OpensRegularFiles) {} sameBytes(a, b) { return regularFileBytesEqual(a, b, this.opener); } }
+/// ```
+pub(crate) struct OpenRegularFilesComparer<'a> {
+    /// The opener that reads the two sides.
+    pub(crate) opener: &'a dyn OpensRegularFiles,
+}
+
+impl ComparesRegularFileBytes for OpenRegularFilesComparer<'_> {
+    fn same_bytes(
+        &self,
+        left: &Path,
+        right: &Path,
+    ) -> Result<bool, WorktreeCopyError> {
+        return regular_file_bytes_equal_with(left, right, self.opener);
+    }
+}
+
+/// What:
 ///  Whether two regular files hold the same bytes,
-/// compared in bounded chunks.
+/// compared in bounded chunks through a given opener.
 /// Why:
 ///   Sizes are compared first,
 /// and a short read means the file changed under the comparison.
 /// A side that is no longer a regular file holds none of the other side's bytes,
 /// so the two differ.
+///  The opener is a parameter so a control counts its opens,
+///  and the live path hands in `LIVE_REGULAR_FILE_OPENER`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function regularFileBytesEqual({ leftPath, rightPath }): Promise<boolean>;
+/// function regularFileBytesEqualWith(leftPath, rightPath, opener): boolean;
 /// ```
-fn regular_file_bytes_equal(
+pub(crate) fn regular_file_bytes_equal_with(
     left_path: &Path,
     right_path: &Path,
+    opener: &dyn OpensRegularFiles,
 ) -> Result<bool, WorktreeCopyError> {
     let (Some(mut left), Some(mut right)) = (
-        opened_regular_file(left_path)?,
-        opened_regular_file(right_path)?,
+        opener.open_regular_file(left_path)?,
+        opener.open_regular_file(right_path)?,
     ) else {
         return Ok(false);
     };
@@ -205,6 +301,35 @@ pub fn entry_matches_stamped(
     entry: &WorktreeCopyEntry,
     stamp: Option<&FileStamp>,
 ) -> Result<bool, WorktreeCopyError> {
+    return entry_matches_through(
+        expected_root,
+        actual_root,
+        entry,
+        stamp,
+        &OpenRegularFilesComparer {
+            opener: &LIVE_REGULAR_FILE_OPENER,
+        },
+    );
+}
+
+/// What:
+///  Whether one actual entry matches an expected entry through a given regular-file comparison,
+/// taking an unchanged stamp of the actual file as proof of its bytes.
+/// Why:
+///  The landed sweep hands in a comparison that remembers an answer it already made,
+///  and a control hands in one that counts the opens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryMatchesThrough(expectedRoot, actualRoot, entry, stamp, compare): boolean;
+/// ```
+pub(crate) fn entry_matches_through(
+    expected_root: &Path,
+    actual_root: &Path,
+    entry: &WorktreeCopyEntry,
+    stamp: Option<&FileStamp>,
+    compare: &dyn ComparesRegularFileBytes,
+) -> Result<bool, WorktreeCopyError> {
     let expected_path: PathBuf = filesystem_path(expected_root, entry.relative_path.as_slice())?;
     let actual_path: PathBuf = filesystem_path(actual_root, entry.relative_path.as_slice())?;
     let Some(actual) = lstat_or_absent(actual_path.as_path())? else {
@@ -223,7 +348,7 @@ pub fn entry_matches_stamped(
             if let Some(recorded) = stamp {
                 return Ok(stamp_of(&actual).as_ref() == Some(recorded));
             }
-            return regular_file_bytes_equal(expected_path.as_path(), actual_path.as_path());
+            return compare.same_bytes(expected_path.as_path(), actual_path.as_path());
         }
         EntryKind::Symlink => {
             if !actual.file_type().is_symlink() {

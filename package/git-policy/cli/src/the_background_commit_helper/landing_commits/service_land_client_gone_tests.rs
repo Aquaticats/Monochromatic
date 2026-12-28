@@ -10,6 +10,7 @@
 
 use super::tests::{
     World,
+    plant_lock,
     request,
     world,
 };
@@ -365,6 +366,114 @@ fn a_batch_whose_client_is_gone_makes_no_commit() {
     assert!(
         handed_back.contains("gone"),
         "the tree stays for a client that reconnects: {handed_back:?}"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A held request sent again while its lock stands is answered with the held record's commit
+///  and lands once.
+/// Why:
+///  A lost answer makes the command send the same identity again;
+///  holding it a second time makes a second commit whose change the tip already holds,
+///  which lands as an empty commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const first = landGroup(req); expect(first).toBe('held'); const second = landGroup(req); expect(second.commit).toBe(first.commit); removeLock(); settle(); expect(commits()).toBe(1)
+/// ```
+#[test]
+fn a_held_request_sent_again_is_answered_held_and_lands_once() {
+    use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
+    use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_reply::Reply;
+    use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_land_group::land_group;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+    let world: World = world("land-group-held-again");
+    let lock = world.repo.join(".git/refs/heads/main.lock");
+    plant_lock(lock.as_path());
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    let first: CommitRequest = request(&world, "same", "same.txt", "same\n");
+    let mut second: CommitRequest = first.clone();
+    second.committer = String::from("T <t@example.invalid> 1793535999 +0000");
+    let mut seq: u64 = 0;
+    let mut landed: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut captures: CaptureMemory = CaptureMemory::default();
+    let mut handed_back: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut run = |request: CommitRequest| -> Vec<ServiceMessage> {
+        let (reply, mut messages) = Reply::new();
+        let group = vec![(
+            Box::new(request),
+            reply,
+            Arrival {
+                accepted: std::time::Instant::now(),
+                read: std::time::Duration::ZERO,
+            },
+        )];
+        land_group(
+            &world.context,
+            None,
+            None,
+            &mut seq,
+            group,
+            &mut landed,
+            &mut captures,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_WATCH_NOTE_CEILING,
+            &mut handed_back,
+            &crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows::none_yet(),
+        );
+        let mut out: Vec<ServiceMessage> = Vec::new();
+        while let Ok(message) = messages.try_recv() {
+            out.push(message);
+        }
+        return out;
+    };
+    let first_answer: Vec<ServiceMessage> = run(first);
+    let first_commit: String = first_answer
+        .iter()
+        .find_map(|message| {
+            return match message {
+                ServiceMessage::Held {
+                    commit,
+                    ..
+                } => Some(commit.clone()),
+                _ => None,
+            };
+        })
+        .expect("the first request is held");
+    let second_answer: Vec<ServiceMessage> = run(second);
+    let second_commit: String = second_answer
+        .iter()
+        .find_map(|message| {
+            return match message {
+                ServiceMessage::Held {
+                    commit,
+                    ..
+                } => Some(commit.clone()),
+                _ => None,
+            };
+        })
+        .expect("the request sent again is answered held");
+    assert_eq!(
+        second_commit, first_commit,
+        "the request sent again is answered with the held record's commit"
+    );
+    let records: usize = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(world.repo.join(".git").as_path()).0.len();
+    assert_eq!(records, 1, "the request is held once");
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    let _settled = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["log", "--format=%s", format!("{base}..HEAD").as_str()]
+        ),
+        "message of same",
+        "the held request lands once in the history"
     );
     remove(world.root.as_path());
 }

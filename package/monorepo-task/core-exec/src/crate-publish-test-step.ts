@@ -23,6 +23,7 @@ import {
 } from './ci-push-checks-package-tests-run.ts';
 import {
   runStreamed,
+  TASK_ENDS_ITSELF,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
@@ -148,6 +149,8 @@ async function test(): Promise<void> {
         file: PANTS_PROGRAM,
         args: pantsExportCodegenArgsOf({ task: planned.task, },),
         cwd: request.cwd,
+        // The task carries its own time limit; the step adds no shorter one.
+        limitMilliseconds: TASK_ENDS_ITSELF,
       },);
     },
   },);

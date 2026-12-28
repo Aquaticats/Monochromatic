@@ -72,6 +72,29 @@ pub fn quoted(text: &str) -> String {
 }
 
 /// What:
+///  One text as one word in quotes that bash,
+///  zsh,
+///  ksh,
+///  fish and pwsh read back to the text.
+/// Why:
+///  A sentence for a person holds commands to type,
+///  and pwsh reads `'it'\''s'` as three words.
+///  A journal entry keeps the spelling of `quoted`,
+///  which its readers know.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const word = shellQuote(text); return word === text ? `'${text}'` : word;
+/// ```
+pub(crate) fn shell_word(text: &str) -> String {
+    let word: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(text));
+    if word == text {
+        return format!("'{text}'");
+    }
+    return word;
+}
+
+/// What:
 ///  The two fields every line of one act repeats:
 ///  the dataset and the request's nonce.
 /// Why:

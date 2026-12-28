@@ -29,6 +29,8 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
     Verdict,
     classify_index_lock,
 };
+/// What the lock's content was judged to be.
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::IndexContent;
 /// The summary of what a scan of open descriptors could not read.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_holder_words::partial_summary;
 /// `Path` is a borrowed filesystem path.
@@ -215,7 +217,19 @@ fn evidence_words(evidence: &Evidence) -> String {
             )
         ),
     };
-    return format!("{descriptors}, and {pid_file}");
+    let content: String = match &evidence.content {
+        Some(IndexContent::WholeIndex) => String::from(
+            ", and its content is a whole index (which a commit through its editor holds)",
+        ),
+        Some(IndexContent::NotWholeIndex) => String::from(
+            ", and its content is not a whole index (a killed writer may have left it)",
+        ),
+        Some(IndexContent::Unjudged(reason)) => {
+            format!(", and its content cannot be judged as a whole index ({reason})")
+        }
+        Some(IndexContent::Empty) | None => String::new(),
+    };
+    return format!("{descriptors}, and {pid_file}{content}");
 }
 
 /// What:

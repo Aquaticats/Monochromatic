@@ -40,11 +40,12 @@
 //! and the answers that move no branch are in `held_commit_settle_answers_without_moving.rs`.
 
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     forget,
     list,
 };
+
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_carrying_the_change::carry;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
@@ -54,12 +55,14 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
 };
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_answers_without_moving::{
     after_a_settled_batch,
+    detached_kept,
     stays_kept,
 };
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
-    Clearing,
     locks_now,
 };
+
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::readiness;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_what_the_move_owes::{
     finish,
@@ -248,15 +251,13 @@ fn one_for(
         };
         // A commit made on a detached HEAD belongs to that detached HEAD: a worktree switched to a branch or detached elsewhere
         //  meanwhile leaves it kept under its side reference, named with how to take it.
-        if held.reference.is_head()
-            && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
-                git,
-                held,
-                current.as_str(),
-                intent.old.as_str(),
-            )
-            && !landed_below(git, held, &intent, current.as_str())
-        {
+        if let Some(because) = detached_kept(
+            git,
+            held,
+            &intent,
+            current.as_str(),
+            landed_below(git, held, &intent, current.as_str()),
+        ) {
             return stays_kept(held, because.as_str());
         }
         if landed_below(git, held, &intent, current.as_str()) {
@@ -288,6 +289,7 @@ fn one_for(
                     settled_intent.commits = Vec::new();
                     let waits: bool = finish(git, held, &settled_intent, lock.take());
                     forget(held.git_dir.as_path(), held.seq);
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
                     let _ = waits;
                     return Settled::AlreadyThere {
                         commit,
@@ -306,8 +308,13 @@ fn one_for(
             current.as_str(),
         ) {
             Ok(true) => {
+                // A control ends the service here, after the move and before the record goes, or holds it here while the
+                //  branch names the commit and the index is still the one from before.
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-the-branch-move");
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall("held-after-the-branch-move");
                 let waits: bool = finish(git, held, &written, lock.take());
                 forget(held.git_dir.as_path(), held.seq);
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
                 return if waits {
                     Settled::LandedTheIndexWaits {
                         commit,
@@ -335,14 +342,13 @@ fn one_for(
                 continue;
             }
             Err(said) => {
-                if held.reference.is_head()
-                    && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
-                        git,
-                        held,
-                        current.as_str(),
-                        intent.old.as_str(),
-                    )
-                {
+                if let Some(because) = detached_kept(
+                    git,
+                    held,
+                    &intent,
+                    current.as_str(),
+                    false,
+                ) {
                     return stays_kept(held, because.as_str());
                 }
                 let locks: Vec<PathBuf> = locks_now(held);
@@ -351,7 +357,10 @@ fn one_for(
                 }
                 let now: Option<String> = value_now(git, held);
                 if now.as_deref() != Some(current.as_str()) {
-                    let moved: String = now.unwrap_or_else(|| return current.clone());
+                    let moved: String = match now {
+                        Some(moved) => moved,
+                        None => current.clone(),
+                    };
                     let holds: bool = landed_below(git, held, &written, moved.as_str())
                         || landed_below(git, held, &intent, moved.as_str());
                     if holds && another_settlement_won {
@@ -416,20 +425,22 @@ pub fn all(
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-one-more-record-is-settled");
         // An earlier commit of the same branch that waits keeps this one behind it: landing this one now would put it
         //  before a commit that was made earlier.
-        let ahead: Option<Vec<PathBuf>> = settled.iter().find_map(|(earlier, outcome)| {
-            return match outcome {
-                Settled::WaitsForLocks(locks)
-                    if earlier.reference.bytes() == held.reference.bytes() =>
-                {
-                    Some(locks.clone())
-                }
-                _ => None,
-            };
-        });
+        let mut ahead: Option<Vec<PathBuf>> = None;
+        for (earlier, outcome) in &settled {
+            if let Settled::WaitsForLocks(locks) = outcome
+                && earlier.reference.bytes() == held.reference.bytes()
+            {
+                ahead = Some(locks.clone());
+                break;
+            }
+        }
         let outcome: Settled = match ahead {
             Some(locks) => Settled::WaitsForLocks(locks),
             None => one(git, &held, clearing),
         };
+        crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_push(
+            git, &held, &outcome,
+        );
         settled.push((held, outcome));
     }
     return (settled, damaged);

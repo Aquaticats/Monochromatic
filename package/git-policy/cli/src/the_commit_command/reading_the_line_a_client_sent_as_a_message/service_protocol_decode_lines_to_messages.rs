@@ -43,6 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     is_object_name,
     is_plain_path,
     is_scratch_path,
+    named_paths_of_request,
     is_zero_object,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::programs_of;
@@ -204,6 +205,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
     if changes.len() > MAX_CHANGES {
         return Err(String::from("number of changes is not acceptable"));
     }
+    let named_paths: Vec<PathBuf> = named_paths_of_request(&value);
     let request = CommitRequest {
         id: field(&value, "id")?.to_string(),
         repository: path_bytes::read_field(&value, "repository")?,
@@ -219,6 +221,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         },
         base: field(&value, "base")?.to_string(),
         changes,
+        named_paths,
         message: field(&value, "message")?.to_string(),
         author: value
             .get("author")

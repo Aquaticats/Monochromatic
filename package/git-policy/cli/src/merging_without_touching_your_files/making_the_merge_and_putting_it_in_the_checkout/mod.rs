@@ -20,6 +20,9 @@
 //! - `merge_isolation_apply_moved.rs`:
 //!   what a landed merge does when its branch moved while its own carry ran:
 //!   the person's work is merged with the branch as it is now.
+//! - `merge_isolation_apply_stops_moved_branch.rs`:
+//!   the settle of the record of a round that met a moved branch,
+//!   and that round's ending.
 //! - `merge_isolation_apply_stops.rs`:
 //!   what a step of an isolated merge that stopped means for the command's ending,
 //!   and what a clear that met newer bytes does about them.
@@ -27,6 +30,8 @@
 //!   what the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
 //! - `merge_isolation_apply_finished_report.rs`:
 //!   the report an applied isolated merge ends with.
+//! - `merge_isolation_apply_finishes_the_record.rs`:
+//!   what an applied isolated merge writes down and drops once its carried work has ended.
 //! - `merge_isolation_apply.rs`:
 //!   the writing half of an isolated merge:
 //!   the clear of the person's paths,
@@ -51,6 +56,8 @@
 //! - `saved_merge_made_again_record.rs`:
 //!   what becomes of the record after an attempt,
 //!   and who is told.
+//! - `saved_merge_made_again_capture.rs`:
+//!   the captured work with every layer the branch already holds removed.
 //! - `saved_merge_made_again_try_again.rs`:
 //!   one saved merge whose target moved,
 //!   made again from the typed name or left alone with its reason.
@@ -59,9 +66,15 @@
 //!   made again before recovery reads its record.
 //! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
 //!   the wait for an open merge before a command this wrapper forwards to native Git.
+//! - `merge_isolation_round_what_stands_in_front_of_the_merge.rs`:
+//!   the merge shape,
+//!   the open merge and an earlier held commit,
+//!   all read before the round decides the merge.
 //! - `merge_isolation_round_the_two_commits_and_the_editor.rs`:
 //!   the two commits,
 //!   the settings and the editor choice of one round.
+//! - `a_held_commit_ahead_of_the_merge.rs`:
+//!   finds a held commit of this branch whose lock still stands before a merge.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -104,6 +117,9 @@ pub(crate) mod saved_merge_made_again_commit;
 /// What becomes of the record of a saved merge after an attempt.
 pub(crate) mod saved_merge_made_again_record;
 
+/// The captured work with every layer the branch already holds removed.
+pub(crate) mod saved_merge_made_again_capture;
+
 /// One saved merge whose target moved,
 /// made again from the typed name or left alone with its reason.
 pub(crate) mod saved_merge_made_again_try_again;
@@ -114,9 +130,15 @@ pub mod merge_isolation_round_tree_checks_after_the_rises;
 /// The wait for an open merge before a command this wrapper forwards to native Git.
 pub mod merge_isolation_round_waiting_for_a_forwarded_command;
 
+/// What stands in front of the merge before it reads the branch's settings and paths.
+pub mod merge_isolation_round_what_stands_in_front_of_the_merge;
+
 /// The two commits,
 /// the settings and the editor choice of one round.
 pub(crate) mod merge_isolation_round_the_two_commits_and_the_editor;
+
+/// Finds a held commit of this branch that still waits for a lock before a merge.
+pub(crate) mod a_held_commit_ahead_of_the_merge;
 
 /// One round of an isolated merge:
 /// the branch as it is now,
@@ -134,6 +156,9 @@ pub mod merge_isolation_apply_before_writing;
 /// The report an applied isolated merge ends with.
 pub mod merge_isolation_apply_finished_report;
 
+/// What an applied isolated merge writes down and drops once its carried work has ended.
+pub mod merge_isolation_apply_finishes_the_record;
+
 /// The writing half of an isolated merge:
 /// the clear of the person's paths,
 /// Git's own update that puts the merge in the checkout,
@@ -143,6 +168,8 @@ pub mod merge_isolation_apply;
 
 /// What a step of an isolated merge that stopped means for the command's ending,
 /// and what a clear that met newer bytes does about them.
+pub mod merge_isolation_apply_stops_moved_branch;
+
 pub mod merge_isolation_apply_stops;
 
 /// What a landed merge does when its branch moved while its own carry ran:

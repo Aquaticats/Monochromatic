@@ -7,8 +7,9 @@ the owner's request is in `package/music-player/design/decisions.md` D197,
 and the coordinating session owns the mend.
 The trial changed nothing in the player.
 
-**Result:**
-with Slint 1.19.1 on an English Windows where Microsoft YaHei and SimSun are installed,
+## Result
+
+With Slint 1.19.1 on an English Windows where Microsoft YaHei and SimSun are installed,
 the player does not fall back to those Chinese fonts for simplified Chinese characters
 that the Japanese fallback face lacks.
 On the FemtoVG renderer the missing characters show as thin empty boxes.
@@ -18,8 +19,9 @@ In both cases the characters are unreadable when a song name uses them.
 
 ## The guest, the player and the fonts
 
-**Windows:**
-one local `libvirt` guest named `cnfonts-1`,
+### Windows
+
+One local `libvirt` guest named `cnfonts-1`,
 made on 2026-12-28T09:10:49Z from the `windows-desktop` image,
 with 4 vCPUs,
 8 GiB of memory and a 64G disk.
@@ -34,22 +36,23 @@ Administrator was signed in on console session 1.
 Its video controller is `Microsoft Basic Display Adapter` (`SeaBIOS VBE(C) 2011`).
 The full probe output is in [windows-environment.txt](music-player-chinese-song-names-on-an-english-windows-2026-12-28/windows-environment.txt).
 
-**Player:**
-the release file `music-player-0.2.1-alpha.6-windows-x64.exe`
-from GitHub release `music-player-v0.2.1-alpha.6`.
+### Player
+
+The release file `music-player-0.2.1-alpha.6-windows-x64.exe` from GitHub release `music-player-v0.2.1-alpha.6`.
 Its SHA-256 is `23f7040229c3842984b6f6e42de6833c9ca0a71d482a74f4fd2ced2051257d36`,
 which matches the line for that file in the release's `SHA256SUMS`
 ([sha256-verification.txt](music-player-chinese-song-names-on-an-english-windows-2026-12-28/sha256-verification.txt)).
 The binary reports product and file version `0.2.1-alpha.6`.
 
-**Slint and fontique:**
-at tag `music-player-v0.2.1-alpha.6` (commit `8c85989661d`),
-`package/music-player/desktop-app/Cargo.lock` holds
-`slint 1.19.1`,
+### Slint and fontique
+
+At tag `music-player-v0.2.1-alpha.6` (commit `8c85989661d`),
+`package/music-player/desktop-app/Cargo.lock` holds `slint 1.19.1`,
 `i-slint-core 1.19.1`,
 `parley 0.12.0` and `fontique 0.12.0`.
 
-**Fonts installed:**
+### Fonts installed
+
 `C:\Windows\Fonts` held 337 files.
 The full font registry listing is in
 [windows-fonts-installed.txt](music-player-chinese-song-names-on-an-english-windows-2026-12-28/windows-fonts-installed.txt).
@@ -75,8 +78,7 @@ Dotum and DotumChe (`gulim.ttc`).
 A one-second,
 8 kHz,
 mono,
-16-bit silent WAV was copied under these names
-in `C:\TrialMusic\songs\`,
+16-bit silent WAV was copied under these names in `C:\TrialMusic\songs\`,
 with the player's library root at `C:\TrialMusic`:
 
 - `牙医预约.wav`
@@ -149,13 +151,10 @@ The plain guest's player used the software renderer,
 and Slint's FemtoVG renderer requires OpenGL 2.0
 (`i-slint-backend-winit-1.19.1/renderer/femtovg.rs:57`).
 To see the renderer a Windows desktop with a working graphics driver uses,
-Mesa llvmpipe `26.3.3` (`opengl32.dll` and `libgallium_wgl.dll`) was put in `C:\Trial\`
-beside the player,
+Mesa llvmpipe `26.3.3` (`opengl32.dll` and `libgallium_wgl.dll`) was put in `C:\Trial\` beside the player,
 with `GALLIUM_DRIVER=llvmpipe` and `MESA_GL_VERSION_OVERRIDE=4.5`.
-The running process listed `C:\Trial\opengl32.dll` and
-`C:\Trial\libgallium_wgl.dll` among its modules,
-and the missing characters now show as
-thin,
+The running process listed `C:\Trial\opengl32.dll` and `C:\Trial\libgallium_wgl.dll` among its modules,
+and the missing characters now show as thin,
 empty rectangular boxes instead of blank gaps.
 The Mesa DLLs are a stand-in for a desktop's graphics driver;
 the system `opengl32.dll` was not replaced.
@@ -191,8 +190,7 @@ and in none of the Japanese faces installed.
 `牙`,
 `医`,
 `里`,
-the traditional characters and the Japanese text are present
-in the installed Japanese faces.
+the traditional characters and the Japanese text are present in the installed Japanese faces.
 The Korean syllables are present only in the installed Korean faces.
 U+31350 is present in none of the installed faces.
 
@@ -211,13 +209,11 @@ The fontique and Slint source in the lock gives this chain:
 - The Han script's sample text is the single character `今`
   (`fontique-0.12.0/src/script.rs:103`).
 - Parley sets that fallback key for each itemized segment
-  (`parley-0.12.0/src/shape/mod.rs:311`)
-  and chooses the best coverage among the families in the query
+  (`parley-0.12.0/src/shape/mod.rs:311`) and chooses the best coverage among the families in the query
   (`parley-0.12.0/src/shape/mod.rs:403-436`).
 Inferred from the characters that render and the source lines named here,
 because fontique's chosen family is not logged:
-on this en-US guest the family Windows gives for `今` covers
-`牙`,
+on this en-US guest the family Windows gives for `今` covers `牙`,
   `医`,
   `里`,
   `聽`,
@@ -259,18 +255,15 @@ and `set_shared_collection` installs one before the Slint platform starts.
 and `append_fallbacks` attaches it to a `FallbackKey`,
 as the Slint test `slint-1.19.1/tests/fontique_shared_collection.rs` does.
 
-In the player that could mean reading an installed Chinese face
-such as `C:\Windows\Fonts\msyh.ttc` at startup,
+In the player that could mean reading an installed Chinese face such as `C:\Windows\Fonts\msyh.ttc` at startup,
 registering its bytes,
 and appending its family to the `Hani` fallback key,
 or setting it as a generic family.
 The source also shows an existing route without the feature:
-`SLINT_DEFAULT_FONT` and `SLINT_FONT_PATH` in
-`i-slint-common-1.19.1/sharedfontique.rs:92-166` register fonts
+`SLINT_DEFAULT_FONT` and `SLINT_FONT_PATH` in `i-slint-common-1.19.1/sharedfontique.rs:92-166` register fonts
 and set the generic families.
 
-The feature is described in its own source as unstable and subject to change
-in minor releases.
+The feature is described in its own source as unstable and subject to change in minor releases.
 This trial did not build or run the player with the feature,
 because the brief for this trial says to change nothing in the player.
 
@@ -286,8 +279,7 @@ because the brief for this trial says to change nothing in the player.
   A Windows 11 client was not tried.
 - The plain guest's software renderer shows the missing glyphs as blank gaps,
   not boxes.
-  The boxes in this record come from the same guest with Mesa llvmpipe as a stand-in
-  OpenGL 2 driver,
+  The boxes in this record come from the same guest with Mesa llvmpipe as a stand-in OpenGL 2 driver,
   which makes the player choose FemtoVG.
   The renderer choice on the plain guest rests on the pixel-identical window area
   against an explicit `SLINT_BACKEND=software` launch.
@@ -303,8 +295,7 @@ because the brief for this trial says to change nothing in the player.
     and check `sha256sum --check` for that file.
 2.  Make a guest with `mvm --backend libvirt create --image windows-desktop cnfonts-1`.
 3.  Copy the program to `C:\Trial\music-player.exe`.
-4.  Make a one-second 8 kHz mono 16-bit silent WAV and copy it to
-    `C:\TrialMusic\songs\` with the names listed in
+4.  Make a one-second 8 kHz mono 16-bit silent WAV and copy it to `C:\TrialMusic\songs\` with the names listed in
     [The songs and controls](#the-songs-and-controls).
 5.  Because `mvm exec` runs as `SYSTEM` in session 0,
     start the program in the signed-in Administrator session through Task Scheduler
@@ -312,8 +303,7 @@ because the brief for this trial says to change nothing in the player.
     `/SC ONCE /ST 23:59`,
     then `/Run`),
     with working directory `C:\Trial` and argument `C:\TrialMusic`.
-6.  Maximize its window and save the screen with
-    `mvm --backend libvirt screenshot cnfonts-1 <file>.png`.
+6.  Maximize its window and save the screen with `mvm --backend libvirt screenshot cnfonts-1 <file>.png`.
 7.  To see the FemtoVG boxes,
     extract `x64/opengl32.dll` and `x64/libgallium_wgl.dll`
     from `mesa3d-26.3.3-release-msvc.7z` of `pal1000/mesa-dist-win` release `26.3.3`,

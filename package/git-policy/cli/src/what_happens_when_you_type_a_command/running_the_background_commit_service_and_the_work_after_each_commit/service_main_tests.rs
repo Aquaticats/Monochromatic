@@ -270,3 +270,46 @@ const FEWEST_WORKERS_OF_A_MULTI_THREAD_RUNTIME: usize = 2;
 fn the_workers_cap_of_the_service_keeps_it_a_multi_thread_runtime() {
     const { assert!(SERVICE_WORKER_CAP >= FEWEST_WORKERS_OF_A_MULTI_THREAD_RUNTIME) };
 }
+
+/// What:
+///  The service's start raises its soft open-file limit to its hard one,
+///  and a child program it starts gets the old soft limit back.
+/// Why:
+///  The raise belongs to the service alone;
+///  a child that inherited it could loop over every possible descriptor.
+///  The body runs in a child process of this test's own,
+///  because the limits belong to the whole process.
+#[test]
+fn the_service_raises_its_open_file_limit_and_its_child_keeps_the_old_one() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_service_raises_its_open_file_limit_and_its_child_keeps_the_old_one",
+        || {
+            use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart as _;
+            let (old_soft, old_hard) =
+                crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_open_file_limit::open_file_limits();
+            if old_soft >= old_hard {
+                return;
+            }
+            crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_open_file_limit::take_the_hard_open_file_limit();
+            let (soft, hard) =
+                crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_open_file_limit::open_file_limits();
+            assert_eq!(
+                (soft, hard),
+                (old_hard, old_hard),
+                "the service's soft limit is raised to its hard one"
+            );
+            let mut command: std::process::Command = std::process::Command::new("/bin/sh");
+            command.args(["-c", "ulimit -n"]);
+            let output = command
+                .output_retrying()
+                .expect("the child running ulimit answers");
+            let said: String = String::from_utf8_lossy(output.stdout.as_slice()).trim().to_string();
+            assert_eq!(
+                said,
+                old_soft.to_string(),
+                "a child program gets the open-file limit the service started with"
+            );
+        },
+    );
+}

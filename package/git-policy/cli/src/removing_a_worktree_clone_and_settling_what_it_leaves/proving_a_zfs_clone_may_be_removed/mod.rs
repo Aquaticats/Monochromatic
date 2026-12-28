@@ -114,6 +114,9 @@
 //! - `removal_clock.rs`:
 //!   the three process facts a removal's plan records.
 //!
+//! - `the_slot_identity_stop_sentence.rs`:
+//!   the sentence a slot-identity refusal prints and its two ways forward.
+//!
 //! - `removal_force_refusal_sentences.rs`:
 //!   the sentences of the five refusals a force count decides.
 //!
@@ -252,6 +255,10 @@
 //!   the staging folder and its claim before an unmount request,
 //!   and the cleanup after it,
 //!   shared by a removal and an add's settle.
+//!
+//! - `the_resumed_unmount_proof.rs`:
+//!   the properties and answer check every unmount request shares,
+//!   and the resumed removal's unmount proof that publishes the plan before asking.
 //!
 //! - `removal_entry_unmount_and_plan.rs`:
 //!   the steps after a removal's proof that change something outside this process:
@@ -439,7 +446,11 @@ mod removal_entry_types;
 mod removal_entry_unmount_and_plan;
 pub(crate) mod staged_unmount;
 
+mod the_resumed_unmount_proof;
+
 pub mod removal_force;
+
+mod the_slot_identity_stop_sentence;
 
 pub mod removal_force_refusal_sentences;
 
@@ -693,8 +704,6 @@ pub use removal_command_path::{
 
 pub use removal_completion::complete_the_removal;
 
-pub use removal_completion_inputs::RemovalCompletion;
-
 pub use removal_destruction::{
     DestructionUnderway,
     RemovalDestruction,
@@ -706,8 +715,6 @@ pub use removal_entry::{
     RemovalEntry,
     enter_the_removal,
 };
-
-pub use removal_force::RemovalForce;
 
 pub use removal_forced_acts::ForcedActs;
 

@@ -1548,7 +1548,7 @@ fn a_claim_taken_over_when_no_renewal_has_run_is_not_run_from_the_old_claim() {
 /// the handlers the service keeps never hold one.
 #[test]
 fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
-    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let first: PathBuf = PathBuf::from("/srv/one/.git");
     let second: PathBuf = PathBuf::from("/srv/two/.git");
     let key: ReviewKey = ReviewKey::new("test-key-not-a-secret").expect("a key");
@@ -1578,7 +1578,7 @@ fn the_review_key_is_held_per_repository_in_the_round_copy_only() {
 fn a_round_leaves_no_credential_in_the_handlers() {
     let first: Repo = repo("work-round");
     let second: Repo = repo("work-round-other");
-    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let key: ReviewKey = ReviewKey::new("test-key-not-a-secret").expect("a key");
     let wakes: Vec<Wake> = vec![
         (first.common.clone(), Some(key.clone())),
@@ -1676,7 +1676,7 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
         common_dir: None,
         ..git_context()
     };
-    let handlers: GitHandlers = GitHandlers::new(service_context)
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(service_context)
         .with_review_endpoint(mock.url.as_str())
         .with_review_runner(&OWN);
     let lane_handlers: GitHandlers = handlers.for_round(std::collections::HashMap::from([(
@@ -1910,7 +1910,7 @@ fn lock_pid_files_enabled(environment: &[(OsString, OsString)]) -> bool {
 #[test]
 fn the_service_starts_its_push_git_with_lock_pid_files_on() {
     let repo: Repo = repo("service-push-lock-pid");
-    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let started: PushGit = handlers.push_git(&item(&repo, WorkKind::Push, OID, BRANCH));
     assert!(
         lock_pid_files_enabled(started.environment.as_slice()),
@@ -1930,7 +1930,7 @@ fn the_service_starts_its_push_git_with_lock_pid_files_on() {
 #[test]
 fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     let repo: Repo = repo("service-push-program-search");
-    let handlers: GitHandlers = GitHandlers::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context());
     let item: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
 
     // Nothing was held for this record: the service's own list is the one searched, and the marker says so.
@@ -3061,11 +3061,11 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
             ReviewKey::new("test-key-not-a-secret").expect("a key"),
         )]);
     };
-    let thread_handlers: GitHandlers = GitHandlers::new(git_context())
+    let thread_handlers: GitHandlers = GitHandlers::new_for_a_test(git_context())
         .with_review_endpoint(thread_mock.url.as_str())
         .with_review_runner(&OWN)
         .for_round(key(&thread_item));
-    let task_handlers: GitHandlers = GitHandlers::new(git_context())
+    let task_handlers: GitHandlers = GitHandlers::new_for_a_test(git_context())
         .with_review_endpoint(task_mock.url.as_str())
         .with_review_runner(&OWN)
         .for_round(key(&task_item));
@@ -3102,7 +3102,7 @@ fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers()
         transport: false,
         ..task_item.clone()
     };
-    let plain_handlers: GitHandlers = GitHandlers::new(git_context())
+    let plain_handlers: GitHandlers = GitHandlers::new_for_a_test(git_context())
         .with_review_endpoint("http://127.0.0.1:9")
         .with_review_runner(&OWN);
     assert_eq!(

@@ -163,7 +163,9 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     // After the configuration step, so a command that had Git answer the repository location shows from that answer, and
     //  before the commit, so a failure shows ahead of the commit's own output.
     show_push_failures(stripped, checks);
-    show_held_commits(stripped, checks);
+    if loaded.is_none() {
+        show_held_commits(stripped, checks);
+    }
     // A worktree a person removed by a route this program does not see keeps its pool of finished shadows, and the pool is
     //  named after that worktree's own Git directory: the command is what collects it, once and for good.
     sweep_shadow_pools_of_gone_worktrees(checks);

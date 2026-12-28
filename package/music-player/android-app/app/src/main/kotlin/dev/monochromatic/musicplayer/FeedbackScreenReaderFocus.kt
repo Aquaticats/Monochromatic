@@ -1,5 +1,6 @@
-// What:     `package dev.monochromatic.musicplayer` places this file beside the feedback overlay that uses it.
-// Why:      The overlay asks here where the screen reader's focus is; nothing else reads it.
+// What:     `package dev.monochromatic.musicplayer` places this file beside the feedback overlay and transport deck
+//           that use it.
+// Why:      Both ask here where the screen reader's focus is; they share one parent-view delegate.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -21,8 +22,8 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
-// What:     Imports from `androidx.compose.runtime` bring in observable state, its delegates and the two effects.
-// Why:      The answer is state the overlay redraws from, found by a listener that lives as long as the overlay.
+// What:     Imports from `androidx.compose.runtime` bring in observable state, its delegate and the two effects.
+// Why:      The shared answer is state both callers redraw from, found by one listener that lives while either uses it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -31,10 +32,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 
 // What:     `LocalView` hands out the Android view the current composition draws into.
 // Why:      That view answers what the screen reader is on, and its parent hears the view's reports.
@@ -71,9 +71,99 @@ private fun screenReaderFocusName(view: View): String? = view.accessibilityNodeP
     ?.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
     ?.viewIdResourceName
 
-// What:     `@Composable internal fun rememberScreenReaderFocusName(changesWith: Any): String?` keeps the answer above
-//           current while the caller is on screen. `Any` is TS's `unknown`, without null.
-// Why:      The overlay holds a message's time while the screen reader is inside that message.
+// What:     `private class ScreenReaderFocusTracker` keeps the one answer for one drawn view and the one delegate
+//           on its parent view that keeps the answer current.
+// Why:      Android gives a parent view one accessibility delegate, so a second caller that set its own would take the
+//           first one's place; both the messages and the position slider read the same shared answer.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ScreenReaderFocusTracker {
+//   name = observable<string | undefined>(undefined);
+//   subscribers = 0;
+//   subscribe() { ... }
+//   unsubscribe() { ... }
+//   refresh() { this.name.set(focusName(view)); }
+// }
+// ```
+/** Keeps the shared screen-reader focus name and the one parent-view delegate for one drawn view. */
+private class ScreenReaderFocusTracker(private val view: View) {
+    /** Parent view that hears the drawn view's reports, when it is a view. */
+    private val parent: View? = view.parent as? View
+    /** The shared answer both callers read, so either one redraws when focus moves. */
+    val name: MutableState<String?> = mutableStateOf(null)
+    /** How many composed callers currently use this tracker. */
+    private var subscribers: Int = 0
+    // What:     `delegate` is the one parent listener for this view.
+    // Why:      Android hands every report of a child view through this method of the parent's delegate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const delegate = { onRequestSendAccessibilityEvent: (host, child, event) => { ... } };
+    // ```
+    /** The one parent-view listener that refreshes the shared focus name on focus moves. */
+    private val delegate: View.AccessibilityDelegate = object : View.AccessibilityDelegate() {
+        /** Asks again after each report that the screen reader's focus came or went, and passes every report on. */
+        override fun onRequestSendAccessibilityEvent(
+            host: ViewGroup,
+            child: View,
+            event: AccessibilityEvent,
+        ): Boolean {
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED ||
+                event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED
+            ) {
+                refresh()
+            }
+            return super.onRequestSendAccessibilityEvent(host, child, event)
+        }
+    }
+    /** Registers one composed caller, installing the delegate and reading the first answer for the first caller. */
+    fun subscribe() {
+        subscribers += 1
+        if (subscribers == 1) {
+            parent?.accessibilityDelegate = delegate
+            refresh()
+        }
+    }
+    /** Unregisters one composed caller, removing the delegate when the last caller leaves. */
+    fun unsubscribe() {
+        subscribers -= 1
+        if (subscribers <= 0) {
+            parent?.accessibilityDelegate = null
+            screenReaderFocusTrackers.remove(view)
+        }
+    }
+    /** Asks the view again what the screen reader is on. */
+    fun refresh() {
+        name.value = screenReaderFocusName(view)
+    }
+}
+
+// What:     `private val screenReaderFocusTrackers` maps each drawn view to its one shared tracker.
+// Why:      Two callers in the same composition must share one delegate and one answer.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const trackers = new Map<View, ScreenReaderFocusTracker>();
+// ```
+/** Maps each drawn view to the tracker every caller shares, so one delegate serves them all. */
+private val screenReaderFocusTrackers: MutableMap<View, ScreenReaderFocusTracker> = mutableMapOf()
+
+// What:     `private fun screenReaderFocusTracker(view)` returns the tracker of `view`, making it on first use.
+// Why:      Every caller shares the same object instead of replacing the other's delegate.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const trackerFor = (view) => trackers.get(view) ?? trackers.set(view, new Tracker(view)).get(view);
+// ```
+/** Returns the shared focus tracker for [view], making it on first use. */
+private fun screenReaderFocusTracker(view: View): ScreenReaderFocusTracker =
+    screenReaderFocusTrackers.getOrPut(view) { ScreenReaderFocusTracker(view) }
+
+// What:     `@Composable internal fun rememberScreenReaderFocusName(changesWith: Any): String?` keeps the shared
+//           answer current while the caller is on screen. `Any` is TS's `unknown`, without null.
+// Why:      The overlay holds a message's time while the screen reader is inside that message, and the position slider
+//           freezes its spoken time while the screen reader rests on it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -82,8 +172,8 @@ private fun screenReaderFocusName(view: View): String? = view.accessibilityNodeP
 /**
  * Returns the name of what the screen reader is on, or null when it is on nothing named.
  *
- * The drawn view reports every move of that focus to its parent view, so the parent is given a listener for as long as
- * the caller is composed. The app sets no other listener on that parent.
+ * Every caller shares one parent-view delegate and one answer for the same drawn view. The parent view gets the
+ * listener while at least one caller is composed, and loses it when the last one leaves.
  *
  * @param changesWith value whose change asks again, for a change that moves no focus, such as a message leaving
  */
@@ -91,67 +181,35 @@ private fun screenReaderFocusName(view: View): String? = view.accessibilityNodeP
 internal fun rememberScreenReaderFocusName(changesWith: Any): String? {
     /** The view Compose draws into. */
     val view: View = LocalView.current
-    // What:     `var name: String? by remember { mutableStateOf(null) }` is observable state kept between redraws.
-    //           `by` lets the name be read and written like a plain variable.
-    // Why:      A move of the screen reader has to redraw the message that reads it.
+    // What:     `val tracker = remember(view) { ... }` holds the one shared tracker for this view.
+    // Why:      Both callers must read the same state and install only one delegate.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [name, setName] = useState<string | undefined>();
+    // const tracker = useMemo(() => trackerFor(view), [view]);
     // ```
-    /** The last answer. */
-    var name: String? by remember { mutableStateOf<String?>(null) }
-    // What:     `DisposableEffect(view)` runs its block once the caller is on screen, and `onDispose` when it leaves.
-    // Why:      The listener must be taken off again when no message is shown.
+    /** Shared tracker for [view]. */
+    val tracker: ScreenReaderFocusTracker = remember(view) { screenReaderFocusTracker(view) }
+    // What:     `DisposableEffect(view)` subscribes on first composition and unsubscribes on leaving.
+    // Why:      The listener must be shared and removed only when no caller needs it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { add(); return () => remove(); }, [view]);
+    // useEffect(() => { tracker.subscribe(); return () => tracker.unsubscribe(); }, [view]);
     // ```
     DisposableEffect(view) {
-        // What:     `view.parent as? View` treats the parent as a view, or gives nothing when it is not one.
-        // Why:      Only a view can be given a listener.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const parent = view.parent instanceof View ? view.parent : undefined;
-        // ```
-        /** The view that hears the drawn view's reports. */
-        val parent: View? = view.parent as? View
-        // What:     `object : View.AccessibilityDelegate() { ... }` makes one object of an unnamed subclass, and
-        //           `override` replaces one of its methods. `super` calls the replaced method.
-        // Why:      Android hands every report of a child view through this method of the parent's delegate.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parent.addEventListener("accessibilityfocuschange", () => setName(screenReaderFocusName(view)));
-        // ```
-        parent?.accessibilityDelegate = object : View.AccessibilityDelegate() {
-            /** Asks again after each report that the screen reader's focus came or went, and passes every report on. */
-            override fun onRequestSendAccessibilityEvent(
-                host: ViewGroup,
-                child: View,
-                event: AccessibilityEvent,
-            ): Boolean {
-                if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED ||
-                    event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED
-                ) {
-                    name = screenReaderFocusName(view)
-                }
-                return super.onRequestSendAccessibilityEvent(host, child, event)
-            }
-        }
-        onDispose { parent?.accessibilityDelegate = null }
+        tracker.subscribe()
+        onDispose { tracker.unsubscribe() }
     }
-    // What:     `LaunchedEffect(changesWith)` runs its block after drawing, and again when the value changes.
+    // What:     `LaunchedEffect(changesWith)` asks again after drawing, and again when the value changes.
     // Why:      A message that leaves takes the focused thing with it, and Android may report no move for that.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => setName(screenReaderFocusName(view)), [changesWith]);
+    // useEffect(() => tracker.refresh(), [changesWith]);
     // ```
     LaunchedEffect(changesWith) {
-        name = screenReaderFocusName(view)
+        tracker.refresh()
     }
-    return name
+    return tracker.name.value
 }

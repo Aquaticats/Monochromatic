@@ -163,6 +163,35 @@ pub fn saved_merge_waits_for_the_index_lock(
 }
 
 /// What:
+///  The line for a merge that is saved on its side ref and waits for a branch or packed-refs lock another program holds.
+/// Why:
+///  A saved merge behind a lock that stays waits whole and the command goes on,
+///  so it has to say where the merge is,
+///  which lock it waits for,
+///  and what finishes it;
+///  otherwise a person who ran a command learns that their branch has not moved and nothing more.
+///  The line names where the merge is saved and the lock,
+/// never the wrapper's own record files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: the merge saved on ${sideRef} waits for ${lock}; ...`
+/// ```
+pub(crate) fn saved_merge_waits_for_the_branch_lock(
+    target: &str,
+    side_ref: &str,
+    lock: &Path,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the merge saved for {target} on {side_ref} waits for the branch lock ({lock}), and nothing of it \
+         is in the checkout yet, so this command goes on without waiting for it. A command run once that lock is free finishes the \
+         merge; if {target} has moved by then, it makes the merge again on what {target} holds, or says why it cannot. The edits you \
+         make meanwhile to files the merge does not change are kept.\n",
+        lock = lock.display()
+    );
+}
+
+/// What:
 ///  The line that tells the person what recovery did to a merge whose owner is gone,
 /// for the outcomes that changed the checkout,
 /// or nothing for the outcomes that changed nothing.

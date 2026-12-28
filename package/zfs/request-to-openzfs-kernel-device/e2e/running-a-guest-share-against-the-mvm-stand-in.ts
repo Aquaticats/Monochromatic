@@ -201,6 +201,8 @@ async function writeShareWorld({
 
  @param backendKind - backend the share's guest is made on, Beam when none is named
 
+ @param accountOnly - whether this share runs only the delegated account arm
+
  @returns the share result and the stand-in's calls and remaining machines
 
  @example
@@ -214,12 +216,14 @@ export async function runAOneGuestShareWithStandIn({
   ending,
   destroyRefusal = '',
   backendKind = 'beam',
+  accountOnly = false,
 }: {
   readonly folder: string;
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
   readonly destroyRefusal?: string;
   readonly backendKind?: GuestBackendKind;
+  readonly accountOnly?: boolean;
 },): Promise<StandInShareAnswer> {
   /**
    The folder this scenario keeps its stand-in state and logs in.
@@ -387,8 +391,8 @@ export async function runAOneGuestShareWithStandIn({
     share: {
       name,
       index: 0,
-      runsAccount: false,
-      accountOnly: false,
+      runsAccount: accountOnly,
+      accountOnly,
     },
     archivePromise: Promise.resolve({
       ok: true,
