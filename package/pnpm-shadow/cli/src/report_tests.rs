@@ -31,7 +31,7 @@ fn report_with(
         notes: Vec::new(),
     };
     for path in findings_from {
-        report.findings.extend(check_manifest(path, LITERAL));
+        report.findings.extend(check_manifest(path, LITERAL, None));
     }
     for note in notes {
         report.notes.push(note.to_string());

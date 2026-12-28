@@ -147,6 +147,21 @@ fn every_kind_of_finding_reaches_the_engine() {
         "ok/package.json",
         br#"{"dependencies": {"a": "catalog:", "b": "catalog:team", "c": "workspace:*"}, "peerDependencies": {"a": "*"}}"#,
     );
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
+    );
+    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=workspace"],
+    );
+    write(
+        repo.as_path(),
+        "package/noentry/cli/package.json",
+        br#"{"dependencies": {"missing": "catalog:"}}"#,
+    );
     write(repo.as_path(), "unsupported/package.json5", b"{}");
     let found: Vec<PolicyFinding> = findings_of(add_outcome(
         repo.as_path(),
@@ -157,6 +172,7 @@ fn every_kind_of_finding_reaches_the_engine() {
             "malformed",
             "nonstring",
             "ok",
+            "package/noentry/cli",
             "unsupported",
         ]),
     ));
@@ -168,6 +184,10 @@ fn every_kind_of_finding_reaches_the_engine() {
             ("invalid-manifest", event("invalid/package.json")),
             ("malformed-section", event("malformed/package.json")),
             ("non-string-specifier", event("nonstring/package.json")),
+            (
+                "missing-catalog-entry",
+                event("package/noentry/cli/package.json")
+            ),
             (
                 "unsupported-manifest-format",
                 event("unsupported/package.json5")
@@ -316,6 +336,264 @@ fn a_deleted_manifest_is_not_checked() {
             ("unsupported-manifest-format", event("package.yaml")),
         ]
     );
+    remove(root.as_path());
+}
+
+/// A manifest is judged with the workspace file of its snapshot,
+/// not with the working folder's copy when the two differ.
+#[test]
+fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
+    let root: PathBuf = fixture("catalog-snapshot");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    git(
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "pnpm-workspace.yaml",
+            "package/mvm/cli/package.json",
+        ],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
+    // The index loses the entry while the worktree copy keeps it.
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "type": "module"}"#,
+    );
+    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+        repo.as_path(),
+        &os(&["package/mvm/cli/package.json"]),
+    ));
+    assert_eq!(
+        code_and_path(found.as_slice()),
+        vec![(
+            "missing-catalog-entry",
+            event("package/mvm/cli/package.json")
+        )]
+    );
+    assert!(
+        found[0].message.contains("fast-xml-parser"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        found[0].message.contains("catalog 'default'"),
+        "{}",
+        found[0].message
+    );
+    // The reverse direction: the snapshot has the entry while the worktree copy lacks it.
+    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "sideEffects": false}"#,
+    );
+    let passed: Vec<PolicyFinding> = findings_of(add_outcome(
+        repo.as_path(),
+        &os(&["package/mvm/cli/package.json"]),
+    ));
+    assert_eq!(passed, Vec::<PolicyFinding>::new());
+    remove(root.as_path());
+}
+
+/// Removing a catalog entry still in use is refused even when only the workspace file changes.
+#[test]
+fn removing_an_entry_still_in_use_is_refused() {
+    let root: PathBuf = fixture("catalog-removed");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    git(
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "pnpm-workspace.yaml",
+            "package/mvm/cli/package.json",
+        ],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    let found: Vec<PolicyFinding> =
+        findings_of(add_outcome(repo.as_path(), &os(&["pnpm-workspace.yaml"])));
+    assert_eq!(
+        code_and_path(found.as_slice()),
+        vec![(
+            "missing-catalog-entry",
+            event("package/mvm/cli/package.json")
+        )]
+    );
+    assert!(
+        found[0].message.contains("package/mvm/cli/package.json"),
+        "{}",
+        found[0].message
+    );
+    remove(root.as_path());
+}
+
+/// A reference outside the workspace package patterns is not judged for membership,
+/// while a member's missing entry is refused and names an override that is not an entry.
+#[test]
+fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
+    let root: PathBuf = fixture("catalog-outside-override");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    write(
+        repo.as_path(),
+        "package-paused/webapp-search/exa-search/package.json",
+        br#"{"dependencies": {"tsdown": "catalog:"}}"#,
+    );
+    git(
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "pnpm-workspace.yaml",
+            "package-paused/webapp-search/exa-search/package.json",
+        ],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
+    write(
+        repo.as_path(),
+        "package-paused/webapp-search/exa-search/package.json",
+        br#"{"dependencies": {"tsdown": "catalog:"}, "type": "module"}"#,
+    );
+    let paused: Vec<PolicyFinding> = findings_of(add_outcome(
+        repo.as_path(),
+        &os(&["package-paused/webapp-search/exa-search/package.json"]),
+    ));
+    assert_eq!(paused, Vec::<PolicyFinding>::new());
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    let found: Vec<PolicyFinding> = findings_of(add_outcome(
+        repo.as_path(),
+        &os(&["package/mvm/cli/package.json"]),
+    ));
+    assert_eq!(
+        code_and_path(found.as_slice()),
+        vec![(
+            "missing-catalog-entry",
+            event("package/mvm/cli/package.json")
+        )]
+    );
+    assert!(
+        found[0].message.contains("overrides"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        found[0].message.contains("not a catalog entry"),
+        "{}",
+        found[0].message
+    );
+    remove(root.as_path());
+}
+
+/// The direct `check --all` path that CI's push checks run refuses a missing catalog entry too.
+#[test]
+fn a_direct_check_refuses_a_missing_catalog_entry() {
+    let root: PathBuf = fixture("catalog-direct-missing");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.clone());
+    let outcome: PolicyOutcome = check_catalog_specifiers(
+        &mut ContentState::new(),
+        &LifecycleContent::Requested(CandidateRequest::Direct(os(&[":/"]))),
+        &mut facts,
+    );
+    let found: Vec<PolicyFinding> = findings_of(outcome);
+    assert_eq!(
+        code_and_path(found.as_slice()),
+        vec![(
+            "missing-catalog-entry",
+            event("package/mvm/cli/package.json")
+        )]
+    );
+    remove(root.as_path());
+}
+
+/// A workspace file that is present but not valid fails the policy instead of reading clean.
+#[test]
+fn an_unreadable_workspace_file_fails_the_policy() {
+    let root: PathBuf = fixture("catalog-bad-workspace");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(repo.as_path(), "pnpm-workspace.yaml", b"catalog: []\n");
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    let outcome: PolicyOutcome = add_outcome(
+        repo.as_path(),
+        &os(&["pnpm-workspace.yaml", "package/mvm/cli/package.json"]),
+    );
+    match outcome {
+        PolicyOutcome::Failed {
+            code,
+            message,
+            ..
+        } => {
+            assert_eq!(code, EngineFailureCode::ContentUnavailable);
+            assert!(message.contains("pnpm-workspace.yaml"), "{message}");
+        }
+        other => panic!("the policy must fail, not {other:?}"),
+    }
     remove(root.as_path());
 }
 

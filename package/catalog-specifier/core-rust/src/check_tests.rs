@@ -56,7 +56,7 @@ fn kinds(findings: &[super::Finding]) -> Vec<&'static str> {
 /// ```
 #[test]
 fn invalid_utf8_is_one_invalid_manifest_finding() {
-    let findings = check_manifest_bytes("package.json", &[0xFF, 0xFE]);
+    let findings = check_manifest_bytes("package.json", &[0xFF, 0xFE], None);
     assert_eq!(kinds(&findings), vec!["invalid-manifest"]);
 }
 
@@ -69,10 +69,10 @@ fn one_byte_order_mark_is_removed_and_a_second_is_invalid() {
         b"{\"dependencies\":{\"a\":\"catalog:\"}}",
     ]
     .concat();
-    assert!(check_manifest_bytes("package.json", &one).is_empty());
+    assert!(check_manifest_bytes("package.json", &one, None).is_empty());
     let two: Vec<u8> = [&[0xEF_u8, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF][..], b"{}"].concat();
     assert_eq!(
-        kinds(&check_manifest_bytes("package.json", &two)),
+        kinds(&check_manifest_bytes("package.json", &two, None)),
         vec!["invalid-manifest"]
     );
 }
@@ -81,7 +81,7 @@ fn one_byte_order_mark_is_removed_and_a_second_is_invalid() {
 /// even when the bytes are garbage.
 #[test]
 fn unsupported_name_is_refused_without_reading_the_bytes() {
-    let findings = check_manifest("package/a/package.yaml", &[0xFF]);
+    let findings = check_manifest("package/a/package.yaml", &[0xFF], None);
     assert_eq!(kinds(&findings), vec!["unsupported-manifest-format"]);
     assert!(check_manifest_path("package/a/package.json").is_none());
 }
@@ -92,6 +92,7 @@ fn supported_name_routes_to_the_byte_check() {
     let findings = check_manifest(
         "package/a/package.json",
         b"{\"dependencies\":{\"zod\":\"^4.6.7\"}}",
+        None,
     );
     assert_eq!(kinds(&findings), vec!["disallowed-specifier"]);
 }
@@ -115,6 +116,7 @@ fn display_text_names_file_section_dependency_specifier_and_remedy() {
     let findings = check_manifest_bytes(
         "package/x/package.json",
         b"{\"devDependencies\":{\"zod\":\"^4.6.7\"}}",
+        None,
     );
     let text = format!("{}", findings[0]);
     assert!(text.contains("package/x/package.json"), "{text}");
@@ -128,11 +130,13 @@ fn display_text_names_file_section_dependency_specifier_and_remedy() {
 /// A repeated section and a repeated dependency print different sentences.
 #[test]
 fn duplicate_findings_print_distinct_sentences() {
-    let section = check_manifest_bytes("p.json", b"{\"dependencies\":{},\"dependencies\":{}}");
+    let section =
+        check_manifest_bytes("p.json", b"{\"dependencies\":{},\"dependencies\":{}}", None);
     assert!(format!("{}", section[0]).contains("appears more than once"));
     let name = check_manifest_bytes(
         "p.json",
         b"{\"dependencies\":{\"a\":\"catalog:\",\"a\":\"catalog:\"}}",
+        None,
     );
     assert!(format!("{}", name[0]).contains("lists `a` more than once"));
 }
@@ -141,7 +145,7 @@ fn duplicate_findings_print_distinct_sentences() {
 /// and an empty document is refused.
 #[test]
 fn invalid_manifest_text_carries_a_reason() {
-    let findings = check_manifest_bytes("p.json", b"");
+    let findings = check_manifest_bytes("p.json", b"", None);
     assert_eq!(kinds(&findings), vec!["invalid-manifest"]);
     let text = format!("{}", findings[0]);
     assert!(
@@ -153,7 +157,11 @@ fn invalid_manifest_text_carries_a_reason() {
 /// A dependency name holding a lone surrogate is shown with the replacement character instead of failing.
 #[test]
 fn lone_surrogate_name_prints_with_the_replacement_character() {
-    let findings = check_manifest_bytes("p.json", b"{\"dependencies\":{\"a\\ud800\":\"1.0.0\"}}");
+    let findings = check_manifest_bytes(
+        "p.json",
+        b"{\"dependencies\":{\"a\\ud800\":\"1.0.0\"}}",
+        None,
+    );
     assert_eq!(kinds(&findings), vec!["disallowed-specifier"]);
     let text = format!("{}", findings[0]);
     assert!(text.contains('\u{FFFD}'), "{text}");
@@ -177,6 +185,7 @@ fn findings_follow_source_order_across_sections() {
     let findings = check_manifest_bytes(
         "p.json",
         b"{\"peerDependencies\":{\"p\":\"1\"},\"dependencies\":{\"d\":\"1\"}}",
+        None,
     );
     let mut sections: Vec<&str> = Vec::new();
     for finding in &findings {
@@ -191,6 +200,7 @@ fn findings_carry_path_name_and_specifier() {
     let findings = check_manifest_bytes(
         "package/dsh-plugin/cost-dismissal/package.json",
         b"{\"dependencies\":{\"zod\":\"^4.6.7\"}}",
+        None,
     );
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].kind, FindingKind::DisallowedSpecifier);
@@ -211,6 +221,7 @@ fn non_string_findings_carry_path_section_and_name() {
     let findings = check_manifest_bytes(
         "package/x/package.json",
         b"{\"optionalDependencies\":{\"a\":[\"catalog:team\"]}}",
+        None,
     );
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].kind, FindingKind::NonStringSpecifier);
@@ -230,7 +241,7 @@ fn a_large_section_with_one_bad_entry_yields_one_finding() {
         text.push_str(&format!("\"dep-{index}\":\"{specifier}\","));
     }
     text.push_str("\"last\":\"catalog:\"}}");
-    let findings = check_manifest_bytes("big.json", text.as_bytes());
+    let findings = check_manifest_bytes("big.json", text.as_bytes(), None);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].name.as_deref(), Some("dep-2500"));
 }

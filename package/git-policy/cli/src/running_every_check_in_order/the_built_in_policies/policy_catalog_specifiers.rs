@@ -23,24 +23,17 @@
 //! // for (const c of candidates) findings.push(...(basename(c) === 'package.json' ? checkManifest(c.path, bytes(c)) : checkManifestPath(c.path) ?? []));
 //! ```
 
-// What:
-//  Whether one byte is `/`,
-//  the separator of Git pathnames.
-// Why:
-//   A named predicate for `rsplit`.
-//
-// The answer is the shared one: `is_slash`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
-
 /// Import the candidate's mode.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// Import the candidate change kinds.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
-/// Import the candidate and version types.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
-    Candidate,
-    CandidateVersion,
-};
+/// Import the candidate type.
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::Candidate;
+/// Import what one lifecycle asks for,
+/// to read the snapshot the manifest is judged with.
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+/// Import the engine failure codes for a workspace that could not be read.
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the event form of a pathname.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// Import the lossy text of a pathname for the library's messages.
@@ -63,31 +56,22 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 ///  and its finding.
 use monochromatic_catalog_specifier::{
     Finding,
+    WorkspaceCatalog,
     check_manifest,
     check_manifest_path,
 };
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;
-
+/// Import the snapshot lookup shared with the workspace-catalog checks.
+use super::policy_catalog_specifiers_snapshot::{
+    WORKSPACE_FILE_NAME,
+    file_name,
+    load_workspace_bytes,
+    snapshot_candidates,
+};
 /// The one file name whose bytes the rule reads.
 pub const MANIFEST_FILE_NAME: &[u8] = b"package.json";
-
-/// What:
-///  The last segment of a Git pathname.
-///  `.rsplit(..).next()` yields the piece after the final separator,
-///  or the whole path when it has none.
-/// Why:
-///   The file name decides the rule's reading,
-///  and a directory named like a manifest (`package.yaml/readme`) must not count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const basename = (path: Uint8Array) => path.slice(path.lastIndexOf(0x2f) + 1);
-/// ```
-fn file_name(path: &[u8]) -> &[u8] {
-    return path.rsplit(is_slash).next().unwrap_or(path);
-}
 
 /// What:
 ///  Whether the rule looks at a candidate.
@@ -139,6 +123,120 @@ fn policy_finding(
 }
 
 /// What:
+/// The rule's findings for one `package.json` candidate's snapshot bytes.
+/// Why:
+/// Both the normal pass and the whole-workspace pass read a manifest the same way,
+/// and an unreadable candidate fails the policy instead of passing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function manifestFindings(content, candidate, workspace): Promise<Finding[]> { const bytes = await content.bytes(candidate); return checkManifest(shown(candidate.path), bytes, workspace); }
+/// ```
+fn manifest_findings(
+    content: &mut ContentState,
+    candidate: &Candidate,
+    workspace: Option<&WorkspaceCatalog>,
+) -> Result<Vec<Finding>, PolicyOutcome> {
+    let shown: String = path_message_text(candidate.path.as_slice());
+    let bytes: Rc<[u8]> = content.bytes(candidate)?;
+    return Ok(check_manifest(shown.as_str(), &bytes, workspace));
+}
+
+fn name_findings(candidate: &Candidate) -> Vec<Finding> {
+    let shown: String = path_message_text(candidate.path.as_slice());
+    return check_manifest_path(shown.as_str()).into_iter().collect();
+}
+
+fn push_findings(
+    into: &mut Vec<PolicyFinding>,
+    found: &[Finding],
+    candidate: &Candidate,
+) {
+    for finding in found {
+        into.push(policy_finding(finding, candidate));
+    }
+}
+
+fn check_policy<F: RepositoryFacts>(
+    content: &mut ContentState,
+    lifecycle: &LifecycleContent,
+    facts: &mut F,
+) -> Result<Vec<PolicyFinding>, PolicyOutcome> {
+    let Some(version) = content.version(lifecycle, facts)? else {
+        return Ok(Vec::new());
+    };
+    let workspace_changed: bool = matches!(
+        version.candidate_at_path(WORKSPACE_FILE_NAME),
+        Some(candidate) if candidate.change != CandidateChange::Deleted
+    );
+    let mut has_manifest_candidate: bool = false;
+    for candidate in version.candidates() {
+        if is_looked_at(candidate) && file_name(candidate.path.as_slice()) == MANIFEST_FILE_NAME {
+            has_manifest_candidate = true;
+            break;
+        }
+    }
+    let workspace: Option<WorkspaceCatalog> = if workspace_changed || has_manifest_candidate {
+        match load_workspace_bytes(content, lifecycle, &version)? {
+            None => None,
+            Some(read) => match WorkspaceCatalog::from_yaml(read.as_ref()) {
+                Ok(parsed) => Some(parsed),
+                Err(reason) => {
+                    return Err(PolicyOutcome::Failed {
+                        code: EngineFailureCode::ContentUnavailable,
+                        message: format!(
+                            "monochromatic-git-policy-cli could not read pnpm-workspace.yaml: {reason}"
+                        ),
+                        path: None,
+                    });
+                }
+            },
+        }
+    } else {
+        None
+    };
+    let full_scan: Option<Vec<Candidate>> = if workspace_changed
+        && !matches!(
+            lifecycle,
+            LifecycleContent::Requested(CandidateRequest::Pushed(_))
+        ) {
+        Some(snapshot_candidates(content, lifecycle, None, true)?)
+    } else {
+        None
+    };
+    let mut findings: Vec<PolicyFinding> = Vec::new();
+    if let Some(manifests) = full_scan {
+        for candidate in version.candidates() {
+            if is_looked_at(candidate) && file_name(candidate.path.as_slice()) != MANIFEST_FILE_NAME
+            {
+                push_findings(
+                    &mut findings,
+                    name_findings(candidate).as_slice(),
+                    candidate,
+                );
+            }
+        }
+        for candidate in &manifests {
+            let found: Vec<Finding> = manifest_findings(content, candidate, workspace.as_ref())?;
+            push_findings(&mut findings, found.as_slice(), candidate);
+        }
+        return Ok(findings);
+    }
+    for candidate in version.candidates() {
+        if !is_looked_at(candidate) {
+            continue;
+        }
+        let found: Vec<Finding> = if file_name(candidate.path.as_slice()) == MANIFEST_FILE_NAME {
+            manifest_findings(content, candidate, workspace.as_ref())?
+        } else {
+            name_findings(candidate)
+        };
+        push_findings(&mut findings, found.as_slice(), candidate);
+    }
+    return Ok(findings);
+}
+
+/// What:
 ///  Check every candidate of the lifecycle.
 ///  `<F: RepositoryFacts>` accepts any facts provider;
 ///  `&mut ContentState` lends the shared candidates for reading.
@@ -148,6 +246,9 @@ fn policy_finding(
 ///  with no read,
 /// so a `package.yaml` is refused without its bytes being fetched
 ///  and an ordinary file costs nothing.
+///  When `pnpm-workspace.yaml` itself changes,
+///  every tracked manifest of the same snapshot is judged,
+/// so removing an entry still in use is refused.
 ///  No candidates means no findings;
 ///  unreadable content means the policy failed,
 /// never that it passed.
@@ -161,34 +262,10 @@ pub(crate) fn check_catalog_specifiers<F: RepositoryFacts>(
     lifecycle: &LifecycleContent,
     facts: &mut F,
 ) -> PolicyOutcome {
-    let version: Rc<CandidateVersion> = match content.version(lifecycle, facts) {
-        Ok(Some(found)) => found,
-        // `Vec::new()` is the empty list: a lifecycle without candidates has nothing to report.
-        Ok(None) => return PolicyOutcome::Findings(Vec::new()),
-        Err(outcome) => return outcome,
+    return match check_policy(content, lifecycle, facts) {
+        Ok(findings) => PolicyOutcome::Findings(findings),
+        Err(outcome) => outcome,
     };
-    let mut findings: Vec<PolicyFinding> = Vec::new();
-    for candidate in version.candidates() {
-        if !is_looked_at(candidate) {
-            continue;
-        }
-        // The rule takes text; the lossy form keeps every ASCII byte, so the file name it tests is the real one.
-        let shown: String = path_message_text(candidate.path.as_slice());
-        let found: Vec<Finding> = if file_name(candidate.path.as_slice()) == MANIFEST_FILE_NAME {
-            let bytes: Rc<[u8]> = match content.bytes(candidate) {
-                Ok(read) => read,
-                Err(outcome) => return outcome,
-            };
-            check_manifest(shown.as_str(), &bytes)
-        } else {
-            // `.into_iter().collect()` turns the rule's "a finding or nothing" into a list of at most one.
-            check_manifest_path(shown.as_str()).into_iter().collect()
-        };
-        for finding in &found {
-            findings.push(policy_finding(finding, candidate));
-        }
-    }
-    return PolicyOutcome::Findings(findings);
 }
 
 /// Check controls over real candidates stay out of the release executable.

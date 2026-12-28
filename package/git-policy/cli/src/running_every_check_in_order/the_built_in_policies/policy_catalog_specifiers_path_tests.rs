@@ -140,6 +140,7 @@ fn every_kind() -> Vec<FindingKind> {
         FindingKind::DuplicateKey,
         FindingKind::NonStringSpecifier,
         FindingKind::DisallowedSpecifier,
+        FindingKind::MissingCatalogEntry,
     ];
     for kind in &all {
         match kind {
@@ -148,7 +149,8 @@ fn every_kind() -> Vec<FindingKind> {
             | FindingKind::MalformedSection
             | FindingKind::DuplicateKey
             | FindingKind::NonStringSpecifier
-            | FindingKind::DisallowedSpecifier => {}
+            | FindingKind::DisallowedSpecifier
+            | FindingKind::MissingCatalogEntry => {}
         }
     }
     return all;
