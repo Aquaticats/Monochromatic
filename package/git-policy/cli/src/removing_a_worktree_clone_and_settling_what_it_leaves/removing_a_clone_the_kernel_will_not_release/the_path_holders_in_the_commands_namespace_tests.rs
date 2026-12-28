@@ -31,6 +31,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     THREADS_FOLDER,
     this_accounts_user,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::ZEDLET_START_NAME;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     TaskHolds,
@@ -405,6 +406,80 @@ fn a_process_in_another_namespace_is_no_row() {
         "another namespace's holder is no row"
     );
     assert_eq!(seen.blind, Vec::<String>::new(), "and it is no blind spot");
+}
+
+/// What:
+///  A holder that is our own root half started by the pool's event is no row during a forced removal.
+/// Why:
+///  The root half opens files under the clone while it runs its pass,
+///  and it is our own helper,
+///  not a person's holder.
+#[test]
+fn a_holder_that_is_our_own_root_half_is_no_row() {
+    let root: PathBuf = a_root_of_the_control("passes-our-root-half");
+    let process: PathBuf = a_process_of_the_control(
+        root.as_path(),
+        THE_HOLDERS_NUMBER,
+        this_accounts_user(),
+        THE_COMMANDS_NAMESPACE,
+    );
+    std::fs::write(
+        process.join("cmdline").as_path(),
+        format!("/usr/libexec/monochromatic-git-policy-cli/{ZEDLET_START_NAME}\0").as_bytes(),
+    )
+    .expect("the root half's command line");
+    std::fs::remove_file(process.join("exe").as_path()).expect("the control's own link goes");
+    let ours: PathBuf = std::env::current_exe().expect("this control's executable");
+    a_link(ours.as_path(), process.join("exe").as_path());
+    a_link(
+        Path::new("/srv/slot/file"),
+        process.join("fd").join("4").as_path(),
+    );
+    let points: Vec<PathBuf> = the_mount_points();
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
+    assert_eq!(
+        seen.holders,
+        Vec::new(),
+        "our own root half holding the clone is no holder a forced removal refuses"
+    );
+}
+
+/// What:
+///  A stranger with the root half's name is still a row.
+/// Why:
+///  Only the proof that the executable is ours leaves a process out;
+///  a matching name alone never does.
+#[test]
+fn a_stranger_with_the_root_halfs_name_is_still_a_row() {
+    let root: PathBuf = a_root_of_the_control("passes-a-stranger");
+    let process: PathBuf = a_process_of_the_control(
+        root.as_path(),
+        THE_HOLDERS_NUMBER,
+        this_accounts_user(),
+        THE_COMMANDS_NAMESPACE,
+    );
+    std::fs::write(
+        process.join("cmdline").as_path(),
+        format!("/usr/libexec/monochromatic-git-policy-cli/{ZEDLET_START_NAME}\0").as_bytes(),
+    )
+    .expect("the stranger's command line");
+    a_link(
+        Path::new("/srv/slot/file"),
+        process.join("fd").join("4").as_path(),
+    );
+    let points: Vec<PathBuf> = the_mount_points();
+    let seen = the_path_holders_the_commands_namespace_has(&the_request(
+        root.as_path(),
+        points.as_slice(),
+    ));
+    assert_eq!(
+        seen.holders.len(),
+        1,
+        "a stranger with the root half's name is still named"
+    );
 }
 
 /// What:

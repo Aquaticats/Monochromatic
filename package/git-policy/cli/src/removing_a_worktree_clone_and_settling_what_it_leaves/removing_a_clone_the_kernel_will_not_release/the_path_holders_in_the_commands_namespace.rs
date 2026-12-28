@@ -56,6 +56,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_sockets_the_table_lists,
     this_accounts_user,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::ZEDLET_START_NAME;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
 use std::path::PathBuf;
 
 /// What:
@@ -160,6 +166,9 @@ pub fn the_path_holders_the_commands_namespace_has(
                 continue;
             }
         }
+        if is_our_root_half(process.as_path()) {
+            continue;
+        }
         let record: ProcessRecord = match read_process_record(request.records_root, pid) {
             ReadOutcome::Found(record) if !record.has_exited() => record,
             ReadOutcome::Found(_exited) => continue,
@@ -217,6 +226,38 @@ pub fn the_path_holders_the_commands_namespace_has(
         holders,
         blind,
     };
+}
+
+/// Whether one process is our own root half started by the pool's event:
+/// its command word is the zedlet's
+/// whole name and its executable is our own or the root half installed from the same release.
+///
+/// @param process - the process's folder in the records tree
+///
+/// @returns whether this process is our own root half
+fn is_our_root_half(process: &Path) -> bool {
+    let Ok(bytes) = read_plain_file(process.join("cmdline").as_path(), SMALL_FILE_LIMIT) else {
+        return false;
+    };
+    let first: &[u8] = bytes.split(|byte| *byte == 0).next().unwrap_or(&[]);
+    let name: &[u8] = first.rsplit(|byte| *byte == b'/').next().unwrap_or(first);
+    if name != ZEDLET_START_NAME.as_bytes() {
+        return false;
+    }
+    let Ok(exe) = std::fs::read_link(process.join("exe").as_path()) else {
+        return false;
+    };
+    let Ok(exe_real) = std::fs::canonicalize(exe) else {
+        return false;
+    };
+    if let Ok(ours) = std::env::current_exe()
+        && let Ok(ours_real) = std::fs::canonicalize(ours)
+        && ours_real == exe_real
+    {
+        return true;
+    }
+    return std::fs::canonicalize(ROOT_MODE_INSTALL_PATH)
+        .is_ok_and(|installed| return installed == exe_real);
 }
 
 /// Controls stay out of the release executable.
