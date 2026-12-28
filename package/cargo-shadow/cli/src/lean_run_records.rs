@@ -325,7 +325,7 @@ pub fn sweep_run_records(
 pub fn sweep_run_records_with_scan(
     directory: &Path,
     policy: &RetentionPolicy,
-    environment: &GuardEnvironment,
+    _environment: &GuardEnvironment,
     now: i64,
     dry_run: bool,
     deadline: &Deadline,
