@@ -222,7 +222,7 @@ fn press(
 fn selected_flags(app: &AppWindow) -> Vec<bool> {
     return elements(app, "SettingsPage::row-touch")
         .iter()
-        .map(|row| return row.accessible_checked().unwrap_or(false))
+        .map(|row| return row.accessible_description().as_deref() == Some("Current page"))
         .collect();
 }
 

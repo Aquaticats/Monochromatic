@@ -1019,8 +1019,7 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: row.label + ", " + row.line;
-                            accessible-checkable: root.wide;
-                            accessible-checked: parent.selected;
+                            accessible-description: root.wide && parent.selected ? "Current page" : "";
                             accessible-item-index: index;
                             accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(index); }
@@ -1286,9 +1285,7 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: "Text size";
-                            accessible-description: root.text-size-spoken;
-                            accessible-checkable: root.wide;
-                            accessible-checked: parent.selected;
+                            accessible-description: root.wide && parent.selected ? "Current page. " + root.text-size-spoken : root.text-size-spoken;
                             accessible-item-index: root.size-index;
                             accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.size-index); }
@@ -1408,9 +1405,7 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: "Memory for track levels";
-                            accessible-description: root.memory-summary;
-                            accessible-checkable: root.wide;
-                            accessible-checked: parent.selected;
+                            accessible-description: root.wide && parent.selected ? "Current page. " + root.memory-summary : root.memory-summary;
                             accessible-item-index: root.memory-index;
                             accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.memory-index); }
@@ -1528,9 +1523,7 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: "Permissions";
-                            accessible-description: "What the player may access";
-                            accessible-checkable: root.wide;
-                            accessible-checked: parent.selected;
+                            accessible-description: root.wide && parent.selected ? "Current page. What the player may access" : "What the player may access";
                             accessible-item-index: root.permissions-index;
                             accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.permissions-index); }
@@ -1621,9 +1614,7 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: "Licenses";
-                            accessible-checkable: root.wide;
-                            accessible-checked: parent.selected;
-                            accessible-description: "Third-party notices";
+                            accessible-description: root.wide && parent.selected ? "Current page. Third-party notices" : "Third-party notices";
                             accessible-item-index: root.licenses-index;
                             accessible-item-count: root.stop-count;
                             accessible-action-default => { root.open-licenses(); }

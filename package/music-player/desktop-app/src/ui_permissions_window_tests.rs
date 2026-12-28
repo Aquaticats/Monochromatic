@@ -208,9 +208,9 @@ fn a_click_opens_the_permissions_page() {
         if width == WIDE_WIDTH {
             let row = only(&app, "SettingsPage::permissions-touch");
             assert_eq!(
-                row.accessible_checked(),
-                Some(true),
-                "the row is selected beside its page"
+                row.accessible_description().as_deref(),
+                Some("Current page. What the player may access"),
+                "the row says it is the open page beside its page"
             );
             assert_eq!(focus_label(&app), "settings-list");
             assert_eq!(

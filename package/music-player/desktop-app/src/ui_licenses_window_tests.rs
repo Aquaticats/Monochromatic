@@ -520,7 +520,10 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     let app = open_settings_at(850.0);
     open_licenses_by_keyboard(&app);
     let row = only(&app, "SettingsPage::licenses-touch");
-    assert_eq!(row.accessible_checked(), Some(true));
+    assert_eq!(
+        row.accessible_description().as_deref(),
+        Some("Current page. Third-party notices")
+    );
     let (left, _, width, _) = box_of(&row);
     let list = only(&app, "LicensesPage::notice-list");
     assert!(box_of(&list).0 >= left + width);
@@ -529,7 +532,7 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     assert!(
         templates
             .iter()
-            .all(|target| return target.accessible_checked() != Some(true))
+            .all(|target| return target.accessible_description().as_deref() != Some("Current page"))
     );
     templates[0].invoke_accessible_default_action();
     settle();
@@ -690,9 +693,9 @@ fn every_page_row_opens_from_another_page_or_a_template_by_click_enter_and_space
                 );
                 assert!(
                     labelled_by_id_or_label(&app, target_label)
-                        .accessible_checked()
-                        .unwrap_or(false),
-                    "the {target_label} row is selected"
+                        .accessible_description()
+                        .is_some_and(|description| return description.starts_with("Current page")),
+                    "the {target_label} row is open"
                 );
                 assert_eq!(
                     focus_label(&app),
@@ -850,11 +853,12 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
     );
     assert!(!app.get_number_editing());
     assert_eq!(read_state(|state| return state.memory_limit_mb), Some(29));
-    assert!(
+    assert_eq!(
         elements(&app, "SettingsPage::row-touch")[1]
-            .accessible_checked()
-            .unwrap_or(false),
-        "the pressed template row is selected"
+            .accessible_description()
+            .as_deref(),
+        Some("Current page"),
+        "the pressed template row is open"
     );
 }
 
