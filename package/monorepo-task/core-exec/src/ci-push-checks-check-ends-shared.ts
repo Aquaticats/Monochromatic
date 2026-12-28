@@ -88,17 +88,19 @@ export function unmeasuredAssumptionOf({
 }
 
 /**
- The sum of the times of some items.
+ Whether any selected item is known or was seen not to end inside its task's limit on a GitHub machine.
 
- @param items - the items
+ @param items - the selected items
 
- @param millisecondsOf - the time of one item
+ @param millisecondsOf - the measured time of one item
 
- @returns the total in milliseconds
+ @param limitMilliseconds - the task's limit on a GitHub machine
+
+ @returns whether an item takes at least the limit
 
  @example
  ```ts
- sumOf({ items: ['a', 'b'], millisecondsOf: () => 5 }); // 10
+ overTaskLimitOf({ items: ['a', 'b'], millisecondsOf: () => 5, limitMilliseconds: 5 }); // true
  ```
  */
 export function overTaskLimitOf<Item>({
