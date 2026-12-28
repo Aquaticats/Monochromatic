@@ -184,11 +184,13 @@ fn run_preparation_with_tags(
     fs::write(&releases_file, format!("[\n{}\n]\n", releases.join(",\n"))).expect("releases write");
     let calls = root.join("calls.log");
     fs::write(&calls, "").expect("calls write");
+    let archive_name_file = root.join("archive-name");
     let curl = format!(
-        "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{}'\nout=\nprev=\nlast=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; last=\"$arg\"; done\ncase \"$last\" in\n  *matching-refs/tags/*) cp '{}' \"$out\" ;;\n  *releases?per_page=*) cp '{}' \"$out\" ;;\n  *sha256sums.txt) name=${{last##*/}}; version=${{name#monochromatic-podman-shadow-}}; version=${{version%-sha256sums.txt}}; printf '0000000000000000000000000000000000000000000000000000000000000000  monochromatic-podman-shadow-%s-x86_64-unknown-linux-gnu.tar.gz\\n' \"$version\" > \"$out\" ;;\n  *) printf 'archive\\n' > \"$out\" ;;\nesac\nexit 0\n",
+        "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{}'\nout=\nprev=\nlast=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; last=\"$arg\"; done\ncase \"$last\" in\n  *matching-refs/tags/*) cp '{}' \"$out\" ;;\n  *releases?per_page=*) cp '{}' \"$out\" ;;\n  *sha256sums.txt) name=${{last##*/}}; version=${{name#monochromatic-podman-shadow-}}; version=${{version%-sha256sums.txt}}; printf '0000000000000000000000000000000000000000000000000000000000000000  monochromatic-podman-shadow-%s-x86_64-unknown-linux-gnu.tar.gz\\n' \"$version\" > \"$out\" ;;\n  *) printf 'archive\\n' > \"$out\"; printf '%s\\n' \"${{last##*/}}\" > '{}' ;;\nesac\nexit 0\n",
         calls.to_string_lossy(),
         refs_file.to_string_lossy(),
         releases_file.to_string_lossy(),
+        archive_name_file.to_string_lossy(),
     );
     write_program(&bin.join("curl"), curl.as_str());
     write_program(
@@ -196,10 +198,11 @@ fn run_preparation_with_tags(
         "#!/bin/sh\ncat > /dev/null\nexit 0\n",
     );
     write_program(&bin.join("chown"), "#!/bin/sh\nexit 0\n");
-    write_program(
-        &bin.join("tar"),
-        "#!/bin/sh\nfile=\ndir=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --file; then file=\"$arg\"; fi; if test \"$prev\" = --directory; then dir=\"$arg\"; fi; prev=\"$arg\"; done\nname=${file##*/}\nversion=${name#monochromatic-podman-shadow-}\nversion=${version%-x86_64-unknown-linux-gnu.tar.gz}\nfolder=monochromatic-podman-shadow-${version}-x86_64-unknown-linux-gnu\nmkdir --parents \"$dir/$folder\"\nprintf '#!/bin/sh\\nprintf \"podman-shadow %%s\\\\n\" \"%s\"\\n' \"$version\" > \"$dir/$folder/podman-shadow\"\nchmod 0755 \"$dir/$folder/podman-shadow\"\nexit 0\n",
+    let tar: String = format!(
+        "#!/bin/sh\nfile=\ndir=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --file; then file=\"$arg\"; fi; if test \"$prev\" = --directory; then dir=\"$arg\"; fi; prev=\"$arg\"; done\nname=$(cat '{}')\nversion=${{name#monochromatic-podman-shadow-}}\nversion=${{version%-x86_64-unknown-linux-gnu.tar.gz}}\nfolder=monochromatic-podman-shadow-${{version}}-x86_64-unknown-linux-gnu\nmkdir --parents \"$dir/$folder\"\nprintf '#!/bin/sh\\nprintf \"podman-shadow %%s\\\\n\" \"%s\"\\n' \"$version\" > \"$dir/$folder/podman-shadow\"\nchmod 0755 \"$dir/$folder/podman-shadow\"\nexit 0\n",
+        archive_name_file.to_string_lossy()
     );
+    write_program(&bin.join("tar"), tar.as_str());
     let root_text: String = root.to_string_lossy().into_owned();
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];
