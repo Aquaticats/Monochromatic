@@ -563,6 +563,79 @@ await describe({
     //endregion Starting the built bundle
 
     it({
+      name: 'vendors the Symphonia fork from a scratch project that is its own workspace root',
+      fn: async function gitManifestsProject() {
+        await using fixture = await createStepFixture();
+        const work = join(
+          fixture.checkout,
+          'package/music-player/desktop-app/target/flatpak',
+        );
+        await mkdir(work, { recursive: true, },);
+        const rev = 'a'.repeat(40,);
+        const crateName = 'symphonia';
+        const crateVersion = '0.6.1';
+        const lockText = `[[package]]\nname = "${crateName}"\nversion = "${crateVersion}"\nsource = "git+https://github.com/Aquaticat/Symphonia?rev=${rev}#${rev}"\n`;
+        await fixture.writeProgram({
+          name: 'cargo',
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+const manifestPath = args[args.indexOf('--manifest-path') + 1];
+const vendor = args[args.indexOf('--versioned-dirs') + 1];
+const manifest = fs.readFileSync(manifestPath, 'utf8');
+fs.writeFileSync(path.join(process.env.RECORD, 'cargo-manifest.txt'), manifest);
+if (!manifest.includes('[workspace]')) {
+  console.error("error: current package believes it's in a workspace when it's not");
+  process.exit(101);
+}
+const crate = path.join(vendor, '${crateName}-${crateVersion}');
+fs.mkdirSync(crate, { recursive: true });
+fs.writeFileSync(path.join(crate, 'Cargo.toml'), '[package]\\nname = "${crateName}"\\nversion = "${crateVersion}"\\n');
+`,
+        },);
+        const run = await fixture.run({
+          command: [
+            process.execPath,
+            '--input-type=module-typescript',
+            '-e',
+            `const { pathToFileURL } = await import('node:url');
+const { cargoSourcesFromLock } = await import(pathToFileURL(process.env.BUILD_SCRIPT).href);
+console.log(JSON.stringify(cargoSourcesFromLock({ lockText: process.env.LOCK_TEXT, work: process.env.WORK })));`,
+          ],
+          env: {
+            BUILD_SCRIPT: join(
+              REPOSITORY,
+              'package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts',
+            ),
+            LOCK_TEXT: lockText,
+            WORK: work,
+            RECORD: fixture.records,
+          },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(await readFile(
+          join(fixture.records, 'cargo-manifest.txt',),
+          'utf8',
+        ),).toContain('[workspace]',);
+        const sources = JSON.parse(run.stdout,) as readonly {
+          readonly type?: string;
+          readonly commit?: string;
+          readonly contents?: string;
+          readonly dest?: string;
+        }[];
+        const hasGit = sources.some(function isGit(source,) {
+          return (source.type === 'git') && (source.commit === rev);
+        },);
+        expect(hasGit,).toBe(true,);
+        const hasInline = sources.some(function isInline(source,) {
+          return (source.type === 'inline') && (source.dest === `cargo/vendor/${crateName}-${crateVersion}`)
+            && (source.contents?.includes(`name = "${crateName}"`) === true);
+        },);
+        expect(hasInline,).toBe(true,);
+      },
+    },),
+    it({
       name: 'writes the MetaInfo release version with a tilde for an alpha, and the whole version for the release tag',
       fn: async function metaInfoAlpha() {
         const module = await import(new URL('../../../music-player/desktop-app/bin/release-version-fields.ts', import.meta.url,).href,) as {
