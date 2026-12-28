@@ -387,6 +387,78 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
     remove_settled(&fixture);
 }
 
+/// A new package comes in the order this repository's rules give:
+/// the new manifest is added first,
+/// then one commit names it and the version list.
+/// The `git add` passes and the commit lands;
+/// a commit of the manifest alone is refused.
+#[test]
+fn a_new_manifest_is_added_before_the_list_and_lands_with_it() {
+    let fixture: Fixture = fixture("catalog-add-then-commit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        ERROR_CONFIGURATION,
+    )
+    .expect("configuration");
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n",
+    )
+    .expect("workspace");
+    let initial: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=initial", "--", "pnpm-workspace.yaml"],
+    );
+    assert_eq!(initial.code, Some(0), "{}", stderr_of(&initial));
+    std::fs::create_dir_all(repo.join("package/mvm/cli")).expect("package directory");
+    std::fs::write(
+        repo.join("package/mvm/cli/package.json"),
+        b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
+    )
+    .expect("manifest");
+    let added: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/mvm/cli/package.json"],
+    );
+    assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
+    let alone: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--message=manifest alone",
+            "--",
+            "package/mvm/cli/package.json",
+        ],
+    );
+    let refusal: String = stderr_of(&alone);
+    assert_eq!(alone.code, Some(1), "{refusal}");
+    assert!(refusal.contains("missing-catalog-entry"), "{refusal}");
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    )
+    .expect("the entry");
+    let landed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--message=manifest and list",
+            "--",
+            "pnpm-workspace.yaml",
+            "package/mvm/cli/package.json",
+        ],
+    );
+    assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
 /// `git monochromatic-git-policy-cli check --all --policy mono/catalog-specifiers` exits 2 and names the key while the policy is off,
 ///  exits 0 with the finding at `warn`,
 /// and exits 1 at `error`.
