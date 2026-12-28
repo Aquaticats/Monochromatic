@@ -848,7 +848,7 @@ await describe({
                 'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
               },),
               '.github/workflows/planted.yml': workflowOf(['//package/demo/thing:rust.test',],),
-            },),),).toEqual([],);
+            },),).toEqual([],);
           },
         }),
         it({
@@ -890,7 +890,7 @@ await describe({
                 ],),
                 'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn b() {} }\n',
               }, 'package/demo/other',),
-            },),),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
+            },),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
           },
         }),
         it({
@@ -908,7 +908,7 @@ await describe({
                 'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
               },),
               '.github/workflows/planted.yml': workflowOf(['//package/demo/thing:test.push-check',],),
-            },),),).toEqual([],);
+            },),).toEqual([],);
           },
         }),
         it({
@@ -936,7 +936,7 @@ await describe({
                 'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
               },),
               ...excusing({ [FOLDER]: { 'rust-tests-not-run': 'another session brings them in on a branch', }, },),
-            },),),).toEqual([`stale ${FOLDER} rust-tests-not-run`,],);
+            },),).toEqual([`stale ${FOLDER} rust-tests-not-run`,],);
           },
         }),
       ],
