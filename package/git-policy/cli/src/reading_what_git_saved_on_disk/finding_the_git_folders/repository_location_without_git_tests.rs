@@ -1137,8 +1137,8 @@ fn every_entry_point_of_the_location_read_answers_within_the_ceiling() {
     drop(refused);
     let answered_anyway: Vec<&str> = refused_answers
         .iter()
-        .filter(|(_, answer)| answer.is_some())
-        .map(|(name, _)| *name)
+        .filter(|(_, answer)| return answer.is_some())
+        .map(|(name, _)| return *name)
         .collect();
     assert!(
         answered_anyway.is_empty(),

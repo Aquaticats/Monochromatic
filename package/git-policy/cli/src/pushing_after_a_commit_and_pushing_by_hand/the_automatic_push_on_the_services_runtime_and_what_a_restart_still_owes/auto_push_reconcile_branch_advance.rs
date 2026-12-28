@@ -417,7 +417,7 @@ fn git_at(
     let environment = git
         .environment
         .iter()
-        .filter(|(name, _)| !name.to_str().is_some_and(names_the_repository))
+        .filter(|(name, _)| return !name.to_str().is_some_and(names_the_repository))
         .cloned()
         .collect();
     return PushGit {

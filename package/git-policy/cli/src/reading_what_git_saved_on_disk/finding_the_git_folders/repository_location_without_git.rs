@@ -300,11 +300,11 @@ pub fn read_layout_with(
     if !environment_is_plain(variables) || !environment_is_accepted(variables) {
         return None;
     }
-    let directory: PathBuf = start.to_path_buf();
-    let scope: ScopeEnvironment = scope.clone();
+    let owned_start: PathBuf = start.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope.clone();
     return within(move || {
-        let real: PathBuf = std::fs::canonicalize(directory).ok()?;
-        return walk_up(real.as_path(), &scope, true);
+        let real: PathBuf = std::fs::canonicalize(owned_start).ok()?;
+        return walk_up(real.as_path(), &owned_scope, true);
     })
     .flatten();
 }
@@ -370,11 +370,11 @@ pub fn read_layout_after_success(
     if !environment_is_plain(variables.as_slice()) {
         return None;
     }
-    let directory: PathBuf = directory.to_path_buf();
-    let scope: ScopeEnvironment = scope_of(variables.as_slice());
+    let owned_directory: PathBuf = directory.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope_of(variables.as_slice());
     return within(move || {
-        let real: PathBuf = std::fs::canonicalize(directory).ok()?;
-        return walk_up(real.as_path(), &scope, false);
+        let real: PathBuf = std::fs::canonicalize(owned_directory).ok()?;
+        return walk_up(real.as_path(), &owned_scope, false);
     })
     .flatten();
 }
@@ -398,11 +398,11 @@ pub fn read_layout_after_success_with(
     if !environment_is_plain(variables) {
         return None;
     }
-    let directory: PathBuf = start.to_path_buf();
-    let scope: ScopeEnvironment = scope.clone();
+    let owned_start: PathBuf = start.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope.clone();
     return within(move || {
-        let real: PathBuf = std::fs::canonicalize(directory).ok()?;
-        return walk_up(real.as_path(), &scope, false);
+        let real: PathBuf = std::fs::canonicalize(owned_start).ok()?;
+        return walk_up(real.as_path(), &owned_scope, false);
     })
     .flatten();
 }
@@ -545,7 +545,7 @@ pub fn git_path(
     let owned: PathBuf = path.clone();
     let linked: bool = within(move || {
         return std::fs::symlink_metadata(owned.as_path())
-            .is_ok_and(|metadata| metadata.file_type().is_symlink());
+            .is_ok_and(|metadata| return metadata.file_type().is_symlink());
     })?;
     if linked {
         return None;
