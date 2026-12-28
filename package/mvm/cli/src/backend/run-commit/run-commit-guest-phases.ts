@@ -6,10 +6,14 @@
  @module
  */
 
+import { randomUUID, } from 'node:crypto';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { commandStartClaimLines, } from './command-start-claim.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
+import { RUN_COMMIT_MARK_PATH, } from '../run-report/guest-metrics.ts';
 import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import type { RunCommitPort, } from './port.ts';
 
@@ -62,12 +66,14 @@ async function streamGuest({
   phase,
   port,
   signal,
+  startClaimPath,
 }: {
   readonly guestScript: string;
   readonly machineName: string;
   readonly phase: 'setup' | 'command';
   readonly port: RunCommitPort;
   readonly signal: AbortSignal;
+  readonly startClaimPath?: string;
 },): Promise<GuestCommandOutcome> {
   /**
    Words this port uses to run one guest script.
@@ -83,6 +89,7 @@ async function streamGuest({
       name: machineName,
       phase,
       signal,
+      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
       words,
     },);
   }
@@ -91,6 +98,7 @@ async function streamGuest({
       name: machineName,
       phase,
       signal,
+      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
       words,
     },),
     kind: 'exited',
@@ -130,11 +138,13 @@ async function streamGuest({
  ```
  */
 export async function runRunCommitGuestPhases({
+  commandClaimPath,
   commandScript,
   interrupted,
   machineName,
   port,
   rl,
+  setupClaimPath,
   setupScript,
   signal,
   templateName,
@@ -142,11 +152,13 @@ export async function runRunCommitGuestPhases({
   templateState,
   worktree,
 }: {
+  readonly commandClaimPath?: string;
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
   readonly machineName: string;
   readonly port: RunCommitPort;
   readonly rl: PhaseLogger;
+  readonly setupClaimPath?: string;
   readonly setupScript: string;
   readonly signal: AbortSignal;
   readonly templateName: string;
@@ -171,6 +183,7 @@ export async function runRunCommitGuestPhases({
     phase: 'setup',
     port,
     signal,
+    ...((setupClaimPath === undefined) ? {} : { startClaimPath: setupClaimPath, }),
   },);
   if (setup.kind === 'connection-lost') {
     rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
@@ -221,6 +234,7 @@ export async function runRunCommitGuestPhases({
     phase: 'command',
     port,
     signal,
+    ...((commandClaimPath === undefined) ? {} : { startClaimPath: commandClaimPath, }),
   },);
   if (ran.kind === 'connection-lost') {
     lost.happened = true;
@@ -423,23 +437,68 @@ export async function runChosenPortCommand({
     },);
   }
   /**
-   Measured scripts for a two-phase provider, spanning both guest phases.
+   Claim files this port's setup and command phases create exclusively, or none
+   when the port does not claim its phase starts.
    */
-  const measured = (quietReport || (port.writesGuestMetrics === false))
+  const claimPaths = (port.claimsGuestPhaseStart === true)
+    ? {
+      command: `${RUN_COMMIT_MARK_PATH}.command-claim.${randomUUID()}`,
+      setup: `${RUN_COMMIT_MARK_PATH}.setup-claim.${randomUUID()}`,
+    }
+    : undefined;
+  /**
+   Plain scripts with each port claim prepended before anything else, or the
+   scripts themselves when the port claims nothing.
+   */
+  const claimed = (claimPaths === undefined)
     ? {
       commandScript,
       setupScript,
     }
-    : runCommitTwoPhaseGuestScripts({
-      commandScript,
-      setupScript,
-    },);
+    : {
+      commandScript: [
+        ...commandStartClaimLines({ claimPath: claimPaths.command, }),
+        commandScript,
+      ].join('\n',),
+      setupScript: [
+        ...commandStartClaimLines({ claimPath: claimPaths.setup, }),
+        setupScript,
+      ].join('\n',),
+    };
+  /**
+   Measured scripts for a two-phase provider, spanning both guest phases.
+   */
+  const measured = (quietReport || (port.writesGuestMetrics === false))
+    ? {
+      commandScript: claimed.commandScript,
+      setupScript: claimed.setupScript,
+      ...((claimPaths === undefined) ? {} : {
+        commandClaimPath: claimPaths.command,
+        setupClaimPath: claimPaths.setup,
+      }),
+    }
+    : {
+      ...runCommitTwoPhaseGuestScripts({
+        ...((claimPaths === undefined) ? {} : {
+          commandClaimPath: claimPaths.command,
+          setupClaimPath: claimPaths.setup,
+        }),
+        commandScript,
+        setupScript,
+      },),
+      ...((claimPaths === undefined) ? {} : {
+        commandClaimPath: claimPaths.command,
+        setupClaimPath: claimPaths.setup,
+      }),
+    };
   return (await runRunCommitGuestPhases({
+    ...((measured.commandClaimPath === undefined) ? {} : { commandClaimPath: measured.commandClaimPath, }),
     commandScript: measured.commandScript,
     interrupted,
     machineName,
     port,
     rl,
+    ...((measured.setupClaimPath === undefined) ? {} : { setupClaimPath: measured.setupClaimPath, }),
     setupScript: measured.setupScript,
     signal,
     templateName,

@@ -203,6 +203,15 @@ export {
   RUN_COMMIT_COMMAND_STATUS_PATH,
 } from '../run-commit/run-commit-command-status.ts';
 export {
+  commandStartClaimLines,
+  RUN_COMMIT_CLAIM_TOKEN_ENV,
+  RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS,
+} from '../run-commit/command-start-claim.ts';
+export {
+  COMMAND_START_WAIT_ENV,
+  MACHINE_QUESTION_TIMEOUT_ENV,
+} from './stream-beam-command.ts';
+export {
   GUEST_EARLY_WRITEBACK_BYTES,
   RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,

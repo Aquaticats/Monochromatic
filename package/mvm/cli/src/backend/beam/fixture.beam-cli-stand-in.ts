@@ -18,14 +18,17 @@ import {
   createHash,
 } from 'node:crypto';
 import {
+  access,
   appendFile,
   mkdir,
+  open,
   readdir,
   readFile,
   rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { setTimeout as delay, } from 'node:timers/promises';
 import {
   dirname,
   join,
@@ -38,6 +41,7 @@ import {
 } from 'node:zlib';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
+import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 
 //region State
@@ -65,6 +69,29 @@ const guestFilesDirectory = join(
   stateDirectory,
   'guest-files',
 );
+
+/**
+ File in the state directory recording each phase command the stand-in let run,
+ one line per actual run, for cases checking a command ran once.
+ */
+const PHASE_RUNS_FILE = 'phase-runs.log';
+
+/**
+ Exit status the stand-in answers a sending whose claim file already exists, the
+ same status the guest claim uses.
+ */
+const PHASE_CLAIM_TAKEN_EXIT_STATUS = 125;
+
+/**
+ Interval between two looks for another phase sending or its claim file.
+ */
+const PHASE_LOOK_MS = 20;
+
+/**
+ Longest the stand-in waits for a late sending's claim file before proceeding
+ without one, which lets a case show the guest claim was what stopped a second run.
+ */
+const PHASE_CLAIM_WAIT_MS = 5_000;
 
 /**
  Sentinel saying a guest file is absent from both the stored files and the
@@ -279,6 +306,23 @@ type StandInWorld = {
    */
   readonly execRefusalStderr?: string;
   readonly execHeld?: boolean;
+  /**
+   How one guest phase command answers on its first and later sendings: never
+   starts, starts late after a second sending, or starts silently until released.
+   */
+  readonly phaseSends?: readonly {
+    readonly behavior: 'never-starts' | 'silent-started' | 'starts-late';
+    readonly contains: string;
+    readonly reply?: {
+      readonly exit_code: number;
+      readonly stderr: string;
+      readonly stdout: string;
+    };
+  }[];
+  /**
+   Counts of matching phase sends already made, keyed by the scenario text.
+   */
+  readonly phaseSendCounts?: Readonly<Record<string, number>>;
   /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
@@ -1228,6 +1272,225 @@ function setupReplyScripted({
 }
 
 /**
+ Reads the claim file path a phase script names, when it carries a start claim.
+
+ @param script - guest phase script body
+
+ @returns the claim path, or undefined for a script without one
+ */
+function claimPathFromScript(script: string,): string | undefined {
+  return /mvm_run_commit_claim_file='([^']+)'/.exec(script,)?.[1];
+}
+
+/**
+ Reads the sending token a phase script exports, or the script's fallback word.
+
+ @param script - guest phase script body
+
+ @returns the token text
+ */
+function claimTokenFromScript(script: string,): string {
+  return /export MVM_RUN_COMMIT_CLAIM_TOKEN='([^']*)'/.exec(script,)?.[1] ?? 'claimed';
+}
+
+/**
+ Counts one phase sending of a scenario text and answers the count before it.
+
+ @param contains - scenario text matching the phase script
+
+ @returns zero-based index of this sending among matching ones
+ */
+async function nextPhaseSendIndex(contains: string,): Promise<number> {
+  return await changeWorld(function countSending(current,) {
+    /**
+     Matching sendings already counted.
+     */
+    const count = current.phaseSendCounts?.[contains] ?? 0;
+    return [
+      {
+        ...current,
+        phaseSendCounts: {
+          ...(current.phaseSendCounts ?? {}),
+          [contains]: count + 1,
+        },
+      },
+      count,
+    ] as const;
+  },);
+}
+
+/**
+ Creates one phase script's claim file exclusively, or says another sending
+ already holds it or the script carries no claim.
+
+ @param claimPath - guest claim file path, absent when the script has no claim
+
+ @param name - full machine name
+
+ @param token - sending token written into the claim file
+
+ @returns whether this sending claimed the phase, found it taken, or had no claim
+ */
+async function claimPhaseStart({
+  claimPath,
+  name,
+  token,
+}: {
+  readonly claimPath?: string;
+  readonly name: string;
+  readonly token: string;
+},): Promise<'claimed' | 'no-claim' | 'taken'> {
+  if (claimPath === undefined)
+    return 'no-claim';
+  /**
+   Host-side path of the guest claim file.
+   */
+  const path = guestFilePathOf({
+    guestPath: claimPath,
+    name,
+  },);
+  try {
+    await mkdir(
+      dirname(path,),
+      { recursive: true, },
+    );
+    /**
+     Exclusively opened claim file, closed after its token is written.
+     */
+    const handle = await open(
+      path,
+      'wx',
+    );
+    try {
+      await handle.writeFile(`${token}\n`,);
+    }
+    finally {
+      await handle.close();
+    }
+    return 'claimed';
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'EEXIST'))
+      return 'taken';
+    throw error;
+  }
+}
+
+/**
+ Records that one phase command actually ran in the stand-in's state.
+
+ @param contains - scenario text naming the phase
+
+ @param token - sending token that ran it
+ */
+async function recordPhaseRun({
+  contains,
+  token,
+}: {
+  readonly contains: string;
+  readonly token: string;
+},): Promise<void> {
+  await mkdir(
+    stateDirectory,
+    { recursive: true, },
+  );
+  await appendFile(
+    join(
+      stateDirectory,
+      PHASE_RUNS_FILE,
+    ),
+    `${contains} ${token}\n`,
+  );
+}
+
+/**
+ Waits until a scenario phase has been sent at least the given number of times.
+
+ @param contains - scenario text matching the phase script
+
+ @param atLeast - number of sendings to see
+ */
+async function waitForPhaseSends({
+  atLeast,
+  contains,
+}: {
+  readonly atLeast: number;
+  readonly contains: string;
+},): Promise<void> {
+  /**
+   When this bounded wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    /**
+     World as it stands now.
+     */
+    const world = await readWorld();
+    if ((world.phaseSendCounts?.[contains] ?? 0) >= atLeast)
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    await delay(PHASE_LOOK_MS,);
+  }
+}
+
+/**
+ Waits a bounded time for a late sending's claim file to appear.
+
+ @param claimPath - guest claim file path
+
+ @param name - full machine name
+ */
+async function waitForClaimFile({
+  claimPath,
+  name,
+}: {
+  readonly claimPath: string;
+  readonly name: string;
+},): Promise<void> {
+  /**
+   When this bounded wait gives up.
+   */
+  const deadline = Date.now() + PHASE_CLAIM_WAIT_MS;
+  /**
+   Host-side path of the guest claim file.
+   */
+  const path = guestFilePathOf({
+    guestPath: claimPath,
+    name,
+  },);
+  while (Date.now() < deadline) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one look at a time
+      await access(path,);
+      return;
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))) {
+        if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOTDIR'))) {
+          throw error;
+        }
+      }
+    }
+    // oxlint-disable-next-line no-await-in-loop -- one pause between looks
+    await delay(PHASE_LOOK_MS,);
+  }
+}
+
+/**
+ Answers one duplicate sending quietly with the claim-taken status.
+ */
+function answerClaimTaken(): void {
+  answerJson({
+    status: PHASE_CLAIM_TAKEN_EXIT_STATUS,
+    value: {
+      exit_code: PHASE_CLAIM_TAKEN_EXIT_STATUS,
+      stderr: '',
+      stdout: '',
+    },
+  },);
+}
+
+/**
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
@@ -1371,6 +1634,49 @@ async function vmExec({
     option,
     shellLine = '',
   ] = command;
+  /**
+   Prefix a claim-exists `test -e` command starts with.
+   */
+  const testPrefix = "test -e '";
+  if ((shell === 'sh')
+    && (option === '-c')
+    && shellLine.startsWith(testPrefix,)
+    && shellLine.endsWith("'",)) {
+    /**
+     Guest path the test names, without its quotes.
+     */
+    const guestPath = shellLine.slice(
+      testPrefix.length,
+      -1,
+    );
+    /**
+     Saved claim file, or the absent sentinel.
+     */
+    const saved = await readGuestFile({
+      guestPath,
+      name,
+      world,
+    },);
+    if (saved === NO_SAVED_FILE) {
+      answerJson({
+        status: 1,
+        value: {
+          exit_code: 1,
+          stderr: '',
+          stdout: '',
+        },
+      },);
+      return;
+    }
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
   /**
    Prefix a status-read `cat` command starts with.
    */
@@ -1685,6 +1991,139 @@ async function vmExec({
         stdout: `${(await gzipBuffer(chunk,))
           .toString('base64',)}\n`,
       },
+    },);
+    return;
+  }
+  /**
+   Scenario entry that models the first or later sendings of this phase.
+   */
+  const phaseEntry = world.phaseSends
+    ?.find(function matchesPhase(entry,) {
+      return shellLine.includes(entry.contains,);
+    },);
+  if (phaseEntry !== undefined) {
+    /**
+     Zero-based index of this sending among matching ones.
+     */
+    const sendIndex = await nextPhaseSendIndex(phaseEntry.contains,);
+    /**
+     Claim file path the script carries, when it carries one.
+     */
+    const claimPath = claimPathFromScript(shellLine,);
+    /**
+     Sending token the script exports.
+     */
+    const token = claimTokenFromScript(shellLine,);
+    /**
+     Reply the winning sending answers with.
+     */
+    const reply = phaseEntry.reply ?? {
+      exit_code: 0,
+      stderr: '',
+      stdout: '',
+    };
+    if ((phaseEntry.behavior === 'never-starts') && (sendIndex === 0)) {
+      await heldUntilReleased(stateDirectory,);
+      return;
+    }
+    if ((phaseEntry.behavior === 'silent-started') && (sendIndex === 0)) {
+      /**
+       Result of this sending's claim.
+       */
+      const claim = await claimPhaseStart({
+        ...((claimPath === undefined) ? {} : { claimPath, }),
+        name,
+        token,
+      },);
+      if (claim === 'taken') {
+        answerClaimTaken();
+        return;
+      }
+      await heldUntilReleased(stateDirectory,);
+      await recordPhaseRun({
+        contains: phaseEntry.contains,
+        token,
+      },);
+      answerJson({
+        status: reply.exit_code,
+        value: reply,
+      },);
+      return;
+    }
+    if (phaseEntry.behavior === 'starts-late') {
+      if (sendIndex === 0) {
+        await waitForPhaseSends({
+          atLeast: 2,
+          contains: phaseEntry.contains,
+        },);
+        /**
+         Result of the late first sending's claim.
+         */
+        const claim = await claimPhaseStart({
+          ...((claimPath === undefined) ? {} : { claimPath, }),
+          name,
+          token,
+        },);
+        if (claim === 'taken') {
+          answerClaimTaken();
+          return;
+        }
+        await recordPhaseRun({
+          contains: phaseEntry.contains,
+          token,
+        },);
+        answerJson({
+          status: reply.exit_code,
+          value: reply,
+        },);
+        return;
+      }
+      if (claimPath !== undefined)
+        await waitForClaimFile({
+          claimPath,
+          name,
+        },);
+      /**
+       Result of the second sending's claim after the first started.
+       */
+      const claim = await claimPhaseStart({
+        ...((claimPath === undefined) ? {} : { claimPath, }),
+        name,
+        token,
+      },);
+      if (claim === 'taken') {
+        answerClaimTaken();
+        return;
+      }
+      await recordPhaseRun({
+        contains: phaseEntry.contains,
+        token,
+      },);
+      answerJson({
+        status: reply.exit_code,
+        value: reply,
+      },);
+      return;
+    }
+    /**
+     Result of a later or ordinary sending's claim.
+     */
+    const claim = await claimPhaseStart({
+      ...((claimPath === undefined) ? {} : { claimPath, }),
+      name,
+      token,
+    },);
+    if (claim === 'taken') {
+      answerClaimTaken();
+      return;
+    }
+    await recordPhaseRun({
+      contains: phaseEntry.contains,
+      token,
+    },);
+    answerJson({
+      status: reply.exit_code,
+      value: reply,
     },);
     return;
   }
