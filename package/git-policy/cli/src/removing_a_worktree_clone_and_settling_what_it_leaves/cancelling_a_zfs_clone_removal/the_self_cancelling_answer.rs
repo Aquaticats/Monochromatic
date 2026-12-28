@@ -32,10 +32,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::LiveTheMountRequest;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_staged_state::LiveTheStagedFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
-    RecordedBinding,
-    read_the_recorded_binding,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     RemovalPoolReads,
@@ -76,23 +73,32 @@ fn where_it_stopped(stop: TheStopPoint) -> WhereItStopped {
     };
 }
 
-/// Whether the clone the record names still answers the pool with the recorded GUID.
+/// The GUID the pool answers for the clone's name now.
 ///
-/// @param recorded - the binding the stopped removal proved
-///
-/// @returns why no mount request can bring the recorded clone back, or nothing when it still answers
-fn the_records_clone_still_answers(recorded: &RecordedBinding) -> Result<(), String> {
+/// # Errors
+/// The pool could not be asked,
+/// or no dataset has that name.
+fn the_guid_the_name_answers(name: &str) -> Result<String, String> {
     let reads: LiveRemovalReads = LiveRemovalReads::open()?;
-    let identity = reads.identity(recorded.clone_dataset.as_str())?;
-    let live: String = identity.stats.dds_guid.to_string();
-    if live != recorded.clone_guid.file_name() {
-        return Err(format!(
-            "the clone name `{}` answers GUID `{live}` and the record holds `{}`",
-            recorded.clone_dataset,
-            recorded.clone_guid.file_name(),
-        ));
-    }
-    return Ok(());
+    return Ok(reads.identity(name)?.stats.dds_guid.to_string());
+}
+
+/// Why no mount request can bring the recorded clone back:
+/// its name answers another GUID,
+/// so nobody can answer a request under the recorded one.
+/// A read that failed proves nothing about the clone,
+/// so the way back is then asked for as ever.
+fn another_clone_has_the_name(
+    name: &str,
+    recorded: &str,
+    live: &Result<String, String>,
+) -> Option<String> {
+    return match live {
+        Ok(found) if found != recorded => Some(format!(
+            "the clone name `{name}` answers GUID `{found}` and the record holds `{recorded}`"
+        )),
+        _ => None,
+    };
 }
 
 impl TheRemovalCancelling for TheSelfCancellingAnswer {
@@ -108,7 +114,12 @@ impl TheRemovalCancelling for TheSelfCancellingAnswer {
                 });
             }
         };
-        if let Err(reason) = the_records_clone_still_answers(&recorded) {
+        let name: &str = recorded.clone_dataset.as_str();
+        if let Some(reason) = another_clone_has_the_name(
+            name,
+            recorded.clone_guid.file_name().as_str(),
+            &the_guid_the_name_answers(name),
+        ) {
             let stands: String = if request.destroyed.is_empty() {
                 String::from("no snapshot was destroyed, and the plan is the removal's record")
             } else {

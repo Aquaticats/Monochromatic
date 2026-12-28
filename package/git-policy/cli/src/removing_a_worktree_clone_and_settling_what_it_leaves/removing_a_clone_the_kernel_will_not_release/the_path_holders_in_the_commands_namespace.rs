@@ -234,13 +234,6 @@ pub fn the_path_holders_the_commands_namespace_has(
     };
 }
 
-/// Whether one process is our own root half started by the pool's event:
-/// its command word is the zedlet's
-/// whole name and its executable is our own or the root half installed from the same release.
-///
-/// @param process - the process's folder in the records tree
-///
-/// @returns whether this process is our own root half
 /// Whether one byte ends a command-line word.
 fn a_zero_byte(byte: &u8) -> bool {
     return *byte == 0;
@@ -252,8 +245,9 @@ fn a_slash(byte: &u8) -> bool {
 }
 
 /// Whether one process is our own root half started by the pool's event:
-/// its command word is the zedlet's
-/// whole name and its executable is our own or the root half installed from the same release.
+/// its command word is the zedlet's whole name and its executable is the one that word or an installed path names.
+/// The pass reads this account's processes only,
+/// so this answers for a command root itself runs.
 fn is_our_root_half(process: &Path) -> bool {
     let Ok(bytes) = read_plain_file(process.join("cmdline").as_path(), SMALL_FILE_LIMIT) else {
         return false;
