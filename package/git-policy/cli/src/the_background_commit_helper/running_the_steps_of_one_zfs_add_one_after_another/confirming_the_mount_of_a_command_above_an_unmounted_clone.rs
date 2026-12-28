@@ -206,8 +206,24 @@ pub(super) fn confirmed_mount_presence<S: UnmountedCloneSeams + ?Sized>(
 ) -> MountPresence {
     match seams.mount_device(slot_path, clone_dataset) {
         Ok(Some(device)) => return MountPresence::Mounted(device),
-        Ok(None) => return MountPresence::ConfirmedAbsent,
-        Err(_reason) => return MountPresence::ConfirmedAbsent,
+        Ok(None) => match seams.confirm_mount_device(slot_path, clone_dataset) {
+            Ok(Some(device)) => return MountPresence::Mounted(device),
+            Ok(None) => return MountPresence::ConfirmedAbsent,
+            Err(reason) => return MountPresence::Unreadable(reason),
+        },
+        Err(first) => match seams.confirm_mount_device(slot_path, clone_dataset) {
+            Ok(Some(device)) => return MountPresence::Mounted(device),
+            Ok(None) => {
+                return MountPresence::Unreadable(format!(
+                    "{first}; the independent reading found no clone mount at the slot, and a failed reading is no confirmation of absence"
+                ));
+            }
+            Err(second) => {
+                return MountPresence::Unreadable(format!(
+                    "{first}; the independent reading also failed: {second}"
+                ));
+            }
+        },
     }
 }
 
