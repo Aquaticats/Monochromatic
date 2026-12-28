@@ -155,8 +155,7 @@ and leaves the original file as it was.
 ## What does not work
 
 - Reading `reader.metadata()` in 0.6.1 for the `Info` title:
-  `metadata` is built only from `Tags` elements at
-  [`symphonia-format-mkv/src/demuxer.rs:250-258`][demuxer-tags-061],
+  `metadata` is built only from `Tags` elements at [`symphonia-format-mkv/src/demuxer.rs:250-258`][demuxer-tags-061],
   and `InfoElement::title` is never inserted into it.
 - Reading the `InfoElement` directly through the public API:
   `InfoElement` is `pub(crate)` and its `title` field is private at
@@ -165,8 +164,7 @@ and leaves the original file as it was.
 ## Upstream filing decision
 
 `.out-of-scope/` has no exemption for Symphonia or Matroska (checked 2026-12-27).
-Symphonia's `CONTRIBUTING.md` forbids AI-written communications at
-[line 74][contributing],
+Symphonia's `CONTRIBUTING.md` forbids AI-written communications at [line 74][contributing],
 including issue and comment text,
 and takes no whole pull requests;
 the owner writes reports in the owner's own words,

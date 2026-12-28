@@ -215,15 +215,12 @@ and the original file is left untouched.
   `seek_track_by_ts` has no path back to the first cluster without cues,
   and `seek_track_by_ts_forward` returns the current later frame again.
 - Choosing `SeekMode::Accurate`:
-  the 0.6.1 `seek` method ignores its mode argument at
-  [`symphonia-format-mkv/src/demuxer.rs:595`][seek-entry-061]
-  and calls the same `seek_track_by_ts_atomic` path.
+  the 0.6.1 `seek` method ignores its mode argument at [`symphonia-format-mkv/src/demuxer.rs:595`][seek-entry-061] and calls the same `seek_track_by_ts_atomic` path.
 
 ## Upstream filing decision
 
 `.out-of-scope/` has no exemption for Symphonia or Matroska (checked 2026-12-27).
-Symphonia's `CONTRIBUTING.md` forbids AI-written communications at
-[line 74][contributing],
+Symphonia's `CONTRIBUTING.md` forbids AI-written communications at [line 74][contributing],
 including issue and comment text,
 and takes no whole pull requests;
 the owner writes reports in the owner's own words,
@@ -232,13 +229,11 @@ This page therefore delivers facts only and drafts no issue text,
 and nothing was posted anywhere.
 A read-only search of the makers' tracker on 2026-12-27 with `matroska seek`,
 `seek without cues`,
-and `backward seek` found open issue
-[#690](https://github.com/pdeljanov/Symphonia/issues/690),
+and `backward seek` found open issue [#690](https://github.com/pdeljanov/Symphonia/issues/690),
 `Matroska seeks land late`,
 which reports a different cause for blocks without a duration,
 and open issue [#568](https://github.com/pdeljanov/Symphonia/issues/568)
-with pull request [#662](https://github.com/pdeljanov/Symphonia/pull/662)
-for cue timestamps and queued frames,
+with pull request [#662](https://github.com/pdeljanov/Symphonia/pull/662) for cue timestamps and queued frames,
 recorded on [the Matroska cue seek page](symphonia-matroska-cue-seek-lands-at-zero-timestamp.md);
 no issue or pull request was found for a backward seek without usable cues.
 The makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` still has the fault.

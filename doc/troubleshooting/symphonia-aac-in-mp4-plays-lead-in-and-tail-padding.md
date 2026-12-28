@@ -118,10 +118,8 @@ fn add_freeform_tag<R: ReadAtom>(
 }
 ```
 
-`IlstAtom` carries only a metadata revision at
-[`symphonia-format-isomp4/src/atoms/ilst.rs:734-739`][ilst-atom-061],
-and `MetaAtom::read` keeps only that revision at
-[`symphonia-format-isomp4/src/atoms/meta.rs:39-50`][meta-061]:
+`IlstAtom` carries only a metadata revision at [`symphonia-format-isomp4/src/atoms/ilst.rs:734-739`][ilst-atom-061],
+and `MetaAtom::read` keeps only that revision at [`symphonia-format-isomp4/src/atoms/meta.rs:39-50`][meta-061]:
 
 ```rust
 // symphonia-format-isomp4-0.6.1/src/atoms/ilst.rs:734-739
@@ -164,8 +162,7 @@ Ok(Some(Packet::new(
 ```
 
 The AAC decoder then ignores `AudioDecoderOptions` in `try_new`
-at [`symphonia-codec-aac/src/aac/mod.rs:52-53`][aac-try-new-061]
-and returns the whole decoded block in `decode_ref`
+at [`symphonia-codec-aac/src/aac/mod.rs:52-53`][aac-try-new-061] and returns the whole decoded block in `decode_ref`
 at [`symphonia-codec-aac/src/aac/mod.rs:264-272`][aac-decode-ref-061]:
 
 ```rust
@@ -262,8 +259,7 @@ that option at [`symphonia-codec-aac/src/aac/mod.rs:53`][aac-try-new-061].
 ## What does not work
 
 - Setting `AudioDecoderOptions::gapless(true)` alone on Symphonia 0.6.1:
-  `AacDecoder::try_new` takes `_opts` unused at
-  [`symphonia-codec-aac/src/aac/mod.rs:53`][aac-try-new-061],
+  `AacDecoder::try_new` takes `_opts` unused at [`symphonia-codec-aac/src/aac/mod.rs:53`][aac-try-new-061],
   and `decode_ref` returns the block without applying packet trims at
   [`symphonia-codec-aac/src/aac/mod.rs:264-272`][aac-decode-ref-061].
 - Reading the `iTunSMPB` tag through `reader.metadata()`:
@@ -274,8 +270,7 @@ that option at [`symphonia-codec-aac/src/aac/mod.rs:53`][aac-try-new-061].
 ## Upstream filing decision
 
 `.out-of-scope/` has no exemption for Symphonia or MP4 (checked 2026-12-27).
-Symphonia's `CONTRIBUTING.md` forbids AI-written communications at
-[line 74][contributing],
+Symphonia's `CONTRIBUTING.md` forbids AI-written communications at [line 74][contributing],
 including issue and comment text,
 and takes no whole pull requests;
 the owner writes reports in the owner's own words,
@@ -286,8 +281,7 @@ A read-only search of the makers' tracker on 2026-12-27 found open issue
 [#544](https://github.com/pdeljanov/Symphonia/issues/544),
 `Support gapless playback for ISO MP4 formats`,
 which reports the ignored edit list and `iTunSMPB` on 0.6.1 and carries a reproduction,
-and open pull request
-[#574](https://github.com/pdeljanov/Symphonia/pull/574),
+and open pull request [#574](https://github.com/pdeljanov/Symphonia/pull/574),
 `feat(isomp4): Support edit lists with a single edit`,
 which changes the edit-list side but is unmerged and does not change the AAC decoder's ignored trims;
 closed issue [#363](https://github.com/pdeljanov/Symphonia/issues/363) is about metadata tags,

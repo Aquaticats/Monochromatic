@@ -121,8 +121,7 @@ let seek_pos =
     self.data_start_pos + (actual_ts.get() as u64 * self.packet_info.block_size.get());
 ```
 
-The AIFF reader has the same expression at
-[`symphonia-format-riff/src/aiff/mod.rs:437-441`][aiff-seek-061]:
+The AIFF reader has the same expression at [`symphonia-format-riff/src/aiff/mod.rs:437-441`][aiff-seek-061]:
 
 ```rust
 // symphonia-format-riff-0.6.1/src/aiff/mod.rs:437-441
@@ -188,8 +187,7 @@ has these tests in `symphonia-format-riff/src/wave/mod.rs`:
 
 The three ADPCM tests fail without the mend and pass with it.
 The same commit changes AIFF's expression and adds the same overflow refusal in the CAF reader,
-with `caf_fixed_block_codec_seeks` and `caf_seek_that_overflows_is_refused` in
-`symphonia-format-caf/src/demuxer.rs`.
+with `caf_fixed_block_codec_seeks` and `caf_seek_that_overflows_is_refused` in `symphonia-format-caf/src/demuxer.rs`.
 
 Open pull request [#693](https://github.com/pdeljanov/Symphonia/pull/693),
 `riff: Fix seeking in ADPCM WAVE files.`,
@@ -249,8 +247,7 @@ so late places in long files wait much longer.
 WAV,
 AIFF,
 or ADPCM (checked 2026-12-27).
-Symphonia's `CONTRIBUTING.md` forbids AI-written communications at
-[line 74][contributing],
+Symphonia's `CONTRIBUTING.md` forbids AI-written communications at [line 74][contributing],
 including issue and comment text,
 and takes no whole pull requests;
 the owner writes reports in the owner's own words,
@@ -261,8 +258,7 @@ A read-only search of the makers' tracker on 2026-12-27 found open pull request
 [#693](https://github.com/pdeljanov/Symphonia/pull/693),
 `riff: Fix seeking in ADPCM WAVE files.`,
 which reports the same fault and changes the same files,
-and open issue
-[#492](https://github.com/pdeljanov/Symphonia/issues/492),
+and open issue [#492](https://github.com/pdeljanov/Symphonia/issues/492),
 `AIFF: Support block-aligned sound data.`,
 which is about the `SSND` block-size field rather than this seek calculation;
 no open issue was found for the ADPCM seek calculation itself.
