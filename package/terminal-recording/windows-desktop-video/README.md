@@ -47,6 +47,10 @@ Windows Terminal opens maximized with PowerShell 7,
 with large text in every tab and without a start banner.
 PowerShell 7 comes with the dev tools of the `windows-desktop` image;
 a guest without it is refused with what to do.
+Before the first picture the shell waits for one key.
+When none arrives,
+the recorder clicks into the terminal and tries again,
+and a guest in which no key arrives gives no video.
 `sourceFolder` is the tool folder that prints the sentences;
 tests,
 fixtures and build output are left out of the check.
