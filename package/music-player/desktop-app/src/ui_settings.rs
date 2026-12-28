@@ -30,6 +30,7 @@ use slint::ComponentHandle;
 use crate::ui_screen::{
     model_of,
     read_screen,
+    rows_in_the_shown_model,
     write_screen,
 };
 /// Imports the screen state the editor is held in.

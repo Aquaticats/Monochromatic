@@ -446,6 +446,15 @@ export component SettingsPage inherits Rectangle {
     in property <string> keystore-notice: "";
     // The sentence of a keyring that keeps true peaks waiting, or empty; its line offers Unlock.
     in property <string> keyring-waiting-line: "";
+    // Unlock goes away when the keyring opens. An element that goes away with the keyboard leaves the window with none,
+    // so the list of Settings takes it.
+    property <bool> unlock-has-keyboard: false;
+    changed keyring-waiting-line => {
+        if (root.keyring-waiting-line == "" && root.unlock-has-keyboard) {
+            root.unlock-has-keyboard = false;
+            list-focus.focus();
+        }
+    }
     callback unlock-keyring();
     // The one line for a folder that cannot be written, or empty while the folder can be written.
     in property <string> folder-write-notice: "";
@@ -901,6 +910,8 @@ export component SettingsPage inherits Rectangle {
                                         label: "settings-keyring-unlock";
                                         spoken-name: "Unlock";
                                         activated => { root.unlock-keyring(); }
+                                        gained(reason) => { root.unlock-has-keyboard = true; }
+                                        lost(reason) => { root.unlock-has-keyboard = false; }
                                     }
                                     FocusRing {
                                         y: 4px;

@@ -2961,6 +2961,12 @@ Return or Space on that button while the names are open closes them and keeps th
 Escape and choosing a folder move the keyboard to the track list as before,
 a pointer press shows no ring and gives the keyboard to the window as before,
 and an empty library opens nothing and leaves the keyboard on the button.
+
+An element that goes away while it has the keyboard leaves the window with no focused element,
+and then keys do nothing until Tab or a click.
+So the field rows of the template editor stay while their values change,
+Reset to default gives the keyboard to the template line as it goes away,
+and Unlock in Settings gives it to the list.
 Every focusable element draws the focus ring and nothing else (D117),
 only while the keyboard is in use:
 a key press turns the ring on and a pointer press turns it off.

@@ -58,6 +58,15 @@ export component TemplateEditor inherits Rectangle {
     in property <string> kept-note: "";
     // Whether the Reset to default control is offered, which is when the text differs from the default.
     in property <bool> can-reset: false;
+    // The control goes away as it is used, by its button or by its shortcut. An element that goes away with the keyboard
+    // leaves the window with none, so the template line, which is what has changed, takes it.
+    property <bool> reset-has-keyboard: false;
+    changed can-reset => {
+        if (!root.can-reset && root.reset-has-keyboard) {
+            root.reset-has-keyboard = false;
+            field-input.focus();
+        }
+    }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
@@ -254,6 +263,8 @@ export component TemplateEditor inherits Rectangle {
             label: "reset";
             spoken-name: "Reset to default";
             activated => { root.reset(); }
+            gained(reason) => { root.reset-has-keyboard = true; }
+            lost(reason) => { root.reset-has-keyboard = false; }
         }
         FocusRing {
             radius: 24px;

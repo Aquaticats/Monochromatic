@@ -308,7 +308,11 @@ pub(crate) fn project_pages(window: &AppWindow) {
             value: field.value.as_str().into(),
         });
     }
-    window.set_editor_fields(model_of(field_rows));
+    // A row of this list can have the keyboard while its value changes, so the rows stay and only their values change.
+    window.set_editor_fields(rows_in_the_shown_model(
+        window.get_editor_fields(),
+        field_rows,
+    ));
     let mut notes: Vec<slint::SharedString> = Vec::with_capacity(page.notes.len());
     for note in &page.notes {
         notes.push(note.as_str().into());
