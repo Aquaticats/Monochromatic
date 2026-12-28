@@ -534,7 +534,30 @@ fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
     std::fs::rename(work.join("pending").join(item.id()), claimed.as_path())
         .expect("claimed by the dead service");
     wake_service(&setup);
-    wait_until_settled(&setup, commit.as_str());
+    let settled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        wait_until_settled(&setup, commit.as_str());
+    }));
+    if settled.is_err() {
+        let states: Vec<String> = ["pending", "claimed", "done", "failed"]
+            .iter()
+            .map(|state| {
+                let names: Vec<String> = std::fs::read_dir(work.join(state))
+                    .map(|entries| {
+                        return entries
+                            .flatten()
+                            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                            .collect();
+                    })
+                    .unwrap_or_default();
+                return format!("{state}={names:?}");
+            })
+            .collect();
+        panic!(
+            "the service never settled the push of {} in {work:?}: {states:?}; the services said: {}",
+            item.id(),
+            crate::support_fixture_service_log::service_log(setup.fixture.root.as_path())
+        );
+    }
     assert!(
         work.join("done").join(item.id()).exists(),
         "the push was made and settled as done"

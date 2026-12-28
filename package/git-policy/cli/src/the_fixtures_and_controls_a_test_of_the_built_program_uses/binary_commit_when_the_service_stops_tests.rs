@@ -1459,5 +1459,12 @@ fn a_commit_whose_service_is_killed_names_it_and_says_the_commit_was_not_made() 
         before,
         "no commit was made: {words}"
     );
-    assert!(!index_locked(repo.as_path()), "no index lock is left");
+    assert!(
+        !index_locked(repo.as_path()),
+        "no index lock is left: the lock holds {:?}; the services said: {}",
+        std::fs::read_to_string(repo.join(".git/index.lock")).unwrap_or_else(|error| {
+            return format!("cannot read it ({error})");
+        }),
+        crate::support_fixture_service_log::service_log(fixture.root.as_path())
+    );
 }
