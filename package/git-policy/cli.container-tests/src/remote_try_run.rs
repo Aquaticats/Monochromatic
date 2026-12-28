@@ -240,6 +240,15 @@ fn rent_through_providers(
                 log_text: raw,
             });
         }
+        let last_lines: Vec<&str> = raw
+            .lines()
+            .rev()
+            .filter(|line| return !line.trim().is_empty())
+            .take(2)
+            .collect();
+        for line in last_lines.iter().rev() {
+            println!("  {backend}: {}", mask_line(line));
+        }
     }
     let first: &str = PROVIDERS[0];
     let raw: String = run_provider_attempt(
@@ -256,6 +265,15 @@ fn rent_through_providers(
             backend: first.to_owned(),
             log_text: raw,
         });
+    }
+    let last_lines: Vec<&str> = raw
+        .lines()
+        .rev()
+        .filter(|line| return !line.trim().is_empty())
+        .take(2)
+        .collect();
+    for line in last_lines.iter().rev() {
+        println!("  {first}: {}", mask_line(line));
     }
     return Err(format!(
         "no provider finished the try, even after waiting for {first}; the whole log is {log_path}"
@@ -378,6 +396,10 @@ pub fn run_try(
         );
     })?;
     let commit: String = wait_for_origin(worktree)?;
+    let absolute_worktree = std::fs::canonicalize(worktree)
+        .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
+    std::env::set_current_dir(absolute_worktree.as_path())
+        .map_err(|error| return format!("could not enter the worktree {worktree}: {error}"))?;
     let log_path: String = log_path_of(log_dir, &step);
     println!("asked: {}", request_words_of(&step));
     println!("machine: {name}");
