@@ -432,9 +432,16 @@ fn a_look_from_a_linked_worktree_compares_with_the_main_checkout_and_names_it() 
     // What: `.display()` views a path as printable text.
     // Why:  the reason prints the path this way.
     let named: String = format!("{}, the checkout of main,", scene.repo.display());
+    // What: the doctor's report, not the words of the merge.
+    // Why:  the first look gave this reason already, and a kept worktree is named once for one reason.
+    let report: String = stderr_of(&run_wrapped(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
+    ));
     assert!(
-        said.contains(named.as_str()),
-        "the reason names the place: {said}"
+        report.contains(named.as_str()),
+        "the reason names the place: {report}"
     );
     remove(&scene.fixture);
 }
