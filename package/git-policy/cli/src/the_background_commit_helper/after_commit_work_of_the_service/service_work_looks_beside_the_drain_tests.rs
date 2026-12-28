@@ -833,10 +833,10 @@ const HOLDING_GIVE_WAY_FOR_A_CONTROL: &str = "TEST_ONLY_HOLDING_GIVE_WAY_FOR_A_C
 /// The child body that takes the slot claim and waits on its standard input until killed.
 #[test]
 fn the_child_that_holds_the_slot_claim_for_a_control() {
-    let Some(home) = std::env::var_os(HOLDING_SLOT_CLAIM_FOR_A_CONTROL) else {
+    let Some(home_text) = std::env::var_os(HOLDING_SLOT_CLAIM_FOR_A_CONTROL) else {
         return;
     };
-    let home: PathBuf = PathBuf::from(home);
+    let home: PathBuf = PathBuf::from(home_text);
     let _claim = match crate::converting_the_main_checkout::single_owner_claim::take_claim(
         home.as_path(),
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
@@ -853,10 +853,10 @@ fn the_child_that_holds_the_slot_claim_for_a_control() {
 /// The child body that leaves a give-way word and waits on its standard input until killed.
 #[test]
 fn the_child_that_asks_to_give_way_for_a_control() {
-    let Some(home) = std::env::var_os(HOLDING_GIVE_WAY_FOR_A_CONTROL) else {
+    let Some(home_text) = std::env::var_os(HOLDING_GIVE_WAY_FOR_A_CONTROL) else {
         return;
     };
-    let home: PathBuf = PathBuf::from(home);
+    let home: PathBuf = PathBuf::from(home_text);
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the child asks to give way");
     std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
     use std::io::Read as _;
