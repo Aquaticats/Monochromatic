@@ -1,8 +1,7 @@
 # Amazon EC2 Spot takes back a spot machine during `mvm --backend aws run-commit`, ending the run with status 255
 
 Recorded 2026-12-28 from the AWS records and the mvm run records of that day.
-The owner reported the failure twice,
-the last time at about 04:14 local time
+A test run of the Git wrapper met it at about 04:14 local time
 (09:14 UTC) on machine `final-whole-e9e8148a5` in `eu-west-3`.
 
 ## Symptom
