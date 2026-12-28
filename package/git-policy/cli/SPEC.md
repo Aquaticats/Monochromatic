@@ -686,6 +686,8 @@ and its exit is noticed at once through its pidfd.
 The task runs as `pants --no-pantsd export-codegen <task>` in the separate build folder.
 The main checkout is untouched until the merge lands.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
+starts the build without the person asking for it at that moment,
+and the rebuilt tree lets the merge land,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
 and its line names the files,
@@ -14476,9 +14478,9 @@ because it would record the merge's entries without `MERGE_HEAD`.
 
 Git never leaves a stopped merge beside staged files,
 so the stop names them:
-`git commit` without paths and `git merge --continue` take the whole index into the merge commit,
-while `git commit` of named paths commits them apart from the merge,
-which stays open.
+a commit without paths and `git merge --continue` take the whole index into the merge commit,
+while committing named paths leaves the merge open;
+[the README](README.md#a-conflict) gives the commands a person types.
 `git merge --abort` is refused while such a file is staged,
 because `git reset --merge` would put it back to `HEAD`'s content.
 The refusal calls it staged work that is not part of the merge,
@@ -14565,9 +14567,8 @@ monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <type
 
 When a later command tries the parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder and the rebuilt tree lets the merge land.
-That command starts the build without the person asking for it at that moment;
-its line names the conflicted built files,
-the task and that the merge conflicts only on those built files.
+[Built files configuration](#built-files-configuration) gives that the build starts without being asked for at that moment,
+and what its line names.
 The kept reference record for a parked merge carries the reason `it conflicts`.
 
 One command lists parked merges and takes one back:
@@ -14711,6 +14712,13 @@ The copies are never replaced:
 a second pull that keeps files makes the next numbered folder.
 A pull with nothing stated keeps Git's refusal of divergent branches and its advice.
 
+Native Git's merge that creates a commit runs `git stash create` on the index
+(`save_state()` in Git's `builtin/merge.c`;
+no stash ref is ever stored),
+which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
+and it changes the index and the worktree before it moves the branch,
+so a branch that moved meanwhile (another session's commit,
+or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
 A merge,
 the person's or the auto-push's,
 never runs native Git's stash and never trusts the late ref update:

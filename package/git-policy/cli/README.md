@@ -426,9 +426,8 @@ run the real Git unchanged.
   unstaged edit and untracked file that the merge does not change stays byte for byte as it was.
   A merge that changes a path someone else has staged or modified is completed,
   and that work is carried across it (see "Carrying the person's own work").
-  A merge that conflicts over that work,
-  in the main checkout as over any checkout,
-  is parked on a side ref when no resolution settles every one of it,
+  A merge that conflicts over that work
+  in the main checkout is parked on a side ref when no resolution settles every one of it,
   and the command exits 1 with nothing in the branch,
   the index or a file changed;
   a linked worktree keeps Git's way,
@@ -6880,15 +6879,15 @@ a path set only there is not seen by this refusal.
 The owner's rules (2026-11-03):
 "Auto merging should never fail."
 and "Manual merge should never fail too."
-Native Git's merge that creates a commit does two things that break them in a checkout many sessions share:
-it first runs `git stash create` on the index (`save_state()` in Git's `builtin/merge.c`;
-no stash ref is ever stored),
-which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
+Native Git's merge that creates a commit breaks both rules in a checkout many sessions share:
+it stashes the index first,
+which fails when another process holds `index.lock`,
 and it changes the index and the worktree before it moves the branch,
-so a branch that moved meanwhile (another session's commit,
-or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
+so a branch that moved meanwhile leaves the checkout half merged.
 The wrapper therefore completes the merge itself whenever the command is one it understands,
 whether the index differs from `HEAD` (other sessions' staged work) or not.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked)
+gives Git's own commands and messages and the wrapper's rule.
 Native Git also refuses,
 when the index differs from `HEAD`,
 a `git merge <branch>` that needs a merge commit with
@@ -6999,10 +6998,10 @@ A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
 
-The owner's answer for a merge over unsaved edits is "Carry edits forward (Recommended)" (`SPEC.md`,
-"Merges and commits never fail"),
-and the rules behind it are "Manual merge should never fail too."
-and "never discard user data".
+A merge never discards unsaved edits and never fails because of them:
+the owner chose that it carries them across.
+[Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+has the owner's answer and the rules behind it.
 Native Git refuses such a merge
 (`error: Your local changes to the following files would be overwritten by merge`,
 exit 2),
@@ -7010,33 +7009,27 @@ and so did the wrapper.
 Now the merge runs and the person's work is carried across it:
 
 - Every path the merge changes that holds the person's own work in the worktree or the index has its bytes
-  written as objects,
-  and kept on `refs/cli-git/carried/<n>`,
-  before the first byte of the checkout changes;
-  the merge's record names them.
+  kept before the first byte of the checkout changes,
+  so a `SIGKILL` at any instant leaves them where the next command finds them.
   An untracked file the merge writes over counts,
   including one an ignore rule keeps out of `git status`,
   because its bytes are no less the person's.
-  A `SIGKILL` at any instant leaves them where the next command finds them.
   A path whose index entry carries the `assume-unchanged` or `skip-worktree` mark counts here too:
   Git's status does not list an edit at such a path,
-  so the wrapper compares the worktree copy with the index entry itself
-  (`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_marks_the_status_hides.rs`).
+  so the wrapper compares the worktree copy with the index entry itself.
   A marked path with no worktree file is no edit of yours and stays Git's own answer.
   The mark is not carried:
   after the merge,
-  `git status` lists your edit where the mark had hidden it,
-  because the merge wrote the file.
+  `git status` lists your edit where the mark had hidden it.
   Bytes that only differ in line endings the path's attributes clean away are no edit either,
   so a file marked `text` with CRLF endings in the checkout is left as it is.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked) gives where the bytes are kept and how the marks are read.
 - Those paths are put back to the branch,
   so Git's own two-way update takes them as it always did.
-  Each path is read again just before the write that replaces it,
-  and the file that was there is set aside under a name of its own and checked before it makes way,
-  so a file the person saves while the merge runs is kept rather than replaced:
-  the captured layers go back,
-  the record and the ref go,
-  and the merge is made again on what the file holds now.
+  A file the person saves while the merge runs is kept rather than replaced:
+  the merge is made again on what the file holds now.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked)
+  gives the checks before each write and how the captured layers go back.
 - After the branch moved,
   each of the person's two layers is merged with the merge on its own:
   a staged edit stays staged and an unsaved edit stays unsaved,
@@ -7209,9 +7202,11 @@ with the message the merge would have carried,
 and says that it landed.
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 When a later command tries a parked merge again and only built files are left in conflict,
-the configured task builds them again in the separate folder before the merge lands,
+the configured task builds them again before the merge lands,
 and the command prints the same line naming the built files,
 the task and why it runs.
+[Built files configuration](SPEC.md#built-files-configuration) in `SPEC.md` gives the separate folder,
+the line and that the build starts without the person asking at that moment.
 The kept reference record says why it was kept:
 `it conflicts`.
 
@@ -7983,36 +7978,30 @@ and the record of each file says which line regions the word pass settled.
 [The specification](SPEC.md#word-level-second-merge-pass) has the measurement behind it and the owner's words that prompted it.
 
 A region whose merge would write more than a resolution keeps both sides instead:
-a word written twice in a row that neither side writes twice
+a word written twice in a row that none of the three texts writes twice in a row
 (merge `ef43afe9f9` shipped `return return without_variable == *selected;` that way),
 and,
 where the region spans more than one line on some side,
 a line neither side holds
 (the shape that ran one body into the other mid-sentence).
-A file with such a region stays exactly as Git left it and you resolve it,
-which is what the measured set shows:
-the refusals took both files that wrote a doubled word
-and the 71 lines no side holds that 34 resolved files had joined across lines.
+A file with such a region stays exactly as Git left it and you resolve it.
+[The specification](SPEC.md#word-level-second-merge-pass) has the exact condition and the measured set behind it.
 
 The result can be text neither side wrote:
 two edits of different arguments of one call become one call with both edits.
 Nothing either side added is dropped,
 and no line both sides kept is dropped,
 and the parts are listed so you can check them.
-A region both sides only deleted lines from resolves to the lines both sides kept
-when the base writes each of its lines there once:
+A region both sides only deleted lines from resolves to the lines both sides kept:
 a file that holds one record per line is merged as the union of the two deletions.
-That holds at the end of a file too,
-whether lines end with a line feed or with a carriage return and a line feed:
-the merge writes the lines' own bytes,
-so a file keeps the ending it has,
-and a merge that ends a file writes no line end that file did not hold.
 When the base writes a line twice,
 or a merge would write back more copies of a line than the sides leave
 or hold its lines in an order one side does not,
 the region keeps both sides instead and you resolve it;
 a file so refused never lands without a marker.
-[The specification](SPEC.md#word-level-second-merge-pass) has the exact rules and the bound read over one word merge.
+[The specification](SPEC.md#word-level-second-merge-pass) has the exact rules,
+including the line endings a file keeps,
+and the bound read over one word merge.
 The wrapper's own merges from objects (the merge of a staged-index checkout above,
 the merge of an auto-push that lost a race,
 and the replay of a commit another commit beat to the branch) use the same pass and publish or commit a merge only when every
