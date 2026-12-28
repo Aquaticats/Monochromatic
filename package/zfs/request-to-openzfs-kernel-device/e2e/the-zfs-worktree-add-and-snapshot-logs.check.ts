@@ -24,6 +24,7 @@ import {
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
+  checkGuestModulesAreSelectedOrHaveADriver,
   checkSkippedTestsAreRefusedByName,
   checkTheBuildReadsOneCheckout,
   checkTheListNamesEveryTest,
@@ -381,5 +382,6 @@ await checkSkippedTestsAreRefusedByName({
   originSkipped,
 },);
 await checkTheListNamesEveryTest();
+await checkGuestModulesAreSelectedOrHaveADriver();
 await checkTheBuildReadsOneCheckout({ folder, });
 console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
