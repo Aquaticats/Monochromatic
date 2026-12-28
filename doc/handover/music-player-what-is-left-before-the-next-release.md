@@ -238,10 +238,13 @@ until the owner quits it and starts it again.
   **Written by Claude**):
   the release carries an ad-hoc signature,
   and other projects post notifications with one.
-  Open is whether macOS 27 asks for the permission of such an app,
-  whether the permission outlives an update,
-  and that nobody has pressed a media key or seen a notification of the player on a Mac;
-  a rented Mac with macOS 27 can show it.
+  On a rented Mac with macOS 27.3.1 a small app signed ad hoc was asked for the permission,
+  its notification appeared,
+  and after a second build signed anew the permission still held
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52244947641)).
+  Open is the same with the released player,
+  and a pressed media key:
+  the trial is on the branch `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`.
 
 ## Seen and left
 
