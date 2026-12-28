@@ -403,6 +403,11 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.detect.outputs.build_binaries',
     toMatrixRows(PUBLISH_BUILDS,),
   ],
+  // The ZFS suite's share jobs take a matrix of splits, and every share runs on a fixed Linux label.
+  [
+    'needs.build.outputs.matrix',
+    [],
+  ],
   // Its test, publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
   [
     'needs.detect.outputs.crate_tests',
