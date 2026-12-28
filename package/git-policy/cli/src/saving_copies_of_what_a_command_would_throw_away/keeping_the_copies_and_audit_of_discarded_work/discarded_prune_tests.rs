@@ -30,7 +30,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     audit_records,
     fixture,
 };
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_nested_repository::set_nested_repositories_aside;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::fresh_saved_directory::fresh_saved_directory;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_audit_line::prune_line;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,
@@ -369,20 +369,15 @@ fn a_line_for_a_directory_of_many_copies_lists_a_hundred_and_counts_all() {
 fn the_copy_just_saved_survives_a_pass_that_would_otherwise_remove_it() {
     let root: PathBuf = fixture("prune-just-saved");
     let common: PathBuf = root.join(".git");
-    std::fs::create_dir_all(root.join("nested/.git")).expect("a nested repository");
     std::fs::create_dir_all(&common).expect("common directory");
-    std::fs::write(root.join("nested/a.rs"), "hand edited\n").expect("worktree file");
     let long_ago: i64 = NOW - 60 * DAY;
-    let copies = set_nested_repositories_aside(
-        common.as_path(),
-        root.as_path(),
-        &[b"nested".to_vec()],
-        long_ago,
-    )
-    .expect("saved");
     let saved_root: PathBuf = common.join(SAVED_DIRECTORY);
-    let place: &Path = copies[0].saved_to.as_deref().expect("saved");
-    let name: String = directory_name_of(saved_root.as_path(), place).expect("under the folder");
+    let base: PathBuf = fresh_saved_directory(common.as_path(), long_ago).expect("saved");
+    let place: PathBuf = base.join("nested");
+    std::fs::create_dir_all(place.as_path()).expect("save folder");
+    std::fs::write(place.join("a.rs"), "hand edited\n").expect("worktree file");
+    let name: String =
+        directory_name_of(saved_root.as_path(), place.as_path()).expect("under the folder");
     assert!(
         prune(common.as_path(), NOW, limits(u64::MAX), Some(name.as_str()))
             .removed
@@ -449,14 +444,18 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
             for (number, name) in names.iter().enumerate() {
-                let copies = set_nested_repositories_aside(
+                let base: PathBuf = fresh_saved_directory(
                     common.as_path(),
-                    root.as_path(),
-                    std::slice::from_ref(name),
                     now + i64::try_from(number).unwrap_or(0),
                 )
                 .expect("saved");
-                made.push(copies[0].saved_to.clone().expect("saved"));
+                let place: PathBuf = base.join(String::from_utf8_lossy(name).as_ref());
+                std::fs::rename(
+                    root.join(String::from_utf8_lossy(name).as_ref()).as_path(),
+                    place.as_path(),
+                )
+                .expect("moved");
+                made.push(place);
             }
             return made;
         });

@@ -70,6 +70,7 @@ fn value(
         return match fact {
             AuditFact::Text(_, text) => text.clone(),
             AuditFact::Flag(_, flag) => String::from(if *flag { "true" } else { "false" }),
+            AuditFact::NestedRepositories(_) => String::new(),
         };
     }
     return String::new();

@@ -234,10 +234,9 @@
     },
     "saving_copies_of_what_a_command_would_throw_away": {
       "kind": "group",
-      "purpose": "Saves a copy of work a command would throw away, records it and removes old copies, gathers the facts one worktree removal's audit line carries, and says where a clean put a nested repository.",
+      "purpose": "Saves a copy of work a command would throw away, records it and removes old copies, and gathers the facts one worktree removal's audit line carries.",
       "children": [
         "keeping_the_copies_and_audit_of_discarded_work",
-        "saying_where_a_clean_put_a_nested_repository",
         "the_facts_one_worktree_removal_audit_line_carries"
       ]
     },
@@ -1892,13 +1891,6 @@
       "stands_under": "the_commit_command",
       "why": "It splits from cli/uploading_large_files, standing above it, because invocation/entry_push_stacking_and_lfs_upload.rs uses lfs/lfs_upload_settings.rs; its shelf is the_commit_command.",
       "what_it_holds": "Runs the Git LFS step before a push a person typed: the check that git-lfs can start, the plan of what the upload sends, and the upload itself, with the caller's own streams."
-    },
-    "cli/saying_where_a_clean_put_a_nested_repository": {
-      "crate": "cli",
-      "folder": "saying_where_a_clean_put_a_nested_repository",
-      "stands_under": "saving_copies_of_what_a_command_would_throw_away",
-      "why": "It splits from cli/rules_about_where_a_command_may_run, standing above it, because commit/commit_command.rs uses repo_read/the_facts_a_repository_reads.rs; its shelf is saving_copies_of_what_a_command_would_throw_away.",
-      "what_it_holds": "Says where a clean put the nested Git repositories it moved aside, naming the repository, the place it is now and how to look at it, and gives the rejection that names where a repository still is and every way forward when one could not be moved."
     },
     "cli/scanning_for_holders_and_reading_the_answer_back": {
       "crate": "cli",

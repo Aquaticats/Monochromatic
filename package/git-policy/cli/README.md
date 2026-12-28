@@ -5939,8 +5939,12 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
-- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
-  moving it whole beside the audit log and naming it before Git runs.
+- A clean in a linked worktree at two forces deletes each nested Git repository it would delete,
+  as real Git does,
+  keeps no saved copy,
+  names each repository in one plain line on standard error before Git runs,
+  and logs the command,
+  each repository's path and the tips of its branches in its audit line.
   Git prints the names it deletes from the directory the clean runs in,
   so a clean typed in `sub` prints `Would remove ./inner`
   (measured with Git 2.56.1);
@@ -6409,9 +6413,11 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
-and a saved copy is the only remaining content of what the command that saved it deleted.
-When a new copy has been made and synced,
-the wrapper removes the saves older than 30 days,
+and a saved copy is the only remaining content of what the command that set it aside deleted,
+such as a dead index lock.
+The commit service's after-commit upkeep runs the pass,
+reading the limits from the configuration of the repository it serves,
+and removes the saves older than 30 days,
 then,
 while the folder is over 1 GiB,
 the oldest saves first.

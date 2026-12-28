@@ -601,11 +601,6 @@ so the defaults stay at the coordinator's earlier values,
 and the coordinator's choice among the options in `doc/planning/cli-git-shipped-limits-audit.md`
 ("Defaults for saved conflict copies",
 open to the owner's veto) is pending.
-A saved copy can be the only copy of a person's work,
-because a nested Git repository a clean would have deleted
-was the only place its own history and the uncommitted files inside it stood;
-that is why the choice is open.
-
 The pass that applies them is described under "The folder of saved copies".
 
 ### Delivered owed index records
@@ -31975,12 +31970,17 @@ A `-x` clean needs no such reading:
 it deletes every untracked file whether a pattern calls it ignored or not,
 and a plain `-f` clean only loses files from that set when a pattern moves them out of it,
 which the status measurement over-reports rather than under-reports.
-A clean in a linked worktree that deletes ignored files with two or more `-f` keeps every nested Git repository first.
+A clean in a linked worktree that deletes ignored files with two or more `-f` deletes every nested Git repository below the paths Git names,
+as real Git does:
 Git removes such a repository whole (`builtin/clean.c`,
 `if (force > 1) rm_flags = 0`),
 with its own history and its uncommitted files,
 and the outer worktree reports it as one ignored directory,
 so nothing else the policy reads can see the work inside it.
+The owner answered on 2026-11-15 "Delete and log (Recommended)":
+the clean deletes it as real Git does,
+the wrapper logs the command and what went,
+and no saved copy is kept.
 One force never removes a nested repository,
 so a clean with one force asks nothing about them.
 Git names the paths itself:
@@ -32005,11 +32005,11 @@ which is what Git itself counts as a repository (`is_nonbare_repository_dir`).
 The wrapper walks only the paths Git named,
 never the worktree,
 and it opens no directory below a repository it found,
-because moving that one takes everything inside it.
+because deleting that one takes everything inside it.
 Git's one-force answer is no list of the same repositories and is not read:
 at one force the directory walk skips every nested repository itself (`DIR_SKIP_NESTED_GIT`),
 without a word,
-so a repository below an untracked directory was deleted unsaved while that answer named nothing,
+so a repository below an untracked directory was deleted unnoticed while that answer named nothing,
 and `msg_would_skip_git_dir` reaches the answer only for a repository inside a directory the answer already lists.
 A path Git had to quote (a name holding a newline,
 a quote or another byte it cannot print) is decoded
@@ -32019,34 +32019,26 @@ A path that is not a plain relative path names nothing the wrapper may look insi
 a path reached through a symbolic link is removed as the link alone,
 and a directory the wrapper cannot open stops the command,
 because what it holds was not seen.
-Only the outermost of two repositories is kept,
-because moving a repository takes everything inside it.
-Each repository is moved whole to
-`<common git dir>/monochromatic-git-policy-cli/discarded/<stamp>/<path below the worktree>`,
-the clean then runs as typed,
-the person is told where each one is before Git starts,
-and the audit line carries `outcome` `saved-nested-repository` with one `copies` entry per repository,
-written `<path> => <place>`.
-A rename keeps every byte and the repository's own `.git` without copying anything,
-the place is the folder the age and size limits already prune,
-and a generation whose line names a copy still on disk outlives those limits like a saved conflicted file's.
-A move the system refuses stops the command and puts back every repository that save had already moved,
-so the worktree is exactly as it was;
-a put-back the system refuses in turn is the one exception,
-and the rejection names that repository and the place it is,
-because nothing else would.
-The deliberate way to delete such a repository with the rest is the escape hatch,
-which the rejection names.
-An interactive clean is not moved at all:
+Only the outermost of two repositories is named,
+because deleting a repository takes everything inside it.
+Each repository is deleted by the clean as typed,
+one plain line on standard error names the repository and its path before Git starts,
+and the audit line carries `facts` `nestedRepositories`,
+one entry per repository with its `path` and its `refs`,
+each reference with its `ref` and its `object`,
+or `refs` `cannot be read` with `why` when Git could not list them.
+The clean deletes such a repository as typed;
+passing `--no-enforce-worktree` directly after `clean` skips the guard and deletes it too,
+without naming it.
+An interactive clean is not named at all:
 its menu is answered after Git starts,
 so nothing can ask the person before Git deletes,
-and a repository moved before the menu is one the person never chose to delete,
-while a person who then quits has a worktree a command that deleted nothing has changed.
+and keeping the repository in the worktree lets the person see what the menu will do and stop before anything goes.
 Such a clean runs with `--no-force -f` written at the end of its own options when its menu would offer a nested repository,
 which lands Git on the one force at which it keeps every nested repository itself,
 the menu then offers exactly what the clean deletes,
-and the notice names the repository that stayed,
-the same clean without `-i` (which saves it whole first) and the escape hatch (which deletes it with the rest).
+quitting deletes nothing,
+and the notice names the repository that stayed and says that the same clean without `-i` deletes it and logs its path and branch tips.
 The pair is not written where the person asked for the worktree enforcement to be skipped.
 A dry run that never answered,
 which is one that ended without an exit status,
@@ -32796,25 +32788,23 @@ and the record then says `hatch`.
 
 #### The folder of saved copies
 
-A clean that would delete a nested Git repository
-("Nested Git repositories a clean would delete") moves each one into
-`<common-git-dir>/monochromatic-git-policy-cli/discarded/<UTC time as YYYY-MM-DDTHH-MM-SS>/<path from the top of the worktree>`,
-next to `monochromatic-git-policy-cli-audit.jsonl`;
-a second invocation in the same second gets `-1`,
+The folder `<common-git-dir>/monochromatic-git-policy-cli/discarded/` is where the wrapper sets aside files beside `monochromatic-git-policy-cli-audit.jsonl`,
+in a private directory (`0700`) named for the second (`YYYY-MM-DDTHH-MM-SS`),
+a second save in that second taking `-1`,
 `-2` and so on after the time.
-The directories are private (`0700`).
-The command prints where each one went before Git runs.
-If a repository cannot be moved (a full disk,
-a refused permission,
-a place that is not a directory,
-a repository on another file system),
-the command is rejected with a finding that names the path or place and the system's reason,
-every repository already moved is put back,
-and nothing is changed.
-
-The folder is bounded after each save that moved at least one repository,
-once the move is complete and synced (so a kill while moving costs no older copy),
-with nothing waiting on it.
+A clean that deletes a nested Git repository keeps no copy
+("Nested Git repositories a clean would delete").
+The folder's age and size limits are the `discardedCopies` settings,
+and the pass that applies them runs in the commit service's after-commit upkeep,
+with nothing a person waits for behind it,
+reading those settings from the settings file of the worktree the commit was made in,
+or,
+where that worktree is gone or has none,
+from the one of the main checkout.
+While a settings file is there and cannot be read,
+the pass removes nothing and says so in the service log,
+because the defaults could remove what those settings keep.
+The pass reads and removes everything through one descriptor:
 The folder is opened once without following a link at `monochromatic-git-policy-cli` or `discarded`
 (a link there,
 or a non-directory,
@@ -32923,9 +32913,14 @@ the two-field form every other record of a path takes (`path_bytes_in_records.rs
 so a command whose working directory or argument is not UTF-8 is still the command the line names:
 the line exists to attribute a loss to it.
 The text fields hold what a reader of an earlier release read.
-A `saved-nested-repository` line also has `copies`,
+A `saved-nested-repository` line was written by an earlier release with `copies`,
 a list of `<path> => <place>`,
-whose places hold the repositories a clean would have deleted.
+whose places held the repositories that release moved aside;
+no command writes it now.
+An `allowed` clean whose second force deleted nested repositories also has `facts` `nestedRepositories`,
+one entry per repository with its `path` and its `refs`,
+each reference with its `ref` and its `object`,
+or `refs` `cannot be read` with `why`.
 No outcome of this release copies anything before an abort,
 a skip or a conflict-side line:
 those forms are refused instead.

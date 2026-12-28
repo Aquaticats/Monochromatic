@@ -198,7 +198,7 @@
     "the_decision_one_command_ends_in::Action": "(removed)",
     "the_decision_one_command_ends_in::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "conflict_sides::SavedCopy": "conflict_side_notice",
+    "fresh_saved_directory::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
     "real_git::SearchedCandidate": "real_git_candidate",
@@ -760,10 +760,10 @@
       "reading_branches_tags_and_markers",
       "operation_in_progress"
     ],
-    "conflict_sides": [
+    "fresh_saved_directory": [
       "cli",
       "saving_copies_of_what_a_command_would_throw_away",
-      "conflict_sides"
+      "fresh_saved_directory"
     ],
     "current_step_record": [
       "cli",
@@ -5737,10 +5737,10 @@
         "reading_branches_tags_and_markers",
         "operation_in_progress"
       ],
-      "conflict_sides": [
+      "fresh_saved_directory": [
         "cli",
         "keeping_the_copies_and_audit_of_discarded_work",
-        "conflict_sides"
+        "fresh_saved_directory"
       ],
       "coverage_checks": [
         "cli",
@@ -5951,11 +5951,6 @@
         "cli",
         "keeping_the_copies_and_audit_of_discarded_work",
         "discard_audit_record"
-      ],
-      "discarded_nested_repository": [
-        "cli",
-        "keeping_the_copies_and_audit_of_discarded_work",
-        "discarded_nested_repository"
       ],
       "discarded_prune": [
         "cli",
@@ -9166,11 +9161,6 @@
         "cli",
         "rules_about_where_a_command_may_run",
         "rejection_texts_of_the_linked_worktree_rule"
-      ],
-      "rule_linked_worktree_nested_repository_messages": [
-        "cli",
-        "saying_where_a_clean_put_a_nested_repository",
-        "rule_linked_worktree_nested_repository_messages"
       ],
       "rule_repository_stash": [
         "cli",
@@ -12512,11 +12502,6 @@
         "the_facts_a_policy_asks_and_the_work_a_command_would_throw_away",
         "rule_linked_worktree_marks_messages"
       ],
-      "rule_linked_worktree_nested_repository_messages_tests": [
-        "cli",
-        "saying_where_a_clean_put_a_nested_repository",
-        "rule_linked_worktree_nested_repository_messages_tests"
-      ],
       "commit_build_part_durations_tests": [
         "cli",
         "building_the_private_index_keeping_the_timing_figures_and_making_the_message",
@@ -15804,7 +15789,6 @@
       "cli/spelling_the_numbers_and_the_start_time_a_removal_plan_writes": "Spells two values of the record that says what a clone removal will destroy, an unsigned number with no sign and no leading zero and the moment the removal started as an ISO 8601 second with the machine's own offset, and reads both back.",
       "cli/the_review_credential_that_hides_its_value": "The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket.",
       "cli/the_facts_a_policy_asks_and_the_work_a_command_would_throw_away": "Declares the facts a policy may ask a repository through, with the shapes the answer about an abort's discarded work comes back in, and holds what the rules that refuse a command need for the work it would throw away: the paths an abort discards and the ways forward, the arguments that keep a clean's nested repositories, and the sentences for work an index mark or a submodule hides.",
-      "cli/saying_where_a_clean_put_a_nested_repository": "Says where a clean put the nested Git repositories it moved aside, naming the repository, the place it is now and how to look at it, and gives the rejection that names where a repository still is and every way forward when one could not be moved.",
       "cli/running_the_policies_at_one_point_and_deciding_the_outcome": "Runs the configured policies at one point of a commit or push and decides the outcome: what one lifecycle offers the content policies and the candidates it prepared for them, the corrections a fixing pass proposes and a later pass reads, whether the command may go on, and the notice a command prints when this program cannot do that work yet.",
       "cli/why_the_engine_failed_and_where_a_policy_runs": "Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves.",
       "cli/the_provider_that_asks_real_git_for_a_repository_fact": "Holds the one provider that asks real Git for a repository fact: the executable path, the global options and the child environment it carries, the one counted query every fact goes through, and the message a fact reports when Git could not be started.",

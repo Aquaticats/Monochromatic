@@ -19,6 +19,28 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 
 /// What:
+///  One nested Git repository a command deleted:
+///  its path below the worktree,
+///  and the references Git listed for it or the reason it could not list them.
+/// Why:
+///   The audit line names what went,
+///  which is its path and the tips of its branches,
+///  and a repository whose references could not be read is named with that fact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NestedRepositoryAudit = { path: string; refs: [string, string][] | string; why?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NestedRepositoryAudit {
+    /// The repository's path below the worktree.
+    pub path: String,
+    /// The references and their tips,
+    ///  or the reason they could not be read.
+    pub refs: Result<Vec<(String, String)>, String>,
+}
+
+/// What:
 ///  One named fact a record carries beside the fields every record has.
 ///  An `enum` is a closed set of named alternatives.
 /// Why:
@@ -31,7 +53,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AuditFact = { kind: 'text'; name: string; value: string } | { kind: 'flag'; name: string; value: boolean };
+/// type AuditFact = { kind: 'text'; name: string; value: string } | { kind: 'flag'; name: string; value: boolean }
+///   | { kind: 'nestedRepositories'; value: NestedRepositoryAudit[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AuditFact {
@@ -42,6 +65,9 @@ pub enum AuditFact {
     /// A yes-or-no answer,
     ///  written as JSON `true` or `false`.
     Flag(&'static str, bool),
+    /// The nested repositories a forced clean deleted,
+    ///  each with its path and branch tips.
+    NestedRepositories(Vec<NestedRepositoryAudit>),
 }
 
 impl AuditFact {
@@ -49,6 +75,7 @@ impl AuditFact {
     pub fn name(&self) -> &'static str {
         match self {
             AuditFact::Text(name, _) | AuditFact::Flag(name, _) => return name,
+            AuditFact::NestedRepositories(_) => return "nestedRepositories",
         }
     }
 
@@ -59,8 +86,48 @@ impl AuditFact {
             AuditFact::Flag(_, value) => {
                 return String::from(if *value { "true" } else { "false" });
             }
+            AuditFact::NestedRepositories(repositories) => {
+                let mut rendered: Vec<String> = Vec::with_capacity(repositories.len());
+                for repository in repositories {
+                    rendered.push(nested_repository_json(repository));
+                }
+                return format!("[{}]", rendered.join(","));
+            }
         }
     }
+}
+
+/// What:
+///  One nested repository as the JSON object the audit line carries.
+/// Why:
+///   The keys are the ones the worktree removal's own record uses:
+///  `path`,
+///  `ref` and `object` for each tip,
+///  and `refs` with `why` when they could not be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nestedRepositoryJson(repository: NestedRepositoryAudit): string;
+/// ```
+fn nested_repository_json(repository: &NestedRepositoryAudit) -> String {
+    let path: String = quote(repository.path.as_str());
+    return match &repository.refs {
+        Ok(refs) => {
+            let mut listed: Vec<String> = Vec::with_capacity(refs.len());
+            for (name, object) in refs {
+                listed.push(format!(
+                    "{{\"ref\":{},\"object\":{}}}",
+                    quote(name.as_str()),
+                    quote(object.as_str())
+                ));
+            }
+            format!("{{\"path\":{path},\"refs\":[{}]}}", listed.join(","))
+        }
+        Err(why) => format!(
+            "{{\"path\":{path},\"refs\":\"cannot be read\",\"why\":{}}}",
+            quote(why.as_str())
+        ),
+    };
 }
 
 /// What:

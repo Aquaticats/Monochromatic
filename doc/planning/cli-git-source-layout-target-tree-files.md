@@ -2499,7 +2499,7 @@ package/git-policy/cli/src/
       Everything one audit record states, and its line as JSON.
     discarded_nested_repository.rs  <- src/native/conflict/discarded_nested_repository.rs
       Moving the nested Git repositories a clean would delete beside the audit log, before Git runs.
-    conflict_sides.rs  <- src/native/conflict/conflict_sides.rs
+    fresh_saved_directory.rs  <- src/native/conflict/conflict_sides.rs
       The saved copy of each file a command that discards the person's own work replaces, and the one ...
     conflict_side_source.rs  <- src/native/conflict/conflict_side_source.rs
       Finding the worktree file a conflict-side command is about to replace, and copying it.
