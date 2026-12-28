@@ -107,6 +107,26 @@ await describe({
             },),).toStrictEqual(['//package/demo/cli:inspect.bundle',],);
           },
         },),
+        it({
+          name: 'leaves the source navigator\'s inspections that the nightly container tests check runs out, though no list names them',
+          fn: async () => {
+            /**
+             Those inspections beside one this check still runs.
+             */
+            const buildText = buildFileOf([
+              { name: 'inspect.bundle', },
+              { name: 'inspect.find-regex', },
+              { name: 'inspect.language-lifecycle', },
+            ],);
+            expect(inspectTaskAddressesOf({
+              folder: 'package/ide/app',
+              buildText,
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },),).toStrictEqual(['//package/ide/app:inspect.bundle',],);
+          },
+        }),
       ],
     }),
     describe({

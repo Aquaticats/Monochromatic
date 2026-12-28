@@ -1501,6 +1501,9 @@ jobs:
           PACKAGES: ${{ needs.plan.outputs.check-container-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
+      - name: Install the language server the source navigator's language inspections run
+        if: ${{ contains(steps.needs.outputs.libraries, 'bubblewrap') }}
+        run: rustup component add rust-analyzer
       - name: Install the repository tools this leg's tasks run
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -1597,6 +1600,20 @@ jobs:
       - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.fuzz.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-fuzz-record != 'never' && needs.plan.outputs.check-fuzz-runs == 'true' && steps.fuzz.outputs.record-state != '' }}
         run: echo The fuzz check recorded its state at this commit
+# The input that broke a target, and what the target said about it: another run may not find the same input again. A
+# package keeps them in its artifacts folder, or in a folder for each target of its campaign. The corpora stay behind,
+# because they are large and the next run starts from the package's seeds.
+      - name: Keep what a red fuzz run found
+        if: ${{ !cancelled() && steps.fuzz.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: fuzz-findings-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: |
+            package/*/*.fuzz/artifacts/
+            package/*/*.fuzz/target/verification/*/*/artifacts/
+            package/*/*.fuzz/target/verification/*/*/*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

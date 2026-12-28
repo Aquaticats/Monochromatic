@@ -213,6 +213,38 @@ fn read_plain_file_with(
 }
 
 /// What:
+///  Open a plain file relative to an open directory without following a final link,
+///  without blocking and without waiting,
+///  and take its type from the open handle.
+/// Why:
+///  The boot probe and the add's plan reader hold a folder open,
+///  so a name replaced after the folder was checked cannot redirect them,
+///  and the type of what they opened is the kind they then check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = requirePlain(openAt(directory, relative, RDONLY | NONBLOCK | CLOEXEC | NOFOLLOW));
+/// ```
+///
+/// # Errors
+/// Opening the file failed,
+/// or the open handle is not a regular file.
+pub(crate) fn open_plain_file_at(
+    directory: impl std::os::fd::AsFd,
+    relative: &Path,
+) -> std::io::Result<std::fs::File> {
+    use rustix::fs::{
+        Mode,
+        OFlags,
+        openat,
+    };
+
+    let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC | OFlags::NOFOLLOW;
+    let file = openat(directory, relative, flags, Mode::empty())?;
+    return require_plain(file.into());
+}
+
+/// What:
 ///  Read a file relative to an open directory without following a final link.
 /// Why:
 ///  The boot probe should read the table from the very same procfs where it found the thread,
@@ -220,7 +252,7 @@ fn read_plain_file_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return readBounded(requirePlain(openAt(directory, relative, noFollow | nonBlock)), limit);
+/// return readBounded(openPlainFileAt(directory, relative), limit);
 /// ```
 ///
 /// # Errors
@@ -231,23 +263,17 @@ pub(crate) fn read_plain_file_at(
     relative: &Path,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
-    use rustix::fs::{
-        Mode,
-        OFlags,
-        openat,
-    };
-
     #[cfg(test)]
     note_a_read(relative);
-    let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC | OFlags::NOFOLLOW;
-    let file = openat(directory, relative, flags, Mode::empty())?;
-    return read_bounded(require_plain(file.into())?, limit);
+    return read_bounded(open_plain_file_at(directory, relative)?, limit);
 }
 
 /// What:
 ///  Read a verified file with the caller's byte limit.
 /// Why:
-///  Read one byte past the limit so a truncated prefix can never look like a full record.
+///  Read one byte past the limit so a truncated prefix can never look like a full record,
+///  and the add's plan reader reads the bytes of the very open file whose kind,
+///  size and owner it checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,7 +283,7 @@ pub(crate) fn read_plain_file_at(
 ///
 /// # Errors
 /// The file could not be read or it exceeded the caller's limit.
-fn read_bounded(
+pub(crate) fn read_bounded(
     file: std::fs::File,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {

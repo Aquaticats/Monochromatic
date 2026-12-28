@@ -4652,6 +4652,10 @@ and a task is one of them when all of these hold:
 
 A new task that starts containers declares `//:podman`,
 and is run from the next night on.
+A task whose name or `BUILD` entry does not choose it can be named with its reason in
+`ci-push-checks-container-tests-extra-tasks.data.ts`;
+that list holds the source navigator's `inspect.*` tasks,
+its release Clippy and its nextest config check.
 The package tests job leaves these tasks to this job,
 reading the same `testableContainerTasksOf` result,
 so no task runs in both jobs.
@@ -4726,6 +4730,9 @@ another crate's locked dependencies,
 or the pull of the CachyOS image the runner's processor supports.
 `CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
 because a hosted runner gives the job no `io` controller.
+The source navigator's package needs `apt:bubblewrap`,
+its `inspect.search-runtime` needs `tool:ripgrep` for the root `rg` system binary,
+and a leg whose libraries name bubblewrap installs `rust-analyzer` into the locked Rust toolchain before its tasks run.
 
 A task passes when its command ends with status 0,
 Pants ran it,
@@ -4783,9 +4790,6 @@ So a new package is fuzzed from the next night on.
 the tasks a hosted runner cannot run,
 each with its reason,
 and the tools and crates a package's tasks need first.
-The night leaves out the Git wrapper's smoke run,
-whose instrumented build needs more memory than a hosted machine has,
-with the wrapper's session.
 
 #### What a night selects
 
@@ -4826,6 +4830,10 @@ the path and the smallest input that fails.
 Handing `{ seed, path, endOnFailure: true }` to that property in its test runs the same input again.
 A campaign of `cargo fuzz` prints the file it wrote under `artifacts/`;
 `cargo fuzz run <target> <file>` runs it again.
+The run keeps that file for seven days,
+with the target's log where the package writes one,
+as the artifact `fuzz-findings-<shard>-of-<shards>`:
+`gh run download <run> --pattern 'fuzz-findings-*'`.
 A red task is run again the next night whether anything changed or not.
 
 What the first whole run showed (51808412880):
