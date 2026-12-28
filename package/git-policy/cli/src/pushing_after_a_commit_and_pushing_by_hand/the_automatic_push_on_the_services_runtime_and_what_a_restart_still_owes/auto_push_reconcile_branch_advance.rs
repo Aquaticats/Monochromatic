@@ -36,6 +36,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
+/// The log lines of the Git steps the move runs.
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_streams;
 /// Import the probe's Git runner and its awaited queries.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
     PushGit,
@@ -48,6 +50,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
 use std::time::Duration;
 /// Import the borrowed and owned path types the record is written in.
 use std::path::{
+    Path,
     PathBuf,
 };
 
@@ -275,4 +278,294 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
         }
     }
     return Ok(Ok(kept));
+}
+
+/// What:
+///  Where the published merge left the branch a push sent,
+///  and whether its worktree followed it.
+/// Why:
+///   The branch follows the published merge wherever it is checked out:
+///  here,
+///  in another linked worktree under that worktree's own uncommitted-work rules,
+///  or as a ref no worktree holds;
+///  every other branch and every checkout stay where they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Advanced = { kind: 'here'; kept: boolean } | { kind: 'elsewhere'; worktree: string; kept: boolean } | { kind: 'nowhere' } | { kind: 'not'; reason: string };
+/// ```
+pub(crate) enum Advanced {
+    /// The branch and this worktree,
+    /// which has it checked out,
+    /// moved to the merge;
+    /// `kept` says uncommitted work was left as it was.
+    Here {
+        /// Whether uncommitted work was left in place.
+        kept: bool,
+    },
+    /// The branch and the linked worktree at `worktree`,
+    /// which has it checked out,
+    /// moved to the merge.
+    Elsewhere {
+        /// The worktree that had the branch checked out.
+        worktree: PathBuf,
+        /// Whether that worktree's uncommitted work was left in place.
+        kept: bool,
+    },
+    /// No worktree had the branch checked out,
+    /// so only its ref moved and no file was written.
+    Nowhere,
+    /// The branch was not moved,
+    /// and this is why.
+    Not {
+        /// Why the branch is not at the merge.
+        reason: String,
+    },
+}
+
+/// What:
+///  The worktree a `worktree list --porcelain -z` listing says has `branch_ref` checked out.
+/// Why:
+///   Only the worktree that holds the branch has files to follow it;
+///  a branch no worktree holds needs no file written,
+///  and another worktree's checkout must never be moved without its files following.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function worktreeHolding(listing, branchRef) { let path; for (const field of listing.split('\0')) { if (field.startsWith('worktree ')) path = field.slice(9); else if (field === `branch ${branchRef}`) return path; } return undefined; }
+/// ```
+fn worktree_holding(
+    listing: &[u8],
+    branch_ref: &str,
+) -> Option<PathBuf> {
+    let mut current: Option<PathBuf> = None;
+    for field in listing.split(|byte| *byte == 0) {
+        if field.is_empty() {
+            continue;
+        }
+        if let Some(path) = field.strip_prefix(b"worktree ".as_slice()) {
+            current = Some(PathBuf::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+            ));
+            continue;
+        }
+        let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(field);
+        if let Some(named) = text.strip_prefix("branch ")
+            && named == branch_ref
+        {
+            return current;
+        }
+    }
+    return None;
+}
+
+/// What:
+///  The worktree that has `branch_ref` checked out,
+///  or `Err` when the listing could not be read.
+/// Why:
+///   An unreadable listing must refuse the move rather than treat the branch as held nowhere
+///  and leave a worktree's files behind its branch.
+///
+async fn worktree_holding_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+) -> Result<Result<Option<PathBuf>, String>, SingleFlightError> {
+    let listed = run_query_awaiting(git, &argv(&["worktree", "list", "--porcelain", "-z"])).await?;
+    if listed.code != Some(0) {
+        return Ok(Err(String::from("the worktrees could not be listed")));
+    }
+    return Ok(Ok(worktree_holding(&listed.stdout, branch_ref)));
+}
+
+/// What:
+///  The top-level directory of this command's worktree,
+///  as bytes Git printed.
+/// Why:
+///   The worktree listing names every worktree by its absolute path,
+///  and this names the one the command runs in so the two can be compared without reading the disk.
+///
+async fn current_worktree_top(git: &PushGit) -> Result<Option<PathBuf>, SingleFlightError> {
+    let top = run_query_awaiting(git, &argv(&["rev-parse", "--show-toplevel"])).await?;
+    if top.code != Some(0) {
+        return Ok(None);
+    }
+    let printed: &[u8] = top
+        .stdout
+        .strip_suffix(b"\n".as_slice())
+        .unwrap_or(top.stdout.as_slice());
+    return Ok(Some(PathBuf::from(
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+    )));
+}
+
+/// Whether this environment variable names a repository location another worktree's Git must not read.
+fn names_the_repository(name: &str) -> bool {
+    return matches!(
+        name,
+        "GIT_DIR" | "GIT_WORK_TREE" | "GIT_INDEX_FILE" | "GIT_COMMON_DIR"
+    );
+}
+
+/// The same Git context run in another worktree,
+/// with the caller's repository-location variables removed.
+fn git_at(
+    git: &PushGit,
+    directory: &Path,
+) -> PushGit {
+    let environment = git
+        .environment
+        .iter()
+        .filter(|(name, _)| !name.to_str().is_some_and(names_the_repository))
+        .cloned()
+        .collect();
+    return PushGit {
+        real_git: git.real_git.clone(),
+        cwd: directory.to_path_buf(),
+        environment,
+        lfs: git.lfs,
+    };
+}
+
+/// What:
+///  Move a branch no worktree has checked out by its ref alone,
+///  by a compare-and-swap against the tip the push sent.
+/// Why:
+///   A branch checked out nowhere has no index or files to move;
+///  its ref still moves only if it still names the pushed tip,
+///  so a branch that moved since is refused and never overwritten.
+///
+async fn move_the_ref_only_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+    local: &str,
+    merge_oid: &str,
+) -> Result<Result<(), String>, SingleFlightError> {
+    let tip = run_query_awaiting(
+        git,
+        &argv(&[
+            "rev-parse",
+            "--verify",
+            format!("{branch_ref}^{{commit}}").as_str(),
+        ]),
+    )
+    .await?;
+    if tip.code != Some(0) || String::from_utf8_lossy(&tip.stdout).trim() != local {
+        return Ok(Err(String::from(
+            "the branch moved after the commit landed",
+        )));
+    }
+    let message: String =
+        format!("merge: fast-forward {branch_ref} to the published reconcile merge");
+    let moved = run_query_awaiting(
+        git,
+        &argv(&[
+            "update-ref",
+            "-m",
+            message.as_str(),
+            branch_ref,
+            merge_oid,
+            local,
+        ]),
+    )
+    .await?;
+    if moved.code != Some(0) {
+        return Ok(Err(format!(
+            "Git refused the fast-forward: {}",
+            String::from_utf8_lossy(&moved.stderr)
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .trim()
+        )));
+    }
+    record_streams(
+        &["update-ref", branch_ref, merge_oid, local],
+        &moved.stdout,
+        &moved.stderr,
+    );
+    return Ok(Ok(()));
+}
+
+/// What:
+///  Move the branch a push sent to the published merge,
+///  in whichever worktree has it checked out,
+///  and never another branch.
+/// Why:
+///   The merge is wanted also for a typed push and for a branch that is not checked out;
+///  a branch held nowhere moves by its ref alone,
+///  a branch held here or in a linked worktree moves with that worktree's files under its own
+///  uncommitted-work rules,
+///  and every other branch and checkout stay where they are.
+///
+pub(crate) async fn advance_pushed_branch_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+    local: &str,
+    merge_oid: &str,
+    settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
+) -> Result<Advanced, SingleFlightError> {
+    let holder: Option<PathBuf> = match worktree_holding_awaiting(git, branch_ref).await? {
+        Ok(found) => found,
+        Err(reason) => {
+            return Ok(Advanced::Not {
+                reason,
+            });
+        }
+    };
+    let Some(place) = holder else {
+        return match move_the_ref_only_awaiting(git, branch_ref, local, merge_oid).await? {
+            Ok(()) => Ok(Advanced::Nowhere),
+            Err(reason) => Ok(Advanced::Not {
+                reason,
+            }),
+        };
+    };
+    let here: bool = match current_worktree_top(git).await? {
+        Some(top) => top == place,
+        None => {
+            return Ok(Advanced::Not {
+                reason: String::from("the current worktree could not be named"),
+            });
+        }
+    };
+    if here {
+        return match advance_local_branch_moving_waiting_at_most(
+            git,
+            branch_ref,
+            local,
+            merge_oid,
+            &SHIPPED_MOVE,
+            None,
+            settle_failed_merge_on_a_task,
+        )
+        .await?
+        {
+            Ok(kept) => Ok(Advanced::Here {
+                kept,
+            }),
+            Err(reason) => Ok(Advanced::Not {
+                reason,
+            }),
+        };
+    }
+    let there: PushGit = git_at(git, place.as_path());
+    return match advance_local_branch_moving_waiting_at_most(
+        &there,
+        branch_ref,
+        local,
+        merge_oid,
+        &SHIPPED_MOVE,
+        None,
+        settle_failed_merge_on_a_task,
+    )
+    .await?
+    {
+        Ok(kept) => Ok(Advanced::Elsewhere {
+            worktree: place,
+            kept,
+        }),
+        Err(reason) => Ok(Advanced::Not {
+            reason: format!("the worktree at {}: {reason}", place.display()),
+        }),
+    };
 }
