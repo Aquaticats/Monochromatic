@@ -1,6 +1,7 @@
 // Measured seconds for each test of the add suite, from the whole green run of 2026-12-28T00:52:39-05:00
 // on rented Google Cloud guests with 8 processors, and for the joined modules from the whole green run of
-// 2026-12-28T13:29:00-05:00 (run 52358372881) on GitHub runners.
+// 2026-12-28T13:29:00-05:00 (run 52358372881) on GitHub runners; the three mended joined modules come from the
+// joined green run of 2026-12-28T20:13:16Z (run 52376556951).
 // Each value is the PASS row duration nextest printed for that test, keyed below its selected module prefix.
 
 
@@ -114,6 +115,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'the_adoption_mode_records_a_replacement_and_refuses_each_mismatch': 0.088,
   'the_boot_arm_reads_a_record_written_before_the_guest_rebooted': 0.005,
   'the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch': 267.318,
+  'the_holder_scan_finds_each_holder_the_guest_can_make': 218.202,
   'the_managed_lock_outlives_the_pointer_and_goes_after_the_clone': 0.592,
   'the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one': 5.045,
   'the_shutdown_unmount_guest_arm': 0.14,
@@ -169,6 +171,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'untouched_clone::the_service_destroys_an_untouched_gone_clone_without_mounting_it': 3.498,
   'what_happens_to_a_persons_files_written_before_the_restore': 2.693,
   'zfs_doctor_route_guest_three_groups_and_each_finding': 1.42,
+  'zfs_enclosed_unit_guest': 1.91,
   'zfs_momentary_holder_guest_a_holder_that_leaves_lets_the_removal_go_through': 5.694,
   'zfs_momentary_holder_guest_a_holder_that_stays_is_named_after_the_wait': 11.724,
   'zfs_momentary_holder_guest_a_kill_during_the_wait_leaves_a_removable_worktree': 3.567,
@@ -195,6 +198,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'zfs_removal_force_guest_the_snapshot_batch_arm': 2.02,
   'zfs_removal_force_guest_the_staging_folder_arm': 1.942,
   'zfs_removal_refusal_guest': 2.013,
+  'zfs_removal_slot_unmount_guest': 20.514,
   'zfs_unmount_guest': 1.665,
   'zfs_unmount_guest_handle_child': 0.005,
   'zfs_unmount_guest_handle_round_trip': 0.027,
