@@ -1355,6 +1355,23 @@ where the guest command script writes its exit status to `/root/.mvm/command-sta
 a streamed response over that ceiling is followed by one short exec that reads that file:
 the run still ends with the command's own exit status and still brings back its `--pull` files.
 Without that file the refusal says in words that the exit status was lost and to write the command's output to a guest file brought back with `--pull`.
+When a `beam vm exec` phase shows neither output nor its guest start mark within 20 seconds,
+a bound about four times the slowest of five measured real starts,
+mvm asks the machine with a short bounded call whether the mark exists.
+An absent mark sends the phase once more and prints one line on standard error saying it is sent again;
+the guest makes the start claim in one exclusive create,
+so two arrived sendings run the command once and the other ends quietly.
+A phase whose mark exists is left alone however long it prints nothing,
+output of a first sending that arrives late still reaches the caller,
+and the sending that holds the claim supplies the exit status.
+After a resend a sending's end counts only when the claim file names that sending,
+or when every sending has ended,
+so a failed second connection never stops the sending that is running the command.
+If the last sending still has no mark mvm refuses with the reason,
+while a question that reaches its own 15-second bound without an answer proves neither a start nor its absence:
+mvm says once for the whole phase on standard error that the machine did not answer the question whether the command started and goes on waiting for it;
+the start question and the question of which ended sending holds the claim are asked again after each wait,
+the latter while another sending still runs.
 A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,

@@ -63,11 +63,13 @@ export {
  */
 async function runShellLine({
   command,
+  deadlineMs = EXEC_TIMEOUT_MS,
   name,
   standardInput = 'end',
 }: {
   readonly name: string;
   readonly command: string;
+  readonly deadlineMs?: number;
   readonly standardInput?: 'end' | 'forward';
 },): Promise<ExecResult> {
   /**
@@ -89,7 +91,7 @@ async function runShellLine({
       '-c',
       command,
     ],
-    deadlineMs: EXEC_TIMEOUT_MS,
+    deadlineMs,
     forwardStdin: standardInput === 'forward',
   },);
   return execResultOf({
@@ -121,10 +123,12 @@ async function runShellLine({
  ```
  */
 export async function beamExec({
+  deadlineMs,
   name,
   standardInput,
   words,
 }: {
+  readonly deadlineMs?: number;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
@@ -139,6 +143,7 @@ export async function beamExec({
   },);
   return await runShellLine({
     command,
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     name,
     ...(standardInput === undefined ? {} : { standardInput, }),
   },);

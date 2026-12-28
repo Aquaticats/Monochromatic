@@ -3781,7 +3781,7 @@ for the host it finds:
 on an ostree or bootc host,
 for the filesystem the kernel command line configures (the one mounted at `/sysroot`)
 with exactly one `rootflags=` word on the running command line,
-`sudo rpm-ostree kargs --delete=rootflags=<old> --append=rootflags=<old>,user_subvol_rm_allowed` (delete and append,
+`sudo rpm-ostree kargs '--delete=rootflags=<old>' '--append=rootflags=<old>,user_subvol_rm_allowed'` (delete and append,
 because the value contains `=` and libostree splits each argument at the first `=`,
 which makes `--replace` read the old value wrongly),
 then a reboot;

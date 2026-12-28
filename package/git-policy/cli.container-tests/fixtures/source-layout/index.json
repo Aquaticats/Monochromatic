@@ -1041,9 +1041,9 @@
       "sha256": "63efe2dc4376015d2b4beea4d9056d022965f1e0fb3444ea2b844f9ef9d21e0d"
     },
     {
-      "bytes": 740,
+      "bytes": 920,
       "path": "cases/repair-live-library-tests/case.json",
-      "sha256": "6eee1c2159a5f301bb8644d0e5c8ffb367d09e3e56f23b8fbfb75c1673c09e45"
+      "sha256": "9b5a2dc09d1bea5e5cec3a224ccaf1fadec87af7d97226ca1a9d94161d7aa3f9"
     },
     {
       "bytes": 607,

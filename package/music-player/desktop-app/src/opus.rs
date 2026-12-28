@@ -75,7 +75,6 @@ use crate::decode::{
     format_of,
     frames_from_ticks,
     place_of,
-    reopen_after_the_end,
     seek_format,
 };
 
@@ -297,8 +296,6 @@ pub struct OpusSource {
     /// pending?: number[];
     /// ```
     pending: Option<Vec<f32>>,
-    /// Whether the reader has answered that there are no more packets.
-    ended: bool,
     /// What:
     ///     `last: LastSound` is the sound handed out last.
     /// Why:
@@ -375,10 +372,7 @@ impl OpusSource {
                     // ```ts
                     // return [];
                     // ```
-                    Ok(None) => {
-                        self.ended = true;
-                        return Ok(Vec::new());
-                    }
+                    Ok(None) => return Ok(Vec::new()),
                     // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
                     //           reset-required as end-of-track.
                     // Why:      Simple player: end instead of resetting.
@@ -413,19 +407,6 @@ impl OpusSource {
                 continue;
             }
 
-            // What:     `get_or_insert` stores the value only when there is none yet. `packet.pts.get()` is the packet's frame number,
-            //           and `i64::try_from(...).unwrap_or(0)` converts the pre-skip to the same signed type.
-            // Why:      The first packet of the track, plus the pre-skip, marks second 0.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.origin ??= packet.pts + this.preSkip;
-            // ```
-            let pts_frames = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get());
-            self.origin.get_or_insert(
-                pts_frames.saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
-            );
-
             // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
             //           `packet.data` is the raw Opus bytes (`Box<[u8]>`; 0.6 made it a
             //           public field, replacing the 0.5 `packet.buf()` getter); `&packet.data`
@@ -443,23 +424,55 @@ impl OpusSource {
                 .decoder
                 .decode_float(&packet.data, &mut self.scratch, false)?;
 
-            // What:     `let samples = opus_audible_samples(&self.scratch, frames, self.channels,
-            //           &mut self.pre_skip);`. Call the shared step that computes the interleaved
-            //           range, drops remaining pre-skip frames, updates the counter, and returns
-            //           the audible slice; `&self.scratch` lends the buffer read-only and
-            //           `&mut self.pre_skip` lends the counter mutably. Tail binding -> samples.
-            // Why:      Pre-skip and slice arithmetic affect the measured peak, so they live in
-            //           hashed truepeak-core code shared by both apps.
+            // What:     `packet.trim_start` and `packet.trim_end` are the file's own
+            //           start and end trims in the track's time base.
+            //           `frames_from_ticks` converts them to decoded frames;
+            //           a count that does not fit stays at the maximum so the trim takes
+            //           what the packet has.
+            // Why:      The song starts and ends where the file says,
+            //           not at the decoder's last padded frame.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const samples = opusAudibleSamples(scratch, frames, channels, preSkip);
+            // const trimStartFrames = ticksToFrames(packet.trimStart);
+            // const trimEndFrames = ticksToFrames(packet.trimEnd);
             // ```
-            let samples =
-                opus_audible_samples(&self.scratch, frames, self.channels, &mut self.pre_skip);
+            let trim_start_frames = usize::try_from(frames_from_ticks(
+                self.time_base,
+                OPUS_RATE,
+                i64::try_from(packet.trim_start.get()).unwrap_or(i64::MAX),
+            ))
+            .unwrap_or(usize::MAX);
+            let trim_end_frames = usize::try_from(frames_from_ticks(
+                self.time_base,
+                OPUS_RATE,
+                i64::try_from(packet.trim_end.get()).unwrap_or(i64::MAX),
+            ))
+            .unwrap_or(usize::MAX);
+
+            // What:     `let (samples, skipped) = opus_audible_samples(...)`. Call the shared
+            //           step that drops the remaining pre-skip and the packet's trims and
+            //           answers the audible slice and the frames skipped at the front;
+            //           `&self.scratch` lends the buffer read-only and `&mut self.pre_skip`
+            //           lends the counter mutably.
+            // Why:      Pre-skip and trim arithmetic affect the measured peak,
+            //           so they live in hashed truepeak-core code shared by both apps.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [samples, skipped] = opusAudibleSamples(scratch, frames, channels, preSkip, trimStartFrames, trimEndFrames);
+            // ```
+            let (samples, skipped) = opus_audible_samples(
+                &self.scratch,
+                frames,
+                self.channels,
+                &mut self.pre_skip,
+                trim_start_frames,
+                trim_end_frames,
+            );
 
             // What:     `if samples.is_empty() { continue; }`. If this packet was entirely
-            //           pre-skip (or empty), get the next one.
+            //           pre-skip or trimmed away, get the next one.
             // Why:      Never return an empty Vec except at true EOF (which would be misread
             //           as end-of-stream).
             //
@@ -471,17 +484,18 @@ impl OpusSource {
                 continue;
             }
 
-            // What:     `samples.len() / self.channels` is the number of frames kept, so `frames` less that is how many the pre-skip took.
-            //           `i64::try_from(...)` converts the count to the type of frame numbers.
-            // Why:      This is the frame number of the first sample kept.
+            // What:     `frames_from_ticks(... packet.pts)` places the decoded packet's start,
+            //           and the skipped front frames move the kept samples to their true frame.
+            // Why:      The first kept sample has the frame number the file says.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const startsAt = packet.pts + (frames - samples.length / channels);
+            // const startsAt = ticksToFrames(packet.pts) + skipped;
             // ```
-            let skipped = frames.saturating_sub(samples.len() / self.channels);
             let starts_at = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get())
-                .saturating_add(i64::try_from(skipped).unwrap_or(0));
+                .saturating_add(i64::try_from(skipped).unwrap_or(i64::MAX));
+            // The first sound returned sets second 0 for a later seek.
+            self.origin.get_or_insert(starts_at);
             // What:     `.to_vec()` copies the borrowed samples into an owned list, and `drop_before_the_place` cuts off
             //           the frames before the place a seek asked for (`&mut self.place` lends the place).
             // Why:      The first sound after a seek is then the sound at the place.
@@ -720,7 +734,6 @@ impl OpusSource {
             pre_skip,
             time_base,
             origin: None,
-            ended: false,
             place: None,
             pending: None,
             last: LastSound::default(),
@@ -848,10 +861,6 @@ impl Source for OpusSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        if self.ended {
-            reopen_after_the_end(&mut self.format)?;
-            self.ended = false;
-        }
         let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
         if let Some(tail) = self.last.from(place, rate) {
             self.place = tail.is_empty().then_some(place);

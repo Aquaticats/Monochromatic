@@ -22,6 +22,8 @@ use super::overscan_tile_tests::{
     settle_tile,
     worker_counts,
 };
+/// The test gate that holds the next tile build until the test releases it.
+use super::tile_build::BUILD_GATE;
 /// The fixture the window is opened with,
 ///  and the waiting of every test.
 use super::{
@@ -197,6 +199,13 @@ fn gutter_ink(window: &AppWindow) -> usize {
     return ink_between(window, TEXT_LEFT - 40.0, TEXT_LEFT - 12.0);
 }
 
+/// Hold the next tile build at the test gate until the returned sender sends one message.
+fn hold_next_build() -> std::sync::mpsc::Sender<()> {
+    let (release, gate) = std::sync::mpsc::channel();
+    *BUILD_GATE.lock().expect("the test build gate is free") = Some(gate);
+    return release;
+}
+
 /// What:
 ///  The line the caret stands on,
 ///  from the document.
@@ -244,6 +253,9 @@ fn the_view_is_drawn_at_the_tile_edge_until_the_tile_for_the_real_offset_lands()
         reach_bottom > START + height && reach_bottom < START + 4.0 * height,
         "the reach of the tile ends within three view heights of the view, not at {reach_bottom}"
     );
+    // Hold the worker's build of the new tile so the held view is the state the next assertions see,
+    // whatever the host speed.
+    let release = hold_next_build();
     // The set offset is far past the tile; the worker has not answered yet, and no timer has run.
     let real = START + 6.0 * height;
     scroll_to(window, real);
@@ -265,6 +277,9 @@ fn the_view_is_drawn_at_the_tile_edge_until_the_tile_for_the_real_offset_lands()
         gutter_ink(window) > 100,
         "the gutter of a held view shows the line numbers of the displayed tile"
     );
+    release
+        .send(())
+        .expect("the held build is still waiting for its release");
     settle_tile(state);
     assert_eq!(
         window.get_drawn_offset(),
@@ -299,6 +314,7 @@ fn a_press_on_a_held_view_lands_on_the_row_drawn_under_it() {
         at_rest,
         "a press lands on the row under it"
     );
+    let release = hold_next_build();
     scroll_to(window, START + 6.0 * height);
     assert!(window.get_held());
     // The held view is what the person sees, and the press is made over it.
@@ -318,6 +334,10 @@ fn a_press_on_a_held_view_lands_on_the_row_drawn_under_it() {
         drawn_line,
         "a press on a held view lands on the row drawn under the pointer"
     );
+    release
+        .send(())
+        .expect("the held build is still waiting for its release");
+    settle_tile(state);
     window.hide().expect("close the window");
 }
 
@@ -332,6 +352,7 @@ fn a_drag_on_a_held_view_reaches_the_row_drawn_under_the_pointer() {
     let height = window.get_viewport_height();
     scroll_to(window, START);
     settle_tile(state);
+    let release = hold_next_build();
     scroll_to(window, START + 6.0 * height);
     assert!(window.get_held());
     // The held view is what the person sees, and the drag is made over it.
@@ -354,6 +375,10 @@ fn a_drag_on_a_held_view_reaches_the_row_drawn_under_the_pointer() {
         (first, first + 4),
         "a drag on a held view spans the rows drawn under its two ends"
     );
+    release
+        .send(())
+        .expect("the held build is still waiting for its release");
+    settle_tile(state);
     window.hide().expect("close the window");
 }
 
@@ -545,12 +570,20 @@ fn no_frame_of_a_far_ease_is_blank() {
     let state = &reader.source;
     scroll_to(window, START);
     settle_tile(state);
+    let mut release = Some(hold_next_build());
     let begun = begin_turn(window, state, -300.0);
     let mut frames = 0;
     let mut held = 0;
     let mut blank = Vec::new();
     step_ease_each(window, begun, Duration::ZERO, || {
         frames += 1;
+        if frames == 2
+            && let Some(sender) = release.take()
+        {
+            sender
+                .send(())
+                .expect("the held build is still waiting for its release");
+        }
         if window.get_held() {
             held += 1;
         }
@@ -558,6 +591,11 @@ fn no_frame_of_a_far_ease_is_blank() {
             blank.push((frames, -window.get_scroll_y(), window.get_drawn_offset()));
         }
     });
+    if let Some(sender) = release {
+        sender
+            .send(())
+            .expect("the held build is still waiting for its release");
+    }
     assert!(held > 0, "the ease outran the tile, so frames were held");
     assert!(
         blank.is_empty(),

@@ -82,16 +82,6 @@ impl Selection {
             duration_secs: Some(duration_secs),
         };
     }
-
-    /// Select the first sound track of a file Symphonia refused,
-    /// with its length taken from FFmpeg's own report.
-    pub(crate) fn first_sound_track() -> Self {
-        return Self {
-            input_format: None,
-            map: "0:a:0".to_string(),
-            duration_secs: None,
-        };
-    }
 }
 
 /// Resolve the executable once per source.

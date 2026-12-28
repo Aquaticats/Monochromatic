@@ -64,6 +64,10 @@ export const FOLLOWED_REPOSITORIES: readonly FollowedRepository[] = [
     git: 'https://github.com/mozilla/uniffi-rs',
     branch: 'main',
   },
+  {
+    git: 'https://github.com/Aquaticat/Symphonia',
+    branch: 'main',
+  },
 ];
 
 /**

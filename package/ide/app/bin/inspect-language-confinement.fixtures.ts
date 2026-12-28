@@ -9,7 +9,7 @@ import {
   resolve
 } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
-import { typescriptInStore } from './typescript-in-store.ts';
+import { typescriptCompilerInStore } from './typescript-in-store.ts';
 import { homedir } from 'node:os';
 import {
   chmod,
@@ -102,9 +102,9 @@ const store = join(
   'links'
 );
 /**
- The tsrs value.
+ The TypeScript compiler value.
  */
-const typescript = await typescriptInStore({ store });
+const typescript = await typescriptCompilerInStore({ store });
 /**
  The real home value.
  */
@@ -350,6 +350,8 @@ export async function makeTypeScript(root: string): Promise< void > {
     ),
     text: "const leftPad = require('left-pad');\nmodule.exports = leftPad('x', 3);\n"
   }));
+  // tsrs 7.1.0 does not install typings, so the confinement case copies the TypeScript compiler to observe automatic
+  // type acquisition when the sandbox is off.
   (await cp(
     typescript.compiler,
     join(
@@ -362,10 +364,17 @@ export async function makeTypeScript(root: string): Promise< void > {
     typescript.platformBinary,
     join(
       root,
-      'node_modules/@tsrs/linux-x64-gnu'
+      'node_modules/@typescript/typescript-linux-x64'
     ),
     { recursive: true }
   ));
+  (await write({
+    path: join(
+      root,
+      'node_modules/tsrs/bin/package.json'
+    ),
+    text: '{\n  "type": "commonjs"\n}\n'
+  }));
   (await write({
     path: join(
       root,
@@ -382,7 +391,7 @@ export async function makeTypeScript(root: string): Promise< void > {
         '{error}\\n`); }'
       ].join(''),
       '  }',
-      '  await import("../lib/tsrs.js");',
+      '  await import("../lib/tsc.js");',
       '})().catch(function fail(error) { console.error(error); process.exit(1); });',
       '',
     ].join('\n'),

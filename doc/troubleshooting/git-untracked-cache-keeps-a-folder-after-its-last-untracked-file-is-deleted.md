@@ -1,9 +1,9 @@
 # Git 2.56.1 untracked cache keeps listing `?? pkg/b/` after the folder's last untracked file is deleted while only ignored files remain
 
-**Written by Claude.
-Unapproved and non-final.**
+Written by Claude,
+unapproved and non-final.
 This page records what was reproduced and read;
-the upstream draft below has not been sent.
+the draft for the Git project in it has not been sent.
 Only the owner may send anything to the Git project.
 
 ## Symptom
@@ -171,7 +171,7 @@ unknown,
 not tested with maintainers.
 Constraint 5 (testable reproduction):
 yes,
-the shell fixture above is deterministic with a 1.1 s sleep.
+the shell fixture under [Verification](#verification) is deterministic with a 1.1 s sleep.
 Constraint 6 (owner decision):
 not yet;
 this page's draft stays here and only the owner may send it.

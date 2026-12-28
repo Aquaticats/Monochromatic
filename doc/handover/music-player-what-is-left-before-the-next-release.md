@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Five alphas are out
+## Six alphas are out
 
-[0.2.1-alpha.5](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5),
-published on 2026-12-27 at 09:26,
-follows that of the same day at 02:10 and those of 2026-12-26 at 10:24,
+[0.2.1-alpha.6](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.6),
+published on 2026-12-28 at 00:39,
+follows those of 2026-12-27 at 02:10 and 09:26 and those of 2026-12-26 at 10:24,
 15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
@@ -46,36 +46,32 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - The volume slider,
   WebM and Matroska,
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
+- Symphonia from our fork and what else [`changelog/0.2.1-alpha.6.md`](../../package/music-player/changelog/0.2.1-alpha.6.md) tells.
 
 ## The fork of Symphonia
 
-The player takes Symphonia from a fork of our own,
+Both apps take Symphonia from a fork of our own,
 [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
 with every fix we know of
-([D195](../../package/music-player/design/decisions.md),
-2026-12-27).
+([D195](../../package/music-player/design/decisions.md)),
+since 2026-12-28.
+The faults it mends stand in [the troubleshooting pages](../troubleshooting/README.md#symphonia).
 What is left of that:
 
-- The fork's `main` holds the mends for FLAC,
-  for Matroska files that were refused,
-  packed or had no usable index,
-  and for the readers of MP4,
-  WAV and Ogg.
-- Two branches there are still open:
-  `fix/mp4-lead-in-and-tail` cuts the lead-in and the padding of AAC in MP4,
-  and `fix/mkv-seeking-back-without-cues` jumps back in a Matroska file without an index.
-  The coordinating session reads each and brings it to `main`.
-- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork
-  and takes out the workarounds and the entries for FFmpeg that the fork makes unnecessary.
-- The branch `fix/music-player-songs-end-where-the-file-says` follows it:
-  neither app cut the padding at the end of Opus songs,
-  and both have to play the M4A cuts right.
-- Then come the whole checks of both apps and the next alpha.
+- 0.2.1-alpha.6 brought it to people.
+  The first start of that version measures the level of every song once more.
 - The fork merges the makers' newest commits once a day by itself
   (its workflow `take-in-the-makers-newest-commits.yml`),
   and only when every test passes.
   A run with something new to merge has not happened yet:
   look at the first one.
+- When the makers have a fix of their own,
+  ours goes from the fork.
+- A change of the fork is compared with FFmpeg on real files first,
+  by [the programs beside this record](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md),
+  and the whole checks of the player run once after that.
+  In the night to 2026-12-28 the comparison came last,
+  so the whole Linux check ran again for each of two faults it found.
 
 ## Before a change lands
 
@@ -153,32 +149,16 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- 0.2.1-alpha.5 is not on the owner's phone yet:
-  a unit of the coordinating session waits until it is plugged in
-  and installs it with its volume read as 0.
-  Then the record in the release runbook gets its last sentence.
-- On `main` for the next alpha since 2026-12-27 10:26,
-  checked on Android,
-  Linux,
-  Windows and the Mac:
-  - File details asks an installed `ffprobe` about a file Symphonia cannot read.
-  - In tabletop posture the divider lines of Settings move with the text and no longer cut through it.
-  - The README pictures of Settings show the volume slider.
-  - The test of a film's stretch decides by state,
-    so a fast machine no longer fails it.
-  - A song that was let go,
-    after a skip or because its card leaves,
-    is not read on when the look at whether it is a film ends later
-    (since 2026-12-27 afternoon,
-    both apps).
-  - On the desktop,
-    opening another folder ends the look through the one before.
-    Until then that look went on through the whole old folder,
-    which slows a distant share down,
-    and for folders that take no writes it wrote into the cached levels of the new one.
-
-  They are small,
-  so no alpha is made for them alone (**Written by Claude**).
+- On `main` for the next alpha since 2026-12-28 01:00:
+  WebM songs that state no durations end where the file says,
+  and a jump in a WebM or Matroska file lands at the place asked for,
+  also when the file's index points into the middle of a section,
+  as it does for films.
+  Both are mends of our fork,
+  found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
+  The whole Linux check,
+  the tests of the Android engine and the repository's own checks passed with them;
+  Windows and the Mac were not run again for these two.
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
@@ -200,8 +180,7 @@ and 4 lost their mend in a later change.
   because others have reported it and proposed the fix;
   [the facts that could be added there](../troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)
   are written down.
-- In 0.2.1-alpha.5:
-  UniFFI comes from its makers and no longer from a copy of our own,
+- Since 0.2.1-alpha.5 UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).
 - In the Kotlin code UniFFI generates,
@@ -237,17 +216,15 @@ Nothing plays on the phone before its volume reads 0
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
 [Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
 and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet:
-its two readings are looked at the next time the phone is plugged in,
-before anything plays there.
-0.2.1-alpha.4 is on the phone.
-0.2.1-alpha.5 is on the computer;
+On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
+when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
+0.2.1-alpha.6 is on the phone and on the computer;
 the player that runs there since 2026-12-27 09:05 is still alpha.4,
 until the owner quits it and starts it again.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
-  at the moment every song is.
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  the version that takes Symphonia from the fork measures every song once more.
 
 ## Not before
 

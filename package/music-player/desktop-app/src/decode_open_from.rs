@@ -1,10 +1,7 @@
 //! Probing a stream and picking its decoder.
-//! The probes of a refused file and of a file fact on the proven list go to the installed FFmpeg.
 
 /// Import the HE-AAC fallback.
 use super::he_aac;
-/// Import the proven refusal list.
-use super::refusals;
 /// Import the Symphonia decoder source and the decoder trait.
 use super::{
     Source,
@@ -117,15 +114,12 @@ pub(super) fn open_from(
     // ```ts
     // const format = getProbe().probe(hint, mss, {}, {});
     // ```
-    let format = match symphonia::default::get_probe().probe(
+    let format = symphonia::default::get_probe().probe(
         &hint,
         mss,
         FormatOptions::default(),
         MetadataOptions::default(),
-    ) {
-        Ok(format) => format,
-        Err(error) => return refusals::open_if_refused(path, error),
-    };
+    )?;
 
     // What:     a BLOCK expression `{ ... }` that produces a `(u32, bool, Track)` tuple and
     //           binds it to `(track_id, is_opus, track)`. The block scopes the immutable
@@ -177,13 +171,6 @@ pub(super) fn open_from(
         // ```
         let audio_params =
             audio_params_or_unsupported(track, "track has no audio codec parameters")?;
-
-        if let Some(entry) =
-            refusals::file_says_wrongly_decoded(format.format_info().format, audio_params)
-            && let Some(opened) = refusals::open_decoded_wrongly(path, entry)
-        {
-            return opened;
-        }
 
         // What:     `(track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())`.
         //           `track.id` is a `u32` (Copy). `audio_params.codec == CODEC_ID_OPUS`

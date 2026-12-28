@@ -68,8 +68,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-shadow`** takes the place of `podman-lean` since 2026-12-27 10:11;
   its cleaning starts with a call of `podman` and ends by itself.
-- **`cargo-shadow`** `0.1.5-alpha.70` is installed since 2026-12-27 03:59,
+- **`cargo-shadow`** `0.1.5-alpha.71` is installed since 2026-12-27 23:58,
   without its Podman part and with the working `cargo fetch` of issue 7213.
+  A quiet pass of its regular cleanup opens an eighth of the files it opened before (task 319);
+  passes on this computer are being measured.
   Issues 7277 and 7213 close when both have been seen in use.
   A refusal counts only its findings (task 279).
   One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:04 (task 299):
@@ -130,7 +132,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-27 23:28,
+The items of the wrapper's releases hold the state of 2026-12-28 00:02,
 those of `mvm` that of 2026-12-27 02:24 where they name no later time,
 the others that of 2026-12-25 13:20.
 
@@ -151,40 +153,46 @@ the others that of 2026-12-25 13:20.
   and a copy compiles nothing of the registry again.
   Once it is installed,
   read the times in the service's journal and decide what else to leave out (task 114).
-- **The release after 0.6.1-alpha.149** stands on `chore/git-policy-cli-the-accepted-parts-after-149`
-  (`main` of 2026-12-27 21:17 is in it).
-  Since 23:22 it compiles with no finding of the compiler or the linter,
-  and its whole run and its ZFS suite go side by side
-  (units `next-whole-6360` and `next-zfs-suite-6360`);
-  the guest tests of the interrupted removal (task 321) run there for the first time.
-  Joined since 21:30:
-  quoting for pwsh (task 335),
-  a sweep that remembers its comparisons (task 338),
-  and the pure move of the long files (task 285).
+- **The release after 0.6.1-alpha.149** is collected on `fix/git-policy-cli-a-filled-build-folder-stays-small`;
+  `chore/git-policy-cli-the-accepted-parts-after-149` is its older state and gets brought up to it.
+  That older state had its whole run on 2026-12-27 at 23:39:
+  16,025 of 16,042 tests passed.
+  Of the red ones thirteen need what a bare rented machine lacks,
+  two of them manual pages,
+  and four were true and are mended on the collecting branch.
+  Its ZFS suite ended at 23:46 with 141 of 145:
+  - two guest tests of a removal that was cut off (task 321) fail at their first step,
+    because the root handler finds no slot identity record;
+    a writer looks for the reason on `fix/git-policy-cli-a-removal-finds-its-slot-identity`;
+  - a try of the commit service to settle an unfinished add never came (task 325),
+    for the second time and with its first mend in place;
+    a writer is on it on `test/git-policy-cli-the-held-try-always-comes`;
+  - one test asked for a line about the `diff` grant that an ordinary add no longer prints;
+    the test says so now.
 - **The second read of that release** (task 341) ended at 23:21 on 2026-12-27.
-  Three readers found ten faults;
-  each was looked up in the code before a repair began.
-  Six have a writer since 23:21:
+  Each fault was looked up in the code before a repair began.
+  On the collecting branch since then:
+  the four small ones,
+  the put-back of a merge that was cut off,
+  and the index lock a Git outside a container is writing.
+  With a writer each:
   a saved merge that is made again loses a deletion the person had not committed;
-  a put-back of a merge that was cut off is never finished once the branch moved,
-  and says the checkout is free of the merge;
   a merge killed early keeps the person's edits out of the files while a lock stands;
   a held commit lands without the file it took back;
-  a service in a container removes an index lock a Git outside is writing;
   a removal that was cut off and is typed again later destroys work written in between.
-  Four are mended on `fix/git-policy-cli-a-filled-build-folder-stays-small` (`1ab661d3af4`),
-  where the repairs are collected:
-  half a second lost by every typed push,
-  a line that said a released push had stayed,
-  words pwsh splits (`rm -- -x.env` removes `.env` there),
-  and a removal snapshot of a worktree that stays.
-  Then `main` once more,
-  a whole run,
-  a ZFS suite,
-  the gate (with the project's own `podman`,
-  task 323,
-  in the hands of a writer),
-  and the release.
+- **The release gate** runs with the project's own `podman` (task 323,
+  on the collecting branch).
+  It has never asked pwsh:
+  the test that hands our printed words to every shell passes when a shell is absent,
+  and the gate's machine has no pwsh (task 342,
+  with a writer on `feat/git-policy-cli-the-gate-runs-with-our-podman-in-front`).
+- What is left before that release:
+  join the open repairs,
+  `main` once more,
+  a compile,
+  then a whole run and a ZFS suite side by side,
+  the gate,
+  the release and the install.
   The lint check of a push exempts nothing of the wrapper any more
   ([the owner's decision](../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md)),
   so a file over the limit of lines or a loop between folders turns `main` red.
@@ -193,7 +201,7 @@ the others that of 2026-12-25 13:20.
   `pants --no-pantsd run //package/git-policy/cli:native.rented.try`.
   Its first whole run called tests "now passing" that had not run,
   because the package did not compile;
-  that line is to be mended.
+  the next release mends that line.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
@@ -739,15 +747,12 @@ the others that of 2026-12-25 13:20.
   The ZFS suite keeps a finished build when only its machine is not confirmed gone (task 327)
   on `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`;
   one of its new checks was red twice at 05:38.
-- **The Hyper-V tests are red on GitHub since 2026-12-27 04:09** (task 329):
-  single steps take seconds and the files pass their time limits.
-  On `fix/mvm-cli-the-hyper-v-run-commit-test-never-hangs`;
-  its mend lands by itself,
-  before every other change of `mvm`.
-- **A first read of the Windows computer fails now and then with status 1** (task 331):
-  `src/backend/hosts/host-note-files.ts` drops what the host said.
-  On `fix/mvm-cli-a-delete-at-google-is-asked-again`,
-  whose first change has landed.
+- **The push run of `main` of 2026-12-28 00:25** is green in every job that ran,
+  the Hyper-V tests (task 329) and the UTM base (task 339) among them.
+- **A command that never starts at Beam** (issue 7333,
+  task 340) is sent once more:
+  on `fix/mvm-cli-a-command-that-does-not-start-at-beam-is-sent-again`,
+  back with its author for three points.
 
 ### Old issues open to work
 

@@ -36,6 +36,7 @@ use crate::remote_verdict_program_bounds::{
     fixture_root_arguments,
     gate_container_arguments_of,
     gate_run_id_of,
+    suite_pwsh_arguments,
 };
 /// Import the program operations trait and its answer records that every step runs through.
 use crate::remote_verdict_program_operations::{
@@ -203,6 +204,7 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     suite_words.extend(gate_container_arguments_of(run_id.as_str(), SUITE_STAGE));
     suite_words.extend(prepared.bounds.suite.iter().cloned());
     suite_words.extend(fixture_root_arguments());
+    suite_words.extend(suite_pwsh_arguments());
     suite_words.push(String::from(image));
     stages.start(
         SUITE_STAGE,

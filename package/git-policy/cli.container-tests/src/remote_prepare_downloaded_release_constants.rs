@@ -185,6 +185,17 @@ pub const RENTED_PNPM_PREFIX: &str = "/home/ubuntu/git-policy-cli-rented/pnpm";
 pub const RENTED_PANTS_PREFIX: &str = "/home/ubuntu/git-policy-cli-rented/pants";
 
 /// What:
+///  `RENTED_PWSH_PREFIX` is where the locked PowerShell 7 archive is unpacked.
+/// Why:
+///  /usr/local/bin/pwsh links to its program, and the gate's suite container mounts this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENTED_PWSH_PREFIX = '/opt/pwsh';
+/// ```
+pub const RENTED_PWSH_PREFIX: &str = "/opt/pwsh";
+
+/// What:
 ///  `RENTED_OPENSSH_PREFIX` is the prefix the OpenSSH release is built into.
 /// Why:
 ///  The terminal controls start this sshd and never the machine's own.

@@ -1813,8 +1813,13 @@ It is on the owner's computer since 2026-12-27T09:27-05:00
 ([D187](../../package/music-player/design/decisions.md)),
 installed by the coordinating Claude session over 0.2.1-alpha.4 by the steps of `INSTALL.txt` while the player ran:
 the installed program says its version and equals the published one byte for byte.
-The owner's phone was not plugged in;
-a script of the same session waits for it.
+The owner's phone was plugged in that night,
+and a script of the same session installed the published file there over the version before at 2026-12-27T23:50-05:00:
+the phone names 0.2.1-alpha.5 and the code 20105,
+the first installation keeps its date,
+the volume read 0 before the app started and again right before it played,
+a song played and paused,
+and the crash log is empty.
 
 The Flatpak file was not tried by hand;
 its job ran the desktop tests on the Flatpak runtime,
@@ -1823,6 +1828,66 @@ installed the file and opened its window.
 [platforms-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123
 [release-021a5]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5
 [stopped-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52115884270
+
+### Published Music Player 0.2.1-alpha.6 (2026-12-28T00:39:36-05:00)
+
+[0.2.1-alpha.6][release-021a6] came out by the merge of its version (`8c85989661d`,
+[run][platforms-021a6]),
+33 minutes after that merge.
+This is **written by Claude**:
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+It is the first version with Symphonia from our own fork
+([D195](../../package/music-player/design/decisions.md)):
+songs end where their files say,
+more files play without FFmpeg,
+and every level is measured once more
+([D196](../../package/music-player/design/decisions.md)).
+
+Before the merge these passed on the state it brought:
+
+- the whole Linux check and the tests of the Android engine on rented machines;
+- the tests on Windows and the Mac
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52226644642)),
+  before the last mend of the fork came in,
+  which the fork's own tests cover on Windows and Linux but not on a Mac,
+  because GitHub had none free;
+- the repository's own checks
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52226318953)),
+  whose only finding was in two sentences of documents and mended.
+
+The checks of `package/music-player/desktop-e2e` ran on the same state while the release was built,
+and passed after one of them got a file that the fork still refuses.
+
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.6`;
+- the Android file has the certificate of 0.2.1-alpha.5 and the code 20106;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's computer and phone since 2026-12-28T00:41-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session over 0.2.1-alpha.5.
+The player on the computer ran meanwhile and stays the older one until the owner quits it and starts it again.
+On the phone the volume read 0 before the app started and again right before it played;
+a song played and paused,
+and the crash log is empty.
+
+The changelog says that songs end exactly where their files say.
+That is not yet so for WebM files that state no durations:
+they end up to 11 milliseconds late,
+found by comparing the owner's library with FFmpeg while this version was built.
+
+The Flatpak file was not tried by hand;
+its job ran the desktop tests on the Flatpak runtime,
+installed the file and opened its window.
+
+[platforms-021a6]: https://github.com/Aquaticats/Monochromatic/actions/runs/52229014022
+[release-021a6]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.6
 
 ## Limits of platform testing
 

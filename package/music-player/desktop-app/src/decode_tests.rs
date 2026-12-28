@@ -151,6 +151,90 @@ fn decodes_opus() {
     check_fixture("tone.opus");
 }
 
+// One tick of a Matroska track in frames at `rate`, from its own time base.
+fn frames_per_tick(
+    path: &Path,
+    rate: u32,
+) -> usize {
+    let file = std::fs::File::open(path).expect("the fixture opens for its time base");
+    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = symphonia::core::formats::probe::Hint::new();
+    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
+        hint.with_extension(extension);
+    }
+    let format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            stream,
+            symphonia::core::formats::FormatOptions::default(),
+            symphonia::core::meta::MetadataOptions::default(),
+        )
+        .expect("the fixture probes for its time base");
+    let track = format
+        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
+        .expect("the fixture has an audio track");
+    let time_base = track.time_base.expect("Matroska has a time base");
+    let frames =
+        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
+    return usize::try_from(frames.max(1)).expect("a tick covers frames");
+}
+
+// What:     `#[test]` Opus songs end at the tone's length in Ogg, Matroska and MP4.
+// Why:      Pre-skip and each container's padding are dropped, so the decoded
+//           sound stops where the file says instead of at the decoder's padded end.
+//           FFmpeg decodes every one of these fixtures to the same frames as tone.wav.
+//           Ogg and MP4 are exact to the sample; Matroska states times in its own ticks,
+//           so its end can differ by less than one tick and is not shorter by one.
+#[test]
+fn opus_songs_end_where_the_file_says() {
+    let reference = crate::test_fixture::fixture("tone.wav");
+    let (reference_spec, reference_samples) =
+        decode_all(&reference).expect("the reference tone decodes");
+    for name in [
+        "tone.opus",
+        "tone.mka",
+        "tone.mkv",
+        "tone.webm",
+        "tone-opus.mp4",
+        "tone-short-2.5.opus",
+        "tone-short-2.5.mka",
+        "tone-short-2.5.mp4",
+    ] {
+        let path = crate::test_fixture::fixture(name);
+        let (spec, samples) = decode_all(&path).expect("the Opus fixture decodes");
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
+        let matroska = name.ends_with(".mka") || name.ends_with(".mkv") || name.ends_with(".webm");
+        if matroska {
+            let channels = usize::from(spec.channels);
+            let tick_frames = frames_per_tick(&path, spec.rate);
+            let frames = samples.len() / channels;
+            let reference_frames = reference_samples.len() / channels;
+            let difference = i64::try_from(frames).expect("frames fit")
+                - i64::try_from(reference_frames).expect("frames fit");
+            let tick = i64::try_from(tick_frames).expect("a tick fits");
+            assert!(
+                difference.abs() < tick,
+                "{name}: {difference} frames from the reference, a tick is {tick_frames}"
+            );
+            assert!(
+                difference > -tick,
+                "{name}: shorter than the reference by a tick or more"
+            );
+            // The padding rounds down here, so the difference is zero or positive and no sound is cut.
+        } else {
+            assert_eq!(
+                samples.len(),
+                reference_samples.len(),
+                "{name}: decoded frames match the tone's end"
+            );
+        }
+    }
+}
+
 // What:     `#[test]` regression for seeking to the very beginning of an Ogg/Opus
 //           stream whose first audio frame is NOT frame 0.
 // Why:      `fixture/offset.opus` is an Opus file remuxed with a +0.5s timestamp
@@ -205,6 +289,35 @@ fn seek_to_start_of_offset_opus_succeeds() {
 #[test]
 fn decodes_aac() {
     check_fixture("tone.aac.m4a");
+}
+
+// What:     `#[test]` M4A songs end where the file says.
+// Why:      The lead-in and padding the file cuts are not played, in AAC and ALAC alike.
+#[test]
+fn m4a_songs_end_where_the_file_says() {
+    for (name, reference) in [
+        ("tone.aac.m4a", "tone.wav"),
+        ("tone-cover.m4a", "tone.wav"),
+        ("tone.alac.m4a", "tone.wav"),
+        ("seek.aac.m4a", "seek.wav"),
+        ("seek.alac.m4a", "seek.wav"),
+    ] {
+        let path = crate::test_fixture::fixture(name);
+        let (spec, samples) = decode_all(&path).expect("the M4A fixture decodes");
+        let reference_path = crate::test_fixture::fixture(reference);
+        let (reference_spec, reference_samples) =
+            decode_all(&reference_path).expect("the reference fixture decodes");
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
+        assert_eq!(
+            samples.len(),
+            reference_samples.len(),
+            "{name}: decoded frames match the reference's end"
+        );
+    }
 }
 
 // What:     `#[test]` ALAC (in MP4) path.

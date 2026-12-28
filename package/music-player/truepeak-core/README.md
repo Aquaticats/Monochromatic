@@ -209,12 +209,14 @@ so playback cannot overflow the converter.
    so that sound starts at the place asked for:
    ask the reader for a place 80 ms early (further back when it lands after the place or refuses),
    and drop the decoded frames before the place.
+   No reader is opened again for a retry or after its end,
+   because the fork's Symphonia seeks back in Matroska files and again after the end of every container the player reads.
   It is a measuring source,
   because long tracks are probed by seeking.
 - `decoder_lock_hash`,
    `pcm_conversion`
   (always available):
-   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step both apps and their build scripts use.
+   the shared Cargo.lock decoder-package hash and the Opus pre-skip and packet-trim slice step both apps and their build scripts use.
 - `PrivacyCacheLibrary`,
    `PrivacyCacheUnlocked`,
    `KeystoreAnswer`,
@@ -680,8 +682,11 @@ and shared PCM conversion),
 with comments and blank lines ignored and tests excluded,
 so a changed code line changes the identity and a changed comment does not.
 `decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
-which hashes the `symphonia` and `opus` package versions and revisions and ignores unrelated crates,
-so both apps derive the same decoder part from equal decoder versions.
+which hashes the `symphonia` and `opus` package versions,
+source lines (including git revisions),
+and checksums and ignores unrelated crates,
+so both apps derive the same decoder part from equal decoder versions,
+and every cached level is measured anew when either decoder changes (D196).
 Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
 so their decoder-to-meter path and measurement choice stay identical and hashed.
 Desktop's optional FFmpeg HE-AAC fallback runs only where the native decoder returns Unsupported,

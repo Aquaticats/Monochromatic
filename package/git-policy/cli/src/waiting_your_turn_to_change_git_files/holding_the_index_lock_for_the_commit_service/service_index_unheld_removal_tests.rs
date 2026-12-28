@@ -1815,7 +1815,7 @@ fn a_cut_index_lock_open_for_writing_is_kept() {
     std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
     let child: std::process::Child = holder_of(&lock);
     let outcome: Unheld = remove_if_unowned(
-        &SYSTEM,
+        &platform_in_the_first_namespaces(),
         &index,
         &the_bounded_holder_scan_where_only_a_writer_counts,
     );
@@ -1846,7 +1846,7 @@ fn a_cut_index_lock_that_grows_between_the_looks_is_kept() {
         file.write_all(b"more bytes").expect("the lock grows");
         return complete_and_empty(given_lock, device, inode);
     };
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &scan);
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &scan);
     assert_eq!(outcome, Unheld::Kept);
     assert!(
         std::fs::metadata(&lock).expect("the lock stays").len() > cut.len() as u64,
@@ -1870,7 +1870,7 @@ fn a_cut_index_lock_that_becomes_whole_between_the_looks_is_kept() {
             .expect("the lock becomes whole");
         return complete_and_empty(given_lock, device, inode);
     };
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &scan);
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &scan);
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(
         std::fs::read(&lock).expect("the whole lock stays"),
@@ -1908,7 +1908,11 @@ fn a_cut_index_lock_with_an_unknown_pid_and_no_record_is_kept() {
     let pid: i64 = dead_pid();
     std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
         .expect("the PID file of a process this table does not have");
-    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
     assert_eq!(outcome, Unheld::Kept);
     assert_eq!(std::fs::read(&lock).expect("the lock stays"), cut);
     remove(root.as_path());
