@@ -18,37 +18,75 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 
 The owner chose what 1.0 waits for on 2026-12-28
 ([D197](../../package/music-player/design/decisions.md)).
-In this order (**Written by Claude**):
+What is left of it (**Written by Claude**).
+Two branches collect the work,
+and neither is on `main` yet.
 
-1.  A song whose level is not known starts at -3 dB in both apps
-    (D198),
-    and the README says that a first play can go over the ceiling
-    ([7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
-2.  The desktop app speaks what the keyboard lands on.
-    `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
-    With Orca on 2026-12-22,
-    7 of 133 key presses that moved the keyboard were followed by speech.
-    The review that measured this tried a mend in a copy that is not in this repository:
-    126 of 131 were spoken,
-    and 23 window tests broke,
-    most of them because they look for the names in their old place.
-    On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
-    ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
-3.  On an English Windows the desktop app draws the simplified Chinese characters it leaves out now
-    ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359),
-    [the trial](../audit/music-player-chinese-song-names-on-an-english-windows-2026-12-28.md)).
-    The fault is in `parley`,
-    whose own mend is not released;
-    the installed Chinese fonts are added at the start of the player until it is.
-    The mend is seen in a Windows guest with the names of the trial before it lands.
-4.  One pass with TalkBack through the shipped Android pages,
-    going from item to item.
-    On 2026-12-24 rows,
-    headings and messages were heard by touch;
-    going through by swiping was not tried
-    ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
-    What it finds becomes pieces of its own.
-5.  A plain release with everything the alphas brought,
+1.  `fix/music-player-quieter-unknown-start-chinese-fonts-and-spoken-control-names`,
+    the desktop app and the start at -3 dB.
+    Finished on it:
+    - A song whose level is not known starts at -3 dB in both apps
+      (D198,
+      [7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
+    - An English Windows draws the simplified Chinese characters it left out,
+      seen in a guest
+      ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359)).
+      The start of the player adds the installed Chinese fonts until a `parley` after 0.14.0 carries its own mend
+      (`src/slint_han_fallback_fonts.rs`).
+    - A screen reader hears every control,
+      the time on the seek bar,
+      the messages,
+      and the rows of the song list,
+      the folder names and Search
+      ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348),
+      [7369](https://github.com/Aquaticats/Monochromatic/issues/7369)).
+      Heard with Orca 51.2 in a container.
+
+    Being written,
+    each on a branch of its own that starts from this one:
+    - rows as places in a list,
+      because Orca calls every song a toggle button that is not pressed
+      (`fix/music-player-desktop-app-a-screen-reader-hears-the-row-the-keyboard-is-on`);
+    - the rows of Settings
+      (`fix/music-player-desktop-app-a-screen-reader-hears-the-settings-row-the-keyboard-is-on`);
+    - the menu of a song
+      (`fix/music-player-desktop-app-a-screen-reader-hears-the-song-menu-entry-the-keyboard-is-on`);
+    - Return on the folder button
+      (`fix/music-player-desktop-app-return-on-the-folder-button-puts-the-keyboard-in-the-folder-names`,
+      [7368](https://github.com/Aquaticats/Monochromatic/issues/7368)).
+
+    Then one run with Orca over every page,
+    `push-checks.yml`,
+    one run of `music-player-tests-on-windows-and-mac.yml` for all of it,
+    and the merge.
+2.  `fix/music-player-android-everything-talkback-said-wrong`,
+    what TalkBack said wrong on Android.
+    The pass from item to item was done on 2026-12-28
+    ([record](../audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28.md)).
+    Finished on it:
+    the order on the unfolded screen
+    ([7362](https://github.com/Aquaticats/Monochromatic/issues/7362),
+    D201)
+    and the name of the search field
+    ([7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
+
+    Being written:
+    - the two sliders,
+      which must stay quiet while a song plays
+      (`fix/music-player-android-talkback-hears-the-name-and-the-time-of-a-slider`,
+      [7363](https://github.com/Aquaticats/Monochromatic/issues/7363));
+    - the count of the play orders
+      (`fix/music-player-android-talkback-counts-the-four-play-orders-right`,
+      [7364](https://github.com/Aquaticats/Monochromatic/issues/7364));
+    - "Current track" on the row of the current song
+      (`fix/music-player-android-talkback-calls-the-current-song-the-current-track`,
+      [7365](https://github.com/Aquaticats/Monochromatic/issues/7365)).
+
+    Then one run with TalkBack on an emulator over the same pages,
+    with ten seconds of rest on the position slider while a song plays
+    and with the hints that come after a pause,
+    then `push-checks.yml` and the merge.
+3.  A plain release with everything the alphas brought,
     when the owner says so.
     The work after 0.2.1-alpha.6 gets no release of its own,
     not even an alpha
@@ -60,10 +98,16 @@ Japanese and Korean names on `main` since 2026-12-28
 no release has it yet.
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
-Those from 7339 to 7359 were each checked in the code or by a run before they were opened on 2026-12-28,
-and they name no mend;
-7346 is closed,
-because D141 wants the README as it is.
+Those from 7339 to 7369 were each checked in the code or by a run before they were opened on 2026-12-28,
+and they name no mend.
+Three of them are closed:
+7344,
+because the pass with TalkBack was done;
+7346,
+because D141 wants the README as it is;
+and 7366,
+which was wrong,
+because a transcript had lost what TalkBack said.
 
 Not decided:
 whether 1.0 stops being marked as a pre-release at GitHub,
