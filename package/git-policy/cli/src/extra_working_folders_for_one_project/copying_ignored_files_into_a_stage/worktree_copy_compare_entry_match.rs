@@ -249,22 +249,6 @@ pub(crate) fn regular_file_bytes_equal_with(
 }
 
 /// What:
-///  Whether two regular files hold the same bytes through the live opener.
-/// Why:
-///  Every comparison with no opener of its own keeps its call unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const regularFileBytesEqual = (a, b) => regularFileBytesEqualWith(a, b, LIVE_REGULAR_FILE_OPENER);
-/// ```
-fn regular_file_bytes_equal(
-    left_path: &Path,
-    right_path: &Path,
-) -> Result<bool, WorktreeCopyError> {
-    return regular_file_bytes_equal_with(left_path, right_path, &LIVE_REGULAR_FILE_OPENER);
-}
-
-/// What:
 ///  The symbolic-link target text of one no-follow entry.
 /// Why:
 ///   The target is read as the link holds it,

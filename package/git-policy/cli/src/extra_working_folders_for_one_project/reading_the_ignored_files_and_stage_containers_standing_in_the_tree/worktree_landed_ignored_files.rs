@@ -43,9 +43,10 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::plain;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::{
     ComparesRegularFileBytes,
-    LIVE_REGULAR_FILE_OPENER,
     entry_matches_through,
 };
+#[cfg(test)]
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::LIVE_REGULAR_FILE_OPENER;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
@@ -74,6 +75,7 @@ use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since
 /// ```ts
 /// import { ComparisonMemory, RememberedComparisons } from './worktree_landed_ignored_file_comparisons';
 /// ```
+#[cfg(test)]
 use super::worktree_landed_ignored_file_comparisons::{
     ComparisonMemory,
     RememberedComparisons,
@@ -232,6 +234,7 @@ impl AloneHere {
 ///
 /// The words for a query or a comparison this cannot make,
 /// which leaves the worktree kept rather than read as empty.
+#[cfg(test)]
 pub(crate) fn ignored_entries_alone_here(
     git: &GitContext,
     worktree: &Path,
