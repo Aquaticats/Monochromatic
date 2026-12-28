@@ -13751,8 +13751,7 @@ and neither is ever shown at the terminal.
 Together they split the time of a wrapped commit by phase.
 
 The wrapper appends one JSON line per commit to `<common Git directory>/monochromatic-git-policy-cli-commit-timing.jsonl`,
-beside `monochromatic-git-policy-cli-audit.jsonl`,
-in one append with no flush to disk.
+beside `monochromatic-git-policy-cli-audit.jsonl`.
 Every worktree of the repository writes to the one file,
 and a worktree's `instance` field tells the lines apart.
 The file moves aside to `monochromatic-git-policy-cli-commit-timing.jsonl.1` at one mebibyte,
@@ -13761,11 +13760,12 @@ and on,
 and the generations are kept up to 32 MiB together,
 oldest removed first,
 as every log of the wrapper.
-At the rate measured on 2026-11-10 (1,143,526 bytes of 229 records in 5.4 hours) that is about six days of timing.
 A failed write never changes the commit's result.
 A commit that stops before it reaches the service,
 because the machine has no way to start one,
 writes no line.
+[Timing logs](SPEC.md#timing-logs) in `SPEC.md` gives the appender that writes and rotates every such log,
+and how many days of commit timing 32 MiB holds.
 Read the newest lines of the repository you committed in:
 
 ```sh
@@ -13820,14 +13820,12 @@ all durations in whole milliseconds taken from the monotonic clock:
   `kind` is `first` for the command's own preparation and `retry` for a rebuild after the branch moved,
   and `statDataKept` says whether that build started from a copy of the real index,
   so every entry its tree shares with the real index kept its cached stat data.
-  An index whose only marks are intent-to-add entries is copied as well,
-  so its build keeps the stat data too.
   A build from the base or the tree alone holds none,
-  and the scratch `git commit` then hashes every file of the work tree
-  (233,618,538 bytes of LFS content cleaned and 3.6 s,
-  measured on 2026-11-07).
+  and the scratch `git commit` then hashes every file of the work tree.
   The list is empty for a commit that built no index,
   so a reader never has to tell a missing field from a commit that stopped first.
+  [Timing logs](SPEC.md#timing-logs) in `SPEC.md` gives the intent-to-add case,
+  and [Explicit-path commit](SPEC.md#explicit-path-commit) the bytes and time a build from the base alone costs.
 - `submitMs` contains `reachMs`,
   the time to reach a service of this release.
   `connectTries`,
@@ -13885,46 +13883,19 @@ all durations in whole milliseconds taken from the monotonic clock:
   They were added for the reading in `doc/planning/cli-git-commit-latency-under-many-agents.md`.
 - `prepareParts` splits the preparation by the stretch of work it was in,
   as `{"layout": {"ms": 12, "calls": 1, "childrenMs": 480}, ...}`:
-  the seams are one line each in `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_prepare.rs`,
-  `ms` is the time that stretch spent without a Git child
-  (the steps are listed apart in `steps`),
+  `ms` is the time that stretch spent without a Git child,
   `childrenMs` is the time of the Git steps that began inside it,
-  clipped to its end,
-  so a stretch a child dominated states that child's time rather than nothing,
-  a name marked again by a retry is added together with `calls` saying how many stretches make the sum,
-  and `preparePartsDropped` counts the stretches beyond the sixty-four the record lists.
-  It is what lets a reading name the in-process work a slow `prepareMs` holds.
+  and `preparePartsDropped` counts the stretches the list could not hold.
+  [Timing logs](SPEC.md#timing-logs) in `SPEC.md` gives the seams in `service_prepare.rs`,
+  the clipping rule that lets a stretch a child dominated state that child's time,
+  how a retry adds a name together with `calls`,
+  and the bound the dropped count uses.
 - `buildParts` is the same shape for the build phase:
-  `{"branch": {"ms": 1, "calls": 1, "childrenMs": 0}, "shadow skeleton": {"ms": 3, "calls": 1, "childrenMs": 0}, ...}`,
-  with a name for every stretch and the time of the Git children that began inside it.
-  The shadow repository's creation is the one this was added for:
-  it is in-process filesystem work,
-  so `steps` never named it and a build of 63 444 ms whose longest step was 65 ms explained itself with no figure
-  (`doc/planning/cli-git-commit-latency-under-many-agents.md` holds that reading under what the build phase waits on).
-  Its names are `branch`,
-  `message` (the identity and the message),
-  `amend tree`,
-  `fitting request`,
-  `request`,
-  `shadow` (what the shadow must carry),
-  `shadow pool` (taking a finished shadow instead of making one),
-  `shadow skeleton`,
-  `shadow config`,
-  `shadow links`,
-  `shadow conclusion`,
-  `shadow refs`,
-  `client build` (the scratch `git commit`,
-  whose own figure is in `steps`),
-  `commit read back` and `amend fields`,
-  and `buildPartsDropped` counts the stretches beyond the sixty-four the record lists.
-  A build that stops inside itself still states its time,
-  because the phase is closed where the command stops and in the record's own writer,
-  so no build is ever reported as time that no phase covers.
-  A build that took a finished shadow from the pool names `shadow pool` and no `shadow skeleton`,
-  `shadow config` or `shadow links` stretch,
-  which is how a reading tells the two routes apart
-  (`SPEC.md`,
-  "A shadow taken from the pool").
+  `{"branch": {"ms": 1, "calls": 1, "childrenMs": 0}, "shadow skeleton": {"ms": 3, "calls": 1, "childrenMs": 0}, ...}`.
+  A build that stops inside itself still states its time.
+  [Timing logs](SPEC.md#timing-logs) in `SPEC.md` lists the build phase's names,
+  which shadow stretch each route names,
+  and the bound that `buildPartsDropped` counts.
 - `steps` lists every Git step the command started,
   in the order they began,
   each as `{"name": "git commit", "offsetMs": 18, "durationMs": 1004}`:
@@ -13943,11 +13914,10 @@ all durations in whole milliseconds taken from the monotonic clock:
   and `ssh-keygen`,
   which Git starts,
   is not listed apart from it.
-  The list holds at most 64 steps (`MAX_STEP_RUNS`:
-  the most one commit starts is 3 landing attempts times 17 Git starts,
-  measured with `strace` on 2026-11-07,
-  rounded up to a power of two),
+  The list holds at most 64 steps (`MAX_STEP_RUNS`),
   and `stepsDropped` counts the steps that came after.
+  [Git steps, tools and checks end only on no progress](SPEC.md#git-steps-tools-and-checks-end-only-on-no-progress) in `SPEC.md`
+  gives how the bound was measured.
   `quietMs` and `longestQuietMs` stay as they were.
   The service's `answered` line ends with `steps="git rev-parse@3+4;..."` (`name@offset+duration`,
   the offset from the request's acceptance) and `steps_dropped=<count>`.
