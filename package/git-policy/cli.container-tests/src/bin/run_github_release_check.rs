@@ -202,7 +202,7 @@ fn print_gate_report() {
     for line in shadow_lines {
         println!("{line}");
     }
-    let (shell_lines, _accepted) = shells_verdict_lines_of(log_text.as_str());
+    let (shell_lines, _shells_accepted) = shells_verdict_lines_of(log_text.as_str());
     for line in shell_lines {
         println!("{line}");
     }
