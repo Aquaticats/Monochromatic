@@ -6998,7 +6998,8 @@ A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
 
-The owner chose to carry a merge over unsaved edits forward;
+A merge never discards unsaved edits and never fails because of them:
+the owner chose that it carries them across.
 [Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
 has the owner's answer and the rules behind it.
 Native Git refuses such a merge
