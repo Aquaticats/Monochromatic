@@ -141,3 +141,20 @@ The 90% is for the whole.
 So everything counts at its provider's published price,
 as if there were no free allowance and no flat plan,
 and a drive counts by the day over its life.
+
+> Agent token pricing - published prices x0.005 for Claude/GPT,
+> x0.05 for DeepSeek.
+
+## Publishing that failed: its cause and the agreed fix
+
+Of 70 failed runs,
+46 failed because `package/mvm/cli` names `fast-xml-parser` as `catalog:` and `pnpm-workspace.yaml` has no such entry;
+20 held the package back because its own tests were failing;
+4 could not reach the registry.
+The first is proven by adding and removing the entry.
+
+Asked which permanent fix,
+the owner chose "Add it,
+and check the list":
+the entry is added,
+and the check refuses a reference to a package that is not on the list.
