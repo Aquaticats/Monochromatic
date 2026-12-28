@@ -201,6 +201,34 @@ fn a_url_that_swallowed_a_backtick_is_not_wrapped() {
     }
 }
 
+/// A bare address right behind a backslash is reported and not wrapped:
+///  the backslash would escape the opening bracket,
+///  so the address would stay bare and every pass would wrap it once more.
+///  Behind an escaped backslash the bracket keeps its meaning and the address is wrapped once.
+#[test]
+fn an_address_behind_a_backslash_is_not_wrapped() {
+    for name in ["a.md", "a.mdx"] {
+        for address in ["someone@example.com", "https://example.com/a"] {
+            let escaping: String = format!("Write to\\{address} today.\n");
+            for flag in ["--fix", "--fix-content"] {
+                let (fixed, remaining): (String, Vec<String>) =
+                    fix_file_with(name, escaping.as_str(), REPORTED_RULES, &[flag]);
+                assert_eq!(fixed, escaping, "{name} {flag}");
+                assert_eq!(
+                    remaining,
+                    ["markdown/no-bare-urls"],
+                    "{name} {flag} {address}"
+                );
+            }
+        }
+    }
+    let escaped: &str = "Write to \\\\someone@example.com today.\n";
+    let (fixed, remaining): (String, Vec<String>) =
+        fix_file_with("a.md", escaped, REPORTED_RULES, &["--fix-content"]);
+    assert_eq!(fixed, "Write to \\\\<someone@example.com> today.\n");
+    assert_eq!(remaining, Vec::<String>::new());
+}
+
 /// A pipe table is reported and left as it is:
 ///  the HTML table broke backticks in cells and the repository forbids tables of either kind.
 ///  Both flags are run,
