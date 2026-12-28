@@ -229,11 +229,11 @@ fn adopt_inherited(
 /// the refusal names the path and the add ends before the restore.
 pub(crate) fn set_aside_who_wrote(
     input: &FillInput<'_>,
-    manifest: Option<TrashManifest>,
+    carried: Option<TrashManifest>,
 ) -> Result<Option<TrashManifest>, String> {
     let root: std::fs::File = open_root(input.clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
-    let mut current: Option<TrashManifest> = manifest;
+    let mut current: Option<TrashManifest> = carried;
     if let Some(existing) = current.as_ref() {
         let trash: std::fs::File = open_trash(&root, existing, input.clone_root)?;
         let adopted: TrashManifest = adopt_inherited(&trash, existing)?;

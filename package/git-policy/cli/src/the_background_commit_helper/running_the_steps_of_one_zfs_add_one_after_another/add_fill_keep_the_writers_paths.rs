@@ -247,9 +247,9 @@ pub(crate) fn base_name(path: &[u8]) -> Result<OsString, String> {
 /// The trash cannot be opened or an entry's marker cannot be read.
 pub(crate) fn name_kept_files(
     input: &FillInput<'_>,
-    manifest: Option<&TrashManifest>,
+    carried: Option<&TrashManifest>,
 ) -> Result<(), String> {
-    let Some(manifest) = manifest else {
+    let Some(manifest) = carried else {
         return Ok(());
     };
     let root: std::fs::File = open_root(input.clone_root)
