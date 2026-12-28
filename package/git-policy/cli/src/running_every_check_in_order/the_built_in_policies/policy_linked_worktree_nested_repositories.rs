@@ -1,21 +1,24 @@
 //! What:
-//!  Keeping every nested Git repository a clean in a linked worktree would delete,
+//!  Finding every nested Git repository a clean in a linked worktree would delete,
+//!  logging it and its branch tips,
+//!  naming it to the person,
 //!  and the one place a discarding form is let through or stopped.
 //! Why:
 //!  Git's clean with a second `-f` removes a nested repository whole,
 //!  with its own history and its uncommitted files,
 //!  and the outer worktree reports it as one ignored directory,
 //!  so nothing else the policy reads can see the work inside it.
-//!  The owner's answer for uncommitted work is "save,
-//! then allow" (`conflict_side_guard.rs`),
-//!  so the repository is moved beside the audit log and the clean runs as typed;
-//!  a move that fails stops the command with the worktree as it was.
+//!  The owner answered on 2026-11-15 "Delete and log (Recommended)":
+//!  the clean deletes the repository as real Git does,
+//!  the wrapper logs the command,
+//!  the repository's path and the tips of its branches,
+//!  and keeps no saved copy.
 //!  The file also holds the two points a discarding form is let through,
 //!  because both must ask this question before Git starts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const saved = keepTheNestedRepositoriesACleanWouldDelete(facts, location, region, limits);
+//! // const named = keepTheNestedRepositoriesACleanWouldDelete(facts, location, region);
 //! ```
 
 /// The builder of the clean's own dry run,
@@ -30,27 +33,23 @@ use crate::running_the_real_git_program::what_clean_deletes_and_which_config_fil
 /// The linked-worktree rule core.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_only::LINKED_WORKTREE_REQUIRED_CODE;
-/// The notice that names where a saved nested repository went,
-///  and the rejection when it could not be moved there.
-use crate::saving_copies_of_what_a_command_would_throw_away::saying_where_a_clean_put_a_nested_repository::rule_linked_worktree_nested_repository_messages::{
-    NotSaved,
-    nested_repository_not_saved_message,
-    saved_nested_repository_notice,
-};
-/// The bound on the folder of saved copies applied after a save.
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_sides::{
-    SavedCopy,
-    prune_after_save,
+/// The named facts an audit record carries.
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::{
+    AuditFact,
+    NestedRepositoryAudit,
 };
 /// The record of every decision.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_copies};
-/// The move of a nested repository the clean would delete.
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_nested_repository::set_nested_repositories_aside;
-/// The limits of the folder of saved copies.
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
-/// The place saved copies live.
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{
+    record_audit,
+    record_audit_with_facts,
+};
+/// The branch tips of a nested repository,
+/// read before Git deletes it.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_nested_repository::{
+    NestedRefs,
+    branches_of_the_nested_repository,
+};
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.
@@ -66,75 +65,59 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     RepositoryLocation,
     effective_directory,
 };
-/// The Git directories of an identity,
-///  for naming the place saved copies live and the worktree the paths are below.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
-    common_directory,
-    worktree_root,
-};
+/// The worktree top the paths are below.
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::PathBuf;
 
-/// The clock reading the conflict copies are named with,
-/// in milliseconds since the Unix epoch.
-pub(crate) fn now_milliseconds() -> i64 {
-    let elapsed: std::time::Duration = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
-    return i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
-}
-
 /// What:
-///  What keeping the nested repositories of a clean left to do.
+///  What naming the nested repositories of a clean left to do.
 ///  An `enum` is a closed set of named alternatives.
 /// Why:
-///   The three answers are handled differently:
-///  nothing to keep lets the command run as it always did,
-///  a save lets it run with a notice and an audit line naming the places,
+///   The answers are handled differently:
+///  nothing to name lets the command run as it always did,
+///  a deletion names each repository in a plain line and logs it in one audit line,
 ///  and a refusal stops it with nothing changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NestedRepositories = { kind: 'nothing' } | { kind: 'saved'; copies; notice } | { kind: 'refused'; message };
+/// type NestedRepositories = { kind: 'nothing' } | { kind: 'deleted'; notice: string; facts: AuditFact[] } | { kind: 'refused'; message };
 /// ```
 enum NestedRepositories {
     /// The clean deletes no nested repository,
     /// or Git deletes none of what it names.
     Nothing,
-    /// Each repository is below the saved copies,
-    /// and the notice names where.
-    Saved {
-        /// Where each repository went,
-        /// for the audit line.
-        copies: Vec<SavedCopy>,
+    /// Each repository is deleted by Git,
+    /// the notice names every path in a plain line,
+    /// and the facts hold every path and branch tip.
+    Deleted {
         /// What the person reads before Git runs.
         notice: String,
+        /// What the audit line carries.
+        facts: Vec<AuditFact>,
     },
-    /// A repository could not be kept,
-    ///  the sentence says why and what to do,
-    ///  and `copies` names every repository a stopped save left below the saved copies.
+    /// The clean was not judged,
+    ///  and the sentence says why.
     Refused {
         /// What the person reads instead of the clean running.
         message: String,
-        /// The repositories the stopped save moved and could not put back,
-        ///  each with the place it is.
-        copies: Vec<SavedCopy>,
     },
 }
 
 /// What:
-///  Keep every nested Git repository the clean would delete,
-/// whole,
-/// before it runs.
+///  Find every nested Git repository the clean would delete,
+/// name each in a plain line,
+///  and read its branch tips for the audit line before it runs.
 ///  `&RepositoryLocation` borrows where the command runs and which worktree it runs in.
 /// Why:
-///   A second `-f` removes a nested repository with its own history and its uncommitted files,
-///  which no other copy of the surrounding repository holds;
-///  the owner's answer for uncommitted work is to save it and let the command run
-///  (`conflict_side_guard.rs`),
-///  and refusing would only move the same loss to `rm -rf`.
+///   A second `-f` removes a nested repository with its own history and its uncommitted files;
+///  the owner answered on 2026-11-15 "Delete and log (Recommended)":
+///  the clean deletes it as real Git does,
+///  and the wrapper logs the command,
+///  the repository's path and the tips of its branches,
+///  keeping no saved copy.
 ///  Git itself says which paths the clean removes,
 ///  and the repository the clean deletes is the one below one of those paths,
 ///  found by looking inside the names Git printed and nowhere else.
@@ -142,21 +125,19 @@ enum NestedRepositories {
 ///  and Git then refuses the command itself in its own words.
 ///  A clean whose dry run never answered was read by nobody,
 ///  so it stops instead of running on a guess.
-///  An interactive clean is not moved here at all:
+///  An interactive clean is not named here at all:
 ///  its menu is answered after Git starts,
 ///  so the fixed transform keeps the repositories out of that menu by one force
-///  (`rule_clean_interactive_nested_repositories.rs`),
-///  and a repository moved before a menu is one the person never chose to delete.
+///  (`rule_clean_interactive_nested_repositories.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keepTheNestedRepositoriesACleanWouldDelete(facts, location, region, limits): NestedRepositories;
+/// function keepTheNestedRepositoriesACleanWouldDelete(facts, location, region): NestedRepositories;
 /// ```
 fn keep_the_nested_repositories_a_clean_would_delete(
     facts: &mut dyn RepositoryFacts,
     location: &RepositoryLocation,
     region: &[OsString],
-    discarded_limits: Limits,
 ) -> NestedRepositories {
     // A clean removes a nested repository only with a second `-f` (`builtin/clean.c`: `if (force > 1) rm_flags = 0`),
     //  and only when it descends into the directories it deletes ignored files from. Every other clean is Git's own
@@ -179,10 +160,8 @@ fn keep_the_nested_repositories_a_clean_would_delete(
     // `require-root` at `off`, at `warn` and the wrapper's own opt-out all leave a clean typed below the top
     //  unrefused (`SPEC.md`), and such a clean prints `./inner` rather than `sub/inner`.
     let printed_in: PathBuf = effective_directory(root, location.prefix.as_slice());
-    let Some(common_dir) = common_directory(&location.identity) else {
-        return NestedRepositories::Nothing;
-    };
-    let prefix: Vec<OsString> = facts.transaction_context().global_prefix;
+    let context = facts.transaction_context();
+    let prefix: Vec<OsString> = context.global_prefix.clone();
     let Some(as_typed) = clean_dry_run_arguments(prefix.as_slice(), region) else {
         return NestedRepositories::Nothing;
     };
@@ -201,7 +180,6 @@ fn keep_the_nested_repositories_a_clean_would_delete(
         Err(message) => {
             return NestedRepositories::Refused {
                 message,
-                copies: Vec::<SavedCopy>::new(),
             };
         }
     };
@@ -212,43 +190,38 @@ fn keep_the_nested_repositories_a_clean_would_delete(
             Err(message) => {
                 return NestedRepositories::Refused {
                     message,
-                    copies: Vec::<SavedCopy>::new(),
                 };
             }
         };
     if repositories.is_empty() {
         return NestedRepositories::Nothing;
     }
-    let milliseconds: i64 = now_milliseconds();
-    match set_nested_repositories_aside(common_dir, root, repositories.as_slice(), milliseconds) {
-        Ok(copies) => {
-            let unpruned: String = prune_after_save(
-                common_dir,
-                copies.as_slice(),
-                milliseconds,
-                discarded_limits,
-            );
-            return NestedRepositories::Saved {
-                notice: format!(
-                    "{}{unpruned}",
-                    saved_nested_repository_notice(copies.as_slice())
-                ),
-                copies,
+    let mut notice: String = String::new();
+    let mut audited: Vec<NestedRepositoryAudit> = Vec::<NestedRepositoryAudit>::new();
+    for path in &repositories {
+        let shown: String = String::from_utf8_lossy(path).into_owned();
+        notice.push_str(
+            format!(
+                "monochromatic-git-policy-cli: this clean deletes the Git repository {shown} and everything in it.\n"
+            )
+            .as_str(),
+        );
+        let entry: String = format!("{shown}/");
+        let refs: Result<Vec<(String, String)>, String> =
+            match branches_of_the_nested_repository(&context, root, entry.as_str()) {
+                Some(NestedRefs::Refs(held)) => Ok(held),
+                Some(NestedRefs::Unreadable(why)) => Err(why),
+                None => Ok(Vec::<(String, String)>::new()),
             };
-        }
-        Err(stopped) => {
-            let saved_root: PathBuf = common_dir.join(SAVED_DIRECTORY);
-            return NestedRepositories::Refused {
-                message: nested_repository_not_saved_message(NotSaved {
-                    repositories: repositories.as_slice(),
-                    failure: &stopped.failure,
-                    saved_root: saved_root.as_path(),
-                    still_moved: stopped.still_moved.as_slice(),
-                }),
-                copies: stopped.still_moved,
-            };
-        }
+        audited.push(NestedRepositoryAudit {
+            path: shown,
+            refs,
+        });
     }
+    return NestedRepositories::Deleted {
+        notice,
+        facts: vec![AuditFact::NestedRepositories(audited)],
+    };
 }
 
 /// What:
@@ -261,7 +234,7 @@ fn keep_the_nested_repositories_a_clean_would_delete(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AllowedForm = { facts; command; location; region; seen; dirty; discardedLimits; notices };
+/// type AllowedForm = { facts; command; location; region; seen; dirty; notices };
 /// ```
 pub(crate) struct AllowedForm<'a> {
     /// The facts every question is asked.
@@ -278,8 +251,6 @@ pub(crate) struct AllowedForm<'a> {
     /// What the policy measured,
     ///  or nothing when it asked no question.
     pub(crate) dirty: Option<bool>,
-    /// The age and size limits of the folder of saved copies.
-    pub(crate) discarded_limits: Limits,
     /// The notices the person reads before Git runs.
     pub(crate) notices: &'a mut Vec<String>,
 }
@@ -307,64 +278,33 @@ pub(crate) fn allow_a_discarding_form(form: AllowedForm<'_>) -> PolicyOutcome {
             form.facts,
             form.location,
             form.region,
-            form.discarded_limits,
         ) {
             NestedRepositories::Nothing => {}
-            NestedRepositories::Saved {
-                copies,
+            NestedRepositories::Deleted {
                 notice,
+                facts,
             } => {
-                let mut places: Vec<String> = Vec::<String>::new();
-                for copy in &copies {
-                    let saved_to: String = match copy.saved_to.as_ref() {
-                        Some(place) => place.display().to_string(),
-                        None => String::from("none"),
-                    };
-                    places.push(format!("{} => {}", copy.path, saved_to));
-                }
                 form.notices.push(notice);
-                record_audit_with_copies(
+                record_audit_with_facts(
                     &form.location.identity,
                     form.command,
-                    AuditOutcome::SavedNestedRepository,
+                    AuditOutcome::Allowed,
                     form.seen,
                     form.dirty,
-                    places.as_slice(),
+                    facts.as_slice(),
                 );
                 return clean();
             }
             NestedRepositories::Refused {
                 message,
-                copies,
             } => {
-                let mut places: Vec<String> = Vec::<String>::new();
-                for copy in &copies {
-                    let saved_to: String = match copy.saved_to.as_ref() {
-                        Some(place) => place.display().to_string(),
-                        None => String::from("none"),
-                    };
-                    places.push(format!("{} => {}", copy.path, saved_to));
-                }
-                // A rejection that left a repository under the saved copies names where it is;
-                //  one that left none is a worktree nobody can tell apart from the one before the command.
-                if places.is_empty() {
-                    record_audit(
-                        &form.location.identity,
-                        form.command,
-                        AuditOutcome::Rejected,
-                        form.seen,
-                        None,
-                    );
-                } else {
-                    record_audit_with_copies(
-                        &form.location.identity,
-                        form.command,
-                        AuditOutcome::Rejected,
-                        form.seen,
-                        None,
-                        places.as_slice(),
-                    );
-                }
+                record_audit(
+                    &form.location.identity,
+                    form.command,
+                    AuditOutcome::Rejected,
+                    form.seen,
+                    None,
+                );
                 return rejected(LINKED_WORKTREE_REQUIRED_CODE, message);
             }
         }

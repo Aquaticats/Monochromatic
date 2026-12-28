@@ -5930,8 +5930,12 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
-- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
-  moving it whole beside the audit log and naming it before Git runs.
+- A clean in a linked worktree at two forces deletes each nested Git repository it would delete,
+  as real Git does,
+  keeps no saved copy,
+  names each repository in one plain line on standard error before Git runs,
+  and logs the command,
+  each repository's path and the tips of its branches in its audit line.
   Git prints the names it deletes from the directory the clean runs in,
   so a clean typed in `sub` prints `Would remove ./inner`
   (measured with Git 2.56.1);

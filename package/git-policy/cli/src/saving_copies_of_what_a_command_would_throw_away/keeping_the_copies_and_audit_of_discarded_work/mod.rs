@@ -76,8 +76,6 @@
 //! - `conflict_sides.rs`:
 //!   the folder a saved copy goes into,
 //!   the record of a saved path and the pass that bounds it.
-//! - `discarded_nested_repository.rs`:
-//!   the move of the nested Git repositories a clean would delete beside the audit log.
 //! - `discarded_report.rs`:
 //!   what the folder of saved copies holds,
 //!   and the text the doctor prints for it,
@@ -96,9 +94,6 @@ pub mod command_conflict_side;
 /// The folder a saved copy goes into,
 /// the record of a saved path and the pass that bounds it.
 pub mod conflict_sides;
-
-/// The move of the nested Git repositories a clean would delete beside the audit log.
-pub mod discarded_nested_repository;
 
 /// The linked-worktree policy's reading of a `checkout` or `restore` that would replace a conflicted file,
 ///  and the refusal that names every file it would replace.
