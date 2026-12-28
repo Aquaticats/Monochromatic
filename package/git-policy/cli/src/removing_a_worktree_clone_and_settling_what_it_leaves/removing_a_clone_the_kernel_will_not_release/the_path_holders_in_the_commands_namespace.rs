@@ -56,7 +56,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_sockets_the_table_lists,
     this_accounts_user,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::ROOT_MODE_INSTALL_PATH;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::{
+    ROOT_MODE_INSTALL_PATH,
+    ZEDLET_INSTALL_PATH,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::root_mode_names::ZEDLET_START_NAME;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
@@ -266,16 +269,21 @@ fn is_our_root_half(process: &Path) -> bool {
     let Ok(exe_real) = std::fs::canonicalize(exe) else {
         return false;
     };
-    if let Ok(ours) = std::fs::read_link("/proc/self/exe")
-        && let Ok(ours_real) = std::fs::canonicalize(ours)
-        && ours_real == exe_real
+    if let Ok(word) = std::str::from_utf8(first)
+        && word.contains('/')
+        && let Ok(word_real) = std::fs::canonicalize(word)
+        && word_real == exe_real
     {
         return true;
     }
-    return match std::fs::canonicalize(ROOT_MODE_INSTALL_PATH) {
-        Ok(installed) => installed == exe_real,
-        Err(_) => false,
-    };
+    for installed in [ROOT_MODE_INSTALL_PATH, ZEDLET_INSTALL_PATH] {
+        if let Ok(installed_real) = std::fs::canonicalize(installed)
+            && installed_real == exe_real
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.

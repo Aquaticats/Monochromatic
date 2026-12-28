@@ -423,13 +423,17 @@ fn a_holder_that_is_our_own_root_half_is_no_row() {
         this_accounts_user(),
         THE_COMMANDS_NAMESPACE,
     );
+    let ours: PathBuf = std::fs::read_link("/proc/self/exe").expect("this control's executable");
+    let installed: PathBuf = root.join("installed").join(ZEDLET_START_NAME);
+    std::fs::create_dir_all(installed.parent().expect("the installed folder"))
+        .expect("the installed folder is made");
+    a_link(ours.as_path(), installed.as_path());
     std::fs::write(
         process.join("cmdline").as_path(),
-        format!("/usr/libexec/monochromatic-git-policy-cli/{ZEDLET_START_NAME}\0").as_bytes(),
+        format!("{}\0", installed.display()).as_bytes(),
     )
     .expect("the root half's command line");
     std::fs::remove_file(process.join("exe").as_path()).expect("the control's own link goes");
-    let ours: PathBuf = std::fs::read_link("/proc/self/exe").expect("this control's executable");
     a_link(ours.as_path(), process.join("exe").as_path());
     a_link(
         Path::new("/srv/slot/file"),
