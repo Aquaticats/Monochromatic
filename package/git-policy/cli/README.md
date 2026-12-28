@@ -288,12 +288,9 @@ run the real Git unchanged.
    (`SPEC.md`,
   "Explicit-path commit").
   A command that finds that copy gone when it goes on to read what it staged refuses the commit,
-   names the file and says the commit was not made:
-   `git write-tree` answers with the empty tree for an index that is gone,
-   and the change list read from it would name every path of the base as deleted,
-   so the commit would land as a deletion of the whole checkout and report success
-   (`SPEC.md`,
-  "Private preparation").
+   names the file and says the commit was not made.
+  [Private preparation](SPEC.md#private-preparation) in `SPEC.md`
+  gives why a listing against an index that is gone would land a commit that deletes the whole checkout.
   Every read that builds what the commit lands asks at its own start,
    so a copy taken after an earlier question is still refused by the read it was asked for,
    whether the commit is built by the service or amends the branch's last commit.
@@ -321,12 +318,12 @@ run the real Git unchanged.
    which the service holds for the branch move and the index build only (a median of 5 ms in the measurement in `SPEC.md`).
   A commit the service was landing when it died is settled by the service from its journal when it starts again.
   A stale `index.lock` that a killed service left (its marker names a process that is gone) is removed by one reclaimer at a time,
-   on every file system:
-  reclaimers take their place in a chain of numbered claim files (`cli-reclaim-*`) beside the lock and check that
-   the name still refers to the file they judged before they unlink,
-  so no `flock` is involved.
-  A killed reclaimer can leave inert claim files,
-  which `SPEC.md` ("The claim chain") says how to remove.
+   on every file system.
+  [One reclaimer per stale lock](SPEC.md#one-reclaimer-per-stale-lock) in `SPEC.md` gives how a reclaimer claims its turn beside the lock,
+  checks that the name still refers to the file it judged before it unlinks,
+  and uses no `flock`;
+  [The claim chain](SPEC.md#the-claim-chain) gives the `cli-reclaim-<digest>-<slot>` files a claim places beside the lock,
+  and how to remove the inert claim files a killed reclaimer leaves.
   On a file system that supports neither a rename that does not replace nor a hard link (a FUSE server such as `s3fs-fuse`),
   the service takes `index.lock` the way Git does,
   by exclusive creation,
@@ -462,21 +459,15 @@ run the real Git unchanged.
    `core.hooksPath` directory) and not a hook configured with `hook.<name>.event` and `hook.<name>.command`.
   Every real Git the wrapper starts,
   forwarded commands and its own children alike,
-  runs with `-c core.hooksPath=/dev/null/cli-git-no-hooks`,
-  a directory that cannot exist,
-  and `-c hook.<event>.enabled=false`
-   for every hook event Git knows,
-  after your global options and before the subcommand,
+  runs with hooks off,
   so no `-c` of yours brings a hook back.
   One kind of start goes without them:
   a `git config` that only reports or changes configuration,
   because it must report what the repository configures,
-  and the wrapper reads the repository's `core.hooksPath` that way for the commit warning and for `doctor`
-   (`SPEC.md`,
-  "External hooks").
-  `git config --edit` starts an editor,
-  and the Git that editor starts inherits the switches,
-  so a Git edited in runs with hooks off too.
+  and `git config --edit` runs its editor's Git with hooks off too.
+  [Real Git starts with traditional hooks off](SPEC.md#real-git-starts-with-traditional-hooks-off) in `SPEC.md`
+  gives the options that switch hooks off
+  and which starts go without them.
   The wrapper injects no hook of its own,
   so `pre-push` is switched off like every other event.
   A script that starts `/usr/bin/git` directly,
@@ -923,11 +914,9 @@ run the real Git unchanged.
    tags and forced pushes.
   A push that records an upstream (`--set-upstream`,
    `push.autoSetupRemote`) runs once more so that Git records it.
-  Git's refusal and status stand when the remote lacks anything the push asked for,
-   for `--porcelain` and `--dry-run`,
-   for a push that asks about submodules,
-   sends push options or signs,
-   and for a push that records an upstream and also forces or removes something.
+  Git's refusal and status stand when the remote lacks anything the push asked for.
+  [A typed push that another push overtook](SPEC.md#a-typed-push-that-another-push-overtook) in `SPEC.md`
+  gives how the wrapper judges the failure and every push it leaves to Git.
 - Linked worktrees.
   When a Git command creates a linked worktree,
    the wrapper copies the ignored state of the source worktree into it without any lock:
@@ -10006,14 +9995,13 @@ so a device that stalls costs a partial removal and a line in the service journa
 never a slow commit.
 A tree no request ever named,
 because its command was killed before it submitted,
-goes once nothing has written it for two hours,
-and its command marks it as its own the moment it holds it
-and renews it every hour while it lives,
-so a running command never loses it,
-except when a wall clock steps forward past that age;
-the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
-and by at most eight removed per command sweep;
-other entries of the directory go once they are a day old.
+goes once nothing has written it for two hours;
+a command that still runs keeps its tree past that age,
+and the trees a machine makes while no service answers are bounded by that rule (about 9 MiB each)
+and by at most eight removed per command sweep.
+Other entries of the directory go once they are a day old.
+[The commit's scratch directory](SPEC.md#the-commits-scratch-directory) in `SPEC.md`
+gives the renewal that keeps a live command's tree and why a wall clock step does not take one.
 A commit can take a finished private repository from a pool the service fills ahead:
 `monochromatic-git-policy-cli-shadow-pool` in the common Git directory,
 one folder per worktree (`main` for the main checkout and `worktree-<name>` for a linked one),
@@ -11950,15 +11938,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   The exit status is 0 when every check passed and 2 when one failed or ran past its deadline,
   so a coordinator can branch on it;
   a command line or a cap that is refused exits 1 and prints the reason.
-- A commit service with no client ends by itself after three hours with nothing to do
-  (`IDLE_EXIT` in the Rust service),
-  and while it runs it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
-  including a repository deleted from a folder left empty while the drive is still mounted.
+- A commit service with no client ends by itself after three idle hours,
+  and ends when it proves its worktree is gone.
   On a session with a user manager the wrapper starts a service in a transient scope of its own,
   so that service is outside any check's scope;
   a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
   including a check's scope,
   and the runner ends that scope when the check's command ends.
+  [Scope and phases](SPEC.md#scope-and-phases) in `SPEC.md` gives the idle bound and what proves the worktree gone.
 - `native.install <version>` moves the installed wrapper to a released version and takes one real commit sample with
   it (`package/git-policy/cli.container-tests/src/bin/install_wrapper.rs`,
   whose steps and texts live in `package/git-policy/cli.container-tests/src/installation_steps.rs`):
@@ -13366,32 +13353,16 @@ which is the only `[[bin]]` the crate declares.
 What the service has to do after a command returns is a record in the worktree's Git directory,
 and a command that writes one wakes the service with one line over its socket.
 A service that keeps running does not wait for that line:
-it reads the notes in its journal every five seconds (`LOOK_AGAIN_AFTER` in
-`src/pushing_after_a_commit_and_pushing_by_hand/keeping_the_git_directories_the_service_was_woken_for/service_claim_watch.rs`)
-and lists the records waiting in each repository the notes name,
+it looks at the records waiting in each repository its journal names every five seconds,
 so a client killed between a record and its wake,
 a wake lost on a socket that was full,
 and a wake that was never sent cost the record at most those five seconds and never a commit.
-The look reads nothing finished,
-so a repository whose records were all settled costs one listing of an empty directory,
-and it is not work:
-a service with nothing to do still ends at its idle bound
-(`IDLE_EXIT`).
-A service the manager starts also writes the Git directory of its own worktree into those notes,
-so the records a command left for it are found even when no landing of that process wrote one.
-A repository that no note of the journal names and no wake ever reached is the one case a running service cannot find,
-and its record waits for the next wake that names it or for a service that starts and reads the notes again.
+A service the manager starts also knows the Git directory of its own worktree.
+[Scope and phases](SPEC.md#scope-and-phases) in `SPEC.md` gives the notes a service keeps,
+the `LOOK_AGAIN_AFTER` look and what it reads,
+and when a running service cannot find a record at all.
 
-The slow work is split across two lanes that run beside each other.
-The prewarm lane claims only `prewarm` records,
-and the other slow lane claims `maintenance`,
-`relink`,
-`subvolume delete`,
-`trash`,
-`snapshot ahead`,
-`review` and `landed sweep`;
-together those lists are the slow kinds,
-which a control checks,
+The slow work is split across two lanes that run beside each other,
 and pushes run on the round that answers a wake.
 One turn per worktree orders the filling with the relink of that worktree,
 its trash emptying,
@@ -13399,19 +13370,12 @@ its snapshot ahead,
 a landed sweep's look at or removal of it,
 and its subvolume delete,
 while different worktrees run beside each other.
-A filling whose worktree has a relink record pending,
-claimed or being recovered stays pending without spending a try;
-a relink claim whose holder process is gone is taken back at once,
-so the filling does not wait for a dead process's lease.
-A filling waits until its relink is done or given up;
-a failed relink is in `failed`,
-none of `pending`,
-`claimed` or `recovering`.
-A landed sweep's record names the main checkout,
-so the sweep takes the candidate worktree's turn before it reads that worktree's creation record or removes it.
-A review reads only the landed commit's objects and writes the repository's one log in the common Git directory,
-so it touches no worktree and needs no worktree turn.
-The turn map removes an entry when the last holder or waiter lets it go.
+A filling waits until its relink is done or given up,
+and a relink claim whose holder process is gone is taken back at once.
+[Repositories of a round run side by side](SPEC.md#repositories-of-a-round-run-side-by-side) in `SPEC.md`
+gives which record kinds each lane claims,
+what a filling's pending or failed relink leaves it waiting for,
+and how the turn map is kept.
 
 The repository is the one the command line names.
 `-C` moves the wrapper,
@@ -13593,13 +13557,14 @@ and a commit that ends there names the journal command.
   the commit says so and names `git monochromatic-git-policy-cli service stop`.
 - `git monochromatic-git-policy-cli service stop` ends the service of this worktree,
   and nothing of another worktree's,
-  and it reads no service manager and no session bus.
+  and it needs no service manager or session bus.
   It asks the service to finish what it holds and leave,
-  and ends a service that does not leave within the stop bound through the note that names its process and its birth identity.
+  and ends a service that does not leave within the stop bound.
   The next commit starts a fresh service at the same address,
   and recovers that batch before it lands.
   [Stopping this worktree's service](SPEC.md#stopping-this-worktrees-service) in `SPEC.md`
   gives what the command says became of the service,
+  how it ends a service that does not answer or leave,
   why a service at an abstract address can be left running,
   and the causes a note can refuse the ending.
 - `git monochromatic-git-policy-cli service status` says whether the service of this worktree answers,
