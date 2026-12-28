@@ -240,7 +240,13 @@ pub(crate) fn abort_discard(
                 facts,
                 worktree_paths.as_slice(),
             );
-        worktree_paths.retain(|path| return !excused.contains(path));
+        let mut kept_paths: Vec<Vec<u8>> = Vec::with_capacity(worktree_paths.len());
+        for path in worktree_paths {
+            if !excused.contains(&path) {
+                kept_paths.push(path);
+            }
+        }
+        worktree_paths = kept_paths;
     }
     // A merge abort asks the ignored- and untracked-file questions only about the paths it can write back.
     let mut written_paths: Option<Vec<Vec<u8>>> = None;

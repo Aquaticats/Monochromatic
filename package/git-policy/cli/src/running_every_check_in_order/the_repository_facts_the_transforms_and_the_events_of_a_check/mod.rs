@@ -27,6 +27,9 @@
 //! - `repository_facts_abort_discard_rerere.rs`:
 //!   which paths hold exactly the postimage a recorded rerere resolution put there,
 //!   applied to the recorded conflict by Git in a private Git directory.
+//! - `repository_facts_abort_discard_rerere_listings.rs`:
+//!   the unmerged paths,
+//!   the recorded conflict ids and the cache entries the rerere comparison reads.
 //! - `repository_facts_staged_entries.rs`:
 //!   the listed paths whose staged content an abort would discard,
 //!   read beside the provider so its interface file stays within its line bound.
@@ -164,6 +167,10 @@ pub mod repository_facts_abort_discard_worktree_entries;
 /// Which paths hold exactly the postimage a recorded rerere resolution put there,
 /// applied to the recorded conflict by Git in a private Git directory.
 pub mod repository_facts_abort_discard_rerere;
+
+/// The unmerged paths,
+/// the recorded conflict ids and the cache entries the rerere comparison reads.
+pub mod repository_facts_abort_discard_rerere_listings;
 
 /// A pathname as events report it:
 ///  text,

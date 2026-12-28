@@ -55,8 +55,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// A fresh name for this check's private folder.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// The answer a NUL-separated path list is read with.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+/// The listings this comparison reads.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere_listings::{
+    copy_cache_entry,
+    merge_rr_mapping,
+    real_cache_entry,
+    unmerged_paths,
+};
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -91,6 +96,11 @@ pub(super) fn paths_a_recorded_rerere_resolution_put_there(
     candidates: &[Vec<u8>],
 ) -> Vec<Vec<u8>> {
     return recorded_rerere_paths(facts, candidates).unwrap_or_default();
+}
+
+/// Whether one byte is the tab that ends the header of a `-z` listing field.
+fn is_a_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
 }
 
 /// The comparison itself,
@@ -140,10 +150,14 @@ fn recorded_rerere_paths(
     }
     let mapping: Vec<(String, Vec<u8>)> = merge_rr_mapping(discovery_git.as_path())?;
     for (id, path) in &mapping {
-        if !candidates
-            .iter()
-            .any(|candidate| candidate.as_slice() == path.as_slice())
-        {
+        let mut wanted: bool = false;
+        for candidate in candidates {
+            if candidate.as_slice() == path.as_slice() {
+                wanted = true;
+                break;
+            }
+        }
+        if !wanted {
             continue;
         }
         let Some(real_entry) = real_cache_entry(real_cache.as_path(), id.as_str()) else {
@@ -182,38 +196,6 @@ fn recorded_rerere_paths(
     }
     drop(private);
     return Some(excused);
-}
-
-/// The conflict paths the index holds unmerged,
-/// each once.
-fn unmerged_paths(facts: &mut GitFacts) -> Option<Vec<Vec<u8>>> {
-    let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
-    for token in [
-        "--no-optional-locks",
-        "ls-files",
-        "--unmerged",
-        "--full-name",
-        "-z",
-    ] {
-        arguments.push(OsString::from(token));
-    }
-    let answer: MetadataOutput = facts
-        .query(arguments, "the unmerged paths of this operation")
-        .ok()?;
-    if !answer.success {
-        return None;
-    }
-    let mut paths: Vec<Vec<u8>> = Vec::new();
-    for field in answer.stdout.split(is_nul_byte) {
-        let Some(tab) = field.iter().position(|byte| return *byte == b'\t') else {
-            continue;
-        };
-        let path: Vec<u8> = field[tab + 1..].to_vec();
-        if !path.is_empty() && !paths.contains(&path) {
-            paths.push(path);
-        }
-    }
-    return Some(paths);
 }
 
 /// Write a private Git directory holding its config,
@@ -309,7 +291,7 @@ fn merge_blob_oid(
         return None;
     }
     let field: &[u8] = answer.stdout.split(is_nul_byte).next().unwrap_or_default();
-    let tab: usize = field.iter().position(|byte| return *byte == b'\t')?;
+    let tab: usize = field.iter().position(is_a_tab)?;
     let header: String = String::from_utf8_lossy(&field[..tab]).into_owned();
     let parts: Vec<&str> = header.split(' ').collect();
     let [_mode, _kind, oid] = parts.as_slice() else {
@@ -324,14 +306,15 @@ fn run_private_rerere(
     private_git: &Path,
     private_worktree: &Path,
 ) -> Option<MetadataOutput> {
-    let mut arguments: Vec<OsString> = Vec::new();
-    arguments.push(OsString::from("-C"));
-    arguments.push(private_worktree.as_os_str().to_os_string());
-    arguments.push(OsString::from("--git-dir"));
-    arguments.push(private_git.as_os_str().to_os_string());
-    arguments.push(OsString::from("--work-tree"));
-    arguments.push(private_worktree.as_os_str().to_os_string());
-    arguments.push(OsString::from("rerere"));
+    let arguments: Vec<OsString> = vec![
+        OsString::from("-C"),
+        private_worktree.as_os_str().to_os_string(),
+        OsString::from("--git-dir"),
+        private_git.as_os_str().to_os_string(),
+        OsString::from("--work-tree"),
+        private_worktree.as_os_str().to_os_string(),
+        OsString::from("rerere"),
+    ];
     let remove: &[&str] = &[
         "GIT_DIR",
         "GIT_WORK_TREE",
@@ -351,53 +334,4 @@ fn run_private_rerere(
     )
     .ok()?;
     return Some(answer);
-}
-
-/// The mapping `MERGE_RR` holds from conflict id to path.
-fn merge_rr_mapping(private_git: &Path) -> Option<Vec<(String, Vec<u8>)>> {
-    let bytes: Vec<u8> =
-        read_plain_file(private_git.join("MERGE_RR").as_path(), SMALL_FILE_LIMIT).ok()?;
-    let mut mapping: Vec<(String, Vec<u8>)> = Vec::new();
-    for field in bytes.split(is_nul_byte) {
-        if field.is_empty() {
-            continue;
-        }
-        let Some(tab) = field.iter().position(|byte| return *byte == b'\t') else {
-            continue;
-        };
-        let id: String = String::from_utf8_lossy(&field[..tab]).into_owned();
-        mapping.push((id, field[tab + 1..].to_vec()));
-    }
-    return Some(mapping);
-}
-
-/// The real rr-cache entry directory whose name is the hash part of one conflict id.
-fn real_cache_entry(
-    real_cache: &Path,
-    id: &str,
-) -> Option<PathBuf> {
-    let base: &str = id.split('.').next()?;
-    let entry: PathBuf = real_cache.join(base);
-    if entry.is_dir() {
-        return Some(entry);
-    }
-    return None;
-}
-
-/// Copy every plain file of one rr-cache entry directory into the private cache.
-fn copy_cache_entry(
-    source: &Path,
-    destination: &Path,
-) -> Option<()> {
-    let listing = std::fs::read_dir(source).ok()?;
-    for entry in listing.flatten() {
-        let path: PathBuf = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        let name = entry.file_name();
-        copy_file_bytes_by_reading_and_writing(path.as_path(), destination.join(name).as_path())
-            .ok()?;
-    }
-    return Some(());
 }

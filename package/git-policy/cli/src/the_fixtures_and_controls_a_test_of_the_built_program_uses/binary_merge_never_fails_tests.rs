@@ -4745,8 +4745,7 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
 /// Why:
 ///  Capturing the second merge's paths read the whole index and refused it because any entry had a conflict stage,
 ///  so the command fell back to native Git,
-///  which refused the unmerged index with status 128
-///  instead of saving the merge as its wait line said.
+///  which refused the unmerged index with status 128 instead of saving the merge as its wait line said.
 #[test]
 fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands() {
     for recorded in [false, true] {

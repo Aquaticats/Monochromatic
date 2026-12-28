@@ -6312,8 +6312,7 @@ in the worktree or in the index,
 and that ref is there for a rebase,
 a cherry-pick and an `am` as well as for a merge:
 a path that still holds the recorded result was never touched by you.
-A path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there
-is Git's own work too:
+A path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there is Git's own work too:
 Git prints `Resolved '<path>' using previous resolution.` and leaves the postimage in the worktree
 while the index entry stays unmerged,
 so the wrapper compares the file with what Git's own `rerere` writes when the recorded resolution
