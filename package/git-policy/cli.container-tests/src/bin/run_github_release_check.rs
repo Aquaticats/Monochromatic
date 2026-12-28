@@ -15,6 +15,7 @@ use clap::{
 };
 /// Import the shared gate summary and proof readers printed in the gate job log.
 use git_policy_cli_container_tests::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
+/// Import the shells verdict reader printed in the gate job log.
 use git_policy_cli_container_tests::gate_shells_record::shells_verdict_lines_of;
 /// Import the gate final-status,
 /// exit-marker,
@@ -27,12 +28,14 @@ use git_policy_cli_container_tests::github_release_check_verdict::{
 };
 /// Import the gate program path name the runner prepares.
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::GATE_PREPARATION_ALREADY_LINE;
+/// Import the script builders for the gate and checks jobs on a runner.
 use git_policy_cli_container_tests::remote_prepare_gate_runner_scripts::{
     checks_script_on_a_runner_of,
     gate_script_on_a_runner_of,
 };
 /// Import the pins and runner preparation script builder.
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
+/// Import the runner preparation script builder.
 use git_policy_cli_container_tests::remote_prepare_runner_prepare_script::runner_prepare_script_of;
 /// Import the step report reader.
 use git_policy_cli_container_tests::remote_prepare_steps_beside_each_other::step_report_lines_of;
@@ -53,7 +56,9 @@ use git_policy_cli_container_tests::rented_options_summary::{
     pid_namespace_control_lines_of,
     stage_lines_of,
 };
+/// Import the borrowed filesystem path type for the log checks.
 use std::path::Path;
+/// Import the command runner and exit code type main returns.
 use std::process::{
     Command,
     ExitCode,
@@ -168,6 +173,7 @@ fn run_shell_script(
     };
 }
 
+/// Print the gate job log summary lines and the proof lines the gate wrote.
 fn print_gate_report() {
     let log_text: String = std::fs::read_to_string(RENTED_GATE_LOG).unwrap_or_default();
     let samples_text: String =
@@ -202,6 +208,7 @@ fn print_gate_report() {
     }
 }
 
+/// Run the parsed subcommand and return its exit status.
 fn run_command(command: GithubSubcommand) -> i32 {
     match command {
         GithubSubcommand::Prepare {
@@ -305,6 +312,7 @@ fn run_command(command: GithubSubcommand) -> i32 {
     }
 }
 
+/// Parse the command line and report its status as an exit code.
 fn main() -> ExitCode {
     let raw_args: Vec<String> = std::env::args().skip(1).collect();
     let mut words: Vec<String> = Vec::with_capacity(raw_args.len() + 1);
