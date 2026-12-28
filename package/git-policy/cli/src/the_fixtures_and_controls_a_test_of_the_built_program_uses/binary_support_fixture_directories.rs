@@ -157,27 +157,24 @@ pub fn link_built_wrapper(
 ///  and refuse as if a wrapper had started it as Git.
 ///  A wrapper a person starts from a shell has no such descriptor,
 ///  so the harness closes it for its children.
-fn keep_the_test_process_chain_record_out_of_spawned_wrappers() {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
-        let Ok(entries) = std::fs::read_dir("/proc/self/fd") else {
-            return;
+pub(crate) fn keep_the_test_process_chain_record_out_of_spawned_wrappers() {
+    let Ok(entries) = std::fs::read_dir("/proc/self/fd") else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(target) = std::fs::read_link(entry.path()) else {
+            continue;
         };
-        for entry in entries.flatten() {
-            let Ok(target) = std::fs::read_link(entry.path()) else {
-                continue;
-            };
-            let text: String = target.to_string_lossy().into_owned();
-            if !text.contains("monochromatic-git-policy-cli-chain-start") {
-                continue;
-            }
-            let Ok(number) = entry.file_name().to_string_lossy().parse::<libc::c_int>() else {
-                continue;
-            };
-            // SAFETY: `fcntl` with `F_SETFD` takes an integer descriptor and a flags word and touches no memory.
-            let _set = unsafe { libc::fcntl(number, libc::F_SETFD, libc::FD_CLOEXEC) };
+        let text: String = target.to_string_lossy().into_owned();
+        if !text.contains("monochromatic-git-policy-cli-chain-start") {
+            continue;
         }
-    });
+        let Ok(number) = entry.file_name().to_string_lossy().parse::<libc::c_int>() else {
+            continue;
+        };
+        // SAFETY: `fcntl` with `F_SETFD` takes an integer descriptor and a flags word and touches no memory.
+        let _set = unsafe { libc::fcntl(number, libc::F_SETFD, libc::FD_CLOEXEC) };
+    }
 }
 
 pub fn fixture(name: &str) -> Fixture {

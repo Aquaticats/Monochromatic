@@ -43,6 +43,8 @@ pub fn hermetic(
     fixture: &Fixture,
     path: &OsStr,
 ) {
+    crate::support_fixture_directories::keep_the_test_process_chain_record_out_of_spawned_wrappers(
+    );
     command
         .env_clear()
         .env("PATH", path)
