@@ -48,10 +48,7 @@ In this order (**Written by Claude**):
     going through by swiping was not tried
     ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
     What it finds becomes pieces of its own.
-5.  The README leads with what the player is and how to install it;
-    the gallery moves to a page of its own
-    ([7346](https://github.com/Aquaticats/Monochromatic/issues/7346)).
-6.  A plain release with everything the alphas brought.
+5.  A plain release with everything the alphas brought.
 
 Search finds words inside Chinese,
 Japanese and Korean names on `main` since 2026-12-28
@@ -60,7 +57,9 @@ no release has it yet.
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
 Those from 7339 to 7359 were each checked in the code or by a run before they were opened on 2026-12-28,
-and they name no mend.
+and they name no mend;
+7346 is closed,
+because D141 wants the README as it is.
 
 Not decided:
 whether 1.0 stops being marked as a pre-release at GitHub,
