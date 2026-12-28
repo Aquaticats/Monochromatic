@@ -49,8 +49,8 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_element_words::{
+    excludes_paths,
     pattern_characters_are_literal,
-    subtracts_paths,
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_selection::{
     Selected,
@@ -384,7 +384,7 @@ pub(crate) fn named_paths_of_selection(
     let Selected::Items(items) = selection_items(selection) else {
         return Vec::new();
     };
-    if items.iter().any(subtracts_paths) {
+    if items.iter().any(|item| excludes_paths(item.as_os_str())) {
         return Vec::new();
     }
     let Some((layout, base)) = layout_and_base(context, cwd) else {
@@ -393,12 +393,10 @@ pub(crate) fn named_paths_of_selection(
     let literal: bool = pattern_characters_are_literal(context);
     let mut named: Vec<Vec<u8>> = Vec::new();
     for item in &items {
-        let Some(spelled) = spelled_named_paths(
-            std::slice::from_ref(item),
-            base.as_path(),
-            layout.prefix.as_slice(),
-            literal,
-        ) else {
+        let one: [&OsString; 1] = [item];
+        let Some(spelled) =
+            spelled_named_paths(&one, base.as_path(), layout.prefix.as_slice(), literal)
+        else {
             continue;
         };
         for path in spelled {
