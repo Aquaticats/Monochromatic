@@ -30,6 +30,10 @@ import {
   PLATFORMS,
 } from '../dist/final/node/testing-music-player-release.mjs';
 import {
+  githubTestRunner,
+  namespaceTestRunnerLabels,
+} from '../../../crate-release/cli/src/test-runner-labels.ts';
+import {
   machinesChosenBy,
   matrixKeysChosenBetween,
 } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
@@ -371,7 +375,7 @@ const REGISTRY_TEXT = await readFile(
 /**
  The registry's entries, as much of each as this check reads.
  */
-const REGISTRY = JSON.parse(REGISTRY_TEXT,) as Record<string, { readonly githubRelease?: { readonly builds: Record<string, string>; }; }>;
+const REGISTRY = JSON.parse(REGISTRY_TEXT,) as Record<string, { readonly githubRelease?: { readonly builds: Record<string, string>; }; readonly testsOnNamespaceMachine?: boolean; }>;
 
 /**
  Every archive the crate registry lists, as the rows of the publish workflow's build matrix: its runner and target.
@@ -385,6 +389,16 @@ const PUBLISH_BUILDS: readonly { readonly target: string; readonly runner: strin
           runner,
         };
       },);
+  },);
+
+/**
+ Every crate's test job, as the rows of the publish workflow's test matrix: its runner.
+ */
+const PUBLISH_TEST_RUNS: readonly { readonly runner: string | readonly string[]; }[] = Object.values(REGISTRY,)
+  .map(function testRunOf(entry,) {
+    return {
+      runner: entry.testsOnNamespaceMachine === true ? namespaceTestRunnerLabels : githubTestRunner,
+    };
   },);
 
 /**
@@ -411,7 +425,7 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   // Its test, publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
   [
     'needs.detect.outputs.crate_tests',
-    [],
+    toMatrixRows(PUBLISH_TEST_RUNS,),
   ],
   [
     'needs.detect.outputs.publish_stage_1',
