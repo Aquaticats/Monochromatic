@@ -265,9 +265,7 @@ pub fn pwsh_lines_of(release: &DownloadedRelease) -> Vec<String> {
             "  printf '%s  %s\\n' {} /root/pwsh.tar.gz | sha256sum --check --strict -",
             release.tarball_sha256
         ),
-        format!(
-            "  tar --extract --gzip --file /root/pwsh.tar.gz --directory {RENTED_PWSH_PREFIX}"
-        ),
+        format!("  tar --extract --gzip --file /root/pwsh.tar.gz --directory {RENTED_PWSH_PREFIX}"),
         String::from("  rm --force /root/pwsh.tar.gz"),
         format!("  chmod 0755 {RENTED_PWSH_PREFIX}/pwsh"),
         String::from("  dev_tools_record_installed pwsh"),

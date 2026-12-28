@@ -5,6 +5,7 @@ use super::{
     shells_record_lines_of,
     shells_verdict_lines_of,
 };
+/// Import the gate verdict that takes the shell record's acceptance as input.
 use crate::remote_verdict_verdict::gate_verdict_with_shells_of;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -46,10 +47,17 @@ fn a_new_record_naming_every_shell_is_read_and_accepted() {
     let record = gate_shells_record_of(text.as_str())
         .expect("record reads")
         .expect("record present");
-    assert_eq!(record.versions.get("pwsh").map(String::as_str), Some("PowerShell 7.7.1"));
+    assert_eq!(
+        record.versions.get("pwsh").map(String::as_str),
+        Some("PowerShell 7.7.1")
+    );
     let (lines, accepted) = shells_verdict_lines_of(text.as_str());
     assert!(accepted, "{lines:?}");
-    assert!(lines.iter().any(|line| return line.contains("pwsh PowerShell 7.7.1")));
+    assert!(
+        lines
+            .iter()
+            .any(|line| return line.contains("pwsh PowerShell 7.7.1"))
+    );
 }
 
 #[test]
@@ -73,10 +81,7 @@ fn a_new_record_without_pwsh_is_refused_naming_it() {
         gate_verdict_with_shells_of(0, true, true, 0, true, accepted),
         1
     );
-    assert_eq!(
-        gate_verdict_with_shells_of(0, true, true, 0, true, true),
-        0
-    );
+    assert_eq!(gate_verdict_with_shells_of(0, true, true, 0, true, true), 0);
 }
 
 #[test]
@@ -109,15 +114,10 @@ fn run_generator(
     let log_path = scratch.path().join("gate.log");
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];
-        lines.extend(shells_record_lines_of(
-            log_path.to_string_lossy().as_ref(),
-        ));
+        lines.extend(shells_record_lines_of(log_path.to_string_lossy().as_ref()));
         lines.join("\n")
     };
-    let path_value: String = format!(
-        "{}:/usr/bin:/bin",
-        bin.to_string_lossy()
-    );
+    let path_value: String = format!("{}:/usr/bin:/bin", bin.to_string_lossy());
     let output = std::process::Command::new("sh")
         .arg("-c")
         .arg(script)
@@ -134,10 +134,7 @@ fn run_generator(
 
 #[test]
 fn the_generated_lines_write_every_present_shell_and_its_version() {
-    let text: String = run_generator(
-        "gate-shells-all-",
-        &["bash", "zsh", "ksh", "fish", "pwsh"],
-    );
+    let text: String = run_generator("gate-shells-all-", &["bash", "zsh", "ksh", "fish", "pwsh"]);
     let (lines, accepted) = shells_verdict_lines_of(text.as_str());
     assert!(accepted, "{lines:?}\n{text}");
     assert!(text.contains("GATE-SHELL=pwsh VERSION=pwsh 7.7.1"));

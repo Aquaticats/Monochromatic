@@ -141,8 +141,6 @@ use crate::gate_manifest::GateContainerRole;
 /// import { fixtureRootArguments } from './native-gate-fixture-root.ts';
 /// ```
 use crate::gate_manifest_fixture_root::fixture_root_arguments;
-/// Import the suite's PowerShell mount arguments resolved from the host search path.
-use crate::remote_verdict_program_bounds::host_pwsh_suite_arguments;
 /// Import the sibling Clippy toolchain mount arguments.
 ///
 /// What:
@@ -157,6 +155,8 @@ use crate::remote_verdict_program_bounds::host_pwsh_suite_arguments;
 /// // The --security-opt, --volume and --env words of test-native-container.ts.
 /// ```
 use crate::remote_verdict_program_bounds::clippy_toolchain_arguments;
+/// Import the suite's PowerShell mount arguments resolved from the host search path.
+use crate::remote_verdict_program_bounds::host_pwsh_suite_arguments;
 
 /// The fixed command tail of the Clippy container after the image name.
 ///

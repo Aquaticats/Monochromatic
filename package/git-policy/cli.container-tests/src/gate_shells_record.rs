@@ -3,7 +3,22 @@
 //! and refusing a new record in which one required shell is absent.
 //! A record made by an older gate has no shell lines and still reads as a record.
 
+/// Import the sorted map of shell names to their version lines.
+///
+/// What:
+///     `BTreeMap<String, String>` keeps one version per shell name in sorted order;
+///     its sibling `HashMap` would not order them for stable report lines.
+/// Why:
+///     The report prints every shell in a fixed order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const versions = new Map<string, string>();
+/// ```
 use std::collections::BTreeMap;
+
+/// Import the console the report prints its lines through.
+use crate::remote_verdict_console::RemoteGateConsole;
 
 /// The shells the printed command is for and the gate asks.
 pub const SHELLS_THE_GATE_ASKS: [&str; 5] = ["bash", "zsh", "ksh", "fish", "pwsh"];
@@ -51,7 +66,9 @@ pub fn gate_shells_record_of(text: &str) -> Result<Option<GateShellsRecord>, Str
     if !saw_shells_mark && versions.is_empty() {
         return Ok(None);
     }
-    return Ok(Some(GateShellsRecord { versions }));
+    return Ok(Some(GateShellsRecord {
+        versions,
+    }));
 }
 
 /// The report lines about the record's shells and whether the gate may read green.
@@ -88,7 +105,7 @@ pub fn shells_verdict_lines_of(text: &str) -> (Vec<String>, bool) {
             let mut lines: Vec<String> = Vec::new();
             for shell in SHELLS_THE_GATE_ASKS {
                 let version: &str = match found.versions.get(shell) {
-                    Some(text) => text.as_str(),
+                    Some(reported) => reported.as_str(),
                     None => "",
                 };
                 lines.push(format!("shells: {shell} {version}"));
@@ -96,6 +113,18 @@ pub fn shells_verdict_lines_of(text: &str) -> (Vec<String>, bool) {
             return (lines, true);
         }
     }
+}
+
+/// Print one record's shell verdict lines and answer whether the record was accepted.
+pub fn report_shells_verdict_of(
+    log_text: &str,
+    console: &mut dyn RemoteGateConsole,
+) -> bool {
+    let (lines, accepted) = shells_verdict_lines_of(log_text);
+    for line in lines {
+        console.stdout_line(line.as_str());
+    }
+    return accepted;
 }
 
 /// The shell lines that write the shell header and each present shell's version into one log.

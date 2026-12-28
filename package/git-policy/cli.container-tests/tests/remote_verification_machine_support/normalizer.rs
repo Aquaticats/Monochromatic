@@ -61,10 +61,7 @@ impl Normalizer {
                 String::from("<lockedPantsSha256>"),
             ),
             (pins.pwsh.release, String::from("<lockedPwshRelease>")),
-            (
-                pins.pwsh.tarball_sha256,
-                String::from("<lockedPwshSha256>"),
-            ),
+            (pins.pwsh.tarball_sha256, String::from("<lockedPwshSha256>")),
         ]);
         if let Some(value) = token {
             replacements.push((value.to_owned(), String::from("<callToken>")));
