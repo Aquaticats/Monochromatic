@@ -2,9 +2,10 @@ name: git-wrapper-release-check
 
 # The wrapper's release check on GitHub's own machines: one job runs the gate's container stages and controls,
 # one job runs the Rust and package checks, and one job prints the verdict from both logs.
-# The rehearsal of 2026-12-27 took 26 minutes on two 8-processor rented machines
-# (doc/decision/the-git-wrappers-release-check-runs-at-github.md); the 120-minute job limits leave room
-# for a 4-processor runner and its preparation.
+# Measured on GitHub's 4-processor runner in run 52276058806 (2026-12-28): the gate job took 32.1 minutes
+# (base image 101.2 s, compile 722.01 s, PID-namespace controls 613.55 s, Clippy 193.06 s, suite 386.65 s),
+# the checks job 32.1 minutes, peak memory 9732 MiB of 15983 MiB, and 99 GB of the system disk stayed free.
+# The 60-minute job limits leave room for the slower suite a green run will take.
 on:
   workflow_call:
     inputs:
@@ -22,9 +23,6 @@ on:
         default: ''
   schedule:
     - cron: '11 6 * * *'
-  push:
-    branches:
-      - feat/git-policy-cli-the-release-check-runs-at-github
 
 permissions:
   contents: read
@@ -33,7 +31,7 @@ jobs:
   gate:
     name: release gate stages
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
@@ -88,7 +86,7 @@ jobs:
   checks:
     name: release checks beside the gate
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
