@@ -24,6 +24,8 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     make_a_trash,
     write_the_manifest_atomically,
 };
+use super::add_fill_keep_the_writers_walk::holds_an_ignored_path;
+use super::add_fill_keep_the_writers_walk::walk_a_listed_folder;
 use std::ffi::OsStr;
 use std::io::Write as _;
 use std::os::unix::ffi::OsStrExt;
@@ -108,20 +110,32 @@ fn differing_paths(
         .map(|dirty| return dirty.untracked.clone())
         .unwrap_or_default();
     for path in listed {
-        let under_baseline: bool = baseline.iter().any(|base| {
-            let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-            return path == trimmed
-                || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
-        });
-        let holds_ignored: bool = ignored.iter().any(|one| {
-            let base: &[u8] = one.strip_suffix(b"/").unwrap_or(one.as_slice());
-            return path == base || (base.starts_with(path) && base.get(path.len()) == Some(&b'/'));
-        });
-        if !under_baseline && !holds_ignored && !paths.contains(path) {
+        if under_any(path.as_slice(), baseline.as_slice()) || paths.contains(path) {
+            continue;
+        }
+        if holds_an_ignored_path(path.as_slice(), ignored) {
+            for one in walk_a_listed_folder(&root, path.as_slice(), ignored)? {
+                if !under_any(one.as_slice(), baseline.as_slice()) && !paths.contains(&one) {
+                    paths.push(one);
+                }
+            }
+        } else {
             paths.push(path.clone());
         }
     }
     return Ok(paths);
+}
+
+/// Whether  equals a base or lies below it.
+fn under_any(
+    path: &[u8],
+    bases: &[Vec<u8>],
+) -> bool {
+    return bases.iter().any(|base| {
+        let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
+        return path == trimmed
+            || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
+    });
 }
 
 /// Move each differing path into a new trash entry and say where it went.
