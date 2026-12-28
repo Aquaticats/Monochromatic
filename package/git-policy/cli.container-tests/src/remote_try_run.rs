@@ -185,25 +185,15 @@ fn run_provider_attempt(
 ) -> String {
     let mvm_args: Vec<String> =
         provider_args_of(backend, name, vcpus, memory_gib, wait_seconds, script);
-    let mut launcher_args: Vec<String> = vec![
-        String::from("exec"),
-        String::from("--"),
-        String::from("mvm"),
-    ];
-    launcher_args.extend(mvm_args.iter().cloned());
     let mut runner: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
-    let outcome = runner.run_command(
-        "launcher",
-        launcher_args.as_slice(),
-        PROVIDER_ATTEMPT_TIMEOUT_MS,
-    );
-    if outcome.problem.is_none() {
-        return format!("{}\n{}", outcome.stdout, outcome.stderr);
+    let outcome = runner.run_command("mvm", mvm_args.as_slice(), PROVIDER_ATTEMPT_TIMEOUT_MS);
+    // What: a program that could not be started or did not end in time says so in the text the caller reads.
+    // Why:  without it the person sees no reason for an attempt without an end.
+    // In TS: `return problem ? `${stdout}\n${stderr}\n${problem}` : `${stdout}\n${stderr}``
+    if let Some(problem) = outcome.problem.as_ref() {
+        return format!("{}\n{}\nmvm: {problem:?}", outcome.stdout, outcome.stderr);
     }
-    let mut direct: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
-    let direct_outcome =
-        direct.run_command("mvm", mvm_args.as_slice(), PROVIDER_ATTEMPT_TIMEOUT_MS);
-    return format!("{}\n{}", direct_outcome.stdout, direct_outcome.stderr);
+    return format!("{}\n{}", outcome.stdout, outcome.stderr);
 }
 
 /// Whether a log reached its END line green.
@@ -335,7 +325,10 @@ fn wait_for_origin(worktree: &str) -> Result<String, String> {
 /// Print one step line from the log,
 /// masked and without its indentation.
 fn print_step(record: &StepRecord) {
-    let line: String = if record.detail.is_empty() {
+    let line: String = if record.name == "COMMIT" {
+        // The commit line holds no status: its word is the commit the machine checked out.
+        format!("{} {}", record.name, record.detail)
+    } else if record.detail.is_empty() {
         format!("{} {}", record.name, record.status)
     } else {
         format!("{} {} {}", record.name, record.status, record.detail)

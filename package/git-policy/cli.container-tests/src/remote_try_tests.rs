@@ -26,9 +26,9 @@ use crate::remote_try_reds::{
     uncommitted_refusal,
 };
 
-/// Lines copied from /mnt/encrypted/temp/agent/pi-runs-for-the-git-wrapper-2026-12-23/held-reds/try-tests-204053.log.
+/// Lines copied from a real whole run of 2026-12-27.
 const REAL_TESTS_LOG: &str = include_str!("../fixtures/rented-try/try-tests-red.txt");
-/// Lines copied from /mnt/encrypted/temp/agent/pi-runs-for-the-git-wrapper-2026-12-23/child-proof-check/try-compile-023000.log.
+/// Lines copied from a real whole run of 2026-12-27.
 const REAL_COMPILE_LOG: &str = include_str!("../fixtures/rented-try/try-compile.txt");
 /// A made-up boundary summary:
 /// nextest's own line shape with zero tests run.
@@ -187,4 +187,37 @@ fn ansi_colours_are_removed_before_reading() {
     let report: LogReport = log_report_of("\x1b[1mCOMMIT abc\x1b[0m\n");
     assert_eq!(report.steps.len(), 1);
     assert_eq!(report.steps[0].name, "COMMIT");
+}
+
+#[test]
+fn a_status_that_cannot_be_read_is_never_green_and_the_commit_keeps_its_hash() {
+    let report: LogReport = log_report_of("COMMIT 14fde758\nCLIPPY\nFMT killed\nEND 0\n");
+    let read: Vec<(&str, bool, &str)> = report
+        .steps
+        .iter()
+        .map(|record| {
+            return (
+                record.name.as_str(),
+                record.status == 0,
+                record.detail.as_str(),
+            );
+        })
+        .collect();
+    assert_eq!(
+        read,
+        vec![
+            ("COMMIT", true, "14fde758"),
+            ("CLIPPY", false, ""),
+            ("FMT", false, ""),
+            ("END", true, ""),
+        ]
+    );
+}
+
+#[test]
+fn a_test_that_aborted_is_a_red_test() {
+    let report: LogReport = log_report_of(
+        "       ABORT [   0.2s] (1/2) monochromatic-git-policy-cli push::a_test_that_aborts\n",
+    );
+    assert_eq!(report.reds, vec![String::from("push::a_test_that_aborts")]);
 }

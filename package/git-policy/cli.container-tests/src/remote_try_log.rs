@@ -92,7 +92,7 @@ pub fn strip_ansi(line: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const match = /^\s+(FAIL|TIMEOUT|SIG\w+) \[[^\]]*\] .* (\S+)$/.exec(line);
+/// const match = /^\s+(FAIL|TIMEOUT|ABORT|LEAK-FAIL|SIG\w+) \[[^\]]*\] .* (\S+)$/.exec(line);
 /// ```
 fn failure_line_name(line: &str) -> Option<String> {
     if line.is_empty() || !line.starts_with(char::is_whitespace) {
@@ -101,8 +101,8 @@ fn failure_line_name(line: &str) -> Option<String> {
     let trimmed: &str = line.trim_start();
     let bracket_at: usize = trimmed.find(" [")?;
     let status: &str = &trimmed[..bracket_at];
-    let status_matches: bool =
-        status == "FAIL" || status == "TIMEOUT" || (status.starts_with("SIG") && status.len() > 3);
+    let status_matches: bool = matches!(status, "FAIL" | "TIMEOUT" | "ABORT" | "LEAK-FAIL")
+        || (status.starts_with("SIG") && status.len() > 3);
     if !status_matches {
         return None;
     }
@@ -166,6 +166,12 @@ fn tests_run_of(summary: &str) -> Option<u64> {
     return number_word.parse::<u64>().ok();
 }
 
+/// The status of a step line whose status is missing or no number.
+///
+/// It is not zero,
+/// so a cut or garbled line never counts as a green step.
+const UNREADABLE_STATUS: i32 = -1;
+
 /// Parse one step status line,
 /// or nothing for ordinary output.
 fn step_record_of(line: &str) -> Option<StepRecord> {
@@ -179,10 +185,20 @@ fn step_record_of(line: &str) -> Option<StepRecord> {
     if !known {
         return None;
     }
+    // What: the commit line names the commit and no status, so its word is kept as the detail.
+    // Why:  a hash read as a number would print as a status nobody gave.
+    // In TS: `if (name === 'COMMIT') return { name, status: 0, detail: words.join(' ') };`
+    if name == "COMMIT" {
+        return Some(StepRecord {
+            name: name.to_owned(),
+            status: 0,
+            detail: words.collect::<Vec<&str>>().join(" "),
+        });
+    }
     let second: Option<&str> = words.next();
     let status: i32 = match second {
-        Some(word) => word.parse::<i32>().unwrap_or(0),
-        None => 0,
+        Some(word) => word.parse::<i32>().unwrap_or(UNREADABLE_STATUS),
+        None => UNREADABLE_STATUS,
     };
     let detail: String = if second.is_some() {
         words.collect::<Vec<&str>>().join(" ")
