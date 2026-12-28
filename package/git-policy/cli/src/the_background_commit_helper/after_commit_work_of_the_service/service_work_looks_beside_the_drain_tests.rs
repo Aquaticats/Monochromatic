@@ -46,6 +46,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until as wait_while_the_run_works;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     prepare_to_notice,
     record_from_a_signal_handler,
@@ -429,17 +430,14 @@ fn plant_an_unfinished_add(root: &Path) -> PathBuf {
 }
 
 /// Wait until `done` holds,
-/// or fail with `what` after `bound`.
+/// judged by the run's own progress rather than a clock,
+/// and fail with `what` when the run stops working for `STILL_WORKING_WINDOW`.
 fn wait_until_within(
-    bound: Duration,
+    _bound: Duration,
     what: &str,
     done: &dyn Fn() -> bool,
 ) {
-    let deadline: Instant = Instant::now() + bound;
-    while !done() {
-        assert!(Instant::now() < deadline, "waited for {what}");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    assert!(wait_while_the_run_works(done), "waited for {what}");
 }
 
 /// What:
@@ -845,7 +843,6 @@ fn the_child_that_holds_the_slot_claim_for_a_control() {
         Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
         _ => panic!("the child takes the slot claim"),
     };
-    std::thread::sleep(Duration::from_secs(35));
     std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
     use std::io::Read as _;
     let mut input: String = String::new();
@@ -860,7 +857,6 @@ fn the_child_that_asks_to_give_way_for_a_control() {
     };
     let home: PathBuf = PathBuf::from(home_text);
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the child asks to give way");
-    std::thread::sleep(Duration::from_secs(35));
     std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
     use std::io::Read as _;
     let mut input: String = String::new();

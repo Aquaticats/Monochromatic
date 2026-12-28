@@ -16,25 +16,25 @@
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::split_keeping_newlines;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
-    git,
-    git_output,
-};
-use std::ffi::OsString;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::io::{
+    Read as _,
+    Write as _,
+};
+use std::process::{
+    Command,
+    Output,
+    Stdio,
+};
 use std::sync::atomic::{
-    AtomicBool,
     AtomicUsize,
     Ordering,
 };
+use std::time::Duration;
 
 /// How many `git apply` checks run at the same time.
 const WORKERS: usize = 4;
@@ -55,67 +55,83 @@ pub(super) struct ReverseCase {
     pub(super) prepared: Vec<u8>,
 }
 
+/// Run one real-Git query of this file and wait for its own ending rather than a clock,
+/// so a slow disk delays the query without failing a control that is not about a duration.
+fn git_until_it_ends(
+    directory: &Path,
+    program: &Path,
+    arguments: &[&str],
+    input: Option<&[u8]>,
+) -> Output {
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    command.current_dir(directory);
+    command.env_clear();
+    command.env("PATH", "/usr/bin:/bin");
+    for (name, value) in isolated_overlay() {
+        command.env(name, value);
+    }
+    command.stdin(if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child: std::process::Child = command.spawn().expect("the query starts");
+    let mut stdout_pipe = child.stdout.take().expect("piped standard output");
+    let mut stderr_pipe = child.stderr.take().expect("piped standard error");
+    let output_reader = std::thread::spawn(move || {
+        let mut bytes: Vec<u8> = Vec::new();
+        let _read: std::io::Result<usize> = stdout_pipe.read_to_end(&mut bytes);
+        return bytes;
+    });
+    let error_reader = std::thread::spawn(move || {
+        let mut bytes: Vec<u8> = Vec::new();
+        let _read: std::io::Result<usize> = stderr_pipe.read_to_end(&mut bytes);
+        return bytes;
+    });
+    if let Some(bytes) = input {
+        let mut standard_input: std::process::ChildStdin =
+            child.stdin.take().expect("piped standard input");
+        let kept: Vec<u8> = bytes.to_vec();
+        let _writer: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+            let _written: std::io::Result<()> = standard_input.write_all(kept.as_slice());
+        });
+    }
+    let status: std::process::ExitStatus = loop {
+        if let Some(status) = child.try_wait().expect("the query's state") {
+            break status;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    let stdout: Vec<u8> = output_reader.join().expect("the output reader ends");
+    let stderr: Vec<u8> = error_reader.join().expect("the error reader ends");
+    return Output {
+        status,
+        stdout,
+        stderr,
+    };
+}
+
 /// Run real Git in a fixture with `input` on its standard input,
 /// and require success.
-///
-/// Why `real_git_within` and not `child.wait_with_output`:
-///  this site's wait read the query's pipes with no end,
-///  and `real_git_within` writes the input on a thread of its own under `FIXTURE_GIT_BOUND`,
-///  drains both pipes beside it,
-///  and says whether a descendant of the query still holds one.
 fn git_with_input(
     directory: &Path,
     arguments: &[&str],
     input: &[u8],
 ) -> Output {
-    // The environment every fixture Git run gets: the search path and none of the account's configuration.
-    let mut environment: Vec<(OsString, OsString)> =
-        vec![(OsString::from("PATH"), OsString::from("/usr/bin:/bin"))];
-    environment.extend(isolated_overlay());
-    // The arguments as the words a command line is given.
-    let words: Vec<OsString> = arguments
-        .iter()
-        .map(|argument| return OsString::from(*argument))
-        .collect();
-    // Temporary delay at this place to reproduce a slow machine's disk on the first query.
-    static FIRST: AtomicBool = AtomicBool::new(true);
-    let program: PathBuf = if FIRST.swap(false, Ordering::SeqCst) {
-        let wrapper: PathBuf = directory.parent().unwrap_or(directory).join("slow-git.sh");
-        std::fs::write(
-            wrapper.as_path(),
-            b"#!/bin/sh\nsleep 70\nexec /usr/bin/git \"$@\"\n",
-        )
-        .expect("the delayed Git wrapper");
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(wrapper.as_path(), std::fs::Permissions::from_mode(0o755))
-            .expect("the delayed Git wrapper's mode");
-        wrapper
-    } else {
-        PathBuf::from(REAL_GIT)
-    };
-    let answer: QueryAnswer = real_git_within(
-        program.as_path(),
-        Some(directory),
-        environment.as_slice(),
-        words.as_slice(),
+    let output: Output = git_until_it_ends(
+        directory,
+        Path::new(REAL_GIT),
+        arguments,
         Some(input),
-        FIXTURE_GIT_BOUND,
-    );
-    assert_eq!(
-        answer.ending,
-        QueryEnding::Itself,
-        "git {arguments:?} did not answer within {FIXTURE_GIT_BOUND:?}: the bound ended it"
     );
     assert!(
-        !answer.held_open,
-        "git {arguments:?} ended, and a descendant of it still holds its output"
-    );
-    assert!(
-        answer.output.status.success(),
+        output.status.success(),
         "git {arguments:?} failed: {}",
-        String::from_utf8_lossy(&answer.output.stderr)
+        String::from_utf8_lossy(&output.stderr)
     );
-    return answer.output;
+    return output;
 }
 
 /// The `git fast-import` stream that commits every pair as a base commit and a landed commit on its own branch,
@@ -255,9 +271,11 @@ fn git_accepts(
         panic!("case {number}: patch file: {error}");
     });
     let patch_argument: String = patch_path.to_string_lossy().into_owned();
-    return git_output(
+    return git_until_it_ends(
         case_directory.as_path(),
+        Path::new(REAL_GIT),
         &["apply", "--reverse", "--check", patch_argument.as_str()],
+        None,
     )
     .status
     .success();

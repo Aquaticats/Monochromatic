@@ -124,8 +124,6 @@ impl Platform for Watched {
         path: &Path,
     ) -> Result<(), PrimitiveError> {
         (self.on_create)(path)?;
-        // Temporary delay at this place to reproduce a slow machine's disk during the control run.
-        std::thread::sleep(std::time::Duration::from_secs(65));
         return self.inner.create_subvolume(path);
     }
     fn destroy_subvolume(

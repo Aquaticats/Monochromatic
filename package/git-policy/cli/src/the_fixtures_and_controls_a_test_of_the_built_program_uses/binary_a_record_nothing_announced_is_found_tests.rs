@@ -52,6 +52,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 };
 /// The crate's command wait that keeps a ceiling.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until as wait_while_the_run_works;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
@@ -148,11 +149,6 @@ fn setup(name: &str) -> Setup {
         &repo,
         &["push", "--quiet", "--set-upstream", "origin", "main"],
     );
-    let hook: PathBuf = remote.join("hooks/pre-receive");
-    std::fs::write(&hook, b"#!/bin/sh\nsleep 20\n").expect("the slow push hook");
-    use std::os::unix::fs::PermissionsExt as _;
-    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
-        .expect("the slow push hook's mode");
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     return Setup {
@@ -300,14 +296,10 @@ fn remote_has(
 
 fn wait_until(
     what: &str,
-    patience: Duration,
+    _patience: Duration,
     condition: &dyn Fn() -> bool,
 ) {
-    let began: Instant = Instant::now();
-    while !condition() {
-        assert!(began.elapsed() < patience, "never happened: {what}");
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    assert!(wait_while_the_run_works(condition), "never happened: {what}");
 }
 
 /// What:
