@@ -971,7 +971,8 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   after the origin cleanup lines:
   `zfs: unfinished add:`,
   the whole reason,
-  and the `git worktree remove --force` command that removes it.
+  and the `git worktree remove --force` command that removes it;
+  [the `Commands` section](README.md#commands) in `README.md` gives the line a person reads.
   A cut-off add record with no binding whose sweep could not settle it is named in the same way,
   beginning `zfs: cut-off add:`,
   with the reason the sweep wrote.
@@ -1091,13 +1092,11 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   each answered from one gather of this machine's facts,
   with the marker `git monochromatic-git-policy-cli doctor: zfs route:`,
   and observations about the checkout's worktrees and clone records.
-  A check this machine refuses to prove answers unknown with that read's own words,
-  and a root-once command a check holds prints as that check words it,
-  printed and never run.
-  One line says what became of the two known staging forms a killed writer left in the slot identity store,
-  and they are the only thing the report changes on the machine.
   The section's lines are the ones "The ZFS route's checks" lists below,
-  and the exit status never depends on them.
+  with each check answering unknown by the refusing read's own words,
+  a held command printed as the check words it and never run,
+  and the two staging forms the report removes;
+  the exit status never depends on them.
 - It reports on the account companion's group drop at the end of that host section,
   as "The account companion before each managed add" states it,
   and only where the checkout Git reports stands on a ZFS dataset,
@@ -8170,17 +8169,13 @@ and the slot's per-slot claim is its first step and its last:
    after the plan is proved gone,
    so no command meets a free slot whose removal's last witness still stands.
 
-A removal that runs says so before it runs:
-the line naming the slot,
-that a whole managed clone is bound to it and that Git does not run is written
-to standard error before the order's first step,
-with the slot's own report beside it,
-so a person waiting at a terminal can tell a removal that runs from one that hung,
-and a kill leaves a line saying a removal was running.
+Before the order's first step,
+a removal that runs writes to standard error the line
+[the `A managed clone's slot while it is unmounted, moved or pruned` section](README.md#a-managed-clones-slot-while-it-is-unmounted-moved-or-pruned) in `README.md` describes,
+naming the slot and saying that a whole managed clone is bound to it and that Git does not run,
+with the slot's own report beside it.
 The line is the wrapper's own notice,
-so a terminal that refuses it does not keep the removal from running,
-and neither does a terminal that stopped reading it:
-the release hands the call the crate's own stream of standard error,
+so the release hands the call the crate's own stream of standard error,
 which writes each line on a thread of its own,
 waits for it no longer than that queue's notice ceiling of 250 ms,
 and answers an error when the reader took none of it,
@@ -24061,11 +24056,9 @@ The rest of the line is what was looked at
 `git monochromatic-git-policy-cli doctor` reports the same queued push lines on standard error,
 from the same queue claims and the same sentence,
 without waking a service,
-settling a record or changing anything:
-when a push of the repository runs it names that push's branch and the last sign of life of its service,
-when no push runs and a service process of the repository is alive it says the service has not taken the push up yet,
-and otherwise it says no service has looked at this repository since the record was written,
-with the command that shows whether the service answers.
+settling a record or changing anything;
+[the `Commands` section](README.md#commands) in `README.md` gives the line a person reads
+in the cases the bullets above give.
 
 The claims are listed before the wake,
 so a claim the wake brings about is not read as an earlier push,

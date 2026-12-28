@@ -4257,13 +4257,10 @@ step by step:
   and the report that names what was destroyed,
   what went with the head and what a person still has to do;
 - the finish pass,
-  which reads the plan folder before a forwarded command,
-  settles the registration a plan whose head is `gone` still names,
-  removes the binding's files and then the plan,
-  and releases the slot's claim,
-  so a tail no next removal of that slot can reach is finished without an add;
-  a repository with no plan folder costs one `stat`,
-  and a command whose output a program reads finishes neither it nor an interrupted destroy.
+  which a forwarded command runs to finish the tail a kill left behind without an add;
+  a command whose output a program reads finishes neither it nor an interrupted destroy;
+  [the `Removal of a ZFS worktree clone` section](SPEC.md#removal-of-a-zfs-worktree-clone) in `SPEC.md`
+  gives what the pass settles and what a missing plan folder costs.
 
 If Git tells you it kept a checkout snapshot,
 leave the cleanup record in place.
@@ -4815,10 +4812,8 @@ the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
 `git monochromatic-git-policy-cli doctor --every-line` prints the same reports for each slot a record names.
-The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
-and `doctor` reaches them in this release:
-it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
-and prints one line per check on standard error,
+`doctor` runs the ZFS route's checks too:
+it prints one line per check on standard error,
 after the filesystem section and its group-drop report,
 where the checkout Git reports stands on a ZFS dataset.
 A check this machine refuses to prove answers unknown with that read's own words,
@@ -4837,20 +4832,17 @@ snapshots,
 origin,
 retention,
 blocked removal and holders.
+[The ZFS route's checks](SPEC.md#the-zfs-routes-checks) in `SPEC.md` gives the checks,
+where they and the gather that answers them are built,
+the marker each line carries and the library target that publishes the gather.
 
 `doctor` also lists every clone that is still settling although a pass of the commit service had time to finish it,
 one `zfs: settling-clones: finding: overdue:` line each.
 The line names the clone and its slot,
 how long ago its binding record was last written,
-the record's settle reason,
-why the clone is still there
-(the reason in the notice the service recorded,
-where it recorded one),
+why the clone is still there,
 the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
-or why the pool could not be asked,
 and what a person can do.
-A command that destroys is named only where the clone's name still answers the recorded dataset,
-and it checks the GUID again as it runs.
 The service has no timer:
 a pass runs after a commit lands in the repository.
 "Had time" means the sum of three of the service's own waits
@@ -4859,21 +4851,13 @@ the longest bulk step and the wait for a clone's mount),
 12 minutes 30 seconds in this release.
 The line reports and changes nothing,
 and the exit status does not depend on it.
-The library target publishes that gather,
-so another crate can call it and,
-on a machine with `/dev/zfs`,
-have it open the device and answer this machine's own facts.
 
-Five of those lines answer from facts this release already carries,
+Five of those lines answer from facts this release already carries
+(the boot setup,
+the checkout record,
+the covered entry,
+the cancel command and the `sanoid` line),
 and one still cannot.
-The boot setup plan step 19 installs is judged against the files the plan writes and against every dataset
-measured under the checkout:
-the provider the gate orders itself on,
-the key-loading unit when the machine has one,
-the two bounds,
-the installed files' identity,
-and each dataset that is not `canmount=noauto`,
-with the `zfs set` that settles it.
 On an encrypted checkout,
 `doctor` asks the system manager whether the encryption root has a usable key-loading unit.
 If that read fails the result is unknown.
@@ -4881,13 +4865,7 @@ A `key-unit` finding can occur with an unchanged gate.
 The installer does not add the missing ordering when run again.
 The [boot service checks](../../../doc/troubleshooting/git-zfs-doctor-boot-units-in-the-encrypted-guest.md)
 explain that case and how the report checks the ZED service link.
-The checkout record's line names the record's root-owned path,
-whether a record stands there,
-the checkout that record names,
-and the command that records one where none stands,
-which is the file the boot's nested-dataset unit reads before it mounts under the checkout.
-The checkout's covered entry answers the underlay entry's own verdict,
-the cancel command's line answers from the command's own usage,
+The checkout record's file is the one the boot's nested-dataset unit reads before it mounts under the checkout,
 and the `sanoid` line compares the machine with the project's snapshot rules
 when the configuration,
 the pool and the pnpm store can be read.
@@ -4895,6 +4873,7 @@ The backup coverage check still answers unknown,
 because the arm that reads which paths a configured backup job can see,
 and whether a restore brings the checkout back with its origins still pinned,
 is not built.
+[The ZFS route's checks](SPEC.md#the-zfs-routes-checks) in `SPEC.md` lists what each of the five lines reads and names.
 
 A binding whose recorded clone is gone and whose absence the pool cannot prove keeps its slot refusing the next add,
 and this release's management grammar admits the command that settles it:
