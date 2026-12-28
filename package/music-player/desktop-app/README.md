@@ -3051,8 +3051,6 @@ The query field keeps the keyboard for typing,
 and the focused element is the ringed result row while there is one and the query field otherwise.
 A search that finds nothing says so when the message comes,
 and the invitation of an empty field says nothing.
-On the Licenses page the keyboard is on the notices,
-a group named `License notices`.
 Every row keeps its own name and default action for a screen reader's own keys.
 A message at the bottom of the page,
 such as `Moved to trash` with Undo,
@@ -3070,8 +3068,7 @@ and each Up or Down move makes the new entry the focused element,
 said once with its name,
 inline value and shortcut.
 Closing the menu returns the keyboard and the spoken element to where they were.
-Every row keeps its own role,
-name and default action for a screen reader's own keys.
+
 In the Settings list the keyboard sits on the list,
 and the list hands the focus to the row that has the ring (D197).
 Moving the ring with Up,
@@ -3091,6 +3088,9 @@ and its supporting line,
 and says its new state when Return or Space toggles it.
 The Volume row is a slider named `Volume` that says its percentage,
 and says the new percentage after each arrow key.
+On the Licenses page the keyboard is on the notices,
+a group named `License notices`.
+
 When File details opens over the player,
 the focused element is its Close button,
 inside a group named `File details` whose description is the song's file name,
