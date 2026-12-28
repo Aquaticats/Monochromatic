@@ -89,18 +89,18 @@ fn the_remembered_time_runs_out() {
     let tree: PathBuf = cargo_tree(&fixture, &manifest);
     fs::remove_file(&manifest).expect("remove manifest");
     let now: i64 = 1_800_000_000;
-    let (owners, _notes) = learn_at(&fixture, now);
+    let (before, _before_notes) = learn_at(&fixture, now);
     assert!(
-        owners.stands_with(&tree).is_none(),
+        before.stands_with(&tree).is_none(),
         "the folder was named while its manifest was absent"
     );
     fs::write(&manifest, "[workspace]\n").expect("restore manifest");
-    let (recent, _notes) = learn_at(&fixture, now + search_in_vain::RETRY_SECONDS - 1);
+    let (recent, _recent_notes) = learn_at(&fixture, now + search_in_vain::RETRY_SECONDS - 1);
     assert!(
         recent.stands_with(&tree).is_none(),
         "the manifest that came back was looked for before the remembered time ran out"
     );
-    let (expired, _notes) = learn_at(&fixture, now + search_in_vain::RETRY_SECONDS);
+    let (expired, _expired_notes) = learn_at(&fixture, now + search_in_vain::RETRY_SECONDS);
     assert_eq!(
         expired.stands_with(&tree),
         Some(fixture.repository.as_path()),
@@ -126,30 +126,30 @@ fn a_cut_record_means_a_search_and_no_error() {
         .strip_suffix('\n')
         .expect("the record ends with a newline");
     fs::write(&record, cut).expect("cut record");
-    let (owners, notes) = learn_at(&fixture, now + 1);
+    let (cut_owners, cut_notes) = learn_at(&fixture, now + 1);
     assert_eq!(
-        owners.stands_with(&tree),
+        cut_owners.stands_with(&tree),
         Some(fixture.repository.as_path()),
         "a cut record did not mean a new search"
     );
     assert!(
-        notes.is_empty(),
-        "a cut record was reported as an error: {notes:?}"
+        cut_notes.is_empty(),
+        "a cut record was reported as an error: {cut_notes:?}"
     );
     fs::remove_file(&manifest).expect("remove manifest again");
     let _ = learn_at(&fixture, now + 2);
     fs::write(&manifest, "[workspace]\n").expect("restore manifest again");
     fs::remove_file(&record).expect("remove record for the unreadable case");
     fs::create_dir(&record).expect("a directory at the record's name");
-    let (owners, notes) = learn_at(&fixture, now + 3);
+    let (unreadable_owners, unreadable_notes) = learn_at(&fixture, now + 3);
     assert_eq!(
-        owners.stands_with(&tree),
+        unreadable_owners.stands_with(&tree),
         Some(fixture.repository.as_path()),
         "an unreadable record did not mean a new search"
     );
     assert!(
-        notes.is_empty(),
-        "an unreadable record was reported as an error: {notes:?}"
+        unreadable_notes.is_empty(),
+        "an unreadable record was reported as an error: {unreadable_notes:?}"
     );
 }
 
