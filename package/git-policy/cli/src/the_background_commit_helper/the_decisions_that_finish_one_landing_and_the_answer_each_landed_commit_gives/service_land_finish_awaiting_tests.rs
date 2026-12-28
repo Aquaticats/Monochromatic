@@ -282,10 +282,10 @@ fn a_live_branch_move_child_holds_the_batch_and_no_file_is_left_in_git() {
         Some(Recovery::Hold),
         "a child still running at the bound keeps the batch held"
     );
-    let mut child = child;
-    let _killed = child.kill();
+    let mut running = child;
+    let _killed = running.kill();
     let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
-        child,
+        running,
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
     )
     .expect("the child is reaped");

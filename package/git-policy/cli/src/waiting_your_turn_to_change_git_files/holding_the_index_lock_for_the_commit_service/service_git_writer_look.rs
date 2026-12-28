@@ -337,8 +337,8 @@ fn branch_move_child_within(
     git_dir: &Path,
     deadline: std::time::Instant,
 ) -> Option<i64> {
-    let git_dir: PathBuf = canonical_or_self(git_dir);
-    let worktree_root: Option<PathBuf> = worktree_root_of_git_dir(git_dir.as_path());
+    let resolved_git_dir: PathBuf = canonical_or_self(git_dir);
+    let worktree_root: Option<PathBuf> = worktree_root_of_git_dir(resolved_git_dir.as_path());
     let Ok(entries) = std::fs::read_dir(proc_root) else {
         return None;
     };
@@ -380,7 +380,7 @@ fn branch_move_child_within(
             cwd.as_deref(),
             arguments.as_slice(),
             worktree_root.as_deref(),
-            git_dir.as_path(),
+            resolved_git_dir.as_path(),
         ) {
             return Some(pid);
         }
@@ -418,20 +418,21 @@ pub(crate) fn branch_move_child_in_repository(
 /// waitForProcessToEnd(pid, deadline) // poll(pidfd, remaining) > 0
 /// ```
 pub(crate) fn wait_for_process_to_end(
-    pid: i64,
+    waited_pid: i64,
     deadline: std::time::Instant,
 ) -> bool {
-    let Ok(raw) = i32::try_from(pid) else {
+    let Ok(raw) = i32::try_from(waited_pid) else {
         return true;
     };
-    let Some(pid) = rustix::process::Pid::from_raw(raw) else {
+    let Some(process) = rustix::process::Pid::from_raw(raw) else {
         return true;
     };
-    let descriptor = match rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()) {
-        Ok(opened) => opened,
-        Err(error) if error == rustix::io::Errno::SRCH => return true,
-        Err(_) => return false,
-    };
+    let descriptor =
+        match rustix::process::pidfd_open(process, rustix::process::PidfdFlags::empty()) {
+            Ok(opened) => opened,
+            Err(error) if error == rustix::io::Errno::SRCH => return true,
+            Err(_) => return false,
+        };
     loop {
         let remaining: std::time::Duration =
             deadline.saturating_duration_since(std::time::Instant::now());
