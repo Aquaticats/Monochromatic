@@ -15,7 +15,6 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 import type { ChildProcess, } from 'node:child_process';
-import { setTimeout as delay, } from 'node:timers/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -61,8 +60,11 @@ const STREAMED_STDERR_TAIL_CHARS = 16_384;
  Milliseconds to wait after sending a guest phase for output or its start
  claim before asking the machine whether the claim exists.
 
- Provisional until the five measured real starts of this branch set the final
- bound and this comment names their times.
+ Five real Beam `run-commit` starts measured on 2026-12-28 from the host send
+ to the first question confirming the claim took 3539, 4010, 4256, 4938 and
+ 5048 ms for the command mark, and 4226, 4262, 4648, 6057 and 7245 ms for the
+ setup mark. Twenty seconds is about four times the slowest command start and
+ under three times the slowest setup start.
  */
 const COMMAND_START_WAIT_MS = 20_000;
 
@@ -834,28 +836,6 @@ export async function streamBeamCommand({
     }
   }
   spawnSending();
-  if ((startClaimPath !== undefined) && (process.env.MVM_BEAM_MEASURE_START === '1')) {
-    /**
-     When the first sending was started, for this temporary measurement probe.
-     */
-    const measuredFrom = performance.now();
-    void (async function measureStart(): Promise<void> {
-      while (!settled.done) {
-        // oxlint-disable-next-line no-await-in-loop -- one measurement question at a time
-        const mark = await askMachine({
-          deadlineMs: questionTimeoutMs,
-          name,
-          words: [`test -e ${posixQuotedWord(startClaimPath,)}`,],
-        },);
-        if ((mark.kind === 'answered') && (mark.result.exitCode === 0)) {
-          rl.info(`MEASURE-START-MARK-MS ${String(Math.round(performance.now() - measuredFrom,))}`,);
-          return;
-        }
-        // oxlint-disable-next-line no-await-in-loop -- one pause between measurement questions
-        await delay(50,);
-      }
-    })();
-  }
   if (startClaimPath !== undefined) {
     void watchStart(startClaimPath,)
       .catch(function failOnWatch(error: unknown,): void {
