@@ -187,7 +187,7 @@ export async function runStreamed({
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
-  readonly limitMilliseconds?: number;
+  readonly limitMilliseconds?: number | null;
   readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
   readonly write?: (text: string,) => void;
@@ -241,9 +241,9 @@ export async function runStreamed({
       );
   }
   /**
-   What ends the program at its limit, cleared when the run is over.
+   What ends the program at its limit, cleared when the run is over. Null leaves the limit to the task.
    */
-  using limit = limitOfProgram({
+  using limit = limitMilliseconds === null ? undefined : limitOfProgram({
     child,
     limitMilliseconds,
     heldOutputMilliseconds,
@@ -273,7 +273,7 @@ export async function runStreamed({
     return {
       status: (typeof code) === 'number' ? code : 1,
       output: pieces.join('',),
-      ...(limit.passed() ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
+      ...((limit?.passed() === true) && (limitMilliseconds !== null) ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
   }
   catch (error) {

@@ -827,6 +827,20 @@ await describe({
           },
         },),
         it({
+          name: 'leaves a task its own time limit when the step gives none, and reports no step stop',
+          fn: async () => {
+            const run = await runStreamed({
+              file: process.execPath,
+              args: ['--eval', 'process.stdout.write("done")'],
+              cwd: process.cwd(),
+              limitMilliseconds: null,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.output,).toBe('done',);
+            expect(run.stoppedAfterMilliseconds,).toBeUndefined();
+          },
+        },),
+        it({
           name: 'stops what a task started in a group of its own, as Pants starts its tasks',
           fn: async () => {
             for await (const run of runsUnderGrowingLimits()) {

@@ -148,6 +148,8 @@ async function test(): Promise<void> {
         file: PANTS_PROGRAM,
         args: pantsExportCodegenArgsOf({ task: planned.task, },),
         cwd: request.cwd,
+        // The task carries its own time limit; the step adds no shorter one.
+        limitMilliseconds: null,
       },);
     },
   },);
