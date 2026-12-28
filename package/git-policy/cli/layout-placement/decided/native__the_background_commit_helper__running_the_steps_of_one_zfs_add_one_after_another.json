@@ -520,5 +520,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "confirming_the_mount_of_a_command_above_an_unmounted_clone",
     "why": "It reads whether a filled clone is mounted through two independent readings, never turning a failed reading into not mounted and confirming an absent reading before a command is refused or a mount is asked for."
+  }  ,
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_files.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_keep_the_writers_files",
+    "why": "It moves each path written into the mounted clone since the capture into a new entry of the add's trash by one rename and says where it is, before the restore writes the commit's version."
   }
 }
