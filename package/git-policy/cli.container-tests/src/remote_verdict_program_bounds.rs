@@ -246,9 +246,6 @@ pub fn suite_pwsh_arguments() -> Vec<String> {
         resolved_pwsh_on_path(Some(&environment))
     };
     let Some(real_pwsh) = real else {
-        eprintln!(
-            "no PowerShell 7 program was found at /opt/pwsh/pwsh or on PATH, so pwsh is missing from the suite container"
-        );
         return Vec::new();
     };
     let host = suite_pwsh_host_of(real_pwsh.as_path());
@@ -269,9 +266,6 @@ pub fn suite_pwsh_arguments_from(host_folder: &str) -> Vec<String> {
 /// both callers let the image's own PATH stand in that case.
 pub fn host_pwsh_suite_arguments(environment: Option<&BTreeMap<String, String>>) -> Vec<String> {
     let Some(real_pwsh) = resolved_pwsh_on_path(environment) else {
-        eprintln!(
-            "no PowerShell 7 program was found on PATH, so pwsh is missing from the suite container"
-        );
         return Vec::new();
     };
     let host = suite_pwsh_host_of(real_pwsh.as_path());
