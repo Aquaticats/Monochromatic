@@ -271,11 +271,11 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
     let Some(recorded_pid) = pid else {
         return false;
     };
-    let identity = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(recorded_pid);
-    let Ok(identity) = identity else {
+    let found = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(recorded_pid);
+    let Ok(found) = found else {
         return false;
     };
-    let Some(identity) = identity else {
+    let Some(identity) = found else {
         return false;
     };
     if let Some(recorded) = birth {
@@ -292,10 +292,10 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
     };
     let mut btime_seconds: Option<u64> = None;
     for line in stat.lines() {
-        if let Some(seconds) = line.strip_prefix("btime ") {
-            if let Ok(value) = seconds.trim().parse::<u64>() {
-                btime_seconds = Some(value);
-            }
+        if let Some(seconds) = line.strip_prefix("btime ")
+            && let Ok(value) = seconds.trim().parse::<u64>()
+        {
+            btime_seconds = Some(value);
         }
     }
     let Some(btime) = btime_seconds else {
