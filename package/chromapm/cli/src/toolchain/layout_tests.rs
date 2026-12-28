@@ -213,9 +213,10 @@ fn the_repository_root_is_found_from_a_subdirectory_or_the_override() {
         find_repo_root(&nested, &overridden).expect("overridden"),
         PathBuf::from("/elsewhere")
     );
-    let lonely = directory.path().join("lonely");
-    fs::create_dir_all(&lonely).expect("make the directory");
-    let error = find_repo_root(&lonely, &env).expect_err("no plan anywhere above");
+    // The scratch folder lies in the build folder, and a checkout that holds its build folder has a plan above it.
+    // Only the root of the file system stands above this path.
+    let lonely = Path::new("/no-plan-stands-above-this-folder");
+    let error = find_repo_root(lonely, &env).expect_err("no plan anywhere above");
     assert!(error.text().contains(PLAN_FILE_NAME), "{error}");
 }
 
