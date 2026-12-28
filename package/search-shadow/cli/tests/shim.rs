@@ -1139,9 +1139,9 @@ fn the_link_subcommand_never_uses_a_directory_the_argument_does_not_name() {
             Some(1),
             "a directory the file system refuses ends the run with status 1"
         );
-        // The line names the argument's own bytes: `Path`'s debug form writes the byte `0xFF` as `\xFF` inside quotes.
+        // The line names the argument's own bytes: `Path`'s debug form writes the byte `0xFF` as `\xff` inside quotes.
         assert!(
-            says(&output, "linkdir\\xFF"),
+            says(&output, "linkdir\\xff"),
             "the line names the argument's byte: {}",
             String::from_utf8_lossy(&output.stderr)
         );

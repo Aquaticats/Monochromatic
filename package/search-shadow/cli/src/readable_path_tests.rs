@@ -47,13 +47,13 @@ fn writes_a_path_of_valid_text_as_it_is() {
     );
 }
 
-/// A path holding a byte that is not valid UTF-8 keeps that byte as `\xFF` inside quotes,
+/// A path holding a byte that is not valid UTF-8 keeps that byte as `\xff` inside quotes,
 /// so the text names the same directory the program used.
 #[test]
 fn keeps_a_byte_that_is_not_valid_text() {
     let path = Path::new(OsStr::from_bytes(b"/tmp/linkdir\xff"));
 
-    assert_eq!(readable_path(path), "\"/tmp/linkdir\\xFF\"");
+    assert_eq!(readable_path(path), "\"/tmp/linkdir\\xff\"");
 }
 
 /// The replacement character `Path::display` substitutes never appears in the text,
@@ -72,5 +72,5 @@ fn never_writes_the_replacement_character() {
 fn doubles_a_backslash_in_the_quoted_form() {
     let path = Path::new(OsStr::from_bytes(b"/tmp/linkdir\\\xff"));
 
-    assert_eq!(readable_path(path), "\"/tmp/linkdir\\\\\\xFF\"");
+    assert_eq!(readable_path(path), "\"/tmp/linkdir\\\\\\xff\"");
 }
