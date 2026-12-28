@@ -24,6 +24,9 @@
 //! - `repository_facts_abort_discard_worktree_entries.rs`:
 //!   whether the worktree still holds an entry at a path a listing named,
 //!   read beside the reading that asks for it.
+//! - `repository_facts_abort_discard_rerere.rs`:
+//!   which paths hold exactly the postimage a recorded rerere resolution put there,
+//!   applied to the recorded conflict by Git in a private Git directory.
 //! - `repository_facts_staged_entries.rs`:
 //!   the listed paths whose staged content an abort would discard,
 //!   read beside the provider so its interface file stays within its line bound.
@@ -157,6 +160,10 @@ pub mod repository_facts_abort_discard_record;
 /// Whether the worktree still holds an entry at a path a listing named,
 ///  read beside the reading that asks for it.
 pub mod repository_facts_abort_discard_worktree_entries;
+
+/// Which paths hold exactly the postimage a recorded rerere resolution put there,
+/// applied to the recorded conflict by Git in a private Git directory.
+pub mod repository_facts_abort_discard_rerere;
 
 /// A pathname as events report it:
 ///  text,

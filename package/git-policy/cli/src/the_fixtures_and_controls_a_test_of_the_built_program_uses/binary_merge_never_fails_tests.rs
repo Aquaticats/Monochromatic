@@ -4691,11 +4691,7 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
         );
         std::fs::write(repo.join("conflict.txt"), b"resolved\n").expect("recorded resolution");
         git(fixture, repo.as_path(), &["add", "--", "conflict.txt"]);
-        git(
-            fixture,
-            repo.as_path(),
-            &["commit", "--quiet", "--no-edit"],
-        );
+        git(fixture, repo.as_path(), &["commit", "--quiet", "--no-edit"]);
         git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     }
     git(
@@ -4703,7 +4699,8 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
         repo.as_path(),
         &["switch", "--quiet", "--create", "feature", base.as_str()],
     );
-    std::fs::write(repo.join("staged.txt"), lines_of_one_at(11, "feature")).expect("feature staged");
+    std::fs::write(repo.join("staged.txt"), lines_of_one_at(11, "feature"))
+        .expect("feature staged");
     std::fs::write(repo.join("feature.txt"), b"feature text\n").expect("feature file");
     git(
         fixture,
@@ -4730,7 +4727,10 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
         );
     }
     let status: String = porcelain(fixture, repo.as_path());
-    assert!(status.contains("UU conflict.txt"), "the conflict is unmerged: {status}");
+    assert!(
+        status.contains("UU conflict.txt"),
+        "the conflict is unmerged: {status}"
+    );
     assert!(
         status.contains("M  staged.txt"),
         "the open merge staged a path the second merge changes: {status}"
@@ -4753,10 +4753,10 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
         for concluded in [false, true] {
             let label: String = format!("merge-open-index-{recorded}-{concluded}");
             let fixture: Fixture = fixture(label.as_str());
-            let repo: PathBuf = a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
-                &fixture,
-                recorded,
-            );
+            let repo: PathBuf =
+                a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
+                    &fixture, recorded,
+                );
             let main_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
                 .trim()
                 .to_owned();
@@ -4793,8 +4793,7 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
                     &["commit", "--quiet", "--no-edit"],
                 );
             } else {
-                let aborted: Observed =
-                    run_direct(&fixture, repo.as_path(), &["merge", "--abort"]);
+                let aborted: Observed = run_direct(&fixture, repo.as_path(), &["merge", "--abort"]);
                 assert_eq!(
                     aborted.code,
                     Some(0),

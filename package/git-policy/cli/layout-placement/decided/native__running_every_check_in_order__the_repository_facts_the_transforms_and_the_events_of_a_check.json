@@ -22,5 +22,11 @@
     "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
     "file": "repository_facts_the_tree_word_object_queries",
     "why": "It asks Git for the object a revision word names, its kind and the paths of its tree, which the tree-word resolution in this folder uses."
+  },
+  "native/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_facts_abort_discard_rerere.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "repository_facts_abort_discard_rerere",
+    "why": "It identifies the worktree files that hold exactly the postimage a recorded rerere resolution applied to the recorded conflict, which the abort discard reading asks."
   }
 }

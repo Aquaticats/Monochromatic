@@ -2551,11 +2551,7 @@ fn a_repository_where_a_recorded_resolution_applies(fixture: &Fixture) -> PathBu
     attempt(fixture, repo.as_path(), &["merge", "--no-edit", "side"]);
     std::fs::write(repo.join("a.txt"), b"resolved\n").expect("the recorded resolution");
     git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--no-edit"],
-    );
+    git(fixture, repo.as_path(), &["commit", "--quiet", "--no-edit"]);
     git(
         fixture,
         repo.as_path(),

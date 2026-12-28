@@ -217,7 +217,9 @@ pub(crate) struct Entry {
 /// which is what the person's staged work is.
 /// Why:
 ///   One read serves every path,
-/// and an entry of another stage is a conflict the merge must not be run over.
+/// and a record of another stage belongs to a conflict another command left open in this checkout,
+/// so it is not the person's staged entry and is left out here.
+///   The merge's own paths are refused before they are written when another merge holds them unmerged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,9 +249,7 @@ pub(crate) async fn staged_entries_awaiting(
             continue;
         };
         if *stage != "0" {
-            return Err(String::from(
-                "the index holds unmerged entries, which native Git reports itself",
-            ));
+            continue;
         }
         found.push(Entry {
             mode: String::from(*mode),
