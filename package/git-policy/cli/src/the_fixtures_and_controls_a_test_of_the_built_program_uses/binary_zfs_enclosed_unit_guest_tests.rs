@@ -111,10 +111,9 @@ fn wait_for_the_units_started_scene(
         let cwd: std::io::Result<std::path::PathBuf> =
             std::fs::read_link(format!("/proc/{pid}/cwd"));
         let hidden: bool = !Path::new(format!("/proc/{pid}/root/proc/mountinfo").as_str()).exists();
-        if let Ok(found) = cwd.as_ref() {
-            if found == folder && hidden {
-                return found.clone();
-            }
+        match cwd.as_ref() {
+            Ok(found) if found == folder && hidden => return found.clone(),
+            Ok(_) | Err(_) => {}
         }
         assert!(
             Instant::now() < deadline,
