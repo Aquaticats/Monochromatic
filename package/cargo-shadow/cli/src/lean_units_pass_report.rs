@@ -84,7 +84,7 @@ pub fn pass_lines(counts: PassCounts) -> UnitsPass {
             counts.remembered
         ),
         format!(
-            "age by access time: {verb} {} units ({}) in the shared build folder; {}; kept {} units that no reusing build reads a file of, and {} this pass left unjudged",
+            "age by access time: {verb} {} units ({}) in the shared build folder and checkout targets; {}; kept {} units that no reusing build reads a file of, and {} this pass left unjudged",
             counts.age_units,
             gib(counts.age_bytes),
             standing_text(counts.standing),
