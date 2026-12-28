@@ -25,6 +25,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
     raw_failure_of,
     wrap_raw,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     FileStamp,
     LeftOut,
@@ -32,9 +33,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     collect_pruned_manifest,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
-    shown_repository_path,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::shown_repository_path;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
     CopySelection,
     select_roots,
@@ -355,6 +354,10 @@ fn stage_into(
     })?;
     let staged_entries: Vec<WorktreeCopyEntry> = settled.entries;
     let stamps: Vec<Option<FileStamp>> = settled.stamps;
+    let (copied_files, copied_bytes) =
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::staged_files_and_bytes(stage_root, &staged_entries)?;
+    note("copyIgnoredFiles", copied_files.to_string().as_str());
+    note("copyIgnoredBytes", copied_bytes.to_string().as_str());
     // The names the copy found in another kind are the entries no worktree can hold, like the ones the walk left out,
     // so one notice counts and names them all.
     let mut uncopiable: Vec<Vec<u8>> = left_out.uncopiable;

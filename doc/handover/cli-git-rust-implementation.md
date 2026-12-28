@@ -105,16 +105,18 @@ The items of the wrapper's releases hold the state of 2026-12-28 13:45.
 
 What several authors finish is joined into one state with one whole run and one ZFS suite.
 
-- A file written into a worktree that is still being made is set aside and named
-  (task 368,
-  branch `fix/git-policy-cli-an-add-keeps-what-was-written-while-it-ran`).
-- An add typed in a linked worktree copies ignored files for minutes
-  (task 375,
-  branch `perf/git-policy-cli-an-add-typed-in-a-worktree-copies-at-once-only-what-it-needs`).
-- A stand-in of the fault tests waits for a service the command itself started
+- Service tests that fail with two tests for each processor
   (task 363;
-  seen once with two tests for each processor,
-  run 52379576314).
+  `package/git-policy/cli/doc/where-the-tests-spend-their-time.md`,
+  "More tests at once").
+- A forced clean deletes a nested repository and logs it
+  (issue 6383,
+  branch `fix/git-policy-cli-a-forced-clean-deletes-a-nested-repository-and-logs-it`).
+- A typed push of a branch that is not checked out merges by itself
+  (issue 6426,
+  branch `fix/git-policy-cli-a-push-of-a-branch-not-checked-out-merges-by-itself`).
+- A kept worktree is named once for one reason
+  (branch `fix/git-policy-cli-a-kept-worktree-is-named-once-for-one-reason`).
 
 ### For the owner, asked when the owner is there
 

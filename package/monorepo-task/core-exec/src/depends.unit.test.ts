@@ -1520,9 +1520,9 @@ require('node:module').syncBuiltinESMExports();
               seconds: pipelineSleep,
               waitMs: SIGNAL_IGNORING_CONTROL_WAIT_MS,
             },);
+            // The group holds the shell and every member of the pipeline. A second kill of a member by its own id
+            // met a process already gone and turned a run red.
             process.kill(-processGroupId, 'SIGKILL',);
-            for (const pid of leftover)
-              process.kill(pid, 'SIGKILL',);
             await Promise.allSettled([running,],);
 
             expect(leftover.length,).toBeGreaterThan(0,);

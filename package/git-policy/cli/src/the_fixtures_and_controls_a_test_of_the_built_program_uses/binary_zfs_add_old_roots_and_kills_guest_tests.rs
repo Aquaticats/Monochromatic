@@ -450,7 +450,7 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
         "the line names the root half's refusal: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);
-    assert_ignored_node_modules_usable(&fixture, name);
+    assert_ignored_node_modules_usable(&fixture, name, said.as_str());
     assert_ne!(
         *old_snapshot.borrow(),
         record.origin_snapshot_guid,
@@ -561,7 +561,7 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
         said.contains("commit service"),
         "the add says the attempt is left to the commit service: {said}"
     );
-    assert_ignored_node_modules_usable(&fixture, name);
+    assert_ignored_node_modules_usable(&fixture, name, said.as_str());
     assert_last_line_says_what_the_worktree_has(said.as_str());
     if both_stood_at_the_look {
         assert!(

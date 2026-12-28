@@ -226,8 +226,13 @@ A third run with 16 at once met a machine that was several times slower
 (1,196.9 s,
 2.1 of 16 processors busy);
 ten more tests were red there.
-Since then the push check runs two tests for each processor for this package
-(`TESTS_FOR_EACH_PROCESSOR` in `package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts`).
+The push check ran two tests for each processor for a few hours that day.
 On a Namespace machine with 16 processors all 16,128 tests passed in 263.1 s (run 52378232822),
-in place of 366.5 s with nextest's default (run 52363648640).
-A run started by hand without that wrapper keeps nextest's default.
+in place of 366.5 s with nextest's default (run 52363648640),
+but the next run on `main` had one red test (run 52379576314),
+and rounds of the service tests alone at 32 had two others.
+The results are not the same,
+so the push check is back at nextest's default
+until the tests that depend on which of two threads comes first are mended
+and ten whole runs at 32 are green.
+The change to bring back is `0da5256cad1`.

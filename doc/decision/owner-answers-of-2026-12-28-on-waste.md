@@ -4,6 +4,26 @@
 from the owner's messages while the plan against waste was being written.
 The quoted words are the owner's.
 The plan itself is not accepted yet.
+It is the page [`doc/planning/waste-plan-2026-12-28.html`](../planning/waste-plan-2026-12-28.html).
+
+## The plan is public and written in plain English
+
+> And this .html shouldn't be local,
+> right?
+
+> It's fine to reveal to everyone I have absurd amount of waste going on and didn't do enough against it.
+
+So the page is committed like any other document of this repository.
+
+On an entry titled "Large files no commit on main names":
+
+> please write English better.
+
+> And remember there are no length limits
+> (use longer expressions if shorter just won't express an idea well)
+
+So every entry is written in whole sentences that make sense without knowing the rest of the page,
+as long as they have to be.
 
 ## What counts as waste
 

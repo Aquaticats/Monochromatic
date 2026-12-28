@@ -148,6 +148,13 @@ pub fn service_is_serving(address: &Bind) -> bool {
 /// not by a longer read.
 const GREETING_READ: std::time::Duration = std::time::Duration::from_secs(1);
 
+/// How long a greeting must go on before the service answering is taken as serving the worktree.
+/// Why `GREETING_READ`:
+///  a traced service dies a moment after its tracer and its address answers in between,
+///  so a first greeting is not yet a service that stays;
+///  a service that is serving greets again after the time one greeting read may spend.
+pub const A_SERVING_SERVICE_IS_TAKEN_AFTER: std::time::Duration = GREETING_READ;
+
 /// How long a fixture waits for an ended service's socket to stop answering before it says the service is still there.
 pub const SOCKET_RELEASE_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -167,8 +174,10 @@ const ADDRESS_LOOK_PAUSE: std::time::Duration = std::time::Duration::from_millis
 const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// What:
-///  Waits until nothing answers at `address`:
-/// nothing listens there any more.
+///  Waits until nothing answers at `address`,
+///  or until the service answering there has greeted for `A_SERVING_SERVICE_IS_TAKEN_AFTER`:
+///  false when the address fell silent first,
+///  true when a service stays and serves there.
 /// Why:
 ///   Ending a service that runs under a tracer reaps the tracer,
 /// and the traced service dies a moment later,
@@ -179,19 +188,40 @@ const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 /// An abstract name is gone with the process that held it,
 /// so a service that ended there is answered at once (measured:
 ///  the name is not in the table of unix sockets once its listener is dropped).
+///  A service a command started itself answers there for its idle exit's hours,
+///  and greets again after the bound,
+///  so the two are told apart by whether the greeting goes on.
 ///
 /// # Panics
-/// When something still answers after `SOCKET_RELEASE_PATIENCE`,
-/// which is a service the fixture did not end.
-pub fn wait_until_nothing_listens(address: &Bind) {
+/// When something still answers after `patience`,
+/// which is a service that neither ends nor serves.
+pub fn wait_until_nothing_listens_or_a_service_serves(
+    address: &Bind,
+    patience: std::time::Duration,
+) -> bool {
     let began: std::time::Instant = std::time::Instant::now();
+    let mut greeting_since: Option<std::time::Instant> = None;
+    let mut next_greeting_look: std::time::Instant = std::time::Instant::now();
     loop {
         match reach(address) {
-            Reached::Nothing => return,
+            Reached::Nothing => return false,
             Reached::Ours(_) | Reached::OtherAccount => {}
         }
+        let now: std::time::Instant = std::time::Instant::now();
+        if let Some(since) = greeting_since {
+            if since.elapsed() >= A_SERVING_SERVICE_IS_TAKEN_AFTER && now >= next_greeting_look {
+                if service_is_serving(address) {
+                    return true;
+                }
+                greeting_since = None;
+                next_greeting_look = std::time::Instant::now() + A_SERVING_SERVICE_IS_TAKEN_AFTER;
+            }
+        } else if now >= next_greeting_look && service_is_serving(address) {
+            greeting_since = Some(std::time::Instant::now());
+            next_greeting_look = std::time::Instant::now() + A_SERVING_SERVICE_IS_TAKEN_AFTER;
+        }
         assert!(
-            began.elapsed() < SOCKET_RELEASE_PATIENCE,
+            began.elapsed() < patience,
             "something still answers at {} although the fixture ended its service",
             git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(address)
         );
