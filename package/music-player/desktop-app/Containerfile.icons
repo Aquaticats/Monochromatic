@@ -5,7 +5,6 @@
 # (asset/music-player.icns, asset/music-player.ico) are committed, so neither
 # the build nor the sign tasks need this image.
 #   librsvg      rsvg-convert: render asset/icon.svg to PNG at each size
-#   libicns      png2icns: pack the PNGs into a macOS .icns
 #   icoutils     icotool: pack the PNGs into a Windows .ico
 #   imagemagick  fallback rasteriser / format glue if needed
 # The base is CachyOS, unpinned (doc/decision/container-base-distro.md): an upstream update that breaks this build is
@@ -16,7 +15,6 @@ FROM ${CACHYOS_IMAGE}
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
       librsvg \
-      libicns \
       icoutils \
       imagemagick \
     && rm --recursive --force /var/cache/pacman/pkg/*

@@ -156,7 +156,9 @@ runs:
         CARGO_INCREMENTAL: '0'
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
-      run: rustup component add clippy && cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings
+      run: |
+        rustup component add clippy
+        cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings
     # No test may write the person's configuration folder. The runner is fresh and the player has not run on it yet.
     - name: Check that no test wrote the configuration folder (macOS)
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' && !cancelled() }}

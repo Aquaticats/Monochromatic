@@ -4,7 +4,8 @@
  on a runner that had built nothing. The scanner's tasks and those of `zfs/request-to-openzfs-kernel-device` are from
  the nightly run 52099269565 of 2026-12-27. A task that was red when it was measured may take longer once it passes. A
  time covers the task and what was needed first that no earlier task of the same job had done, so the first task of a
- package carries its images, and `test.processors` carries the run of `test.processors.slice`. A task no run has
+ package carries its images, and `test.processors` carries the run of `test.processors.slice`. `inspect.language` was
+ first of its package when it was measured and is not at night, so its time is that of its own work. A task no run has
  measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
 
  @module
@@ -27,6 +28,12 @@ export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/git-policy/cli:native.test.container': 1_939_296,
   '//package/git-policy/cli:test.download-control': 179_119,
   '//package/git-policy/cli:test.git-image': 62_153,
+  '//package/ide/app:inspect.find-regex': 839_196,
+  '//package/ide/app:inspect.language': 34_900,
+  '//package/ide/app:inspect.language-confinement': 160_631,
+  '//package/ide/app:inspect.language-lifecycle': 31_475,
+  '//package/ide/app:inspect.search-runtime': 3_424,
+  '//package/ide/app:lint.release': 199_755,
   '//package/ide/app:test.annotations': 1_103_712,
   '//package/ide/app:test.cli': 792_618,
   '//package/ide/app:test.find': 18_682,
@@ -34,6 +41,7 @@ export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/ide/app:test.ignored': 10_113,
   '//package/ide/app:test.language': 26_407,
   '//package/ide/app:test.minimap': 5_975,
+  '//package/ide/app:test.nextest-config': 14_361,
   '//package/ide/app:test.open': 7_792,
   '//package/ide/app:test.reader-lifecycle': 9_514,
   '//package/ide/app:test.search': 10_513,

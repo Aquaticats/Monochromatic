@@ -168,5 +168,6 @@ fn handle_over_a_source(
         gains,
         forgotten: ForgottenLevels::default(),
         retry_clock: clock,
+        listing_log: std::sync::Arc::default(),
     };
 }

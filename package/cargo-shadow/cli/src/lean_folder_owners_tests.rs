@@ -243,6 +243,7 @@ fn learn(fixture: &Fixture) -> FolderOwners {
         start: &fixture.repository,
         dry_run: false,
         deadline: &deadline,
+        now: now_seconds(),
     })
     .0;
 }

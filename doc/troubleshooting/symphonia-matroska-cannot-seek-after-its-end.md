@@ -1,5 +1,11 @@
 # symphonia 0.6.1 cannot seek in a Matroska file once it reached the end
 
+Note added 2026-12-27 (**Written by Claude**):
+mended in our fork:
+its `main` seeks again after its end,
+so the player no longer opens a Matroska reader again after its end;
+the makers' version still has it.
+
 ## What happens
 
 After `next_packet` has answered that a Matroska or WebM file has no packets left,

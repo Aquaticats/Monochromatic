@@ -41,32 +41,12 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 ## Where the work stands
 
-Open branches as of 2026-12-27T13:33:00-05:00.
-Each is written by an agent through Pi and pushed as it grows;
+No branch of this work is open as of 2026-12-27T23:38:28-05:00.
+A new one is written by an agent through Pi and pushed as it grows;
 its report,
 measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/keep/`,
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
-
-- `ci/every-workflow-starts-a-stalled-checkout-again`:
-  written,
-  under check in run 52152726780,
-  then to be landed.
-- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`
-  (`ci-windows-crate-tests-the-scanner`):
-  the Windows tests of three crates on a push;
-  two are green on Windows,
-  `forbidden-strings/cli` is being added.
-- `feat/push-checks-a-hand-started-run-tests-what-a-push-of-the-branch-would`
-  (`ci-hand-run-as-a-push`):
-  a check started by hand tests what a push of the branch would.
-- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
-  (`ci-rust-foreign-reads`):
-  Rust tests that read a file no `BUILD` declares.
-- `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
-  (`ci-codeql-git-policy`):
-  CodeQL reads the Git wrapper too,
-  with measured memory first.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -120,6 +100,11 @@ Being worked on:
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
   Eleven of them are the guard inspections,
   which a nightly check runs now.
+  Of ten more tasks that need its container image,
+  five run at night since 2026-12-27T21:02-05:00,
+  two are being mended,
+  and three stay out,
+  each with its reason in `ci-push-checks-test-tasks-no-job-runs-groups.data.ts`.
 - The Android job's longest leg is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
@@ -133,16 +118,13 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52148198020 (17:53 UTC of that day):
-  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  mended on `main` since 2026-12-27T13:09-05:00
-  (green on Namespace in run 52148217996 and on a machine of GitHub in run 52150487854);
-  `a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file` of the Android music player,
-  a defect of the player that its session mends
-  (`fix/music-player-a-song-let-go-is-not-read-on`);
-  and the owner's new lint rule on the website's pages.
-  The lock check of the Git wrapper no longer calls a lock stale when a package was never downloaded on that machine,
-  since 2026-12-27T13:18-05:00.
+  Runs 52150176323 and 52151552571 (18:09 and 18:20 UTC of that day) were red only for the owner's new lint rule
+  on the website's pages.
+  Run 52153080935 after them was red for three more things,
+  all mended on `main` by 2026-12-27T14:14-05:00:
+  a command chain in the player's Mac step,
+  a package that did not declare the recorder,
+  and two tests of `secret-store/cli` that need user namespaces.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
@@ -179,17 +161,25 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- Windows or macOS code is not linted where its dependencies need a compiler of that system.
-  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
-  The rest are named with their reason in `unit_test_exempt_packages.json`
-  (`rust-windows-clippy`,
-  `rust-macos-clippy`);
-  `chromapm` and `monochromatic-lint` need a runner of that system,
-  and the others name a dependency that compiles only for one system,
-  or a session changing the crate.
-  The macOS code of the music player is linted by the macOS leg of
-  `.github/workflows/music-player-tests-on-windows-and-mac.yml`.
-  Open for the rest.
+- Since 2026-12-27 the check `package-test-kinds` is red for a crate whose Rust tests no push runs.
+  What it does not see is a test no job on Linux can run:
+  code for Windows or macOS,
+  which `music-player-tests-on-windows-and-mac.yml` and the Windows jobs of the push checks run,
+  the Rust part of the Android app,
+  which the Android check runs,
+  and tests marked `#[ignore]`
+  (counted on 2026-12-28 over the 95 crates that have tests,
+  against what nextest ran for each in four runs).
+- Two crates have code for another system that Clippy does not read:
+  `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
+  In each it is a few lines,
+  which the release build for that system compiles.
+  Decided by Claude on 2026-12-27:
+  no runner of that system is taken for them.
+  Every other crate in `unit_test_exempt_packages.json` under `rust-windows-clippy` or `rust-macos-clippy`
+  is released for Linux only,
+  or its release leg lints it
+  (`.github/workflows/music-player-tests-on-windows-and-mac.yml`).
 
 ## Packages without the right kinds of tests
 
@@ -197,12 +187,12 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- Four packages still need a speed test (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-27:
+- One package still needs a speed test (rule `HFM` in `AGENTS.md`),
+  counted on 2026-12-28:
   `chromapm/cli`,
-  `git-policy/cli`,
-  `music-player/design` and `music-player/search-core`,
-  all in the work of other sessions.
+  in the work of another session.
+  `git-policy/cli` counts what the wrapper adds to a status and a commit since 2026-12-27T20:47-05:00.
+  `music-player/search-core` counts what a keystroke goes through since that day.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   on 2026-12-27 the test is still to be written for 4,
@@ -233,19 +223,16 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 ## Security
 
-- CodeQL reads no `package/git-policy`,
-  the largest crate.
-  Its extractor fills the machine's memory and GitHub shuts the machine down,
-  with the crate's test files left out too
-  (run 51705971074;
-  [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
-  All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
-  (until then none was).
-  The first night (run 51772185611,
-  2026-12-25T05:41-05:00) read 6,065 files without an error and 15 with one;
-  the longer part took 58.5 of its 90 minutes.
+- CodeQL reads `package/git-policy/cli` every night since 2026-12-27T15:40-05:00,
+  in 59 minutes on a machine of GitHub (run 52160610096).
+  What had filled the machine were the links in the crate's `uses/` folders,
+  which its extractor follows without end
+  ([how](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md)).
+  The first night on `main` raises about 77 alerts,
+  all of them read on 2026-12-27.
   Next:
-  a part or runner that reads `package/git-policy` without losing its machine.
+  close the ones that name what the program is for,
+  so that a new one stands out.
 
 ## Releases that no test ran against
 
@@ -330,8 +317,12 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   a person's hardware or hours:
   the long fuzz runs,
   the benchmarks and the mutation campaigns have no schedule yet.
-  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
-  `git-policy-cli-fuzz` only type-checks its package.
+  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`),
+  and the nightly `fuzz` check runs the others that end by themselves,
+  the 21 targets of the Git wrapper among them since 2026-12-27T20:51-05:00.
+  Next:
+  its first night,
+  on 2026-12-28 at about 11:07 UTC.
 - Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,

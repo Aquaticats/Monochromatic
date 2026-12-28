@@ -230,6 +230,34 @@ export type BeamWorld = {
    */
   readonly execHeld?: boolean;
   /**
+   How one guest phase command answers on its first and later sendings: never
+   starts, starts late after a second sending, or starts silently until released.
+   */
+  readonly phaseSends?: readonly {
+    readonly behavior:
+      | 'first-holds-second-fails'
+        | 'never-starts'
+        | 'never-starts-always'
+        | 'silent-started'
+        | 'starts-late';
+    readonly contains: string;
+    readonly reply?: {
+      readonly exit_code: number;
+      readonly stderr: string;
+      readonly stdout: string;
+    };
+  }[];
+  /**
+   How many `test -e` questions the stand-in holds without answering before it
+   answers normally.
+   */
+  readonly questionHangsTimes?: number;
+  /**
+   How many claim-token `cat` questions the stand-in holds without answering
+   before it answers normally.
+   */
+  readonly claimQuestionHangsTimes?: number;
+  /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
    */
@@ -485,13 +513,25 @@ export async function updateBeamWorld({
  */
 export async function beamCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
   try {
-    return (await readFile(
+    /**
+     Text of the call record as it stands now.
+     */
+    const recorded = await readFile(
       join(
         state,
         'calls.jsonl',
       ),
       'utf8',
-    )).split('\n',)
+    );
+    /**
+     Where the last finished line ends. What follows is still being written, or its writer was killed: it is no call yet.
+     */
+    const finished = recorded.lastIndexOf('\n',) + 1;
+    return recorded.slice(
+      0,
+      finished,
+    )
+      .split('\n',)
       .filter(function notEmpty(line,) {
         return line !== '';
       },)

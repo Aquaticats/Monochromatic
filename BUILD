@@ -6500,6 +6500,7 @@ files(
         "package/**/*.browser.test.ts",
         "package/**/*.e2e.test.ts",
         "package/async-prompt/cli/BUILD",
+        "package/async-prompt/cli/src/lib.rs",
         "package/audio-file-facts/core-rust/Cargo.lock",
         "package/audio-file-facts/core-rust/Cargo.toml",
         "package/audio-file-facts/core-rust/src/*",
@@ -6580,6 +6581,7 @@ files(
         "package/fs-id/core/src/rust-library.ts",
         "package/fs-id/core/src/types.ts",
         "package/git-policy/cli/BUILD",
+        "package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs",
         "package/ide/app/bin/container-bounds-for-ci-runner.ts",
         "package/ide/app/bin/container-bounds.ts",
         "package/ide/app/BUILD",
@@ -6587,6 +6589,7 @@ files(
         "package/ide/app/monochromatic-lint.prerequisites.jsonc",
         "package/jsonc-edit/core-rust/BUILD",
         "package/jsonc-edit/core-rust/Cargo.toml",
+        "package/jsonc-edit/core-rust/src/lib.rs",
         "package/linter/monochromatic-lint-closure/Cargo.toml",
         "package/linter/monochromatic-lint-closure/rust-toolchain.toml",
         "package/linter/monochromatic-lint/BUILD",
@@ -6727,6 +6730,7 @@ files(
         "package/pi-shared/subagent-driver/src/an-agent-container-ends-when-its-run-ends.unit.test.ts",
         "package/pnpm-shadow/cli/BUILD",
         "package/podman-shadow/cli/BUILD",
+        "package/putting-a-hook-into-every-shell/core-rust/src/lib.rs",
         "package/rewrite-template/core-rust/BUILD",
         "package/search-shadow/cli/BUILD",
         "package/shell-argument/core/src/character-set.ts",
@@ -6743,6 +6747,7 @@ files(
         "package/system-monitor/core-rust/Cargo.toml",
         "package/terminal-exec/cli/README.md",
         "package/terminal-recording/recorder/src/replay-discovery.unit.test.ts",
+        "package/terminal-recording/windows-desktop-video/src/index.ts",
         "package/time-growth-with-input-size/core-rust/Cargo.toml",
         "package/time-growth-with-input-size/core-rust/src/*",
         "package/time-growth-with-input-size/core-rust/tests/*",
@@ -6800,7 +6805,20 @@ files(
 
 files(
     name="external_inputs_package_music-player_desktop-app",
-    sources=[".github/workflows/music-player-release.yml"],
+    sources=[
+        ".github/workflows/music-player-release.yml",
+        "package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt",
+        "package/third-party-notices/core/src/about-config.ts",
+        "package/third-party-notices/core/src/android-section.ts",
+        "package/third-party-notices/core/src/cargo-runner.ts",
+        "package/third-party-notices/core/src/commands.ts",
+        "package/third-party-notices/core/src/format.ts",
+        "package/third-party-notices/core/src/generate.ts",
+        "package/third-party-notices/core/src/index.ts",
+        "package/third-party-notices/core/src/notice-sections.ts",
+        "package/third-party-notices/core/src/slint-license.ts",
+        "package/third-party-notices/core/src/types.ts",
+    ],
 )
 
 files(

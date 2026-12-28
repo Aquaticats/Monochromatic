@@ -35,12 +35,19 @@ export { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 export {
   CRATE_TEST_RUNNER_NEEDS,
   FIREFOX_NEED,
+  GIT_NEED_MARK,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export {
   FIREFOX_APT_REPOSITORY_URL,
   FIREFOX_SIGNING_KEY_FINGERPRINT,
   FIREFOX_SIGNING_KEY_URL,
 } from './ci-push-checks-rust-tests-install-firefox.ts';
+export {
+  GIT_APT_REPOSITORY_URL,
+  GIT_SIGNING_KEY_FINGERPRINT,
+  GIT_SIGNING_KEY_URL,
+} from './ci-push-checks-rust-tests-install-git.ts';
+export { isOlderGit, } from './git-releases-compared.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {

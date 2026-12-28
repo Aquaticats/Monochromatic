@@ -9,6 +9,7 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import { commandStartClaimLines, } from '../run-commit/command-start-claim.ts';
 import {
   metricsShellEpilogue,
   metricsShellPreamble,
@@ -37,6 +38,10 @@ import {
 
  @param metricsPath - guest path the wrapper publishes its metrics file to
 
+ @param setupClaimPath - guest file the setup phase claims in one exclusive create, omitted for no claim
+
+ @param commandClaimPath - guest file the command phase claims in one exclusive create, omitted for no claim
+
  @returns the wrapped setup and command scripts
 
  @example
@@ -46,14 +51,18 @@ import {
  */
 export function runCommitTwoPhaseGuestScripts({
   checkoutMarkPath = RUN_COMMIT_CHECKOUT_MARK_PATH,
+  commandClaimPath,
   markPath = RUN_COMMIT_MARK_PATH,
   metricsPath = RUN_COMMIT_METRICS_PATH,
+  setupClaimPath,
   setupScript,
   commandScript,
 }: {
   readonly checkoutMarkPath?: string;
+  readonly commandClaimPath?: string;
   readonly markPath?: string;
   readonly metricsPath?: string;
+  readonly setupClaimPath?: string;
   readonly setupScript: string;
   readonly commandScript: string;
 }): {
@@ -105,6 +114,7 @@ export function runCommitTwoPhaseGuestScripts({
   const epilogue = metricsShellEpilogue('$mvm_metrics_status',);
   return {
     commandScript: [
+      ...((commandClaimPath === undefined) ? [] : commandStartClaimLines({ claimPath: commandClaimPath, })),
       ...preamble,
       ...exports,
       'if [ -r "$mvm_metrics_state_file" ]; then . "$mvm_metrics_state_file"; fi',
@@ -115,6 +125,7 @@ export function runCommitTwoPhaseGuestScripts({
       '',
     ].join('\n',),
     setupScript: [
+      ...((setupClaimPath === undefined) ? [] : commandStartClaimLines({ claimPath: setupClaimPath, })),
       ...preamble,
       ...exports,
       `sh -c ${posixQuotedWord(setupScript,)}`,

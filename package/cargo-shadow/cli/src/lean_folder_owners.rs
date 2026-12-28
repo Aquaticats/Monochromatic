@@ -21,21 +21,23 @@
 //! export function learnFolderOwners(request: LearnRequest): [FolderOwners, string[]]
 //! ```
 
-/// Import a map that keeps its keys sorted.
+/// Import a map and a set that keep their keys sorted.
 /// What:
-///     `BTreeMap` is the TS `Map`,
-///     walked in the order of its keys.
-///     Its sibling `HashMap` walks in no fixed order.
+///     `BTreeMap` is the TS `Map` and `BTreeSet` is the TS `Set`,
+///     both walked in the order of their keys.
+///     Their siblings `HashMap` and `HashSet` walk in no fixed order.
 /// Why:
 ///     A fixed order makes two passes over the same folders read alike,
-///     and an empty `BTreeMap` can be a constant,
-///     which an empty `HashMap` cannot.
+///     and an empty `BTreeSet` holds the folders a remembered search left unnamed in one order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `new Map()`
+/// // Built in: `new Map()` and `new Set()`
 /// ```
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Import files and paths.
 /// What:
 ///     `fs` lists folders,
@@ -119,15 +121,22 @@ use crate::lean_keyed_folder::{
 /// The manifest's file name.
 const MANIFEST: &str = "Cargo.toml";
 
+/// The record of a search that named nothing,
+/// and the questions asked of it.
+mod search_in_vain;
+/// The tests of when the search is made again.
+#[cfg(test)]
+#[path = "lean_folder_owners/search_in_vain_step_tests.rs"]
+mod search_in_vain_step_tests;
+/// The tests of the remembered search.
+#[cfg(test)]
+#[path = "lean_folder_owners/search_in_vain_tests.rs"]
+mod search_in_vain_tests;
 /// The workspaces offered to the folders:
 /// what is walked and what is read to think of them.
 mod the_workspaces_to_offer;
-/// The offering of every such workspace,
-/// and the list of checkouts.
-use the_workspaces_to_offer::{
-    Checkouts,
-    offer_the_workspaces,
-};
+/// The list of checkouts.
+use the_workspaces_to_offer::Checkouts;
 
 /// The marker that says the line about names that match nothing was printed.
 const UNMATCHED_SAID: &str = "no-folder-matched-said";
@@ -197,6 +206,8 @@ pub struct LearnRequest<'a> {
     pub dry_run: bool,
     /// The run's time limit.
     pub deadline: &'a Deadline,
+    /// The wall-clock second of this pass.
+    pub now: i64,
 }
 
 /// The folders still looking for an owner,
@@ -210,10 +221,68 @@ struct Search<'a> {
     named_by_cargo: BTreeMap<String, PathBuf>,
     /// What was found so far.
     owners: FolderOwners,
-    /// The checkouts of the repository.
-    checkouts: Checkouts,
+    /// The checkouts of the repository,
+    /// listed only when a folder or a search needs them.
+    checkouts: Option<Checkouts>,
     /// One line for the first record that could not be written.
     not_written: Option<String>,
+}
+
+/// What:
+/// `impl` adds the checkout lookup and the unnamed list to the search.
+/// Why:
+/// A quiet pass with every owner written down opens no folder of any checkout,
+/// so the checkouts are listed only on the way to needing one.
+impl Search<'_> {
+    /// What:
+    /// `fn checkouts_mut(&mut self) -> &mut Checkouts` lists the checkouts once,
+    /// on first use.
+    /// Why:
+    /// A pass with no question about a checkout never opens any folder of it.
+    fn checkouts_mut(&mut self) -> &mut Checkouts {
+        if self.checkouts.is_none() {
+            self.checkouts = Some(Checkouts::of_repository(self.request.start));
+        }
+        // What: `match` hands back the filled slot and treats an empty one as impossible.
+        // Why: the line above filled it.
+        return match self.checkouts.as_mut() {
+            Some(found) => found,
+            None => unreachable!("the checkouts were listed just above"),
+        };
+    }
+
+    /// What:
+    /// `fn checkout_of_record(&mut self, folder, named) -> Option<PathBuf>` is the checkout a ledger or a record names,
+    /// and when it names none,
+    /// the listed one that holds it.
+    /// Why:
+    /// A record with its checkout line needs no listing of the checkouts at all.
+    fn checkout_of_record(
+        &mut self,
+        folder: &Path,
+        named: Option<&Path>,
+    ) -> Option<PathBuf> {
+        if let Some(checkout) = named {
+            return Some(checkout.to_path_buf());
+        }
+        return self.checkouts_mut().holding(folder);
+    }
+
+    /// What:
+    /// `fn unnamed_folders(&self) -> BTreeSet<PathBuf>` is every folder Cargo named that has no owner.
+    /// Why:
+    /// These are the folders a remembered search remembers and a new one makes stale.
+    fn unnamed_folders(&self) -> BTreeSet<PathBuf> {
+        // What: `BTreeSet::new()` is an empty sorted set.
+        // Why: the order is fixed and a repeated folder is kept once.
+        let mut unnamed: BTreeSet<PathBuf> = BTreeSet::new();
+        for tree in self.named_by_cargo.values() {
+            if !self.owners.stands_with.contains_key(tree) {
+                unnamed.insert(tree.clone());
+            }
+        }
+        return unnamed;
+    }
 }
 
 /// The learning's steps.
@@ -314,31 +383,6 @@ impl Search<'_> {
     }
 
     /// What:
-    /// `fn whole(&self) -> bool` says whether every folder Cargo named has its owner.
-    /// Why:
-    /// The walk of the checkouts is then not needed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// whole(): boolean
-    /// ```
-    fn whole(&self) -> bool {
-        // What: `values()` walks the folders of the map; `contains_key` is the TS `has`.
-        // Why: one folder without an owner is reason to look.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const tree of this.namedByCargo.values()) if (!this.owners.has(tree)) return false
-        // ```
-        for tree in self.named_by_cargo.values() {
-            if !self.owners.stands_with.contains_key(tree) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /// What:
     /// `fn some_owned(&self) -> bool` says whether at least one folder Cargo named has its owner.
     /// Why:
     /// One match shows that the names are computed as Cargo computes them.
@@ -375,7 +419,7 @@ pub fn learn_folder_owners(request: LearnRequest<'_>) -> (FolderOwners, Vec<Stri
         request: &request,
         named_by_cargo: BTreeMap::new(),
         owners: FolderOwners::default(),
-        checkouts: Checkouts::of_repository(request.start),
+        checkouts: None,
         not_written: None,
     };
     // What: `Vec::new()` is an empty growable list.
@@ -389,16 +433,13 @@ pub fn learn_folder_owners(request: LearnRequest<'_>) -> (FolderOwners, Vec<Stri
     for tree in request.trees {
         read_tree(&mut search, &tree.path, &mut ledger_roots);
     }
-    // `!` negates: the walk is done only while a folder has no owner.
-    if !search.whole() {
-        offer_the_workspaces(&mut search, &ledger_roots);
-    }
+    search_in_vain::search_or_remember(&mut search, &ledger_roots);
     let mut notes: Vec<String> = Vec::new();
     if !request.dry_run
         && let Some(state) = request.state
         && !request.deadline.passed()
     {
-        forget_names_of_nothing(&search, state);
+        forget_names_of_nothing(&mut search, state);
         notes.extend(say_once_that_no_name_matched(&search, state));
     }
     // `if let Some(why)` runs only when a record could not be written.
@@ -470,9 +511,8 @@ fn read_tree(
                 // ```ts
                 // const checkout = recorded.checkout ?? search.checkouts.holding(recorded.manifest)
                 // ```
-                let checkout: Option<PathBuf> = search
-                    .checkouts
-                    .of_record(&recorded.manifest, recorded.checkout.as_deref());
+                let checkout: Option<PathBuf> =
+                    search.checkout_of_record(&recorded.manifest, recorded.checkout.as_deref());
                 search.own(tree, &recorded.manifest, checkout.as_deref());
                 if recorded.checkout.is_none() && checkout.is_some() {
                     search.write_down(&key, &recorded.manifest, checkout.as_deref());
@@ -498,9 +538,8 @@ fn read_tree(
                 return;
             }
             // The ledger's own line first, then the checkout the root lies in.
-            let checkout: Option<PathBuf> = search
-                .checkouts
-                .of_record(&root, ledger_checkout(tree, &root).as_deref());
+            let checkout: Option<PathBuf> =
+                search.checkout_of_record(&root, ledger_checkout(tree, &root).as_deref());
             search.own(tree, &root.join(MANIFEST), checkout.as_deref());
             ledger_roots.push(root);
         }
@@ -523,7 +562,7 @@ fn read_tree(
 /// function forgetNamesOfNothing(search: Search, state: string): void
 /// ```
 fn forget_names_of_nothing(
-    search: &Search<'_>,
+    search: &mut Search<'_>,
     state: &Path,
 ) {
     let Ok(listing) = fs::read_dir(state.join(RECORDS_FOLDER)) else {
@@ -547,9 +586,8 @@ fn forget_names_of_nothing(
         // ```
         let forget: bool = match read_record(state, &name) {
             Some(recorded) => {
-                let checkout: Option<PathBuf> = search
-                    .checkouts
-                    .of_record(&recorded.manifest, recorded.checkout.as_deref());
+                let checkout: Option<PathBuf> =
+                    search.checkout_of_record(&recorded.manifest, recorded.checkout.as_deref());
                 // What: `or(..)` takes the manifest's folder when there is no checkout; `match` asks the test of
                 // absence about whichever it is.
                 // Why: it is what the folder would stand with.

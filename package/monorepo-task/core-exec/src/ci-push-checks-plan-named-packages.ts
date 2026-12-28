@@ -31,6 +31,7 @@ import {
 import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import { WINDOWS_CRATE_TEST_GROUPS, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 //region What can be named
@@ -109,6 +110,17 @@ export function nameablePackagesOf({
       RUST_LINT_CHECK_ID,
       new Set(rustLintCratesOf({ cargoFolders, },),),
     ],
+    ...WINDOWS_CRATE_TEST_GROUPS.map(function windowsCrateGroupOf(
+      group,
+    ): readonly [
+      string,
+      ReadonlySet<string>,
+    ] {
+      return [
+        group.id,
+        new Set(group.crates,),
+      ];
+    },),
   ],);
 }
 
@@ -167,7 +179,7 @@ export function requireNameablePackages({
     },);
   },);
   if (unknown.length > 0) {
-    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, an Oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID}, a container test task for ${CONTAINER_TESTS_CHECK_ID} or a fuzz task for ${FUZZ_CHECK_ID}, which may be named by its address too`,);
+    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, an Oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID}, a container test task for ${CONTAINER_TESTS_CHECK_ID}, a fuzz task for ${FUZZ_CHECK_ID}, which may be named by its address too, or a crate a Windows crate test check tests`,);
   }
 }
 

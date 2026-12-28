@@ -2206,7 +2206,8 @@ no reviewer from another vendor has read it.
   (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job,
-  the desktop player tests check's two jobs and the Windows firewall tests job.
+  the desktop player tests check's two jobs,
+  the Windows firewall tests job and the Windows crate tests job.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
   the Rust toolchain and the Rust trust cache,
@@ -2281,17 +2282,30 @@ no reviewer from another vendor has read it.
 - A download of the repository that stays under 1 MB each second for a minute is ended and started again,
   three times at most,
   because one crawling connection held a machine for 11 minutes where others needed 39 seconds.
+  Every workflow that checks out sets the two values at its top level,
+  with a short comment pointing to the reason in `push-checks.yml`;
+  the hand-start input `no-enforce-download-speed` stays in `push-checks.yml` alone.
+  `scorecard.yml` sets them on its checkout step,
+  because the Scorecard API refuses the results of a workflow that sets `env` at its top level or on that job
+  ([its restrictions](https://github.com/ossf/scorecard-action#workflow-restrictions)).
   On a connection that is always slow all three tries end with "Operation too slow" and the job is red.
   Let it take as long as it needs with
   `gh workflow run push-checks.yml --ref <branch> --field no-enforce-download-speed=true`,
   or for every run,
   pushes and pull requests included,
   with `gh variable set NO_ENFORCE_DOWNLOAD_SPEED --body true`.
+  A job whose checkout has `filter` or `sparse-checkout` sets the limit to `0` with its reason:
+  it asks for its files after the fetch,
+  which the checkout action tries only once.
   The jobs `plan`,
   `quick`,
-  `windows-firewall-tests` and `status` have no such limit:
-  they ask for their files after the fetch,
-  which the checkout action tries only once.
+  `windows-firewall-tests`,
+  `windows-crate-tests` and `status` set the limit to `0` at job level:
+  `plan` and `quick` set it on their first manual try and start over without it,
+  since they download every file that way.
+  `src/every-checkout-has-the-download-limit.unit.test.ts` holds every workflow to the rule,
+  with a `0` and its reason as the exception,
+  and names the workflow or job that breaks it.
 - A run started by hand has a group of its own since 2026-12-25,
   so several on one branch work at the same time:
   each was asked for its own checks,
@@ -2779,9 +2793,8 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
-A closure processing failure is not exempted:
-a rule that could not run is no pass,
-so it fails this check.
+A closure processing failure fails this check:
+a rule that could not run is no pass.
 That holds on a machine that has `cargo-dylint`,
 such as the workstation it was measured on.
 A runner has none,
@@ -2822,7 +2835,7 @@ changed or removed one of these:
   (a file a configuration only lists under `files` or `ignores` is linted as any changed file is);
 - a program of the check itself,
   `ci-push-checks-lint-*.ts`,
-  because the exemptions decide which findings fail and the selection which files are read;
+  because its judgement decides which findings fail and the selection which files are read;
 - the `cargo:monochromatic-lint` row of `chromapm.lock.json`,
   which is the release the quick job installs.
   The rest of the lock changes far more often and starts nothing.
@@ -3432,12 +3445,25 @@ The two crate-release step tests start the planner through
 so `package/crate-release/cli/src/**` is declared for them:
 a change to any file there starts core-exec's suite.
 The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
-it refuses a TypeScript unit test that names a tracked file outside its package in a string literal,
-or a relative folder URL outside its package,
+it refuses a TypeScript unit test or Rust test that names a tracked file outside its package in a string literal,
+or a relative folder outside its package,
 and no declaration covers,
 naming the test,
 the file or folder and the line to add to the root `BUILD`'s
 `external_inputs_package_<path with / as _>` target.
+A Rust test is an integration test under `tests/`,
+a file named `*_test.rs`,
+`*_tests.rs` or `tests.rs`,
+or a source file that declares a test.
+The Rust reader reads the string literals `package-test-kinds-rust.ts` collects,
+`include!`,
+`include_str!`,
+`include_bytes!` and `#[path]` paths relative to the source file,
+and paths assembled from literal pieces by `.join(...)` or `concat!`.
+It accepts a declaration in the crate's test target `workspace_invalidation_sources`,
+in the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
+in `ci-push-checks-rust-tests-extra-reads.data.ts`,
+or through a crate's Cargo `path =` dependency.
 A test that reads much of the repository,
 such as every package manifest,
 every `BUILD` file or every TypeScript file,
@@ -3453,11 +3479,14 @@ stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason
 not path by path;
 an exemption that no longer matches a foreign literal in its test fails the check.
 The check still refuses an excused test's literal passed directly to a file-reading call,
-such as `readFile(...)` or `readFileSync(join(root, '...'))`.
+such as `readFile(...)`,
+`readFileSync(join(root, '...'))` or Rust's `fs::read_to_string(...)`.
 It does not see a path held in a variable,
 built by a template,
 returned by a helper that reads the file,
-or opened by a child process;
+built by `format!` with a value or `env!`,
+opened by a child process,
+or made by a macro other than the ones named;
 a test that gains such a read stays invisible until a change selects its package.
 The `package-test-kinds` quick check runs `repository-document-claims.unit.test.ts` on every push
 (`src/package-test-kinds-quick-checks.ts`),
@@ -4307,8 +4336,10 @@ Their other tests therefore run twice,
 once on each system.
 
 A crate's Rust tests under any other target name are not run by this check:
-`package/mutation-test/cli-cargo-mutants` declares them as `rust.test`,
-and `package/git-policy/cli` its own crate's under `native.test.*`.
+`package/git-policy/cli` declares its library tests as `test`,
+which a push runs,
+and the tests that need more than a hosted runner has under `native.test.*`.
+[Its README](../../git-policy/cli/README.md) says where those run.
 
 #### Which crates a push selects
 
@@ -4376,6 +4407,16 @@ A crate whose inspection ends red is red too,
 and the step names the task,
 its exit status,
 and the lines of output that state the cause.
+
+#### The source navigator's program tests
+
+`package/ide/app` compiles tests into `src/main.rs` and the modules it declares,
+including `src/native` and `src/gpu_device_tests.rs`.
+Its `test` target runs them on the runner in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`,
+after the release library and integration tests,
+so they draw through Mesa's llvmpipe CPU Vulkan adapter and none needs a graphics card.
+The program tests in `test.native` and `test.annotations-native` rerun them in a container that takes the host's graphics card,
+so no job starts those tasks.
 
 #### Window tests
 
@@ -4483,6 +4524,13 @@ and the eight inspection bodies took 40.6 s together.
   repository source, then installs through APT from `packages.mozilla.org`
   (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
   ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
+- A Git at least as new as a crate's `git:<release>` need,
+  with the page of its hooks,
+  because the images of the machines carry different releases
+  and Namespace's has no manual pages.
+  When the runner's own Git will not do,
+  `ci-push-checks-rust-tests-install-git.ts` installs the current one from the Ubuntu archive Git's own site names,
+  after it has compared the fingerprint of the archive's key.
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
@@ -4495,6 +4543,7 @@ and the eight inspection bodies took 40.6 s together.
   a lingering user manager,
   unprivileged user namespaces,
   Firefox,
+  a new enough Git,
   a task that has to run first,
   another crate whose locked dependencies are fetched,
   a fixture manifest whose dependencies are fetched without a lock,
@@ -4628,6 +4677,10 @@ and a task is one of them when all of these hold:
 
 A new task that starts containers declares `//:podman`,
 and is run from the next night on.
+A task whose name or `BUILD` entry does not choose it can be named with its reason in
+`ci-push-checks-container-tests-extra-tasks.data.ts`;
+that list holds the source navigator's `inspect.*` tasks,
+its release Clippy and its nextest config check.
 The package tests job leaves these tasks to this job,
 reading the same `testableContainerTasksOf` result,
 so no task runs in both jobs.
@@ -4702,6 +4755,9 @@ another crate's locked dependencies,
 or the pull of the CachyOS image the runner's processor supports.
 `CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
 because a hosted runner gives the job no `io` controller.
+The source navigator's package needs `apt:bubblewrap`,
+its `inspect.search-runtime` needs `tool:ripgrep` for the root `rg` system binary,
+and a leg whose libraries name bubblewrap installs `rust-analyzer` into the locked Rust toolchain before its tasks run.
 
 A task passes when its command ends with status 0,
 Pants ran it,
@@ -4759,9 +4815,6 @@ So a new package is fuzzed from the next night on.
 the tasks a hosted runner cannot run,
 each with its reason,
 and the tools and crates a package's tasks need first.
-The night leaves out the Git wrapper's smoke run,
-whose instrumented build needs more memory than a hosted machine has,
-with the wrapper's session.
 
 #### What a night selects
 
@@ -4802,6 +4855,10 @@ the path and the smallest input that fails.
 Handing `{ seed, path, endOnFailure: true }` to that property in its test runs the same input again.
 A campaign of `cargo fuzz` prints the file it wrote under `artifacts/`;
 `cargo fuzz run <target> <file>` runs it again.
+The run keeps that file for seven days,
+with the target's log where the package writes one,
+as the artifact `fuzz-findings-<shard>-of-<shards>`:
+`gh run download <run> --pattern 'fuzz-findings-*'`.
 A red task is run again the next night whether anything changed or not.
 
 What the first whole run showed (51808412880):
@@ -5318,7 +5375,7 @@ The Windows code of these crates compiles and runs in no other job.
   the job's own lines of `push-checks.yml` and the settings at its top that reach every job (comments aside),
   or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
   A change to the rest of the workflow or of the lock selects nothing.
-  `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
+  `src/ci-push-checks-windows-crate-tests-job-inputs.ts` holds the list.
 - Every crate the record names red.
 
 The job runs on Windows and still starts on a push,
@@ -5368,6 +5425,59 @@ so that the Windows PowerShell a test starts can load its modules
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
+
+### The Windows crate tests check
+
+Status:
+unapproved and non-final,
+written by the Writer pool model (id `writer`,
+provider `rate-limit-fallback`) on 2026-12-27,
+no review by another vendor has read it.
+
+`windows-crate-tests` is one check in a job of its own,
+on `windows-latest`,
+which needs only `plan`.
+It runs `cargo nextest run` in each of its crates the plan selected,
+one crate after another.
+The crates are `package/async-prompt/cli`,
+`package/forbidden-strings/cli` and `package/putting-a-hook-into-every-shell/core-rust`,
+listed in `src/ci-push-checks-windows-crate-tests-groups.data.ts`,
+where another crate is one line.
+Their tests that exist on Windows alone run in no other job.
+
+The job shares its selection and test step with the Windows firewall tests check
+(`src/ci-push-checks-windows-crate-tests-selection.ts` and `src/ci-push-checks-windows-crate-tests-changed.ts`),
+and unlike that job it leaves the runner's firewall as it is.
+Its `SWITCH_FIREWALL_ON` variable is unset;
+the firewall job's step sets it to `true`.
+
+#### What a push selects
+
+It selects the same way the Windows firewall tests check does,
+over its own crate list:
+a crate whose own files changed,
+a crate whose tests read a changed file outside it in `CRATE_TEST_EXTRA_READS`,
+every crate that depends on a changed one through the `path` entries of the `Cargo.toml` files,
+every crate when the job itself changed,
+and every crate the record names red.
+Its sparse checkout holds each of its crates,
+every folder their `Cargo.toml` files reach,
+and every file `CRATE_TEST_EXTRA_READS` declares their tests read;
+`src/ci-push-checks-windows-crate-tests-selection.unit.test.ts` fails when one is missing.
+The job's own lines of `push-checks.yml` and its shared inputs are in
+`src/ci-push-checks-windows-crate-tests-job-inputs.ts`.
+
+The daily run does not start it:
+every change that reaches a crate starts it on its own push.
+A manual dispatch tests every crate,
+and `checks: windows-crate-tests` starts it alone.
+The `packages` input of a manual run can name its crates,
+as it can name the firewall's.
+
+The record step's name carries `state=0` or `state=<count>:<folder>,...`,
+as the package tests check's does.
+The crates share one build folder under the runner's temporary folder,
+built without incremental caches and debugging data.
 
 ### The desktop player tests check
 
@@ -5573,41 +5683,20 @@ so it does not see a command split over two lines.
 
 [tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
 
-### The family this check stops counting
+### Every error finding fails this check
 
 Status:
 unapproved and non-final,
-written by the round that built it on 2026-12-06,
-amended by the round of issue 6643,
+rewritten on 2026-12-27 when the exemption was removed,
 no review by another vendor has read it.
 
-The owner's decision of 2026-12-06T18:54Z,
-"Exempt the two (Recommended)",
-named two families.
-The closure family was removed when Dylint 6.6.0 and the library's local fix compiled on the nightly `chromapm.lock.json`
-pins,
-and because a rule that could not run is no pass:
-a `core/processing-failure` from `rust/avoidable-closure` now fails this check,
-so the days the rule ran nowhere cannot pass unnoticed again.
-Only the git wrapper's layout debt is exempted,
-with the record that decides it and the event that removes it,
-and every error finding outside it must be zero.
-`ci-push-checks-lint-exemptions.ts` holds it as data,
-one record,
-and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
-decides.
-The linter's own status no longer decides the step.
-
-- `rust/folder-uses-links` and `rust/max-lines` findings whose file is under `package/git-policy/cli/`,
-  until the crate split.
-  Record:
-  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
-  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
-  the owner's "Merge red,
-  untangle later" of 2026-11-28,
-  and `doc/planning/cli-git-source-layout-target-tree.md`.
-  Removed when the crate split lands.
-  The same two rules in any other package are never exempted.
+`ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status
+`ci-push-checks-lint-judgement.ts` decides from the findings and the status the linter ended with.
+Every error finding fails the check wherever its file stands,
+and the failure line names the first five by code and path;
+the git wrapper's `rust/folder-uses-links` and `rust/max-lines` findings fail it like any other.
+A `core/processing-failure` from `rust/avoidable-closure` fails it too,
+because a rule that could not run is no pass.
 
 A run whose findings the step cannot read fails with its reason:
 a line that is not JSON,
@@ -5619,22 +5708,7 @@ a run that ended with status 1 and printed no finding,
 and a run that reported a processing failure without printing one.
 So a crash is never read as a pass with nothing to report,
 and neither is a refused start.
-
-Every run prints the absorbed count of each exemption,
-the condition it matches,
-its records and what removes it,
-and an exemption that absorbed no finding says that it may be due for removal,
-which is not a failure:
-a small range need not carry an exempted finding.
-Measured 2026-12-06 on this checkout,
-whole tree,
-in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md` under its own heading:
-the linter printed 946 error findings and 134,433 warnings,
-the two families then exempted absorbed 80 of those errors
-(28 processing failures from the closure rule,
-38 `rust/folder-uses-links`,
-14 `rust/max-lines`),
-and 866 error findings are outside them and fail the check.
+A clean run says how many findings the linter printed and that none of them is an error finding.
 
 ### A replaced waiting run
 
@@ -6133,11 +6207,12 @@ It fails for a package without a kind of test it needs,
 for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
-for a TypeScript unit test that names a tracked file of another package and no declaration covers it,
+for a TypeScript unit test or Rust test that names a tracked file of another package and no declaration covers it,
 for a test exemption that no longer holds,
 for a repository-reading test whose quick check failed
 ("The declared inputs are not complete" below),
 for a Rust crate without a format check,
+for a crate whose Rust tests no push check runs ("Rust tests a push check runs" below),
 for a test,
 lint or inspection task no job runs that no list names
 (["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
@@ -6317,6 +6392,17 @@ A crate somebody else is changing is left out with an entry of the excuse list,
 `rust-format-check`,
 whose words say who has it.
 
+#### Rust tests a push check runs
+
+Every crate under `package/` with a Rust test file needs a task that a push check runs for its tests.
+A task tests the crate when its own work runs Cargo tests for it,
+from a parent folder or through a script included,
+or when a Windows crate-test check selects the crate.
+A task that only runs another crate's tests after itself tests none of its own.
+A crate another session is bringing into a push check is left out with an entry of the excuse list,
+`rust-tests-not-run`,
+whose words say who has it.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -6335,7 +6421,8 @@ read by this check and by the unit test runner (`own-tests`).
 
 The other kinds are `uses-the-built-file`,
 `runs-in-a-browser`,
-`large-or-hostile-input` and `rust-format-check`.
+`large-or-hostile-input`,
+`rust-format-check` and `rust-tests-not-run`.
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
@@ -6592,7 +6679,7 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v5`:
+- `ci-push-checks-static-changed-v6`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
@@ -6609,6 +6696,8 @@ and the id in the step's name is what tells their records apart:
   `v5` is the bump the whole-tree run on a rule change took:
   a `v4` record could be written by a push that changed a configuration or the linter's release
   and read none of the unchanged files they judge.
+  `v6` is the bump removing the git wrapper's layout exemption took:
+  a `v5` record could be written by a push whose wrapper layout findings passed while they were exempted.
 - `ci-push-checks-oxlint-packages-v6`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
@@ -6655,8 +6744,10 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
-- `ci-push-checks-package-test-kinds-v1`:
+- `ci-push-checks-package-test-kinds-v2`:
   `package-test-kinds`.
+  `v2` is the bump the Rust tests a push check runs rule took:
+  a `v1` record was written before a crate whose Rust tests no push check ran turned the check red.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
@@ -6700,6 +6791,10 @@ and the id in the step's name is what tells their records apart:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
   `windows-firewall-tests`,
+  the crates the plan selected,
+  and the state token the record step carries.
+- `ci-push-checks-windows-crate-tests-v1`:
+  `windows-crate-tests`,
   the crates the plan selected,
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
@@ -6891,11 +6986,13 @@ What it reads is the union of three things:
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
   `closure-rust`,
-  `rust-lint` and `windows-firewall-tests` do
+  `rust-lint`,
+  `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
   "The Kotlin linter's tests",
   "The closure rule check",
-  "The Rust lint check" and "The Windows firewall tests check").
+  "The Rust lint check",
+  "The Windows firewall tests check" and "The Windows crate tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` looks at every package on such a change,
@@ -6970,9 +7067,9 @@ because the ledger it tests reads every tracked file.
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
   and starts a macOS or Windows job only when something it reads changed since the daily run before it
   (see "The daily run's comparison").
-  The Windows firewall tests job is the exception:
-  pushes start it and the daily run does not
-  (see "The Windows firewall tests check").
+  The Windows firewall tests and Windows crate tests jobs are the exceptions:
+  pushes start them and the daily run does not
+  (see "The Windows firewall tests check" and "The Windows crate tests check").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
   Its `checks` input may name the ids of the checks to start,
@@ -6992,7 +7089,9 @@ because the ledger it tests reads every tracked file.
   `browser-tests`,
   `oxlint-packages`,
   `closure-rust`,
-  `rust-tests` and `rust-lint`.
+  `rust-tests`,
+  `rust-lint`,
+  `windows-firewall-tests` and `windows-crate-tests`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.

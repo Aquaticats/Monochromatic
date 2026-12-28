@@ -2,6 +2,12 @@
 
 **Written by Claude** on 2026-12-26.
 
+Note added 2026-12-27 (**Written by Claude**):
+mended in our fork:
+its `main` reads every missing-element file this page lists,
+so the player's proven refusal list is gone (D190);
+the makers' version still has it.
+
 ## Symptom
 
 Symphonia 0.6.1 refuses two real files during probing while `ffprobe` reads them without an error:

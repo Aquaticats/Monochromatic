@@ -151,6 +151,7 @@ fn kind_first(
 ///  both without dropping the rest.
 ///  A machine that lists only CPU adapters gets an error,
 ///  never its first adapter,
+///  unless the `cpu-vulkan-for-tests` feature is built,
 ///  and a name that matches only a CPU,
 ///  virtual,
 ///  or unknown adapter gets one too.
@@ -162,6 +163,30 @@ fn kind_first(
 pub fn choose_adapters(
     adapters: &[AdapterSummary],
     variables: &Variables,
+) -> Result<AdapterOrder, GpuDeviceError> {
+    return choose_adapters_with_cpu_policy(
+        adapters,
+        variables,
+        cfg!(feature = "cpu-vulkan-for-tests"),
+    );
+}
+
+/// What:
+///  `choose_adapters_with_cpu_policy` makes the adapter choice for one policy on CPU adapters.
+///  `accept_cpu_adapter` is true when a CPU adapter such as Mesa's llvmpipe counts as a candidate.
+/// Why:
+///  The application passes the `cpu-vulkan-for-tests` feature build's policy,
+///  and the GPU device tests pass both values,
+///  so the shipped refusal and the test build's acceptance are checked in one binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function chooseAdaptersWithCpuPolicy(adapters: AdapterSummary[], variables: Variables, acceptCpuAdapter: boolean): AdapterOrder; // throws GpuDeviceError
+/// ```
+pub(super) fn choose_adapters_with_cpu_policy(
+    adapters: &[AdapterSummary],
+    variables: &Variables,
+    accept_cpu_adapter: bool,
 ) -> Result<AdapterOrder, GpuDeviceError> {
     let power = match &variables.power_preference {
         None => None,
@@ -188,7 +213,7 @@ pub fn choose_adapters(
     let mut candidates: Vec<usize> = Vec::new();
     let mut refused_kinds: Vec<String> = Vec::new();
     for index in matching {
-        if is_hardware(adapters[index].device_type) {
+        if is_hardware(adapters[index].device_type, accept_cpu_adapter) {
             candidates.push(index);
         } else {
             refused_kinds.push(adapters[index].to_string());

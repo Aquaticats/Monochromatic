@@ -16,6 +16,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   and Opus through `libopus` (`src/decode.rs`,
   `src/opus.rs`),
   from a path or an Android `content://` file descriptor.
+  Gapless decoding is on,
+  so the lead-in and padding an M4A file cuts are not played,
+  and Opus songs apply their encoder pre-skip and packet start and end trims.
 - The playback engine:
   a worker thread owns the decode source and feeds an AAudio realtime callback
   (`src/engine.rs`,

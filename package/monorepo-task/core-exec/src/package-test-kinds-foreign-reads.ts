@@ -1,18 +1,19 @@
 /**
- Every file outside its package that a TypeScript unit test names in a string literal, judged against what the root
- `BUILD` declares the package reads.
+ Every file outside its package that a TypeScript unit test or Rust test names, judged against what the root `BUILD`
+ and each crate's `BUILD` declare, with the exemptions for paths only named.
 
  A test that opens a file of another package by a path built at run time from segments stays invisible to the push
- plan until the file is declared in the root `BUILD`'s `external_inputs_package_<path with / as _>` target, so a change
- of that file starts the test only on a day when something else selects its package. Commit `27c30384e87` changed
+ plan until the file is declared for its package, so a change of that file starts the test only on a day when something
+ else selects its package. Commit `27c30384e87` changed
  `package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts` and left
  `package/mvm/cli`'s recipe pin test red for nine hours, because no declaration named it.
 
  Reading the text is the rule here, not recording opens: a run that recorded which files every test process opens would
  have to run every test, and would miss what a child process opens. The tokenizer skips comments, template contents and
  regular expression literals, and a string an assertion compares with is left out, by the facts reader beside this one
- (`package-test-kinds-typescript.ts`). A path only named, never opened, stands on {@link FOREIGN_READ_EXEMPTIONS} with
- its reason; an entry that no longer matches any literal a test holds is refused, so the list cannot rot.
+ (`package-test-kinds-typescript.ts`); the Rust reader is `package-test-kinds-rust.ts`, and its assembled paths are in
+ `package-test-kinds-rust-paths.ts`. A path only named, never opened, stands on {@link FOREIGN_READ_EXEMPTIONS} with its
+ reason; an entry that no longer matches any literal a test holds is refused, so the list cannot rot.
 
  This module imports `node:` builtins and sibling modules only, so the push-checks quick job runs it before any
  dependency is installed, as one part of `package-test-kinds.ts`.
@@ -20,27 +21,9 @@
  @module
  */
 
-import { posix, } from 'node:path';
-
-import { anyPathMatches, } from './ci-push-checks-paths.ts';
-import {
-  rootDeclarationsOf,
-  type RootDeclarations,
-} from './ci-push-checks-package-tests-declared-inputs.ts';
-import { QUICK_CHECK_TEST_FILE_SET, } from './package-test-kinds-quick-checks.ts';
-import {
-  packageFolderOf,
-  testLanguageByName,
-} from './package-test-kinds-test-files.ts';
-import {
-  textsOf,
-  type CheckoutTree,
-} from './package-test-kinds-tree.ts';
-import { readPathLiteralsOf, } from './package-test-kinds-typescript-reads.ts';
 import type { ForeignReadExemption, } from './package-test-kinds-foreign-read-exemption.ts';
-import { WIDE_REPOSITORY_READ_TESTS, } from './package-test-kinds-wide-repository-reads.ts';
-
-import { typeScriptFactsOf, } from './package-test-kinds-typescript.ts';
+import { foreignReadFindingsWith, } from './package-test-kinds-foreign-reads-check.ts';
+import type { CheckoutTree, } from './package-test-kinds-tree.ts';
 
 export type { ForeignReadExemption, } from './package-test-kinds-foreign-read-exemption.ts';
 
@@ -96,12 +79,62 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
     pattern: 'package/claude-code-plugin/source/src/cli/spawn-claude.ts',
     reason: 'a test writes a stand-in program at that path in a fixture home and never opens the repository\'s file',
   },
+  {
+    folder: 'package/git-policy/cli.container-tests',
+    pattern: 'package/caught-value/core',
+    reason: 'a test materializes a made-up repository layout with this folder and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli.container-tests',
+    pattern: 'package/pi-shared/subagent-driver/src',
+    reason: 'a test writes a stand-in for the landing command into a made-up checkout and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli.container-tests',
+    pattern: 'package/test-harness/core-matrix/src/bin',
+    reason: 'a test materializes a made-up repository layout with this folder and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli.container-tests',
+    pattern: 'package/test-harness/core-matrix/src/bin/**',
+    reason: 'a test writes a stand-in resolver into a made-up repository layout and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/config/pnpr',
+    reason: 'a test writes this path into a disposable repository and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/config/pnpr/config.yaml',
+    reason: 'a test writes this path into a disposable repository and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/forbidden-strings/cli.fuzz',
+    reason: 'a test writes this path into a disposable repository and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/test-fixture/toml-edit',
+    reason: 'a test writes this path into a disposable repository and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/jsonc-edit/core-rust.fuzz/seed/fuzz_depth_envelope/boundary-512',
+    reason: 'a test compares this path in an assertion and never opens it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli',
+    pattern: 'package/git-policy/cli.fuzz/src/configuration.rs',
+    reason: 'a test names this path in assertion messages and never opens it from this checkout',
+  },
   ...[
     'ci-push-checks-android-app-selection',
     'ci-push-checks-browser-tests',
     'ci-push-checks-closure-rust-inputs',
     'ci-push-checks-guard-inspections',
-    'ci-push-checks-lint-exemptions',
+    'ci-push-checks-lint-judgement',
     'ci-push-checks-lint-rule-changes',
     'ci-push-checks-plugin-bundles',
     'ci-push-checks-rust-sample',
@@ -131,133 +164,48 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
       reason: SAMPLE_PATH_REASON,
     };
   },),
+  {
+    test: 'package/cargo-shadow/cli/src/lean_run_records_tests.rs',
+    reason: 'names program paths only in assertion messages and never opens them from this checkout',
+  },
+  {
+    test: 'package/dependency-catalog/core-native/tests/drift.rs',
+    reason: 'names fixture manifest paths in memory and never opens them from this checkout',
+  },
+  {
+    test: 'package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/dependent_version_plan_tests.rs',
+    reason: 'names the registry configuration path in memory fixture data and never opens it from this checkout',
+  },
+  {
+    test: 'package/duplicate-prose/cli/src/settings_tests.rs',
+    reason: 'names sample paths a settings pattern matches and never opens them from this checkout',
+  },
+  {
+    test: 'package/file-enforcer/core-rust/src/kinds_tests.rs',
+    reason: 'writes these paths into a fixture tree and never reads them from this checkout',
+  },
+  {
+    test: 'package/linter/monochromatic-lint/src/rust_rule_settings_tests.rs',
+    reason: 'names the closure library path in a configuration fixture string and never reads it from this checkout',
+  },
 ];
 
 //endregion The paths only named, never opened
 
-//region What one package declares
-
-/**
- The root `BUILD` file's path.
- */
-const ROOT_BUILD_PATH = 'BUILD';
-
-/**
- The target name prefix that declares one package's inputs outside it, with the package path's slashes as underscores.
- */
-const EXTERNAL_INPUTS_TARGET_PREFIX = 'external_inputs_';
-
-/**
- Whether one path is outside one package folder.
-
- @param folder - the package folder
-
- @param path - a repository-relative path
-
- @returns whether the path stands outside the folder
-
- @example
- ```ts
- isOutside({ folder: 'package/a/b', path: 'package/a/c/x.ts' }); // true
- ```
- */
-function isOutside({
-  folder,
-  path,
-}: {
-  readonly folder: string;
-  readonly path: string;
-},): boolean {
-  return (path !== folder) && (!path.startsWith(`${folder}/`,));
-}
-
-/**
- Every pattern that declares a package's reads outside it: its own external inputs, its workspace sources, and the root
- files and tools every test is given.
-
- @param folder - the package folder
-
- @param declared - what the root `BUILD` declares
-
- @returns the patterns, once
-
- @example
- ```ts
- declaredPatternsOf({ folder: 'package/a/b', declared });
- ```
- */
-function declaredPatternsOf({
-  folder,
-  declared,
-}: {
-  readonly folder: string;
-  readonly declared: RootDeclarations;
-},): readonly string[] {
-  /**
-   The package's part of its target names, its path with slashes as underscores.
-   */
-  const key = folder.replaceAll(
-    '/',
-    '_',
-  );
-  return [
-    ...new Set([
-      ...(declared.external
-        .get(key,)
-        ?? []),
-      ...(declared.workspaceSources
-        .get(key,)
-        ?? []),
-      ...declared.rootInputs,
-      ...declared.toolInputs,
-    ],),
-  ];
-}
-
-/**
- The exact line that declares one read: the path to add, and the target that holds it.
-
- @param folder - the package folder
-
- @param path - the file a test reads outside the package
-
- @returns the line to add to the root `BUILD`
-
- @example
- ```ts
- declarationLineOf({ folder: 'package/a/b', path: 'package/c/d/x.ts' });
- ```
- */
-function declarationLineOf({
-  folder,
-  path,
-}: {
-  readonly folder: string;
-  readonly path: string;
-},): string {
-  /**
-   The package's part of its target name.
-   */
-  const key = folder.replaceAll(
-    '/',
-    '_',
-  );
-  return `add "${path}", to the sources of files(name="${EXTERNAL_INPUTS_TARGET_PREFIX}${key}", ...) in the root BUILD, creating that target when the package has none`;
-}
-
-//endregion What one package declares
-
 //region The check
 
 /**
- Every file outside its package that a TypeScript unit test of this tree names and no declaration covers, one sentence
- for each, naming the test, the file and the exact line to add; and every exemption that no longer matches a literal.
+ Every file outside its package that a TypeScript unit test or Rust test of this tree names and no declaration covers,
+ one sentence for each, naming the test, the file and the exact line to add; and every exemption that no longer matches
+ a literal.
 
  @param tree - the checkout
 
  @param exemptions - the paths only named, never opened, each with its reason
 
  @returns one sentence per finding
+
+ @throws Error when a file cannot be read
 
  @example
  ```ts
@@ -271,214 +219,10 @@ export async function foreignReadFindingsOf({
   readonly tree: CheckoutTree;
   readonly exemptions?: readonly ForeignReadExemption[];
 },): Promise<readonly string[]> {
-  /**
-   The tracked paths, for telling a named file from a path that stands nowhere.
-   */
-  const tracked = new Set(tree.paths,);
-  /**
-   What the root `BUILD` declares, empty when the tree holds none.
-   */
-  const declared = rootDeclarationsOf({
-    rootBuildText: tracked.has(ROOT_BUILD_PATH,)
-      ? await tree.textOf(ROOT_BUILD_PATH,)
-      : '',
-  },);
-  /**
-   The TypeScript test files of the tree.
-   */
-  const testFiles = tree.paths
-    .filter(function isATestFile(path: string,): boolean {
-      if (QUICK_CHECK_TEST_FILE_SET.has(path,)) return false;
-      return testLanguageByName(path,) === 'typescript';
-    },);
-  /**
-   The texts of those files.
-   */
-  const texts = await textsOf({
+  return await foreignReadFindingsWith({
     tree,
-    paths: testFiles,
+    exemptions,
   },);
-  /**
-   The exemptions some literal matched, by their index.
-   */
-  const used = new Set<number>();
-  /**
-   One finding per test and file.
-   */
-  const findings = new Set<string>();
-  for (const testFile of testFiles) {
-    /**
-     The package the test stands in, empty outside every package.
-     */
-    const folder = packageFolderOf(testFile,);
-    if (folder === '') continue;
-    /**
-     The patterns that declare this package's reads outside it.
-     */
-    const patterns = declaredPatternsOf({
-      folder,
-      declared,
-    },);
-    /**
-     The text of the test.
-     */
-    const sourceText = texts.get(testFile,) ?? '';
-    /**
-     The string literals and identifiers the test holds.
-     */
-    const facts = typeScriptFactsOf({ sourceText, },);
-    /**
-     Every literal the test holds outside its package, naming a tracked file.
-     */
-    const foreign = new Set(facts
-      .literals
-      .map(function trimmed(literal,) {
-        return literal.endsWith('/')
-          ? literal.slice(
-            0,
-            -1,
-          )
-          : literal;
-      },)
-      .filter(function isANamedForeignFile(literal,) {
-        return literal.startsWith('package/',)
-          && isOutside({
-            folder,
-            path: literal,
-          },)
-          && tracked.has(literal,);
-      },),);
-    /**
-     Every relative folder the test names, resolved against its own folder when it sits in another package.
-     */
-    const foreignFolders = new Set<string>();
-    for (const literal of facts.literals) {
-      if ((!literal.startsWith('./',)) && (!literal.startsWith('../',))) continue;
-      if (!literal.endsWith('/',)) continue;
-      /**
-       The folder the relative literal names.
-       */
-      const normalized = posix.normalize(
-        posix.join(
-          posix.dirname(testFile,),
-          literal,
-        ),
-      );
-      /**
-       The folder the relative literal names, without a trailing slash.
-       */
-      const resolved = normalized.endsWith('/')
-        ? normalized.slice(
-          0,
-          -1,
-        )
-        : normalized;
-      if (resolved.startsWith('package/',)
-        && isOutside({
-          folder,
-          path: resolved,
-        },)
-        && tree.paths
-          .some(function isInsideFolder(path: string,): boolean {
-            return path.startsWith(`${resolved}/`,);
-          },)) {
-        foreignFolders.add(resolved,);
-      }
-    }
-    /**
-     The exemption that excuses this whole test, when it only names sample paths.
-     */
-    const testExemptionIndex = exemptions.findIndex(function isForTest(exemption,): boolean {
-      return ('test' in exemption) && (exemption.test === testFile);
-    },);
-    /**
-     The wide-read entry that excuses this test's wide reads, when it reads much of the repository.
-     */
-    const wideTest = WIDE_REPOSITORY_READ_TESTS.find(function isForWideTest(entry,): boolean {
-      return entry.test === testFile;
-    },);
-    /**
-     The literals this excused test passes to a file-reading call.
-     */
-    const readLiterals = (testExemptionIndex === (-1)) && (wideTest === undefined)
-      ? new Set<string>()
-      : readPathLiteralsOf({ sourceText, },);
-    if ((testExemptionIndex !== (-1)) && (foreign.size > 0)) used.add(testExemptionIndex,);
-    for (const path of foreign) {
-      /**
-       Whether an exemption names this read.
-       */
-      let isExempt = false;
-      for (const [index, exemption,] of exemptions.entries()) {
-        if (('test' in exemption)
-          || (exemption.folder !== folder)
-          || (!anyPathMatches({
-            path,
-            patterns: [exemption.pattern,],
-          },))) continue;
-        used.add(index,);
-        isExempt = true;
-        break;
-      }
-      if (isExempt) continue;
-      if (((testExemptionIndex !== (-1)) || (wideTest !== undefined)) && (!readLiterals.has(path,))) continue;
-      if (anyPathMatches({
-        path,
-        patterns,
-      },)) continue;
-      findings.add(`${testFile} reads ${path} outside ${folder}, which no declaration names; ${declarationLineOf({
-        folder,
-        path,
-      },)}`,);
-    }
-    for (const readFolder of foreignFolders) {
-      /**
-       Whether any tracked file under the folder is declared.
-       */
-      const covered = tree.paths
-        .filter(function isUnderFolder(path: string,): boolean {
-          return path.startsWith(`${readFolder}/`,);
-        },)
-        .some(function isDeclared(path: string,): boolean {
-          return anyPathMatches({
-            path,
-            patterns,
-          },);
-        },);
-      if (covered) continue;
-      findings.add(`${testFile} reads ${readFolder}/ outside ${folder}, which no declaration names; ${declarationLineOf({
-        folder,
-        path: `${readFolder}/**`,
-      },)}`,);
-    }
-  }
-  /**
-   The folders the tree holds a package in, so an exemption for a package the tree has never heard of is not stale.
-   */
-  const foldersPresent = new Set(testFiles.map(function folderOf(testFile,) {
-    return packageFolderOf(testFile,);
-  },),);
-  /**
-   The tests the tree holds, so an exemption for a test the tree has never heard of is not stale.
-   */
-  const testsPresent = new Set(testFiles,);
-  for (const [index, exemption,] of exemptions.entries()) {
-    if (used.has(index,)) continue;
-    if ('test' in exemption) {
-      if (!testsPresent.has(exemption.test,)) continue;
-      findings.add(`${exemption.test}: the foreign read exemption for the test no longer holds (${exemption.reason}); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts`,);
-      continue;
-    }
-    if (!foldersPresent.has(exemption.folder,)) continue;
-    findings.add(`${exemption.folder}: the foreign read exemption for ${exemption.pattern} no longer holds (${exemption.reason}); remove its entry from FOREIGN_READ_EXEMPTIONS in package-test-kinds-foreign-reads.ts`,);
-  }
-  return [...findings,]
-    .toSorted(function byText(
-      one: string,
-      another: string,
-    ): number {
-      return one.localeCompare(another,);
-    },);
 }
 
 /**
@@ -501,7 +245,7 @@ export async function reportForeignFileReads({ tree, }: { readonly tree: Checkou
    */
   const findings = await foreignReadFindingsOf({ tree, },);
   if (findings.length === 0) {
-    console.log('package test kinds: every file outside its package that a unit test names is declared, or excused with its reason',);
+    console.log('package test kinds: every file outside its package that a unit or Rust test names is declared, or excused with its reason',);
     return false;
   }
   console.error(findings.join('\n',),);

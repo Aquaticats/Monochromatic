@@ -17,8 +17,11 @@
 use crate::lean_build_trees::{
     NotRead,
     WalkUnknown,
-    list_trees_with_the_folders_not_listed,
-    profile_dirs_of,
+};
+/// The remembered tree walks and the walk that answers the directories shaping one.
+use crate::lean_build_trees::{
+    list_trees_with_memory_and_roots,
+    profile_dirs_of_keyed,
 };
 /// Imports the run's deadline.
 use crate::lean_identity::Deadline;
@@ -31,10 +34,22 @@ use crate::lean_policy::{
 use crate::lean_run_discovery::target_directories;
 /// The sample size used when a folder could not be listed.
 use crate::lean_run_report::FOLDER_EXAMPLES;
+/// The remembered walks,
+/// their keys and their pruning.
+use crate::lean_units_listings::{
+    ListingsMemory,
+    TARGET_RETRY_SECONDS,
+    TargetListing,
+    dir_key,
+    prune_listings,
+};
 /// Imports the borrowed and owned path types a profile directory is named by.
-use std::path::{
-    Path,
-    PathBuf,
+use std::{
+    collections::HashSet,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
@@ -126,34 +141,40 @@ impl ProfileListing {
 }
 
 /// What:
-/// `pub fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf], deadline: &Deadline) -> Option<ProfileListing>` lists every profile directory
-/// the sweep and the size caps reach,
-/// each with the cap that applies to it and where it sits,
-/// and answers nothing when the deadline stopped the listing.
+/// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` lists every profile directory and remembers each walked target in `memory`.
 /// Why:
-/// Mechanisms B and E read the same directories with the same caps,
-/// in the checkout's own `target/` directories and in the host build base,
-/// and the list is sorted so a recorded position names the same place on the next run.
-/// Listing fifty thousand trees is itself longer than a bound,
-/// so a cut answers no list at all rather than a shorter one:
-/// a pass that reported a part of the base as the directories it listed would read as a finished listing.
-/// A target with an unreadable folder contributes no profiles.
-/// The report names skipped checkout targets here because the build-folder step only names folders in the shared base.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unitProfiles(base: string | undefined, checkouts: string[], deadline: Deadline): ProfileListing | undefined
-/// ```
-pub fn unit_profiles(
+/// An unchanged checkout target then costs one stat of the target itself instead of a directory read and marker checks,
+/// its answer is made again after six hours at the latest,
+/// and a complete listing drops every remembered walk whose root it no longer names.
+pub fn unit_profiles_with_memory(
     base: Option<&Path>,
     checkouts: &[PathBuf],
     deadline: &Deadline,
+    memory: &mut ListingsMemory,
 ) -> Option<ProfileListing> {
     let mut listing = ProfileListing::default();
+    let mut seen_roots: HashSet<PathBuf> = HashSet::new();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            let found = match profile_dirs_of(&target, deadline) {
-                Ok(whole_target) => whole_target,
+            let now: i64 = crate::lean_clock::pass_now();
+            if let Some(found) = target_listing_still_holds(memory, &target, now) {
+                seen_roots.insert(target.clone());
+                for profile in found {
+                    listing.profiles.push((
+                        profile,
+                        IN_TREE_PROFILE_CAP_BYTES,
+                        ProfilePlace::Checkout,
+                    ));
+                }
+                continue;
+            }
+            let key_before: String = dir_key(&target);
+            let found = match profile_dirs_of_keyed(&target, deadline) {
+                Ok((whole_target, _visited)) => {
+                    seen_roots.insert(target.clone());
+                    remember_target_listing(memory, &target, whole_target.clone(), key_before, now);
+                    whole_target
+                }
                 Err(WalkUnknown::DeadlinePassed) => return None,
                 Err(WalkUnknown::FolderNotRead(refusal)) => {
                     listing.leave_target_alone(&target, refusal);
@@ -168,9 +189,9 @@ pub fn unit_profiles(
         }
     }
     if let Some(found) = base {
-        for (_tree, inside_the_tree) in
-            list_trees_with_the_folders_not_listed(found, deadline)?.tree_profiles
-        {
+        let (trees, roots) = list_trees_with_memory_and_roots(found, deadline, memory)?;
+        seen_roots.extend(roots);
+        for (_tree, inside_the_tree) in trees.tree_profiles {
             for profile in inside_the_tree {
                 listing
                     .profiles
@@ -178,9 +199,58 @@ pub fn unit_profiles(
             }
         }
     }
+    prune_listings(memory, &seen_roots);
     listing.profiles.sort_by(by_profile);
     listing.profiles.dedup_by(same_profile);
     return Some(listing);
+}
+
+/// What:
+/// `fn target_listing_still_holds(memory, root, now) -> Option<Vec<PathBuf>>` answers a checkout target's remembered profile list
+/// when its own key still holds and the answer is younger than six hours.
+/// Why:
+/// An unchanged target then costs one stat of the target itself and nothing below it;
+/// a changed key or an answer that reached its age walks the target again.
+fn target_listing_still_holds(
+    memory: &ListingsMemory,
+    root: &Path,
+    now: i64,
+) -> Option<Vec<PathBuf>> {
+    let remembered: &TargetListing = memory.targets.get(root)?;
+    if now < remembered.searched_at {
+        return None;
+    }
+    if now.saturating_sub(remembered.searched_at) >= TARGET_RETRY_SECONDS {
+        return None;
+    }
+    if dir_key(root) != remembered.key {
+        return None;
+    }
+    return Some(remembered.profiles.clone());
+}
+
+/// What:
+/// `fn remember_target_listing(memory, root, profiles, key, searched_at)` stores a checkout target walk's answer
+/// with the target's own key taken before the walk and the second the walk ran.
+/// Why:
+/// The next pass trusts the profile list while the target keeps its key and six hours have not passed.
+fn remember_target_listing(
+    memory: &mut ListingsMemory,
+    root: &Path,
+    profiles: Vec<PathBuf>,
+    key: String,
+    searched_at: i64,
+) {
+    // The answer an earlier release kept for this target names every folder below it, and nothing reads it any more.
+    memory.listings.remove(root);
+    memory.targets.insert(
+        root.to_path_buf(),
+        TargetListing {
+            searched_at,
+            key,
+            profiles,
+        },
+    );
 }
 
 /// What:

@@ -30,64 +30,6 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## How should the bold labels on the website look
-
-Written down on 2026-12-27T12:58:38-05:00,
-asked twice with the question tool that day,
-and both times the window closed before an answer.
-38 linter errors wait for it,
-all of them on these pages.
-
-The rule of 2026-12-27 on bold labels also reports the pages "About",
-"Portfolio" and "Contact" of the website,
-in English and Catalan.
-Everywhere else the labels are cleaned up.
-A visitor sees,
-for example:
-"**UI/UX Design**:
-user research,
-personas,
-wireframing" and "**Email**:
-the address".
-
-- Keep them bold (recommended).
-  The linter settings get one exception:
-  this one rule is off for the folder with the page texts,
-  `package/ssg/aquati.cat/src/content`,
-  and for nothing else.
-  Pro:
-  visitors see no change,
-  and the lists stay easy to skim.
-  Con:
-  a topic that hides in bold on these pages is no longer reported.
-- Plain labels:
-  "UI/UX Design:
-  user research,
-  personas,
-  wireframing".
-  Pro:
-  no exception to the rule.
-  Con:
-  the lists are harder to skim,
-  and visitors see the change.
-- Headings,
-  each with its text below it.
-  Pro:
-  every topic is in the outline of the page,
-  which helps people who use a screen reader.
-  Con:
-  the pages get much longer,
-  and "Email" becomes a heading over a single link.
-
-Ranking:
-bold > plain > headings.
-Bold beats plain because visitors skim these lists,
-and the rule is about the outline of our documents,
-not about the look of a page.
-Plain beats headings because these lists are short entries and not chapters.
-
-Answer:
-
 ## Should async-prompt replace the prompts of fish and zsh
 
 Written down on 2026-12-27T11:34:00-05:00,
@@ -173,47 +115,6 @@ and nobody has asked for it on this computer.
 The second is what the three programs were built for,
 so it is the better end once the owner wants it.
 
-## May copies of fresh files stop waiting for the disk
-
-Asked with the question tool on 2026-12-27T08:02:49-05:00 and not answered.
-Nothing waits for it.
-
-On the owner's computer `cp` of a tiny file that was just written took 139,
-108 and 37 seconds on that morning,
-while the disk was busy;
-the same copy without cloning took 3 to 4 milliseconds each time.
-`cp` clones on ZFS,
-and a clone of a file that is not on the disk yet waits until ZFS has written what it collected.
-On a quiet disk nobody notices.
-`zfs_bclone_wait_dirty` decides it:
-1 waits,
-which is what ZFS brings,
-and with 0 the clone gives up at once and `cp` copies the bytes
-([what was measured](../troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md)).
-Both ways to change it need the owner's key or password.
-
-- Set it to 0 now and for good (what Claude would do).
-  For it:
-  no program waits for the disk only to copy a fresh file,
-  also after a restart,
-  and one line in `/etc/modprobe.d/zfs.conf` takes it back.
-  Against it:
-  a fresh file that is copied takes its space twice.
-- Set it to 0 until the next restart.
-  For it:
-  the owner can watch it first.
-  Against it:
-  after a restart the wait is back,
-  and nobody remembers why.
-- Leave it.
-  For it:
-  every copy stays a clone and saves space.
-  Against it:
-  on a busy disk programs that copy fresh files wait for a minute or more.
-
-The first is before the second because it solves it for good,
-and the second before the third because it helps at once.
-
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;
@@ -236,7 +137,8 @@ which is free and can take several business days
 
 - Later.
   The runbook stays ready,
-  and trials that need a signed build wait.
+  and only trials that need Apple's own signature wait;
+  notifications and media keys do not.
   For it:
   no fee and no paperwork yet.
   Against it:

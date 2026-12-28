@@ -309,8 +309,8 @@ const WHOLE_TREE_CASES: readonly Case[] = [
     runs: WHOLE_TREE,
   },
   {
-    name: 'the check\'s own exemptions changed',
-    range: { changed: ['package/monorepo-task/core-exec/src/ci-push-checks-lint-exemptions.ts',], },
+    name: 'the check\'s own judgement changed',
+    range: { changed: ['package/monorepo-task/core-exec/src/ci-push-checks-lint-judgement.ts',], },
     runs: WHOLE_TREE,
   },
 ];

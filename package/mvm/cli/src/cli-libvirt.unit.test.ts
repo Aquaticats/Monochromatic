@@ -143,6 +143,7 @@ await describe({
         expect(result.exitCode,).not.toBe(0,);
         expect(result.stderr,).toContain('MVM_VIRSH_COMMAND must be a JSON array',);
         expect(result.stderr,).toContain('Example: MVM_VIRSH_COMMAND=',);
+        expect(result.stderr,).toContain(`$env:MVM_VIRSH_COMMAND = '["flatpak","run","--command=virsh","org.virt_manager.virt-manager"]'`,);
       },
     },),
 
@@ -214,6 +215,7 @@ await describe({
         expect(result.stderr,).toContain('The executable `virsh` was not found in any directory of PATH',);
         expect(result.stderr,).toContain('mvm runs virsh as ["virsh"]',);
         expect(result.stderr,).toContain('set MVM_VIRSH_COMMAND to a JSON array',);
+        expect(result.stderr,).toContain(`$env:MVM_VIRSH_COMMAND = '["flatpak","run","--command=virsh","org.virt_manager.virt-manager"]' in pwsh`,);
         expect(result.stderr,).toContain('org.virt_manager.virt-manager Flatpak',);
         expect(result.stderr,).toContain('The MCP server reads MVM_VIRSH_COMMAND from its own environment',);
         expect(result.stderr,).not.toContain('dist/final/node',);

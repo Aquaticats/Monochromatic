@@ -12,6 +12,10 @@
  */
 
 import {
+  CONTAINER_TEST_EXTRA_TASKS,
+  type ContainerTestExtraTask,
+} from './ci-push-checks-container-tests-extra-tasks.data.ts';
+import {
   addressOf,
   closureInputsOf,
   targetsIn,
@@ -412,6 +416,8 @@ export function folderOfTask(address: string,): string {
 
  @param exemptions - the tasks that need more than Podman
 
+ @param extraTasks - the tasks this check runs although their names or `BUILD` entries do not name them
+
  @returns each target name, ordered
 
  @example
@@ -424,11 +430,13 @@ export function containerTestTaskNamesOf({
   targets,
   otherChecksTasks,
   exemptions,
+  extraTasks = CONTAINER_TEST_EXTRA_TASKS,
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly ContainerTestExemption[];
+  readonly extraTasks?: readonly ContainerTestExtraTask[];
 },): readonly string[] {
   /**
    The addresses that are not this check's to run.
@@ -447,7 +455,13 @@ export function containerTestTaskNamesOf({
        The task's address.
        */
       const address = `//${folder}:${name}`;
-      if ((!isContainerTestCandidateName(name,)) || notThisChecks.has(address,)) return false;
+      /**
+       Whether the list of extra tasks names it.
+       */
+      const isExtra = extraTasks.some(function namesIt(extra: ContainerTestExtraTask,): boolean {
+        return extra.address === address;
+      },);
+      if (notThisChecks.has(address,) || ((!isExtra) && (!isContainerTestCandidateName(name,)))) return false;
       /**
        The targets that do the task's own work, none for a wrapper of other tasks.
        */
@@ -456,7 +470,7 @@ export function containerTestTaskNamesOf({
         name,
       },);
       if (bodies.length === 0) return false;
-      return needsPodman({
+      return isExtra || needsPodman({
         targets,
         name,
       },);
@@ -480,6 +494,8 @@ export function containerTestTaskNamesOf({
 
  @param exemptions - the tasks that need more than Podman
 
+ @param extraTasks - the tasks this check runs although their names or `BUILD` entries do not name them
+
  @returns each task by its address
 
  @throws When a task runs after a target that no `BUILD` file declares
@@ -494,11 +510,13 @@ export function testableContainerTasksOf({
   rootBuildText,
   otherChecksTasks,
   exemptions,
+  extraTasks,
 }: {
   readonly buildFiles: ReadonlyMap<string, string>;
   readonly rootBuildText: string;
   readonly otherChecksTasks: readonly string[];
   readonly exemptions: readonly ContainerTestExemption[];
+  readonly extraTasks?: readonly ContainerTestExtraTask[];
 },): TestableContainerTasks {
   /**
    What the root `BUILD` declares tests read outside their packages.
@@ -552,6 +570,7 @@ export function testableContainerTasksOf({
       targets,
       otherChecksTasks,
       exemptions,
+      ...(extraTasks === undefined ? {} : { extraTasks, }),
     },)) {
       /**
        The task's address.

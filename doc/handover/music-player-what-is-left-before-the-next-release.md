@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 11:10 (UTC-05:00).
+State of 2026-12-27 22:23 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Five alphas are out
+## Six alphas are out
 
-[0.2.1-alpha.5](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5),
-published on 2026-12-27 at 09:26,
-follows that of the same day at 02:10 and those of 2026-12-26 at 10:24,
+[0.2.1-alpha.6](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.6),
+published on 2026-12-28 at 00:39,
+follows those of 2026-12-27 at 02:10 and 09:26 and those of 2026-12-26 at 10:24,
 15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
@@ -46,6 +46,32 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - The volume slider,
   WebM and Matroska,
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
+- Symphonia from our fork and what else [`changelog/0.2.1-alpha.6.md`](../../package/music-player/changelog/0.2.1-alpha.6.md) tells.
+
+## The fork of Symphonia
+
+Both apps take Symphonia from a fork of our own,
+[`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
+with every fix we know of
+([D195](../../package/music-player/design/decisions.md)),
+since 2026-12-28.
+The faults it mends stand in [the troubleshooting pages](../troubleshooting/README.md#symphonia).
+What is left of that:
+
+- 0.2.1-alpha.6 brought it to people.
+  The first start of that version measures the level of every song once more.
+- The fork merges the makers' newest commits once a day by itself
+  (its workflow `take-in-the-makers-newest-commits.yml`),
+  and only when every test passes.
+  A run with something new to merge has not happened yet:
+  look at the first one.
+- When the makers have a fix of their own,
+  ours goes from the fork.
+- A change of the fork is compared with FFmpeg on real files first,
+  by [the programs beside this record](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md),
+  and the whole checks of the player run once after that.
+  In the night to 2026-12-28 the comparison came last,
+  so the whole Linux check ran again for each of two faults it found.
 
 ## Before a change lands
 
@@ -56,6 +82,28 @@ an alpha does not (D185).
 So nobody starts them by hand before a plain version any more.
 
 The session reads the whole difference of a branch before it lands.
+Every branch first takes `main` in and then goes through what its push would start,
+beside its other checks,
+so nothing waits longer for it:
+`gh workflow run push-checks.yml --ref <branch> --field packages=changed`
+(["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
+On Linux that run is the whole check of the desktop player:
+on 2026-12-28 it ran all 2,624 tests of the app,
+Clippy for Linux and Windows,
+rustfmt and the closure rule within eight minutes
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52246772308)).
+So none of it runs a second time on a rented machine or on this computer
+(the owner,
+2026-12-28:
+"My impression:
+We don't need to run the linux check on here or a rented machine?",
+"Please don't waste more.").
+A rented machine is for what GitHub does not run,
+such as showing that a new test fails without its mend.
+Two changes of the player broke a lint rule on `main` on 2026-12-27,
+one in a workflow and one in Rust,
+because only their own tests had run before
+(**Written by Claude**).
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
@@ -80,6 +128,11 @@ A new name starts without one
 against 3 to 4 with a prepared disk),
 and because all sessions share one disk quota,
 it pushes out the oldest prepared disk of another.
+On 2026-12-28 every prepared disk was deleted at the owner's word,
+because keeping one costs more than the machine time it saves
+([issue 7336](https://github.com/Aquaticats/Monochromatic/issues/7336)):
+until that issue is settled,
+remove the disk after the last run of a piece of work with `mvm --backend gcloud remove-template <name>`.
 
 ## The open issues at GitHub
 
@@ -114,27 +167,20 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- 0.2.1-alpha.5 is not on the owner's phone yet:
-  a unit of the coordinating session waits until it is plugged in
-  and installs it with its volume read as 0.
-  Then the record in the release runbook gets its last sentence.
-- On `main` for the next alpha since 2026-12-27 10:26,
-  checked on Android,
-  Linux,
-  Windows and the Mac:
-  - File details asks an installed `ffprobe` about a file Symphonia cannot read.
-  - In tabletop posture the divider lines of Settings move with the text and no longer cut through it.
-  - The README pictures of Settings show the volume slider.
-  - The test of a film's stretch decides by state,
-    so a fast machine no longer fails it.
-  - A song that was let go,
-    after a skip or because its card leaves,
-    is not read on when the look at whether it is a film ends later
-    (since 2026-12-27 afternoon,
-    both apps).
-
-  They are small,
-  so no alpha is made for them alone (**Written by Claude**).
+- On `main` for the next alpha since 2026-12-28 01:00:
+  WebM songs that state no durations end where the file says,
+  and a jump in a WebM or Matroska file lands at the place asked for,
+  also when the file's index points into the middle of a section,
+  as it does for films.
+  The icon shows on macOS 27 again,
+  where the Dock and notifications had an empty square
+  ([why](../troubleshooting/png2icns-writes-pictures-macos-27-does-not-show.md)).
+  The first two are mends of our fork,
+  found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
+  The whole Linux check,
+  the tests of the Android engine and the repository's own checks passed with them;
+  Windows and the Mac too
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52236133533)).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
@@ -156,8 +202,7 @@ and 4 lost their mend in a later change.
   because others have reported it and proposed the fix;
   [the facts that could be added there](../troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)
   are written down.
-- In 0.2.1-alpha.5:
-  UniFFI comes from its makers and no longer from a copy of our own,
+- Since 0.2.1-alpha.5 UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).
 - In the Kotlin code UniFFI generates,
@@ -193,24 +238,26 @@ Nothing plays on the phone before its volume reads 0
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
 [Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
 and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet:
-its two readings are looked at the next time the phone is plugged in,
-before anything plays there.
-0.2.1-alpha.4 is on the phone.
-0.2.1-alpha.5 is on the computer;
+On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
+when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
+0.2.1-alpha.6 is on the phone and on the computer;
 the player that runs there since 2026-12-27 09:05 is still alpha.4,
 until the owner quits it and starts it again.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
-  at the moment every song is.
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  the version that takes Symphonia from the fork measures every song once more.
 
 ## Not before
 
 - 2027-01-31:
-  signing for the Mac,
-  and with it the notifications and media keys that need a signed program there.
+  the Apple developer account,
+  which only takes away the warning a Mac shows when the app is opened for the first time.
   The owner said to be asked again on that day.
+  Notifications and media keys on the Mac do not wait for it:
+  both work in the released player,
+  which is signed ad hoc
+  ([the record](../audit/music-player-notifications-and-media-keys-on-a-mac-signed-ad-hoc-2026-12-28.md)).
 
 ## Seen and left
 
@@ -222,6 +269,17 @@ until the owner quits it and starts it again.
   Each needs two events within milliseconds or under the system's own dialog,
   and nothing is lost,
   so they stay (**Written by Claude**).
+- When another folder is opened on the desktop while the drive of the one before needs more than a quarter of a second
+  for its last write,
+  a slow stick for example,
+  the new folder is walked instead of shown from its kept list,
+  and its kept place is not restored.
+  Its levels come back with the walk.
+  The mend would hand the writer number from one folder to the next and keep account of the folders still being written,
+  which is more code than it saves,
+  and nobody has reported it
+  (found on 2026-12-27,
+  **Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).

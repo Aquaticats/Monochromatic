@@ -15,6 +15,11 @@ export const CRATE_TEST_EXTRA_READS: Readonly<Record<string, readonly string[]>>
     // Its four-shadow README test reads the release registry that lists the four shadow crates' build runners.
     'package/crate-release/cli/releasable-crates.json',
   ],
+  'package/forbidden-strings/cli': [
+    // Its compile tests include the repository's shared appendix at compile time, and an integration test reads the same
+    // root file.
+    'forbidden-strings.append.txt',
+  ],
   'package/linter/monochromatic-lint': [
     // Its configuration tests read the repository's linter configuration.
     'monochromatic-lint.config.jsonc',

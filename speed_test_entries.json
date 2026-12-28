@@ -233,9 +233,6 @@
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/guardrail runs through it."
     }
   },
-  "package/git-policy/cli": {
-    "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
-  },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
   },
@@ -300,7 +297,7 @@
     "nothing-takes-time": "it holds changelog markdown only, so nothing in it takes time."
   },
   "package/music-player/design": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
+    "nothing-takes-time": "it holds the design drafts, comparison pages and decisions of the player only; no app loads them, so nothing in it takes a user's time."
   },
   "package/music-player/help": {
     "nothing-takes-time": "it holds help markdown only, so nothing in it takes time."
@@ -310,9 +307,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/music-player/search-core": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
   "package/music-player/sound-output-recovery": {
     "covered-by": {

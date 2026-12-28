@@ -1052,4 +1052,131 @@ and eight other guard runs together took 208 s.
 Tasks that still ask for a hardware adapter or a parent display are impossible on this machine,
 so their run time here is not the time a GPU machine would pay.
 
+## Ten container tasks measured on a rented machine on 2026-12-28
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-28,
+no review by another vendor has read it.
+
+One rented Google Cloud machine ran the ten tasks of `package/ide/app` one after another,
+with 4 vCPUs,
+16 GiB of memory,
+and a 50 GiB disk (39.8 GiB free at the start).
+It was a `c3-standard-4` running the mvm dev-tools image,
+with the Rust toolchain the lock pins,
+`bubblewrap`,
+`ripgrep`,
+`rust-analyzer`,
+and `/run/user/0` as `XDG_RUNTIME_DIR`.
+The image built cold in 213 s,
+`fetch` took 19 s,
+and `runtime` took 681 s (263,956 KiB peak RSS);
+the tasks ran after those shared needs.
+The mvm command ran as root;
+the GitHub container-tests job runs as the non-root runner user,
+so the root-only remount probe of `inspect.language-confinement` needs the GitHub run to confirm its verdict.
+
+The GitHub run 52202846482 of 2026-12-28 was green for `inspect.find-regex`,
+`inspect.language-lifecycle`,
+`inspect.search-runtime`,
+`lint.release` and `test.nextest-config`,
+which run at night since then.
+It was red for two,
+each with one check that saw nothing there:
+
+- `inspect.language`:
+  "rust:
+  dependency definition is flagged outside project",
+  because the job installed no source of the standard library,
+  which the definition lies in;
+- `inspect.language-confinement`:
+  "the acquisition check can see type acquisition when it is not switched off",
+  because the check used `tsrs`,
+  which acquires no types.
+
+The job installs `rust-src` since then,
+and the second inspection copies the TypeScript compiler,
+which does acquire types.
+Both were green in run 52221402755 of 2026-12-28,
+the second one with its remount probe refused for the non-root user,
+and both run at night.
+All ten together used about 12.4 GiB of disk,
+leaving 26.0 GiB free.
+
+- `inspect.find-regex`:
+green,
+8 s after cold `runtime` (4 s on a warm template),
+204,800 KiB peak RSS,
+about 54 MiB of disk;
+it ran one `find_reference` nextest test and passed.
+Put in the nightly check.
+- `inspect.language`:
+green after the mend in `bin/inspect-language.leftovers-and-summary.ts`,
+38 s,
+206,320 KiB peak RSS,
+about 46 MiB of disk.
+Before the mend it ended red with `Language inspection FAILED` and every case's `no process is left in the fixture` failed because `leftovers()` returned an array of promises rather than strings.
+Put in the nightly check.
+- `inspect.language-confinement`:
+158 s on the root-run rented machine,
+647,572 KiB peak RSS,
+about 97 MiB of disk.
+Its `undo.direct-remount-rw` probe succeeded because the mvm command runs as root,
+which changed the project mount and caused the later write probes to pass;
+on a non-root runner the same probe is expected to fail.
+Put in the nightly check.
+- `inspect.language-lifecycle`:
+green after a 10 s bounded wait for processes still ending after a quiet shutdown,
+30 s,
+207,088 KiB peak RSS,
+about 46 MiB of disk.
+Before the mend the TypeScript quiet shutdown failed `no server or sandbox process is left` on three lingering processes.
+Put in the nightly check.
+- `inspect.language-toolchain`:
+red in 4 s with `This check needs the installed chromapm link at .../.cache/chromapm-bin/chromapm`.
+With `chromapm install` run by hand it then fails `the provisioned toolchain has no node`,
+because the node row is a `systemPackage` row and `chromapm bin --json` lists no node link.
+`chromapm install` also installs every locked tool (about four and a half minutes on the rented machine).
+Left out with that reason.
+- `inspect.listview-algorithm`:
+red in 2 s with `missing required argument source`;
+it needs the path of Slint's repeater source.
+Left out with that reason.
+- `inspect.search-runtime`:
+green in 3 s with `rg` on `PATH`,
+203,868 KiB peak RSS,
+about 56 MiB of disk;
+it ran `rg --version` in the image and judges its exit status.
+Put in the nightly check,
+  with `tool:ripgrep` for its root `rg` system binary.
+- `inspect.server-watches`:
+green in 209 s,
+216,388 KiB peak RSS,
+about 168 MiB of disk;
+it writes measurements only and asserts nothing.
+Left out with that reason.
+- `lint.release`:
+green in 193 s cold (18 s on a warm template),
+230,180 KiB peak RSS,
+about 1.05 GiB of disk;
+`cargo clippy --release --bin monochromatic-ide -- --deny warnings` passed.
+Put in the nightly check.
+- `test.nextest-config`:
+red in 3 s with `invalid container path "--volume", must be an absolute path` because the script wrapped the already flag-bearing `pathDependencyVolumeArguments` in another `--volume`;
+after the mend it is green in 15.2 s,
+204,536 KiB peak RSS.
+Put in the nightly check.
+
+The seven tasks put in the nightly check add 1,358,210 ms (about 22.6 minutes) to the planner's estimate,
+from 232.9 to 255.6 minutes.
+The ide/app package's estimate rises from 33.9 to 56.6 minutes;
+the package still fits in one leg.
+The shard count stays 6 (below the limit of 12 machines) because 15,333,636 ms over the 2,580,000 ms budget after setup still rounds to 6.
+The cold image build (213 s),
+`fetch` (19 s) and `runtime` (681 s) are 913 s of that addition.
+The peak task memory is 647,572 KiB,
+well inside 16 GiB;
+the fresh run used about 12.4 GiB of disk against GitHub's about 20 GiB free.
+
 [no-job-list]: ../../package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts

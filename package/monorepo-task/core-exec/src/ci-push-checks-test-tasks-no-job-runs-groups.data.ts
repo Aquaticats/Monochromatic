@@ -26,24 +26,26 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'builds or runs a container image of its own, which no job does for it yet',
     tasks: [
-      '//package/ide/app:test.nextest-config',
       '//package/forbidden-strings/cli:lint.clippy.container',
       '//package/forbidden-strings/cli.fuzz:lint.clippy.container',
-      '//package/ide/app:inspect.find-regex',
-      '//package/ide/app:inspect.language',
-      '//package/ide/app:inspect.language-confinement',
-      '//package/ide/app:inspect.language-lifecycle',
-      '//package/ide/app:inspect.language-toolchain',
-      '//package/ide/app:inspect.listview-algorithm',
-      '//package/ide/app:inspect.search-runtime',
-      '//package/ide/app:inspect.server-watches',
-      '//package/ide/app:lint.release',
       '//package/linter/monochromatic-lint:lint.container',
       '//package/linter/monochromatic-lint:lint.processors',
       '//package/linter/monochromatic-lint:lint.rust-style',
       '//package/music-player/desktop-app:lint.clippy.container',
       '//package/nested-wayland-session/cli:lint.clippy.container',
     ],
+  },
+  {
+    reason: 'needs the worktree toolchain links and provisioned servers of `chromapm install`, which no job runs, and its bin lookup requires a node the node system package row does not link',
+    tasks: ['//package/ide/app:inspect.language-toolchain',],
+  },
+  {
+    reason: 'reports measurements of the language servers\' inotify watches and asserts nothing',
+    tasks: ['//package/ide/app:inspect.server-watches',],
+  },
+  {
+    reason: 'needs the path of Slint\'s virtualization function source as its required positional argument, which no job gives it',
+    tasks: ['//package/ide/app:inspect.listview-algorithm',],
   },
   {
     reason: 'needs arguments that no job gives it',
@@ -82,10 +84,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
   {
     reason: 'runs its campaign until someone stops it',
     tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz',],
-  },
-  {
-    reason: 'its instrumented build needs more memory than a hosted runner has',
-    tasks: ['//package/git-policy/cli.fuzz:smoke',],
   },
   {
     reason: 'spends money or needs a credential that no job holds',
@@ -135,7 +133,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     reason: 'needs a graphics card, a sound server, a virtual machine or a desktop session',
     tasks: [
       '//package/codex-plugin/bash-limit:test.host',
-      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/music-player/desktop-app:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
     ],
@@ -158,7 +155,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: [
       '//package/git-policy/cli.container-tests:test.release-bins',
       '//package/linter/monochromatic-lint:test.{host,layout,property,syntax-only}',
-      '//package/mutation-test/cli-cargo-mutants:rust.test',
     ],
   },
   {
@@ -173,6 +169,9 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',
+      // The Rust tests check runs the source navigator's program tests in its test target on Mesa's processor Vulkan
+      // adapter; these tasks rerun them in a container that still takes the host's graphics card.
+      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/intellij-plugin/islands-black:test',
       '//package/monorepo-task/core-exec:test',
       '//package/music-player/android-app:{test.file-details,test.heading}',

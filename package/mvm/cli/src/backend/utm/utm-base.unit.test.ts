@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -40,6 +41,7 @@ import {
   standingBaseForCopy,
   withHostHold,
 } from '../../../dist/final/node/index.mjs';
+import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
 
 //region Fixtures
 
@@ -104,12 +106,13 @@ fs.writeFileSync(file + '.pub', 'ssh-ed25519 AAAATEST mvm\\n')
     `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
+${CHANGE_THE_MACHINE_LIST}
 const args = process.argv.slice(2)
 if (args.includes('sudo shutdown -h now')) {
-  const file = path.join(process.env.MVM_FAKE_SSH_STATE, 'utm.json')
-  const world = JSON.parse(fs.readFileSync(file, 'utf8'))
-  for (const row of world.rows ?? []) if (row.status === 'started' && row.name === 'mvm-base') row.status = 'stopped'
-  fs.writeFileSync(file, JSON.stringify(world))
+  changeTheMachineList((now) => {
+    for (const row of now.rows) if (row.status === 'started' && row.name === 'mvm-base') row.status = 'stopped'
+    return true
+  })
 }
 `,
     { mode: 0o755, },
@@ -170,17 +173,19 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
 async function writeUtm({
   failDelete = false,
   failStart = false,
+  pauseBeforeWriteMs = 0,
   rows,
   state,
 }: {
   readonly failDelete?: boolean;
   readonly failStart?: boolean;
+  readonly pauseBeforeWriteMs?: number;
   readonly rows: readonly { readonly name: string; readonly status: string; readonly uuid: string; }[];
   readonly state: string;
 },): Promise<void> {
   await writeFile(
     join(state, 'utm.json',),
-    JSON.stringify({ failDelete, failStart, rows, silent: false, },),
+    JSON.stringify({ failDelete, failStart, pauseBeforeWriteMs, rows, silent: false, },),
   );
 }
 
@@ -800,6 +805,115 @@ await describe({
           expect(lines.some(function kept(line,) {
             return line.includes('other-young');
           },),).toBe(false,);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'removes every old base when their deletes change the machine list at the same time',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Fixed current time for the age arithmetic.
+           */
+          const nowMs = Date.parse('2026-12-27T12:00:00.000Z',);
+          /**
+           Machines of the old bases, enough that their deletes overlap.
+           */
+          const uuids = ['UUID-ONE', 'UUID-TWO', 'UUID-THREE', 'UUID-FOUR', 'UUID-FIVE', 'UUID-SIX',] as const;
+          /**
+           Records of the old bases, each with a folder of its own.
+           */
+          const bases = await Promise.all(uuids.map(async function writeOld(uuid,) {
+            return await writeBaseAt({
+              digest: 'other',
+              folder: join(world.root, `base-${uuid}`,),
+              madeAt: new Date(nowMs - 90_000_000,).toISOString(),
+              uuid,
+            },);
+          },),);
+          await writeUtm({
+            pauseBeforeWriteMs: 50,
+            rows: [
+              OWNER_ROW,
+              ...uuids.map(function stopped(uuid,) {
+                return { name: `mvm-base-${uuid}`, status: 'stopped', uuid, };
+              },),
+            ],
+            state: world.state,
+          },);
+          /**
+           What was said of a base that stayed, shown when one did.
+           */
+          const said: string[] = [];
+          await removeOldBases({
+            alias: world.alias,
+            bases,
+            keepDigest: 'keep',
+            keepFolder: join(world.root, 'base',),
+            nowMs,
+            onLine: function hear(line,) {
+              said.push(line,);
+            },
+          },);
+          expect(said.filter(function stayed(line,) {
+            return line.startsWith('kept',);
+          },),).toEqual([],);
+          const standing = await Promise.all(bases.map(async function stands(base,) {
+            return await pathStands(base.folder,);
+          },),);
+          expect(standing,).toEqual(uuids.map(function gone() {
+            return false;
+          },),);
+          const left = JSON.parse(await readFile(join(world.state, 'utm.json',), 'utf8',),) as { readonly rows: unknown; };
+          expect(left.rows,).toEqual([OWNER_ROW,],);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'leaves the stand-in programs of the Mac as the first call put them',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Fixed current time for the age arithmetic.
+           */
+          const nowMs = Date.parse('2026-12-27T12:00:00.000Z',);
+          /**
+           Removes one old base, which starts the stand-in utmctl over ssh.
+           */
+          async function removeOne(uuid: string,): Promise<void> {
+            const base = await writeBaseAt({
+              digest: 'other',
+              folder: join(world.root, `base-${uuid}`,),
+              madeAt: new Date(nowMs - 90_000_000,).toISOString(),
+              uuid,
+            },);
+            await writeUtm({
+              rows: [{ name: `mvm-base-${uuid}`, status: 'stopped', uuid, },],
+              state: world.state,
+            },);
+            await removeOldBases({
+              alias: world.alias,
+              bases: [base,],
+              keepDigest: 'keep',
+              keepFolder: join(world.root, 'base',),
+              nowMs,
+              onLine: function ignore() {},
+            },);
+            expect(await pathStands(base.folder,),).toBe(false,);
+          }
+          /**
+           The stand-in program every delete starts.
+           */
+          const program = join(world.state, 'bin', 'utmctl',);
+          await removeOne('UUID-FIRST',);
+          const first = await stat(program,);
+          await removeOne('UUID-SECOND',);
+          const second = await stat(program,);
+          expect({ changed: second.mtimeMs, file: second.ino, },).toEqual({ changed: first.mtimeMs, file: first.ino, },);
         },);
       },
       timeout: 60_000,

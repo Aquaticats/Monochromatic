@@ -35,45 +35,26 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_file_read::read_a_plan_file;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_record_fields_read::{
+    ThePlansRecordedFields,
+    names_the_clone,
+    read_the_plan_fields,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
+    FolderStanding,
+    account_owning_folder,
+    folder_standing,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    entry_names,
+    open_folder,
+};
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// The largest one plan file this reader reads.
-/// A plan records names and identities rather than history,
-/// so this bound is the read's own runaway guard and not a grammar's limit.
-const PLAN_READ_MAXIMUM_BYTES: u64 = 262_144;
-
-/// The field a plan records the clone's own GUID in.
-const CLONE_GUID_FIELD: &str = "cloneGuid=";
-
-/// The field a plan records the clone's dataset name in.
-const CLONE_DATASET_FIELD: &str = "cloneDataset=";
-
-/// The two fields a plan may name the clone by.
-const CLONE_FIELDS: &[&str] = &[CLONE_GUID_FIELD, CLONE_DATASET_FIELD];
-
-/// The field a plan records the state of its own head destroy in.
-const HEAD_FIELD: &str = "head=";
-
-/// The field a plan records the nonce of the unmount request it verified.
-const UNMOUNT_NONCE_FIELD: &str = "unmountNonce=";
-
-/// The field one snapshot attempt line begins with.
-const ATTEMPT_FIELD: &str = "tuple=";
-
-/// The outcome word a plan's first write records for every snapshot it planned.
-/// A plan whose every attempt line holds it witnesses nothing destroyed,
-/// which is the state the cancel command is named beside
-/// (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
-/// `V24`).
-const PLANNED_OUTCOME: &str = "planned";
-
-/// How many whitespace-separated words of an attempt line come before its outcome:
-/// `tuple=<kind>` then the attempt number,
-/// so the outcome is the third word.
-const ATTEMPT_WORDS_BEFORE_THE_OUTCOME: usize = 2;
 
 /// The first line every plan of this route carries,
 /// which names its grammar and its version.
@@ -169,34 +150,6 @@ pub struct PlanUnreadable {
     pub sentence: String,
 }
 
-/// Whether one plan's bytes name this clone,
-/// looking only at the two fields a plan may carry it in.
-fn names_the_clone(
-    bytes: &[u8],
-    clone_guid: Option<DatasetGuid>,
-    clone_dataset: &str,
-) -> bool {
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes);
-    for line in text.lines() {
-        for &field in CLONE_FIELDS {
-            let Some(found) = line.strip_prefix(field) else {
-                continue;
-            };
-            let trimmed: &str = found.trim();
-            if field == CLONE_DATASET_FIELD && trimmed == clone_dataset {
-                return true;
-            }
-            if field == CLONE_GUID_FIELD
-                && let Some(guid) = clone_guid
-                && trimmed == guid.file_name()
-            {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 /// What:
 ///  The plan that names the clone this add would fill,
 ///  or nothing when the folder holds none,
@@ -225,59 +178,87 @@ pub fn the_plan_naming_the_clone(
     clone_dataset: &str,
 ) -> Result<Option<APlanThatNamesTheClone>, PlanUnreadable> {
     let folder: PathBuf = super::registration_home::plans_folder(common_dir);
-    let entries = match std::fs::read_dir(folder.as_path()) {
-        Ok(found) => found,
+    let opened_folder: std::fs::File = match open_folder(folder.as_path()) {
+        Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(PlanUnreadable {
-                plan: folder,
-                sentence: format!(
-                    "the plan folder could not be listed ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
-                ),
-            });
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder could not be listed ({error})").as_str(),
+            ));
         }
     };
-    for entry in entries {
-        let found_entry = match entry {
-            Ok(found_entry) => found_entry,
-            Err(error) => {
-                return Err(PlanUnreadable {
-                    plan: folder.clone(),
-                    sentence: format!(
-                        "the plan folder could not be read past one entry ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
-                    ),
-                });
-            }
-        };
-        let path: PathBuf = found_entry.path();
-        let Some(file_name) = path.file_name() else {
-            continue;
-        };
-        if file_name.as_encoded_bytes().starts_with(b".") {
+    let folder_owner: u32 = match account_owning_folder(common_dir) {
+        Ok(owner) => owner,
+        Err(error) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder's owner could not be read ({error})").as_str(),
+            ));
+        }
+    };
+    let standing: FolderStanding = match folder_standing(folder.as_path(), folder_owner) {
+        Ok(standing) => standing,
+        Err(error) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder could not be listed ({error})").as_str(),
+            ));
+        }
+    };
+    match standing {
+        FolderStanding::Private => {}
+        FolderStanding::NotADirectory => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                "the plan folder is not a directory",
+            ));
+        }
+        FolderStanding::Mode(mode) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder's mode is {mode:04o} rather than 0700").as_str(),
+            ));
+        }
+        FolderStanding::OwnedBy(actual) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!(
+                    "the plan folder belongs to account {actual} rather than account {folder_owner}"
+                )
+                .as_str(),
+            ));
+        }
+    }
+    let names: Vec<OsString> = match entry_names(&opened_folder) {
+        Ok(names) => names,
+        Err(error) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder could not be listed ({error})").as_str(),
+            ));
+        }
+    };
+    for name in names {
+        if name.as_os_str().as_encoded_bytes().starts_with(b".") {
             continue;
         }
-        let Some(name) = file_name.to_str() else {
+        let Some(name_text) = name.to_str() else {
             continue;
         };
         // The plan's key is the clone's GUID, and its name is that key:
         // every other entry is foreign, reported by `doctor` and read by nobody here.
-        if !is_canonical_guid_name(name) {
+        if !is_canonical_guid_name(name_text) {
             continue;
         }
-        let is_file: bool = match found_entry.file_type() {
-            Ok(kind) => kind.is_file(),
-            Err(_error) => false,
-        };
-        if !is_file {
-            continue;
-        }
+        let path: PathBuf = folder.join(name_text);
         // A plan filed under this clone's own GUID is this clone's whatever its fields say,
         // so the key decides before any field is compared.
         let by_its_key: bool = match clone_guid {
-            Some(guid) => name == guid.file_name(),
+            Some(guid) => name_text == guid.file_name(),
             None => false,
         };
-        let bytes: Vec<u8> = read_a_plan(path.as_path())?;
+        let bytes: Vec<u8> = read_a_plan(&opened_folder, name_text, path.as_path(), folder_owner)?;
         if !by_its_key && !names_the_clone(bytes.as_slice(), clone_guid, clone_dataset) {
             continue;
         }
@@ -287,6 +268,28 @@ pub fn the_plan_naming_the_clone(
         )?));
     }
     return Ok(None);
+}
+
+/// What:
+///  The refusal of a plan folder this reader could not list.
+/// Why:
+///  Nothing then proves that no plan names the clone,
+///  so every cause gives one sentence that says what stood in the way and changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = { plan: folder, sentence: `${what}, so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again.` };
+/// ```
+fn a_folder_that_could_not_be_listed(
+    folder: &Path,
+    what: &str,
+) -> PlanUnreadable {
+    return PlanUnreadable {
+        plan: PathBuf::from(folder),
+        sentence: format!(
+            "{what}, so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
+        ),
+    };
 }
 
 /// What:
@@ -308,73 +311,9 @@ fn what_the_plan_records(
     path: &Path,
     bytes: &[u8],
 ) -> Result<APlanThatNamesTheClone, PlanUnreadable> {
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes);
-    let mut recorded_dataset: Option<String> = None;
-    let mut recorded_guid: Option<DatasetGuid> = None;
-    let mut recorded_head: Option<PlanHeadWord> = None;
-    let mut recorded_unmount_nonce: Option<String> = None;
-    let mut every_tuple_planned: bool = true;
-    for line in text.lines() {
-        if let Some(found) = line.strip_prefix(CLONE_DATASET_FIELD) {
-            recorded_dataset = Some(String::from(found.trim()));
-            continue;
-        }
-        if let Some(found) = line.strip_prefix(CLONE_GUID_FIELD) {
-            let word: &str = found.trim();
-            let guid: DatasetGuid = match DatasetGuid::parse(word) {
-                Ok(guid) => guid,
-                Err(refusal) => {
-                    return Err(unreadable(
-                        path,
-                        format!(
-                            "its `cloneGuid=` line does not hold a canonical dataset GUID ({refusal:?})"
-                        )
-                        .as_str(),
-                    ));
-                }
-            };
-            recorded_guid = Some(guid);
-            continue;
-        }
-        if let Some(found) = line.strip_prefix(HEAD_FIELD) {
-            let word: &str = found.trim();
-            let Some(parsed) = PlanHeadWord::parse(word) else {
-                return Err(unreadable(path, format!("its `head=` line holds `{word}`, which is not one of the five words the plan design's grammar allows").as_str()));
-            };
-            recorded_head = Some(parsed);
-            continue;
-        }
-        if let Some(found) = line.strip_prefix(UNMOUNT_NONCE_FIELD) {
-            recorded_unmount_nonce = Some(String::from(found.trim()));
-            continue;
-        }
-        if line.starts_with(ATTEMPT_FIELD) && !says_planned(line) {
-            every_tuple_planned = false;
-        }
-    }
-    let Some(clone_dataset) = recorded_dataset else {
-        return Err(unreadable(
-            path,
-            "it carries no `cloneDataset=` line, so this add cannot tell which clone's record it is",
-        ));
-    };
-    let Some(clone_guid) = recorded_guid else {
-        return Err(unreadable(
-            path,
-            "it carries no `cloneGuid=` line, so nothing proves which clone's absence the pool would be asked about",
-        ));
-    };
-    let Some(head) = recorded_head else {
-        return Err(unreadable(
-            path,
-            "it carries no `head=` line, so this add cannot tell which command the plan's head gives",
-        ));
-    };
-    let Some(unmount_nonce) = recorded_unmount_nonce else {
-        return Err(unreadable(
-            path,
-            "it carries no `unmountNonce=` line, so nothing proves which unmount request its plan belongs to",
-        ));
+    let fields: ThePlansRecordedFields = match read_the_plan_fields(bytes) {
+        Ok(fields) => fields,
+        Err(what) => return Err(unreadable(path, what.as_str())),
     };
     // What:     `Ok(APlanThatNamesTheClone { .. })` builds the success variant
     //           of `Result`, wrapping the four values the stop reads.
@@ -383,32 +322,16 @@ fn what_the_plan_records(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { plan, cloneDataset: clone_dataset, cloneGuid: clone_guid, head, everyTuplePlanned: every_tuple_planned };
+    // return { plan, cloneDataset: fields.cloneDataset, cloneGuid: fields.cloneGuid, head: fields.head, everyTuplePlanned: fields.everyTuplePlanned };
     // ```
     return Ok(APlanThatNamesTheClone {
         plan: PathBuf::from(path),
-        clone_dataset,
-        clone_guid,
-        head,
-        every_tuple_planned,
-        unmount_nonce,
+        clone_dataset: fields.clone_dataset,
+        clone_guid: fields.clone_guid,
+        head: fields.head,
+        every_tuple_planned: fields.every_tuple_planned,
+        unmount_nonce: fields.unmount_nonce,
     });
-}
-
-/// Whether one attempt line records the `planned` outcome,
-/// which is where the outcome word sits after the tuple's kind and number.
-/// A line with too few words holds no outcome this reader can find,
-/// and it is answered as one that is not `planned`:
-/// the cancel command is then not named beside the plan,
-/// which leaves out a command rather than naming one that may destroy.
-fn says_planned(line: &str) -> bool {
-    let mut words = line.split_ascii_whitespace();
-    for _ in 0..ATTEMPT_WORDS_BEFORE_THE_OUTCOME {
-        let Some(_word) = words.next() else {
-            return false;
-        };
-    }
-    return words.next() == Some(PLANNED_OUTCOME);
 }
 
 /// The sentence for a plan this reader cannot read,
@@ -426,39 +349,30 @@ fn unreadable(
     };
 }
 
-/// One plan's bytes,
-/// or the sentence that says why they were not read.
-fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
-    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) => {
-            return Err(unreadable(
-                path,
-                format!("it could not be examined ({error})").as_str(),
-            ));
-        }
-    };
-    if !metadata.is_file() {
-        return Err(unreadable(path, "it is not a regular file"));
-    }
-    if metadata.len() > PLAN_READ_MAXIMUM_BYTES {
-        return Err(unreadable(
-            path,
-            format!(
-                "it holds more bytes ({}) than this reader reads ({PLAN_READ_MAXIMUM_BYTES})",
-                metadata.len()
-            )
-            .as_str(),
-        ));
-    }
-    let bytes: Vec<u8> = match std::fs::read(path) {
+/// What:
+///  One plan's bytes from the open file read,
+///  once the route's plan header has also been checked.
+/// Why:
+///  The open-file read proves the bytes came from the file whose kind,
+///  owner and size were checked,
+///  and this proves the bytes are one of this route's plans before its fields are parsed.
+///
+/// # Errors
+/// The sentence that says why the plan was not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = readAPlan(folder, name, path, folderOwner);
+/// ```
+fn read_a_plan(
+    folder: &std::fs::File,
+    name: &str,
+    path: &Path,
+    folder_owner: u32,
+) -> Result<Vec<u8>, PlanUnreadable> {
+    let bytes: Vec<u8> = match read_a_plan_file(folder, name, path, folder_owner) {
         Ok(bytes) => bytes,
-        Err(error) => {
-            return Err(unreadable(
-                path,
-                format!("it could not be read ({error})").as_str(),
-            ));
-        }
+        Err(what) => return Err(unreadable(path, what.as_str())),
     };
     if !bytes.starts_with(PLAN_HEADER.as_bytes()) {
         return Err(unreadable(

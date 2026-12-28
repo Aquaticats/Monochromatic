@@ -97,6 +97,9 @@ env:
   # fails if the APK carries any other certificate, so a debug-signed or throwaway-signed APK can
   # never be published. Changes only when the key is rotated: doc/runbook/release-the-music-player.md.
   EXPECTED_ANDROID_CERT_SHA256: '9de6e9a475f182c36f2513179fd4b14763b0e00fe068c9b8f3e6f08103616926'
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 # Serialize runs so a second version bump landing while a release is still building does not race
 # the first. cancel-in-progress=false keeps the running release alive; the second run queues.
@@ -817,6 +820,8 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
     # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
@@ -893,6 +898,8 @@ jobs:
       REF: ${{ github.ref }}
       REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
@@ -952,6 +959,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     - name: Check out the step programs and the Flatpak description templates
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

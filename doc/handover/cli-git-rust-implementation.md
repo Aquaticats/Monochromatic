@@ -66,10 +66,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 - **`sudo`** waits for a touch of the owner's security key ([the runbook][sudo-touch]):
   tell the owner first,
   then start one script for everything that needs it.
-- **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
-  enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.70` is installed since 2026-12-27 03:59,
+- **`podman-shadow`** takes the place of `podman-lean` since 2026-12-27 10:11;
+  its cleaning starts with a call of `podman` and ends by itself.
+- **`cargo-shadow`** `0.1.5-alpha.71` is installed since 2026-12-27 23:58,
   without its Podman part and with the working `cargo fetch` of issue 7213.
+  A quiet pass of its regular cleanup opens an eighth of the files it opened before (task 319);
+  passes on this computer are being measured.
   Issues 7277 and 7213 close when both have been seen in use.
   A refusal counts only its findings (task 279).
   One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:04 (task 299):
@@ -130,7 +132,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases and of `mvm` hold the state of 2026-12-27 02:24,
+The items of the wrapper's releases hold the state of 2026-12-28 00:02,
+those of `mvm` that of 2026-12-27 02:24 where they name no later time,
 the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
@@ -139,29 +142,66 @@ the others that of 2026-12-25 13:20.
   one add took 178 s and its removal 80 s on a disk that was 99% busy,
   and AppArmor refused the root helper nothing.
   Its gate was green in every check and the ZFS suite 145 of 145.
-- **The build folder a new worktree gets grows by the hour** (task 330):
+- **The build folder a new worktree gets grew by the hour** (task 330):
   26,000 entries and 2 GB at 20:00 on 2026-12-26,
-  82,000 entries and 13 GB at 05:00 on 2026-12-27,
-  and the work for one from 15 to 170 seconds at the median.
-  It is the largest load of the disk that is ours.
-  Being mended on `fix/git-policy-cli-a-filled-build-folder-stays-small`.
-- **The release after 0.6.1-alpha.149** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
-  the leave-out list is gone,
-  the held commits,
-  the stale untracked cache,
-  the cut index lock,
-  the bound of open files and the removal a kill interrupted are joined;
-  its second whole run ended at 05:33 on 2026-12-27 with Clippy clean and one red test of ours,
-  which is green alone (task 332):
-  a Git that ends before it read its input,
-  being looked into on `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing`.
-  Still to join:
-  the saved merge that one more command lands (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`),
-  the held try of the ZFS suite (task 325),
-  the archive whose machine stays (task 327),
-  and the mend of the growing build folders.
-  Then one ZFS suite,
-  in which the two guest tests of the interrupted removal (task 321) run for the first time.
+  82,000 entries and 13 GB at 05:00 on 2026-12-27.
+  Mended in the next release:
+  only the newest of each kind of unit is copied,
+  told apart by the fields of Cargo's own fingerprint file.
+  Measured on this computer:
+  62,407 entries and 9.1 GB in place of 84,940 and 13.5,
+  and a copy compiles nothing of the registry again.
+  Once it is installed,
+  read the times in the service's journal and decide what else to leave out (task 114).
+- **The release after 0.6.1-alpha.149** is collected on `fix/git-policy-cli-a-filled-build-folder-stays-small`;
+  `chore/git-policy-cli-the-accepted-parts-after-149` is its older state and gets brought up to it.
+  That older state had its whole run on 2026-12-27 at 23:39:
+  16,025 of 16,042 tests passed.
+  Of the red ones thirteen need what a bare rented machine lacks,
+  two of them manual pages,
+  and four were true and are mended on the collecting branch.
+  Its ZFS suite ended at 23:46 with 141 of 145:
+  - two guest tests of a removal that was cut off (task 321) fail at their first step,
+    because the root handler finds no slot identity record;
+    a writer looks for the reason on `fix/git-policy-cli-a-removal-finds-its-slot-identity`;
+  - a try of the commit service to settle an unfinished add never came (task 325),
+    for the second time and with its first mend in place;
+    a writer is on it on `test/git-policy-cli-the-held-try-always-comes`;
+  - one test asked for a line about the `diff` grant that an ordinary add no longer prints;
+    the test says so now.
+- **The second read of that release** (task 341) ended at 23:21 on 2026-12-27.
+  Each fault was looked up in the code before a repair began.
+  On the collecting branch since then:
+  the four small ones,
+  the put-back of a merge that was cut off,
+  and the index lock a Git outside a container is writing.
+  With a writer each:
+  a saved merge that is made again loses a deletion the person had not committed;
+  a merge killed early keeps the person's edits out of the files while a lock stands;
+  a held commit lands without the file it took back;
+  a removal that was cut off and is typed again later destroys work written in between.
+- **The release gate** runs with the project's own `podman` (task 323,
+  on the collecting branch).
+  It has never asked pwsh:
+  the test that hands our printed words to every shell passes when a shell is absent,
+  and the gate's machine has no pwsh (task 342,
+  with a writer on `feat/git-policy-cli-the-gate-runs-with-our-podman-in-front`).
+- What is left before that release:
+  join the open repairs,
+  `main` once more,
+  a compile,
+  then a whole run and a ZFS suite side by side,
+  the gate,
+  the release and the install.
+  The lint check of a push exempts nothing of the wrapper any more
+  ([the owner's decision](../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md)),
+  so a file over the limit of lines or a loop between folders turns `main` red.
+- **One command tries a worktree of the wrapper on a rented machine** (task 336)
+  is on `main` since 2026-12-27 22:50:
+  `pants --no-pantsd run //package/git-policy/cli:native.rented.try`.
+  Its first whole run called tests "now passing" that had not run,
+  because the package did not compile;
+  the next release mends that line.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
@@ -359,19 +399,6 @@ the others that of 2026-12-25 13:20.
   Two more starts ran no test (task 327);
   it runs again since 03:48 (`zfs-149-6360`),
   and `release-149-6360` lands and publishes when it is green.
-- **The release after `0.6.1-alpha.149`** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
-  the leave-out list gone (task 254),
-  the bound on open files (task 317),
-  the stale untracked cache (task 320) and the half-written index lock (task 322),
-  whose whole run goes since 03:36 (unit `accepted-parts-1-6360`).
-  Still to join:
-  the held commits (tasks 310 and 268),
-  the killed removal (task 321),
-  the held try (task 325).
-  Then a pure move of long files (task 285),
-  one ZFS suite,
-  a second read,
-  the gate.
 - **One gate for two changes of another session** (task 323):
   `podman-shadow` in front of the gate's containers,
   and rented machines without the environment launcher
@@ -471,7 +498,8 @@ the others that of 2026-12-25 13:20.
   and makes the daily update look at the newest finished run first.
   The eight errors of `monochromatic-lint` in `package/git-policy/cli.e2e` are mended on `main` since 22:16.
   The wrapper's two `rust/file-order-in-folder` findings are mended in `627f8ceb399`;
-  its long files stay exempted until the crate split.
+  it has no file over the limit of code lines any more,
+  and the lint check of a push exempts none of its findings.
 - **Shorten what the gate does before its first stage** (task 92).
   Measured in `rg-r22` on 2026-12-24:
   local build 66 s,
@@ -649,9 +677,9 @@ the others that of 2026-12-25 13:20.
   every bake starts from the Ubuntu image Canonical offers now,
   takes 467 s beside the runs,
   and the tools step of a run went from 24 seconds to none.
-  Next:
-  `run-commit` in a Windows machine (task 316),
-  after two pieces.
+  `run-commit` in a Windows machine is on `main` since 2026-12-27 06:41 (`2f07aaba732`);
+  its fetch of the checkout takes about 200 s in each run,
+  so a kept checkout is the next piece of work there.
   A long command runs to its end and speaks as it goes,
   on `main` since 2026-12-27 02:10 (task 314).
   The base of the Windows machines with the dev tools stands since 2026-12-27 03:32 (task 315):
@@ -721,15 +749,12 @@ the others that of 2026-12-25 13:20.
   The ZFS suite keeps a finished build when only its machine is not confirmed gone (task 327)
   on `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`;
   one of its new checks was red twice at 05:38.
-- **The Hyper-V tests are red on GitHub since 2026-12-27 04:09** (task 329):
-  single steps take seconds and the files pass their time limits.
-  On `fix/mvm-cli-the-hyper-v-run-commit-test-never-hangs`;
-  its mend lands by itself,
-  before every other change of `mvm`.
-- **A first read of the Windows computer fails now and then with status 1** (task 331):
-  `src/backend/hosts/host-note-files.ts` drops what the host said.
-  On `fix/mvm-cli-a-delete-at-google-is-asked-again`,
-  whose first change has landed.
+- **The push run of `main` of 2026-12-28 00:25** is green in every job that ran,
+  the Hyper-V tests (task 329) and the UTM base (task 339) among them.
+- **A command that never starts at Beam** (issue 7333,
+  task 340) is sent once more:
+  on `fix/mvm-cli-a-command-that-does-not-start-at-beam-is-sent-again`,
+  back with its author for three points.
 
 ### Old issues open to work
 
@@ -801,6 +826,41 @@ The old Mise hold ended with the reboot of 2026-12-19.
 
 ### After the next reboot and kept directions
 
+- The owner restarts this computer only once every live session has said that it may
+  (2026-12-27:
+  "Take all the time to finish what you can.
+  I'm not gonna reboot until all live sessions say it's fine to.").
+  On 2026-12-28 at about 01:58 the owner chose to restart at about 02:30,
+  before `0.6.1-alpha.150`.
+  At 02:15 every run of this session had ended,
+  every branch was pushed and no rented machine was left.
+- After that restart,
+  in this order:
+  - See that `/mnt/encrypted` is mounted:
+    the run logs are there.
+  - Find out why 211 of 16,067 tests are red in run 52243477859 at GitHub,
+    the first try of the tests of the finished wrapper there
+    (branch `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper`,
+    863 seconds on 4 processors;
+    the same tests are green on a rented machine).
+    Two traces in its log,
+    neither proven as the cause:
+    "Too many open files",
+    and tests whose planted fault never fired.
+  - Join three finished repairs into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
+    the collecting branch of the release:
+    `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first` (its diff is not read yet),
+    `test/git-policy-cli-the-held-try-always-comes`
+    (its longest pause between two looks grows too fast and is to be the time already waited),
+    and `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`
+    (to be tried under `aa-exec -p git` first).
+  - Build [the one publishing workflow][one-workflow],
+    and take the two `probe-*.yml` workflows out of its branch before it lands.
+    It comes before `0.6.1-alpha.150`,
+    which is published through it.
+  - With the owner's next touch of the key:
+    the root half of that release,
+    and [the `fdinfo` rule of the `git` profile][fdinfo-rule].
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -924,6 +984,8 @@ Each is the owner's and stays in force until the owner changes it.
 [sudo-touch]: ../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md
 [kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
+[one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
+[fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md
