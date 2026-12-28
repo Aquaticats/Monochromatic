@@ -4703,11 +4703,10 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
     std::fs::write(repo.join("staged.txt"), lines_of_one_at(11, "feature"))
         .expect("feature staged");
     std::fs::write(repo.join("feature.txt"), b"feature text\n").expect("feature file");
-    std::fs::write(repo.join("person.txt"), b"person feature\n").expect("feature person");
     git(
         fixture,
         repo.as_path(),
-        &["add", "--", "staged.txt", "feature.txt", "person.txt"],
+        &["add", "--", "staged.txt", "feature.txt"],
     );
     git(
         fixture,
@@ -4866,6 +4865,22 @@ fn a_checkout_whose_stash_pop_left_a_conflict(
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
+    std::fs::write(repo.join("a.txt"), b"a main one\n").expect("a main one");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main one"],
+    );
+    std::fs::write(repo.join("a.txt"), b"a stashed\n").expect("a stashed");
+    git(fixture, repo.as_path(), &["stash", "push", "--", "a.txt"]);
+    std::fs::write(repo.join("a.txt"), b"a main two\n").expect("a main two");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main two"],
+    );
     git(
         fixture,
         repo.as_path(),
@@ -4886,21 +4901,12 @@ fn a_checkout_whose_stash_pop_left_a_conflict(
         &["commit", "--quiet", "--message=other"],
     );
     git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
-    std::fs::write(repo.join("a.txt"), b"a main one\n").expect("a main one");
-    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    std::fs::write(repo.join("c.txt"), b"c main\n").expect("c main");
+    git(fixture, repo.as_path(), &["add", "--", "c.txt"]);
     git(
         fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--message=main one"],
-    );
-    std::fs::write(repo.join("a.txt"), b"a stashed\n").expect("a stashed");
-    git(fixture, repo.as_path(), &["stash", "push", "--", "a.txt"]);
-    std::fs::write(repo.join("a.txt"), b"a main two\n").expect("a main two");
-    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--message=main two"],
+        &["commit", "--quiet", "--message=main three"],
     );
     let popped: Observed = run_direct(fixture, repo.as_path(), &["stash", "pop"]);
     assert_ne!(popped.code, Some(0), "stash pop conflicts");
@@ -4924,7 +4930,15 @@ fn a_merge_beside_a_stash_pop_conflict_changes_only_its_own_path() {
         .to_owned();
     let merged: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "other"]);
     let said: String = String::from_utf8_lossy(merged.stderr.as_slice()).into_owned();
-    assert_eq!(merged.code, Some(0), "the merge is made: {said}");
+    assert_ne!(
+        merged.code,
+        Some(0),
+        "the merge is refused as Git does: {said}"
+    );
+    assert!(
+        said.contains("Merging is not possible because you have unmerged files."),
+        "the refusal is Git's own: {said}"
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged"]),
         before_stages,
@@ -4940,10 +4954,10 @@ fn a_merge_beside_a_stash_pop_conflict_changes_only_its_own_path() {
         before_stash,
         "the stash entry stays: {said}"
     );
-    assert_ne!(
+    assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
         before_head,
-        "the branch moved: {said}"
+        "the branch stays: {said}"
     );
     remove_settled(&fixture);
 }
