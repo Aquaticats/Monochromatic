@@ -1,9 +1,14 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 22:23 (UTC-05:00).
+State of 2026-12-28 03:25 (UTC-05:00).
 Written by the coordinating session,
-which keeps it current;
-an item that lands is deleted here.
+which the owner closed then:
+whoever works on the player next keeps this current,
+and an item that lands is deleted here.
+Nothing was half done at that time:
+no unit,
+agent,
+workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
@@ -210,8 +215,10 @@ and 4 lost their mend in a later change.
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.
   The app keeps itself from such a call.
-  A patch and a text for upstream are prepared;
-  nothing is sent before the owner has read the text.
+  A patch and a text for upstream were prepared in that session's scratch folder,
+  which removed them after a day:
+  they have to be made again.
+  Nothing is sent before the owner has read the text.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
@@ -240,13 +247,32 @@ and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-mu
 and the check of the volume never said silent while a volume was up in eight states of an emulator.
 On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
 when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 already.
-0.2.1-alpha.6 is on the phone and on the computer;
-the player that runs there since 2026-12-27 09:05 is still alpha.4,
-until the owner quits it and starts it again.
+0.2.1-alpha.6 is on the phone and on the computer.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  What that saves there is measured the next time songs are measured
+  (the script for it,
+  `measure-9.sh`,
+  went with that session's scratch folder;
+  [what it counted](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md) is written down):
   the version that takes Symphonia from the fork measures every song once more.
+
+## To look at once
+
+- The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
+  The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
+  look whether it is green.
+- The trials of notifications and media keys on a rented Mac are on the branch
+  `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`,
+  which is not for `main`.
+  Its worktree `.claude/worktrees/mac-notifications-tried-with-a-free-signature` is clean and pushed,
+  but `git worktree remove` refuses it,
+  because it cannot compare the `.icns` file,
+  which holds a carriage return.
+- Three issues of 2026-12-28 about waste wait for a session of their own:
+  [7336](https://github.com/Aquaticats/Monochromatic/issues/7336),
+  [7337](https://github.com/Aquaticats/Monochromatic/issues/7337)
+  and [7338](https://github.com/Aquaticats/Monochromatic/issues/7338).
 
 ## Not before
 
