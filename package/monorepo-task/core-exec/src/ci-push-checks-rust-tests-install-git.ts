@@ -196,7 +196,7 @@ async function installPackages({
     /**
      The one line naming why the kept set was not used.
      */
-    const why = `The verified cache at ${cacheFolder} did not install because the runner image changed the packages it depends on, so the packages come from ${repositoryUrl} instead: apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}`;
+    const why = `The verified cache at ${cacheFolder} did not install, so the packages come from ${repositoryUrl} instead: apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}`;
     say(why,);
     try {
       /**
