@@ -102,8 +102,7 @@ its tests,
 its README or its manifest:
 
 ```sh
-git log --oneline 950f8c6564..HEAD -- package/cargo-shadow/cli/src \
-  package/cargo-shadow/cli/tests package/cargo-shadow/cli/README.md package/cargo-shadow/cli/Cargo.toml
+git log --oneline 950f8c6564..HEAD -- package/cargo-shadow/cli/src package/cargo-shadow/cli/tests package/cargo-shadow/cli/README.md package/cargo-shadow/cli/Cargo.toml
 ```
 
 printed nothing,

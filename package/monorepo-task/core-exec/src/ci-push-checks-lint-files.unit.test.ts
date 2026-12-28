@@ -34,7 +34,8 @@ import {
   CLOSURE_FAILURES,
   OTHER_ERROR_FINDING,
   printedOf,
-  WRAPPER_DEBT,
+  WRAPPER_FILE,
+  WRAPPER_LAYOUT_FINDINGS,
 } from './ci-push-checks-lint-fixture.ts';
 
 //region The words the fixtures use
@@ -60,15 +61,10 @@ const FAILED_STATUS = 128;
 const LINT_FAILURE_STATUS = 2;
 
 /**
- The status a linter ends with when it printed error findings and no processing failure.
+ The status a linter ends with when it printed error findings and no processing failure, which is also the status the
+ step answers for any error finding.
  */
 const LINT_ERROR_FINDING_STATUS = 1;
-
-/**
- The status the step answers when an error finding is outside the blocked family, which is the status a linter gives
- any error finding of its own.
- */
-const LINT_FINDINGS_OUTSIDE_STATUS = 1;
 
 /**
  The status a program the shell cannot find ends with.
@@ -357,8 +353,7 @@ await describe({
              */
             const linted: RecordedRequest[] = [];
             /**
-             The status the lint answered for a range of two files, whose linter printed one error finding no exemption
-             covers.
+             The status the lint answered for a range of two files, whose linter printed one error finding.
              */
             const found = await lintChangedFiles({
               since: SINCE_COMMIT,
@@ -372,7 +367,7 @@ await describe({
                 };
               },
             },);
-            expect(found,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
+            expect(found,).toBe(LINT_ERROR_FINDING_STATUS,);
             expect(linted[0]?.file,).toBe('monochromatic-lint',);
             expect(linted[0]?.args,).toStrictEqual([
               'a.md',
@@ -463,7 +458,7 @@ await describe({
                 };
               },
             },);
-            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
+            expect(status,).toBe(LINT_ERROR_FINDING_STATUS,);
             expect(linted.length,).toBe(2,);
             expect(linted[0]?.args,).toStrictEqual([
               'a.md',
@@ -499,12 +494,21 @@ await describe({
             expect(linted.length,).toBe(1,);
           },
         },),
-        //region The blocked family
+        //region Every error finding fails
         it({
-          name: 'passes when every error finding the linter printed is the exempted wrapper family',
-          fn: async () => {
+          name: 'fails when the linter prints the git wrapper\'s layout findings, and the error line names them',
+          fn: async (context,) => {
             /**
-             The status the step answers for a run that printed the wrapper's debt only.
+             What the step wrote to standard error, which is where its failure line goes.
+             */
+            const errors = context.sinon
+              .stub(process.stderr, 'write',)
+              .returns(true,);
+            // The progress lines go to standard output, which no case reads here.
+            context.sinon.stub(process.stdout, 'write',)
+              .returns(true,);
+            /**
+             The status the step answers for a run that printed the wrapper's layout findings only.
              */
             const status = await lintChangedFiles({
               since: SINCE_COMMIT,
@@ -513,15 +517,17 @@ await describe({
               runLinter: async function lint() {
                 return {
                   status: LINT_ERROR_FINDING_STATUS,
-                  stdout: printedOf({ lines: WRAPPER_DEBT, },),
+                  stdout: printedOf({ lines: WRAPPER_LAYOUT_FINDINGS, },),
                 };
               },
             },);
-            expect(status,).toBe(OK_STATUS,);
+            expect(status,).toBe(LINT_ERROR_FINDING_STATUS,);
+            expect(errors,).toHaveBeenCalledWith(expect.stringContaining(`rust/folder-uses-links ${WRAPPER_FILE}`),);
+            expect(errors,).toHaveBeenCalledWith(expect.stringContaining(`rust/max-lines ${WRAPPER_FILE}`),);
           },
         },),
         it({
-          name: 'fails a run in which the closure rule could not check its packages, which no exemption covers',
+          name: 'fails a run in which the closure rule could not check its packages',
           fn: async () => {
             /**
              The status the step answers for a run whose only error findings are the closure rule's processing failures.
@@ -537,11 +543,11 @@ await describe({
                 };
               },
             },);
-            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
+            expect(status,).toBe(LINT_ERROR_FINDING_STATUS,);
           },
         },),
         it({
-          name: 'passes a whole-tree run whose only error findings are the exempted wrapper family',
+          name: 'fails a whole-tree run whose error findings are the git wrapper\'s layout findings',
           fn: async () => {
             /**
              The stand-in Git, which answers the tracked list and then the two coverage questions.
@@ -557,18 +563,18 @@ await describe({
               runLinter: async function lint() {
                 return {
                   status: LINT_ERROR_FINDING_STATUS,
-                  stdout: printedOf({ lines: WRAPPER_DEBT, },),
+                  stdout: printedOf({ lines: WRAPPER_LAYOUT_FINDINGS, },),
                 };
               },
             },);
-            expect(status,).toBe(OK_STATUS,);
+            expect(status,).toBe(LINT_ERROR_FINDING_STATUS,);
           },
         },),
         it({
-          name: 'fails when one error finding is outside the blocked family',
+          name: 'fails when the git wrapper\'s findings stand beside another error finding',
           fn: async () => {
             /**
-             The status the step answers for a run whose one other error finding no exemption covers.
+             The status the step answers for a run with the wrapper's two layout findings and one other error.
              */
             const status = await lintChangedFiles({
               since: SINCE_COMMIT,
@@ -577,11 +583,11 @@ await describe({
               runLinter: async function lint() {
                 return {
                   status: LINT_ERROR_FINDING_STATUS,
-                  stdout: printedOf({ lines: [...WRAPPER_DEBT, OTHER_ERROR_FINDING], },),
+                  stdout: printedOf({ lines: [...WRAPPER_LAYOUT_FINDINGS, OTHER_ERROR_FINDING], },),
                 };
               },
             },);
-            expect(status,).toBe(LINT_FINDINGS_OUTSIDE_STATUS,);
+            expect(status,).toBe(LINT_ERROR_FINDING_STATUS,);
           },
         },),
         it({
@@ -611,7 +617,7 @@ await describe({
             expect((caught as Error).message,).toContain('not JSON',);
           },
         },),
-        //endregion The blocked family
+        //endregion Every error finding fails
       ],
     },),
     //endregion The linter call

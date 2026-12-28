@@ -209,6 +209,9 @@ await describe({
               expect((error as Error).message,).toContain(
                 '["flatpak","run","--command=virsh","org.virt_manager.virt-manager"]',
               );
+              expect((error as Error).message,).toContain(
+                `$env:MVM_VIRSH_COMMAND = '["flatpak","run","--command=virsh","org.virt_manager.virt-manager"]'`,
+              );
             },
           },);
         },),

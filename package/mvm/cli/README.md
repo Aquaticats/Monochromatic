@@ -445,7 +445,7 @@ which it says runs only there.
 `--pull` maps a Windows guest path to its Windows basename in the caller's folder.
 A base without this checkout's Windows dev-tools recipe is refused before a machine is made,
 with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
-the manual command `MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
+the manual command `env MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
 and whether a bake runs already.
 The guest runs a PowerShell setup script that does `git init`,
 `remote add`,
@@ -1430,8 +1430,7 @@ mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 mvm --backend beam run-commit --name build-box -- pnpm test
 
 # Bring a named guest file back to the caller's working folder
-mvm --backend beam run-commit --pull logs/report.txt -- \
-  pants --no-pantsd export-codegen //package/logger/core:test.unit
+mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
 ```
 
 The command runs on `beam`,
@@ -2692,7 +2691,7 @@ and `leftovers`,
 `update` and `remove-image` handle it like the others.
 How it is baked is in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md#the-cachyos-image).
-A bake can be run by hand as `MVM_DEV_TOOLS_SYSTEM=cachyos mvm --backend gcloud bake-stored-image`.
+A bake can be run by hand as `env MVM_DEV_TOOLS_SYSTEM=cachyos mvm --backend gcloud bake-stored-image`.
 
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
@@ -4143,15 +4142,22 @@ export MVM_VIRSH_COMMAND='["flatpak","run","--command=virsh","org.virt_manager.v
 export MVM_QEMU_IMG_COMMAND='["/opt/qemu/bin/qemu-img"]'
 ```
 
+In pwsh,
+set them with `$env:` instead:
+
+```powershell
+# package/mvm/cli/README.md
+$env:MVM_VIRSH_COMMAND = '["flatpak","run","--command=virsh","org.virt_manager.virt-manager"]'
+$env:MVM_QEMU_IMG_COMMAND = '["/opt/qemu/bin/qemu-img"]'
+```
+
 The MCP server reads the same variables from its own environment,
 which is set where the server is registered,
 not in a shell profile:
 
 ```sh
 # package/mvm/cli/README.md
-claude mcp add --scope user mvm \
-  --env 'MVM_VIRSH_COMMAND=["/opt/libvirt/bin/virsh"]' \
-  -- node /path/to/package/mcp/mvm/dist/final/node/index.mjs
+claude mcp add --scope user mvm --env 'MVM_VIRSH_COMMAND=["/opt/libvirt/bin/virsh"]' -- node /path/to/package/mcp/mvm/dist/final/node/index.mjs
 ```
 
 A variable that is set but is not a JSON array of non-empty strings stops mvm with an error naming the variable.
@@ -6252,7 +6258,9 @@ and refuses a guest made without one.
 
 ## Hetzner Cloud backend
 
-Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
+Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner` in bash,
+zsh and fish,
+or `$env:MVM_BACKEND = 'hetzner'` in pwsh).
 It provisions real,
 billed Hetzner servers,
 so an `HCLOUD_TOKEN` must be available in the environment or the repository's encrypted `.env.local.json`.
@@ -6268,8 +6276,7 @@ keeping a store value out of `process.env` and out of child processes.
 pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner create dev-01
 
 # Pick a server type and location series (first available wins)
-pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner create big \
-  --server-type cpx41 --location ash,hil
+pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner create big --server-type cpx41 --location ash,hil
 
 # Run a command (over SSH), copy files (over SCP), open a shell, then destroy
 pants --no-pantsd run //package/mvm/cli:run -- --backend hetzner exec dev-01 -- uname -a
@@ -6365,7 +6372,9 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
 
 ## OVHcloud Public Cloud backend
 
-Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
+Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh` in bash,
+zsh and fish,
+or `$env:MVM_BACKEND = 'ovh'` in pwsh).
 It provisions real,
 billed OVHcloud Public Cloud instances,
 so the five names in [Making the keys](#making-the-keys) must be available in
@@ -6506,8 +6515,7 @@ pants --no-pantsd run //package/mvm/cli:run -- --backend ovh create dev-01
 
 # Copy the region names exactly as listed by the project, including capitalization.
 # Pick a flavor and a region series (the first region with stock wins)
-pants --no-pantsd run //package/mvm/cli:run -- --backend ovh create big \
-  --server-type b3-16 --location BHS5,GRA11
+pants --no-pantsd run //package/mvm/cli:run -- --backend ovh create big --server-type b3-16 --location BHS5,GRA11
 
 # Run a command (over SSH), copy files (over SCP), open a shell, then destroy
 pants --no-pantsd run //package/mvm/cli:run -- --backend ovh exec dev-01 -- uname -a

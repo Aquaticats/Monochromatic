@@ -466,12 +466,9 @@ and why there:
 ```sh
 # package/cargo-shadow/cli/doc/the-route-question-that-is-asked-again-when-one-ask-fails.md
 # On the host: the test binary, which is copied in because the container has no toolchain.
-mise exec -- cargo nextest list --locked --offline --release --lib --message-format json \
-  | jq --raw-output '."rust-suites"[]."binary-path"'
+mise exec -- cargo nextest list --locked --offline --release --lib --message-format json | jq --raw-output '."rust-suites"[]."binary-path"'
 # A container with a manager of its own; systemd is its PID 1 and this account's manager is untouched.
-podman run --rm --detach --name cargo-shadow-reexec --systemd=always \
-  --cpus=4 --memory=6g --pids-limit=8192 --blkio-weight=10 \
-  docker.io/cachyos/cachyos-v4:latest /usr/lib/systemd/systemd
+podman run --rm --detach --name cargo-shadow-reexec --systemd=always --cpus=4 --memory=6g --pids-limit=8192 --blkio-weight=10 docker.io/cachyos/cachyos-v4:latest /usr/lib/systemd/systemd
 podman cp "$BINARY" cargo-shadow-reexec:/root/cargo_shadow_tests
 ```
 

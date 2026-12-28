@@ -545,7 +545,7 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
         run: echo fs-id-windows carried forward its last pass at this commit
-      - name: record lint ci-push-checks-static-changed-v5 ${{ steps.plan.outputs.check-lint-carry }}
+      - name: record lint ci-push-checks-static-changed-v6 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
       - name: record lint-agents-rules ci-push-checks-lint-agents-rules-v1 ${{ steps.plan.outputs.check-lint-agents-rules-carry }}
@@ -596,7 +596,7 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
-      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v2 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
         run: echo package-test-kinds carried forward its last pass at this commit
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v2 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
@@ -786,7 +786,7 @@ jobs:
         env:
           SINCE: ${{ needs.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v5
+      - name: record lint ci-push-checks-static-changed-v6
         if: ${{ !cancelled() && needs.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Check the tests every package needs, that every test task is run or listed, and that Pants reads every BUILD file
@@ -796,7 +796,7 @@ jobs:
         env:
           SINCE: ${{ needs.plan.outputs.check-package-test-kinds-since }}
         run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
-      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v2
         if: ${{ !cancelled() && needs.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
         run: echo Every package has the tests its kind needs at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs

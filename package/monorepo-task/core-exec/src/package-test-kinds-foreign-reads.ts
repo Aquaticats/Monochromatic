@@ -139,7 +139,7 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
     'ci-push-checks-browser-tests',
     'ci-push-checks-closure-rust-inputs',
     'ci-push-checks-guard-inspections',
-    'ci-push-checks-lint-exemptions',
+    'ci-push-checks-lint-judgement',
     'ci-push-checks-lint-rule-changes',
     'ci-push-checks-plugin-bundles',
     'ci-push-checks-rust-sample',

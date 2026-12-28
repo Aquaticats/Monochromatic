@@ -2788,9 +2788,8 @@ The two ways to close it:
 give the `quick` job that setup step,
 which the plan's "setup only where heavy jobs need it" line then has to be amended for,
 or run this check where the toolchain already is.
-A closure processing failure is not exempted:
-a rule that could not run is no pass,
-so it fails this check.
+A closure processing failure fails this check:
+a rule that could not run is no pass.
 That holds on a machine that has `cargo-dylint`,
 such as the workstation it was measured on.
 A runner has none,
@@ -2831,7 +2830,7 @@ changed or removed one of these:
   (a file a configuration only lists under `files` or `ignores` is linted as any changed file is);
 - a program of the check itself,
   `ci-push-checks-lint-*.ts`,
-  because the exemptions decide which findings fail and the selection which files are read;
+  because its judgement decides which findings fail and the selection which files are read;
 - the `cargo:monochromatic-lint` row of `chromapm.lock.json`,
   which is the release the quick job installs.
   The rest of the lock changes far more often and starts nothing.
@@ -4332,8 +4331,7 @@ Their other tests therefore run twice,
 once on each system.
 
 A crate's Rust tests under any other target name are not run by this check:
-`package/mutation-test/cli-cargo-mutants` declares them as `rust.test`,
-and `package/git-policy/cli` its own crate's under `native.test.*`.
+`package/git-policy/cli` declares its own crate's under `native.test.*`.
 
 #### Which crates a push selects
 
@@ -5669,41 +5667,20 @@ so it does not see a command split over two lines.
 
 [tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
 
-### The family this check stops counting
+### Every error finding fails this check
 
 Status:
 unapproved and non-final,
-written by the round that built it on 2026-12-06,
-amended by the round of issue 6643,
+rewritten on 2026-12-27 when the exemption was removed,
 no review by another vendor has read it.
 
-The owner's decision of 2026-12-06T18:54Z,
-"Exempt the two (Recommended)",
-named two families.
-The closure family was removed when Dylint 6.6.0 and the library's local fix compiled on the nightly `chromapm.lock.json`
-pins,
-and because a rule that could not run is no pass:
-a `core/processing-failure` from `rust/avoidable-closure` now fails this check,
-so the days the rule ran nowhere cannot pass unnoticed again.
-Only the git wrapper's layout debt is exempted,
-with the record that decides it and the event that removes it,
-and every error finding outside it must be zero.
-`ci-push-checks-lint-exemptions.ts` holds it as data,
-one record,
-and `ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status that judgement
-decides.
-The linter's own status no longer decides the step.
-
-- `rust/folder-uses-links` and `rust/max-lines` findings whose file is under `package/git-policy/cli/`,
-  until the crate split.
-  Record:
-  `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md`,
-  `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
-  the owner's "Merge red,
-  untangle later" of 2026-11-28,
-  and `doc/planning/cli-git-source-layout-target-tree.md`.
-  Removed when the crate split lands.
-  The same two rules in any other package are never exempted.
+`ci-push-checks-lint-files.ts` prints every finding the linter wrote and then answers with the status
+`ci-push-checks-lint-judgement.ts` decides from the findings and the status the linter ended with.
+Every error finding fails the check wherever its file stands,
+and the failure line names the first five by code and path;
+the git wrapper's `rust/folder-uses-links` and `rust/max-lines` findings fail it like any other.
+A `core/processing-failure` from `rust/avoidable-closure` fails it too,
+because a rule that could not run is no pass.
 
 A run whose findings the step cannot read fails with its reason:
 a line that is not JSON,
@@ -5715,22 +5692,7 @@ a run that ended with status 1 and printed no finding,
 and a run that reported a processing failure without printing one.
 So a crash is never read as a pass with nothing to report,
 and neither is a refused start.
-
-Every run prints the absorbed count of each exemption,
-the condition it matches,
-its records and what removes it,
-and an exemption that absorbed no finding says that it may be due for removal,
-which is not a failure:
-a small range need not carry an exempted finding.
-Measured 2026-12-06 on this checkout,
-whole tree,
-in `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md` under its own heading:
-the linter printed 946 error findings and 134,433 warnings,
-the two families then exempted absorbed 80 of those errors
-(28 processing failures from the closure rule,
-38 `rust/folder-uses-links`,
-14 `rust/max-lines`),
-and 866 error findings are outside them and fail the check.
+A clean run says how many findings the linter printed and that none of them is an error finding.
 
 ### A replaced waiting run
 
@@ -6235,6 +6197,7 @@ for a test exemption that no longer holds,
 for a repository-reading test whose quick check failed
 ("The declared inputs are not complete" below),
 for a Rust crate without a format check,
+for a crate whose Rust tests no push check runs ("Rust tests a push check runs" below),
 for a test,
 lint or inspection task no job runs that no list names
 (["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
@@ -6414,6 +6377,17 @@ A crate somebody else is changing is left out with an entry of the excuse list,
 `rust-format-check`,
 whose words say who has it.
 
+#### Rust tests a push check runs
+
+Every crate under `package/` with a Rust test file needs a task that a push check runs for its tests.
+A task tests the crate when its own work runs Cargo tests for it,
+from a parent folder or through a script included,
+or when a Windows crate-test check selects the crate.
+A task that only runs another crate's tests after itself tests none of its own.
+A crate another session is bringing into a push check is left out with an entry of the excuse list,
+`rust-tests-not-run`,
+whose words say who has it.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -6432,7 +6406,8 @@ read by this check and by the unit test runner (`own-tests`).
 
 The other kinds are `uses-the-built-file`,
 `runs-in-a-browser`,
-`large-or-hostile-input` and `rust-format-check`.
+`large-or-hostile-input`,
+`rust-format-check` and `rust-tests-not-run`.
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
@@ -6689,7 +6664,7 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v5`:
+- `ci-push-checks-static-changed-v6`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
@@ -6706,6 +6681,8 @@ and the id in the step's name is what tells their records apart:
   `v5` is the bump the whole-tree run on a rule change took:
   a `v4` record could be written by a push that changed a configuration or the linter's release
   and read none of the unchanged files they judge.
+  `v6` is the bump removing the git wrapper's layout exemption took:
+  a `v5` record could be written by a push whose wrapper layout findings passed while they were exempted.
 - `ci-push-checks-oxlint-packages-v6`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
@@ -6752,8 +6729,10 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
-- `ci-push-checks-package-test-kinds-v1`:
+- `ci-push-checks-package-test-kinds-v2`:
   `package-test-kinds`.
+  `v2` is the bump the Rust tests a push check runs rule took:
+  a `v1` record was written before a crate whose Rust tests no push check ran turned the check red.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
