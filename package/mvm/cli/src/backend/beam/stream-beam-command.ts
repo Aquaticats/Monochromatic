@@ -28,6 +28,7 @@ import {
   RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS,
 } from '../run-commit/command-start-claim.ts';
 import { RUN_COMMIT_COMMAND_STATUS_PATH, } from '../run-commit/run-commit-command-status.ts';
+import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
 import {
@@ -242,11 +243,7 @@ async function claimTokenOf({
   const answer = await askMachine({
     deadlineMs,
     name,
-    words: [
-      'cat',
-      '--',
-      path,
-    ],
+    words: [`cat -- ${posixQuotedWord(path,)}`,],
   },);
   if (answer.kind === 'no-answer')
     return answer;
@@ -492,10 +489,8 @@ export async function streamBeamCommand({
    Wakes every wait for a change.
    */
   function wakeWaiters(): void {
-    for (const finish of [...waiters,]) {
-      waiters.delete(finish,);
+    for (const finish of [...waiters,])
       finish('changed',);
-    }
   }
   /**
    Waits for any change or for the given bound.
@@ -804,11 +799,7 @@ export async function streamBeamCommand({
       const mark = await askMachine({
         deadlineMs: questionTimeoutMs,
         name,
-        words: [
-          'test',
-          '-e',
-          claimPath,
-        ],
+        words: [`test -e ${posixQuotedWord(claimPath,)}`,],
       },);
       if (settled.done || started || sawOutput) {
         if (sawOutput)

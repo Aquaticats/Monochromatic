@@ -203,8 +203,9 @@ async function waitForCall({
     // oxlint-disable-next-line no-await-in-loop -- one look at a time
     const calls = await beamCalls({ state, },);
     if (calls.some(function hasWords(call,) {
+      const joined = call.join(' ',);
       return includes.every(function hasWord(word,) {
-        return call.includes(word,);
+        return joined.includes(word,);
       },);
     },))
       return;
@@ -401,8 +402,7 @@ await describe({
               includes: [
                 'vm',
                 'exec',
-                'test',
-                '-e',
+                'test -e',
               ],
               state,
               what: 'mvm never asked the machine whether the command started',
