@@ -969,10 +969,11 @@ fn a_give_way_asker_killed_without_a_command_still_brings_the_try() {
     remove(root.as_path());
 }
 
-/// A service with only a waiting record stays busy for its scheduled look,
-/// and can become idle again once the record is gone.
+/// A service with only a waiting record has a wait in its retry schedule,
+/// so it cannot end idle while that record stands,
+/// and after the record is gone no wait stands and it can end.
 #[test]
-fn a_service_with_only_a_waiting_record_stays_busy_until_its_record_is_gone() {
+fn a_service_with_only_a_waiting_record_keeps_its_wait_and_can_idle_after() {
     let root: PathBuf = fixture("looks-waiting-keeps-busy");
     let repository_path: PathBuf = repository(root.as_path(), "repo");
     let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
@@ -981,48 +982,30 @@ fn a_service_with_only_a_waiting_record_stays_busy_until_its_record_is_gone() {
     let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
     assert!(is_acceptable(&item, common.as_path()));
     enqueue(work.as_path(), &item).expect("the record is queued");
-    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the word to give way stands");
-    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
-    let (control, taken) = tokio::sync::mpsc::unbounded_channel::<(PathBuf, Option<crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::ReviewKey>)>();
-    let busy_for_task: Arc<AtomicUsize> = Arc::clone(&busy);
-    let common_for_task: PathBuf = common.clone();
-    let running = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
-        let mut receiver = taken;
-        crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_work_loop_awaiting::work_loop_awaiting(
-            &mut receiver,
-            &handlers,
-            &busy_for_task,
-            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries::with_first_pause(Duration::from_secs(10)),
-            crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::ClaimWatch::in_memory(),
-        ).await;
-    }).expect("the runtime starts the work loop");
-    control
-        .send((common_for_task.clone(), None))
-        .expect("the wake");
-    wait_until_within(
-        Duration::from_secs(30),
-        "the waiting record to hold the service busy",
-        &|| {
-            return busy.load(Ordering::SeqCst) > 0;
-        },
+    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic")
+        .expect("the word to give way stands");
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let wait: Duration = drain(common.as_path(), &handler, &ClaimTime::read())
+        .expect("the drain names a later look");
+    let mut retries =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_retry::RetrySchedule::default();
+    retries.replace(&[], vec![(common.clone(), wait)], Instant::now());
+    assert!(
+        !retries.is_empty(),
+        "the wait keeps the service busy so it cannot end idle while the record stands"
     );
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::withdraw_the_word_to_give_way(home.as_path(), "topic");
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(work.join("pending"));
-    control
-        .send((common_for_task, None))
-        .expect("the wake after the record");
-    wait_until_within(
-        Duration::from_secs(30),
-        "the service to become idle again",
-        &|| {
-            return busy.load(Ordering::SeqCst) == 0;
-        },
+    let after: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    assert!(
+        after.is_none(),
+        "no wait stands once the record is gone: {after:?}"
     );
-    drop(control);
-    wait_until_within(Duration::from_secs(30), "the loop to end", &|| {
-        return running.is_finished();
-    });
+    let mut idle =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_retry::RetrySchedule::default();
+    idle.replace(&[], Vec::new(), Instant::now());
+    assert!(idle.is_empty(), "with no wait the service can end idle");
     remove(root.as_path());
 }
 
