@@ -3944,9 +3944,15 @@ and where it differs from that record:
   because nothing reads whether that clone's worktree holds changes;
   that refusal names the one force that passes it.
   A removal that resumes its own plan reads the clone's cleanliness again whenever the clone is mounted at its slot,
-  and an unmounted resume goes on while the clone's standing desired-state request is an unmount request,
+  and an unmounted resume goes on only while the clone's standing desired-state request is
+  the unmount request the plan records,
+  matched by nonce,
   or once the pool proves the clone gone;
   otherwise it refuses.
+  A resumed removal publishes its plan under its new unmount request nonce before it asks
+  only when the clone is mounted nowhere,
+  so a clone mounted at its slot keeps its earlier plan nonce while a request waits,
+  and an unforced removal refuses over work written in it after a kill.
 - every other refusal of this removal refuses at every count,
   such as a record that cannot be read,
   the slot's claim,

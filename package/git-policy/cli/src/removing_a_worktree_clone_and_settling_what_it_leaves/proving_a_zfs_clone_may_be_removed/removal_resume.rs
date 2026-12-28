@@ -98,6 +98,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_state_the_arm_is_told,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_unmount_under_the_claim_turn_slot_record_state::the_clone_is_mounted_nowhere;
 use std::path::PathBuf;
 
 /// What:
@@ -408,6 +409,10 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     // ```ts
     // const [rewrittenPlan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
     // ```
+    let clone_mounted_nowhere: bool = the_clone_is_mounted_nowhere(
+        plan.facts.clone_dataset.as_str(),
+        plan.facts.target.as_path(),
+    );
     let (rewritten_plan, plan_path): (DestructionPlan, PathBuf) =
         the_plan_a_resumed_removal_writes(
             &TheUnmountAndThePlan {
@@ -421,6 +426,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 values: request.forced_arm,
             },
             plan,
+            clone_mounted_nowhere,
         )?;
     let lost: NamesToBeLost = NamesToBeLost {
         slot: String::from(entry.slot),

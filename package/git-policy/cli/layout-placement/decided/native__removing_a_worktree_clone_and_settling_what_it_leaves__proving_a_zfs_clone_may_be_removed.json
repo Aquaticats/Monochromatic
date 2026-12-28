@@ -15,7 +15,7 @@
     "crate": "cli",
     "folder": "proving_a_zfs_clone_may_be_removed",
     "file": "the_resumed_unmount_proof",
-    "why": "It publishes a resumed removal's standing plan under its new unmount nonce before asking, and holds the request properties and answer check both entries share."
+    "why": "It publishes a resumed removal's standing plan under its new unmount nonce before asking only while the clone is mounted nowhere, and holds the request properties and answer check both entries share."
   },
   "native/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_slot_identity_stop_sentence.rs": {
     "crate": "cli",
