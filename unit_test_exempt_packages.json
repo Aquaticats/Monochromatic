@@ -26,6 +26,7 @@
     "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"
   },
   "package/git-policy/cli": {
+    "rust-tests-not-run": "no push check runs the crate's Rust tests yet: another session brings them in on branch ci/push-checks-a-push-runs-the-git-wrappers-own-tests, and this entry goes when that branch lands",
     "rust-windows-clippy": "another session is changing the Git wrapper, which is released for Linux only; psm and aws-lc-sys compile C and assembly with a Windows compiler the Linux runner lacks",
     "rust-macos-clippy": "another session is changing the Git wrapper, which is released for Linux only; aws-lc-sys compiles C with Apple's compiler, which the Linux runner lacks"
   },

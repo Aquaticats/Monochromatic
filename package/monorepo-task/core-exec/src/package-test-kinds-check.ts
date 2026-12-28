@@ -1,7 +1,8 @@
 /**
  The package test kinds check: every package has the tests its kind needs, or an entry that says why; no entry outlives
- its gap; some task runs every test file; and every Rust crate has a format check, or an entry that says why. An entry
- that leaves a crate's code for another system unlinted must still leave some.
+ its gap; some task runs every test file; every Rust crate has a format check, or an entry that says why; and every crate
+ with Rust tests has a push check that runs them, or an entry that says why. An entry that leaves a crate's code for another
+ system unlinted must still leave some.
 
  @module
  */
@@ -32,6 +33,10 @@ import {
   RUST_FORMAT_EXCUSE_KIND,
   rustFormatChecksOf,
 } from './package-test-kinds-rust-format.ts';
+import {
+  RUST_TESTS_NOT_RUN_EXCUSE_KIND,
+  rustCratesWithoutRunTestsOf,
+} from './package-test-kinds-rust-tests-run.ts';
 import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
   SPEED_TEST_ENTRIES,
@@ -392,6 +397,24 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       problem: 'no-format-check',
       folder,
       example: format.example,
+    },);
+  }
+  /**
+   The crates whose Rust tests no push check runs.
+   */
+  const withoutRun = await rustCratesWithoutRunTestsOf({
+    tree,
+    repository,
+  },);
+  for (const folder of withoutRun) {
+    if (excusing({
+      folder,
+      kind: RUST_TESTS_NOT_RUN_EXCUSE_KIND,
+      covers: coversTheCrate,
+    },)) continue;
+    findings.push({
+      problem: 'no-run-rust-tests',
+      folder,
     },);
   }
   // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.
