@@ -48,19 +48,27 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
-  (`git-policy-plan-read-layout`):
-  what that reading asks for;
-  it is being fitted to the crate's layout rules.
-- `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`
-  (`lint-exemption-removed`):
-  the lint check of a push still exempts two rules in `package/git-policy/cli`,
+- `fix/git-policy-cli-the-root-modes-read-what-they-checked`
+  (`git-policy-root-reads`):
+  the root modes of the Git wrapper read what they checked.
+- `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`:
+  ready,
+  and waits for the owner's answer in
+  [questions for the owner](questions-for-the-owner.md).
+  The lint check of a push exempts two rules in `package/git-policy/cli`,
   which has no such finding on `main` any more,
   so the exemption only hides new ones.
 - `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
-  (`git-policy-speed`):
-  the automatic speed test of the Git wrapper,
-  which counts what it adds to a command.
+  (`git-policy-speed-proved`):
+  the automatic speed test of the Git wrapper.
+  It is written and has not run yet.
+- `ci/push-checks-the-git-wrappers-fuzz-run-joins-the-night`:
+  the Git wrapper's fuzz run joins the nightly check.
+  It was left out for its memory on 2026-12-25,
+  hours before that was mended.
+- `ci/push-checks-the-source-navigators-container-inspections-run-at-night`
+  (`navigator-container-inspections`):
+  the source navigator's inspections that need a container run at night.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -318,8 +326,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   a person's hardware or hours:
   the long fuzz runs,
   the benchmarks and the mutation campaigns have no schedule yet.
-  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
-  `git-policy-cli-fuzz` only type-checks its package.
+  Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`),
+  and the nightly `fuzz` check runs the others that end by themselves.
 - Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
