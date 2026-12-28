@@ -59,7 +59,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 // ```ts
 // import { SparedBy } from './the_never_end_set.js';
 // ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_journal_lines::quoted;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_journal_lines::shell_word;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_never_end_set::SparedBy;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::{
     NoGroupNamesThisCommand,
@@ -146,11 +146,11 @@ pub fn why_no_count_ends_it(
     return match spared_by {
         SparedBy::Caller | SparedBy::RequesterUnit => format!(
             "that process is a task of the unit {}, which runs the removal, and this command may not end the job that asked it",
-            quoted(unit)
+            shell_word(unit)
         ),
         SparedBy::AboveTheRequesterUnit => format!(
             "that process is this account's own user manager, or a process of a control group above {}, or a process of a control group outside this command's own control-group namespace, and no force count ends it",
-            quoted(unit)
+            shell_word(unit)
         ),
         SparedBy::TheFirstProcess => String::from(
             "that process is the first process of the machine, and no force count ends it",
@@ -180,10 +180,10 @@ pub fn why_no_count_ends_it(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = `git worktree remove --force --force ${quoted(slot)}`;
+/// const line = `git worktree remove --force --force ${shell_word(slot)}`;
 /// ```
 pub(super) fn the_line_to_run_again(slot: &str) -> String {
-    return format!("git worktree remove --force --force {}", quoted(slot));
+    return format!("git worktree remove --force --force {}", shell_word(slot));
 }
 
 /// What:
@@ -258,7 +258,7 @@ pub fn caller_holds_in_its_working_directory(
          process {pid} ({shown_command}) holds it in its working directory, and {}.\n\
          Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were, and the folder is still mounted.\n\
          Leave the folder (end that job, or run the command from another shell) and run the removal again.\n",
-        quoted(slot),
+        shell_word(slot),
         why_no_count_ends_it(spared_by, unit)
     );
 }
@@ -296,8 +296,8 @@ pub fn the_callers_namespace_holds(
          mount namespace {namespace} keeps a copy at {} (mount {mount_id}), and process {pid} ({shown_command}) holds it there, where {}.\n\
          Leaving the folder does not release a namespace's copy: end that job or its unit, or run the removal from a unit that never entered the clone.\n\
          Nothing was moved, unmounted or destroyed: the clone, its snapshots and the Git registration are as they were.\n",
-        quoted(slot),
-        quoted(mount_point),
+        shell_word(slot),
+        shell_word(mount_point),
         why_no_count_ends_it(spared_by, unit)
     );
 }
@@ -319,7 +319,7 @@ pub fn a_holder_that_would_not_end(
          {reason}\n\
          {what_was_left}\n\
          Nothing was destroyed after that point.\n",
-        quoted(slot)
+        shell_word(slot)
     );
 }
 
@@ -357,7 +357,7 @@ pub fn a_locked_holder(
         } => {
             format!(
                 "stop it with `systemctl --user stop {}` and run the removal again.\n",
-                quoted(holder.named)
+                shell_word(holder.named)
             )
         }
         WhyNotStopped::NoTaskTheActMayEnd => String::from(
@@ -371,10 +371,10 @@ pub fn a_locked_holder(
          {reason}.\n\
          Nothing was moved, unmounted or destroyed: the clone, its snapshots, the Git registration and that holder are as they were.\n\
          {remedy}",
-        quoted(slot),
+        shell_word(slot),
         holder.noun,
-        quoted(holder.named),
-        quoted(mount_point)
+        shell_word(holder.named),
+        shell_word(mount_point)
     );
 }
 
@@ -466,7 +466,7 @@ pub(crate) fn what_the_removal_has_changed(
                 crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(slot));
             format!(
                 "Nothing was destroyed, and the clone has left its slot: this command had already unmounted it from {slot} and written its destruction plan, and that plan stands. Ways forward: `git monochromatic-git-policy-cli cancel-worktree-removal -- {cancel_slot}` puts the clone back at its slot while the plan records nothing destroyed, and it restores none of the processes a removal's act ended.",
-                slot = quoted(slot),
+                slot = shell_word(slot),
                 cancel_slot = cancel_slot
             )
         }
@@ -521,9 +521,9 @@ pub(crate) fn the_state_of_the_slot_and_the_records(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const named = quoted(slot);
+    // const named = shell_word(slot);
     // ```
-    let named: String = quoted(slot);
+    let named: String = shell_word(slot);
     // What: the one fact that tells the two shapes apart, printed once so the slot is quoted once.
     // Why:  a clause after an act of force may not say the registration is as it was, and one before any may.
     //
@@ -656,13 +656,13 @@ pub fn the_refusal_text(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `the removal of ${quoted(slot)} was asked to end the holders, and this command's own control-group line names no service or scope unit to take the processes it never ends from: ${found}. ...`;
+    // return `the removal of ${shell_word(slot)} was asked to end the holders, and this command's own control-group line names no service or scope unit to take the processes it never ends from: ${found}. ...`;
     // ```
     return format!(
         "the removal of {} was asked to end the holders, and this command's own control-group line names no unit to take the processes it never ends from: {found}.\n\
          {changed}\n\
          A forced removal spares every task of the unit its own control-group line names, so run it under `systemd-run --user --scope` from the shell that wants it, which names the removal's own scope, or run it from inside the unit whose tasks the removal must spare.\n",
-        quoted(slot),
+        shell_word(slot),
         changed = what_the_removal_has_changed(slot, changed)
     );
 }
@@ -721,14 +721,14 @@ pub(crate) fn the_refusal_of_a_line_this_removal_cannot_read(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `the removal of ${quoted(slot)} was asked to end the holders, and this command's own control-group line could not be read: ${found}.\nWithout it ...\n${changed}\nThe line ...`;
+    // return `the removal of ${shell_word(slot)} was asked to end the holders, and this command's own control-group line could not be read: ${found}.\nWithout it ...\n${changed}\nThe line ...`;
     // ```
     return format!(
         "the removal of {} was asked to end the holders, and this command's own control-group line could not be read: {found}.\n\
          That line is the one fact that says which control groups stand above this command, and the account's own service manager and every group above it are processes no force count ends, so this removal cannot tell which of the holders it must never end.\n\
          {changed}\n\
          The line is the file the kernel prints this process's own control-group memberships in, and this removal can go on once that file can be read.\n",
-        quoted(slot),
+        shell_word(slot),
         changed = what_the_removal_has_changed(slot, changed)
     );
 }

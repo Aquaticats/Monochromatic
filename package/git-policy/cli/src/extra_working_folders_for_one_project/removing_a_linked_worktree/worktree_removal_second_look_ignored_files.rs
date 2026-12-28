@@ -23,9 +23,11 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::an_ignored_file_unchanged_since_a_second::AddMoment;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::{
-    ComparisonMemory,
     RememberedComparisons,
     fresh_comparisons,
+};
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::{
+    ComparisonMemory,
 };
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_files::{
     TheAddsSnapshot,

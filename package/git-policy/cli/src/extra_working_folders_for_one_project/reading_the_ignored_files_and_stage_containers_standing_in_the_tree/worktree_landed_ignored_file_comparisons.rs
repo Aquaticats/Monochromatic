@@ -25,25 +25,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
 use std::cell::Cell;
 use std::path::Path;
 /// Re-export the memory types a caller reaches through this module's name.
-/// What:
-///  The memory,
-/// its file identity,
-/// and the control's identity reading.
-/// Why:
-///  The sweep imports the memory and the comparison from one module,
-///  and a control does the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { ComparisonMemory, FileIdentity, identity_of_path, identity_reads } from './worktree_landed_ignored_file_memory';
-/// ```
-pub(crate) use super::worktree_landed_ignored_file_memory::{
+/// The memory of the comparisons and a file's identity.
+use super::worktree_landed_ignored_file_memory::{
     ComparisonMemory,
     identity_of_path,
-};
-#[cfg(test)]
-pub(crate) use super::worktree_landed_ignored_file_memory::{
-    identity_reads,
 };
 
 /// What:

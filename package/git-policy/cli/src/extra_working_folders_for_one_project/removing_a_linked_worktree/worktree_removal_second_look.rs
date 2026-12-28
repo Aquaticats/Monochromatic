@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     TheIgnoredFileCheck,
     ignored_files_reason,
 };
-pub(crate) use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look_ignored_files::FileComparisonControls;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look_ignored_files::FileComparisonControls;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::{
     RegisteredWorktree,
     registrations_a_removal_takes,

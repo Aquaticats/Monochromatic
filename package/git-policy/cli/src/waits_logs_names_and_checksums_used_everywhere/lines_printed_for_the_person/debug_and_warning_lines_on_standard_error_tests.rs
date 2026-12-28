@@ -640,10 +640,11 @@ fn every_routed_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_
     );
 }
 
-/// A tab is a control character:
-///  a line that kept it would let one record start a second column,
-///  or reach a terminal as a cursor motion.
-const A_CONTROL_CHARACTER: &str = "\t";
+/// The character that begins a terminal's control sequences:
+///  a line that kept it would let one record move the cursor or change the screen.
+///  A tab is kept,
+///  because a printed command whose name holds one is read with it.
+const A_CONTROL_CHARACTER: &str = "\u{1b}";
 
 /// What:
 ///  `the_time_of_a_line(level, line)` is the time a line of one level states,

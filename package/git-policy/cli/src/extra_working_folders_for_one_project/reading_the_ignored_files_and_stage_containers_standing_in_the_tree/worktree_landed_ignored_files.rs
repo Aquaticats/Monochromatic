@@ -77,8 +77,10 @@ use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since
 /// ```
 #[cfg(test)]
 use super::worktree_landed_ignored_file_comparisons::{
-    ComparisonMemory,
     RememberedComparisons,
+};
+use super::worktree_landed_ignored_file_memory::{
+    ComparisonMemory,
 };
 /// Import the service's log line.
 /// What:

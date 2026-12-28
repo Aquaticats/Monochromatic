@@ -19,7 +19,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     LIVE_REGULAR_FILE_OPENER,
     OpensRegularFiles,
 };
-use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory;
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory;
 /// Where the records of a worktree about to go are copied.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 /// How a push ended.

@@ -32,7 +32,7 @@
 use super::forced_removal_words::RefusalWord;
 use super::holder_preflight::ForcedRefusal;
 use super::receiver_closure::MountRow;
-use super::the_acts_journal_lines::quoted;
+use super::the_acts_journal_lines::shell_word;
 use super::the_reads_inside_a_holder_namespace::ARefusedNamespaceRead;
 use super::the_podman_idle_pause::{
     the_only_podman_idle_pause,
@@ -318,7 +318,7 @@ fn describe_remaining_mounts(
         }
         return format!(
             "the removal of {} stopped before it changed anything: {}\n{}\n",
-            quoted(slot),
+            shell_word(slot),
             the_podman_pause_refusal_words(holder.namespace.as_str(), mounts.as_slice(), pid),
             what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
         );
@@ -369,7 +369,7 @@ fn describe_remaining_mounts(
             "A private copy of {} is still mounted after the checks for two forces. The handler stopped before changing a mount.\n\
              {held}{incomplete}\
              Check which job keeps the mount, let it finish or stop it after saving its work, then retry the removal.\n",
-            quoted(slot),
+            shell_word(slot),
         );
     }
     return format!(
@@ -377,7 +377,7 @@ fn describe_remaining_mounts(
          {held}{incomplete}\
          {changed}\n\
          Ways forward: end the process or unit named above, or leave it, and run the removal again; or run `{}` so a forced removal ends the holders a fresh all-namespace scan names in another mount namespace, apart from the processes no force count ends: this removal's own command, this account's user manager and the control groups above the command's own unit, and the machine's first process.\n",
-        quoted(slot),
+        shell_word(slot),
         the_line_to_run_again(slot),
         changed = what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
     );

@@ -2000,12 +2000,12 @@ fn an_ignored_file_changed_after_the_remembered_look_keeps_the_worktree_at_remov
     std::fs::write(watched.as_path(), b"A=1\n").expect("the worktree's copied ignored file");
     std::thread::sleep(std::time::Duration::from_millis(50));
     let stayed_identity =
-        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::identity_of_path(
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::identity_of_path(
             watched.as_path(),
         )
         .expect("the watched file's identity");
     let _pinned =
-        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::identity_reads(
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::identity_reads(
             stayed_identity,
         );
     let sweep: LandedSweep = land_feature(&landed);

@@ -31,15 +31,8 @@
 //! const evidence = await gatherIndexLockEvidence({ realIndexPath }); classifyIndexLock(evidence);
 //! ```
 
-/// The holder scans of the program for a question about a lock,
-/// re-exported under their former names in this module.
-pub use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::{
-    RESTART_MANAGER_TARGET_VARIABLE,
-    the_bounded_holder_scan_where_any_open_descriptor_counts,
-    the_bounded_holder_scan_where_only_a_writer_counts,
-    the_holder_scan_where_any_open_descriptor_counts,
-    the_holder_scan_where_only_a_writer_counts,
-};
+/// The holder scans of the program for a question about a lock.
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_holder_scan_where_only_a_writer_counts;
 /// Whether a process's command name is Git's.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// Open-holder scans.
