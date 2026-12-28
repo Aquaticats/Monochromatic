@@ -318,8 +318,9 @@ fn hexadecimal_of(bytes: &[u8]) -> String {
 /// Why:
 ///   The form the module prints is only as good as the shell's own reading of it,
 ///  and issue 6833 was filed because nobody had asked fish for the word the wrapper printed.
-///  A shell this machine does not have is named as skipped,
-///  so a machine without `ksh` still runs the control and says what it could not ask.
+///  A shell the printed command is for that this machine does not have fails the control,
+///  naming the shell and how to get it;
+///  a shell measured beside them that is absent is only named as skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -384,8 +385,23 @@ fn every_shell_reads_every_kind_of_word_to_the_same_bytes() {
         // const version = versionOf(shell);
         // ```
         let Some(version) = version_of(shell) else {
-            println!("skipped {shell}: no such program on this machine");
-            skipped.push(String::from(shell));
+            // What: a required shell that is absent is a failure naming the shell and how to get it.
+            // Why:  a gate that skips a shell it is for can stay green while nobody ever asked it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (required) failures.push(`missing ${shell}: install it ...`); else { console.log(`skipped ${shell}`); skipped.push(shell); }
+            // ```
+            if required {
+                let line: String = format!(
+                    "missing {shell}: the control every_shell_reads_every_kind_of_word_to_the_same_bytes needs the shell {shell}, which is not on PATH; install fish, ksh and zsh from the system packages, and pwsh with `pants --no-pantsd run //:chromapm.install`"
+                );
+                println!("{line}");
+                failures.push(line);
+            } else {
+                println!("skipped {shell}: no such program on this machine");
+                skipped.push(String::from(shell));
+            }
             continue;
         };
         println!(
