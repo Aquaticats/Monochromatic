@@ -573,22 +573,26 @@ await describe({
                 reason: 'stand-in',
               },
             ];
+            /**
+             A package whose only task is an inspection no rule chooses.
+             */
+            const buildFiles = new Map([['package/a/app', targetText({ name: 'inspect.probe', },),],],);
             expect([...testableContainerTasksOf({
-              buildFiles: new Map([['package/a/app', APP_BUILD,],],),
+              buildFiles,
               rootBuildText: ROOT_BUILD,
               otherChecksTasks: [],
               exemptions: [],
               extraTasks,
             },).tested.keys(),],).toStrictEqual(['//package/a/app:inspect.probe',],);
             expect([...testableContainerTasksOf({
-              buildFiles: new Map([['package/a/app', APP_BUILD,],],),
+              buildFiles,
               rootBuildText: ROOT_BUILD,
               otherChecksTasks: ['//package/a/app:inspect.probe',],
               exemptions: [],
               extraTasks,
             },).tested.keys(),],).toStrictEqual([],);
             expect([...testableContainerTasksOf({
-              buildFiles: new Map([['package/a/app', APP_BUILD,],],),
+              buildFiles,
               rootBuildText: ROOT_BUILD,
               otherChecksTasks: [],
               exemptions: [{
