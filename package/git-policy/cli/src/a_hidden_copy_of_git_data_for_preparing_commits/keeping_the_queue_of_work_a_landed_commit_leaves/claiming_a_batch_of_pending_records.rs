@@ -45,7 +45,7 @@ use std::time::{
 /// Why:
 ///  A paused record waits until its modification time;
 ///  a record waiting on a live claim,
-///  ask or pass claim is looked at with a growing pause bounded by `WITHDRAW_CEILING`.
+///  ask or pass claim is looked at after `pause_before_the_next_look`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,15 +94,29 @@ pub(crate) fn unfinished_add_wait(
     if !slot_claim_lives && !ask_lives && !pass_lives {
         return None;
     }
-    let elapsed: Duration = now.duration_since(queued).unwrap_or_default();
-    let step: u128 = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER.as_millis().max(1);
-    let attempt: u32 = u32::try_from(elapsed.as_millis() / step)
-        .unwrap_or(u32::MAX)
-        .saturating_add(1);
-    let first = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
-    let bound = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
-    let doublings: u32 = attempt.saturating_sub(1).min(30);
-    return Some(first.saturating_mul(1_u32 << doublings).min(bound));
+    return Some(pause_before_the_next_look(
+        now.duration_since(queued).unwrap_or_default(),
+    ));
+}
+
+/// What:
+///  How long a record that has waited `waited` rests before the service looks at it again:
+///  as long as it has waited already,
+///  at least `LOOK_AGAIN_AFTER` and at most `WITHDRAW_CEILING`.
+///  `clamp` keeps a value between two bounds.
+/// Why:
+///  A record is found free at the latest after twice the time its reason lasted,
+///  and a reason that lasts long still costs few looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pauseBeforeTheNextLook = (waited: number) => Math.min(Math.max(waited, LOOK_AGAIN_AFTER), WITHDRAW_CEILING);
+/// ```
+pub(crate) fn pause_before_the_next_look(waited: Duration) -> Duration {
+    return waited.clamp(
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+    );
 }
 
 /// Whether the pending maintenance record `id` waits for a claim,

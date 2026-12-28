@@ -45,6 +45,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claim_every_pending_record_for_controls::claim_all_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claiming_a_batch_of_pending_records::pause_before_the_next_look;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
@@ -233,6 +234,31 @@ fn a_look_that_meets_a_live_slot_claim_queues_the_owed_try_again() {
 
 /// A give-way word whose number was given again is no live ask,
 /// while a fresh word of this process holds the record until it is withdrawn.
+#[test]
+fn a_waiting_record_rests_no_longer_than_it_has_waited() {
+    let first = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    let bound = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
+    let mut waited: std::time::Duration = first;
+    while waited < bound {
+        assert_eq!(
+            pause_before_the_next_look(waited),
+            waited,
+            "a record that waited {waited:?} rests as long again"
+        );
+        waited = waited.saturating_mul(2);
+    }
+    assert_eq!(
+        pause_before_the_next_look(waited),
+        bound,
+        "a long wait rests at most the bound"
+    );
+    assert_eq!(
+        pause_before_the_next_look(std::time::Duration::ZERO),
+        first,
+        "a new record is not looked at without a pause"
+    );
+}
+
 #[test]
 fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
     let (root, common, _slot) =
