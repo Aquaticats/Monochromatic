@@ -381,13 +381,14 @@ pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> Strin
     };
     let subject: &str = if one { "it" } else { "they" };
     let object: &str = if one { "it" } else { "them" };
+    let owned: &str = if one { "its" } else { "their" };
     let stays: &str = if one { "stays" } else { "stay" };
     let is: &str = if one { "is" } else { "are" };
     return format!(
         "monochromatic-git-policy-cli: this interactive clean would offer {what} {listed} and everything inside it, and a menu \
          is answered after Git starts. So the clean runs with one force instead: {what} {stays} where {subject} {is}, and the \
          menu offers nothing of {object}. The rest of the clean runs as typed. Run the same clean without `-i` and Git deletes \
-         {object}; the wrapper names {object} on standard error before Git runs and logs {object} path and branch tips. To keep \
+         {object}; the wrapper names {object} on standard error before Git runs and logs {owned} path and branch tips. To keep \
          {object}, stop here and move {object} out first.\n"
     );
 }

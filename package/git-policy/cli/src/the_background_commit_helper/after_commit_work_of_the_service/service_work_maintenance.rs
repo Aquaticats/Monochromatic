@@ -28,6 +28,14 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
     warn,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune::prune;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
+    TheAnswerOfAJobAwaited,
+    run_a_job_awaited_no_longer_than,
+};
 
 /// The common Git directory of a worktree's own Git directory.
 fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
@@ -102,81 +110,81 @@ static SAID_THE_SHALLOW_SKIP: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 /// What:
-///  Applies the age and size limits of the folder of saved copies for one repository,
-///  reading the limits from the configuration of the repository the service serves.
+///  The limits of the folder of saved copies,
+///  from the settings file of the worktree the commit was made in,
+///  else from the one of the main checkout,
+///  else the defaults.
 /// Why:
-///  The folder still receives dead index locks set aside by a landing,
-///  and no command runs the pass any more,
-///  so the pass belongs in the service's housekeeping where nothing a person waits for is behind it.
-///  A configuration the service cannot read is said in the service log,
-///  and the pass uses the defaults there rather than skipping the limits.
+///  The worktree of a commit is often gone when its upkeep runs,
+///  and a repository that keeps its copies for longer says so in the main checkout too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pruneDiscardedCopiesAfterACommit(item, commonDir): void {
-///   const limits = readLimits(item.repository, commonDir);
-///   prune(commonDir, nowMs(), limits, undefined);
-/// }
+/// function limitsOfTheSavedCopies(worktree: string, common: string): Limits; // throws when a settings file cannot be read
 /// ```
-pub(super) fn prune_discarded_copies_after_a_commit(
-    item: &WorkItem,
+///
+/// # Errors
+/// A settings file is there and cannot be read.
+fn limits_of_the_saved_copies(
+    worktree: &std::path::Path,
     common: &std::path::Path,
-) {
-    use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
-    let limits: Limits = match crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config(
-        item.repository.as_path(),
-    ) {
-        Ok(loaded) => loaded.config.discarded,
-        Err(error) => {
-            // The worktree may be gone while its common directory remains: the main worktree above `.git` is the
-            //  nearest place that can still hold the repository's configuration.
-            let mut loaded_from_main: Option<crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::LoadedConfig> = None;
-            if let Some(name) = common.file_name()
-                && name == ".git"
-                && let Some(main_root) = common.parent()
-                && main_root != item.repository.as_path()
-                && let Ok(loaded) = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config(main_root)
-            {
-                loaded_from_main = Some(loaded);
+) -> Result<Limits, String> {
+    let main_checkout: Option<&std::path::Path> = common
+        .file_name()
+        .filter(|name| return *name == ".git")
+        .and(common.parent());
+    for root in [Some(worktree), main_checkout].into_iter().flatten() {
+        match load_repository_config(root) {
+            Ok(loaded) if loaded.source.is_some() => return Ok(loaded.config.discarded),
+            Ok(_no_settings_file) => {}
+            Err(error) => {
+                return Err(format!(
+                    "the settings of {} could not be read ({error})",
+                    root.display()
+                ));
             }
-            match loaded_from_main {
-                Some(loaded) => {
-                    warn(format!(
-                        "the configuration of {} could not be read ({error}); the discarded copies pass uses the configuration of its main worktree",
-                        item.repository.display()
-                    ).as_str());
-                    loaded.config.discarded
-                }
-                None => {
-                    warn(format!(
-                        "the configuration of {} could not be read ({error}); the discarded copies pass uses the defaults",
-                        item.repository.display()
-                    ).as_str());
-                    Limits::default()
-                }
-            }
+        }
+    }
+    return Ok(Limits::default());
+}
+
+/// What:
+///  Applies the age and size limits to the folder of saved copies of one repository.
+/// Why:
+///  A landing sets dead index locks aside there,
+///  and no command a person waits for runs the pass.
+///  Settings that cannot be read stop the pass until a later commit:
+///  the defaults could remove what those settings keep.
+///  The log gets a line only when a copy went or could not go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pruneTheSavedCopies([worktree, common]: [string, string]): void;
+/// ```
+fn prune_the_saved_copies((worktree, common): (std::path::PathBuf, std::path::PathBuf)) {
+    let limits: Limits = match limits_of_the_saved_copies(worktree.as_path(), common.as_path()) {
+        Ok(found) => found,
+        Err(reason) => {
+            warn(format!("no saved copy was removed: {reason}").as_str());
+            return;
         }
     };
     let elapsed: std::time::Duration = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
     let now_ms: i64 = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
-    let outcome = crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune::prune(
-        common,
-        now_ms,
-        limits,
-        None,
-    );
-    log(format!(
-        "discarded copies: {} removed, {} problems",
-        outcome.removed.len(),
-        outcome.problems.len()
-    )
-    .as_str());
-    for problem in &outcome.problems {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-            "discardedPrune",
-            problem.message().as_str(),
+    let outcome = prune(common.as_path(), now_ms, limits, None);
+    if !outcome.removed.is_empty() {
+        log(format!("saved copies: {} removed", outcome.removed.len()).as_str());
+    }
+    if let Some(first) = outcome.problems.first() {
+        warn(
+            format!(
+                "saved copies: {} problems, the first: {}",
+                outcome.problems.len(),
+                first.message().trim_end()
+            )
+            .as_str(),
         );
     }
 }
@@ -236,7 +244,22 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
-        prune_discarded_copies_after_a_commit(item, common.as_path());
+        // A job of the blocking pool, because a folder of many copies takes long to remove and a mount can stop answering.
+        match run_a_job_awaited_no_longer_than(
+            AFTER_COMMIT_STATE_CEILING,
+            (item.repository.clone(), common.clone()),
+            prune_the_saved_copies,
+        )
+        .await
+        {
+            TheAnswerOfAJobAwaited::Ran(()) => {}
+            TheAnswerOfAJobAwaited::NotRun => {
+                warn("no saved copy was removed: no place of the blocking pool came in time");
+            }
+            TheAnswerOfAJobAwaited::NoAnswer => {
+                warn("the pass over the saved copies goes on beside the upkeep");
+            }
+        }
         for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
             common.as_path(),
         ) {

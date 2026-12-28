@@ -18104,7 +18104,7 @@
         {
           "size": 3,
           "members": [
-            "src/native/conflict/fresh_saved_directory.rs",
+            "src/native/conflict/conflict_sides.rs",
             "src/native/conflict/discarded_prune.rs",
             "src/native/conflict/discarded_report.rs"
           ]

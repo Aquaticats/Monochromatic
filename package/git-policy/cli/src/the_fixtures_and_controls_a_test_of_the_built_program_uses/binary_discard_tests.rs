@@ -1829,7 +1829,7 @@ fn an_interactive_clean_keeps_a_nested_repository_by_one_force() {
         interactive_said.contains("nested"),
         "the notice names the repository the clean keeps: {interactive_said}"
     );
-    for expected in ["Git deletes it", "logs it path and branch tips"] {
+    for expected in ["Git deletes it", "logs its path and branch tips"] {
         assert!(
             interactive_said.contains(expected),
             "the notice says what the non-interactive clean does ({expected} missing): {interactive_said}"

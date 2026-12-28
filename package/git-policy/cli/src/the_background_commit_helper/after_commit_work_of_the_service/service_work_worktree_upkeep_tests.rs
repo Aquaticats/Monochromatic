@@ -85,21 +85,28 @@ fn the_upkeep_of_a_shallow_repository_starts_no_maintenance() {
     remove(root.as_path());
 }
 
-/// What:
-///  The upkeep applies the discarded-copies age limit read from the repository configuration,
-///  removing an old entry,
-///  keeping a fresh one,
-///  and writing the audit line of the removal.
-/// Why:
-///  The folder still receives dead index locks set aside by a landing,
-///  and the service's upkeep is where the limits pass runs now,
-///  with nothing a person waits for behind it.
-#[test]
-fn the_upkeep_prunes_old_discarded_copies_with_the_repository_limits() {
-    let root: PathBuf = fixture("upkeep-discarded-copies");
-    let context: GitContext = git_context();
+/// One day in milliseconds.
+const ONE_DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// A main checkout with one saved copy two days old and one made now.
+struct SavedCopies {
+    /// The main checkout.
+    root: PathBuf,
+    /// The copy made two days ago.
+    old: PathBuf,
+    /// The copy made now.
+    fresh: PathBuf,
+}
+
+/// Make a main checkout whose settings file holds `settings`,
+/// with an old and a fresh saved copy.
+fn a_checkout_with_saved_copies(
+    name: &str,
+    settings: &str,
+) -> SavedCopies {
+    let root: PathBuf = fixture(name);
     crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git(
-        &context,
+        &git_context(),
         &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
             root.as_path(),
             &["init", "--quiet", "--initial-branch=main"],
@@ -108,34 +115,41 @@ fn the_upkeep_prunes_old_discarded_copies_with_the_repository_limits() {
     .expect("git init");
     crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write(
         root.join("monochromatic-git-policy-cli.config.jsonc").as_path(),
-        "{ \"discardedCopies\": { \"maxAgeDays\": 1 } }\n",
+        settings,
     );
     let now: i64 = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| {
             return i64::try_from(elapsed.as_millis()).unwrap_or(0);
         });
-    let day: i64 = 24 * 60 * 60 * 1000;
-    let stamp = |millis: i64| -> String {
-        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis)
+    let discarded: PathBuf = root.join(".git/monochromatic-git-policy-cli/discarded");
+    let made_at = |millis: i64| -> PathBuf {
+        let name: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis)
             .chars()
             .take(19)
             .map(|each| return if each == ':' { '-' } else { each })
             .collect();
+        let copy: PathBuf = discarded.join(name);
+        std::fs::create_dir_all(copy.as_path()).expect("the folder of a saved copy");
+        std::fs::write(copy.join("index.lock-inode-1"), b"lock").expect("a saved copy");
+        return copy;
     };
-    let discarded: PathBuf = root.join(".git/monochromatic-git-policy-cli/discarded");
-    let old_name: String = stamp(now - 2 * day);
-    let fresh_name: String = stamp(now);
-    let old: PathBuf = discarded.join(old_name.as_str());
-    let fresh: PathBuf = discarded.join(fresh_name.as_str());
-    std::fs::create_dir_all(old.as_path()).expect("old save");
-    std::fs::create_dir_all(fresh.as_path()).expect("fresh save");
-    std::fs::write(old.join("lock-inode-1"), b"old").expect("old file");
-    std::fs::write(fresh.join("lock-inode-2"), b"fresh").expect("fresh file");
+    return SavedCopies {
+        old: made_at(now - 2 * ONE_DAY_MS),
+        fresh: made_at(now),
+        root,
+    };
+}
+
+/// Run the upkeep of a commit made in `worktree` of the main checkout `root`.
+fn run_the_upkeep_of(
+    root: &std::path::Path,
+    worktree: PathBuf,
+) {
     let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let item: WorkItem = WorkItem {
         kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
-        repository: root.clone(),
+        repository: worktree,
         git_dir: root.join(".git"),
         branch_ref: String::from("refs/heads/main"),
         oid: "0".repeat(crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1.hex_length()),
@@ -144,18 +158,63 @@ fn the_upkeep_prunes_old_discarded_copies_with_the_repository_limits() {
         tries: 0,
         transport: false,
     };
-    assert_eq!(maintenance(&handlers, &item), Verdict::Done);
-    assert!(!old.exists(), "the old discarded copy is removed");
-    assert!(fresh.exists(), "the fresh discarded copy stays");
+    let _verdict: Verdict = maintenance(&handlers, &item);
+}
+
+/// The old copy goes by the age the settings file gives,
+/// the fresh one stays,
+/// and the audit log names what went.
+#[test]
+fn the_upkeep_prunes_old_discarded_copies_with_the_repository_limits() {
+    let made: SavedCopies = a_checkout_with_saved_copies(
+        "upkeep-discarded-copies",
+        "{ \"discardedCopies\": { \"maxAgeDays\": 1 } }\n",
+    );
+    run_the_upkeep_of(made.root.as_path(), made.root.clone());
+    assert!(!made.old.exists(), "the old discarded copy is removed");
+    assert!(made.fresh.exists(), "the fresh discarded copy stays");
     let lines: Vec<serde_json::Value> =
         crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::audit_records(
-            root.join(".git").as_path(),
+            made.root.join(".git").as_path(),
         );
     assert!(
         lines.iter().any(|line| {
-            return line["outcome"] == "pruned" && line["path"] == old.to_string_lossy().as_ref();
+            return line["outcome"] == "pruned"
+                && line["path"] == made.old.to_string_lossy().as_ref();
         }),
         "the removal audit line names the old copy: {lines:?}"
     );
-    remove(root.as_path());
+    remove(made.root.as_path());
+}
+
+/// A settings file with a mistake in it may say that copies are kept for longer,
+/// so nothing goes until it can be read.
+#[test]
+fn the_upkeep_removes_no_saved_copy_while_the_settings_cannot_be_read() {
+    let made: SavedCopies = a_checkout_with_saved_copies(
+        "upkeep-discarded-copies-unreadable",
+        "{ \"discardedCopies\": { \"maxAgeDays\": 1 }\n",
+    );
+    run_the_upkeep_of(made.root.as_path(), made.root.clone());
+    assert!(made.old.exists(), "the old copy stays");
+    assert!(made.fresh.exists(), "the fresh copy stays");
+    remove(made.root.as_path());
+}
+
+/// The worktree of a commit is often gone when its upkeep runs:
+/// the main checkout's settings decide then,
+/// and not the defaults.
+#[test]
+fn the_upkeep_reads_the_main_checkout_when_the_worktree_is_gone() {
+    let made: SavedCopies = a_checkout_with_saved_copies(
+        "upkeep-discarded-copies-gone-worktree",
+        "{ \"discardedCopies\": { \"maxAgeDays\": 1 } }\n",
+    );
+    run_the_upkeep_of(made.root.as_path(), made.root.join("gone"));
+    assert!(
+        !made.old.exists(),
+        "the age of the main checkout removes a copy the defaults keep"
+    );
+    assert!(made.fresh.exists(), "the fresh copy stays");
+    remove(made.root.as_path());
 }

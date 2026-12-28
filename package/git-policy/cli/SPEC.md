@@ -32776,10 +32776,13 @@ A clean that deletes a nested Git repository keeps no copy
 The folder's age and size limits are the `discardedCopies` settings,
 and the pass that applies them runs in the commit service's after-commit upkeep,
 with nothing a person waits for behind it,
-reading those settings from the configuration of the repository it serves
-(or,
-where that configuration cannot be read,
-saying so in the service log and using the main worktree's configuration or the defaults).
+reading those settings from the settings file of the worktree the commit was made in,
+or,
+where that worktree is gone or has none,
+from the one of the main checkout.
+While a settings file is there and cannot be read,
+the pass removes nothing and says so in the service log,
+because the defaults could remove what those settings keep.
 The pass reads and removes everything through one descriptor:
 The folder is opened once without following a link at `monochromatic-git-policy-cli` or `discarded`
 (a link there,
