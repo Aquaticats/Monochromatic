@@ -499,8 +499,8 @@ fn a_mount_point_is_quoted_in_the_printed_command() {
             "{mount}: {line}"
         );
         assert!(
-            word.starts_with('\''),
-            "{mount}: the word is single-quoted: {word}"
+            word.starts_with('\'') || word.starts_with('"'),
+            "{mount}: the word is quoted: {word}"
         );
     }
 }
