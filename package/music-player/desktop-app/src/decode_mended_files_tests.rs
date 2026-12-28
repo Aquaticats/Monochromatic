@@ -597,7 +597,8 @@ fn flac_32_bit_plays_without_ffmpeg() {
     }
     let mut reference = super::ffmpeg::open(
         &path,
-        super::ffmpeg::Selection::container_track("flac", 1, spec.duration_secs),
+        // FFmpeg numbers the audio streams of one input from zero.
+        super::ffmpeg::Selection::container_track("flac", 0, spec.duration_secs),
         super::PlayerError::Unsupported("the 32-bit FLAC reference".to_string()),
     )
     .expect("FFmpeg opens the 32-bit FLAC reference");

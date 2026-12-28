@@ -152,7 +152,23 @@ fn a_song_resumed_before_a_sound_was_played_keeps_the_place() {
         let heard = rest(source.as_mut());
         let skipped = ((1.0 * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
         let expected = &whole[skipped.min(whole.len())..];
-        assert_eq!(heard.len(), expected.len(), "{name}: resumed length");
+        // Matroska's default 1 ms timebase drops a sub-millisecond DiscardPadding remainder.
+        let is_matroska =
+            name.ends_with(".mka") || name.ends_with(".mkv") || name.ends_with(".webm");
+        let allowed_length = if is_matroska {
+            let tick_frames =
+                usize::try_from(spec.rate / 1_000).expect("a rate whose milliseconds are frames");
+            channels * tick_frames
+        }
+        else {
+            0
+        };
+        assert!(
+            heard.len().abs_diff(expected.len()) <= allowed_length,
+            "{name}: resumed length {} instead of {}",
+            heard.len(),
+            expected.len()
+        );
         let worst = heard
             .iter()
             .zip(expected)
