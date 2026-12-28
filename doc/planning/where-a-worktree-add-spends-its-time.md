@@ -2,839 +2,483 @@
 
 **Written by Claude**.
 Unapproved and non-final.
-Read-only analysis of the recorded add timing file,
-the user journal of the commit service,
-the root helper journal,
-the standing add records and the source,
-with one walk of the main checkout's folders in the idle I/O class for the leave-out measurement.
-No worktree,
-load,
-build,
-pool change or setting change was made for the measurement.
+Read-only analysis of the recorded add timing files and one throwaway add with an `execve` trace.
+The throwaway was made under `.claude/worktrees/tmp-perf-probe-add` and removed.
+No other worktree,
+release,
+or setting change was made for the measurement.
 
-## What was read and how the numbers were made
+## What was read, the cutoffs, and what changed
 
-The window is the last 48 hours before this page began:
-from `2026-12-26T12:05:52Z` to `2026-12-28T12:05:52Z`.
-The add timing log is `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl` with its generations `.19` and `.20`.
-The other sources are the user journal of `monochromatic-git-policy-cli-service`,
-the system journal of `monochromatic-git-policy-cli` as root,
-the standing slots' `.left-out-changes` records and trash manifests,
-and `package/git-policy/cli` on this branch.
+The window is the adds after `0.6.1-alpha.150` entered use at `2026-12-28T12:59:00Z`
+(`07:59` at `-05:00`) through `2026-12-28T16:45:00Z`.
+The timing log is `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`
+with its generations `.19` and `.20`.
+The other sources are the package repair records,
+one `execve` trace of a throwaway add,
+and the source on this branch.
 
-There are 703 adds in the window:
-671 successful `zfs` adds,
-21 `Git's checkout` adds,
-5 `clones` adds,
-3 `a partial clone` adds,
-and 3 failed `zfs` adds.
-An add counts as running at a moment when its start is at or before that moment and its end is after it.
-“At start” means how many adds overlapped the moment this add started;
-“peak” means the most that overlapped any moment of its run.
+Three events changed the old ranking on this page:
 
-All adds by overlap at start:
+- `0.6.1-alpha.150` is in use since `2026-12-28T12:59:00Z` and no longer asks the pool
+  for the quick leave-out list.
+- About 24,400 leftover folders in `target` were deleted at `2026-12-28T12:58:00Z`
+  (`07:58` at `-05:00`),
+  so a leave-out walk now lists about 39,000 to 44,400 folders
+  instead of about 68,500.
+- 5,345 run folders of Pants and 647 logs were deleted at `2026-12-28T15:49:00Z`
+  (`10:49` at `-05:00`).
 
-- one at once:
-  421 adds,
-  median 23.1 s,
-  longest 1060.7 s.
-- two at once:
-  143 adds,
-  median 71.2 s,
-  longest 972.3 s.
-- three at once:
-  64 adds,
-  median 122.9 s,
-  longest 596.3 s.
-- four at once:
-  34 adds,
-  median 135.7 s,
-  longest 527.1 s.
-- five or more at once:
-  41 adds,
-  median 192.1 s,
-  longest 700.6 s.
+All adds since `07:59` local,
+`12:59:00Z`:
 
-Successful `zfs` adds alone:
+- 26 adds:
+  23 successful `zfs` adds and 3 successful `Git's checkout` adds.
+- 17 adds ran alone,
+  median 17.1 s,
+  longest 144.3 s.
+- 9 adds ran together,
+  median 16.0 s,
+  longest 589.5 s.
 
-- one at once:
-  393 adds,
-  median 22.6 s,
-  longest 653.2 s.
-- two at once:
-  139 adds,
-  median 71.2 s,
-  longest 972.3 s.
-- three at once:
-  64 adds,
-  median 122.9 s,
-  longest 596.3 s.
+Successful `zfs` adds alone since `07:59` local,
+15 adds:
 
-By peak overlap the medians are 15.4 s for one at once,
-52.2 s for two,
-73.6 s for three,
-166.7 s for four,
-175.5 s for six,
-375.3 s for seven and 642.2 s for eight.
-The longest single add is an ordinary `Git's checkout` add typed in a linked worktree:
-1060.7 s,
-of which `copyIgnored` took 1039.2 s.
-The longest successful `zfs` add took 972.3 s with a peak of eight.
-
-## The steps by concurrency
-
-For successful `zfs` adds,
-medians in seconds at start overlap 1,
-2 and 3:
-
-- `zfsLeaveOuts`:
-  3.91,
-  10.60,
-  14.94 (max 202.7).
-- `zfsSnapshot`:
-  0.20,
-  0.37,
-  0.71 (max 284.6).
-- `zfsClone`:
-  0.05,
-  0.17,
-  0.30 (max 393.9).
-- `zfsMount`:
-  0.27,
-  0.44,
-  0.89 (max 194.3).
-- `zfsProof`:
-  0.95,
-  2.32,
-  6.96 (max 58.3).
-- `zfsRestore`:
-  0.87,
-  1.49,
-  1.97 (max 91.1).
-- `zfsCaptureFromSnapshot`:
-  0.88,
-  1.35,
-  4.65 (max 72.9).
+- whole:
+  median 11.83 s,
+  slowest 97.78 s.
 - `zfsFinish`:
-  0.85,
-  2.42,
-  8.09 (max 102.4).
-- `git ls-files` (four calls):
-  1.32,
-  5.98,
-  10.37 (max 96.4).
+  median 4.151 s,
+  slowest 17.662 s,
+  sum 72.4 s.
+- `zfsLeaveOuts`:
+  median 1.913 s,
+  slowest 17.344 s,
+  sum 58.0 s.
+- `git ls-files`:
+  median 0.715 s,
+  slowest 15.109 s,
+  sum 43.5 s.
+- `zfsCaptureFromSnapshot`:
+  median 0.922 s,
+  slowest 13.058 s,
+  sum 44.9 s.
+- `zfsProof`:
+  median 0.850 s,
+  slowest 10.364 s,
+  sum 41.9 s.
+- `zfsRestore`:
+  median 0.573 s,
+  slowest 12.146 s,
+  sum 30.2 s.
 - `git check-ignore`:
-  0.91,
-  2.08,
-  4.08 (max 33.2).
-- `git clean`:
-  0.22,
-  0.30,
-  0.56 (max 32.6).
-
-The total seconds over the 671 successful `zfs` adds rank the steps:
-
-- `zfsLeaveOuts` 12,444 s.
-- `git ls-files` 7,228 s.
-- `zfsSnapshot` 5,748 s.
-- `zfsRestore` 4,964 s.
-- `zfsFinish` 4,648 s.
-- `zfsProof` 3,796 s.
-- `zfsClone` 3,628 s.
-- `zfsCaptureFromSnapshot` 3,570 s.
-- `git check-ignore` 2,641 s.
-- `zfsExchange` 2,368 s.
-- `zfsMount` 1,893 s.
-
-## What the shares say about concurrency
-
-Every step takes longer when more adds run at once,
-and nearly every step's share of the whole add stays similar.
-The means and shares across concurrency groups,
-from the records:
-
-- one at once:
-  389 adds,
-  mean 48.4 s;
-  `zfsLeaveOuts` 22%,
-  `git ls-files` 13%,
-  `git check-ignore` 5%,
-  `zfsSnapshot` 7%,
-  `zfsClone` 4%.
-- two at once:
-  137 adds,
-  mean 112.7 s;
-  `zfsLeaveOuts` 21%,
-  `git ls-files` 10%,
-  `git check-ignore` 4%,
-  `zfsSnapshot` 9%,
-  `zfsClone` 8%.
-- three at once:
-  62 adds,
-  mean 158.0 s;
-  `zfsLeaveOuts` 18%,
-  `git ls-files` 11%,
-  `git check-ignore` 4%,
-  `zfsSnapshot` 8%,
-  `zfsClone` 6%.
-- four or more at once:
-  82 adds,
-  mean 217.2 s;
-  `zfsLeaveOuts` 18%,
-  `git ls-files` 11%,
-  `git check-ignore` 4%,
-  `zfsSnapshot` 12%,
-  `zfsClone` 5%.
-
-The other steps keep the same pattern:
-`zfsCaptureFromSnapshot` is 5,
-6,
-8 and 5%;
-`zfsProof` 7,
-7,
-6 and 5%;
-`zfsRestore` 9,
-8,
-8 and 7%;
-`zfsFinish` 7,
-6,
-8 and 9%;
-`zfsMount` 1,
-2,
-3 and 6%;
-`zfsExchange` 3,
-4,
-4 and 5%;
-`git clean` 3,
-3,
-3 and 3%;
-`zfsPreflight` 3,
-3,
-2 and 2%.
-
-No single wait explains the adds at once:
-the whole add is slower,
-not one phase.
-
-Two waits are rare and long:
-
-- `zfsSnapshot` took over 5 s in 118 of 670 adds,
-  and those 118 hold 5,458 of its 5,746 s.
-- `zfsClone` took over 5 s in 63 of 670 adds,
-  and those 63 hold 3,483 of its 3,628 s.
-
-The pool wait is the likely reason of those rare long snapshots and clones:
-a snapshot or clone request calls `dsl_sync_task` and waits for its transaction group to finish,
-as `package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md:48` and `:49` show,
-and the commit service's build-folder fillings write a median of 11.5 GB while they run.
-That is not the cause of the slow adds as a whole:
-it is a likely reason of the rare long waits in two steps,
-and the steps that dominate the whole add are `zfsLeaveOuts` and `git ls-files`.
-
-A limit of these records:
-adds that overlap others are also longer because a long add overlaps more adds by its own length,
-and the records hold no load of the computer.
-They cannot tell adds slowing each other from a busy computer slowing both.
-The shares above therefore say which steps grow with concurrency,
-not that one add caused another's wait.
-
-## The three adds at 05:05 local time on 2026-12-28
-
-The three records start at `2026-12-28T10:05:13.196Z`,
-`2026-12-28T10:05:15.340Z` and `2026-12-28T10:05:15.893Z`.
-They took 143.02 s,
-140.87 s and 140.32 s.
-Their steps,
-in seconds,
-are:
-
-- `zfsSnapshot`:
-  25.94,
-  25.94,
-  14.99.
-- `zfsClone`:
-  0.37,
-  0.33,
-  10.79.
-- `zfsOriginSnapshotMount`:
-  1.13,
-  0.88,
-  0.15.
-- `zfsCaptureFromSnapshot`:
-  25.31,
-  25.61,
-  23.02.
-- `zfsMount`:
-  11.61,
-  11.36,
-  15.05.
-- `zfsProof`:
-  19.74,
-  19.97,
-  20.05.
-- `zfsLeaveOuts`:
-  10.12,
-  10.12,
-  10.12.
-- `zfsRestore`:
-  2.71,
-  2.34,
-  2.28.
-- `zfsFinish`:
-  8.01,
-  8.07,
-  8.10.
+  median 0.264 s,
+  slowest 5.059 s,
+  sum 20.5 s.
 - `zfsPreflight`:
-  5.26,
-  5.54,
-  5.04.
-- `git ls-files` (four calls):
-  13.24,
-  13.51,
-  13.71.
-- `git check-ignore`:
-  12.66,
-  12.50,
-  12.45.
-- `git status`:
-  2.79,
-  0.52,
-  0.52.
+  median 0.465 s,
+  slowest 5.137 s,
+  sum 17.2 s.
+- `zfsMount`:
+  median 0.217 s,
+  slowest 10.084 s,
+  sum 13.5 s.
 - `git clean`:
-  1.47,
-  1.47,
-  1.47.
+  median 0.204 s,
+  slowest 4.020 s,
+  sum 11.6 s.
+- `zfsSnapshot`:
+  median 0.093 s,
+  slowest 1.178 s,
+  sum 2.8 s.
+- `zfsClone`:
+  median 0.047 s,
+  slowest 0.983 s,
+  sum 2.0 s.
+- `zfsExchange`:
+  median 0.031 s,
+  slowest 2.193 s,
+  sum 3.1 s.
+- leave-out folders listed:
+  median 44,364,
+  least 39,025,
+  most 44,378.
+- leave-out walk:
+  median 1.749 s,
+  slowest 16.476 s,
+  sum 53.7 s.
 
-The other steps are each below 0.4 s.
-Record `otherMs` was 57.7,
-57.7 and 58.1 ms.
-The three adds overlap each other and the merge beside them;
-their `zfsLeaveOuts` and `git ls-files` shares match the three-at-once group above,
-so this event does not isolate one wait as its cause.
+Successful `zfs` adds together since `07:59` local,
+8 adds:
 
-## First finding: the log did not name the lock wait or its holder
+- whole:
+  median 15.55 s,
+  slowest 399.51 s.
+- `zfsFinish`:
+  median 4.250 s,
+  slowest 9.862 s,
+  sum 41.5 s.
+- `zfsLeaveOuts`:
+  median 2.059 s,
+  slowest 16.227 s,
+  sum 44.0 s.
+- `git ls-files`:
+  median 0.773 s,
+  slowest 33.941 s,
+  sum 45.0 s.
+- `zfsCaptureFromSnapshot`:
+  median 0.908 s,
+  slowest 11.281 s,
+  sum 23.6 s.
+- `zfsProof`:
+  median 0.884 s,
+  slowest 10.371 s,
+  sum 24.6 s.
+- `zfsRestore`:
+  median 0.575 s,
+  slowest 26.205 s,
+  sum 34.5 s.
+- `git check-ignore`:
+  median 0.294 s,
+  slowest 18.466 s,
+  sum 26.0 s.
+- `zfsPreflight`:
+  median 0.519 s,
+  slowest 28.605 s,
+  sum 33.8 s.
+- `zfsMount`:
+  median 0.270 s,
+  slowest 10.082 s,
+  sum 12.1 s.
+- `git clean`:
+  median 0.221 s,
+  slowest 7.543 s,
+  sum 10.2 s.
+- `zfsSnapshot`:
+  median 0.106 s,
+  slowest 202.722 s,
+  sum 203.6 s.
+- `zfsClone`:
+  median 0.165 s,
+  slowest 1.751 s,
+  sum 3.5 s.
+- `zfsExchange`:
+  median 0.366 s,
+  slowest 33.554 s,
+  sum 37.0 s.
+- leave-out folders listed:
+  median 41,697,
+  least 39,026,
+  most 44,379.
+- leave-out walk:
+  median 1.845 s,
+  slowest 15.676 s,
+  sum 34.3 s.
 
-The ZFS add takes a per-slot claim in
-`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_claim.rs`.
-When a running settle try holds the claim,
-`take_the_slot_claim_over_a_try_to_settle` waits for it to let go.
-No timing step covered that wait before this change:
-it fell into `otherMs` with no note of whose claim it was.
-The largest `otherMs` values are 20.80 s,
-19.17 s and 15.42 s on ordinary adds,
-and 14.48 s,
-13.69 s,
-13.45 s and 13.20 s on four ZFS adds around 2026-12-27T00:06Z to 00:30Z.
-Those values include the claim,
-the first record write and its sync,
-so they do not all prove a claim wait;
-the missing step is what made that indistinguishable.
+All adds since `10:49` local,
+`15:49:00Z`:
 
-Commit `44e73df0f64` adds step `zfsClaim` around taking the claim,
-and notes `zfsClaimWaitedFor` with the try's process when the add waited for one.
-The standing-notice sentence table and the SPEC and README name the new step and note.
-The control `a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder`
-reads the timing line the add wrote and asserts `steps.zfsClaim.calls` is 1
-and the note names the try's process.
-Without the change it fails with `the claim is its own step` and a record whose `steps` is `{}` and `otherMs` is the whole 68.284 ms.
-It passed on the rented machine with the change.
+- 12 adds:
+  11 successful `zfs` adds and 1 successful `Git's checkout` add.
+- 7 adds ran alone,
+  median 22.4 s,
+  longest 97.8 s.
+- 5 adds ran together,
+  median 286.0 s,
+  longest 589.5 s.
 
-Still missing from the record,
-and therefore still inferred in this page:
-the split inside `zfsMount` between the request and the wait for the root pass,
-the split inside `zfsSnapshot` and `zfsClone` between the call that waits for a transaction group and the inventory or record work around it,
-and the first command run in the new worktree after an add returns.
+Successful `zfs` adds since `10:49` local,
+11 adds:
 
-## The leave-out walk: what it reads and where the moves stand
+- whole:
+  median 74.14 s,
+  slowest 399.51 s.
+- `zfsFinish`:
+  median 5.825 s,
+  slowest 17.662 s,
+  sum 84.7 s.
+- `zfsLeaveOuts`:
+  median 10.233 s,
+  slowest 17.344 s,
+  sum 88.6 s.
+- `git ls-files`:
+  median 0.995 s,
+  slowest 33.941 s,
+  sum 80.0 s.
+- `zfsCaptureFromSnapshot`:
+  median 3.521 s,
+  slowest 13.058 s,
+  sum 58.1 s.
+- `zfsProof`:
+  median 4.673 s,
+  slowest 10.371 s,
+  sum 56.5 s.
+- `zfsRestore`:
+  median 1.317 s,
+  slowest 26.205 s,
+  sum 54.0 s.
+- `git check-ignore`:
+  median 2.328 s,
+  slowest 18.466 s,
+  sum 41.0 s.
+- `zfsPreflight`:
+  median 1.088 s,
+  slowest 28.605 s,
+  sum 45.3 s.
+- `zfsMount`:
+  median 0.382 s,
+  slowest 10.084 s,
+  sum 23.3 s.
+- `git clean`:
+  median 0.239 s,
+  slowest 7.543 s,
+  sum 19.3 s.
+- `zfsSnapshot`:
+  median 0.227 s,
+  slowest 202.722 s,
+  sum 205.7 s.
+- `zfsClone`:
+  median 0.157 s,
+  slowest 1.751 s,
+  sum 4.8 s.
+- `zfsExchange`:
+  median 0.123 s,
+  slowest 33.554 s,
+  sum 39.0 s.
+- leave-out folders listed:
+  median 39,027,
+  least 39,025,
+  most 39,030.
+- leave-out walk:
+  median 2.576 s,
+  slowest 16.476 s,
+  sum 75.8 s.
 
-The leave-out walk does not list anything below another checkout:
-`package/git-policy/cli/SPEC.md:2316` to `:2319` says it does not list the snapshot's own Git directory,
-the trash parent,
-a folder it sets aside by name,
-or anything below another checkout.
-The source enforces this at
-`package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_leave_out_walk.rs:301` to `:309`,
-where a folder holding `.git` and not tracked is pushed as one left-out folder and the reader returns without listing its children.
-The copies of registered worktrees are set aside at
-`package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash.rs:276`,
-after the walk returns at `:210` and before the walk's own findings move at `:278`;
-SPEC lines 2324 to 2326 say those copies and an earlier add's trash have already moved by the time the moves run.
-The 68,607 folders the walk listed are therefore the main checkout's own,
-apart from one listing of each copied worktree root.
-The earlier proposal to stop walking below other registered worktrees is wrong and is withdrawn;
-nothing is left of it,
-because those folders were already not entered.
+The 7 alone adds since `10:49` have whole median 22.43 s
+and slowest 97.78 s.
+The 4 together adds have whole median 180.05 s
+and slowest 399.51 s.
+The `zfsFinish` sums of those two groups are 59.2 s and 25.5 s.
 
-One single walk of the main checkout's folders in the idle I/O class,
-not crossing filesystems and reading folder names only,
-read 68,532 folders.
-By top two path parts and by what holds them,
-where `build` means a folder inside a `target` directory:
+## The slow adds named apart
 
-- `package/git-policy`:
-  26,725 read,
-  19,899 build,
-  6,823 tracked,
-  3 node_modules.
-- `package/ide`:
-  15,940 read,
-  15,845 build,
-  93 tracked,
-  1 node_modules,
-  1 other.
-- `.pants.d/workdir`:
-  5,436 read,
-  all other.
-- `package/zfs`:
-  4,655 read,
-  4,630 build,
-  22 tracked,
-  3 node_modules.
-- `package/music-player`:
-  4,084 read,
-  2,773 build,
-  1,128 other,
-  177 tracked,
-  6 node_modules.
-- `package/nested-wayland-session`:
-  2,566 read,
-  2,534 build,
-  29 tracked,
-  3 node_modules.
-- `package-paused/dev-script`:
-  1,598 read,
-  1,584 other,
-  14 tracked.
-- `package/linter`:
-  877 read,
-  681 other,
-  127 tracked,
-  63 build,
-  6 node_modules.
-- `package-paused/module`:
-  431 read,
-  426 tracked,
-  5 other.
-- `package-paused/translation-repair`:
-  324 read,
-  138 tracked,
-  102 other,
-  84 node_modules.
-- `package/upstream-fork`:
-  254 read,
-  163 other,
-  54 tracked,
-  37 node_modules.
-- `package/pi-plugin`:
-  182 read,
-  58 tracked,
-  67 node_modules,
-  57 other.
-- `doc/planning`:
-  179 read,
-  164 tracked,
-  14 build,
-  1 other.
-- `package/claude-code-plugin`:
-  152 read,
-  82 tracked,
-  45 other,
-  25 node_modules.
-- `package/forbidden-strings`:
-  146 read,
-  69 tracked,
-  55 build,
-  13 other,
-  9 node_modules.
-- `package/wg`:
-  143 read,
-  94 build,
-  26 tracked,
-  12 other,
-  11 node_modules.
-- `package/config`:
-  134 read,
-  58 other,
-  53 tracked,
-  23 node_modules.
-- `package/before-enter`:
-  134 read,
-  111 build,
-  20 tracked,
-  3 node_modules.
-- `package/windows-firewall`:
-  133 read,
-  81 build,
-  49 tracked,
-  3 node_modules.
-- `package/mutation-test`:
-  118 read,
-  80 tracked,
-  16 build,
-  11 other,
-  11 node_modules.
-- `package/async-prompt`:
-  117 read,
-  69 tracked,
-  45 build,
-  3 node_modules.
-- `package/agent-harness-shared`:
-  112 read,
-  45 other,
-  40 tracked,
-  27 node_modules.
-- `doc/troubleshooting`:
-  112 read,
-  all tracked.
-- `package/jsonc-edit`:
-  107 read,
-  40 build,
-  34 tracked,
-  25 other,
-  8 node_modules.
-- `package/cargo-shadow`:
-  104 read,
-  64 build,
-  37 tracked,
-  3 node_modules.
-- `package/dependency-catalog`:
-  97 read,
-  31 tracked,
-  26 other,
-  24 build,
-  16 node_modules.
-- `package/chromapm`:
-  91 read,
-  65 tracked,
-  23 build,
-  3 node_modules.
-- `package/test-fixture`:
-  87 read,
-  54 tracked,
-  21 other,
-  12 node_modules.
-- `package/fs-id`:
-  87 read,
-  59 build,
-  18 tracked,
-  5 other,
-  5 node_modules.
-- `package/file-enforcer`:
-  86 read,
-  68 build,
-  15 tracked,
-  3 node_modules.
+These adds are not in the ranking of what the add itself makes long:
 
-The whole walk's split is 47,283 build folders,
-10,480 tracked folders,
-744 node_modules folders and 10,025 other.
+- The add started at `11:14:34` local (`16:14:34Z`) took 399.5 s.
+- The add started at `11:16:58` local (`16:16:58Z`) took 286.0 s,
+  and 202.7 s of it was `zfsSnapshot`.
+  The pool was in two write rounds of 106 s and 151 s
+  (`/home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/keep/txg-now.txt`).
+- The `Git's checkout` add recorded at `16:24:38Z` took 589.5 s.
+- The `Git's checkout` add recorded at `15:33:50Z` took 144.3 s.
 
-Of the 52 standing slots with a `.left-out-changes` record,
-50 had a trash manifest on disk.
-Across those 50 manifests there are 26,416 moved entries,
-a mean of 528 per manifest,
-which matches the about 530 folders one add moves.
-Grouped by the rule that named them:
+`zfsSnapshot` is left out of the ranking below because its long values belong to those pool rounds,
+not to the work the add does itself.
+Its total over the 23 successful `zfs` adds since `07:59` is 206.4 s,
+and 202.7 s of that is the one add above.
 
-- cache names (`.pnpm-store`,
-  `.gradle`,
-  `.kotlin`,
-  `.zig-cache`,
-  nested `.cache`,
-  and `incremental` or `zig-global-cache` below `target`):
-  13,400.
-- run records (`mutants.out`,
-  `mutants.out.old`,
-  `playwright-report`,
-  `test-results`,
-  `.monochromatic` below `node_modules`,
-  `target/verification`,
-  `.serena/cache`):
-  6,920.
-- another checkout found by the walk (a folder holding `.git`):
-  1,925,
-  of which `package/ide` 1,350,
-  `package/git-policy` 400 and `package/podman-shadow` 175.
-- copies of registered worktrees set aside before the walk:
-  4,147,
-  of which 586 mapped to `.claude/worktrees/<slot>` by object number and 3,561 did not map because the live slot is a ZFS mount whose object number is not the snapshot directory's;
-  those 3,561 are the `copiedWorktrees` entries around 71 per manifest.
-- other: 24.
+## Ranking the steps by sum, without `zfsSnapshot`
 
-The mapped moved entries by top two path parts,
-with read folders beside them:
+Over the 23 successful `zfs` adds since `07:59` local:
 
-- `package-paused/translation-repair`:
-  1,850 moved (1,800 cache,
-  50 run record),
-  324 read.
-- `package/ide`:
-  1,651 moved (1,350 checkout,
-  250 cache,
-  50 run record),
-  15,940 read.
-- `package/pi-plugin`:
-  1,394 moved (847 cache,
-  547 run record),
-  182 read.
-- `package/upstream-fork`:
-  1,200 moved (850 cache,
-  350 run record),
-  254 read.
-- `package/agent-harness-shared`:
-  900 moved (600 cache,
-  300 run record),
-  112 read.
-- `package/claude-code-plugin`:
-  850 moved (600 cache,
-  250 run record),
-  152 read.
-- `package/config`:
-  740 moved (440 cache,
-  300 run record),
-  134 read.
-- `package/git-policy`:
-  601 moved (400 checkout,
-  150 run record,
-  50 cache),
-  26,725 read.
-- `package/oxlint-plugin`:
-  600 moved (350 cache,
-  250 run record),
-  72 read.
-- `.claude/worktrees`:
-  587 moved (586 copies of registered worktrees,
-  1 other),
-  25 read.
-- `package/music-player`:
-  500 moved (300 cache,
-  200 run record),
-  4,084 read.
-- `package/advisor`:
-  450 moved (300 cache,
-  150 run record),
-  58 read.
-- `package/css` and `package/test-harness`:
-  448 each (250 cache,
-  198 run record),
-  50 read each.
-- `package/linter`:
-  400 moved (250 cache,
-  150 run record),
-  877 read.
-- `package/podman-shadow`:
-  175 moved (all checkout),
-  49 read.
+- `zfsFinish`:
+  113.8 s,
+  median 4.151 s,
+  slowest 17.662 s.
+- `zfsLeaveOuts`:
+  102.0 s,
+  median 1.913 s,
+  slowest 17.344 s.
+- `git ls-files`:
+  88.5 s,
+  median 0.767 s,
+  slowest 33.941 s.
+- `zfsCaptureFromSnapshot`:
+  68.5 s,
+  median 0.919 s,
+  slowest 13.058 s.
+- `zfsProof`:
+  66.5 s,
+  median 0.879 s,
+  slowest 10.371 s.
+- `zfsRestore`:
+  64.7 s,
+  median 0.573 s,
+  slowest 26.205 s.
+- `zfsPreflight`:
+  51.0 s,
+  median 0.471 s,
+  slowest 28.605 s.
+- `git check-ignore`:
+  46.5 s,
+  median 0.264 s,
+  slowest 18.466 s.
+- `zfsExchange`:
+  40.1 s,
+  median 0.040 s,
+  slowest 33.554 s.
+- `zfsMount`:
+  25.6 s,
+  median 0.232 s,
+  slowest 10.084 s.
+- `git clean`:
+  21.8 s,
+  median 0.207 s,
+  slowest 7.543 s.
+- `zfsClone`:
+  5.6 s,
+  median 0.061 s,
+  slowest 1.751 s.
 
-Areas that read many folders and never moved one in any of the 50 manifests:
+Over the 11 successful `zfs` adds since `10:49` local:
 
-- `.pants.d/workdir`:
-  5,436 read,
-  0 moved.
-- `package/zfs`:
-  4,655 read,
-  0 moved.
-- `package-paused/dev-script`:
-  1,598 read,
-  0 moved.
-- `package-paused/module`:
-  431 read,
-  0 moved.
-- `doc/planning`:
-  179 read,
-  0 moved.
-- `doc/troubleshooting`:
-  112 read,
-  0 moved.
-- `package/chromapm`:
-  91 read,
-  0 moved.
-- `doc/audit`:
-  62 read,
-  0 moved.
-- `package/browser-selector`:
-  57 read,
-  0 moved.
-- `package/pnpm-shadow`:
-  52 read,
-  0 moved.
-- `package/starting-and-watching-programs`:
-  50 read,
-  0 moved.
+- `zfsLeaveOuts`:
+  88.6 s,
+  median 10.233 s,
+  slowest 17.344 s.
+- `zfsFinish`:
+  84.7 s,
+  median 5.825 s,
+  slowest 17.662 s.
+- `git ls-files`:
+  80.0 s,
+  median 0.995 s,
+  slowest 33.941 s.
 
-None of these is a candidate for not being entered on the "can hold no cache name,
-no run record and no `.git` file" test.
-Every one is a writable folder that can gain a `.git` entry,
-a cache name or a run record later:
-a `.git` entry is a file or directory any folder can hold,
-and the design page `package/git-policy/cli/doc/how-a-zfs-worktree-add-can-find-leave-outs-without-listing-every-folder-2026-12-26.md:147`
-already says that skipping a folder that has no cache name can leave a nested checkout behind.
-The specific cases:
+The two largest sums there are close:
+`zfsLeaveOuts` 88.6 s over 11 adds and `zfsFinish` 84.7 s over 11 adds.
+Four of those 11 adds ran together,
+the two named slow adds are among them,
+and their `zfsLeaveOuts` sums are each 39.6 s in the together group.
+The 7 alone adds since `10:49` put `zfsFinish` first at 59.2 s
+and `zfsLeaveOuts` second at 49.0 s.
+The median alone add waits 5.825 s in `zfsFinish`
+and 2.231 s in `zfsLeaveOuts`.
 
-- `.pants.d/workdir` is generated Pants state ignored by `.gitignore:349` (`/.pants.d/`),
-  with 5,434 `run-tracker/pants_run_*` leaf folders and one `sandboxer` folder.
-  It has moved nothing only in these records;
-  Pants could write a `.cache` folder,
-  a run-record name or a nested checkout there in another version.
-  If it is skipped and one of those appears,
-  the new worktree carries another checkout's `.git` pointer and that points at another worktree's administrative state,
-  or carries stale caches and run records.
-- `package/zfs` reads 4,630 folders inside a `target` build folder,
-  22 tracked folders and 3 `node_modules` folders.
-  A build folder can hold all three:
-  elsewhere under `package/git-policy` and `package/ide` `target` held 1,750 checkouts the walk moved,
-  and `target` holds `incremental` caches and `verification` run records by the rule itself.
-  It only happened to hold none in the 50 standing manifests.
-- `package-paused/dev-script` reads 1,584 untracked folders under `inference-canary/src/canary-lint` and 14 tracked folders.
-  It is an ordinary writable data tree;
-  only happened to hold none.
-- `package-paused/module`,
-  `doc/planning` and `doc/troubleshooting` are tracked source and evidence trees.
-  They can gain untracked caches,
-  run records and nested checkouts;
-  only happened to hold none.
-- The remaining smaller areas are the same:
-  ordinary writable source or build folders that happened to hold none in these manifests.
+## What takes the time in `zfsFinish`
 
-## Leftovers in build folders were a third of the walk
+`zfsFinish` is the repair of the new worktree.
+Its steps inside the record are `relinkHandOver`,
+`repairPnpm`,
+`repairToolchain`,
+and `repairCargo`.
 
-Of the 68,532 folders,
-about 24,400 stood in six folders that checks of the wrapper and of the ZFS package had left in `target`
-between 2026-12-21 and 2026-12-26:
-made-up homes and logs,
-one folder for each run,
-which nothing removed and nothing read.
-They were deleted on 2026-12-28 at 07:58 (-05:00).
-The adds after that list about 44,370 folders.
-The first four adds that ran alone took 7.1 s in the median,
-with 0.57 s for the leave-outs;
-the 49 adds alone in the hours before took 14.8 s and 3.77 s.
-Those four also ran `0.6.1-alpha.150`,
-which no longer asks the pool,
-and four adds are few,
-so the two causes are not told apart here.
-The checks now remove what they make
-(`package/zfs/request-to-openzfs-kernel-device/e2e/fixture.the-home-a-check-writes-under.ts`).
+Over the 24 successful `zfs` adds since `07:59` in the larger cutoff,
+the relink records show:
 
-What is left in that list:
-about 19,000 folders of builds in `package/ide/app/target`,
-and 5,434 empty run folders of Pants in `.pants.d/workdir`.
+- `relinkHandOver` was called 24 times,
+  sum 36.5 s,
+  median 2.019 s.
+- `repairPnpm` ran 17 times,
+  sum 45.3 s,
+  median 1.119 s.
+- `repairToolchain` ran 17 times,
+  sum 30.7 s,
+  median 0.895 s.
+- `repairCargo` ran 24 times,
+  sum 22.9 s,
+  median 0.810 s.
 
-## The quick leave-out list in 0.6.1-alpha.148 and 149
+The `relinkHandOver` value has two shapes:
 
-In this page's window,
-525 adds of `0.6.1-alpha.148` and `0.6.1-alpha.149` had `zfsLeaveOuts` and the quick-list fields.
-Of them 524 walked all the same:
-224 of `0.6.1-alpha.148` and 300 of `0.6.1-alpha.149`;
-one add of `0.6.1-alpha.149` used the list.
-Counting every record now in the files gives 538 of 539 walked:
-224 of `0.6.1-alpha.148` and 314 of `0.6.1-alpha.149`,
-with one add of `0.6.1-alpha.149` using the list;
-the 14 records written after this page's window end are outside its other numbers.
-The asking cost inside `zfsLeaveOuts` was 1,134 s over those 525 adds,
-median 0.81 s,
-longest 20.55 s.
-That asking is saved from `0.6.1-alpha.150` on.
-The walk itself was 7,109 s over the same adds and did not go away with the list;
-the design that measured the list and removed it is
-`package/git-policy/cli/doc/what-was-tried-for-a-zfs-leave-out-list-and-why-it-does-not-pay-2026-12-27.md`.
+- 6 adds had the service claim the record,
+  every one in 79 ms or less.
+- 17 adds waited and the service claimed nothing within the 2 s bound,
+  then the add ran the two tools itself.
+  The minimum timed-out wait is 1.703 s and the median is about 2.02 s.
 
-## The four `git ls-files` calls in one add
+One throwaway add on `2026-12-28T16:10:04Z` under strace for `execve`
+took 97.78 s in all,
+with `zfsFinish` 17.66 s,
+`repairPnpm` 11.34 s,
+and `repairToolchain` 4.20 s.
+It listed 39,027 leave-out folders.
+The successful `execve` calls in that trace were 529 in all.
+Inside the repair:
 
-One successful ZFS add records four `git ls-files` calls.
-They are not four calls on one source:
+- 1 `pnpm` shadow started 1 `pnpm install --offline --frozen-lockfile`.
+- 1 `chromapm install --frozen-lockfile` ran.
+- That `chromapm install` started 10 calls of `pnpm list --global --depth=0 --json`
+  and 16 calls of the `bin` program with `list`.
+- The Cargo repair started 256 `cargo` or `cargo-shadow` programs.
 
-- Source cleanliness scan:
-  `package/git-policy/cli/src/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/worktree_clean_untracked_scan.rs:52` to `:59`,
-  run in the main checkout.
-  It asks `git ls-files --others --exclude-standard --directory --no-empty-directory -z`,
-  the first untracked name no ignore rule covers,
-  to decide whether the source is clean enough to clone.
-- Stage untracked list before restore:
-  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore_stage_git_questions.rs:136` to `:142`,
-  run in the mounted clone's stage.
-  It asks `git ls-files --others --exclude-standard --directory -z`,
-  empty folders included,
-  what `git clean --force -d` will remove,
-  so a rollback accepts their absence.
-- Stage proof after restore:
-  `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore_proof.rs:137` to `:149`,
-  and a conditional second query at `:177` to `:182` without `--directory`,
-  run in the stage after the reset and clean.
-  It asks `git ls-files --others --exclude-standard --directory --no-empty-directory -z` which untracked names remain beside the ignored paths the restore carried,
-  and the second query opens a collapsed carried directory.
-- Package repair manifest list:
-  `package/git-policy/cli/src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/the_git_facts_a_package_repair_is_given.rs:164`,
-  run in the new worktree destination.
-  It asks `git ls-files -z --full-name -- *Cargo.toml` for the tracked Cargo manifests whose workspaces need repair.
+The two relink tools therefore each spend their time in their own programs,
+and they write different state:
+`pnpm` rewrites the worktree's `node_modules`,
+while `chromapm` rewrites the launcher directory and its records.
+Before this change the add ran them one after the other after the 2 s claim wait.
 
-Which get the same answer:
-the source scan and the stage proof use the same options,
-but they run on different trees at different moments:
-the source scan is the main checkout before the snapshot,
-and the stage proof is the restored clone after the snapshot and the restore.
-The stage untracked list and the stage proof run in one stage but on opposite sides of `git clean --force -d`,
-and their options differ on empty folders,
-so their answers differ by construction.
-The package repair list is a tracked-file query limited to `*Cargo.toml` in the destination,
-which none of the other three asks.
-No two of the four ask the same question of the same state,
-so no two can become one listing.
-Only the package repair list can leave Git if the tracked paths recorded by the source's index reader are used for the destination's unchanged tree,
-and that saves one of the four calls at most.
+## The change built
 
-## Changes ranked by seconds they can save
+Commit `ab583d2534a` makes two changes to the add's own relink:
 
-1. Cut the leave-out walk,
-   which is the largest share of each add.
-   `zfsLeaveOuts` totals 12,444 s and holds 22,
-   21,
-   18 and 18% of the whole add at one,
-   two,
-   three and four or more at once.
-   The asking already saved from `0.6.1-alpha.150` is 1,134 s over the window;
-   the walk it did not remove was 7,109 s over the 148 and 149 adds alone.
-   A cache of kept folders by change times or a snapshot-difference list can save most of that walk;
-   the second was tried and does not pay because its pool question costs as much as the walk,
-   and the kept-list design still needs each folder's change time checked.
-   Skipping a folder because it has no matching name is not safe,
-   and no zero-move area above passes the "can hold none" test.
-   What it could break:
-   a stale list or a changed folder that is not re-listed can leave a nested `.git` pointer or a cache in the new worktree;
-   a snapshot-difference list needs a kept snapshot and must handle renames and new folders.
-2. Pace the build-folder fillings so a snapshot or clone does not wait for their transaction group.
-   This can save at most the 5,458 s in 118 long `zfsSnapshot` adds and 3,483 s in 63 long `zfsClone` adds,
-   8,941 s in all.
-   It is the likely reason of those rare long waits,
-   not the cause of the slow adds,
-   so this is ranked below the leave-out walk and its saving depends on proving the pool wait first.
-   What it could break:
-   a worktree built before its filling gets an empty build folder and compiles everything;
-   stopping a filling loses only build cache,
-   but delaying the filling delays that cache.
-3. Remove the package repair's `*Cargo.toml` listing from Git by deriving it from the index the add already read.
-   `git ls-files` totals 7,228 s and holds 13,
-   10,
-   11 and 11% of the add;
-   the four calls cannot merge,
-   so only this one call can go,
-   at most about a quarter of that time.
-   What it could break:
-   a manifest path the index reader misses or a staged path change would leave a workspace unrepaired;
-   the index path is the target commit's tree while Git's listing is the worktree's index,
-   so the two must be proved equal first.
-4. Keep pnpm and toolchain relinking off the add's waiting path.
-   `zfsFinish` totals 4,648 s and holds 7,
-   6,
-   8 and 9% of the add;
-   the 05:05 adds each spent 8.0 s there with `relinkHandOver` 2.03 s,
-   `repairPnpm` about 2.9 s and `repairToolchain` about 3.1 s.
-   That saves about 8 s per add in that event and at most the 4,648 s of `zfsFinish` in the window.
-   What it could break:
-   pnpm links and toolchain launchers stay stale until a service runs the record,
-   so a first `node` or tool command can resolve the source's packages or fail;
-   a bounded fallback and a clear notice are still needed.
-5. Name the record's first write in a `zfsRecord` step.
-   The largest `otherMs` is 20.8 s on an ordinary add and 13.2 to 14.5 s on four ZFS adds.
-   This changes logging only and saves no seconds by itself;
-   it is ranked last.
+- The claim wait after the wake is `RELINK_CLAIM_WAIT`,
+  250 ms,
+  not the 2 s greeting bound.
+  The greeting bound is still what starts a cold service.
+  The 250 ms is more than three times the slowest measured claim of 79 ms.
+  A service that does not claim in 250 ms leaves the add to relink the worktree itself,
+  as it already did when the 2 s bound ran out.
+- When no service took the record,
+  the add runs `pnpm` and `chromapm` side by side
+  with `tokio::join!` instead of one after the other.
+  Both still finish before the add returns,
+  and the report still lists pnpm's finding before the toolchain's.
+
+From the 24 adds since `07:59` in the larger cutoff,
+the record model of these two changes removes 59.0 s of the 113.8 s of `zfsFinish`,
+about 52%.
+Since `10:49` it removes 43.5 s of 84.7 s,
+about 51%.
+The 6 adds where the service claimed are unchanged by the claim wait.
+No file of the new worktree is moved behind the add,
+and the leave-outs are untouched.
+
+## The change not built: leaving the relink out of the add
+
+A larger saving would leave the whole relink to the commit service after the add returns.
+Its record-model saving over the same 24 adds is 112.2 s of 113.8 s of `zfsFinish`,
+and 84.0 s of 84.7 s since `10:49`.
+It is not built:
+the worktree would return before `node_modules` or the toolchain launchers are relinked,
+so the person's next command can meet links that still name the source checkout.
+The owner decides whether a worktree may be handed over with that state and a notice
+that names when the relink arrives.
+
+## Controls shown red and green
+
+Both controls were added in commit `0c338081338` and corrected in `d2b31642685`.
+
+- `the_add_relinks_pnpm_and_the_toolchain_without_waiting_for_each_other`
+  gives each fixture tool one second of sleep and bounds the repair below 1.7 s.
+  Without the change it failed on the rented machine with 2.008 s.
+  With the change the two-test run printed `Summary [1.026s] 2 tests run: 2 passed, 16186 skipped`.
+- `a_service_that_reads_the_wake_and_never_claims_is_not_waited_for_the_whole_greeting_bound`
+  asks for a claim with a one-second reach bound and expects the call to return within 0.5 s.
+  Without the change it failed on the rented machine with 1.008 s.
+  With the change it passed in the same two-test run.
+
+The green run on commit `ab583d2534a` printed `FMT 0`,
+`TESTS 0 after 108 s`,
+and `end: green`.
+The `compile` run on the same commit printed `FMT 0`,
+`CLIPPY 0`,
+and `end: green`.
+The red and green test runs were on rented Beam machines of the same size;
+the red run's summary line did not print because the tests failed,
+so the side-by-side ratio is 2.008 s to the green two-test summary of 1.026 s,
+at most 0.51.
+
+## What these figures do not settle
+
+- The adds that overlap others are also longer because a long add overlaps more adds.
+- The records hold no computer load.
+- The model saving is arithmetic on recorded step times,
+  not a run of the changed wrapper against the changed timing log.
+- The throwaway trace counted program starts,
+  not opens,
+  stats,
+  or reads.
+- The 10 `pnpm list --global` and 16 `bin list` starts inside `chromapm install`
+  were seen but not yet removed.
+- No ZFS guest suite was run in the time left.
