@@ -222,6 +222,8 @@ export function addSuiteShareCountOf(testNames: readonly string[],): number {
  
  @param suiteOnly - an optional word narrowing the selected test names
 
+ @param includeJoined - whether joined modules outside the add family run in this plan
+
  @returns the selected names, whole names, share count and job matrix
 
  @example
@@ -232,9 +234,11 @@ export function addSuiteShareCountOf(testNames: readonly string[],): number {
 export function addSuitePlanOf({
   listJson,
   suiteOnly,
+  includeJoined = false,
 }: {
   readonly listJson: string;
   readonly suiteOnly?: string;
+  readonly includeJoined?: boolean;
 },): AddSuitePlan {
   /**
    Every add-suite name the archive lists, before narrowing, so the run can report how much it selected.
@@ -243,10 +247,22 @@ export function addSuitePlanOf({
   /**
    The names left after the suite-only word narrows them, the tests this run must account for.
    */
-  const names = narrowAddSuiteTests({
+  const narrowedNames = narrowAddSuiteTests({
     allNames: wholeNames,
     ...((suiteOnly === undefined) ? {} : { only: suiteOnly, }),
   },);
+  /**
+   The add-family names this plan keeps when joined modules are not selected for this run.
+   */
+  const addFamilyNames = new Set(ADD_FAMILY_MODULE_NAMES,);
+  /**
+   Every selected name this run keeps: the add family and the account arm always, and joined modules only where asked.
+   */
+  const names = includeJoined
+    ? narrowedNames
+    : narrowedNames.filter(function addFamilyOnly(name: string,): boolean {
+      return (name === ACCOUNT_TEST_NAME) || addFamilyNames.has(selectedModuleOf(name,),);
+    },);
   /**
    Whether the delegated-account test is among the selected names and therefore needs its own share.
    */

@@ -5,69 +5,61 @@
  The images of the machines carry different releases of Git: on 2026-12-28 GitHub's `ubuntu-26.04` image had 2.56.1 and
  Namespace's had 2.55.0, with no manual pages, and 14 tests of `package/git-policy/cli` failed there for no other reason
  (run 52217462267). Git's own page `https://git-scm.com/install/linux` (read 2026-12-28) says: "For Ubuntu, this PPA
- provides the latest stable upstream Git version", `add-apt-repository ppa:git-core/ppa`. This step writes that
- repository's source itself, so that APT asks this one list and no other vendor's, and compares the signing key's
- fingerprint with the one Launchpad names for the archive before APT trusts it.
+ provides the latest stable upstream Git version", `add-apt-repository ppa:git-core/ppa`. The archive half in
+ `ci-push-checks-rust-tests-install-git-archive.ts` writes that repository's source itself, so that APT asks this one
+ list and no other vendor's, compares the signing key's fingerprint with the one Launchpad names for the archive before
+ APT trusts it, asks a failed index again with growing pauses, and keeps downloaded packages with a SHA-256 manifest.
 
- An image without manual pages also tells dpkg to leave documentation out, so the page of the hooks, which a test of the
- Git wrapper reads, is asked for by path.
+ A restored cache is installed only when every package matches its recorded checksum. An image without manual pages also
+ tells dpkg to leave documentation out, so the page of the hooks, which a test of the Git wrapper reads, is asked for by
+ path.
 
  Imports only `node:` modules and sibling files that do, because the prepare-runner step runs with the runner's Node.
 
  @module
  */
 
+import { mkdtemp, } from 'node:fs/promises';
 import {
-  mkdtemp,
-  writeFile,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
+  join,
+  resolve,
+} from 'node:path';
 
+import {
+  aptAnswerOf,
+  GIT_APT_REPOSITORY_URL,
+  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
+  type GitUpdateRetryOptions,
+  installCachedPackages,
+  installFromArchive,
+} from './ci-push-checks-rust-tests-install-git-archive.ts';
+import {
+  GIT_PACKAGES_CACHE_FOLDER_VARIABLE,
+  ubuntuReleaseCodenameOf,
+  verifiedGitPackagesOf,
+} from './ci-push-checks-rust-tests-git-packages-cache.ts';
 import { isOlderGit, } from './git-releases-compared.ts';
 import {
   failWith,
   pathFacts,
   requiredEnvironment,
   runProgram,
-  runProgramOrEnd,
   say,
+  StepExitError,
 } from './github-actions-step-support.ts';
-import { fingerprintsOfKeyFile, } from './music-player-release-public-flatpak-signing-keys.ts';
-import { download, } from './repo-tools-setup-release-archive.ts';
 
 //region Constants
 
-/**
- Fingerprint of the key that signs the archive `~git-core/ppa`, as `https://launchpad.net/~git-core/+archive/ubuntu/ppa`
- names it.
- */
-export const GIT_SIGNING_KEY_FINGERPRINT = 'F911AB184317630C59970973E363C90F8F1B6217';
-
-/**
- Where Ubuntu's key server gives that key.
- */
-export const GIT_SIGNING_KEY_URL: string
-  = `https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x${GIT_SIGNING_KEY_FINGERPRINT}`;
-
-/**
- Address of the archive.
- */
-export const GIT_APT_REPOSITORY_URL = 'https://ppa.launchpadcontent.net/git-core/ppa/ubuntu';
-
-/**
- Folder that holds APT's repository keyrings.
- */
-const APT_KEYRINGS_FOLDER = '/etc/apt/keyrings';
-
-/**
- Where the key is installed.
- */
-const GIT_SIGNING_KEY_PATH = '/etc/apt/keyrings/git-core-ppa.asc';
-
-/**
- Where the archive's source is written.
- */
-const GIT_APT_SOURCE_PATH = '/etc/apt/sources.list.d/git-core-ppa.sources';
+export {
+  GIT_APT_REPOSITORY_URL,
+  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
+  GIT_SIGNING_KEY_FINGERPRINT,
+  GIT_SIGNING_KEY_URL,
+} from './ci-push-checks-rust-tests-install-git-archive.ts';
 
 /**
  The files that hold the page of Git's hooks, any of which will do: the source of the page in either of the two folders
@@ -81,16 +73,39 @@ export const GIT_HOOKS_PAGES: readonly string[] = [
 
 //endregion Constants
 
-//region Installing
+//region Results and helpers
+
+/**
+ What installing Git did.
+
+ @example
+ ```ts
+ const result = await installGitIfNeeded({ wanted: '2.56.0' });
+ ```
+ */
+export type GitInstallResult = {
+  /**
+   Whether this step installed packages.
+   */
+  readonly installed: boolean;
+  /**
+   Whether the packages came from the restored cache folder.
+   */
+  readonly fromCache: boolean;
+  /**
+   Whether the step downloaded packages into the cache folder, which the job then saves.
+   */
+  readonly cacheFilled: boolean;
+};
 
 /**
  The text a program prints, or an empty text when it fails or cannot be started.
 
- @param file - the program
+ @param file - The program
 
- @param args - its arguments
+ @param args - Its arguments
 
- @returns its standard output without the line break at its end
+ @returns Its standard output without the line break at its end
 
  @example
  ```ts
@@ -119,90 +134,131 @@ async function answerOf({
 }
 
 /**
- Downloads the archive's key into a folder and ends the step unless it is the archive's.
+ A verified cache's packages installed, or nothing when no usable cache exists.
 
- @param work - an empty temporary folder
+ @param cacheFolder - Absolute cache folder, when the job restored one
 
- @returns where the key lies
+ @param cache - What the cache check found
 
- @throws {@link StepExitError} When the key cannot be downloaded or is another one
+ @param suite - Ubuntu release codename
 
- @example
- ```ts
- const keyFile = await checkedKeyIn('/tmp/work');
- ```
- */
-async function checkedKeyIn(work: string,): Promise<string> {
-  /**
-   Where the key is written.
-   */
-  const keyFile = join(
-    work,
-    'git-core-ppa.asc',
-  );
-  await download({
-    url: GIT_SIGNING_KEY_URL,
-    output: keyFile,
-  },);
-  /**
-   What gpg reads from it.
-   */
-  const read = await fingerprintsOfKeyFile({
-    keyFile,
-    cwd: work,
-  },);
-  if ((read.error !== '') || (!read.fingerprints
-    .includes(GIT_SIGNING_KEY_FINGERPRINT,))) {
-    failWith({
-      message: `::error::The key downloaded from ${GIT_SIGNING_KEY_URL} is not the one that signs Git's Ubuntu packages: gpg read [${read.fingerprints
-        .join(', ',)}] ${read.error}, and ${GIT_SIGNING_KEY_FINGERPRINT} was expected. Nothing was installed. https://launchpad.net/~git-core/+archive/ubuntu/ppa names the current key; if it changed, GIT_SIGNING_KEY_FINGERPRINT in package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-git.ts has to change with it.`,
-      status: 1,
-    },);
-  }
-  return keyFile;
-}
+ @param work - Empty temporary folder for the key and source
 
-/**
- Installs one file with the rights every program may read it with.
+ @param repositoryUrl - Archive address
 
- @param from - the file
+ @param retry - Pause schedule of the index retries
 
- @param to - its place
+ @returns Whether the verified cache or the archive supplied the packages, and whether the archive filled the cache
 
  @example
  ```ts
- await installFile({ from: '/tmp/work/key.asc', to: '/etc/apt/keyrings/key.asc' });
+ await installPackages({ cacheFolder, cache, suite, work, repositoryUrl, retry });
  ```
  */
-async function installFile({
-  from,
-  to,
+async function installPackages({
+  cacheFolder,
+  cache,
+  suite,
+  work,
+  repositoryUrl,
+  retry,
 }: {
-  readonly from: string;
-  readonly to: string;
-},): Promise<void> {
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'install',
-      '-D',
-      '--mode=0644',
-      from,
-      to,
-    ],
-    cwd: process.cwd(),
+  readonly cacheFolder?: string;
+  readonly cache: {
+    readonly kind: 'absent' | 'invalid' | 'valid';
+    readonly files: readonly string[];
+  };
+  readonly suite: string;
+  readonly work: string;
+  readonly repositoryUrl: string;
+  readonly retry: GitUpdateRetryOptions;
+},): Promise<{
+  readonly fromCache: boolean;
+  readonly cacheFilled: boolean;
+}> {
+  if ((cacheFolder !== undefined) && (cache.kind === 'valid')) {
+    /**
+     What installing the verified cached packages left.
+     */
+    const cached = await installCachedPackages({
+      cacheFolder,
+      fileNames: cache.files,
+      cwd: work,
+    },);
+    if (cached.status === 0) return {
+      fromCache: true,
+      cacheFilled: false,
+    };
+    /**
+     What APT said when the verified set did not install.
+     */
+    const cachedWords = aptAnswerOf(cached,);
+    /**
+     The one line naming why the kept set was not used.
+     */
+    const why = `The verified cache at ${cacheFolder} did not install, so the packages come from ${repositoryUrl} instead: apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}`;
+    say(why,);
+    try {
+      /**
+       Whether the archive filled the cache folder with the renewed set.
+       */
+      const cacheFilled = await installFromArchive({
+        suite,
+        work,
+        repositoryUrl,
+        retry,
+        cacheFolder,
+      },);
+      return {
+        fromCache: false,
+        cacheFilled,
+      };
+    }
+    catch (error) {
+      if (!(error instanceof StepExitError)) throw error;
+      failWith({
+        message: `::error::Git's packages could not be installed from the verified cache at ${cacheFolder} (apt-get ended with status ${String(cached.status,)} and said: ${cachedWords}), nor given by the server at ${repositoryUrl} (that side ended with status ${String(error.status,)}).`,
+        status: error.status,
+      },);
+    }
+  }
+  /**
+   Whether the archive filled the cache folder.
+   */
+  const cacheFilled = await installFromArchive({
+    suite,
+    work,
+    repositoryUrl,
+    retry,
+    ...(cacheFolder === undefined ? {} : { cacheFolder, }),
   },);
+  return {
+    fromCache: false,
+    cacheFilled,
+  };
 }
+
+//endregion Results and helpers
+
+//region Installing
 
 /**
  Installs the current Git and its documentation when the runner's Git is older than `wanted`, or when no page of its
  hooks is on the machine.
 
- @param wanted - the oldest release that will do
+ @param wanted - The oldest release that will do
 
- @param hooksPages - the files any of which holds the page of the hooks
+ @param hooksPages - The files any of which holds the page of the hooks
 
- @throws {@link StepExitError} When the key is not the archive's, a program fails, or Git is still older afterwards
+ @param repositoryUrl - The archive to ask
+
+ @param cacheFolder - Folder the job restored and saves the packages in
+
+ @param updateRetry - Pause schedule of asking the archive's index again
+
+ @returns What installing Git did
+
+ @throws {@link StepExitError} When the key is not the archive's, a program fails, the index fails, or Git is still older afterwards
 
  @example
  ```ts
@@ -212,10 +268,19 @@ async function installFile({
 export async function installGitIfNeeded({
   wanted,
   hooksPages = GIT_HOOKS_PAGES,
+  repositoryUrl = GIT_APT_REPOSITORY_URL,
+  cacheFolder: cacheFolderOption,
+  updateRetry = {
+    firstWaitMilliseconds: GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
+    maximumTotalWaitMilliseconds: GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
+  },
 }: {
   readonly wanted: string;
   readonly hooksPages?: readonly string[];
-},): Promise<void> {
+  readonly repositoryUrl?: string;
+  readonly cacheFolder?: string;
+  readonly updateRetry?: GitUpdateRetryOptions;
+},): Promise<GitInstallResult> {
   /**
    What the runner's Git says it is.
    */
@@ -234,23 +299,52 @@ export async function installGitIfNeeded({
     than: wanted,
   },)) && pages.includes(true,)) {
     say(`The runner has ${before} and the page of its hooks, which is what the crates of this leg need`,);
-    return;
+    return {
+      installed: false,
+      fromCache: false,
+      cacheFilled: false,
+    };
   }
-  say(`The runner has [${before}] and ${pages.includes(true,) ? 'the' : 'no'} page of its hooks; the crates of this leg need Git ${wanted} with it, so Git comes from ${GIT_APT_REPOSITORY_URL}`,);
   /**
    Ubuntu's name for its release, which names the archive's suite too.
    */
-  const suite = await answerOf({
-    file: 'lsb_release',
-    args: [
-      '--codename',
-      '--short',
-    ],
-  },);
-  if (suite === '') failWith({
-    message: '::error::lsb_release named no Ubuntu release, so the suite of Git\'s Ubuntu packages is not known. This step is for the Ubuntu images of the push checks.',
-    status: 1,
-  },);
+  const suite = await ubuntuReleaseCodenameOf({ cwd: process.cwd(), },);
+  /**
+   The cache folder name the options or environment give, when any.
+   */
+  const rawCacheFolder = cacheFolderOption ?? process.env[GIT_PACKAGES_CACHE_FOLDER_VARIABLE];
+  /**
+   Whether a cache folder was named.
+   */
+  const hasCacheFolder = (rawCacheFolder !== undefined) && (rawCacheFolder !== '');
+  /**
+   The cache folder this job restored, absolute, or nothing when the job keeps none.
+   */
+  const cacheFolder = hasCacheFolder ? resolve(
+    process.cwd(),
+    rawCacheFolder,
+  ) : undefined;
+  /**
+   The verified cache, when one is present.
+   */
+  const cache = cacheFolder === undefined
+    ? {
+      kind: 'absent' as const,
+      reason: '',
+      files: [],
+    }
+    : await verifiedGitPackagesOf({ folder: cacheFolder, },);
+  /**
+   Why a present cache is not used, empty when none is present or it is usable.
+   */
+  const cacheNote = cache.kind === 'absent' ? '' : `; the cache at ${String(cacheFolder,)} is not usable: ${cache.reason}`;
+  /**
+   Where Git comes from, for the log.
+   */
+  const source = cache.kind === 'valid'
+    ? `the cache at ${String(cacheFolder,)}`
+    : `${repositoryUrl}${cacheNote}`;
+  say(`The runner has [${before}] and ${pages.includes(true,) ? 'the' : 'no'} page of its hooks; the crates of this leg need Git ${wanted} with it, so Git comes from ${source}`,);
   /**
    Empty folder for the key and the source.
    */
@@ -259,77 +353,18 @@ export async function installGitIfNeeded({
     'git-',
   ),);
   /**
-   The key, once it is known to be the archive's.
+   What installing the packages did.
    */
-  const keyFile = await checkedKeyIn(work,);
-  /**
-   The archive's source file.
-   */
-  const sourceFile = join(
+  const {
+    fromCache,
+    cacheFilled,
+  } = await installPackages({
+    ...(cacheFolder === undefined ? {} : { cacheFolder, }),
+    cache,
+    suite,
     work,
-    'git-core-ppa.sources',
-  );
-  await writeFile(
-    sourceFile,
-    [
-      'Types: deb',
-      `URIs: ${GIT_APT_REPOSITORY_URL}`,
-      `Suites: ${suite}`,
-      'Components: main',
-      `Signed-By: ${GIT_SIGNING_KEY_PATH}`,
-      '',
-    ].join('\n',),
-    'utf8',
-  );
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'install',
-      '--directory',
-      '--mode=0755',
-      APT_KEYRINGS_FOLDER,
-    ],
-    cwd: work,
-  },);
-  await installFile({
-    from: keyFile,
-    to: GIT_SIGNING_KEY_PATH,
-  },);
-  await installFile({
-    from: sourceFile,
-    to: GIT_APT_SOURCE_PATH,
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'apt-get',
-      '--option',
-      `Dir::Etc::sourcelist=${GIT_APT_SOURCE_PATH}`,
-      '--option',
-      'Dir::Etc::sourceparts=-',
-      '--option',
-      'APT::Get::List-Cleanup=0',
-      '--option',
-      'Acquire::Retries=3',
-      'update',
-    ],
-    cwd: work,
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'apt-get',
-      '--option',
-      'Dpkg::Options::=--path-include=/usr/share/doc/git-doc/*',
-      '--option',
-      'Acquire::Retries=3',
-      'install',
-      '--yes',
-      '--no-install-recommends',
-      'git',
-      'git-doc',
-    ],
-    cwd: work,
+    repositoryUrl,
+    retry: updateRetry,
   },);
   /**
    What Git says it is now.
@@ -341,11 +376,20 @@ export async function installGitIfNeeded({
   if (isOlderGit({
     release: after,
     than: wanted,
-  },)) failWith({
-    message: `::error::Git is [${after}] after the install from ${GIT_APT_REPOSITORY_URL}, and the crates of this leg need ${wanted}.`,
-    status: 1,
-  },);
+  },)) {
+    failWith({
+      message: fromCache
+        ? `::error::Git is [${after}] after installing the verified cache at ${String(cacheFolder,)}, and the crates of this leg need ${wanted}.`
+        : `::error::Git is [${after}] after the install from ${repositoryUrl}, and the crates of this leg need ${wanted}. The server answered its package index for Ubuntu ${suite} but has no newer Git package for this runner.`,
+      status: 1,
+    },);
+  }
   say(`Installed ${after} and its documentation`,);
+  return {
+    installed: true,
+    fromCache,
+    cacheFilled,
+  };
 }
 
 //endregion Installing

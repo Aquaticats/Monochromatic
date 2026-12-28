@@ -40,9 +40,11 @@ and `chromapm.lock.json` records `linux-x64`,
 The release has no Windows or Linux musl asset,
 and issue 1797 closed macOS provisioning rows as not planned
 under the owner's standing instruction to ignore Windows and macOS.
-Pants also requires a build root and writes `.pants.d` (its work directory,
-run tracker and daemon pid files) under
-that root:
+Pants also requires a build root and writes `.pants.d` under that root:
+its work directory,
+run folders and daemon pid files,
+and the daily update removes old run folders and exception logs there
+(`doc/runbook/pants.md` section "Where Pants writes its work directory and run folders"):
 the read-only failure happened when the container bind-mounted the fixture read-only.
 The config file the generator branch owns must name `pants_version = "2.34.0"`,
 matching the lock,

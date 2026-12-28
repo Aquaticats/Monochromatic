@@ -30,6 +30,7 @@ import {
   curlDownloadRetryFlags,
   curlExistenceRetryFlags,
   fetchDownloadWithRetries,
+  retryWithGrowingWaits,
 } from './index.ts';
 
 //region Fixtures
@@ -521,6 +522,81 @@ await describe({
         expect(performance.now() - started,).toBeGreaterThanOrEqual(
           atLeast(FAILED_ATTEMPTS * SHORT_FETCH_RETRY_DELAY_MILLISECONDS,),
         );
+      },
+    },),
+    it({
+      name: 'retryWithGrowingWaits doubles each pause and succeeds on a later attempt',
+      fn: async function growingWaitsUntilSuccess() {
+        /**
+         The pauses the stand-in wait recorded.
+         */
+        const pauses: number[] = [];
+        const result = await retryWithGrowingWaits({
+          operation: async function question(attempt: number,) {
+            if (attempt < 3) throw new Error(`attempt ${String(attempt,)} failed`,);
+            return 'answered';
+          },
+          firstWaitMilliseconds: 10,
+          maximumTotalWaitMilliseconds: 100,
+          waitImpl: async function record(pause: number,) {
+            pauses.push(pause,);
+          },
+        },);
+        expect(result,).toBe('answered',);
+        expect(pauses,).toStrictEqual([10, 20, 40,],);
+      },
+    },),
+    it({
+      name: 'retryWithGrowingWaits stops before a pause would pass the bound and throws the last failure',
+      fn: async function growingWaitsWithinBound() {
+        /**
+         The pauses the stand-in wait recorded.
+         */
+        const pauses: number[] = [];
+        /**
+         The last failure, which is thrown after the bound is reached.
+         */
+        const failure = new Error('the server kept failing',);
+        const caught = await (async function captureFailure(): Promise<unknown> {
+          try {
+            await retryWithGrowingWaits({
+              operation: async function question() {
+                throw failure;
+              },
+              firstWaitMilliseconds: 10,
+              maximumTotalWaitMilliseconds: 50,
+              waitImpl: async function record(pause: number,) {
+                pauses.push(pause,);
+              },
+            },);
+          }
+          catch (error) {
+            return error;
+          }
+          return undefined;
+        })();
+        expect(pauses,).toStrictEqual([10, 20,],);
+        expect(caught,).toBe(failure,);
+      },
+    },),
+    it({
+      name: 'retryWithGrowingWaits refuses a schedule that cannot grow',
+      fn: async function growingWaitsSchedule() {
+        await expect(retryWithGrowingWaits({
+          operation: async function question() {
+            return 1;
+          },
+          firstWaitMilliseconds: 0,
+          maximumTotalWaitMilliseconds: 100,
+        },),).rejects.toThrow(RangeError,);
+        await expect(retryWithGrowingWaits({
+          operation: async function question() {
+            return 1;
+          },
+          firstWaitMilliseconds: 10,
+          maximumTotalWaitMilliseconds: 100,
+          growthFactor: 1,
+        },),).rejects.toThrow(RangeError,);
       },
     },),
     it({

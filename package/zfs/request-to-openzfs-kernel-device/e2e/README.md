@@ -1205,7 +1205,14 @@ The add suite's selected modules are one list in [`the-add-suite-selected-module
 `zfs_add_guest`,
 `zfs_add_changed_kind_guest`,
 `zfs_add_large_files_guest` and `zfs_landed_untouched_ignored_file_guest`,
-together with nineteen guest modules whose tests need only a throwaway runner with a real pool and root.
+together with the guest modules whose tests need only a throwaway runner with a real pool and root.
+The joined modules outside the add family run on the nightly schedule,
+on a release's `workflow_call`,
+and by hand with `suite-only=joined-modules`;
+an ordinary manual run keeps the add family only.
+Each joined module gets one fresh runner share of its own,
+prepared the way its cli.e2e driver prepares its guest,
+and a joined module that fails because of the program is named in `NOT_YET_JOINED_GUEST_MODULES` with what a person meets.
 The archive list,
 the plan,
 the narrowing word,

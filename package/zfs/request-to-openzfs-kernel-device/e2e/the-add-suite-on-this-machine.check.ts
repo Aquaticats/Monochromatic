@@ -271,6 +271,44 @@ hold({
   })(),
 },);
 hold({
+  claim: 'an ordinary manual plan keeps the add family only and the joined plan gives each joined module its own share',
+  holds: (function joinedPlanSplit(): boolean {
+    /**
+     A list with one add test and one joined module test.
+     */
+    const joinedList = JSON.stringify({
+      'rust-suites': {
+        'pkg::native_binary': {
+          testcases: {
+            'zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts': {},
+            'zfs_adoption_guest::a_joined_test': {},
+          },
+        },
+      },
+    },);
+    /**
+     The plan an ordinary manual run makes.
+     */
+    const ordinary = addSuitePlanOf({ listJson: joinedList, },);
+    /**
+     The plan the schedule, a release call, or suite-only=joined-modules makes.
+     */
+    const withJoined = addSuitePlanOf({
+      listJson: joinedList,
+      includeJoined: true,
+    },);
+    return ordinary.names.includes('zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts')
+      && (!ordinary.names.includes('zfs_adoption_guest::a_joined_test'))
+      && (ordinary.shares.every(function addFamily(share: { readonly module: string },): boolean {
+        return (share.module === 'add-family') || (share.module === 'add-account');
+      },))
+      && withJoined.names.includes('zfs_adoption_guest::a_joined_test')
+      && (withJoined.shares.filter(function adoption(share: { readonly module: string },): boolean {
+        return share.module === 'zfs_adoption_guest';
+      },).length === 1);
+  })(),
+},);
+hold({
   claim: 'an empty SUITE_ONLY input runs the whole suite while a word narrows it',
   holds: (suiteOnlyWordOf({ env: { SUITE_ONLY: '', }, },) === '')
     && (suiteOnlyWordOf({ env: { SUITE_ONLY: '::a', }, },) === '::a'),

@@ -14,7 +14,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, } from 'node:path';
-import { setInterval as everyMs, } from 'node:timers/promises';
+import {
+  setInterval as everyMs,
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import { processIdsWithCmdline, } from '../dist/final/node/testing.mjs';
 
@@ -54,6 +57,28 @@ const RANDOM_SUFFIX_RANGE = 1_000_000;
  Milliseconds between two looks of the stop test.
  */
 const SLEEP_APPEARS_POLL_MS = 50;
+
+/**
+ Milliseconds between two looks for a pipeline that was told to stop to leave the process table.
+ */
+const PIPELINE_GONE_POLL_MS = 50;
+
+/**
+ Longest a look waits for a pipeline already told to stop to leave the process table, in milliseconds.
+
+ Kept below {@link STUCK_CHILD_SLEEP_SECONDS} so a pipeline that was never signalled is still there when the bound passes.
+ */
+const PIPELINE_GONE_WAIT_MS = 5_000;
+
+/**
+ Longest the control waits for a pipeline that ignores the stop signal, in milliseconds.
+ */
+const SIGNAL_IGNORING_CONTROL_WAIT_MS = 300;
+
+/**
+ Milliseconds the stop-before-spawn control leaves the stopped CLI paused before letting its spawn call return.
+ */
+const STOP_BEFORE_SPAWN_PAUSE_MS = 100;
 
 /**
  How long the harness lets one bounded-wait test run, in milliseconds; above the CLI bound plus the Node start of both
@@ -131,6 +156,38 @@ function sleepPidsWithArgument(seconds: string,): readonly number[] {
       return readFileSync(`/proc/${entry}/cmdline`, 'utf8',);
     },
   },);
+}
+
+/**
+ Waits, bounded, for every `sleep <seconds>` process of a stopped pipeline to leave the process table.
+
+ @param options - Exact sleep argument and bound to wait within
+
+ @returns Process ids still alive when the bound passed
+
+ @example
+ ```ts
+ const leftover = await waitUntilNoSleepPidsWithArgument({ seconds: '31.123456', waitMs: 5_000, },);
+ ```
+ */
+async function waitUntilNoSleepPidsWithArgument({
+  seconds,
+  waitMs,
+}: {
+  readonly seconds: string;
+  readonly waitMs: number;
+},): Promise<readonly number[]> {
+  /**
+   When this wait stops looking.
+   */
+  const deadline = Date.now() + waitMs;
+  let leftover = sleepPidsWithArgument(seconds,);
+  while ((leftover.length > 0) && (Date.now() < deadline)) {
+    // oxlint-disable-next-line no-await-in-loop -- one look after another
+    await delay(PIPELINE_GONE_POLL_MS,);
+    leftover = sleepPidsWithArgument(seconds,);
+  }
+  return leftover;
 }
 
 //region Fixture Setup: temp directory with controllable source and output files
@@ -1268,9 +1325,14 @@ await describe({
             await stderrOfFailure(
               `node ${cliPath} --query-timeout-seconds ${CLI_BOUND_SECONDS} -s "sh:sleep ${pipelineSleep} | cat" -o "${outDir}/**" -- true`,
             );
-            const leftover = sleepPidsWithArgument(pipelineSleep,);
+            const leftover = await waitUntilNoSleepPidsWithArgument({
+              seconds: pipelineSleep,
+              waitMs: PIPELINE_GONE_WAIT_MS,
+            },);
             for (const pid of leftover)
               process.kill(pid, 'SIGKILL',);
+            if (leftover.length > 0)
+              throw new Error(`sleep ${pipelineSleep} was still running after ${String(PIPELINE_GONE_WAIT_MS)} ms: pids ${leftover.join(', ')}`,);
 
             expect(leftover,).toEqual([],);
 
@@ -1288,9 +1350,14 @@ await describe({
             await stderrOfFailure(
               `node ${cliPath} --command-timeout-seconds ${CLI_BOUND_SECONDS} -s "sh:echo Infinity" -o "sh:echo -Infinity" -- sh -c "sleep ${pipelineSleep} | cat"`,
             );
-            const leftover = sleepPidsWithArgument(pipelineSleep,);
+            const leftover = await waitUntilNoSleepPidsWithArgument({
+              seconds: pipelineSleep,
+              waitMs: PIPELINE_GONE_WAIT_MS,
+            },);
             for (const pid of leftover)
               process.kill(pid, 'SIGKILL',);
+            if (leftover.length > 0)
+              throw new Error(`sleep ${pipelineSleep} was still running after ${String(PIPELINE_GONE_WAIT_MS)} ms: pids ${leftover.join(', ')}`,);
 
             expect(leftover,).toEqual([],);
 
@@ -1332,14 +1399,133 @@ await describe({
             cli.kill('SIGTERM',);
             // The CLI was stopped on purpose, so its outcome is not the point; only what it left behind matters.
             await Promise.allSettled([running,],);
-            const leftover = sleepPidsWithArgument(pipelineSleep,);
+            const leftover = await waitUntilNoSleepPidsWithArgument({
+              seconds: pipelineSleep,
+              waitMs: PIPELINE_GONE_WAIT_MS,
+            },);
             for (const pid of leftover)
               process.kill(pid, 'SIGKILL',);
+            if (leftover.length > 0)
+              throw new Error(`sleep ${pipelineSleep} was still running after ${String(PIPELINE_GONE_WAIT_MS)} ms: pids ${leftover.join(', ')}`,);
 
             expect(startedBeforeStop.length,).toBeGreaterThan(0,);
             expect(leftover,).toEqual([],);
 
             teardown(fixtures,);
+          },
+        },),
+        it({
+          name: 'ends the command and its pipeline when stopped before its spawn returns',
+          timeout: BOUNDED_WAIT_TEST_TIMEOUT_MS,
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, testDir, } = fixtures;
+            const pipelineSleep = `${STUCK_CHILD_SLEEP_SECONDS + 1}.${Math.floor(Math.random() * RANDOM_SUFFIX_RANGE,)}`;
+            const spawnedMark = join(testDir, 'spawned.marker',);
+            const resumeMark = join(testDir, 'resume.marker',);
+            const preloadPath = join(testDir, 'pause-after-spawn.cjs',);
+            writeFileSync(preloadPath, `const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const originalSpawn = childProcess.spawn;
+childProcess.spawn = function pauseAfterSpawn(file, args) {
+  const child = originalSpawn.apply(this, arguments);
+  if ((file === 'sh') && Array.isArray(args) && (args[0] === '-c') && process.env.TASK_DEPENDS_STOP_TEST_MARK) {
+    fs.writeFileSync(process.env.TASK_DEPENDS_STOP_TEST_MARK, String(child.pid));
+    const sleeper = new Int32Array(new SharedArrayBuffer(4));
+    while (!fs.existsSync(process.env.TASK_DEPENDS_STOP_TEST_GO ?? ''))
+      Atomics.wait(sleeper, 0, 0, 5);
+  }
+  return child;
+};
+require('node:module').syncBuiltinESMExports();
+`,);
+            /**
+             The CLI, paused inside its spawn call with the pipeline already started and before its guard attaches.
+             */
+            const running = spawn(
+              'node',
+              [
+                cliPath,
+                '-s',
+                'sh:echo Infinity',
+                '-o',
+                'sh:echo -Infinity',
+                '--',
+                'sh',
+                '-c',
+                `sleep ${pipelineSleep} | cat`,
+              ],
+              {
+                env: {
+                  ...process.env,
+                  NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${preloadPath}`.trim(),
+                  TASK_DEPENDS_STOP_TEST_MARK: spawnedMark,
+                  TASK_DEPENDS_STOP_TEST_GO: resumeMark,
+                },
+              },
+            );
+            const cli = await running.nodeChildProcess;
+            for await (const _tick of everyMs(SLEEP_APPEARS_POLL_MS,)) {
+              if ((existsSync(spawnedMark,)
+                && (sleepPidsWithArgument(pipelineSleep,).length > 0))
+                || (cli.exitCode !== null))
+                break;
+            }
+            const startedBeforeStop = sleepPidsWithArgument(pipelineSleep,);
+            cli.kill('SIGTERM',);
+            await delay(STOP_BEFORE_SPAWN_PAUSE_MS,);
+            writeFileSync(resumeMark, '',);
+            await Promise.allSettled([running,],);
+            const leftover = await waitUntilNoSleepPidsWithArgument({
+              seconds: pipelineSleep,
+              waitMs: PIPELINE_GONE_WAIT_MS,
+            },);
+            for (const pid of leftover)
+              process.kill(pid, 'SIGKILL',);
+            if (leftover.length > 0)
+              throw new Error(`sleep ${pipelineSleep} was still running after ${String(PIPELINE_GONE_WAIT_MS)} ms: pids ${leftover.join(', ')}`,);
+
+            expect(startedBeforeStop.length,).toBeGreaterThan(0,);
+            expect(leftover,).toEqual([],);
+
+            teardown(fixtures,);
+          },
+        },),
+        it({
+          name: 'still reports a pipeline that ignores the stop signal as left over',
+          timeout: BOUNDED_WAIT_TEST_TIMEOUT_MS,
+          fn: async () => {
+            const pipelineSleep = `${STUCK_CHILD_SLEEP_SECONDS + 1}.${Math.floor(Math.random() * RANDOM_SUFFIX_RANGE,)}`;
+            /**
+             A detached pipeline whose members inherit an ignored SIGTERM, so only SIGKILL ends it.
+             */
+            const running = spawn(
+              'sh',
+              [
+                '-c',
+                `trap '' TERM; sleep ${pipelineSleep} | cat`,
+              ],
+              { detached: true, },
+            );
+            const child = await running.nodeChildProcess;
+            const processGroupId = child.pid;
+            if (processGroupId === undefined)
+              throw new Error('the control pipeline did not report a process id',);
+            for await (const _tick of everyMs(SLEEP_APPEARS_POLL_MS,)) {
+              if ((sleepPidsWithArgument(pipelineSleep,).length > 0) || (child.exitCode !== null))
+                break;
+            }
+            process.kill(-processGroupId, 'SIGTERM',);
+            const leftover = await waitUntilNoSleepPidsWithArgument({
+              seconds: pipelineSleep,
+              waitMs: SIGNAL_IGNORING_CONTROL_WAIT_MS,
+            },);
+            process.kill(-processGroupId, 'SIGKILL',);
+            for (const pid of leftover)
+              process.kill(pid, 'SIGKILL',);
+            await Promise.allSettled([running,],);
+
+            expect(leftover.length,).toBeGreaterThan(0,);
           },
         },),
         it({
