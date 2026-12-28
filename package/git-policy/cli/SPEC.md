@@ -9560,21 +9560,9 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   or by the control group the removal itself runs in,
   is ended by a child of the command's own session instead
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`,
-  reached through `the_detached_child::detach`):
-  the command forks,
-  the child starts a session and a group of its own,
-  changes to `/`,
-  ignores `SIGHUP`,
-  rereads the plan the order wrote,
-  makes the act and the rest of the removal,
-  and files its receipt,
-  and the command stops with the line that names the acts of force it had already made,
-  each in the order it was made,
-  where it made any,
-  the child,
-  what this command had already changed,
-  the answer's file and the file the lines of what the child ended and destroyed go to,
-  and the status it ends with.
+  reached through `the_detached_child::detach`);
+  the child's steps,
+  the files it writes and the line the command stops with are in the paragraph that names `detach_the_act`.
   What a person gives up there is the terminal's output and the exit status,
   which the owner's answer names.
 - The command waits a bounded time for the child's first line,
