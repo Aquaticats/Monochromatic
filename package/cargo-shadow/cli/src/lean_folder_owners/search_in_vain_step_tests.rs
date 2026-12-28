@@ -119,7 +119,11 @@ fn a_cut_record_means_a_search_and_no_error() {
         .state
         .directory()
         .join(search_in_vain::SEARCH_FILE_NAME);
-    fs::write(&record, "cargo-shadow lean folder owner search 1\nsearched 1").expect("cut record");
+    fs::write(
+        &record,
+        "cargo-shadow lean folder owner search 1\nsearched 1",
+    )
+    .expect("cut record");
     let (owners, notes) = learn_at(&fixture, now + 1);
     assert_eq!(
         owners.stands_with(&tree),

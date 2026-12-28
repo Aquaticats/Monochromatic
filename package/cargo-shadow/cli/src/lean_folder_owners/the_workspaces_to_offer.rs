@@ -265,30 +265,6 @@ impl Checkouts {
     }
 
     /// What:
-    /// `pub(super) fn of_record(&self, folder, named) -> Option<PathBuf>` is the checkout a ledger or a record names
-    /// for a folder,
-    /// and when it names none,
-    /// the listed one that holds it.
-    /// Why:
-    /// What was written when the workspace was built or seen outlives the listing.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// ofRecord(folder: string, named?: string): string | undefined
-    /// ```
-    pub(super) fn of_record(
-        &self,
-        folder: &Path,
-        named: Option<&Path>,
-    ) -> Option<PathBuf> {
-        // `if let Some(..)` runs when something is named.
-        if let Some(checkout) = named {
-            return Some(checkout.to_path_buf());
-        }
-        return self.holding(folder);
-    }
-
-    /// What:
     /// `pub(super) fn holding(&self, folder: &Path) -> Option<PathBuf>` is the checkout a folder lies in,
     /// whether or not either is there.
     /// A folder below `.claude/worktrees/<name>` lies in that checkout,

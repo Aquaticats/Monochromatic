@@ -42,20 +42,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the metadata key of one directory.
-/// What:
-///     `dir_key` answers the device,
-///     inode,
-///     modification time and status-change time of a folder as one text.
-/// Why:
-///     A checkout directory whose key moved may hold a new worktree,
-///     so the checkouts are listed again only then.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { dirKey } from './lean_units_listings.ts';
-/// ```
-use crate::lean_units_listings::dir_key;
 /// Import the staged write the other state records use.
 /// What:
 ///     `save_staged` writes a file under another name,
@@ -82,6 +68,20 @@ use crate::lean_progress::save_staged;
 /// import { escape, unescape } from './lean_units_memory.ts';
 /// ```
 use crate::lean_text::read_unlinked_small_text;
+/// Import the metadata key of one directory.
+/// What:
+///     `dir_key` answers the device,
+///     inode,
+///     modification time and status-change time of a folder as one text.
+/// Why:
+///     A checkout directory whose key moved may hold a new worktree,
+///     so the checkouts are listed again only then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirKey } from './lean_units_listings.ts';
+/// ```
+use crate::lean_units_listings::dir_key;
 /// Import the path escaping the state records share.
 /// What:
 ///     `escape` writes a path as one field and `unescape` reads it back.
@@ -332,7 +332,10 @@ pub(super) fn save(
     // `String::from(..)` makes an owned text from a literal.
     let mut lines: Vec<String> = vec![String::from(SEARCH_HEADER)];
     lines.push(format!("searched {}", remembered.searched_at));
-    lines.push(format!("start {}", escape(&remembered.start.to_string_lossy())));
+    lines.push(format!(
+        "start {}",
+        escape(&remembered.start.to_string_lossy())
+    ));
     for folder in &remembered.unnamed {
         lines.push(format!("unnamed {}", escape(&folder.to_string_lossy())));
     }

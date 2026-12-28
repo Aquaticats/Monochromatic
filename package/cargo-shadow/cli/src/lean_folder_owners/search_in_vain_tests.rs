@@ -177,10 +177,7 @@ fn owner_search_read_cost_fixture_entry() {
     let base: PathBuf = PathBuf::from(base_text);
     let state: PathBuf = PathBuf::from(env::var(STATE_ENV).expect("state"));
     let start: PathBuf = PathBuf::from(env::var(START_ENV).expect("start"));
-    let now: i64 = env::var(NOW_ENV)
-        .expect("now")
-        .parse()
-        .expect("a second");
+    let now: i64 = env::var(NOW_ENV).expect("now").parse().expect("a second");
     let trees = list_trees(&base, &a_deadline_that_does_not_pass()).expect("listing");
     let deadline: Deadline = a_deadline_that_does_not_pass();
     let _ = learn_folder_owners(LearnRequest {
@@ -229,8 +226,7 @@ fn opens_in_checkout(
     return text
         .lines()
         .filter(|line| {
-            return (line.contains("openat(") || line.contains("open("))
-                && line.contains(&shown);
+            return (line.contains("openat(") || line.contains("open(")) && line.contains(&shown);
         })
         .count();
 }
