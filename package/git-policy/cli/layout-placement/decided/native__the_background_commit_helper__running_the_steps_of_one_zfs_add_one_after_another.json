@@ -532,5 +532,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_fill_keep_the_writers_walk",
     "why": "It walks a listed folder that holds an ignored path without following a link, leaving out every ignored path and taking each other file, link or folder as a path of its own to set aside."
+  }  ,
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_move.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_keep_the_writers_move",
+    "why": "It moves one path into a new trash entry and says where it went, passing over a path that is gone."
   }
 }

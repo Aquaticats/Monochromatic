@@ -55,13 +55,22 @@ pub(crate) fn walk_a_listed_folder(
         let Ok(names) = plain_components(Path::new(OsStr::from_bytes(at.as_slice()))) else {
             return Err(format!("{shown} is not a plain path"));
         };
-        let parent = chain.directory(&names).map_err(|error| {
-            return format!("{shown} cannot be walked without following a link ({error})");
-        })?;
-        let entries = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_entries::listed_names(
+        let parent = match chain.directory(&names) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => {
+                return Err(format!(
+                    "{shown} cannot be walked without following a link ({error})"
+                ));
+            }
+        };
+        let entries = match crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_entries::listed_names(
             parent,
-        )
-        .map_err(|error| return format!("{shown} cannot be listed ({error})"))?;
+        ) {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(format!("{shown} cannot be listed ({error})")),
+        };
         for name in entries {
             let mut child: Vec<u8> = at.clone();
             child.push(b'/');
@@ -70,9 +79,11 @@ pub(crate) fn walk_a_listed_folder(
                 continue;
             }
             let child_shown: String = String::from_utf8_lossy(child.as_slice()).into_owned();
-            let meta = entry_metadata_at(parent, name.as_os_str()).map_err(|error| {
-                return format!("{child_shown} cannot be examined ({error})");
-            })?;
+            let meta = match entry_metadata_at(parent, name.as_os_str()) {
+                Ok(found) => found,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(format!("{child_shown} cannot be examined ({error})")),
+            };
             if meta.file_type().is_dir() {
                 if holds_an_ignored_path(child.as_slice(), ignored) {
                     stack.push(child);

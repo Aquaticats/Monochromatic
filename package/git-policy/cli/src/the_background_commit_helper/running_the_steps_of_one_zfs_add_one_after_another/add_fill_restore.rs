@@ -138,7 +138,7 @@ pub(super) fn restore_the_clone(
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored_with_directories(
+    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
         input.context,
         &target,
         input.clone_root,
