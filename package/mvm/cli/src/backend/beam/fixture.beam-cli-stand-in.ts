@@ -1478,8 +1478,14 @@ async function waitForClaimFile({
 
 /**
  Answers one duplicate sending quietly with the claim-taken status.
+
+ @param asJson - whether the call asked for JSON answers
  */
-function answerClaimTaken(): void {
+function answerClaimTaken(asJson: boolean,): void {
+  if (!asJson) {
+    process.exitCode = PHASE_CLAIM_TAKEN_EXIT_STATUS;
+    return;
+  }
   answerJson({
     status: PHASE_CLAIM_TAKEN_EXIT_STATUS,
     value: {
@@ -1487,6 +1493,39 @@ function answerClaimTaken(): void {
       stderr: '',
       stdout: '',
     },
+  },);
+}
+
+/**
+ Answers one phase sending whose claim won, as a JSON record or as a plain
+ streamed answer the way the real command's mode does.
+
+ @param asJson - whether the call asked for JSON answers
+
+ @param reply - status and both streams of the winning sending
+ */
+function answerPhaseReply({
+  asJson,
+  reply,
+}: {
+  readonly asJson: boolean;
+  readonly reply: {
+    readonly exit_code: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  };
+},): void {
+  if (!asJson) {
+    process.stdout
+      .write(reply.stdout,);
+    process.stderr
+      .write(reply.stderr,);
+    process.exitCode = reply.exit_code;
+    return;
+  }
+  answerJson({
+    status: reply.exit_code,
+    value: reply,
   },);
 }
 
@@ -2036,7 +2075,7 @@ async function vmExec({
         token,
       },);
       if (claim === 'taken') {
-        answerClaimTaken();
+        answerClaimTaken(asJson,);
         return;
       }
       await heldUntilReleased(stateDirectory,);
@@ -2044,9 +2083,9 @@ async function vmExec({
         contains: phaseEntry.contains,
         token,
       },);
-      answerJson({
-        status: reply.exit_code,
-        value: reply,
+      answerPhaseReply({
+        asJson,
+        reply,
       },);
       return;
     }
@@ -2065,16 +2104,16 @@ async function vmExec({
           token,
         },);
         if (claim === 'taken') {
-          answerClaimTaken();
+          answerClaimTaken(asJson,);
           return;
         }
         await recordPhaseRun({
           contains: phaseEntry.contains,
           token,
         },);
-        answerJson({
-          status: reply.exit_code,
-          value: reply,
+        answerPhaseReply({
+          asJson,
+          reply,
         },);
         return;
       }
@@ -2092,16 +2131,16 @@ async function vmExec({
         token,
       },);
       if (claim === 'taken') {
-        answerClaimTaken();
+        answerClaimTaken(asJson,);
         return;
       }
       await recordPhaseRun({
         contains: phaseEntry.contains,
         token,
       },);
-      answerJson({
-        status: reply.exit_code,
-        value: reply,
+      answerPhaseReply({
+        asJson,
+        reply,
       },);
       return;
     }
@@ -2114,16 +2153,16 @@ async function vmExec({
       token,
     },);
     if (claim === 'taken') {
-      answerClaimTaken();
+      answerClaimTaken(asJson,);
       return;
     }
     await recordPhaseRun({
       contains: phaseEntry.contains,
       token,
     },);
-    answerJson({
-      status: reply.exit_code,
-      value: reply,
+    answerPhaseReply({
+      asJson,
+      reply,
     },);
     return;
   }
