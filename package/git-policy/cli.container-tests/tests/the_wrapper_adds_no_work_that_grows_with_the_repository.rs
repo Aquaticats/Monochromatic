@@ -10,6 +10,10 @@
 //!  syncs,
 //!  listings and program starts,
 //!  never time.
+//!  What these counts do not see:
+//!  the commit service's own work runs beside the counted command,
+//!  so the service's disk work is not counted
+//!  and the commit arm judges only the wrapper process the test starts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -59,6 +63,22 @@ const REAL_GIT: &str = "/usr/bin/git";
 const ALLOWED_GROWTH: i64 = 64;
 
 /// What one counted run did under the repository folder.
+/// What:
+///  `Counts` holds one run's counted work by kind.
+///  `opens`,
+/// `stats`,
+/// `syncs`,
+/// `listings` and `programs` are signed 64-bit counts (`i64`,
+///  not `u32`/`usize`/`u64`),
+///  because subtracting one run from another may go below zero.
+/// Why:
+///  The comparison subtracts two runs,
+/// so a negative difference must have a type that holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Counts = { opens: number; stats: number; syncs: number; listings: number; programs: number };
+/// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 struct Counts {
     opens: i64,
@@ -87,7 +107,6 @@ impl Counts {
 /// ended on every path.
 struct RunningService {
     child: Child,
-    log: PathBuf,
 }
 
 impl Drop for RunningService {
@@ -296,6 +315,11 @@ fn count_run(
     command.current_dir(repo);
     let output: Output = command.output().expect("the counter starts");
     let stderr = String::from_utf8_lossy(&output.stderr);
+    if let Some(folder) = std::env::var_os("WRAPPER_SPEED_COUNTER_DUMP_FOLDER") {
+        let folder = PathBuf::from(folder);
+        let _ = fs::create_dir_all(&folder);
+        let _ = fs::write(folder.join(format!("{label}.err")), stderr.as_bytes());
+    }
     let counts = parse_counts(&stderr);
     assert!(
         counts.opens > 0 || counts.stats > 0,
@@ -351,7 +375,6 @@ fn start_service(
     let child = command.spawn().expect("the service starts");
     let service = RunningService {
         child,
-        log: log.clone(),
     };
     let started: Instant = Instant::now();
     loop {
@@ -371,14 +394,30 @@ fn start_service(
     }
 }
 
-fn added_for(
+/// Both counted arms of one shape.
+/// What:
+///  `Arms` keeps the wrapper's own counts and real Git's counts apart,
+///  so the status arm can compare their difference and the commit arm can judge the wrapper alone.
+/// Why:
+///  Subtracting real Git's growth from the wrapper's hid a lookup per tracked file in the commit arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Arms = { wrapper: Counts; real: Counts };
+/// ```
+struct Arms {
+    wrapper: Counts,
+    real: Counts,
+}
+
+fn counted_for(
     fixture: &Fixture,
     command_name: &str,
     shape: &str,
     files: usize,
     branches: usize,
     worktrees: usize,
-) -> Counts {
+) -> Arms {
     let runtime_wrapper = format!("run-{command_name}-{shape}-wrapper");
     let runtime_real = format!("run-{command_name}-{shape}-real");
     fs::create_dir_all(fixture.root.path().join(&runtime_wrapper)).expect("wrapper runtime");
@@ -438,7 +477,10 @@ fn added_for(
             &["commit", "--quiet", "--message=update", "--", "file-00001"],
         );
     }
-    return wrapper_counts.minus(real_counts);
+    return Arms {
+        wrapper: wrapper_counts,
+        real: real_counts,
+    };
 }
 
 #[test]
@@ -447,25 +489,50 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
         panic!("the built wrapper is missing at {WRAPPER}");
     }
     let fixture = Fixture::new();
-    let status_small = added_for(&fixture, "status", "small", 8, 1, 0);
+    let mut out = std::io::stdout();
+    let status_small_arms = counted_for(&fixture, "status", "small", 8, 1, 0);
+    let status_small = status_small_arms.wrapper.minus(status_small_arms.real);
+    let _ = writeln!(
+        out,
+        "status small wrapper {:?} real {:?} added {status_small:?}",
+        status_small_arms.wrapper, status_small_arms.real
+    );
     for (shape, files, branches, worktrees) in [
         ("files", 400, 1, 0),
         ("branches", 8, 400, 0),
         ("worktrees", 8, 1, 32),
     ] {
-        let larger = added_for(&fixture, "status", shape, files, branches, worktrees);
+        let larger_arms = counted_for(&fixture, "status", shape, files, branches, worktrees);
+        let larger = larger_arms.wrapper.minus(larger_arms.real);
+        let _ = writeln!(
+            out,
+            "status {shape} wrapper {:?} real {:?} added {larger:?}",
+            larger_arms.wrapper, larger_arms.real
+        );
         assert_eq!(
             larger, status_small,
             "git status added work that changed with {shape}: {larger:?} against {status_small:?}"
         );
     }
-    let commit_small = added_for(&fixture, "commit", "small", 8, 1, 0);
+    let commit_small_arms = counted_for(&fixture, "commit", "small", 8, 1, 0);
+    let commit_small = commit_small_arms.wrapper.minus(commit_small_arms.real);
+    let _ = writeln!(
+        out,
+        "commit small wrapper {:?} real {:?} added {commit_small:?}",
+        commit_small_arms.wrapper, commit_small_arms.real
+    );
     for (shape, files, branches, worktrees) in [
         ("files", 400, 1, 0),
         ("branches", 8, 400, 0),
         ("worktrees", 8, 1, 32),
     ] {
-        let larger = added_for(&fixture, "commit", shape, files, branches, worktrees);
+        let larger_arms = counted_for(&fixture, "commit", shape, files, branches, worktrees);
+        let larger = larger_arms.wrapper.minus(larger_arms.real);
+        let _ = writeln!(
+            out,
+            "commit {shape} wrapper {:?} real {:?} added {larger:?}",
+            larger_arms.wrapper, larger_arms.real
+        );
         for (name, small, large) in [
             ("opens", commit_small.opens, larger.opens),
             ("stats", commit_small.stats, larger.stats),
@@ -479,9 +546,4 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
             );
         }
     }
-    let mut out = std::io::stdout();
-    let _ = writeln!(
-        out,
-        "status added {status_small:?}; commit small added {commit_small:?}"
-    );
 }
