@@ -206,10 +206,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.detect.outputs.crate_tests) }}
     name: test-crate (${{ matrix.crate }})
-    # The push checks' Rust tests run on a Namespace machine with a cache volume that keeps the Cargo build, the crates
-    # registry, and the file-time list (ci-provider.md, the cache of run 52255886533). A GitHub machine built the same
-    # task cold in run 52260156210 and was still compiling after 20 minutes.
-    runs-on: ${{ fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
+    # The crate's registry entry says its release tests take the Namespace machine with the kept build cache; every other crate runs
+    # on GitHub's ubuntu-latest (doc/decision/ci-provider.md, package/crate-release/cli/README.md).
+    runs-on: ${{ matrix.runner }}
     # A crate's test task carries its own limit, 30 minutes at most (cargo-shadow's), and the setup before it took under
     # 3 minutes in run 51689012866 (read 2026-12-24), so a hung test ends by its task, with its output, before the job does.
     timeout-minutes: 45
@@ -224,6 +223,7 @@ jobs:
         persist-credentials: false
 
     - name: Prepare a Namespace machine and the caches it keeps
+      if: ${{ matrix.namespaceMachine }}
       uses: ./.github/actions/namespace-machine-setup
       with:
         caches: 'true'

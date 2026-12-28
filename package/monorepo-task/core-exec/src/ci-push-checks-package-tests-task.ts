@@ -134,6 +134,11 @@ export type PackageTestRunner = (request: {
 const NOT_STARTED_STATUS = 127;
 
 /**
+ The limit of a step that sets none of its own, because the one task it runs carries a limit.
+ */
+export const TASK_ENDS_ITSELF: unique symbol = Symbol('step without a limit because its one task carries it',);
+
+/**
  Writes text to standard output as it is.
 
  @param text - the text
@@ -160,7 +165,10 @@ function toStandardOutput(text: string,): void {
 
  @param cwd - the folder it runs in
 
- @param limitMilliseconds - how long it may run
+ @param limitMilliseconds - how long it may run; `TASK_ENDS_ITSELF` means no limit of the step's own.
+ Only a step that runs one task carrying its own limit may pass that:
+ the publish workflow's `crate-publish-test-step.ts`,
+ whose Pants task has the `timeout` and whose job keeps `timeout-minutes` as the outer bound.
 
  @param heldOutputMilliseconds - how long its output may stay open once it is gone
 
@@ -187,7 +195,7 @@ export async function runStreamed({
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
-  readonly limitMilliseconds?: number | null;
+  readonly limitMilliseconds?: number | typeof TASK_ENDS_ITSELF;
   readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
   readonly write?: (text: string,) => void;
@@ -241,9 +249,9 @@ export async function runStreamed({
       );
   }
   /**
-   What ends the program at its limit, cleared when the run is over. Null leaves the limit to the task.
+   What ends the program at its limit, cleared when the run is over. Absent where the task ends itself.
    */
-  using limit = limitMilliseconds === null ? undefined : limitOfProgram({
+  using limit = ((typeof limitMilliseconds) === 'symbol') ? undefined : limitOfProgram({
     child,
     limitMilliseconds,
     heldOutputMilliseconds,
@@ -273,7 +281,7 @@ export async function runStreamed({
     return {
       status: (typeof code) === 'number' ? code : 1,
       output: pieces.join('',),
-      ...((limit?.passed() === true) && (limitMilliseconds !== null) ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
+      ...((limit?.passed() === true) && ((typeof limitMilliseconds) === 'number') ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
   }
   catch (error) {

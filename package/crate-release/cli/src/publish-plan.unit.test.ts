@@ -36,6 +36,10 @@ import {
 } from './publish-plan.ts';
 import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { findRepositoryRoot } from './repository-root.ts';
+import {
+  githubTestRunner,
+  namespaceTestRunnerLabels,
+} from './test-runner-labels.ts';
 
 //region Fixtures
 
@@ -519,6 +523,8 @@ await describe({
               crate: 'monochromatic-nested-wayland-session',
               version: '0.1.0',
               directory: 'package/nested-wayland-session/cli',
+              runner: githubTestRunner,
+              namespaceMachine: false,
             }]);
           },
         }),
@@ -584,6 +590,8 @@ await describe({
               crate,
               version,
               directory: 'package/git-policy/cli',
+              runner: namespaceTestRunnerLabels,
+              namespaceMachine: true,
             }]);
             expect(plan.alphaPublishes.map(function crateOf(leg) {
               return leg.crate;
@@ -594,6 +602,25 @@ await describe({
             expect(release?.crate).toBe(crate);
             expect(release?.alpha).toBe(true);
             expect(release?.requiresTestPass).toBe(true);
+          },
+        }),
+        it({
+          name: 'gives the wrapper\'s test job the Namespace machine and another crate\'s test job GitHub\'s ubuntu-latest',
+          fn: async () => {
+            const wrapper = 'monochromatic-git-policy-cli';
+            const other = 'monochromatic-nested-wayland-session';
+            const plan = await planOf({
+              publishing: {
+                [wrapper]: '0.6.1',
+                [other]: '0.1.0',
+              },
+            });
+            expect(plan.tests.map(function runnerOf(leg) {
+              return [leg.crate, leg.runner, leg.namespaceMachine];
+            })).toEqual([
+              [wrapper, namespaceTestRunnerLabels, true],
+              [other, githubTestRunner, false],
+            ]);
           },
         }),
         it({

@@ -474,7 +474,20 @@ For every other version:
 - The job holds no publishing credential:
   a crate's tests and everything they compile run as code,
   and the publish jobs hold the token crates.io trusts.
-  It saves no cache.
+  Tests run on GitHub's `ubuntu-latest`,
+  unless the crate's registry entry sets `testsOnNamespaceMachine`.
+  That switch gives the crate's release tests the Namespace machine with the kept build cache that the push checks'
+  Rust tests use:
+  16 processors and a cache volume holding the Cargo build folder,
+  the crates registry and the
+  file-time list.
+  Only that leg runs `namespace-machine-setup`;
+  every other crate's test job stays on `ubuntu-latest`.
+  The step adds no time limit of its own
+  (`crate-publish-test-step.ts` passes `null` to `runStreamed`,
+  meaning no limit of the step);
+  the task's Pants `timeout` is the bound,
+  and the job's `timeout-minutes` stays the outer bound.
 - It prepares the runner and runs the crate's `test` target through the programs of the Rust tests check
   of the push checks,
   from that check's tables
@@ -778,6 +791,11 @@ all optional:
 - `alphasNeedTests`:
   whether an alpha of the crate waits for its tests in the publish run,
   as every other version does;
+  `monochromatic-git-policy-cli` sets it true.
+- `testsOnNamespaceMachine`:
+  whether the crate's release tests run on the Namespace machine with the kept build cache
+  (the labels live in `src/test-runner-labels.ts`),
+  instead of GitHub's `ubuntu-latest`;
   `monochromatic-git-policy-cli` sets it true.
 
 The wait commands read `keepsOlderVersions`,
