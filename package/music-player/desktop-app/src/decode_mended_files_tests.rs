@@ -530,6 +530,13 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     let peak = decode_peak(source.as_mut());
     assert!(peak > 0.0 && peak <= 1.0);
     drop(source);
+    let mut seeking = open(&path).expect("IMA 3 bits opens again for its seek");
+    seeking
+        .seek(spec.duration_secs / 2.0)
+        .expect("IMA 3 bits seeks");
+    let after_seek = rest(seeking.as_mut());
+    assert!(!after_seek.is_empty());
+    assert!(after_seek.iter().all(|sample| return sample.is_finite()));
     let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
     let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
     assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);

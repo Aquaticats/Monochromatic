@@ -83,6 +83,13 @@ fn mended_invented_files_read_their_facts_from_symphonia() {
             Some("2 (stereo)"),
             "{name} names its channels"
         );
+        if name == "invented-matroska.mka" {
+            assert_eq!(
+                find_row(&groups, "", "Title").map(|row| return row.value.as_str()),
+                Some("Invented title"),
+                "{name} shows its tags"
+            );
+        }
     }
 }
 

@@ -1505,6 +1505,7 @@ fn invented_matroska_file_details_shows_the_cells_its_facts_give() {
         ("Format", "FLAC in Matroska, 16-bit"),
         ("Sample rate", "44,100 Hz"),
         ("Channels", "2 (stereo)"),
+        ("Title", "Invented title"),
     ] {
         assert!(
             facts
