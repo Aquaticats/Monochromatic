@@ -31,11 +31,6 @@ export const FUZZ_TASK_EXEMPTIONS: readonly FuzzTaskExemption[] = [
     reason: 'its campaign runs one round after another until someone stops it; 866 rounds passed in run 51808412880 before '
       + 'the job was cancelled at its limit',
   },
-  {
-    address: '//package/git-policy/cli.fuzz:smoke',
-    reason: 'its instrumented build compiles two large crates side by side, and both compilers are ended for memory on the '
-      + '16 GB of a hosted runner (run 51808412880)',
-  },
 ];
 
 //endregion What no run can run

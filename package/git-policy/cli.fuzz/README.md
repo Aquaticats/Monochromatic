@@ -76,7 +76,8 @@ The lifecycle runs with fixed repository answers and locations that do not exist
 so it reads no configuration and starts no Git.
 Whatever the arguments,
 a forwarded command must not be a `git commit` without a dry-run or status-format option,
-a `git push` without a dry-run option while the built-in content policy is on,
+a `git push` without a dry-run option while the built-in content policy is on
+unless the push asks Git for help and so publishes nothing,
 or a `git add` in a worktree while that policy is on
 (the fixed answers prepare no candidates,
 so that policy cannot read them).
@@ -98,7 +99,7 @@ and the entry a forced `git mv` writes over) are answered empty and reached by n
 A write of the settings every worktree shares is refused in a linked worktree,
 naming the main checkout the fixed location puts beside it,
 and left to Git where no other checkout shares them.
-The dry-run options are restated from Git's documentation instead of read from the subject's tables.
+The dry-run options and the push help spellings are restated from Git's documentation instead of read from the subject's tables.
 
 ### `batch_reply`
 
