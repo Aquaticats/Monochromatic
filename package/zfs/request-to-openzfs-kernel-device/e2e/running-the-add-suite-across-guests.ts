@@ -221,6 +221,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
    suite is gone even after a SIGKILL.
    */
+  process.env[SUITE_OWNER_PID_ENV] = String(process.pid,);
   /**
    The signal listening that ends every remembered machine before this suite goes.
    */
