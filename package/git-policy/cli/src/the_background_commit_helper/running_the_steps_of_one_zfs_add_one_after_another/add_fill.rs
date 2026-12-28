@@ -327,7 +327,6 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     input.stops.after("exchange");
     input.stops.hold("exchange").map_err(FillRefusal::from)?;
     check_the_result(input)?;
-    super::add_fill_keep_the_writers_paths::name_kept_files(input, Some(&prepared.manifest))?;
     // The filled worktree is no resumable state, so the proof's records go in
     // the design's order: the marker first, then the capture. A kill between
     // them leaves a capture whose nonce the next add clears.

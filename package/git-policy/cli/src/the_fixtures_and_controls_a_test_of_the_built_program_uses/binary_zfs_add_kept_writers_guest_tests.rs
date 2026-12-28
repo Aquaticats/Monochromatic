@@ -325,6 +325,7 @@ fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
         "the commit's version stands there"
     );
     fixture.git(&["checkout", "--", "second.txt"]);
+    let _gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("source-new.txt"));
     fixture.clear_the_slot(name);
     restore.forget();
 }
