@@ -494,6 +494,15 @@ fn the_slow_lanes_partition_the_slow_kinds() {
         claimed, slow,
         "the prewarm lane, the relink lane and the other slow lane are the slow kinds, each named once"
     );
+    assert_eq!(
+        RELINK_KINDS,
+        &[WorkKind::Relink],
+        "the relink lane claims only the relink"
+    );
+    assert!(
+        !OTHER_SLOW_KINDS.contains(&WorkKind::Relink),
+        "the housekeeping lane never claims a relink"
+    );
 }
 
 /// A repository tracking a bare remote,

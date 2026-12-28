@@ -142,36 +142,33 @@ pub(super) async fn run_waited(
         }
         for wake in wakes {
             let handlers_for_wake: Arc<GitHandlers> = Arc::clone(&handlers);
-            let busy_for_wake: Arc<AtomicUsize> = Arc::clone(&busy);
-            let _started: tokio::task::JoinHandle<()> = tokio::spawn(async move {
-                let _counted: TheLaneIsBusy = TheLaneIsBusy::raising(&busy_for_wake);
-                let (git_dir, review_key): Wake = wake;
-                loop {
-                    if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
-                        return;
-                    }
-                    let mut keys: std::collections::HashMap<PathBuf, ReviewKey> =
-                        std::collections::HashMap::new();
-                    if let Some(key) = review_key.clone() {
-                        keys.insert(git_dir.clone(), key);
-                    }
-                    let round: GitHandlers = handlers_for_wake.for_round(keys);
-                    let looked: Option<Duration> =
-                        a_look_that_may_panic(drain_the_slow_work_of_kinds_awaiting(
-                            git_dir.as_path(),
-                            &round,
-                            housekeeping,
-                            lease,
-                            host,
-                            kinds,
-                        ))
-                        .await;
-                    let Some(wait): Option<Duration> = looked else {
-                        return;
-                    };
-                    tokio::time::sleep(wait).await;
+            let _counted: TheLaneIsBusy = TheLaneIsBusy::raising(&busy);
+            let (git_dir, review_key): Wake = wake;
+            loop {
+                if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+                    return;
                 }
-            });
+                let mut keys: std::collections::HashMap<PathBuf, ReviewKey> =
+                    std::collections::HashMap::new();
+                if let Some(key) = review_key.clone() {
+                    keys.insert(git_dir.clone(), key);
+                }
+                let round: GitHandlers = handlers_for_wake.for_round(keys);
+                let looked: Option<Duration> =
+                    a_look_that_may_panic(drain_the_slow_work_of_kinds_awaiting(
+                        git_dir.as_path(),
+                        &round,
+                        housekeeping,
+                        lease,
+                        host,
+                        kinds,
+                    ))
+                    .await;
+                let Some(wait): Option<Duration> = looked else {
+                    break;
+                };
+                tokio::time::sleep(wait).await;
+            }
         }
     }
 }
