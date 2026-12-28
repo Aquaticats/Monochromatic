@@ -509,8 +509,9 @@ fn counted_for(
 /// `commit small wrapper { opens: 304, stats: 1462, syncs: 0, listings: 64, programs: 7 }`,
 /// `commit files wrapper { opens: 300, stats: 1846, syncs: 0, listings: 64, programs: 6 }`,
 /// `commit branches wrapper { opens: 300, stats: 1454, syncs: 0, listings: 64, programs: 6 }`,
-/// and `commit worktrees wrapper { opens: 300, stats: 1454, syncs: 0, listings: 64, programs: 6 }`,
-/// recorded in `keep/run-6-measure-aged.log`.
+/// and `commit worktrees wrapper { opens: 300, stats: 1454, syncs: 0, listings: 64, programs: 6 }`.
+/// The test prints these lines,
+/// so a run shows what they are today.
 /// One whole lookup per added file,
 /// branch or worktree would add one to each of these differences
 /// per added thing,
