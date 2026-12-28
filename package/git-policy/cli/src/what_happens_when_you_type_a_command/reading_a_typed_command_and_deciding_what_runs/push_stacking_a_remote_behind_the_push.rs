@@ -32,17 +32,15 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::stackable_option_tokens;
 /// The shared bound on how often one question is put to a remote.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::wait_after_failed_connection;
-/// The coordinator's Git and its read-only query runner.
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
-    PushGit,
-    run_query,
-};
+/// The coordinator's Git.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The dry run that reports what a repeated push still sends.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::probe_manual_push_and_destination;
 /// The failed push's plan and the same push run with other words.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_command_itself::{
+    NotedRemoteTracking,
     already_holds_its_object,
     the_push_again_with_arguments,
 };
@@ -57,65 +55,6 @@ use std::ffi::OsString;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
-
-/// What:
-///  Values of the local remote-tracking references before the push began,
-///  by full reference name.
-/// Why:
-///   A push declined on purpose leaves the remote where it was,
-///  so a remote value equal to the noted one is no move this push can answer by repeating.
-pub(crate) type NotedRemoteTracking = BTreeMap<String, String>;
-
-/// What:
-///  The one local read's format,
-///  which the wrapper's in-process `for-each-ref` reader answers without starting Git.
-/// Why:
-///  The reader accepts exactly this format and no reference operands,
-///  so the note costs no program start in a checkout with at most 256 references.
-const LISTING_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(symref)";
-
-/// What:
-///  Note the remote-tracking reference values before the push runs.
-/// Why:
-///   This is the witness that the remote moved during the push:
-///  the dry run after a refusal reports where the remote is,
-///  and only a value that differs from the noted one can be the other push's advance.
-///  A linked worktree or more than 256 references starts one Git process;
-///  otherwise the in-process reader answers with no program started.
-pub(crate) fn note_remote_tracking_values(git: &PushGit) -> NotedRemoteTracking {
-    let mut noted: NotedRemoteTracking = BTreeMap::new();
-    let arguments: Vec<OsString> = [
-        OsString::from("for-each-ref"),
-        OsString::from(LISTING_FORMAT),
-    ]
-    .to_vec();
-    let output = match run_query(git, arguments.as_slice()) {
-        Ok(found) => found,
-        Err(error) => {
-            debug(
-                TAG,
-                &format!("remote-tracking values could not be read: {error}"),
-            );
-            return noted;
-        }
-    };
-    if output.code != Some(0) {
-        return noted;
-    }
-    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-        let mut fields = line.split('\0');
-        let (Some(name), Some(object), Some(symref)) =
-            (fields.next(), fields.next(), fields.next())
-        else {
-            continue;
-        };
-        if !name.starts_with("refs/remotes/") || !symref.is_empty() || object.is_empty() {
-            continue;
-        }
-        noted.insert(name.to_owned(), object.to_owned());
-    }
-    return noted;
-}
 
 /// What:
 ///  The remote-tracking reference of one update's destination branch.

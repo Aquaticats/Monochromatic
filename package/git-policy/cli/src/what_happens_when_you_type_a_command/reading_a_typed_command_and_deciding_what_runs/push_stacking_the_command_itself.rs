@@ -26,14 +26,13 @@ use crate::the_commit_command::running_the_typed_push_upload_on_the_persons_own_
     InteractiveUpload,
     upload_first,
 };
-/// The coordinator's Git.
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-/// The remote-tracking reference values noted before the push began,
-/// and the one local read that notes them.
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::{
-    NotedRemoteTracking,
-    note_remote_tracking_values,
+/// The coordinator's Git and its read-only query runner.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
+    PushGit,
+    run_query,
 };
+/// The diagnostic log of the wrapper.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
@@ -49,8 +48,72 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// ```
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 use std::ffi::OsString;
+/// Values of remote-tracking references by full reference name.
+use std::collections::BTreeMap;
 /// Standard error as a writable stream.
 use std::io::Write;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "monochromatic-git-policy-cli";
+
+/// What:
+///  Values of the local remote-tracking references before the push began,
+///  by full reference name.
+/// Why:
+///   A push declined on purpose leaves the remote where it was,
+///  so a remote value equal to the noted one is no move this push can answer by repeating.
+pub(crate) type NotedRemoteTracking = BTreeMap<String, String>;
+
+/// What:
+///  The one local read's format,
+///  which the wrapper's in-process `for-each-ref` reader answers without starting Git.
+/// Why:
+///  The reader accepts exactly this format and no reference operands,
+///  so the note costs no program start in a checkout with at most 256 references.
+const LISTING_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(symref)";
+
+/// What:
+///  Note the remote-tracking reference values before the push runs.
+/// Why:
+///   This is the witness that the remote moved during the push:
+///  the dry run after a refusal reports where the remote is,
+///  and only a value that differs from the noted one can be the other push's advance.
+///  A linked worktree or more than 256 references starts one Git process;
+///  otherwise the in-process reader answers with no program started.
+pub(crate) fn note_remote_tracking_values(git: &PushGit) -> NotedRemoteTracking {
+    let mut noted: NotedRemoteTracking = BTreeMap::new();
+    let arguments: Vec<OsString> = [
+        OsString::from("for-each-ref"),
+        OsString::from(LISTING_FORMAT),
+    ]
+    .to_vec();
+    let output = match run_query(git, arguments.as_slice()) {
+        Ok(found) => found,
+        Err(error) => {
+            debug(
+                TAG,
+                &format!("remote-tracking values could not be read: {error}"),
+            );
+            return noted;
+        }
+    };
+    if output.code != Some(0) {
+        return noted;
+    }
+    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+        let mut fields = line.split('\0');
+        let (Some(name), Some(object), Some(symref)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if !name.starts_with("refs/remotes/") || !symref.is_empty() || object.is_empty() {
+            continue;
+        }
+        noted.insert(name.to_owned(), object.to_owned());
+    }
+    return noted;
+}
 
 /// How the push the person typed ended,
 /// and what an integration of its failure needs.
@@ -139,8 +202,8 @@ pub(crate) fn the_push_itself(
     // const noted = held !== 'leftToGit' ? noteRemoteTrackingValues(git) : new Map();
     // ```
     let cwd: Option<std::path::PathBuf> = forward.start_directory.clone();
-    let git_before_push: Option<PushGit> = cwd.as_ref().map(|directory| {
-        return PushGit {
+    let git_before_push: Option<PushGit> = match cwd.as_ref() {
+        Some(directory) => Some(PushGit {
             real_git: forward.real_git.clone(),
             cwd: directory.clone(),
             environment: environment_with_overlay(
@@ -148,8 +211,9 @@ pub(crate) fn the_push_itself(
                 forward.overlay.as_slice(),
             ),
             lfs: false,
-        };
-    });
+        }),
+        None => None,
+    };
     let noted: NotedRemoteTracking = if forward.held != HeldJudgement::LeftToGit {
         match git_before_push.as_ref() {
             Some(git) => note_remote_tracking_values(git),
