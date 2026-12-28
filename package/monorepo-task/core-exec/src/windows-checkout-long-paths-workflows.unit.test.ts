@@ -30,10 +30,6 @@ import {
   PLATFORMS,
 } from '../dist/final/node/testing-music-player-release.mjs';
 import {
-  githubTestRunner,
-  namespaceTestRunnerLabels,
-} from '../../../crate-release/cli/src/test-runner-labels.ts';
-import {
   machinesChosenBy,
   matrixKeysChosenBetween,
 } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
@@ -371,6 +367,17 @@ const REGISTRY_TEXT = await readFile(
   ),
   'utf8',
 );
+
+/**
+ The runner labels the publish workflow's test matrix can hold, read from the crate release helpers without adding a
+ workspace dependency for one check.
+ */
+const { githubTestRunner, namespaceTestRunnerLabels } = await import(
+  new URL('../../../crate-release/cli/src/test-runner-labels.ts', import.meta.url).href
+) as {
+  readonly githubTestRunner: string;
+  readonly namespaceTestRunnerLabels: readonly string[];
+};
 
 /**
  The registry's entries, as much of each as this check reads.
