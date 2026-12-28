@@ -119,7 +119,6 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
     }
 }
 
-
 /// What:
 ///  The held commit of one branch that still waits for locks,
 ///  when a settlement of the worktree left it waiting.

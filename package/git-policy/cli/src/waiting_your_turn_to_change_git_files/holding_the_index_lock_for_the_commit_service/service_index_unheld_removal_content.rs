@@ -19,6 +19,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::proved_gone_writer;
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::PidFile;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::LockMetadata;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Disuse;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile as JudgedPidFile;
 use std::io::{
     Seek,
     SeekFrom,
@@ -79,4 +82,71 @@ pub(crate) fn cut_lock_has_no_proof_of_its_writer(
     let cut_content: bool = content == RemovableIndexContent::NotWholeIndex;
     return cut_content
         && matches!(pid_file, PidFile::Owner(pid, owner) if owner.gone() && proved_gone_writer(common_directory_of(index.parent().unwrap_or(Path::new("."))).as_path(), *pid).is_none());
+}
+
+/// What:
+///  Whether the open lock still holds the removable content it was judged to hold.
+/// Why:
+///  A Git that wrote the index into the lock while the scan ran is the editor-phase holder,
+///  so the file is judged again through the descriptor it was opened with as late as the removal can be decided.
+///
+/// In TS you'd write (pseudocode):
+///
+pub(crate) fn still_the_removable_content(
+    file: &mut std::fs::File,
+    index: &Path,
+    content: RemovableIndexContent,
+) -> bool {
+    let Ok(filled) = file.metadata() else {
+        return false;
+    };
+    return filled.is_file() && removable_content(file, index) == Some(content);
+}
+
+/// What:
+///  Whether the disuse proof holds for the lock's PID file and the live-writer answer.
+/// Why:
+///  An empty lock and a cut lock share the PID-file rules,
+///  and only some cases mark the stale PID file to be set aside with the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proved = disuse_is_proved(disuse, pidFile, pidState, identity, noLiveWriter, stalePidFile);
+/// ```
+pub(crate) fn disuse_is_proved(
+    disuse: Disuse,
+    pid_file: &PidFile,
+    pid_state: &JudgedPidFile,
+    identity: &LockMetadata,
+    no_live_writer: bool,
+    stale_pid_file: &mut bool,
+) -> bool {
+    return match disuse {
+        Disuse::Unowned => match pid_file {
+            // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
+            PidFile::Absent => no_live_writer,
+            PidFile::Malformed(_) | PidFile::Unreadable(_) => {
+                *stale_pid_file = true;
+                no_live_writer
+            }
+            PidFile::Owner(_, owner) => match pid_state {
+                JudgedPidFile::Names(_) if owner.names_git() && !owner.starts_after(identity) => {
+                    false
+                }
+                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_) if owner.gone() => true,
+                JudgedPidFile::Names(_) | JudgedPidFile::Unproven(_)
+                    if owner.starts_after(identity) =>
+                {
+                    *stale_pid_file = true;
+                    true
+                }
+                // A PID file born strictly before the lock belongs to an earlier holder, so it is no record of this lock's maker.
+                JudgedPidFile::Older(_) => {
+                    *stale_pid_file = owner.gone() || owner.starts_after(identity);
+                    no_live_writer
+                }
+                _ => false,
+            },
+        },
+    };
 }
