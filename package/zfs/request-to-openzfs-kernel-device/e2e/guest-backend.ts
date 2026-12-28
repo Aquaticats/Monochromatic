@@ -501,8 +501,13 @@ const THIS_MACHINE_BACKEND: GuestBackend = {
   hostnameOf: function thisMachineHostname(): string {
     return hostname();
   },
-  // The GitHub runner's user has passwordless sudo and the script runs as root on the machine itself.
-  rootWords: ROOT_WORDS_OVER_SSH,
+  // The GitHub runner's user has passwordless sudo and the script runs as root on the machine itself; sudo resets PATH,
+  // so the sbin directories the distribution and built OpenZFS tools live in are put back for every guest script.
+  rootWords: [
+    ...ROOT_WORDS_OVER_SSH,
+    'env',
+    'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+  ],
   pushDestinationOf: function thisMachinePushDestination(file: string,): string {
     return `/opt/zfs-add-tests-shared/${file}`;
   },
