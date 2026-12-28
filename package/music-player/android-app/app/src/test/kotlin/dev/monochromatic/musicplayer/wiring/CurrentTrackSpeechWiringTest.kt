@@ -1,5 +1,5 @@
 // The Android accessibility nodes of the track list's current row: it says the song is the current track as its
-// state, keeps the visible title and supporting line, and never says selected or checked.
+// state, keeps the visible title and supporting line as descendants, and never says selected or checked.
 
 package dev.monochromatic.musicplayer.wiring
 
@@ -38,6 +38,12 @@ private const val OPENING_STATE: String = "Opening"
 /** The supporting line shown under the invented track's title. */
 private const val SUPPORTING_LINE: String = "0:06 −18.0 dBTP"
 
+/** Shift of a virtual-child id inside Android's packed child id. */
+private const val VIRTUAL_CHILD_ID_SHIFT: Int = Long.SIZE_BITS - Int.SIZE_BITS
+
+/** Hidden method that returns the packed child id of an Android accessibility node. */
+private const val CHILD_ID_METHOD: String = "getChildId"
+
 /** One row of the invented page, with a title and an optional supporting line. */
 private fun speechRow(track: Int, supportingLine: String? = SUPPORTING_LINE): TrackListEntry =
     TrackListEntry.RowEntry(
@@ -53,14 +59,38 @@ private fun speechRow(track: Int, supportingLine: String? = SUPPORTING_LINE): Tr
 private fun describe(node: TalkBackNode): String = "id=${node.id} " +
     "state=${node.info.stateDescription} text=${node.info.text} description=${node.info.contentDescription} " +
     "class=${node.info.className} selected=${node.info.isSelected} checkable=${node.info.isCheckable} " +
-    "checked=${node.info.isChecked} children=${node.info.childCount}"
+    "children=${node.info.childCount}"
 
 /** Listing of every node Android gives TalkBack, for a failure message. */
 private fun describeTree(tree: List<TalkBackNode>): String = tree.joinToString("\n  ", "\n  ") { describe(it) }
 
-/** The Android node whose visible text holds [text], or null when no row carries it. */
-private fun List<TalkBackNode>.rowSaying(text: String): AccessibilityNodeInfo? =
-    firstOrNull { node -> node.info.text?.toString()?.contains(text) == true }?.info
+/** Virtual ids of the direct children of [info]. */
+private fun childIds(info: AccessibilityNodeInfo): List<Int> =
+    (0 until info.childCount).map { index ->
+        val packed: Long = info.javaClass
+            .getMethod(CHILD_ID_METHOD, Integer.TYPE)
+            .invoke(info, index) as Long
+        (packed ushr VIRTUAL_CHILD_ID_SHIFT).toInt()
+    }
+
+/** Visible text of [root] and every node Android gives TalkBack below it. */
+private fun subtreeTexts(tree: List<TalkBackNode>, root: TalkBackNode): List<String> {
+    val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
+    val texts: MutableList<String> = mutableListOf()
+    val pending: ArrayDeque<Int> = ArrayDeque(listOf(root.id))
+    val seen: MutableSet<Int> = mutableSetOf()
+    while (pending.isNotEmpty()) {
+        val id: Int = pending.removeLast()
+        if (!seen.add(id)) {
+            continue
+        }
+        val node: TalkBackNode = byId[id] ?: continue
+        node.info.text?.toString()?.let { text -> if (text.isNotEmpty()) texts += text }
+        node.info.contentDescription?.toString()?.let { text -> if (text.isNotEmpty()) texts += text }
+        pending.addAll(childIds(node.info))
+    }
+    return texts
+}
 
 /** Android accessibility-node cases of the track list's current row and opening row. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,7 +128,7 @@ class CurrentTrackSpeechWiringTest {
         return (root.root as ViewRootForTest).view
     }
 
-    /** The current row says `Current track` as its state and keeps its title and supporting line. */
+    /** The current row says `Current track` as its state and keeps its title and supporting line as descendants. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theCurrentRowSaysItIsTheCurrentTrackAndKeepsItsVisibleText() {
         val entries = listOf(speechRow(0), speechRow(1), speechRow(2))
@@ -109,29 +139,26 @@ class CurrentTrackSpeechWiringTest {
             1,
             currentNodes.size,
         )
-        val current: AccessibilityNodeInfo = currentNodes.single().info
+        val current: TalkBackNode = currentNodes.single()
         assertFalse(
-            "the current row is not reported selected or checked" + describe(currentNodes.single()),
-            current.isSelected || current.isChecked || current.isCheckable,
+            "the current row is not reported selected or checkable" + describe(current),
+            current.info.isSelected || current.info.isCheckable,
         )
-        assertNull(
-            "the row is not one hand-composed description" + describe(currentNodes.single()),
-            current.contentDescription,
-        )
-        val text: String = current.text?.toString().orEmpty()
-        assertTrue("the current row keeps its title: $text", text.contains(titleOf(1)))
-        assertTrue("the current row keeps its supporting line: $text", text.contains(SUPPORTING_LINE))
+        assertNull("the row is not one hand-composed description" + describe(current), current.info.contentDescription)
+        val texts: List<String> = subtreeTexts(tree, current)
+        assertTrue("the current row keeps its title: $texts", texts.contains(titleOf(1)))
+        assertTrue("the current row keeps its supporting line: $texts", texts.contains(SUPPORTING_LINE))
         assertTrue(
-            "the other rows say no current state" + describeTree(tree),
+            "no other row says a state" + describeTree(tree),
             tree.none { node ->
-                val rowText = node.info.text?.toString().orEmpty()
-                (rowText.contains(titleOf(0)) || rowText.contains(titleOf(2))) &&
-                    node.info.stateDescription != null
+                node.id != current.id &&
+                    node.info.stateDescription != null &&
+                    subtreeTexts(tree, node).any { text -> text == titleOf(0) || text == titleOf(2) }
             },
         )
         assertTrue(
-            "no row is reported selected or checked" + describeTree(tree),
-            tree.none { node -> node.info.isSelected || node.info.isChecked || node.info.isCheckable },
+            "no row is reported selected or checkable" + describeTree(tree),
+            tree.none { node -> node.info.isSelected || node.info.isCheckable },
         )
     }
 
@@ -140,12 +167,17 @@ class CurrentTrackSpeechWiringTest {
     fun theCurrentRowBeingOpenedStillSaysOpening() {
         val entries = listOf(speechRow(0), speechRow(1), speechRow(2))
         val tree = talkBackNodes(show(entries, playingIndex = libraryIndexOf(1), openingIndex = libraryIndexOf(1)))
-        val opening: AccessibilityNodeInfo = tree.rowSaying(titleOf(1))
-            ?: error("the current row is present" + describeTree(tree))
+        val openingNodes = tree.filter { node -> node.info.stateDescription?.toString() == OPENING_STATE }
         assertEquals(
-            "the opening row still says it is opening" + describeTree(tree),
-            OPENING_STATE,
-            opening.stateDescription?.toString(),
+            "one Android node says $OPENING_STATE" + describeTree(tree),
+            1,
+            openingNodes.size,
+        )
+        val opening: TalkBackNode = openingNodes.single()
+        val texts: List<String> = subtreeTexts(tree, opening)
+        assertTrue(
+            "the opening row still carries its title: $texts" + describeTree(tree),
+            texts.contains(titleOf(1)),
         )
     }
 }
