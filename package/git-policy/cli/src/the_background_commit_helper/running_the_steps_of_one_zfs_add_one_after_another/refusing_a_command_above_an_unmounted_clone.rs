@@ -20,12 +20,15 @@ use super::unfinished_add_recovery_slots::Standing;
 use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
     LiveMountWaitClock,
     MountBack,
+    MountPresence,
     MountWaitClock,
     UnmountedCloneSeams,
+    confirmed_mount_presence,
 };
 use super::the_wait_and_lines_of_a_command_above_an_unmounted_clone::{
     after_the_mount,
     files_below_mount_line,
+    mount_unreadable_line,
     not_mounted_line,
     removed_while_waiting_line,
     wait_for_mount_while_claim_held,
@@ -76,31 +79,29 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
     clock: &dyn MountWaitClock,
 ) -> Standing {
     let main: &Path = common_dir.parent().unwrap_or(common_dir);
-    let mounted_device: Option<u64> =
-        match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-            Ok(device) => device,
-            Err(_reason) => {
-                return Standing::Refused(not_mounted_line(
-                    record,
-                    slot,
-                    slot_path,
-                    main,
-                    None,
-                    Some("whether the clone is mounted at its slot could not be read"),
-                ));
-            }
-        };
-    if let Some(device) = mounted_device {
-        return after_the_mount(slot_path, process_start, device, seams);
+    match confirmed_mount_presence(seams, slot_path, record.clone_dataset.as_str()) {
+        MountPresence::Mounted(device) => {
+            return after_the_mount(slot_path, process_start, device, seams);
+        }
+        MountPresence::Unreadable(reason) => {
+            return Standing::Refused(mount_unreadable_line(
+                record,
+                slot,
+                slot_path,
+                main,
+                reason.as_str(),
+            ));
+        }
+        MountPresence::ConfirmedAbsent => {}
     }
     match seams.files_besides_git(slot_path) {
         Ok(None) => {}
         Ok(Some((names, more))) => {
-            match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-                Ok(Some(device)) => {
+            match confirmed_mount_presence(seams, slot_path, record.clone_dataset.as_str()) {
+                MountPresence::Mounted(device) => {
                     return after_the_mount(slot_path, process_start, device, seams);
                 }
-                Ok(None) => {
+                MountPresence::ConfirmedAbsent => {
                     return Standing::Refused(files_below_mount_line(
                         record,
                         slot,
@@ -110,14 +111,13 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
                         more,
                     ));
                 }
-                Err(_reason) => {
-                    return Standing::Refused(not_mounted_line(
+                MountPresence::Unreadable(reason) => {
+                    return Standing::Refused(mount_unreadable_line(
                         record,
                         slot,
                         slot_path,
                         main,
-                        None,
-                        Some("whether the clone is mounted at its slot could not be read"),
+                        reason.as_str(),
                     ));
                 }
             }
@@ -159,6 +159,15 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
                 Some(reason.as_str()),
             ));
         }
+        Ok(MountBack::Unreadable(reason)) => {
+            return Standing::Refused(mount_unreadable_line(
+                record,
+                slot,
+                slot_path,
+                main,
+                reason.as_str(),
+            ));
+        }
         Err(reason) => {
             return Standing::Refused(not_mounted_line(
                 record,
@@ -170,11 +179,11 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
             ));
         }
     }
-    match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-        Ok(Some(device)) => {
+    match confirmed_mount_presence(seams, slot_path, record.clone_dataset.as_str()) {
+        MountPresence::Mounted(device) => {
             return after_the_mount(slot_path, process_start, device, seams);
         }
-        Ok(None) => {
+        MountPresence::ConfirmedAbsent => {
             return Standing::Refused(not_mounted_line(
                 record,
                 slot,
@@ -184,14 +193,13 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
                 Some("the slot still shows no mount after the request answered"),
             ));
         }
-        Err(_reason) => {
-            return Standing::Refused(not_mounted_line(
+        MountPresence::Unreadable(reason) => {
+            return Standing::Refused(mount_unreadable_line(
                 record,
                 slot,
                 slot_path,
                 main,
-                None,
-                Some("the slot's mount could not be read after the request answered"),
+                reason.as_str(),
             ));
         }
     }
