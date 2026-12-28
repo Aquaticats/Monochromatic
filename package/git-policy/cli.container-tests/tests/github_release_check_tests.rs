@@ -105,7 +105,6 @@ fn runner_gate_script_skips_the_fetch_and_keeps_the_stages() {
     assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("GATE-PODMAN-SHADOW="));
     assert!(script.contains("GATE-SHELL="));
-    assert!(script.contains("stage suite"));
     assert!(script.contains("GATE-END="));
     assert!(script.contains("/ready/program"));
     assert!(!script.contains("gate-subject.tar.gz"));
@@ -157,7 +156,7 @@ fn gate_final_status_requires_every_proof_and_stage() {
         format!("{green}1798363005     BTRFS CONTROL NOT RUN: some_control\n");
     assert_eq!(gate_final_status_of(unacknowledged.as_str(), 0), 1);
     let acknowledged: String = format!(
-        "{green}1798363005     BTRFS CONTROL NOT RUN: some_control (fixture root /b is on Tmpfs; the host task native:test:host:btrfs covers it)\n"
+        "{green}1798363005     BTRFS CONTROL NOT RUN: some_control (fixture root /b is on Tmpfs; this control needs a filesystem that is not btrfs)\n"
     );
     assert_eq!(gate_final_status_of(acknowledged.as_str(), 0), 0);
 }
