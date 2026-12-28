@@ -3049,6 +3049,10 @@ as on Android,
 and no other result says anything of it.
 The query field keeps the keyboard for typing,
 and the focused element is the ringed result row while there is one and the query field otherwise.
+A search that finds nothing says so when the message comes,
+and the invitation of an empty field says nothing.
+On the Licenses page the keyboard is on the notices,
+a group named `License notices`.
 Every row keeps its own name and default action for a screen reader's own keys.
 A message at the bottom of the page,
 such as `Moved to trash` with Undo,

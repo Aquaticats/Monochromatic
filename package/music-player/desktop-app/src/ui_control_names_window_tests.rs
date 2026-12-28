@@ -128,12 +128,16 @@ fn focused_control(app: &AppWindow) -> (String, AccessibleRole, String) {
     let label = focus_label(app);
     let (role, spoken) = focused_accessible(app);
     let name = spoken.unwrap_or_default();
-    if role != AccessibleRole::None {
-        assert!(
-            !name.trim().is_empty(),
-            "{label} holds the keyboard with role {role:?} and no name"
-        );
-    }
+    // An element without a role is not there for a screen reader, so the keyboard on it is silent.
+    assert_ne!(
+        role,
+        AccessibleRole::None,
+        "{label} holds the keyboard and has no role"
+    );
+    assert!(
+        !name.trim().is_empty(),
+        "{label} holds the keyboard with role {role:?} and no name"
+    );
     return (label, role, name);
 }
 
@@ -790,6 +794,12 @@ fn the_settings_and_editor_controls_are_named_when_focused() {
     advance(32);
     assert_eq!(licenses_app.get_route(), 4, "the Licenses page opened");
     assert_every_control_named(&licenses_app);
+    assert_focused_name(
+        &licenses_app,
+        "licenses-text",
+        AccessibleRole::Groupbox,
+        "License notices",
+    );
     tab_controls_until(&licenses_app, "licenses-back");
     assert_focused_name(
         &licenses_app,

@@ -123,7 +123,9 @@ export component LicensesPage inherits Rectangle {
     // It is a button zone, so Enter and Space are left alone and the window's shortcuts keep working.
     text-focus := FocusStop {
         label: "licenses-text";
-        accessible-role: none;
+        // The notices are lines of one text, so they are a group with a name and not a list of things to choose from.
+        spoken-name: "License notices";
+        accessible-role: groupbox;
         zone: 6;
         activates: false;
         x: 0px;
@@ -151,6 +153,27 @@ export component LicensesPage inherits Rectangle {
             }
             return true;
         }
+
+        // The notice text. Lines wrap to the window width, so a row's height is its wrapped height.
+        notice-list := ListView {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+
+            for line in root.lines : Rectangle {
+                width: notice-list.width;
+                height: max(notice-line.preferred-height, 14px);
+                notice-line := Text {
+                    x: root.text-inset;
+                    width: parent.width - root.text-inset - root.scrollbar-room;
+                    text: line;
+                    font-size: Theme.body-small;
+                    color: Theme.on-surface-variant;
+                    wrap: word-wrap;
+                }
+            }
+        }
     }
 
     // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
@@ -174,33 +197,10 @@ export component LicensesPage inherits Rectangle {
         color: Theme.primary;
     }
 
-    // The notice text. Lines wrap to the window width, so a row's height is its wrapped height.
-    notice-list := ListView {
-        x: 0px;
-        y: root.list-top;
-        width: root.width;
-        height: root.height - root.list-top;
-        accessible-role: list;
-        accessible-label: "License notices";
-
-        for line in root.lines : Rectangle {
-            width: notice-list.width;
-            height: max(notice-line.preferred-height, 14px);
-            notice-line := Text {
-                x: root.text-inset;
-                width: parent.width - root.text-inset - root.scrollbar-room;
-                text: line;
-                font-size: Theme.body-small;
-                color: Theme.on-surface-variant;
-                wrap: word-wrap;
-            }
-        }
-    }
-
     // Scrollbar (D22), the same as the other lists: always visible and draggable for the pointer. The wheel passes through it.
     Scrollbar {
         x: root.width - self.width;
-        y: notice-list.y;
+        y: root.list-top;
         height: notice-list.height;
         content-y: notice-list.content-y;
         content-height: notice-list.content-height;

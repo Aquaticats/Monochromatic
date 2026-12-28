@@ -567,6 +567,9 @@ export component SearchPage inherits Rectangle {
                 horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
                 vertical-alignment: center;
                 overflow: elide;
+                // The query field keeps the keyboard, so a screen reader says what became of the search when it comes. The
+                // invitation of the empty field stays silent: the name of the field has just said the same.
+                accessible-live-region: field.text == "" ? AccessibleLiveness.off : AccessibleLiveness.polite;
             }
             if root.status-detail != "" : Rectangle { height: root.status-detail-gap; }
             if root.status-detail != "" : status-detail-text := Text {

@@ -414,12 +414,12 @@ fn the_list_builds_only_the_lines_in_view_of_a_40000_line_text() {
 }
 
 #[test]
-fn the_page_announces_its_list_and_its_back_button() {
+fn the_page_announces_its_text_and_its_back_button() {
     let app = open_settings_at(443.0);
     open_licenses_by_keyboard(&app);
-    let list = only(&app, "LicensesPage::notice-list");
-    assert_eq!(list.accessible_label().as_deref(), Some("License notices"));
-    assert_eq!(list.accessible_role(), Some(AccessibleRole::List));
+    let text = only(&app, "LicensesPage::text-focus");
+    assert_eq!(text.accessible_label().as_deref(), Some("License notices"));
+    assert_eq!(text.accessible_role(), Some(AccessibleRole::Groupbox));
     let back = only(&app, "LicensesPage::back-stop");
     assert_eq!(back.accessible_role(), Some(AccessibleRole::Button));
     assert_eq!(back.accessible_label().as_deref(), Some("Back"));
