@@ -260,27 +260,6 @@ pub fn an_whole_answer(
     };
 }
 
-/// What:
-///  A mount table that answers the same state on every read.
-/// Why:
-///  No control on a person's machine may read that machine's mounts,
-///  and a control names the one state the command's decision rests on.
-///
-pub struct AScriptedMount {
-    /// The state every read answers.
-    pub state: CloneMount,
-}
-
-impl TheSlotMount for AScriptedMount {
-    fn where_the_clone_stands(
-        &self,
-        _clone_dataset: &str,
-        _slot_path: &Path,
-    ) -> CloneMount {
-        return self.state.clone();
-    }
-}
-
 /// A mount table whose clone always stands at its slot.
 pub struct ATableAtItsSlot;
 
