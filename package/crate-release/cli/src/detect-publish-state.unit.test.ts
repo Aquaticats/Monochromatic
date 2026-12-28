@@ -409,6 +409,7 @@ async function planned({
       ...plan.builds,
       ...plan.releases,
       ...plan.alphaReleases,
+      ...plan.testedAlphaReleases,
     ],
   };
 }
@@ -1392,6 +1393,7 @@ const outputNames: readonly string[] = [
   planOutputFields.builds,
   planOutputFields.releases,
   planOutputFields.alphaReleases,
+  planOutputFields.testedAlphaReleases,
   planOutputFields.speedChecks,
   detectionOutputFields.failed,
   detectionOutputFields.errors,
@@ -1729,6 +1731,40 @@ async function runDetectProgram(options: {
 await describe({
   name: 'the executable the detect job runs',
   children: [
+    it({
+      name: 'puts the wrapper\'s alpha into the test matrix and the tested release list, and another crate\'s alpha into neither',
+      fn: async () => {
+        const testedCrate = 'monochromatic-git-policy-cli';
+        const otherCrate = 'monochromatic-nested-wayland-session';
+        const wrapperRun = await runDetectProgram({
+          eventName: dispatchEventName,
+          versions: allCratesAt(alphaVersion),
+          selectedCrate: testedCrate,
+        });
+        expect(wrapperRun.status).toBe(0);
+        expect((JSON.parse(wrapperRun.outputs[planOutputFields.tests] ?? '[]') as readonly { readonly crate: string; }[])
+          .map(function crateOf(leg) {
+            return leg.crate;
+          })).toEqual([testedCrate]);
+        expect((JSON.parse(wrapperRun.outputs[planOutputFields.testedAlphaReleases] ?? '[]') as readonly { readonly crate: string; }[])
+          .map(function crateOf(leg) {
+            return leg.crate;
+          })).toEqual([testedCrate]);
+        expect(wrapperRun.outputs[planOutputFields.alphaReleases]).toBe('[]');
+        const otherRun = await runDetectProgram({
+          eventName: dispatchEventName,
+          versions: allCratesAt(alphaVersion),
+          selectedCrate: otherCrate,
+        });
+        expect(otherRun.status).toBe(0);
+        expect(otherRun.outputs[planOutputFields.tests]).toBe('[]');
+        expect(otherRun.outputs[planOutputFields.testedAlphaReleases]).toBe('[]');
+        expect((JSON.parse(otherRun.outputs[planOutputFields.alphaReleases] ?? '[]') as readonly { readonly crate: string; }[])
+          .map(function crateOf(leg) {
+            return leg.crate;
+          })).toEqual([otherCrate]);
+      },
+    }),
     it({
       name: 'writes every declared output, exits zero, and notices a dispatch\'s crate as publishing',
       fn: async () => {

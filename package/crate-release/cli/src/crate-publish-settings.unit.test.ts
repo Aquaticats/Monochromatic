@@ -75,6 +75,7 @@ await describe({
           publishWaitsFor: [],
           heldWhenADependencyStateFails: false,
           notTestedBecause: '',
+          alphasNeedTests: false,
           keepsOlderVersions: false,
           githubRelease: {
             builds: [{
@@ -98,6 +99,13 @@ await describe({
             speedCheck: '',
           },
         });
+      },
+    }),
+    it({
+      name: 'reads the switch that makes an alpha wait for its tests, and defaults it off',
+      fn: async () => {
+        expect(parseCrateRegistry(registryWith({ alphasNeedTests: true })).get('a')?.publishSettings.alphasNeedTests).toBe(true);
+        expect(parseCrateRegistry(registryWith({})).get('a')?.publishSettings.alphasNeedTests).toBe(false);
       },
     }),
     it({

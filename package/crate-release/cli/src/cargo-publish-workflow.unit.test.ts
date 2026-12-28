@@ -310,6 +310,7 @@ function signingJobOf(): JobBlock {
 const releaseJobIds: readonly string[] = [
   'create-release',
   'create-release-alpha',
+  'create-release-alpha-tested',
 ];
 
 await describe({

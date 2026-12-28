@@ -377,6 +377,7 @@ await describe({
                   'publish-crate': { result: 'skipped' },
                   'publish-crate-alpha': { result: 'skipped' },
                   'create-release-alpha': { result: 'skipped' },
+                  'create-release-alpha-tested': { result: 'skipped' },
                 }),
                 INPUT_CRATE: 'monochromatic-file-enforcer',
                 RELEASE_COMMIT: bump,

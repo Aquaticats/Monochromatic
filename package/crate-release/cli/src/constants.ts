@@ -491,6 +491,7 @@ export const planOutputFields = {
   builds: 'build_binaries',
   releases: 'releases',
   alphaReleases: 'releases_alpha',
+  testedAlphaReleases: 'releases_alpha_tested',
   speedChecks: 'speed_checks',
 } as const;
 

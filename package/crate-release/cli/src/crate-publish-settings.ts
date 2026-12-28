@@ -145,6 +145,11 @@ export type PublishSettings = {
    */
   readonly notTestedBecause: string;
   /**
+   Whether an alpha of this crate waits for its tests in the publish run, as every other version does. Every other
+   crate's alpha waits for no extra work (the owner's standing rule of 2026-11-11).
+   */
+  readonly alphasNeedTests: boolean;
+  /**
    Whether the older versions on crates.io stay on offer once a newer one is out. The wait commands yank them otherwise
    (the owner on 2026-11-04 and 2026-12-25, `doc/planning/crate-release-yank-after-publish.md`).
    */
@@ -165,6 +170,7 @@ export const publishSettingKeys: readonly string[] = [
   'publishWaitsFor',
   'heldWhenADependencyStateFails',
   'notTestedBecause',
+  'alphasNeedTests',
   'keepsOlderVersions',
   'githubRelease',
 ];
@@ -483,6 +489,11 @@ export function parsePublishSettings({
     notTestedBecause: line({
       ...at,
       key: 'notTestedBecause',
+    }),
+    alphasNeedTests: flag({
+      ...at,
+      key: 'alphasNeedTests',
+      fallback: false,
     }),
     keepsOlderVersions: flag({
       ...at,

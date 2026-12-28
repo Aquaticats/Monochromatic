@@ -574,6 +574,69 @@ await describe({
           },
         }),
         it({
+          name: 'tests an alpha of a crate whose entry says its alphas need their tests, and puts its release in the tested list',
+          fn: async () => {
+            const crate = 'monochromatic-git-policy-cli';
+            const version = '0.6.1-alpha.150';
+            expect(registry.get(crate)?.publishSettings.alphasNeedTests).toBe(true);
+            const plan = await planOf({ publishing: { [crate]: version } });
+            expect(plan.tests).toEqual([{
+              crate,
+              version,
+              directory: 'package/git-policy/cli',
+            }]);
+            expect(plan.alphaPublishes.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([crate]);
+            expect(plan.alphaReleases).toEqual([]);
+            expect(plan.releases).toEqual([]);
+            const [release] = plan.testedAlphaReleases;
+            expect(release?.crate).toBe(crate);
+            expect(release?.alpha).toBe(true);
+            expect(release?.requiresTestPass).toBe(true);
+          },
+        }),
+        it({
+          name: 'keeps the release of another alpha out of the wrapper alpha\'s test wait',
+          fn: async () => {
+            const testedCrate = 'monochromatic-git-policy-cli';
+            const otherCrate = 'monochromatic-nested-wayland-session';
+            const plan = await planOf({
+              publishing: {
+                [testedCrate]: '0.6.1-alpha.150',
+                [otherCrate]: '0.1.0-alpha.1',
+              },
+            });
+            expect(plan.tests.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([testedCrate]);
+            expect(plan.testedAlphaReleases.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([testedCrate]);
+            expect(plan.alphaReleases.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([otherCrate]);
+            expect(plan.alphaReleases[0]?.requiresTestPass).toBe(false);
+            expect(plan.testedAlphaReleases[0]?.requiresTestPass).toBe(true);
+          },
+        }),
+        it({
+          name: 'tests a tested alpha in a rehearsal too, which plans no release',
+          fn: async () => {
+            const crate = 'monochromatic-git-policy-cli';
+            const plan = await planOf({
+              publishing: { [crate]: '0.6.1-alpha.150' },
+              dryRun: true,
+            });
+            expect(plan.tests.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual([crate]);
+            expect(plan.builds.length).toBeGreaterThan(0);
+            expect(plan.testedAlphaReleases).toEqual([]);
+            expect(plan.alphaReleases).toEqual([]);
+          },
+        }),
+        it({
           name: 'never sends a version that is not an alpha the way of an alpha, whatever it looks like',
           fn: async () => {
             for (const version of notAlphaVersions) {

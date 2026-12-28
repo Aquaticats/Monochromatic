@@ -433,6 +433,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     [],
   ],
   [
+    'needs.detect.outputs.releases_alpha_tested',
+    [],
+  ],
+  [
     'needs.plan.outputs.check-closure-rust-matrix',
     [{ shard: 1, shards: 1, },],
   ],

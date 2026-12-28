@@ -65,8 +65,8 @@ export type FailedTagLookup = {
  */
 export type PublishPlan = {
   /**
-   The test jobs: one for every crate with a publish job, except an alpha and a crate the registry says the workflow does
-   not test.
+   The test jobs: one for every crate with a publish job, except an alpha whose entry does not say its alphas need
+   their tests, and a crate the registry says the workflow does not test.
    */
   readonly tests: readonly TestLeg[];
   /**
@@ -86,6 +86,11 @@ export type PublishPlan = {
    The GitHub releases of alphas, which wait for no test job.
    */
   readonly alphaReleases: readonly ReleaseLeg[];
+  /**
+   The GitHub releases of alphas whose entry says their alphas need the tests of this run, which wait for the test
+   job. They have a job of their own, so the release of another alpha of the same push waits for no test job.
+   */
+  readonly testedAlphaReleases: readonly ReleaseLeg[];
   readonly speedChecks: readonly string[];
   readonly held: readonly HeldCrate[];
   readonly failedTagLookups: readonly FailedTagLookup[];
@@ -438,8 +443,11 @@ export async function planPublish({
     releases: releaseLegs.filter(function waitsForTests({ alpha }) {
       return !alpha;
     }),
-    alphaReleases: releaseLegs.filter(function isAlpha({ alpha }) {
-      return alpha;
+    alphaReleases: releaseLegs.filter(function isUntestedAlpha({ alpha, requiresTestPass }) {
+      return alpha && (!requiresTestPass);
+    }),
+    testedAlphaReleases: releaseLegs.filter(function isTestedAlpha({ alpha, requiresTestPass }) {
+      return alpha && requiresTestPass;
     }),
     speedChecks: [...new Set(publishing.flatMap(function speedCheckOf({ entry }: PublishingCrate) {
       /**

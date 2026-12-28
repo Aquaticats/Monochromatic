@@ -245,7 +245,8 @@ and both matter to whoever waits for it:
   `publish-crate-alpha`,
   `build-binary`,
   `attest-binary`,
-  `create-release` and `create-release-alpha`.
+  `create-release`,
+  `create-release-alpha` and `create-release-alpha-tested`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
@@ -256,8 +257,9 @@ on the runner its registry entry names.
 A crate's publish job runs the steps of `.github/actions/cargo-publish-crate`.
 A release job waits for that job only where the entry's `githubRelease.waitsForPublish` is true,
 which is every crate but `forbidden-strings` and `monochromatic-lint`.
-Every release job but an alpha's waits for the crate's tests,
-those two included
+Every release job waits for the crate's tests,
+those two included,
+except the release of an alpha whose registry entry does not set `alphasNeedTests`
 ("A crate's tests come before its upload and release").
 
 For the Git wrapper and the Cargo,
@@ -424,24 +426,32 @@ so release runs restore what a push-triggered publish saved.
 No crate is attested,
 uploaded to crates.io or released on GitHub unless its own tests passed in the publish run,
 on the commit that run publishes.
-An alpha is the one exception;
+An alpha is the exception unless its registry entry holds `alphasNeedTests`;
 a beta,
 which goes to GitHub alone like an alpha,
 is tested.
 
-An alpha waits for no extra work
+An alpha whose entry does not hold `alphasNeedTests` waits for no extra work
 ("What an alpha release leaves out"),
 so it has no `test-crate` job:
 
 - The `detect` job plans its publish and release jobs apart,
   as `publish-crate-alpha` and `create-release-alpha`,
   which need no test job.
-  So an alpha does not wait for the tests of another crate of the same push.
+  So such an alpha does not wait for the tests of another crate of the same push.
+- An alpha whose entry holds `alphasNeedTests`
+  has its tests in the test matrix too,
+  and its release is planned as `create-release-alpha-tested`,
+  a job of its own that needs `test-crate` and refuses without the record `tested.<crate>`.
+  Its publish job still waits for no test job,
+  because it uploads nothing to crates.io.
+  The release of another alpha of the same push needs none of those tests.
 - It decides what is an alpha with `releaseRunsCargoCheck`,
   the function that decides whether the release command runs `cargo check`,
   and writes the answer into each matrix entry.
   The step programs read that entry and never the version.
-- Each of its publish and release jobs says in one line of the log that the crate is not tested there.
+- Each of its publish and release jobs says in one line of the log that the crate is not tested there,
+  which is true of every alpha without `alphasNeedTests`.
 - The push checks test a crate on `main` when its version changes.
   The release's own bump commit starts no workflow
   (`doc/decision/releases-run-in-ci.md`,
@@ -490,7 +500,8 @@ and each step that publishes one that is no alpha says `NOT TESTED` as a warning
   which only a crate without a `test` target may hold;
   none holds it now.
 
-The tests of the Git wrapper that run here are its library tests.
+The tests of the Git wrapper that run here are its `test` target,
+which runs its library tests and the tests that start the finished program.
 Its container gate,
 which its writer runs after a release,
 and its `dispatchGate`,
@@ -655,7 +666,8 @@ A release of an alpha runs
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
   which every version that never goes to crates.io leaves out.
-- no test job in the publish run
+- no test job in the publish run,
+  except where the crate's registry entry holds `alphasNeedTests`
   ("A crate's tests come before its upload and release").
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
@@ -757,6 +769,10 @@ all optional:
   crates whose required version the publish job waits to see in the crates.io index.
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
+- `alphasNeedTests`:
+  whether an alpha of the crate waits for its tests in the publish run,
+  as every other version does;
+  `monochromatic-git-policy-cli` sets it true.
 
 The wait commands read `keepsOlderVersions`,
 optional:
