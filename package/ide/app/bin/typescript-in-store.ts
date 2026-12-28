@@ -14,20 +14,22 @@ import {
 } from './json-boundary.ts';
 
 /**
- What: the installed tsrs version the workspace uses.
+ What: the installed version of one workspace package.
  Why: the shared virtual store accumulates one version folder per installation on this account, including other
       worktrees' releases, so the workspace's installed manifest decides which version its checks copy.
 
  
- @returns the version from the workspace's node_modules/tsrs/package.json
+ @returns the version from the workspace's node_modules/<name>/package.json
  
  @throws when the manifest is unreadable or names no version
 
+ @param name - the package name as its manifest spells it
+
  @internal
  */
-async function workspaceTsrsVersion(): Promise<string> {
+async function workspaceVersionOf(name: string): Promise<string> {
   /**
-   The workspace's installed tsrs manifest.
+   The workspace's installed package manifest.
    */
   const manifest = join(
     import.meta.dirname,
@@ -36,7 +38,7 @@ async function workspaceTsrsVersion(): Promise<string> {
     '..',
     '..',
     'node_modules',
-    'tsrs',
+    name,
     'package.json'
   );
   /**
@@ -50,7 +52,7 @@ async function workspaceTsrsVersion(): Promise<string> {
     guard: isJsonObject
   });
   if (((typeof parsed.version) !== 'string') || (parsed.version === '')) {
-    throw new Error(`cannot read the tsrs version from ${manifest}`);
+    throw new Error(`cannot read the ${name} version from ${manifest}`);
   }
   return parsed.version;
 }
@@ -84,7 +86,7 @@ export async function typescriptInStore({
   /**
    The version whose directories are copied.
    */
-  const wanted = version ?? await workspaceTsrsVersion();
+  const wanted = version ?? await workspaceVersionOf('tsrs');
   return {
     compiler: (await packageInStore({
       store,
@@ -94,6 +96,50 @@ export async function typescriptInStore({
     platformBinary: (await packageInStore({
       store,
       name: '@tsrs/linux-x64-gnu',
+      version: wanted
+    })),
+  };
+}
+
+/**
+ What: the store directories holding the TypeScript compiler and its platform binary.
+ Why: tsrs 7.1.0 does not install typings, while the TypeScript compiler performs automatic type acquisition, so the
+      confinement check copies it to observe acquisition when the sandbox is off.
+
+ 
+ @returns the directory of each package, as the store holds it
+ 
+ @throws when the store holds no such package or requested version, or more than one content of one
+
+ @param store - the store directory of the workspace
+
+ @param version - the installed version to copy; absent reads the workspace's installed manifest
+
+ @internal
+ */
+export async function typescriptCompilerInStore({
+  store,
+  version
+}: {
+  readonly store: string;
+  readonly version?: string
+}): Promise<{
+  readonly compiler: string;
+  readonly platformBinary: string
+}> {
+  /**
+   The version whose directories are copied.
+   */
+  const wanted = version ?? await workspaceVersionOf('typescript');
+  return {
+    compiler: (await packageInStore({
+      store,
+      name: 'typescript',
+      version: wanted
+    })),
+    platformBinary: (await packageInStore({
+      store,
+      name: '@typescript/typescript-linux-x64',
       version: wanted
     })),
   };
