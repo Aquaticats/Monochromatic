@@ -59,6 +59,7 @@ RUN curl --proto '=https' --tlsv1.2 --location --silent --show-error --fail \
       "https://get.nexte.st/latest/linux" | tar zxf - -C /usr/local/bin
 
 ENV CARGO_HOME=/cargo
+ENV CARGO_BUILD_BUILD_DIR=/cargo/build
 # The Slint experimental language feature the UI names (`internal-types`, for
 # `SlintInternal.accent-color`). Slint 1.19.0 rejects the former boolean `1`
 # (doc/troubleshooting/slint-lsp-experimental-features.md).

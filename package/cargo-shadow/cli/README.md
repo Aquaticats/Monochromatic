@@ -2782,8 +2782,9 @@ The mechanisms
   A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
-  The container runners (`package/ide/app`,
-  `package/nested-wayland-session/cli`) are not changed.
+  The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,
+  and the IDE's host task and the linter no longer override `CARGO_BUILD_BUILD_DIR` into the package target,
+  so new intermediates stay in the shared Cargo home.
 - B,
   the sweep of units an older compiler built.
   In each profile directory the newest compiler group (the `rustc` field of the fingerprints) and every group invoked within the grace period stay;
@@ -2805,6 +2806,8 @@ The mechanisms
   because a list a walk did not finish is not the list of what the directory holds.
   A checkout target with an unreadable directory or a profile beyond the search depth stays intact,
   including any profiles already found in that target.
+  The search depth is four levels below a target,
+  which reaches a Dylint library's `dylint/libraries/<hash>/release`.
   The sweep still reads the other targets.
   Its report shows the total excluded and a sample of the paths with the reason for each.
   If the listing deadline expires,
@@ -3676,7 +3679,7 @@ and suspended it the same evening before its first run
 so nothing empties `~/.cargo/build` on a timer.
 Removal by age is behaviour now:
 the build-folder step removes whole host folders by their last build and free room,
-and the units pass of the shared build folder removes a unit whole by its access time,
+and the units pass removes a unit whole by its access time in the shared build folder and in checkout targets,
 whose rule and evidence are in
 [doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
 The page that proposed the unit rule is `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
@@ -3709,6 +3712,10 @@ The units pass carries a third planner between the older-compiler sweep and the 
 and it removes a build unit whole,
 `fingerprint/` and `out/` with it,
 once nothing read it for the bar.
+It judges profile directories in checkout targets the same way as those in the shared build folder,
+by their units' access time and the same build locks and process scan;
+it removes only Cargo's unit paths,
+never a final artifact beside them or a file a running process uses.
 The owner asked for a unit to go whole once it was not built for a day
 ([the answer of 2026-11-28](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-rule-is-suspended-and-age-based-removal-is-to-be-proposed-inside-the-cleanup-tool))
 and chose the file system's access time as what that day reads

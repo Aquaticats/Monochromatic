@@ -615,6 +615,46 @@ read 2026-12-06T21:06Z,
 when the pattern was tested against the live key list
 and matched those seven and no other key.
 
+## Amended on 2026-12-28: the Git Ubuntu packages of the Rust tests prepare-runner
+
+Amended again on 2026-12-28:
+the key is `git-apt-packages-v1-<git>-<ubuntu>-<image digest>`,
+where `<image digest>` is SHA-256 of the runner's `/var/lib/dpkg/status` and `ImageVersion`,
+and the restore prefix ends before that digest.
+A newer image then restores the family's newest entry through the prefix;
+if that set misses a dependency or meets a newer one,
+`apt-get --no-download install` fails,
+the step prints one line with apt's own words,
+downloads the packages from the archive,
+rewrites the manifest,
+and the save step writes the renewed set under the new key.
+Only when the server also fails is the step red,
+naming both reasons.
+The archive at `https://ppa.launchpadcontent.net/git-core/ppa/ubuntu` is the only server asked,
+and its index is retried with growing pauses inside a 120-second bound.
+
+The Rust tests prepare-runner of `.github/workflows/push-checks.yml`
+restores and saves the Debian packages APT installs for a Git newer than the runner's,
+under the key `git-apt-packages-v1-<Git release>-<Ubuntu release>-<image digest>`.
+Its entry holds only Git,
+its documentation and their dependencies,
+and its manifest records each package's SHA-256 checksum,
+which is checked before APT installs a restored package;
+a missing or changed package is not installed,
+and the step asks the archive again.
+
+Unlike the build caches,
+this family saves from every ref,
+not only `main`:
+a branch check of `push-checks.yml` asked for twice in a row must reuse its own entry,
+and the checksum check makes the entry safe to restore into work `main` never proved.
+The key changes with the Git release and the Ubuntu release,
+so a different pair asks the archive again.
+Its entries are small (two packages and their dependencies,
+well under 100 MB),
+The `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts` holds `git-apt-packages-v1`,
+so the daily prune keeps the newest entry of the family on each ref.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,
