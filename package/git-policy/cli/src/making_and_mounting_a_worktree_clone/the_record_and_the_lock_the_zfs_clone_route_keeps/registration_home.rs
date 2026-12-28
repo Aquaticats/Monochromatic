@@ -268,32 +268,37 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
             birth = Some(String::from(identity));
         }
     }
-    let Some(pid) = pid else {
+    let Some(recorded_pid) = pid else {
         return false;
     };
-    let current = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid);
-    let Ok(current) = current else {
+    let identity = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(recorded_pid);
+    let Ok(identity) = identity else {
         return false;
     };
-    let Some(current) = current else {
+    let Some(identity) = identity else {
         return false;
     };
     if let Some(recorded) = birth {
-        return current == recorded;
+        return identity == recorded;
     }
-    let Some(ticks) = current
-        .strip_prefix("linux:")
-        .and_then(|tick| tick.parse::<u64>().ok())
-    else {
+    let Some(ticks_text) = identity.strip_prefix("linux:") else {
+        return false;
+    };
+    let Ok(ticks) = ticks_text.parse::<u64>() else {
         return false;
     };
     let Ok(stat) = std::fs::read_to_string("/proc/stat") else {
         return false;
     };
-    let Some(btime) = stat.lines().find_map(|line| {
-        line.strip_prefix("btime ")
-            .and_then(|seconds| seconds.trim().parse::<u64>().ok())
-    }) else {
+    let mut btime_seconds: Option<u64> = None;
+    for line in stat.lines() {
+        if let Some(seconds) = line.strip_prefix("btime ") {
+            if let Ok(value) = seconds.trim().parse::<u64>() {
+                btime_seconds = Some(value);
+            }
+        }
+    }
+    let Some(btime) = btime_seconds else {
         return false;
     };
     // SAFETY: `sysconf` with `_SC_CLK_TCK` reads a constant of the C library and changes nothing.
@@ -302,7 +307,10 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
         return false;
     }
     let started = btime as f64 + (ticks as f64 / hz as f64);
-    let Ok(modified) = std::fs::metadata(path).and_then(|facts| facts.modified()) else {
+    let Ok(facts) = std::fs::metadata(path) else {
+        return false;
+    };
+    let Ok(modified) = facts.modified() else {
         return false;
     };
     let Ok(since_epoch) = modified.duration_since(std::time::UNIX_EPOCH) else {

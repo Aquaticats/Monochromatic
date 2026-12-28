@@ -420,11 +420,11 @@ fn start_one_look(
     // ```ts
     // const running = beginALook(kind, commonDir); if (!running) return false;
     // ```
-    let Some(mut running) = begin_a_look(kind, common_dir) else {
+    let Some(mut look_right) = begin_a_look(kind, common_dir) else {
         return false;
     };
     let Ok(work) = begin_unfinished_work(false, kind.work_description()) else {
-        running.end_now();
+        look_right.end_now();
         return false;
     };
     let kept_alive: TheLookKeepsTheServiceAlive = TheLookKeepsTheServiceAlive::raising(busy);
@@ -433,7 +433,7 @@ fn start_one_look(
     let started = std::thread::Builder::new()
         .name(String::from(kind.thread_name()))
         .spawn(move || {
-            let mut running: LookIsRunning = running;
+            let mut running: LookIsRunning = look_right;
             let _kept_alive: TheLookKeepsTheServiceAlive = kept_alive;
             let _work = work;
             loop {
