@@ -4827,6 +4827,10 @@ the path and the smallest input that fails.
 Handing `{ seed, path, endOnFailure: true }` to that property in its test runs the same input again.
 A campaign of `cargo fuzz` prints the file it wrote under `artifacts/`;
 `cargo fuzz run <target> <file>` runs it again.
+The run keeps that file for seven days,
+with the target's log where the package writes one,
+as the artifact `fuzz-findings-<shard>-of-<shards>`:
+`gh run download <run> --pattern 'fuzz-findings-*'`.
 A red task is run again the next night whether anything changed or not.
 
 What the first whole run showed (51808412880):
