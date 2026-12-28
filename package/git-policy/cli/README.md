@@ -426,9 +426,8 @@ run the real Git unchanged.
   unstaged edit and untracked file that the merge does not change stays byte for byte as it was.
   A merge that changes a path someone else has staged or modified is completed,
   and that work is carried across it (see "Carrying the person's own work").
-  A merge that conflicts over that work,
-  in the main checkout as over any checkout,
-  is parked on a side ref when no resolution settles every one of it,
+  A merge that conflicts over that work
+  in the main checkout is parked on a side ref when no resolution settles every one of it,
   and the command exits 1 with nothing in the branch,
   the index or a file changed;
   a linked worktree keeps Git's way,
@@ -2988,7 +2987,7 @@ why,
 and the `sudo rm --recursive --one-file-system` command that deletes it.
 Everything else in the worktree is deleted,
 and a command that leaves something ends with a failing status.
-The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
+The folder is then treated as a [leftover folder](#what-the-commit-services-own-removal-keeps):
 the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
 ## Other processes changing files
@@ -6023,11 +6022,11 @@ The rule is:
   and a name that reaches the directory the clean runs in deletes nothing,
   because Git refuses to remove its own working directory.
   A `git clean -X` that names its own exclusions (`-e`,
-  `--exclude`) is measured by Git's own dry runs of that clean,
-  because those patterns decide what it deletes and a status cannot see them:
-  the clean as typed and the same clean without the patterns are printed by Git,
-  and the command is refused while only the patterns call a path ignored,
-  because that path is an untracked file the clean would lose.
+  `--exclude`) is refused while only the patterns call a path ignored,
+  because those patterns decide what the clean deletes,
+  and that path is an untracked file the clean would lose;
+  [Discarding commands](SPEC.md#discarding-commands) in `SPEC.md`
+  gives how the wrapper measures that with Git's own dry runs.
 - A form that only moves `HEAD` (`git checkout <branch>`,
   `git switch <branch>`) is rejected in any worktree only while it holds uncommitted tracked changes.
 - A `git rm`,
@@ -6460,9 +6459,10 @@ which then goes through.
 One thing keeps the rejection beyond the work itself:
 an ignored file at a path the tree the abort writes back tracks,
 which is named because the abort replaces that file just as a hard reset would.
-For a merge abort the ignored- and untracked-file questions ask only the paths the abort can write back,
-and leave out every directory the tree needs as a directory,
-so a large ignored build folder that no tree names is not walked.
+For a merge abort the ignored- and untracked-file questions ask only about the paths the abort can write back,
+so a large ignored build folder that no tree names is not walked;
+[the abort and skip forms while their operation waits](SPEC.md#the-abort-and-skip-forms-while-their-operation-waits) in `SPEC.md`
+names those paths and the directories the questions leave out.
 The worktree the command runs in no longer matters:
 the main worktree,
 a linked one and a place outside one are decided by the same rule.
@@ -6858,15 +6858,15 @@ a path set only there is not seen by this refusal.
 The owner's rules (2026-11-03):
 "Auto merging should never fail."
 and "Manual merge should never fail too."
-Native Git's merge that creates a commit does two things that break them in a checkout many sessions share:
-it first runs `git stash create` on the index (`save_state()` in Git's `builtin/merge.c`;
-no stash ref is ever stored),
-which dies with `could not write index` and `stash failed` when another process holds `index.lock`,
+Native Git's merge that creates a commit breaks both rules in a checkout many sessions share:
+it stashes the index first,
+which fails when another process holds `index.lock`,
 and it changes the index and the worktree before it moves the branch,
-so a branch that moved meanwhile (another session's commit,
-or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
+so a branch that moved meanwhile leaves the checkout half merged.
 The wrapper therefore completes the merge itself whenever the command is one it understands,
 whether the index differs from `HEAD` (other sessions' staged work) or not.
+[The specification](SPEC.md#a-merge-in-conflict-is-parked)
+gives Git's own commands and messages and the wrapper's rule.
 Native Git also refuses,
 when the index differs from `HEAD`,
 a `git merge <branch>` that needs a merge commit with
@@ -6977,10 +6977,10 @@ A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
 
-The owner's answer for a merge over unsaved edits is "Carry edits forward (Recommended)" (`SPEC.md`,
-"Merges and commits never fail"),
-and the rules behind it are "Manual merge should never fail too."
-and "never discard user data".
+A merge never discards unsaved edits and never fails because of them:
+the owner chose that it carries them across.
+[Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+has the owner's answer and the rules behind it.
 Native Git refuses such a merge
 (`error: Your local changes to the following files would be overwritten by merge`,
 exit 2),
@@ -6988,33 +6988,27 @@ and so did the wrapper.
 Now the merge runs and the person's work is carried across it:
 
 - Every path the merge changes that holds the person's own work in the worktree or the index has its bytes
-  written as objects,
-  and kept on `refs/cli-git/carried/<n>`,
-  before the first byte of the checkout changes;
-  the merge's record names them.
+  kept before the first byte of the checkout changes,
+  so a `SIGKILL` at any instant leaves them where the next command finds them.
   An untracked file the merge writes over counts,
   including one an ignore rule keeps out of `git status`,
   because its bytes are no less the person's.
-  A `SIGKILL` at any instant leaves them where the next command finds them.
   A path whose index entry carries the `assume-unchanged` or `skip-worktree` mark counts here too:
   Git's status does not list an edit at such a path,
-  so the wrapper compares the worktree copy with the index entry itself
-  (`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_marks_the_status_hides.rs`).
+  so the wrapper compares the worktree copy with the index entry itself.
   A marked path with no worktree file is no edit of yours and stays Git's own answer.
   The mark is not carried:
   after the merge,
-  `git status` lists your edit where the mark had hidden it,
-  because the merge wrote the file.
+  `git status` lists your edit where the mark had hidden it.
   Bytes that only differ in line endings the path's attributes clean away are no edit either,
   so a file marked `text` with CRLF endings in the checkout is left as it is.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked) gives where the bytes are kept and how the marks are read.
 - Those paths are put back to the branch,
   so Git's own two-way update takes them as it always did.
-  Each path is read again just before the write that replaces it,
-  and the file that was there is set aside under a name of its own and checked before it makes way,
-  so a file the person saves while the merge runs is kept rather than replaced:
-  the captured layers go back,
-  the record and the ref go,
-  and the merge is made again on what the file holds now.
+  A file the person saves while the merge runs is kept rather than replaced:
+  the merge is made again on what the file holds now.
+  [The specification](SPEC.md#a-merge-in-conflict-is-parked)
+  gives the checks before each write and how the captured layers go back.
 - After the branch moved,
   each of the person's two layers is merged with the merge on its own:
   a staged edit stays staged and an unsaved edit stays unsaved,
@@ -7187,9 +7181,11 @@ with the message the merge would have carried,
 and says that it landed.
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 When a later command tries a parked merge again and only built files are left in conflict,
-the configured task builds them again in the separate folder before the merge lands,
+the configured task builds them again before the merge lands,
 and the command prints the same line naming the built files,
 the task and why it runs.
+[Built files configuration](SPEC.md#built-files-configuration) in `SPEC.md` gives the separate folder,
+the line and that the build starts without the person asking at that moment.
 The kept reference record says why it was kept:
 `it conflicts`.
 
@@ -7961,36 +7957,30 @@ and the record of each file says which line regions the word pass settled.
 [The specification](SPEC.md#word-level-second-merge-pass) has the measurement behind it and the owner's words that prompted it.
 
 A region whose merge would write more than a resolution keeps both sides instead:
-a word written twice in a row that neither side writes twice
+a word written twice in a row that none of the three texts writes twice in a row
 (merge `ef43afe9f9` shipped `return return without_variable == *selected;` that way),
 and,
 where the region spans more than one line on some side,
 a line neither side holds
 (the shape that ran one body into the other mid-sentence).
-A file with such a region stays exactly as Git left it and you resolve it,
-which is what the measured set shows:
-the refusals took both files that wrote a doubled word
-and the 71 lines no side holds that 34 resolved files had joined across lines.
+A file with such a region stays exactly as Git left it and you resolve it.
+[The specification](SPEC.md#word-level-second-merge-pass) has the exact condition and the measured set behind it.
 
 The result can be text neither side wrote:
 two edits of different arguments of one call become one call with both edits.
 Nothing either side added is dropped,
 and no line both sides kept is dropped,
 and the parts are listed so you can check them.
-A region both sides only deleted lines from resolves to the lines both sides kept
-when the base writes each of its lines there once:
+A region both sides only deleted lines from resolves to the lines both sides kept:
 a file that holds one record per line is merged as the union of the two deletions.
-That holds at the end of a file too,
-whether lines end with a line feed or with a carriage return and a line feed:
-the merge writes the lines' own bytes,
-so a file keeps the ending it has,
-and a merge that ends a file writes no line end that file did not hold.
 When the base writes a line twice,
 or a merge would write back more copies of a line than the sides leave
 or hold its lines in an order one side does not,
 the region keeps both sides instead and you resolve it;
 a file so refused never lands without a marker.
-[The specification](SPEC.md#word-level-second-merge-pass) has the exact rules and the bound read over one word merge.
+[The specification](SPEC.md#word-level-second-merge-pass) has the exact rules,
+including the line endings a file keeps,
+and the bound read over one word merge.
 The wrapper's own merges from objects (the merge of a staged-index checkout above,
 the merge of an auto-push that lost a race,
 and the replay of a commit another commit beat to the branch) use the same pass and publish or commit a merge only when every
@@ -8168,15 +8158,15 @@ The reading of this repository on 2026-11-12 is in the
 [kept-references note](../../../doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md).
 
 The worktree's service moves the branch when the lock goes,
-and a command in that worktree settles it otherwise,
-by one compare-and-swap from the value the batch was prepared on.
-The batch's index entries are installed under Git's index lock,
-taken before the move,
-and only where the index still holds what the commit was made from,
-so nothing another program staged is overwritten and one line names the paths left as the person staged them;
-a detached HEAD's commit lands only at its own detached HEAD,
-a loser of a race leaves the winner's records alone,
+and a command in that worktree settles it otherwise.
+The batch's index entries are installed only where the index still holds what the commit was made from,
+so nothing another program staged is overwritten,
+and one line names the paths left as the person staged them.
+A detached HEAD's commit lands only at its own detached HEAD,
 and a change already in the tip's tree makes no empty commit.
+[A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
+gives the compare-and-swap the move uses,
+the index lock it takes and what a lost race leaves alone.
 If the index lock is another program's at that instant,
 the entries are left to the record of what the batch owes,
 which the next commit in the worktree settles first (`SPEC.md`,
@@ -8208,10 +8198,12 @@ because a command that resumes a commit cannot do what a command that makes one 
   which would have to be signed again by a program that may ask for a key,
   and no command starts a wait like that on its own.
 
-The service's settlement promotes the push record the landed commit owes and wakes the service's after-commit work,
-so the push goes out as after any landing.
-The command that made the commit had already ended when it was held,
-so no post-commit gate ran for it.
+When the held commit lands,
+the push it owes goes out as after any landing,
+and no post-commit gate runs for it,
+because the command that made it had already ended.
+[A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
+gives how the service's settlement wakes that push.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,
@@ -8324,23 +8316,25 @@ none is waited out or retried on the moved head yet:
    (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
 - Every step between a commit and that service is bounded:
   the connection at `CONNECT_CEILING` (5 seconds),
-  the write of the request at `REQUEST_WRITE_SILENCE` (5 seconds without a byte taken,
-  because the wait is on what the service reads and not on a clock) and `REQUEST_WRITE_CEILING` (10 seconds for the whole
-  request),
+  the write of the request at `REQUEST_WRITE_SILENCE` (5 seconds without a byte taken)
+  and `REQUEST_WRITE_CEILING` (10 seconds for the whole request),
   the greeting at the start wait the command was given,
   and the answer at `ANSWER_CEILING`,
-  or earlier where the service is shown unable to answer
-  (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
-  A request is a JSON object and a framing newline,
-  and the service takes it only when the whole line arrived:
-  a line that ends with the connection instead of its newline is refused and never queued.
-  So a commit is called "not made,
-  and it cannot land later" only when no attempt of it put one whole line on the wire;
+  or earlier where the service is shown unable to answer.
+  [Every wait has a bound](SPEC.md#every-wait-has-a-bound) in `SPEC.md`
+  gives why the write wait counts what the service reads rather than a clock,
+  and the measurement beside each bound.
+  A commit is called "not made,
+  and it cannot land later" only when no attempt of it delivered a whole request line to the service;
   after an attempt that did,
   the same give-up is reported as a result that is not known,
   and the commit's staged work and scratch tree stay where they are.
   A commit whose whole request did reach the service is never described as one a waking service cannot land:
   that message says the service may still make it and names `git log -1`.
+  [Windows that need another process](SPEC.md#windows-that-need-another-process) in `SPEC.md`
+  gives the request's framing,
+  what the service takes as a whole line,
+  and why the client's write is judged by progress and not a clock.
 - A commit whose service stopped says four things,
   whether it stopped before it answered,
   after the request reached it,
@@ -8354,17 +8348,19 @@ none is waited out or retried on the moved head yet:
   `git monochromatic-git-policy-cli service status`,
   which says whether this worktree's service answers and names the address it serves at;
   `git monochromatic-git-policy-cli service stop`,
-  which asks this worktree's service to leave and ends one that does not,
-  because a service that is running and answers nothing has stopped inside itself,
-  and this failure is also what a fresh one that answers nothing gives;
+  which asks this worktree's service to leave and ends one that does not;
   and the same commit again,
   which is safe because the request of the failed one is dropped rather than landed.
   The step names this worktree's own service,
   never every service of the account,
   because stopping them all stops the commits of every other worktree.
-  A service that wakes after the command ended makes no commit:
-  the request it still holds is dropped,
-  because the command on that connection is gone.
+  A service that wakes after the command ended makes no commit.
+  [Stopping this worktree's service](SPEC.md#stopping-this-worktrees-service) in `SPEC.md`
+  gives what `service stop` ends
+  and why a service that answers nothing is taken as stopped inside itself,
+  and [Windows that need another process](SPEC.md#windows-that-need-another-process) in `SPEC.md`
+  gives how a waking service drops that request
+  and what a fresh service that answers nothing gives.
 - The branch keeps changing:
   `LANDING_ATTEMPTS` (3,
   `service_land.rs`) landings lost to other commits end with `BranchKeepsChanging`,
