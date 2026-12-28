@@ -210,11 +210,11 @@ pub(crate) fn reach(
                     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::mark(scope, "client/nothing-listening");
                     trace.refused += 1;
                     refused_here = true;
-                    // What: A service this command started and that had greeted it had its socket open; nothing listening
-                    //       at the address now is the end of that service, so the wait ends here as it ends at its bound.
+                    // What: A service that had its socket open for this command has ended when nothing listens at the address;
+                    //       so the wait ends here as it ends at its bound.
                     // Why:  The connect's own answer is the socket's end, so no polling loop is added; a service another
-                    //       command started keeps the bound.
-                    if config.started_by_this_command {
+                    //       command started that has not greeted this command keeps the bound.
+                    if config.started_by_this_command || service_seen {
                         return Err(nothing_answered(config, connected, started.elapsed()));
                     }
                     // Only an empty address after the retirement request licenses this start.
