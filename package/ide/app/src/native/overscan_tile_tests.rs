@@ -367,8 +367,27 @@ fn an_edit_during_a_re_center_discards_the_worker_result() {
     scroll_to(&window, START);
     settle_tile(&state);
     reset(&state);
+    // Hold the worker's build so the edit happens while the re-center is in flight every time.
+    let (release, gate) = std::sync::mpsc::channel();
+    *super::tile_build::BUILD_GATE
+        .lock()
+        .expect("the test build gate is free") = Some(gate);
+    let worker_before = state.borrow().worker_tiles;
     let target = START + height;
     scroll_to(&window, target);
+    let started = Instant::now();
+    while super::tile_build::BUILD_GATE
+        .lock()
+        .expect("the test build gate is free")
+        .is_some()
+    {
+        update_timers_and_animations();
+        assert!(
+            started.elapsed() < PATIENCE,
+            "the tile worker did not start the held re-center build within {PATIENCE:?}"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
     let edited = format!("edited first line\n{text}");
     let reload = state.borrow().document.prepare_reload(&edited);
     assert!(
@@ -376,7 +395,9 @@ fn an_edit_during_a_re_center_discards_the_worker_result() {
         "the edit is accepted at the current revision"
     );
     render(&window, &state);
-    let worker_before = state.borrow().worker_tiles;
+    release
+        .send(())
+        .expect("the build is waiting for its release");
     until_worker_reply(&state, worker_before);
     let [_, _, applied, discarded] = worker_counts(&state);
     assert_eq!(
