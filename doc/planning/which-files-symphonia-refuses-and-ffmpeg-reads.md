@@ -221,6 +221,15 @@ issue #585,
 and pull request #587 cover that 32-bit stereo FLAC fault;
 [the FLAC troubleshooting page][flac-page] records the two faults and a prototype patch.
 
+The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia)
+mends further faults beyond the makers' `main` (D195);
+these pages record the new ones:
+
+- [Symphonia 0.6.1 plays the AAC lead-in and tail padding of an MP4 or M4A file](../troubleshooting/symphonia-aac-in-mp4-plays-lead-in-and-tail-padding.md)
+- [Symphonia 0.6.1 lands a backward Matroska seek without a usable cue far after the place](../troubleshooting/symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md)
+- [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](../troubleshooting/symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)
+- [Symphonia 0.6.1 reads a Matroska or WebM Info title and never hands it on](../troubleshooting/symphonia-matroska-info-title-is-not-handed-on.md)
+
 ## Symphonia is wrong or lacks a valid feature
 
 ### Matroska ContentEncodings are ignored
@@ -683,7 +692,9 @@ but the file breaks a manifest rule:
   `fate/mov/440hz-10ms.m4a` and `fate/mov/mixed_two_mdats.mp4` decode 3,072 frames in Symphonia against 960 in FFmpeg;
   the first 2,112 frames are AAC priming,
   and Symphonia's remaining 960 frames match FFmpeg to 4.2e-7.
-  Symphonia does not expose the MP4 edit list trim to the player.
+  Symphonia does not expose the MP4 edit list trim to the player;
+  [the MP4 AAC lead-in and tail padding page](../troubleshooting/symphonia-aac-in-mp4-plays-lead-in-and-tail-padding.md)
+  records that fault and the fork's mend.
 - HE-AAC SBR:
   `fate/aac/al_sbr_cm_48_2.mp4`,
   `fate/aac/sbr_edit_end.mp4`,
