@@ -84,7 +84,7 @@ fn differing_paths(
             paths.push(entry.path.clone());
             continue;
         };
-        let target: Option<Vec<u8>> = if kind == CapturedKind::Link {
+        let link_target: Option<Vec<u8>> = if kind == CapturedKind::Link {
             read_link_at(parent, name.as_os_str())
                 .ok()
                 .map(|found| return found.as_os_str().as_bytes().to_vec())
@@ -96,7 +96,8 @@ fn differing_paths(
             && (meta.mtime(), meta.mtime_nsec() as u32) == entry.mtime
             && (meta.ctime(), meta.ctime_nsec() as u32) == entry.ctime
             && ((meta.mode() & 0o100) != 0) == entry.executable
-            && (kind != CapturedKind::Link || target.as_deref() == entry.link_target.as_deref());
+            && (kind != CapturedKind::Link
+                || link_target.as_deref() == entry.link_target.as_deref());
         if !same {
             paths.push(entry.path.clone());
         }
@@ -161,11 +162,11 @@ pub(crate) fn set_aside_who_wrote(
         let Some((name, parents)) = names.split_last() else {
             return Err(format!("{shown} is not a plain path"));
         };
-        let parent = chain.directory(parents).map_err(|error| {
+        let holder = chain.directory(parents).map_err(|error| {
             return format!("{shown} cannot be reached without following a link ({error})");
         })?;
         let entry: String = entry_name(manifest.entries.len());
-        let identity = identity_at(parent, name.as_os_str()).map_err(|error| {
+        let identity = identity_at(holder, name.as_os_str()).map_err(|error| {
             return format!("{shown} cannot be set aside: it cannot be identified ({error})");
         })?;
         manifest.entries.push(identity);
