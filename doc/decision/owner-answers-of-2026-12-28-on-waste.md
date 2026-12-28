@@ -76,3 +76,85 @@ So no repair of this plan starts from its title.
 Each one first gets its cause,
 with proof,
 and a proposal for the permanent fix that the owner agrees to.
+
+## The failing backup: its cause and the agreed fix
+
+The cause is proven in a throwaway repository.
+Kopia ends with an error when it may not read a file,
+and the secret store keeps two key files in `~/.config/secret/master-keys` that only root may read.
+From 2026-12-26T03:01 on every backup was complete except for those files and still counted as failed.
+The unit had no alert,
+so nobody was told.
+
+Asked which permanent fix for the key files,
+the owner chose the second and the third option ("2+3"):
+the secret store writes an ignore file beside its keys,
+and Kopia leaves the folder out on the owner's computer.
+Moving the keys out of the home folder,
+which Claude had recommended,
+is not taken.
+
+Asked about the missing alert,
+the owner chose "Alert,
+and slower retries".
+The slower retries existed already since 2026-11-10,
+which Claude had overlooked in the question.
+
+## How the numbers have to be made
+
+On a chart that showed ten kinds of waste as shares,
+each with a goal of a tenth:
+
+> This is pretty and perfect.
+> Perfectly meaningless.
+
+> And that chart wants to make every item -90%?
+> That's only promised in the worst corpos' corpo charts.
+
+So waste is shown in US dollars on one scale,
+with its spread,
+and a line gets an expected saving only when its cause is proven and the fix is agreed.
+The 90% is for the whole.
+
+## Records that are no longer true
+
+> We still have a lot of things in active storage on gh - active as in records that are no longer true or got irrelevant
+> but still aren't fixed.
+
+> Price gh active storage like today's most premium datacenter nvme SSD prices.
+> I know the true cost to gh is lower,
+> but I'm also counting cost on my/agents' attention and so on here,
+> so it evens.
+
+> Historical (already removed on main latest commit) doesn't count.
+
+## How each thing is priced
+
+> lfs - we use cf R2 for lfs,
+> count as if cf has no free allowance at cf's published prices.
+
+> "But nvme ssd is one time buy!",
+> you say.
+> No,
+> all disks break eventually.
+
+So everything counts at its provider's published price,
+as if there were no free allowance and no flat plan,
+and a drive counts by the day over its life.
+
+> Agent token pricing - published prices x0.005 for Claude/GPT,
+> x0.05 for DeepSeek.
+
+## Publishing that failed: its cause and the agreed fix
+
+Of 70 failed runs,
+46 failed because `package/mvm/cli` names `fast-xml-parser` as `catalog:` and `pnpm-workspace.yaml` has no such entry;
+20 held the package back because its own tests were failing;
+4 could not reach the registry.
+The first is proven by adding and removing the entry.
+
+Asked which permanent fix,
+the owner chose "Add it,
+and check the list":
+the entry is added,
+and the check refuses a reference to a package that is not on the list.

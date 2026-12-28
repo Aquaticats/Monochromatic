@@ -164,6 +164,24 @@ const ANSWERING_MAC_WAIT_MS = 30_000;
 const SILENT_MAC_WAIT_MS = 400;
 
 /**
+ The file of a world's state that holds every call of the SSH command, each ended by a zero byte.
+ */
+const STARTED_CALLS_FILE = 'started-calls';
+
+/**
+ The SSH stand-in behind a shell that notes the call first and then becomes the stand-in.
+ Node needs longer to start than the silent wait lasts when a computer is busy, and is then ended before it could note
+ anything (GitHub run 52260136006); a shell has noted the call by then.
+ */
+const SSH_NOTED_BEFORE_NODE_STARTS = JSON.stringify([
+  'sh',
+  '-c',
+  `printf '%s\\0' "$*" >> "$MVM_FAKE_SSH_DIR/${STARTED_CALLS_FILE}"; exec "$0" "$@"`,
+  process.execPath,
+  SSH_STAND_IN,
+],);
+
+/**
  Sets the process environment for one world and restores it after.
  */
 async function withWorld<T>(
@@ -536,11 +554,11 @@ await describe({
           }
           expect(refused instanceof UtmNoAnswerError,).toBe(true,);
           expect(String(refused,),).toContain('UTM does not answer; a question may stand at the Mac\'s screen',);
-          const calls = await readFile(join(world.state, 'calls.jsonl',), 'utf8');
-          expect(calls.split('\n',)
+          const calls = await readFile(join(world.state, STARTED_CALLS_FILE,), 'utf8');
+          expect(calls.split('\0',)
             .filter(Boolean,),).toHaveLength(1,);
           expect(calls,).not.toContain('quit',);
-        }, SILENT_MAC_WAIT_MS,);
+        }, SILENT_MAC_WAIT_MS, { MVM_HOST_SSH_COMMAND: SSH_NOTED_BEFORE_NODE_STARTS, },);
       },
     },),
     it({
