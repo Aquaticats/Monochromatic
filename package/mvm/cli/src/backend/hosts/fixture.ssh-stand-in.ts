@@ -26,7 +26,10 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  isAbsolute,
+  join,
+} from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
@@ -266,11 +269,15 @@ async function writeMessage({
   readonly message: string;
   readonly messagesFile: string;
 },): Promise<void> {
-  if (messagesFile !== '')
-    await appendFile(
-      messagesFile,
-      `${message}\n`,
-    );
+  if (messagesFile === '')
+    return;
+  // A swapped call would name the file after the message, in the folder the tests run in.
+  if (!isAbsolute(messagesFile,))
+    throw new Error(`the messages file names no whole path: ${messagesFile}`,);
+  await appendFile(
+    messagesFile,
+    `${message}\n`,
+  );
 }
 
 //endregion Argument parsing
@@ -6227,8 +6234,8 @@ async function main(): Promise<number> {
       if ((parsed.controlPath !== '') && (await pathStands(parsed.controlPath,)))
         return 0;
       await writeMessage({
-        message: parsed.messagesFile,
-        messagesFile: `Control socket connect(${parsed.controlPath}): No such file or directory`,
+        message: `Control socket connect(${parsed.controlPath}): No such file or directory`,
+        messagesFile: parsed.messagesFile,
       });
       return 255;
     }
@@ -6283,8 +6290,8 @@ async function main(): Promise<number> {
       return 0;
     }
     await writeMessage({
-      message: parsed.messagesFile,
-      messagesFile: `unknown -O operation ${parsed.operation}`,
+      message: `unknown -O operation ${parsed.operation}`,
+      messagesFile: parsed.messagesFile,
     });
     return 255;
   }
@@ -6307,8 +6314,8 @@ async function main(): Promise<number> {
     || ((world.holder === true) && (!await holderRuns(parsed.controlPath,))));
   if (keptOnly && connectionGone) {
     await writeMessage({
-      message: parsed.messagesFile,
-      messagesFile: `Control socket connect(${parsed.controlPath}): No such file or directory`,
+      message: `Control socket connect(${parsed.controlPath}): No such file or directory`,
+      messagesFile: parsed.messagesFile,
     });
     return 255;
   }
@@ -6507,8 +6514,8 @@ async function main(): Promise<number> {
   }
   if (mode === 'broke') {
     await writeMessage({
-      message: parsed.messagesFile,
-      messagesFile: 'client_loop: send disconnect: Broken pipe',
+      message: 'client_loop: send disconnect: Broken pipe',
+      messagesFile: parsed.messagesFile,
     });
     return 255;
   }
@@ -6576,8 +6583,8 @@ async function main(): Promise<number> {
       && (!await holderRuns(parsed.controlPath,));
     if (holderEnded) {
       await writeMessage({
-        message: parsed.messagesFile,
-        messagesFile: 'client_loop: send disconnect: Broken pipe',
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
       },);
       return 255;
     }
