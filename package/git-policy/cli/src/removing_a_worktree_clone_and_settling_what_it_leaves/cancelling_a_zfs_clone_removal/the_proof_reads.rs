@@ -242,11 +242,17 @@ pub(super) fn read_the_request(
         && intent.operation != MountOperation::Unmount
         && !staged_record_stands(input.home, recorded.clone_guid, input.slot)?
     {
-        let filled: bool = match read_binding(home_folder(input.common_dir).as_path(), input.slot) {
-            Ok(binding) => binding.phase == Phase::Filled,
-            Err(_) => false,
-        };
-        if !(intent.operation == MountOperation::Mount && filled) {
+        // An add leaves a filled clone whose own request is the add's mount under the binding's nonce.
+        // A cancellation writes a fresh mounting nonce over the removal's request, so only a mount intent whose nonce
+        // differs from the binding's add nonce marks a removal the clone's own request has touched.
+        // A filled clone under the add's own nonce is a worktree no removal has touched, and the caller's mistake
+        // must refuse rather than report a cancellation that never happened.
+        let cancellation_pending: bool =
+            match read_binding(home_folder(input.common_dir).as_path(), input.slot) {
+                Ok(binding) => binding.phase == Phase::Filled && binding.nonce != intent.nonce,
+                Err(_) => false,
+            };
+        if !(intent.operation == MountOperation::Mount && cancellation_pending) {
             return Err(CancelRefusal::NotBeingRemoved {
                 slot: String::from(input.slot),
                 found: format!(

@@ -9074,8 +9074,11 @@ and the removal's command path asks the same reversal at its stop points through
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.
-  A `mount` request already on a `filled` clone with no plan and no staged record is an unfinished cancellation,
-  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel.
+  A `mount` request under a nonce other than the add binding's own nonce,
+  already on a `filled` clone with no plan and no staged record,
+  is an unfinished cancellation,
+  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel;
+  a `mount` request under the add binding's own nonce is a worktree no removal has touched and refuses with exit `2`.
   The check for permission to remove the staging folder and record runs after that.
   A retained folder can therefore return exit 1 after the clone is back.
   The report identifies the failed cleanup and leaves the mount and the folder in place.
@@ -11587,8 +11590,7 @@ the last hop keeps `RESOLVE_BENEATH`,
 `RESOLVE_NO_SYMLINKS` and `RESOLVE_NO_MAGICLINKS` and omits `RESOLVE_NO_XDEV`,
 while every folder above the slot still refuses a crossing.
 The unmount route's own final hop is built in `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/slot_walk_calls.rs`
-and described under "Unmount,
-staging and reattach of a ZFS worktree clone";
+and described under "Unmount and staging of a ZFS worktree clone";
 this section owns only the hop the post-attach check reads.
 
 A slot is opened twice:
@@ -12367,8 +12369,7 @@ The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the
 for both sides and `per_slot_root_claim.rs` in
 `src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` for the root claim.
 The sweep that reads the intent and publishes a result is step 8's,
-the unmount is built by step 9 and described under "Unmount,
-staging and reattach of a ZFS worktree clone",
+the unmount is built by step 9 and described under "Unmount and staging of a ZFS worktree clone",
 the add route that writes the intent is step 10's,
 and the removal intent is step 14's.
 
@@ -12723,10 +12724,8 @@ and a caller learns of it at its deadline.
 The one exception is an unavailable key,
 which files a `refused` receipt naming `key-unavailable`,
 because it is the one refusal a waiting command can act on.
-A local `unmount` intent is answered by the unmount turn described under "Unmount,
-staging and reattach of a ZFS worktree clone":
+A local `unmount` intent is answered by the unmount turn described under "Unmount and staging of a ZFS worktree clone":
 a `done` receipt when it worked,
-a `refused` receipt naming `misplaced-rolled-back` after a successful rollback,
 and a `cancelled` receipt when it stopped short,
 and the durable intent stays on the clone unchanged.
 
@@ -13424,7 +13423,7 @@ the ZFS route merge with its finding unrecorded
 So the package's lint reports that one finding,
 and no line was added to `layout-allow-list/folder-rule.txt`.
 
-### Unmount, staging and reattach of a ZFS worktree clone
+### Unmount and staging of a ZFS worktree clone
 
 This section states what plan step 9 builds for the unmount half of the ZFS worktree route,
 as changed by the slot-unmount proposal of 2026-12-16
@@ -13475,7 +13474,7 @@ never in `done` for another mount:
 It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
-the clone stays at its slot and the turn answers the checked busy reattach outcome,
+the clone stays at its slot and the turn answers the busy outcome,
 which files a `cancelled` receipt and cancels the removal.
 After a busy unmount the turn files a fresh scan under the request's nonce that names every
 holder of another mount namespace,
@@ -13484,7 +13483,7 @@ root,
 program,
 open file,
 mapping or thread working directory lies under the clone.
-The wrapper's rollback report reads that scan and names every holder with its program,
+The wrapper's holder report reads that scan and names every holder with its program,
 process number and start time;
 a program or start time the profile refuses is said unknown,
 rather than leaving the holder unnamed.
@@ -13513,8 +13512,7 @@ A namespace whose copy is private,
 detached or holds a file open still stops or refuses as
 before.
 
-The staging folder,
-its record and its private bind no longer take part in a removal's unmount turn.
+The staging folder and its record no longer take part in a removal's unmount turn.
 They remain for the wrapper's claims,
 notices and cleanup and for recovering a staged clone an earlier release left under `~/.cache`:
 the sections below state that retained surface and the recovery calls it owns.
@@ -13553,12 +13551,7 @@ for the retained staging recovery an earlier release left,
 `staging-folder`,
 `user-cache-pin`,
 `staged-record`,
-`bind`,
-`make-private`,
-`move-mount`,
-`post-move-check`,
-`post-call-check`
-and `misplaced-rolled-back`.
+`post-call-check`.
 The wrapper's own sentence over a refused receipt prints that word and the outcome,
 and the handler's own sentence when the receipt carries one,
 so a person learns which reader refused and why without a guest
@@ -13710,12 +13703,9 @@ After confirming the replacement mount,
 it checks that saved answer against the claim and the root record.
 On the current boot the request,
 namespace and boot must agree.
-A successful unmount or a verified reattachment can justify cleanup.
-A refusal before binding proves no such outcome.
+A successful unmount receipt can justify cleanup.
 Where no root record stands and none is being written,
-the handler never bound anything onto the folder,
-because it writes the record before the bind,
-so no answer of its is asked for:
+no answer of the handler is asked for:
 the claim's owner,
 the folder's identity,
 the mount table and an empty folder decide.
@@ -13777,10 +13767,8 @@ then the unknown roots in the same order.
 One readable table ends that namespace's search.
 An unreadable link or live table still refuses the probe.
 The removal scan still reads every thread root to report incomplete views.
-The unmount,
-the staging folder and the reattach are the same plan step's other half,
-and "Unmount,
-staging and reattach of a ZFS worktree clone" describes them.
+The unmount and the staging folder are the same plan step's other half,
+and "Unmount and staging of a ZFS worktree clone" describes them.
 
 #### What the scan reads
 

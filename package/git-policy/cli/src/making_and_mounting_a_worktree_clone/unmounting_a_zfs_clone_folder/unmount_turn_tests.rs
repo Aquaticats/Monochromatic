@@ -474,7 +474,6 @@ fn a_busy_answer_leaves_the_clone_at_its_slot() {
         "{outcome:?}"
     );
     assert!(calls.ran(StagingCall::Unmount));
-    assert!(!calls.ran(StagingCall::Move));
 }
 
 /// Any other refusal retains the clone with the kernel's errno.
@@ -805,30 +804,6 @@ impl SwapAtPreCall {
 }
 
 impl StagingCalls for SwapAtPreCall {
-    fn bind_the_folder(
-        &self,
-        folder: &std::fs::File,
-        cache: &std::fs::File,
-        name: &std::ffi::OsStr,
-    ) -> Result<std::fs::File, StagingCallRefusal> {
-        return LiveStagingCalls.bind_the_folder(folder, cache, name);
-    }
-
-    fn make_private(
-        &self,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        return LiveStagingCalls.make_private(bind);
-    }
-
-    fn move_clone(
-        &self,
-        clone: &std::fs::File,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        return LiveStagingCalls.move_clone(clone, bind);
-    }
-
     fn unmount_top(
         &self,
         held: &std::fs::File,

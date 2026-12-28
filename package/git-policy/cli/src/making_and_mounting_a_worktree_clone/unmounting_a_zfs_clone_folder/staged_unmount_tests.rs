@@ -29,7 +29,6 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
     StagingCall,
     StagingCallRefusal,
 };
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_control::RecordingCalls;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::UserCachePin;
@@ -240,23 +239,11 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
     let cache: std::fs::File = std::fs::File::open(cache_path.as_path()).expect("the cache opens");
     let folder: std::fs::File =
         std::fs::File::open(staging.as_path()).expect("the staging folder opens");
-    let bind: std::fs::File = crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls
-        .bind_the_folder(
-            &folder,
-            &cache,
-            std::ffi::OsStr::new(staging_folder_name(guid()).as_str()),
-        )
-        .expect("the folder binds");
-    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls
-        .make_private(&bind)
-        .expect("the bind is private");
+    bind_staging(staging.as_path());
     let clone: std::fs::File = mount_a_tmpfs(clone_path.as_path());
-    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls
-        .move_clone(&clone, &bind)
-        .expect("the tmpfs moves onto the bind");
-    // The descriptors on the moved mount and the bind would pin them, which is the EBUSY the design says to release first.
+    move_mount_onto(clone_path.as_path(), staging.as_path());
+    // The descriptor on the moved mount would pin it, which is the EBUSY the design says to release first.
     drop(clone);
-    drop(bind);
     // `folder` was opened before the bind and is therefore on the cache mount, which is the held descriptor the design
     // gives the unmount; a fresh open of the path would land on the moved mount and pin it.
     let mut holder: std::process::Child =
@@ -304,6 +291,56 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
             crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_held::HeldOutcome::Unmounted { .. }
         ),
         "the unmount succeeds after the holder ends: {free:?}"
+    );
+}
+
+/// Bind one staging folder onto itself for the old staged-mount scene.
+fn bind_staging(staging: &std::path::Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let at = std::ffi::CString::new(staging.as_os_str().as_bytes()).expect("a path holds no NUL");
+    // SAFETY: the path outlives the call and the namespace is a private mount namespace.
+    let bound: libc::c_int = unsafe {
+        libc::mount(
+            at.as_ptr(),
+            at.as_ptr(),
+            std::ptr::null(),
+            libc::MS_BIND,
+            std::ptr::null(),
+        )
+    };
+    assert_eq!(
+        bound,
+        0,
+        "the fixture folder binds: {}",
+        std::io::Error::last_os_error()
+    );
+}
+
+/// Move one mount from its path onto another mount's path.
+fn move_mount_onto(
+    from: &std::path::Path,
+    to: &std::path::Path,
+) {
+    use std::os::unix::ffi::OsStrExt;
+    let from_text =
+        std::ffi::CString::new(from.as_os_str().as_bytes()).expect("a path holds no NUL");
+    let to_text = std::ffi::CString::new(to.as_os_str().as_bytes()).expect("a path holds no NUL");
+    // SAFETY: both paths outlive the call and name entries of this private mount namespace.
+    let moved: libc::c_long = unsafe {
+        libc::syscall(
+            libc::SYS_move_mount,
+            libc::AT_FDCWD,
+            from_text.as_ptr(),
+            libc::AT_FDCWD,
+            to_text.as_ptr(),
+            0,
+        )
+    };
+    assert_eq!(
+        moved,
+        0,
+        "the tmpfs moves onto the bind: {}",
+        std::io::Error::last_os_error()
     );
 }
 

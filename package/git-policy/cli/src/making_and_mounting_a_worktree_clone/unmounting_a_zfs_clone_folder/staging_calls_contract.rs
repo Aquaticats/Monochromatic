@@ -1,19 +1,20 @@
 //! What:
 //!  The contract every staging call keeps:
-//!  the thirteen calls the unmount route and its later sweep make,
+//!  the calls the unmount route and its later sweep make,
 //!  each answering a refusal rather than a bare error.
 //! Why:
 //!  A control on a person's machine cannot mount,
 //!  so the route's identity comparisons are proved against a recording
 //!  implementation and the guest proves the kernel's own
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-//!  "The unmount call from staging").
+//!  "The unmount call from staging";
+//!  `doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`).
 //!  One trait in a file of its own is what both implementations implement,
 //!  and what every check of the route is written against.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! interface StagingCalls { bindTheFolder(...); makePrivate(...); moveClone(...); unmountTop(...); ... }
+//! interface StagingCalls { unmountTop(...); unmountAtSlot(...); ... }
 //! ```
 
 use super::staging_call_words::StagingCallRefusal;
@@ -30,27 +31,9 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface StagingCalls { bindTheFolder(...); makePrivate(...); moveClone(...); unmountTop(...); ... }
+/// interface StagingCalls { unmountTop(...); unmountAtSlot(...); ... }
 /// ```
 pub trait StagingCalls {
-    /// Bind the folder onto itself and answer the descriptor the bind's name opens.
-    fn bind_the_folder(
-        &self,
-        folder: &std::fs::File,
-        cache: &std::fs::File,
-        name: &OsStr,
-    ) -> Result<std::fs::File, StagingCallRefusal>;
-    /// Make the bind private.
-    fn make_private(
-        &self,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal>;
-    /// Move the clone onto the bind.
-    fn move_clone(
-        &self,
-        clone: &std::fs::File,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal>;
     /// Unmount the topmost mount at the held descriptor.
     fn unmount_top(
         &self,
