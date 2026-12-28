@@ -3,6 +3,10 @@
 //! An element that goes away while it holds the keyboard leaves the window with no focused element,
 //! and then Escape and every shortcut are dead until a click.
 
+use i_slint_backend_testing::{
+    AccessibleLiveness,
+    ElementHandle,
+};
 use music_player::command::Update;
 use music_player::keymap::ShortcutAction;
 
@@ -86,6 +90,65 @@ fn inserting_a_field_by_keyboard_leaves_the_keyboard_on_its_row() {
         tap(&app, "Tab");
         assert_eq!(focus_label(&app), "insert-field-3", "at {width}");
     }
+}
+
+/// What:
+/// `a_mistake_in_the_template_is_told_once_while_the_keyboard_is_elsewhere` makes a template that does not apply by
+/// inserting one field twice,
+/// and then a third time.
+/// Why:
+/// the red text is all that says the template is not used,
+/// and Orca said nothing of it on 2026-12-28.
+/// A text that stays the same keeps its element,
+/// because a new one would be said again with every key.
+#[test]
+fn a_mistake_in_the_template_is_told_once_while_the_keyboard_is_elsewhere() {
+    for width in WIDTHS {
+        let (app, _host) = fresh_window_at(width, 900.0);
+        open_editor(&app);
+        tab_until(&app, "insert-field-0");
+        tap(&app, "Enter");
+        tap(&app, "Enter");
+        settle();
+        let texts: Vec<ElementHandle> =
+            ElementHandle::find_by_element_id(&app, "TemplateEditor::line-text").collect();
+        assert_eq!(texts.len(), 1, "one mistake is shown at {width}");
+        assert_eq!(
+            texts[0].accessible_live_region(),
+            Some(AccessibleLiveness::Polite),
+            "at {width}"
+        );
+        let words = texts[0].accessible_label();
+        let shown = app.get_editor_mistakes();
+        tap(&app, "Enter");
+        settle();
+        let texts_after: Vec<ElementHandle> =
+            ElementHandle::find_by_element_id(&app, "TemplateEditor::line-text").collect();
+        assert_eq!(texts_after.len(), 1, "still one mistake at {width}");
+        assert_eq!(texts_after[0].accessible_label(), words, "the same one");
+        assert!(
+            app.get_editor_mistakes() == shown,
+            "the text kept its element at {width}"
+        );
+    }
+}
+
+/// What:
+/// `a_template_opened_on_a_page_of_its_own_has_the_keyboard_on_back` opens a template in the narrow window with Return.
+/// Why:
+/// the list that had the keyboard is gone with its page,
+/// and the page of the permissions starts on Back too.
+#[test]
+fn a_template_opened_on_a_page_of_its_own_has_the_keyboard_on_back() {
+    let (app, _host) = fresh_window_at(WIDTHS[0], 900.0);
+    load_library(&app);
+    crate::ui_settings::open_settings(&app);
+    advance(32);
+    assert_eq!(focus_label(&app), "settings-list");
+    tap(&app, "Enter");
+    advance(200);
+    settle();
+    assert_eq!(focus_label(&app), "editor-back");
 }
 
 /// What:

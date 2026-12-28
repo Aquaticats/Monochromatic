@@ -199,6 +199,8 @@ export component TemplateEditor inherits Rectangle {
             width: 56px;
             height: 56px;
             activated => { root.back(); }
+            // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
+            init => { self.focus(); }
         }
         FocusRing {
             x: 16px;
@@ -505,6 +507,9 @@ export component TemplateEditor inherits Rectangle {
                                 wrap: word-wrap;
                                 font-size: Theme.body-small;
                                 color: Theme.error;
+                                // The keyboard is in the field or on a row under it, so a screen reader says the mistake when
+                                // it comes.
+                                accessible-live-region: AccessibleLiveness.polite;
                             }
                         }
                     }

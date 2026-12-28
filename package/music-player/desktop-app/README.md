@@ -3096,6 +3096,9 @@ The Volume row is a slider named `Volume` that says its percentage,
 and says the new percentage after each arrow key.
 On the Licenses page the keyboard is on the notices,
 a group named `License notices`.
+A template opened on a page of its own starts on Back,
+and a mistake in it is said when it comes,
+once for as long as it stays the same.
 
 When File details opens over the player,
 the focused element is its Close button,

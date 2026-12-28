@@ -296,7 +296,11 @@ pub(crate) fn project_pages(window: &AppWindow) {
     for line in &page.mistakes {
         mistakes.push(line.as_str().into());
     }
-    window.set_editor_mistakes(model_of(mistakes));
+    // A mistake that stays keeps its element, so a screen reader does not say it again with every key.
+    window.set_editor_mistakes(rows_in_the_shown_model(
+        window.get_editor_mistakes(),
+        mistakes,
+    ));
     window.set_editor_help_signature(page.help_signature.as_str().into());
     window.set_editor_help_description(page.help_description.as_str().into());
     window.set_editor_has_help(page.has_help);

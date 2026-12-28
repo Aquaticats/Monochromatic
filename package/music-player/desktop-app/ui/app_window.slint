@@ -531,8 +531,8 @@ export component AppWindow inherits Window {
 
     // While a page covers the player, the player's controls refuse focus, so Tab stays on the page that is on top.
     // Returning to the player destroys the focused page field (search, settings, editor), so the key scope takes focus again.
-    // The narrow editor page has no field that takes focus on its own, so the key scope holds it there too; without a
-    // focused element the window delivers no key to the key scope at all.
+    // Every other page gives it to an element of its own as it opens; without a focused element the window delivers no key
+    // to the key scope at all.
     changed route => {
         root.deck-open = false;
         if (root.route != 0) {
@@ -542,7 +542,7 @@ export component AppWindow inherits Window {
             root.page-enter = 1;
         }
         Focus.player-active = root.route == 0;
-        if (root.route == 0 || root.route == 3) {
+        if (root.route == 0) {
             key-scope.focus();
         }
     }
