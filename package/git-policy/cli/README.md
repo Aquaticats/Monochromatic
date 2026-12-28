@@ -7517,12 +7517,19 @@ a record without a side ref too.
 A branch write a lock refuses puts back only paths still holding the merge's content,
 by mode and object,
 leaves and names any newer save,
-restores the person's captured work and waits;
+restores the person's captured work after those steps and waits;
+a put-back whose merge paths still wait for the index lock stops the command and says the merge is partly installed,
+never that the checkout is free of the merge.
 a merge with no side ref gets one before the first byte is put back,
 the line names the reference lock,
-and the put-back runs only while the branch still names the old commit.
-Its putting-back marker lets the next command finish a kill in the middle
-and restore captured edits before any reference lock wait.
+and the put-back runs only while the branch still names the old commit;
+when the branch moved,
+a cut put-back is finished onto the moved head,
+its captured edits come back,
+and the saved merge goes its usual way.
+Its putting-back marker lets the next command finish a kill in the middle,
+restore captured edits after the putting-back's steps on every pass,
+and do so before any reference lock wait.
 Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,

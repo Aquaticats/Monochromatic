@@ -1041,3 +1041,127 @@ fn a_side_ref_that_could_not_be_deleted_keeps_the_record_for_the_next_command() 
     );
     remove(world.parent.as_path());
 }
+
+/// What:
+///  A cut put-back whose branch moved is finished onto the moved head before the saved merge is made again,
+///  so the saved merge lands on the head that moved instead of calling the merge's own files the person's changes.
+/// Why:
+///  The make-again pass met the old merge's leftover files as uncommitted changes and left the put-back unfinished for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cut put-back with no carried edits; branch moves; first command finishes put-back, second makes merge again and lands it
+/// ```
+#[test]
+fn a_cut_put_back_after_the_branch_moved_is_finished_before_the_saved_merge_is_made_again() {
+    let world: World = world("merge-recovery-cut-putback-branch-moved");
+    let record: PathBuf = {
+        git(
+            world.repo.as_path(),
+            &[
+                "read-tree",
+                "-u",
+                "-m",
+                world.old_oid.as_str(),
+                world.new_oid.as_str(),
+            ],
+        );
+        git(
+            world.repo.as_path(),
+            &[
+                "update-ref",
+                "--no-deref",
+                THE_SIDE_REF,
+                world.new_oid.as_str(),
+            ],
+        );
+        let intent: MergeIntent = MergeIntent {
+            owner: dead_owner(A_CONTROLS_MERGE),
+            repository_root: world.repo.clone(),
+            target_ref: Some(String::from("refs/heads/main")),
+            old_oid: world.old_oid.clone(),
+            new_oid: world.new_oid.clone(),
+            side_ref: Some(String::from(THE_SIDE_REF)),
+            carried: None,
+            typed_ref: Some(String::from(THE_TYPED_REF)),
+            saved_behind_index_lock: true,
+            conflict_paths: None,
+        };
+        let record: PathBuf =
+            write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+            .expect("the install marker");
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_put_back_started(record.as_path())
+            .expect("the putting-back marker");
+        record
+    };
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut first_said: Vec<u8> = Vec::new();
+    let first: Vec<MergeRecoveryOutcome> = recover_as_a_command_does(&world, &mut first_said);
+    let first_text: String = String::from_utf8_lossy(first_said.as_slice()).into_owned();
+    assert_eq!(first.len(), 1, "the record is settled: {first_text}");
+    assert_eq!(
+        first[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: true,
+        }),
+        "the put-back is finished and the saved merge waits: {first_text}"
+    );
+    assert!(
+        record.exists(),
+        "the saved merge stays for the next command: {first_text}"
+    );
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists(record.as_path()),
+        "the putting-back marker is gone: {first_text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch stays where it moved: {first_text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the checkout matches the moved head, with none of the merge left over: {first_text}"
+    );
+    let mut second_said: Vec<u8> = Vec::new();
+    let second: Vec<MergeRecoveryOutcome> = recover_as_a_command_does(&world, &mut second_said);
+    let second_text: String = String::from_utf8_lossy(second_said.as_slice()).into_owned();
+    assert_eq!(
+        second[0].action,
+        MergeRecoveryAction::Completed,
+        "the saved merge is made again and lands: {second_text}"
+    );
+    let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    assert_ne!(
+        landed.trim(),
+        concluded,
+        "the branch names the merge: {second_text}"
+    );
+    let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", landed.as_str()],
+    )
+    .split_whitespace()
+    .skip(1)
+    .map(String::from)
+    .collect();
+    assert_eq!(
+        parents,
+        vec![concluded, feature],
+        "the merge has the moved head as its first parent: {second_text}"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes once the merge lands: {second_text}"
+    );
+    assert!(
+        kept_refs(&world).is_empty(),
+        "the side ref goes with the record: {second_text}"
+    );
+    remove(world.parent.as_path());
+}

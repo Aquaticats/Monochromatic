@@ -29,7 +29,10 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     intent_path,
     write_merge_intent,
 };
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    IndexHeldAt,
+    MergeRecoveryAction,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
@@ -546,6 +549,232 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
         !containing.trim().is_empty(),
         "the saved merge commit {:?} has no ref after recovery removed its record",
         world.new_oid
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A resumed put-back restores the person's captured edit after its steps,
+///  even when that edit equals the merge's content.
+/// Why:
+///  Restoring first let the steps read the edit as the merge's file and write the old content over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cut put-back with an edit equal to the merge's; recover; expect(read('f.txt')).toEqual(personBytes)
+/// ```
+#[test]
+fn a_resumed_put_back_restores_an_edit_that_equals_the_merges_after_its_steps() {
+    let world: World = world("merge-recovery-resumed-putback-edit-equals-merge");
+    let id: &str = "4a4a4a4a-0000-4000-8000-0000000000aa";
+    let side_ref: &str = "refs/cli-git/kept/aa";
+    let person: &[u8] = b"f.txt feature\n";
+    std::fs::write(world.repo.join("f.txt"), person)
+        .expect("the person's edit equals the merge's file");
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
+        crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
+            &context,
+            world.repo.as_path(),
+            &crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+                &context,
+                world.repo.as_path(),
+                &[b"f.txt".to_vec()],
+            )
+            .expect("the capture"),
+        )
+        .expect("kept");
+    git(
+        world.repo.as_path(),
+        &["checkout", "--quiet", "--", "f.txt"],
+    );
+    git(
+        world.repo.as_path(),
+        &[
+            "read-tree",
+            "-m",
+            "-u",
+            world.old_oid.as_str(),
+            world.new_oid.as_str(),
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["update-ref", "--no-deref", side_ref, world.new_oid.as_str()],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(id),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: Some(capture),
+        typed_ref: None,
+        saved_behind_index_lock: true,
+        conflict_paths: None,
+    };
+    let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+        .expect("the install marker");
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_put_back_started(record.as_path())
+        .expect("the putting-back marker");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the resumed put-back finishes before the reference lock wait");
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false,
+        }),
+        "the saved merge waits whole after its steps: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        person,
+        "the person's edit is back in its file: {text}"
+    );
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists(record.as_path()),
+        "the putting-back marker is gone: {text}"
+    );
+    assert!(
+        record.exists(),
+        "the saved record stays for the next command"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A cut put-back whose branch moved is finished onto the moved head,
+///  restores the person's captured edit,
+///  and keeps the merge on its side ref.
+/// Why:
+///  A saved merge with begun files was refused for ever after the branch moved,
+///  and the person's edit stayed out of its file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cut put-back with carried edit; branch moves; recover -> saved-branch-moved; f equals personBytes; sideRef holds merge
+/// ```
+#[test]
+fn a_cut_put_back_after_the_branch_moved_restores_the_persons_edits_and_keeps_the_merge_on_its_side_ref()
+ {
+    let world: World = world("merge-recovery-cut-putback-branch-moved-carried");
+    let id: &str = "4b4b4b4b-0000-4000-8000-0000000000bb";
+    let side_ref: &str = "refs/cli-git/kept/bb";
+    let person: &[u8] = b"f.txt base\nthe person's line\n";
+    std::fs::write(world.repo.join("f.txt"), person).expect("the person's edit");
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
+        crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
+            &context,
+            world.repo.as_path(),
+            &crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+                &context,
+                world.repo.as_path(),
+                &[b"f.txt".to_vec()],
+            )
+            .expect("the capture"),
+        )
+        .expect("kept");
+    git(
+        world.repo.as_path(),
+        &["checkout", "--quiet", "--", "f.txt"],
+    );
+    git(
+        world.repo.as_path(),
+        &[
+            "read-tree",
+            "-m",
+            "-u",
+            world.old_oid.as_str(),
+            world.new_oid.as_str(),
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["update-ref", "--no-deref", side_ref, world.new_oid.as_str()],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(id),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(side_ref)),
+        carried: Some(capture),
+        typed_ref: None,
+        saved_behind_index_lock: true,
+        conflict_paths: None,
+    };
+    let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+        .expect("the install marker");
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_put_back_started(record.as_path())
+        .expect("the putting-back marker");
+    std::fs::write(world.repo.join("z.txt"), b"another command's file\n")
+        .expect("the other command's file");
+    git(world.repo.as_path(), &["add", "--", "z.txt"]);
+    git(
+        world.repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=another command",
+            "--",
+            "z.txt",
+        ],
+    );
+    let moved: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the cut put-back is finished onto the moved head");
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::SavedBranchMoved,
+        "the saved merge is kept on its side ref: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        moved,
+        "the branch stays at the commit that moved it: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        person,
+        "the person's edit is back in its file: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("z.txt")).expect("z.txt"),
+        b"another command's file\n",
+        "the moved head's file stands: {text}"
+    );
+    assert!(
+        !world.repo.join("dir/new.txt").exists(),
+        "the merge's added file is gone: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("gone.txt")).expect("gone.txt"),
+        b"gone.txt base\n",
+        "the moved head's file is back: {text}"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes once the put-back is finished: {text}"
+    );
+    assert!(
+        !record.with_extension("putting-back").exists(),
+        "the putting-back marker goes too: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", side_ref]).trim(),
+        world.new_oid,
+        "the merge commit stays on its side ref: {text}"
     );
     remove(world.parent.as_path());
 }
