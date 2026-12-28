@@ -72,21 +72,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     driver: 'the zfs-protocol-arm recipe step (no cli.e2e driver)',
     task: '//package/zfs/request-to-openzfs-kernel-device:e2e',
   },
-  {
-    modules: ['zfs_enclosed_unit_guest',],
-    driver: 'not yet joined: the enclosed systemd unit reports working folder / instead of the other worktree',
-    task: 'not yet joined',
-  },
-  {
-    modules: ['zfs_removal_slot_unmount_guest',],
-    driver: 'not yet joined: the forced retry refuses while the staging claim still names the test process',
-    task: 'not yet joined',
-  },
-  {
-    modules: ['zfs_holder_scan_guest',],
-    driver: 'not yet joined: the cached OpenZFS userspace has no /sbin/mount.zfs helper for the holder scan mount',
-    task: 'not yet joined',
-  },
 ];
 
 /**
