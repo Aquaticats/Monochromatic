@@ -137,6 +137,7 @@ pub(crate) fn advance_local_branch(
 /// ```ts
 /// const moved = await advanceLocalBranchOnTheRuntime({ git, branchRef, local, mergeOid });
 /// ```
+#[cfg(test)]
 pub(crate) async fn advance_local_branch_awaiting(
     git: &PushGit,
     branch_ref: &str,
@@ -157,6 +158,7 @@ pub(crate) async fn advance_local_branch_awaiting(
 
 /// `advance_local_branch` with the step that does the move given,
 /// so a control can play a `git switch` in the window between the checks and it.
+#[cfg(test)]
 pub(crate) async fn advance_local_branch_moving(
     git: &PushGit,
     branch_ref: &str,
@@ -339,7 +341,9 @@ fn worktree_holding(
     branch_ref: &str,
 ) -> Option<PathBuf> {
     let mut current: Option<PathBuf> = None;
-    for field in listing.split(|byte| *byte == 0) {
+    for field in listing.split(|byte| {
+        return *byte == 0;
+    }) {
         if field.is_empty() {
             continue;
         }
@@ -365,7 +369,6 @@ fn worktree_holding(
 /// Why:
 ///   An unreadable listing must refuse the move rather than treat the branch as held nowhere
 ///  and leave a worktree's files behind its branch.
-///
 async fn worktree_holding_awaiting(
     git: &PushGit,
     branch_ref: &str,
@@ -383,7 +386,6 @@ async fn worktree_holding_awaiting(
 /// Why:
 ///   The worktree listing names every worktree by its absolute path,
 ///  and this names the one the command runs in so the two can be compared without reading the disk.
-///
 async fn current_worktree_top(git: &PushGit) -> Result<Option<PathBuf>, SingleFlightError> {
     let top = run_query_awaiting(git, &argv(&["rev-parse", "--show-toplevel"])).await?;
     if top.code != Some(0) {
@@ -427,13 +429,90 @@ fn git_at(
 }
 
 /// What:
+///  The operation a worktree's own Git files say is running on `branch_ref`,
+///  or nothing when no worktree's files name it.
+/// Why:
+///   A worktree that is rebasing or bisecting a branch lists that branch as detached;
+///  Git's own branch move refuses such a branch because the operation would find a tip it does not expect at its end.
+fn operation_on_the_branch(
+    git_dir: &Path,
+    branch_ref: &str,
+) -> Option<&'static str> {
+    let short: &str = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
+    for (relative, operation) in [
+        ("rebase-merge/head-name", "rebasing"),
+        ("rebase-apply/head-name", "rebasing"),
+        ("BISECT_START", "bisecting"),
+    ] {
+        let Some(text) = crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file(git_dir.join(relative).as_path()) else {
+            continue;
+        };
+        let named: &str = text.trim();
+        if named == branch_ref || named == short || named.strip_prefix("refs/heads/") == Some(short)
+        {
+            return Some(operation);
+        }
+    }
+    return None;
+}
+
+/// What:
+///  Why a worktree's `rebase-merge/head-name`,
+/// `rebase-apply/head-name` or `BISECT_START` refuses the move of `branch_ref`,
+///  or `None` when none names it.
+/// Why:
+///   A branch another worktree is rebasing or bisecting looks detached there,
+///  so the move must be refused with that reason instead of moving its ref by itself.
+async fn worktree_operation_naming_branch_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+) -> Result<Option<String>, SingleFlightError> {
+    let listed = run_query_awaiting(git, &argv(&["worktree", "list", "--porcelain", "-z"])).await?;
+    if listed.code != Some(0) {
+        return Ok(None);
+    }
+    let mut places: Vec<PathBuf> = Vec::new();
+    for field in listed.stdout.split(|byte| {
+        return *byte == 0;
+    }) {
+        if let Some(path) = field.strip_prefix(b"worktree ".as_slice()) {
+            places.push(PathBuf::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+            ));
+        }
+    }
+    let short: &str = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
+    for place in places {
+        let there: PushGit = git_at(git, place.as_path());
+        let git_dir =
+            run_query_awaiting(&there, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
+        if git_dir.code != Some(0) {
+            continue;
+        }
+        let printed: &[u8] = git_dir
+            .stdout
+            .strip_suffix(b"\n".as_slice())
+            .unwrap_or(git_dir.stdout.as_slice());
+        let directory: PathBuf = PathBuf::from(
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+        );
+        if let Some(operation) = operation_on_the_branch(directory.as_path(), branch_ref) {
+            return Ok(Some(format!(
+                "the worktree at {} is {operation} {short}, and a branch a worktree is {operation} is not moved because the operation would find a tip it does not expect at its end",
+                place.display()
+            )));
+        }
+    }
+    return Ok(None);
+}
+
+/// What:
 ///  Move a branch no worktree has checked out by its ref alone,
 ///  by a compare-and-swap against the tip the push sent.
 /// Why:
 ///   A branch checked out nowhere has no index or files to move;
 ///  its ref still moves only if it still names the pushed tip,
 ///  so a branch that moved since is refused and never overwritten.
-///
 async fn move_the_ref_only_awaiting(
     git: &PushGit,
     branch_ref: &str,
@@ -496,7 +575,6 @@ async fn move_the_ref_only_awaiting(
 ///  a branch held here or in a linked worktree moves with that worktree's files under its own
 ///  uncommitted-work rules,
 ///  and every other branch and checkout stay where they are.
-///
 pub(crate) async fn advance_pushed_branch_awaiting(
     git: &PushGit,
     branch_ref: &str,
@@ -504,6 +582,11 @@ pub(crate) async fn advance_pushed_branch_awaiting(
     merge_oid: &str,
     settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Advanced, SingleFlightError> {
+    if let Some(reason) = worktree_operation_naming_branch_awaiting(git, branch_ref).await? {
+        return Ok(Advanced::Not {
+            reason,
+        });
+    }
     let holder: Option<PathBuf> = match worktree_holding_awaiting(git, branch_ref).await? {
         Ok(found) => found,
         Err(reason) => {

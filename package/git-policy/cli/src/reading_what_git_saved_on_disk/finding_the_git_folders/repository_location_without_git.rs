@@ -544,8 +544,8 @@ pub fn git_path(
     // a lookup that gave no answer within the ceiling is left to Git too.
     let owned: PathBuf = path.clone();
     let linked: bool = within(move || {
-        std::fs::symlink_metadata(owned.as_path())
-            .is_ok_and(|metadata| metadata.file_type().is_symlink())
+        return std::fs::symlink_metadata(owned.as_path())
+            .is_ok_and(|metadata| metadata.file_type().is_symlink());
     })?;
     if linked {
         return None;

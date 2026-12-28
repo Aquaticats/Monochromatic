@@ -814,3 +814,68 @@ fn a_push_the_auto_push_landed_while_it_waited_ends_with_success() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  A typed push of a branch another linked worktree is bisecting:
+///  the merge is published,
+///  the branch and that worktree stay where the bisect expects them,
+///  and the report says why the branch was not moved.
+/// Why:
+///   A branch a worktree is bisecting or rebasing is listed as detached there,
+///  and Git's own branch move refuses it because the operation would find a tip it does not expect at its end.
+#[test]
+fn a_typed_push_does_not_move_a_branch_another_worktree_is_bisecting() {
+    let fixture = fixture("stack-bisect-other-worktree");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "refs/heads/feat/topic");
+    let linked: PathBuf = fixture.root.join("linked-topic");
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("utf-8 path"),
+            "feat/topic",
+        ],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["bisect", "start", "HEAD", "HEAD"],
+    );
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str())
+            && reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the merge holds the pushed tip and the tip the remote moved to"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        local_tip,
+        "the branch another worktree is bisecting did not move"
+    );
+    assert_eq!(
+        oid(&fixture, linked.as_path(), "HEAD"),
+        local_tip,
+        "the worktree that is bisecting stayed where the bisect expects"
+    );
+    assert!(
+        stderr.contains("is bisecting feat/topic"),
+        "the report names the worktree and what it is doing: {stderr}"
+    );
+    assert!(
+        stderr.contains("is not moved"),
+        "the report says why the branch is not moved: {stderr}"
+    );
+    remove(&fixture);
+}
