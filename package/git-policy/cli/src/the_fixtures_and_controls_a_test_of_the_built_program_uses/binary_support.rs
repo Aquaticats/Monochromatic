@@ -140,13 +140,43 @@ pub fn bounded_for(
     path: &OsStr,
     seconds: &str,
 ) -> Command {
+    return bounded_for_with_group(fixture, program, path, seconds, true);
+}
+
+/// The same command bounded at `seconds`,
+/// for a control whose child calls `setsid` in its own `pre_exec`:
+/// a process group leader cannot create a session,
+/// so this leaves the group to the child.
+pub fn bounded_for_that_makes_its_own_session(
+    fixture: &Fixture,
+    program: &Path,
+    path: &OsStr,
+    seconds: &str,
+) -> Command {
+    return bounded_for_with_group(fixture, program, path, seconds, false);
+}
+
+fn bounded_for_with_group(
+    fixture: &Fixture,
+    program: &Path,
+    path: &OsStr,
+    seconds: &str,
+    own_group: bool,
+) -> Command {
     if seconds == TIME_BOUND_SECONDS {
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
         crate::supervisor_monitor::ensure_monitor();
     }
     let mut command: Command = Command::new(program);
     hermetic(&mut command, fixture, path);
-    put_bound(&mut command, seconds);
+    command.env(
+        crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE,
+        seconds,
+    );
+    if own_group {
+        use std::os::unix::process::CommandExt as _;
+        command.process_group(0);
+    }
     if let Some(runtime) = service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
