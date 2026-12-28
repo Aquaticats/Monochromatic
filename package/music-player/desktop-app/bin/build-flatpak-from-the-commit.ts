@@ -254,13 +254,7 @@ function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; w
     delete env['CARGO_NET_OFFLINE'];
     execFileSync('cargo', ['vendor', '--manifest-path', join(project, 'Cargo.toml',), '--versioned-dirs', join(project, 'vendor',),], { encoding: 'utf8', env, });
     const crates = source.crates.map(function vendorManifest({ name, version, },): LockedGitCrate {
-      // Directory sources find siblings by their versioned folder names, so the sibling `path` lines go.
-      const manifest = readFileSync(join(project, 'vendor', `${name}-${version}`, 'Cargo.toml',), 'utf8',)
-        .split('\n',)
-        .filter(function notSiblingPath(line: string,): boolean {
-          return !line.startsWith('path = "../',);
-        },)
-        .join('\n',);
+      const manifest = readFileSync(join(project, 'vendor', `${name}-${version}`, 'Cargo.toml',), 'utf8',);
       return { name, version, manifest, };
     },);
     rmSync(project, { recursive: true, force: true, },);
