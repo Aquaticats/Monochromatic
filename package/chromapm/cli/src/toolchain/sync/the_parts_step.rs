@@ -30,9 +30,13 @@ use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`,
 /// the failure a question or an add answers with.
 use super::super::error::ToolchainError;
-/// Imports `reconcile_rust_parts` from `super::super::install_rust_android`,
-/// which asks the one listing and adds only the parts it misses.
-use super::super::install_rust_android::reconcile_rust_parts;
+/// Imports `reconcile_rust_parts` and `reconcile_rustup_default` from `super::super::install_rust_android`,
+/// which ask the one listing and add only the parts it misses,
+/// and make the row's toolchain rustup's default when the option asks for it.
+use super::super::install_rust_android::{
+    reconcile_rust_parts,
+    reconcile_rustup_default,
+};
 /// Imports `LockedTool` from `super::super::model`,
 /// whose declaration names the channel and the declared parts.
 use super::super::model::LockedTool;
@@ -75,7 +79,29 @@ pub(super) fn the_parts_step(
     // const added: string[] = []; const reconciled = reconcileRustParts(ctx, tool, added);
     // ```
     let mut added: Vec<String> = Vec::new();
-    let reconciled: Result<(), ToolchainError> = reconcile_rust_parts(ctx, tool, &mut added);
+    let mut reconciled: Result<(), ToolchainError> = reconcile_rust_parts(ctx, tool, &mut added);
+    // What: the account's default is reconciled only after every declared part is there.
+    // Why: a default naming a toolchain that lacks a declared part would point every terminal at an unfinished
+    //  toolchain, and a failed default change is this row's failure like a failed part add.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (reconciled.ok) {
+    //   const changed = reconcileRustupDefault(ctx, tool);  // throws
+    //   if (changed) added.push(`${tool.id}: rustup's default toolchain was set to ${tool.rustupChannel()}`);
+    // }
+    // ```
+    if reconciled.is_ok() {
+        match reconcile_rustup_default(ctx, tool) {
+            Ok(true) => added.push(format!(
+                "{}: rustup's default toolchain was set to {}",
+                tool.declaration.id,
+                tool.rustup_channel()
+            )),
+            Ok(false) => {}
+            Err(error) => reconciled = Err(error),
+        }
+    }
     let added_anything: bool = !added.is_empty();
     // Parts added before a later failure still happened, so their sentences stay in the report.
     report.reconciled.extend(added);

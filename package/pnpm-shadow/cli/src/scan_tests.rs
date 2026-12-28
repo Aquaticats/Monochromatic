@@ -411,3 +411,58 @@ fn store_directory_expands_home_with_the_given_canonical_path() {
     );
     assert_eq!(store_directory_from_setting("${HOME}/store", None), None);
 }
+
+/// A catalog reference whose package has no entry in the workspace catalog is reported,
+/// with the manifest,
+/// the package,
+/// the catalog and the override that is not an entry.
+#[test]
+fn a_missing_catalog_entry_is_reported() {
+    let workspace = scratch();
+    write(
+        workspace.path(),
+        WORKSPACE_MARKER,
+        "packages:\n  - 'package/*/*'\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    write(
+        workspace.path(),
+        "package/mvm/cli/package.json",
+        r#"{ "dependencies": { "fast-xml-parser": "catalog:" } }"#,
+    );
+    // A manifest outside the workspace patterns is not judged for a catalog entry.
+    write(
+        workspace.path(),
+        "package-paused/webapp-search/exa-search/package.json",
+        r#"{ "dependencies": { "tsdown": "catalog:" } }"#,
+    );
+
+    let report = scan_workspace(workspace.path());
+
+    assert_eq!(report.findings.len(), 1);
+    let finding = &report.findings[0];
+    assert_eq!(finding.kind.as_str(), "missing-catalog-entry");
+    assert_eq!(finding.path, "package/mvm/cli/package.json");
+    let text = finding.to_string();
+    assert!(text.contains("fast-xml-parser"), "{text}");
+    assert!(text.contains("catalog 'default'"), "{text}");
+    assert!(text.contains("overrides"), "{text}");
+    assert!(text.contains("not a catalog entry"), "{text}");
+}
+
+/// An unreadable workspace file becomes a note and the syntax check still runs.
+#[test]
+fn an_unreadable_workspace_file_is_a_note_and_the_scan_continues() {
+    let workspace = scratch();
+    write(workspace.path(), WORKSPACE_MARKER, "catalog: []\n");
+    write(workspace.path(), "package.json", CLEAN);
+
+    let report = scan_workspace(workspace.path());
+
+    assert!(report.findings.is_empty());
+    assert_eq!(report.notes.len(), 1, "{:?}", report.notes);
+    assert!(
+        report.notes[0].contains("pnpm-workspace.yaml"),
+        "{:?}",
+        report.notes
+    );
+}

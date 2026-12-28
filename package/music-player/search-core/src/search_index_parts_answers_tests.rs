@@ -865,7 +865,7 @@ fn many_distinct_first_chars(count: usize) -> Vec<char> {
                 continue;
             };
             if candidate.is_whitespace()
-                || crate::search_matcher::WORD_SEPARATORS.contains(&candidate)
+                || crate::search_matcher_term_start::WORD_SEPARATORS.contains(&candidate)
             {
                 continue;
             }

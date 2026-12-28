@@ -12,16 +12,23 @@
  */
 
 import {
+  homedir,
+} from 'node:os';
+import {
   argv,
+  env,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   DEFAULT_SECONDS_BETWEEN_ASKS,
+  GITHUB_RUNS_WRITER_UNIT_NAME,
   NO_GITHUB_RUNS_LIST,
   STALE_ASKS_IN_A_ROW,
+  type GithubRunsWriterStartCommand,
   defaultGithubRunsListFile,
   githubRunStateOfLine,
+  githubRunsWriterStartCommandOf,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
 } from './github-runs-list.ts';
@@ -33,6 +40,7 @@ import {
   requiredSeconds,
   requiredText,
 } from './required-option-values.ts';
+import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
 /**
@@ -260,17 +268,91 @@ const staleAfterMilliseconds = STALE_ASKS_IN_A_ROW
 const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
 
 /**
- The instruction a stale list prints, naming how to start the writer again.
+ The writer-start state one wait keeps, so it tries the unit once and gives a started writer its grace.
  */
-const START_WRITER_LINE = 'start it with systemd-run --user --unit=keep-the-list-of-github-runs'
-  + ' --slice=agent-work.slice --collect --expand-environment=no'
-  + ' --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1'
-  + ' --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin"'
-  + ' --working-directory="$HOME/Monochromatic"'
-  + ' node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"';
+type WriterStartState = {
+  /**
+   Whether this wait has already asked systemd-run for the writer.
+   */
+  asked: boolean;
+
+  /**
+   The time until which an old list is not counted as stale again, in milliseconds since the epoch.
+   */
+  graceUntil: number;
+
+  /**
+   The command, built once on the first ask.
+   */
+  command?: GithubRunsWriterStartCommand;
+
+  /**
+   The command on one line, empty until the first ask built it.
+   */
+  commandLine: string;
+};
+
+/**
+ The unit states systemd reports for a writer that stands already, so a refused start of the unit name is another wait's start.
+ */
+const STANDING_UNIT_STATES: ReadonlySet<string> = new Set([
+  'active',
+  'activating',
+],);
+
+/**
+ Asks this account's manager whether the writer's unit stands already.
+
+ @param unit - the writer unit's name without its type suffix
+
+ @param timeoutMilliseconds - how long the question may take, bounded by what the wait has left
+
+ @returns whether systemctl answered active or activating
+
+ @example
+ ```ts
+ const stands = await writerUnitStands({ unit: 'keep-the-list-of-github-runs', timeoutMilliseconds: 1000 });
+ ```
+ */
+async function writerUnitStands({
+  unit,
+  timeoutMilliseconds,
+}: {
+  readonly unit: string;
+  readonly timeoutMilliseconds: number;
+},): Promise<boolean> {
+  /**
+   What systemctl answered about the unit's state.
+   */
+  const asked = await runCommandWithChildProcess({
+    command: 'systemctl',
+    words: [
+      '--user',
+      'is-active',
+      `${unit}.service`,
+    ],
+    timeoutMilliseconds,
+  },);
+  /**
+   The state word systemctl printed, which it prints for every state whether or not it exits zero.
+   */
+  const firstLine = asked.stdout
+    .trim()
+    .split('\n',)
+    .at(0);
+  /**
+   The state word systemctl printed, or empty text when it printed none.
+   */
+  const state = firstLine?.trim() ?? '';
+  return STANDING_UNIT_STATES.has(state,);
+}
 
 /**
  Looks at the shared list until the run is over, the list goes stale or the deadline passes.
+
+ When the list is absent or stale the wait starts the writer unit once, gives a started writer the same grace a stale list has
+ today, and only counts the list stale again after that grace. A refusal of systemd-run is shown with its words and the command
+ to type; a refusal from a guarded run's stand-in ends a stale wait at once, as it did before this command started the writer.
 
  @returns the status this command ends with
 
@@ -280,6 +362,14 @@ const START_WRITER_LINE = 'start it with systemd-run --user --unit=keep-the-list
  ```
  */
 async function waitForRun(): Promise<number> {
+  /**
+   The writer this wait may start once and the grace it grants.
+   */
+  const writer: WriterStartState = {
+    asked: false,
+    graceUntil: 0,
+    commandLine: '',
+  };
   /* oxlint-disable eslint/no-await-in-loop -- one look, a wait, then the next look: the wait is what keeps this command from
      spinning on the file, and a promise per look would read it in a tight loop. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -295,6 +385,10 @@ async function waitForRun(): Promise<number> {
      The run's line when the list holds it, or NO_RUN_LINE before anyone wrote it.
      */
     let runLine: string | typeof NO_RUN_LINE = NO_RUN_LINE;
+    /**
+     The reason a stale list prints, empty while the list is fresh or absent.
+     */
+    let staleReason = '';
     if (shown !== NO_GITHUB_RUNS_LIST) {
       /**
        The list's header and lines.
@@ -310,9 +404,7 @@ async function waitForRun(): Promise<number> {
            How many seconds old the list is, rounded to a whole second.
            */
           const ageSeconds = Math.round(age / MILLISECONDS_PER_SECOND,);
-          process.stderr
-            .write(`the list ${file} has stopped being renewed: nobody has written it since ${list.askedAtText} (${String(ageSeconds,)} s ago, older than ${String(STALE_ASKS_IN_A_ROW,)} asks of ${String(secondsBetweenAsks,)} s); ${START_WRITER_LINE}\n`,);
-          return WAIT_RUN_STALE_LIST_STATUS;
+          staleReason = `the list ${file} has stopped being renewed: nobody has written it since ${list.askedAtText} (${String(ageSeconds,)} s ago, older than ${String(STALE_ASKS_IN_A_ROW,)} asks of ${String(secondsBetweenAsks,)} s)`;
         }
       }
       /**
@@ -336,13 +428,100 @@ async function waitForRun(): Promise<number> {
       }
     }
     /**
-     What is left before the deadline.
+     Whether the list's first line is older than some asks in a row should take.
      */
-    const left = deadline - now;
+    const stale = staleReason !== '';
+    /**
+     Whether the list is missing or stale, which is when the writer is asked for.
+     */
+    const writerNeeded = (shown === NO_GITHUB_RUNS_LIST) || stale;
+    if (writerNeeded && (!writer.asked)) {
+      writer.asked = true;
+      writer.command ??= await githubRunsWriterStartCommandOf({
+        file,
+        home: env.HOME ?? homedir(),
+      },);
+      /**
+       The built command, its program, its words and its line.
+       */
+      const {
+        command: program,
+        words: commandWords,
+        text: commandLine,
+      } = writer.command;
+      writer.commandLine = commandLine;
+      /**
+       What is left before the deadline for the start itself, because the deadline counts on during it.
+       */
+      const leftForStart = deadline - Date.now();
+      /**
+       What systemd-run answered.
+       */
+      const started = await runCommandWithChildProcess({
+        command: program,
+        words: commandWords,
+        timeoutMilliseconds: (leftForStart > 0) ? leftForStart : 1,
+      },);
+      /**
+       What systemd-run printed, both streams together.
+       */
+      const said = `${started.stderr}${started.stdout}`.trim();
+      /**
+       Whether a refused start found the writer unit already standing, which systemd-run's words cannot say because they
+       change with the release and the language.
+       */
+      const writerStands = (started.status !== 0)
+        && await writerUnitStands({
+          unit: GITHUB_RUNS_WRITER_UNIT_NAME,
+          timeoutMilliseconds: Math.max(
+            1,
+            deadline - Date.now(),
+          ),
+        },);
+      if ((started.status === 0) || writerStands) {
+        writer.graceUntil = Date.now() + staleAfterMilliseconds;
+        /**
+         Why the writer was started, as the line names it.
+         */
+        const why = stale ? staleReason : `the list ${file} is absent`;
+        process.stderr
+          .write(`${why}; started it with ${commandLine}\n`,);
+      }
+      else {
+        /**
+         What systemd-run said, or why it never answered.
+         */
+        const refusal = (said !== '')
+          ? said
+          : (started.problem ?? `systemd-run exited with status ${String(started.status,)}`);
+        /**
+         Why the writer was asked for, as the refusal line names it.
+         */
+        const why = stale ? staleReason : `the list ${file} is absent`;
+        process.stderr
+          .write(`${why}; could not start ${GITHUB_RUNS_WRITER_UNIT_NAME} with ${commandLine}: ${refusal}\n`,);
+        if (stale && (Date.now() < deadline)) {
+          return WAIT_RUN_STALE_LIST_STATUS;
+        }
+      }
+    }
+    /**
+     When this look is over, after a start that may have spent some of the wait.
+     */
+    const afterStart = Date.now();
+    /**
+     What is left before the deadline, which counts on during the start.
+     */
+    const left = deadline - afterStart;
     if (left <= 0) {
       process.stderr
         .write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(runId,)} is not over: ${(runLine === NO_RUN_LINE) ? `the list ${file} holds no line for it` : runLine}\n`,);
       return WAIT_RUN_DEADLINE_STATUS;
+    }
+    if (stale && (afterStart >= writer.graceUntil)) {
+      process.stderr
+        .write(`${staleReason}; start it with ${writer.commandLine}\n`,);
+      return WAIT_RUN_STALE_LIST_STATUS;
     }
     await wait(Math.min(
       periodSeconds * MILLISECONDS_PER_SECOND,

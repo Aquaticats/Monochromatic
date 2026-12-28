@@ -1,9 +1,10 @@
-# Music player: release 0.2.0 and what is left after it
+# Music player: current state and open work
 
-State of 2026-12-28 03:25 (UTC-05:00).
-Written by the coordinating session,
-which the owner closed then:
-whoever works on the player next keeps this current,
+State of 2026-12-28 04:06 (UTC-05:00).
+The coordinating session wrote it at 03:25 of that day,
+when the owner closed it;
+the section "Before 1.0" came after that.
+Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 Nothing was half done at that time:
 no unit,
@@ -12,6 +13,63 @@ workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
+
+## Before 1.0
+
+The owner chose what 1.0 waits for on 2026-12-28
+([D197](../../package/music-player/design/decisions.md)).
+In this order (**Written by Claude**):
+
+1.  A song whose level is not known starts at -3 dB in both apps
+    (D198),
+    and the README says that a first play can go over the ceiling
+    ([7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
+2.  The desktop app speaks what the keyboard lands on.
+    `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
+    With Orca on 2026-12-22,
+    7 of 133 key presses that moved the keyboard were followed by speech.
+    The review that measured this tried a mend in a copy that is not in this repository:
+    126 of 131 were spoken,
+    and 23 window tests broke,
+    most of them because they look for the names in their old place.
+    On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
+    ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
+3.  On an English Windows the desktop app draws the simplified Chinese characters it leaves out now
+    ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359),
+    [the trial](../audit/music-player-chinese-song-names-on-an-english-windows-2026-12-28.md)).
+    The fault is in `parley`,
+    whose own mend is not released;
+    the installed Chinese fonts are added at the start of the player until it is.
+    The mend is seen in a Windows guest with the names of the trial before it lands.
+4.  One pass with TalkBack through the shipped Android pages,
+    going from item to item.
+    On 2026-12-24 rows,
+    headings and messages were heard by touch;
+    going through by swiping was not tried
+    ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
+    What it finds becomes pieces of its own.
+5.  A plain release with everything the alphas brought,
+    when the owner says so.
+    The work after 0.2.1-alpha.6 gets no release of its own,
+    not even an alpha
+    ([D200](../../package/music-player/design/decisions.md)).
+
+Search finds words inside Chinese,
+Japanese and Korean names on `main` since 2026-12-28
+([7339](https://github.com/Aquaticats/Monochromatic/issues/7339));
+no release has it yet.
+
+What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
+Those from 7339 to 7359 were each checked in the code or by a run before they were opened on 2026-12-28,
+and they name no mend;
+7346 is closed,
+because D141 wants the README as it is.
+
+Not decided:
+whether 1.0 stops being marked as a pre-release at GitHub,
+as every release is now,
+and whether it waits for the Apple developer account,
+which is asked about on 2027-01-31.
 
 ## Release 0.2.0 is out
 
@@ -260,6 +318,13 @@ the owner turns it up.
 
 ## To look at once
 
+- The nightly run of 2026-12-27
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52099269565))
+  was red for the desktop player in Clippy and in `test.alpine`.
+  Both were mended the same morning (`5059485ed45`,
+  `a7e14f6e7e6`);
+  no nightly run has ended since,
+  so look at the next one.
 - The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
   The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
   look whether it is green.

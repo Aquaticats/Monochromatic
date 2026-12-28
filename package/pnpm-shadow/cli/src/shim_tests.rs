@@ -132,8 +132,11 @@ fn the_warning_names_a_violating_manifest_of_the_workspace_that_holds_the_direct
 #[test]
 fn a_clean_workspace_and_a_directory_outside_any_workspace_write_nothing() {
     let workspace = scratch();
-    std::fs::write(workspace.path().join(WORKSPACE_MARKER), "packages: []\n")
-        .expect("write the marker");
+    std::fs::write(
+        workspace.path().join(WORKSPACE_MARKER),
+        "catalog:\n  x: '>=1.0.0'\npackages: []\n",
+    )
+    .expect("write the marker");
     std::fs::write(
         workspace.path().join("package.json"),
         r#"{ "dependencies": { "x": "catalog:" } }"#,

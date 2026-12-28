@@ -55,13 +55,11 @@ ask recipients only what clears a blocker.
 ### When to release
 
 WNR:
-Release only at a milestone,
-for a critical fix,
-or when the component has no planned changes.
-
-ALR:
-An alpha (`-alpha.N`) GitHub release of anything is pre-authorized:
-make it without asking the owner.
+Auto publish only an `-alpha.N` GitHub release,
+only for critical bug fix/perf work.
+Any other release of anything needs the owner's yes:
+ask once planned changes are in,
+saying what its users gain.
 
 ## Architecture decisions
 

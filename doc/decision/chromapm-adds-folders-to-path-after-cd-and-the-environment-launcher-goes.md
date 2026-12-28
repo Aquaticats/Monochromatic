@@ -84,7 +84,13 @@ and the ones that the launcher had to do with fall into these groups:
     a task for a release does not and stays without them,
     and an editor that starts `slint-lsp` has them too.
     `RUSTUP_TOOLCHAIN` is not needed:
-    the default of `rustup` is set for the account already.
+    `rustup` has a default for the whole account.
+    On 2026-12-28 that default was a `nightly` nothing had updated since 2026-11-29,
+    so terminals,
+    editors and agents built with another Rust than the push checks.
+    It names the version of the lock since then,
+    and `chromapm install --global` keeps it there:
+    the `rust` row of the account's plan has the option `rustupDefault`.
 3.  Some tasks:
     what is only for a test or a single task stands in its `BUILD` file.
 
@@ -158,6 +164,42 @@ after the first.
 - A project is allowed by the content of its list and not by its place,
   so a change is asked about again,
   as the first answer says.
+
+## How the commands of Claude get it
+
+Many distributions put this near the top of `~/.bashrc`,
+and the owner's file had it:
+
+```sh
+# ~/.bashrc
+# If not running interactively, don't do anything
+[[ $- != *i* ]] && return
+```
+
+Claude Code reads the file in a bash nobody types in,
+so nothing below that line counted for its commands.
+On 2026-12-28 Claude proposed to put the line of chromapm above it.
+The owner answered instead:
+"Fix the "if not running interactively don't do anything" line to only cover what it intended to cover instead."
+So only the two color aliases and the prompt stand under that condition now,
+as does each line that is only for somebody who types.
+
+That is not enough by itself:
+Claude Code keeps the functions of `~/.bashrc`,
+but starts each command with the `PATH` it was started with itself.
+A `SessionStart` hook in `~/.claude/settings.json` therefore leaves a line in the file `CLAUDE_ENV_FILE` names,
+which [runs before each command](https://code.claude.com/docs/en/hooks#persist-environment-variables)
+and calls `__chromapm_refresh` where that function exists.
+**Written by Claude**,
+as is where the line stands.
+Measured in new sessions that day:
+started in the checkout,
+the first command finds `cargo-shadow`,
+`pnpm-shadow` and `search-shadow` first;
+started in `/tmp`,
+it finds them after `cd` into the checkout and not before.
+The guard in front of `rm` stays,
+and the line takes about a millisecond and a half.
 
 ## What was compared
 

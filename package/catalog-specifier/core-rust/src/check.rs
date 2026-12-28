@@ -58,6 +58,11 @@ use crate::grammar::{
     SectionKind,
     is_allowed_specifier,
 };
+/// Imports the workspace catalog a catalog reference is looked up in.
+use crate::workspace::{
+    DEFAULT_CATALOG_NAME,
+    WorkspaceCatalog,
+};
 
 /// What:
 /// `const CHECKED_SECTIONS: [(&str, SectionKind); 4]` is a fixed-size array (length 4,
@@ -132,6 +137,8 @@ fn bare_finding(
         name: None,
         specifier: None,
         detail: None,
+        catalog: None,
+        overridden: false,
     };
 }
 
@@ -200,7 +207,7 @@ fn section_kind_of(name: &str) -> Option<SectionKind> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkSpecifier(path: string, section: string, name: string, kind: SectionKind, value: JsoncValue, findings: Finding[]): void
+/// function checkSpecifier(path: string, section: string, name: string, kind: SectionKind, value: JsoncValue, workspace: WorkspaceCatalog | undefined, findings: Finding[]): void
 /// ```
 fn check_specifier(
     path: &str,
@@ -208,6 +215,7 @@ fn check_specifier(
     name: &str,
     kind: SectionKind,
     value: &JsoncValue,
+    workspace: Option<&WorkspaceCatalog>,
     findings: &mut Vec<Finding>,
 ) {
     // What: `match &value.kind { JsoncKind::Text { units, .. } => ..., _ => ... }` picks a branch by the value's JSON type.
@@ -232,38 +240,72 @@ fn check_specifier(
             // let text: string | undefined; try { text = written.decoded(); } catch { text = undefined; }
             // ```
             let decoded = written.decoded();
-            // What: `match &decoded { Ok(text) => ..., Err(_) => false }` picks a branch by the result's case. `&decoded`
+            // What: `match &decoded { Ok(text) => ..., Err(_) => ... }` picks a branch by the result's case. `&decoded`
             // borrows it; `Ok(text)` binds the inner text; `Err(_)` matches a failure and ignores its detail.
             // `&**text` reaches through the borrow and the `Cow` to the `&str` inside.
-            // Why: Accept only a decodable string that the grammar allows; a lone surrogate is never allowed.
+            // Why: Accept only a decodable string that the grammar allows; a lone surrogate is never allowed,
+            // and an allowed catalog reference is then looked up in the workspace catalog of the same snapshot.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const allowed = text !== undefined && isAllowedSpecifier(kind, text);
+            // if (decoded === undefined || !isAllowedSpecifier(kind, decoded)) { findings.push({ kind: 'disallowed-specifier', /* ... */ }); return; }
+            // const catalog = decoded === 'catalog:' ? 'default' : decoded.startsWith('catalog:') ? decoded.slice('catalog:'.length) : undefined;
+            // if (catalog !== undefined && workspace?.isMember(path) && !workspace.hasEntry(catalog, name)) findings.push({ kind: 'missing-catalog-entry', /* ... */ });
             // ```
-            let allowed: bool = match &decoded {
-                Ok(text) => is_allowed_specifier(kind, &**text),
-                Err(_) => false,
+            let Ok(text) = &decoded else {
+                // What: `String::from_utf16_lossy(...)` is the lossy conversion again, used only to show the bad specifier.
+                // Why: The finding must print something even when the text held a lone surrogate.
+                let shown: String = String::from_utf16_lossy(&written.units());
+                findings.push(Finding {
+                    section: Some(section.to_string()),
+                    name: Some(name.to_string()),
+                    specifier: Some(shown),
+                    ..bare_finding(FindingKind::DisallowedSpecifier, path)
+                });
+                return;
             };
-            if allowed {
+            if !is_allowed_specifier(kind, &**text) {
+                // What: `String::from_utf16_lossy(...)` is the lossy conversion again, used only to show the bad specifier.
+                // Why: The finding must print something even when the text held a lone surrogate.
+                let shown: String = String::from_utf16_lossy(&written.units());
+                findings.push(Finding {
+                    section: Some(section.to_string()),
+                    name: Some(name.to_string()),
+                    specifier: Some(shown),
+                    ..bare_finding(FindingKind::DisallowedSpecifier, path)
+                });
                 return;
             }
-            // What: `String::from_utf16_lossy(...)` is the lossy conversion again, used only to show the bad specifier.
-            // Why: The finding must print something even when the text held a lone surrogate.
-            let shown: String = String::from_utf16_lossy(&written.units());
-            // What: `Finding { ..., ..bare_finding(...) }` is struct-update syntax: take every field from the base value
-            // after `..` except the ones written before it. `Some(...)` wraps a value in the present case of `Option`.
-            // Why: Set only the four fields this kind uses without repeating the other `None`s.
+            // What: `text == "catalog:"` selects the default catalog and `strip_prefix("catalog:")` names a
+            //       named catalog; every other allowed specifier (`workspace:*` or `*`) is no catalog reference.
+            // Why:  only catalog references need an entry in pnpm-workspace.yaml; workspace references do not.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // findings.push({ ...bareFinding('disallowed-specifier', path), section, name, specifier: shown });
+            // const catalog = text === 'catalog:' ? 'default' : text.startsWith('catalog:') ? text.slice('catalog:'.length) : undefined;
             // ```
+            let catalog: Option<&str> = if text.as_ref() == "catalog:" {
+                Some(DEFAULT_CATALOG_NAME)
+            } else {
+                text.strip_prefix("catalog:")
+            };
+            let Some(catalog_workspace) = workspace else {
+                return;
+            };
+            let Some(catalog_name) = catalog else {
+                return;
+            };
+            if !catalog_workspace.is_member(path) || catalog_workspace.has_entry(catalog_name, name)
+            {
+                return;
+            }
             findings.push(Finding {
                 section: Some(section.to_string()),
                 name: Some(name.to_string()),
-                specifier: Some(shown),
-                ..bare_finding(FindingKind::DisallowedSpecifier, path)
+                specifier: Some(text.to_string()),
+                catalog: Some(catalog_name.to_string()),
+                overridden: catalog_workspace.has_override_for(name),
+                ..bare_finding(FindingKind::MissingCatalogEntry, path)
             });
         }
         _ => {
@@ -286,13 +328,14 @@ fn check_specifier(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkSection(path: string, section: string, kind: SectionKind, value: JsoncValue, findings: Finding[]): void
+/// function checkSection(path: string, section: string, kind: SectionKind, value: JsoncValue, workspace: WorkspaceCatalog | undefined, findings: Finding[]): void
 /// ```
 fn check_section(
     path: &str,
     section: &str,
     kind: SectionKind,
     value: &JsoncValue,
+    workspace: Option<&WorkspaceCatalog>,
     findings: &mut Vec<Finding>,
 ) {
     // What: `value.entries()` returns `Some(members)` for an object and `None` for any other JSON type.
@@ -330,7 +373,15 @@ fn check_section(
                 ..bare_finding(FindingKind::DuplicateKey, path)
             });
         }
-        check_specifier(path, section, &name, kind, &member.value, findings);
+        check_specifier(
+            path,
+            section,
+            &name,
+            kind,
+            &member.value,
+            workspace,
+            findings,
+        );
     }
 }
 
@@ -386,11 +437,12 @@ pub fn check_manifest_path(path: &str) -> Option<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function checkManifestBytes(path: string, bytes: Uint8Array): Finding[]
+/// export function checkManifestBytes(path: string, bytes: Uint8Array, workspace?: WorkspaceCatalog): Finding[]
 /// ```
 pub fn check_manifest_bytes(
     path: &str,
     bytes: &[u8],
+    workspace: Option<&WorkspaceCatalog>,
 ) -> Vec<Finding> {
     // What: `bytes.strip_prefix(&BYTE_ORDER_MARK[..])` returns `Some(rest)` when the bytes start with the marker.
     // `[..]` slices the whole array into a `&[u8]`. `match` picks the stripped bytes or the original.
@@ -460,7 +512,14 @@ pub fn check_manifest_bytes(
                 ..bare_finding(FindingKind::DuplicateKey, path)
             });
         }
-        check_section(path, &member_name, kind, &member.value, &mut findings);
+        check_section(
+            path,
+            &member_name,
+            kind,
+            &member.value,
+            workspace,
+            &mut findings,
+        );
     }
     return findings;
 }
@@ -475,18 +534,19 @@ pub fn check_manifest_bytes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function checkManifest(path: string, bytes: Uint8Array): Finding[] {
-///   return checkManifestPath(path) ? [checkManifestPath(path)!] : checkManifestBytes(path, bytes);
+/// export function checkManifest(path: string, bytes: Uint8Array, workspace?: WorkspaceCatalog): Finding[] {
+///   return checkManifestPath(path) ? [checkManifestPath(path)!] : checkManifestBytes(path, bytes, workspace);
 /// }
 /// ```
 pub fn check_manifest(
     path: &str,
     bytes: &[u8],
+    workspace: Option<&WorkspaceCatalog>,
 ) -> Vec<Finding> {
     // What: `if let Some(finding) = check_manifest_path(path)` runs the block only when the name is unsupported.
     // Why: Return that one finding and skip reading the bytes.
     if let Some(finding) = check_manifest_path(path) {
         return vec![finding];
     }
-    return check_manifest_bytes(path, bytes);
+    return check_manifest_bytes(path, bytes, workspace);
 }

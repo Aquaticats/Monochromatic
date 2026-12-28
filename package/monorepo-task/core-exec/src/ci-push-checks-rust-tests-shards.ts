@@ -68,7 +68,7 @@ export function crateTestMillisecondsOf(folder: string,): number {
 
  @param packages - the plan's crate list, or empty when nothing is selected
 
- @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+ @param takesNamespaceMachine - whether the plan chose a Namespace machine for the check
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -79,10 +79,10 @@ export function crateTestMillisecondsOf(folder: string,): number {
  */
 export function rustTestsShardMatrixOf({
   packages,
-  runnerName = '',
+  takesNamespaceMachine = false,
 }: {
   readonly packages: string;
-  readonly runnerName?: string;
+  readonly takesNamespaceMachine?: boolean;
 },): string {
   /**
    The selected folders, each once.
@@ -106,7 +106,7 @@ export function rustTestsShardMatrixOf({
   const machines = namespaceMachineCountOf({
     estimatedMilliseconds: estimated,
     timesFaster: RUST_TESTS_TIMES_FASTER_ON_NAMESPACE,
-    runnerName,
+    takesNamespaceMachine,
     packageCount: folders.length,
   },);
   if (machines > 0) return namespaceMachineMatrix({ machines, },);

@@ -520,3 +520,58 @@ pub fn the_host_tuple_rustup_prints(show_output: &str) -> Option<String> {
     }
     return None;
 }
+
+/// What:
+/// Whether the toolchain name `name` that `rustup default` printed is the channel `channel` names on this host.
+/// Why:
+/// `rustup default` prints the resolved directory name (`nightly-2026-10-30-x86_64-unknown-linux-gnu`)
+/// while the row names the channel (`nightly-2026-10-30`),
+/// and a custom linked toolchain prints its own name (`mine`);
+/// so the two are compared by the channel text and the target parts the row spells,
+/// never by prefix alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNameMatchesTheChannel(name: string, channel: string): boolean {
+///   if (name === channel) return true;
+///   const printed = thePartsAListedToolchainNames(name);
+///   const asked = thePartsAListedToolchainNames(channel);
+///   if (!printed || !asked || printed.channelText !== asked.channelText) return false;
+///   return (!asked.target.arch || printed.target.arch === asked.target.arch)
+///     && (!asked.target.os || printed.target.os === asked.target.os)
+///     && (!asked.target.env || printed.target.env === asked.target.env);
+/// }
+/// ```
+pub fn the_name_matches_the_channel(
+    name: &str,
+    channel: &str,
+) -> bool {
+    if name == channel {
+        return true;
+    }
+    let Some(printed) = the_parts_a_listed_toolchain_names(name) else {
+        return false;
+    };
+    let Some(asked) = the_parts_a_listed_toolchain_names(channel) else {
+        return false;
+    };
+    if printed.channel_text != asked.channel_text {
+        return false;
+    }
+    if let Some(arch) = &asked.target.arch
+        && printed.target.arch.as_ref() != Some(arch)
+    {
+        return false;
+    }
+    if let Some(os) = &asked.target.os
+        && printed.target.os.as_ref() != Some(os)
+    {
+        return false;
+    }
+    if let Some(env) = &asked.target.env
+        && printed.target.env.as_ref() != Some(env)
+    {
+        return false;
+    }
+    return true;
+}
