@@ -420,7 +420,7 @@ impl ComparisonMemory {
         let gone: Vec<PathBuf> = state
             .worktrees
             .keys()
-            .filter(|root| return root.as_path().try_exists() != Ok(true))
+            .filter(|root| return !matches!(root.as_path().try_exists(), Ok(true)))
             .cloned()
             .collect();
         for root in gone {

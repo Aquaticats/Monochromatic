@@ -43,7 +43,6 @@ pub(crate) use super::worktree_landed_ignored_file_memory::{
 };
 #[cfg(test)]
 pub(crate) use super::worktree_landed_ignored_file_memory::{
-    IdentityPin,
     identity_reads,
 };
 

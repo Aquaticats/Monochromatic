@@ -108,7 +108,7 @@ fn the_memory_never_holds_more_worktrees_than_its_bound() {
     let root: PathBuf = fixture("landed-comparisons-bounded");
     let memory: ComparisonMemory = ComparisonMemory::new();
     let count: usize = MAX_REMEMBERED_WORKTREES + 1;
-    let mut identities: Vec<(PathBuf, FileIdentity, FileIdentity)> = Vec::new();
+    let mut identities: Vec<(PathBuf, PathBuf, PathBuf)> = Vec::new();
     for index in 0..count {
         let worktree: PathBuf = root.join(format!("worktree-{index}"));
         std::fs::create_dir(worktree.as_path()).expect("a worktree folder");
