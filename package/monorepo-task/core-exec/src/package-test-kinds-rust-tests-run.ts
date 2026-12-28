@@ -573,7 +573,7 @@ export async function rustCratesWithoutRunTestsOf({
   }
   return [...testsByCrate.keys(),]
     .filter(function isUncovered(crate: string,): boolean {
-      return covered.has(crate,);
+      return !covered.has(crate,);
     },)
     .toSorted(function byFolder(
       left: string,
