@@ -111,7 +111,8 @@ fn read_text(
 ) -> Option<String> {
     return focus
         .accessible_string_property(property)
-        .map(|text| return text.to_string());
+        .map(|text| return text.to_string())
+        .filter(|text| return !text.is_empty());
 }
 
 /// What:
@@ -307,9 +308,18 @@ fn the_settings_row_the_ring_is_on_is_the_focused_accessible_element_as_the_ring
                     row.name
                 );
                 assert_eq!(
-                    row.checked,
-                    Some(wide),
-                    "the row is selected only in the two-pane form at {width} step {step}"
+                    row.checkable, None,
+                    "a template row is no toggle button at {width} step {step}"
+                );
+                assert_eq!(
+                    row.checked, None,
+                    "a template row has no checked state at {width} step {step}"
+                );
+                let expected_description = if wide { Some("Current page") } else { None };
+                assert_eq!(
+                    row.description.as_deref(),
+                    expected_description,
+                    "the open template row says Current page only in two panes at {width} step {step}"
                 );
             } else {
                 let (label, role) = FIXED_ROWS[step - template_count];
@@ -346,18 +356,17 @@ fn the_settings_row_the_ring_is_on_is_the_focused_accessible_element_as_the_ring
                         );
                     }
                     "Text size" => {
-                        assert_eq!(row.checkable, Some(wide), "width {width}");
-                        assert_eq!(row.checked, Some(false), "width {width}");
-                        assert!(
-                            row.description
-                                .unwrap_or_default()
-                                .contains(app.get_text_size_spoken().as_str()),
+                        assert_eq!(row.checkable, None, "width {width}");
+                        assert_eq!(row.checked, None, "width {width}");
+                        assert_eq!(
+                            row.description.as_deref(),
+                            Some(app.get_text_size_spoken().as_str()),
                             "the Text size row names each size at {width}"
                         );
                     }
                     "Memory for track levels" => {
-                        assert_eq!(row.checkable, Some(wide), "width {width}");
-                        assert_eq!(row.checked, Some(false), "width {width}");
+                        assert_eq!(row.checkable, None, "width {width}");
+                        assert_eq!(row.checked, None, "width {width}");
                         assert_eq!(
                             row.description.as_deref(),
                             Some(app.get_memory_summary().as_str()),
@@ -365,16 +374,16 @@ fn the_settings_row_the_ring_is_on_is_the_focused_accessible_element_as_the_ring
                         );
                     }
                     "Permissions" => {
-                        assert_eq!(row.checkable, Some(wide), "width {width}");
-                        assert_eq!(row.checked, Some(false), "width {width}");
+                        assert_eq!(row.checkable, None, "width {width}");
+                        assert_eq!(row.checked, None, "width {width}");
                         assert_eq!(
                             row.description.as_deref(),
                             Some("What the player may access")
                         );
                     }
                     "Licenses" => {
-                        assert_eq!(row.checkable, Some(wide), "width {width}");
-                        assert_eq!(row.checked, Some(false), "width {width}");
+                        assert_eq!(row.checkable, None, "width {width}");
+                        assert_eq!(row.checked, None, "width {width}");
                         assert_eq!(row.description.as_deref(), Some("Third-party notices"));
                     }
                     other => panic!("unexpected fixed Settings row {other}"),
@@ -515,31 +524,62 @@ fn the_focused_volume_row_says_its_percentage_and_the_new_one_after_each_arrow_k
 /// and checks the open row in the two-pane form.
 /// Why:
 /// a screen reader's own keys reach each row with its name and default action;
-/// the row that opens a page says so by its button role,
-/// and in the two-pane form the row that is open is marked selected while the others are not.
+/// no opening row is a toggle button,
+/// and only in the two-pane form the row that is open says `Current page` before its description.
 #[test]
 fn each_settings_row_that_opens_a_page_keeps_its_role_and_default_action_and_an_open_row_is_told_apart()
  {
+    let page_rows = [
+        ("Permissions", Route::Permissions),
+        ("Licenses", Route::Licenses),
+        ("Text size", Route::TextSize),
+        ("Memory for track levels", Route::Memory),
+    ];
     for width in WIDTHS {
         let wide = width == WIDE_WIDTH;
         let app = settings_window(width, WINDOW_HEIGHT);
-        let page_rows = [
-            ("Permissions", Route::Permissions),
-            ("Licenses", Route::Licenses),
-            ("Text size", Route::TextSize),
-            ("Memory for track levels", Route::Memory),
-        ];
+        let template_count = slint::Model::row_count(&app.get_settings_rows());
+        let template_labels: Vec<String> = (0..template_count)
+            .map(|index| return template_label(&app, index))
+            .collect();
+        if !wide {
+            for label in &template_labels {
+                let row = accessible_row(&app, label, AccessibleRole::Button);
+                assert_eq!(
+                    row.accessible_description().unwrap_or_default().as_str(),
+                    "",
+                    "a one-pane template row says nothing of an open page at {width}"
+                );
+                assert_eq!(row.accessible_checkable(), None, "at {width} for {label}");
+                assert_eq!(row.accessible_checked(), None, "at {width} for {label}");
+            }
+            for (label, _route) in page_rows {
+                let row = accessible_row(&app, label, AccessibleRole::Button);
+                let description = row.accessible_description().unwrap_or_default();
+                assert!(
+                    !description.contains("Current page"),
+                    "a one-pane row says nothing of an open page at {width}: {label} says {description:?}"
+                );
+                assert_eq!(row.accessible_checkable(), None, "at {width} for {label}");
+                assert_eq!(row.accessible_checked(), None, "at {width} for {label}");
+            }
+        }
         for (label, expected_route) in page_rows {
             let row = accessible_row(&app, label, AccessibleRole::Button);
             assert_eq!(
                 row.accessible_checkable(),
-                Some(wide),
-                "only the two-pane row carries a selected state at {width} for {label}"
+                None,
+                "a row that opens a page is no toggle button at {width} for {label}"
             );
-            assert_ne!(
+            assert_eq!(
                 row.accessible_checked(),
-                Some(true),
-                "no row is open before {label} is pressed at {width}"
+                None,
+                "a row that opens a page has no checked state at {width} for {label}"
+            );
+            let base = row.accessible_description().unwrap_or_default().to_string();
+            assert!(
+                !base.contains("Current page"),
+                "no row is open before {label} is pressed at {width}: {base:?}"
             );
             row.invoke_accessible_default_action();
             settle();
@@ -552,24 +592,31 @@ fn each_settings_row_that_opens_a_page_keeps_its_role_and_default_action_and_an_
             if wide {
                 let opened = accessible_row(&app, label, AccessibleRole::Button);
                 assert_eq!(
-                    opened.accessible_checked(),
-                    Some(true),
-                    "the open row {label} is told apart at {width}"
+                    opened.accessible_description().as_deref(),
+                    Some(format!("Current page. {base}").as_str()),
+                    "the open row {label} says Current page before its description at {width}"
                 );
-                assert_eq!(
-                    opened.accessible_checkable(),
-                    Some(true),
-                    "the two-pane row {label} carries its selected state at {width}"
-                );
+                assert_eq!(opened.accessible_checkable(), None, "width {width}");
+                assert_eq!(opened.accessible_checked(), None, "width {width}");
                 for (other, _other_route) in page_rows {
                     if other != label {
-                        assert_ne!(
-                            accessible_row(&app, other, AccessibleRole::Button)
-                                .accessible_checked(),
-                            Some(true),
-                            "the closed row {other} is not selected at {width}"
+                        let closed = accessible_row(&app, other, AccessibleRole::Button)
+                            .accessible_description()
+                            .unwrap_or_default();
+                        assert!(
+                            !closed.contains("Current page"),
+                            "the closed row {other} says nothing of an open page at {width}: {closed:?}"
                         );
                     }
+                }
+                for template in &template_labels {
+                    let closed = accessible_row(&app, template, AccessibleRole::Button)
+                        .accessible_description()
+                        .unwrap_or_default();
+                    assert!(
+                        !closed.contains("Current page"),
+                        "the template row {template} says nothing of an open page at {width}: {closed:?}"
+                    );
                 }
             }
             open_settings(&app);
@@ -581,12 +628,45 @@ fn each_settings_row_that_opens_a_page_keeps_its_role_and_default_action_and_an_
                 "reopened at {width}"
             );
         }
-        let template_count = slint::Model::row_count(&app.get_settings_rows());
         let chosen = template_count - 1;
-        let chosen_label = template_label(&app, chosen);
-        let first_label = template_label(&app, 0);
-        let row = accessible_row(&app, &chosen_label, AccessibleRole::Button);
-        row.invoke_accessible_default_action();
+        let chosen_label = template_labels[chosen].clone();
+        let first_label = template_labels[0].clone();
+        let first = accessible_row(&app, &first_label, AccessibleRole::Button);
+        let chosen_row = accessible_row(&app, &chosen_label, AccessibleRole::Button);
+        assert_eq!(first.accessible_checkable(), None, "at {width}");
+        assert_eq!(chosen_row.accessible_checkable(), None, "at {width}");
+        assert_eq!(first.accessible_checked(), None, "at {width}");
+        assert_eq!(chosen_row.accessible_checked(), None, "at {width}");
+        if wide {
+            assert_eq!(
+                first.accessible_description().as_deref(),
+                Some("Current page"),
+                "the open template row says Current page at {width}"
+            );
+            assert_eq!(
+                chosen_row
+                    .accessible_description()
+                    .unwrap_or_default()
+                    .as_str(),
+                "",
+                "the other template row says nothing of an open page at {width}"
+            );
+        } else {
+            assert_eq!(
+                first.accessible_description().unwrap_or_default().as_str(),
+                "",
+                "a one-pane template row says nothing of an open page at {width}"
+            );
+            assert_eq!(
+                chosen_row
+                    .accessible_description()
+                    .unwrap_or_default()
+                    .as_str(),
+                "",
+                "a one-pane template row says nothing of an open page at {width}"
+            );
+        }
+        chosen_row.invoke_accessible_default_action();
         settle();
         advance(160);
         if wide {
@@ -596,14 +676,19 @@ fn each_settings_row_that_opens_a_page_keeps_its_role_and_default_action_and_an_
                 "the wide form keeps the list and selects the template beside it at {width}"
             );
             assert_eq!(
-                accessible_row(&app, &chosen_label, AccessibleRole::Button).accessible_checked(),
-                Some(true),
-                "the chosen template row is selected at {width}"
+                accessible_row(&app, &chosen_label, AccessibleRole::Button)
+                    .accessible_description()
+                    .as_deref(),
+                Some("Current page"),
+                "the chosen template row says Current page at {width}"
             );
-            assert_ne!(
-                accessible_row(&app, &first_label, AccessibleRole::Button).accessible_checked(),
-                Some(true),
-                "the other template row is not selected at {width}"
+            assert_eq!(
+                accessible_row(&app, &first_label, AccessibleRole::Button)
+                    .accessible_description()
+                    .unwrap_or_default()
+                    .as_str(),
+                "",
+                "the other template row says nothing of an open page at {width}"
             );
         } else {
             assert_eq!(

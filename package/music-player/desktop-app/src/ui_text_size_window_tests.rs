@@ -407,8 +407,11 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
         Some(AccessibleRole::Button)
     );
     assert!(
-        !text_size_row.accessible_checked().unwrap_or(false),
-        "no row is selected until its page opens"
+        !text_size_row
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page"),
+        "no row is the open page until its page opens"
     );
 
     text_size_row.invoke_accessible_default_action();
@@ -435,8 +438,11 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     );
     let selected = labelled(&app, "Text size");
     assert!(
-        selected.accessible_checked().unwrap_or(false),
-        "the row is marked selected at the list side"
+        selected
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page"),
+        "the row says it is the open page at the list side"
     );
     for element in TextElement::ALL {
         let label = number_label(element, element.default_px());
@@ -543,8 +549,9 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     );
     assert!(
         labelled(&app, "Text size")
-            .accessible_checked()
-            .unwrap_or(false)
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page")
     );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
@@ -615,13 +622,15 @@ fn selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_edit
     assert!(has_type(&app, "TemplateEditor"));
     assert!(
         !labelled(&app, "Text size")
-            .accessible_checked()
-            .unwrap_or(false)
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page")
     );
-    assert!(
+    assert_eq!(
         elements(&app, "SettingsPage::row-touch")[0]
-            .accessible_checked()
-            .unwrap_or(false)
+            .accessible_description()
+            .as_deref(),
+        Some("Current page")
     );
 }
 

@@ -1038,9 +1038,10 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     );
     assert!(
         labelled(&app, "Text size")
-            .accessible_checked()
-            .unwrap_or(false),
-        "the Text size row is selected"
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page"),
+        "the Text size row says it is the open page"
     );
     assert_eq!(
         focus_label(&app),
@@ -1061,9 +1062,10 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     );
     assert!(
         labelled(&app, "Licenses")
-            .accessible_checked()
-            .unwrap_or(false),
-        "the Licenses row is selected"
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page"),
+        "the Licenses row says it is the open page"
     );
     labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
@@ -1083,8 +1085,9 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     assert!(has_type(&app, "MemoryPage"));
     assert!(
         labelled(&app, "Memory for track levels")
-            .accessible_checked()
-            .unwrap_or(false)
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page")
     );
     labelled(&app, "Licenses").invoke_accessible_default_action();
     settle();

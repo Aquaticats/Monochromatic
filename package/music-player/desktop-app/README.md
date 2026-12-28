@@ -3080,8 +3080,11 @@ Home or End makes the new row the focused element,
 said once,
 with its name and its place in the list.
 A template row says its heading and applied line,
-and a row that opens a page is a button with its default action;
-in the two-pane form the row whose page is open is marked selected.
+and a row that opens a page is a button with its default action,
+never a toggle button;
+in the two-pane form the row whose page is open says `Current page` first in its description,
+or alone on a template row,
+and in one pane no row says it and no other row says anything of it.
 A switch says its title,
 whether it is on,
 and its supporting line,

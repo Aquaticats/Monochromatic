@@ -646,14 +646,18 @@ fn in_the_two_pane_form_the_switch_changes_no_selection_and_the_editor_stays() {
         "and the second template is still the selected one"
     );
     assert_eq!(saved_values(), [true, false]);
-    let flags: Vec<Option<bool>> = elements(&app, "SettingsPage::row-touch")
+    let flags: Vec<bool> = elements(&app, "SettingsPage::row-touch")
         .iter()
-        .map(|row| return row.accessible_checked())
+        .map(|row| {
+            return row
+                .accessible_description()
+                .is_some_and(|text| return text == "Current page");
+        })
         .collect();
     assert_eq!(
         flags,
-        [Some(false), Some(true)],
-        "only the template rows carry a selected state"
+        [false, true],
+        "only the open template row says Current page"
     );
 }
 
