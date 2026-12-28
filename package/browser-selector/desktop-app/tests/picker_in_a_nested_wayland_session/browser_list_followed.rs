@@ -624,7 +624,19 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
         &["Firefox · Group Renamed"],
     );
 
-    let second_installation = add_a_second_firefox(&home);
+    // GIO announces a new browser on its own time, which `settle` does not wait for.
+    // Added outside a step of its own, the reading for it could pass for the reading of the next change.
+    let mut second_installation = std::path::PathBuf::new();
+    after_a_change(&mut server, || {
+        second_installation = add_a_second_firefox(&home);
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-esr-added",
+        "Firefox ESR",
+        &[],
+    );
+
     after_a_change(&mut server, || {
         std::fs::write(
             root.join("personal/compatibility.ini"),
