@@ -174,8 +174,10 @@ const ADDRESS_LOOK_PAUSE: std::time::Duration = std::time::Duration::from_millis
 const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// What:
-///  Waits until nothing answers at `address`:
-/// nothing listens there any more.
+///  Waits until nothing answers at `address`,
+///  or until the service answering there has greeted for `A_SERVING_SERVICE_IS_TAKEN_AFTER`:
+///  false when the address fell silent first,
+///  true when a service stays and serves there.
 /// Why:
 ///   Ending a service that runs under a tracer reaps the tracer,
 /// and the traced service dies a moment later,
@@ -186,10 +188,9 @@ const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 /// An abstract name is gone with the process that held it,
 /// so a service that ended there is answered at once (measured:
 ///  the name is not in the table of unix sockets once its listener is dropped).
-///
-/// Answers whether a service serves at `address` after `A_SERVING_SERVICE_IS_TAKEN_AFTER`:
-/// true when one greeted at the start and still greets after the bound,
-/// false when the address fell silent first.
+///  A service a command started itself answers there for its idle exit's hours,
+///  and greets again after the bound,
+///  so the two are told apart by whether the greeting goes on.
 ///
 /// # Panics
 /// When something still answers after `patience`,
