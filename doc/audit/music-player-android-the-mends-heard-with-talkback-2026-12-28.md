@@ -546,6 +546,12 @@ and `Dismiss Undo message. Button`.
 One point did not say only what the brief asks for:
 a media Next key press on the position slider said the old song's current time once before the new song's time.
 The new song's time was said once.
+The name of the next song reached the slider before its time and length,
+and the slider took the name for another song.
+It was mended after this run (`fix/music-player-android-talkback-says-only-the-time-of-the-next-song`):
+only another length or a jump of the position makes the slider say the time.
+Two window tests let a song arrive in that order;
+TalkBack was not heard again for it.
 Everything else in the eight points was heard as described above.
 
 ## Not tried
