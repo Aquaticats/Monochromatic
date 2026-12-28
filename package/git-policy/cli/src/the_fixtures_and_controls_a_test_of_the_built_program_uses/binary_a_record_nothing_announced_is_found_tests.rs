@@ -294,6 +294,20 @@ fn remote_has(
     return asked.status.success();
 }
 
+/// Fail unless `condition` holds within `patience`,
+/// for the controls whose claim is how soon the service looks by itself.
+fn happens_within(
+    what: &str,
+    patience: Duration,
+    condition: &dyn Fn() -> bool,
+) {
+    let began: Instant = Instant::now();
+    while !condition() {
+        assert!(began.elapsed() < patience, "never happened: {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 fn wait_until(
     what: &str,
     condition: &dyn Fn() -> bool,
@@ -427,9 +441,13 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed it before the look"
     );
-    wait_until("the running service pushed the record", &|| {
-        return remote_has(&setup, commit.as_str());
-    });
+    happens_within(
+        "the running service pushed the record",
+        LOOK_AGAIN_AFTER * 3,
+        &|| {
+            return remote_has(&setup, commit.as_str());
+        },
+    );
     assert!(
         records_in(&setup, PENDING).is_empty(),
         "the record no longer waits: {:?}",
@@ -482,13 +500,15 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
     );
     // The kinds whose steps can take minutes are claimed by one lane, one at a time, so the bound each record is found in is
     //  the look's bound and each may wait for the ones beside it.
+    let patience: Duration = LOOK_AGAIN_AFTER * 3;
     for (id, kind) in written.iter().zip(SERVICE_KINDS.iter()) {
-        wait_until(
+        happens_within(
             format!(
                 "the running service claimed the {} record within the bound",
                 kind.name()
             )
             .as_str(),
+            patience,
             &|| {
                 return !records_in(&setup, PENDING).contains(id);
             },
