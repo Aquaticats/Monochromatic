@@ -216,8 +216,6 @@ fn target_listing_still_holds(
     root: &Path,
     now: i64,
 ) -> Option<Vec<PathBuf>> {
-    let _ = (memory, root, now);
-    return None;
     let remembered: &TargetListing = memory.targets.get(root)?;
     if now < remembered.searched_at {
         return None;
