@@ -40,10 +40,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/ide/app:inspect.language-toolchain',],
   },
   {
-    reason: 'is green on a rented machine and red on a hosted runner (run 52202846482): each has one check that sees nothing there',
-    tasks: ['//package/ide/app:{inspect.language,inspect.language-confinement}',],
-  },
-  {
     reason: 'reports measurements of the language servers\' inotify watches and asserts nothing',
     tasks: ['//package/ide/app:inspect.server-watches',],
   },
@@ -137,7 +133,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     reason: 'needs a graphics card, a sound server, a virtual machine or a desktop session',
     tasks: [
       '//package/codex-plugin/bash-limit:test.host',
-      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/music-player/desktop-app:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
     ],
@@ -160,7 +155,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: [
       '//package/git-policy/cli.container-tests:test.release-bins',
       '//package/linter/monochromatic-lint:test.{host,layout,property,syntax-only}',
-      '//package/mutation-test/cli-cargo-mutants:rust.test',
     ],
   },
   {
@@ -175,6 +169,9 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',
+      // The Rust tests check runs the source navigator's program tests in its test target on Mesa's processor Vulkan
+      // adapter; these tasks rerun them in a container that still takes the host's graphics card.
+      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/intellij-plugin/islands-black:test',
       '//package/monorepo-task/core-exec:test',
       '//package/music-player/android-app:{test.file-details,test.heading}',

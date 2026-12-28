@@ -1,0 +1,31 @@
+COMMIT db9d3c23
+FMT 0
+FETCH 0 cli
+FETCH 0 cli.container-tests
+FETCH 0 cli.e2e
+TESTS 100 after 137 s
+error: test run failed
+     Summary [   2.550s] 4 tests run: 1 passed, 3 failed, 15937 skipped
+        FAIL [   0.512s] (1/4) monochromatic-git-policy-cli merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::tests::lock_waiting::a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole
+        FAIL [   0.525s] (3/4) monochromatic-git-policy-cli merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::tests::lock_waiting::a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes
+        FAIL [   2.538s] (4/4) monochromatic-git-policy-cli merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile::tests::a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders
+    thread 'merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::tests::lock_waiting::a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole' (9435) panicked at src/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_lock_waiting_tests.rs:732:5:
+    assertion `left == right` failed: nothing of the merge is installed: monochromatic-git-policy-cli: the merge saved on refs/cli-git/kept/19 was not finished, and nothing of it is in the checkout; this command goes on. git update-index -z --index-info failed: fatal: Unable to create '/home/ubuntu/git-tests/process-9430/native-unit-9430-0-merge-recovery-live-lock-index-write-stays/repo/.git/index.lock': File exists.
+
+    Lock may be held by process 9672; if no git process is running, the lock file may be stale (PIDs can be reused)
+
+      left: DeferredRefused
+--
+    thread 'merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::tests::lock_waiting::a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes' (9437) panicked at src/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_lock_waiting_tests.rs:661:5:
+    assertion `left == right` failed: the saved merge is finished: monochromatic-git-policy-cli: the merge saved on refs/cli-git/kept/18 was not finished, and nothing of it is in the checkout; this command goes on. git update-index -z --index-info failed: fatal: Unable to create '/home/ubuntu/git-tests/process-9431/native-unit-9431-0-merge-recovery-live-lock-index-write/repo/.git/index.lock': File exists.
+
+    Lock may be held by process 9634; if no git process is running, the lock file may be stale (PIDs can be reused)
+
+      left: DeferredRefused
+--
+    thread 'merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile::tests::a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders' (9434) panicked at src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_tests.rs:4273:5:
+    the fast-forward waited 2.02459784s, past one ceiling plus the slack for a second holder's ceiling
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+error: test run failed
+END 0

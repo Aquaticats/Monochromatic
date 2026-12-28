@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 11:10 (UTC-05:00).
+State of 2026-12-27 22:23 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -46,6 +46,36 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - The volume slider,
   WebM and Matroska,
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
+
+## The fork of Symphonia
+
+The player takes Symphonia from a fork of our own,
+[`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
+with every fix we know of
+([D195](../../package/music-player/design/decisions.md),
+2026-12-27).
+What is left of that:
+
+- The fork's `main` holds the mends for FLAC,
+  for Matroska files that were refused,
+  packed or had no usable index,
+  and for the readers of MP4,
+  WAV and Ogg.
+- Two branches there are still open:
+  `fix/mp4-lead-in-and-tail` cuts the lead-in and the padding of AAC in MP4,
+  and `fix/mkv-seeking-back-without-cues` jumps back in a Matroska file without an index.
+  The coordinating session reads each and brings it to `main`.
+- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork
+  and takes out the workarounds and the entries for FFmpeg that the fork makes unnecessary.
+- The branch `fix/music-player-songs-end-where-the-file-says` follows it:
+  neither app cut the padding at the end of Opus songs,
+  and both have to play the M4A cuts right.
+- Then come the whole checks of both apps and the next alpha.
+- The fork merges the makers' newest commits once a day by itself
+  (its workflow `take-in-the-makers-newest-commits.yml`),
+  and only when every test passes.
+  A run with something new to merge has not happened yet:
+  look at the first one.
 
 ## Before a change lands
 
@@ -236,6 +266,17 @@ until the owner quits it and starts it again.
   Each needs two events within milliseconds or under the system's own dialog,
   and nothing is lost,
   so they stay (**Written by Claude**).
+- When another folder is opened on the desktop while the drive of the one before needs more than a quarter of a second
+  for its last write,
+  a slow stick for example,
+  the new folder is walked instead of shown from its kept list,
+  and its kept place is not restored.
+  Its levels come back with the walk.
+  The mend would hand the writer number from one folder to the next and keep account of the folders still being written,
+  which is more code than it saves,
+  and nobody has reported it
+  (found on 2026-12-27,
+  **Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).

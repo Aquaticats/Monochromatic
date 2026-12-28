@@ -5061,7 +5061,7 @@ instead of reading the task's success as a run of every test:
 
 ```sh
 # package/cargo-shadow/cli/README.md
-pants --no-pantsd export-codegen //package/cargo-shadow/cli:test || [ $? -eq 69 ]
+sh -c 'pants --no-pantsd export-codegen //package/cargo-shadow/cli:test || [ $? -eq 69 ]'
 ```
 
 The repository's root `test` task does not accept it:

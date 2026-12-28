@@ -736,7 +736,7 @@ adhoc_tool(
 )
 
 adhoc_tool(
-    name="rust.test",
+    name="test",
     runnable="//:cargo",
     args=["nextest", "run", "--locked", "--offline"],
     execution_dependencies=[":sources", "//:gitignore"],

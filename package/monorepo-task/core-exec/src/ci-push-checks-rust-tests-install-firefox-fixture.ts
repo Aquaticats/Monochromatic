@@ -105,7 +105,7 @@ fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${CA
  const programs = programsOf({ fixture, },);
  ```
  */
-function programsOf({ fixture, }: { readonly fixture: StepFixture; },): string {
+export function programsOf({ fixture, }: { readonly fixture: StepFixture; },): string {
   return join(
     dirname(fixture.records,),
     'programs',

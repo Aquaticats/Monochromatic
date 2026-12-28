@@ -148,7 +148,7 @@ export class ToolCommandConfigError extends Error {
       [
         `${variable} must be a JSON array of non-empty strings: the executable, then its leading arguments.`,
         `It is set to: ${value}`,
-        `Example: ${variable}='${example}'`,
+        `Example: ${variable}='${example}' in bash, zsh and fish, or $env:${variable} = '${example}' in pwsh`,
         'A JSON array is used so that an argument may contain spaces without any quoting rules.',
       ].join('\n',),
       { cause, },

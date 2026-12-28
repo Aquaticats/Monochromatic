@@ -237,16 +237,7 @@ with the RC file sourced and the file downloaded and checksum-checked from the r
 
 ```sh
 # Run in a shell where the OpenStack RC file is sourced; no file path.
-openstack image create \
-  --disk-format qcow2 \
-  --container-format bare \
-  --file cachyos-server-x86-64.qcow2 \
-  --private \
-  --property distribution=cachyos \
-  --property hw_scsi_model=virtio-scsi \
-  --property hw_qemu_guest_agent=yes \
-  --property image_original_user=cachyos \
-  cachyos-plain
+openstack image create --disk-format qcow2 --container-format bare --file cachyos-server-x86-64.qcow2 --private --property distribution=cachyos --property hw_scsi_model=virtio-scsi --property hw_qemu_guest_agent=yes --property image_original_user=cachyos cachyos-plain
 ```
 
 `--disk-format qcow2` is the file's actual format;
@@ -366,13 +357,7 @@ With the created image's name or identifier:
 
 ```sh
 # Run in a shell where the OpenStack RC file is sourced; no file path.
-openstack server create \
-  --flavor b3-8 \
-  --image cachyos-plain \
-  --key-name <ssh-key-name> \
-  --network Ext-Net \
-  --wait \
-  cachyos-test
+openstack server create --flavor b3-8 --image cachyos-plain --key-name <ssh-key-name> --network Ext-Net --wait cachyos-test
 ```
 
 The image must be in the same region as the flavor,

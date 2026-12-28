@@ -508,3 +508,41 @@ pub mod remote_branch_options;
 /// The branch check orchestration equivalent to `native:rented:branch`.
 #[path = "remote_branch.rs"]
 pub mod remote_branch;
+
+/// Reading a try command's guest log and its failed-test messages.
+#[path = "remote_try_log.rs"]
+pub mod remote_try_log;
+
+/// The bare-machine red list,
+/// the step a caller asked for and the try refusals.
+#[path = "remote_try_reds.rs"]
+pub mod remote_try_reds;
+
+/// The verdict of one try's log.
+#[path = "remote_try_verdict.rs"]
+pub mod remote_try_verdict;
+
+/// Renting the machine of one try from the provider with room.
+#[path = "remote_try_providers.rs"]
+pub mod remote_try_providers;
+
+/// Masking project names,
+/// addresses and account numbers in printed lines.
+#[path = "remote_try_mask.rs"]
+pub mod remote_try_mask;
+
+/// The guest script one try call runs on its rented machine.
+#[path = "remote_try_guest_script.rs"]
+pub mod remote_try_guest_script;
+
+/// One whole try call over the real launcher,
+/// runner and Git.
+#[path = "remote_try_run.rs"]
+pub mod remote_try_run;
+
+/// Unit checks of the try log reader,
+/// red list,
+/// refusals and verdict.
+#[cfg(test)]
+#[path = "remote_try_tests.rs"]
+mod remote_try_tests;

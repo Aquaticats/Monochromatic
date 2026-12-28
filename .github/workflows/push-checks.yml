@@ -596,7 +596,7 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
-      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v2 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
         run: echo package-test-kinds carried forward its last pass at this commit
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v2 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
@@ -796,7 +796,7 @@ jobs:
         env:
           SINCE: ${{ needs.plan.outputs.check-package-test-kinds-since }}
         run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
-      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v2
         if: ${{ !cancelled() && needs.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
         run: echo Every package has the tests its kind needs at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
@@ -1490,11 +1490,12 @@ jobs:
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      # The git wrapper's container gate mounts this toolchain for its Clippy step.
+      # The git wrapper's container gate mounts this toolchain for its Clippy step, and rust-analyzer reads the
+      # standard library source of the language inspections' Rust case.
       - name: Install the pinned Rust toolchain
         uses: ./.github/actions/rust-toolchain-setup
         with:
-          components: clippy
+          components: rust-src clippy
       - name: Say which repository tools this leg's tasks need
         id: needs
         env:

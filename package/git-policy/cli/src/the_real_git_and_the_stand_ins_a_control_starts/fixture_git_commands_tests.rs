@@ -234,7 +234,9 @@ fn a_query_that_leaves_its_input_to_a_descendant_answers_with_that_said() {
         "query-that-leaves-its-input",
         // The explicit redirections are what make the background descendant keep the three descriptors:
         // a shell gives a background job the null device unless the command redirects for itself.
-        "#!/bin/sh\n/usr/bin/setsid /bin/sleep 8 0<&0 1>&1 2>&2 &\nexit 0\n",
+        // The script runs under `bash` because dash gives an asynchronous list the null device as standard input
+        // even before explicit redirections, where this control needs `0<&0` to keep the pipe open.
+        "#!/bin/bash\n/usr/bin/setsid /bin/sleep 8 0<&0 1>&1 2>&2 &\nexit 0\n",
     );
     // A pipe holds 64 KiB by default, so this input fills one many times over.
     let input: Vec<u8> = vec![b'x'; 1024 * 1024];
