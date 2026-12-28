@@ -561,10 +561,10 @@ fn pushes_in_record(record: &Path) -> Vec<Vec<String>> {
     for line in text.lines() {
         if line == "push" {
             pushes.push(Vec::new());
-        } else if let Some(reference) = line.strip_prefix("ref=") {
-            if let Some(last) = pushes.last_mut() {
-                last.push(reference.to_owned());
-            }
+        } else if let Some(reference) = line.strip_prefix("ref=")
+            && let Some(last) = pushes.last_mut()
+        {
+            last.push(reference.to_owned());
         }
     }
     return pushes;
@@ -801,9 +801,8 @@ fn a_push_declined_by_the_update_hook_with_the_value_unmoved_is_tried_once_witho
     );
     let pushes: Vec<Vec<String>> = pushes_in_record(&record);
     assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
-    assert_eq!(
+    assert!(
         elapsed < std::time::Duration::from_millis(900),
-        true,
         "elapsed: {elapsed:?}"
     );
     remove(&fixture);
