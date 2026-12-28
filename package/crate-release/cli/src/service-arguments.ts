@@ -177,6 +177,48 @@ export function buildJobAnnotationsArguments({
 }
 
 /**
+ Arguments of `gh api` that read one job's log as text.
+
+ @param jobId - numeric job identifier
+
+ @param repo - `owner/name`; absent to use the repository of the working directory
+
+ @returns the arguments after `gh`
+
+ @throws CrateReleaseError when the job identifier is not all digits
+
+ @example
+ ```ts
+ buildJobLogArguments({ jobId: '123' });
+ ```
+ */
+export function buildJobLogArguments({
+  jobId,
+  repo,
+}: {
+  readonly jobId: string;
+  readonly repo?: string;
+}): readonly string[] {
+  if ((jobId === '') || (!usesOnly({
+    text: jobId,
+    allowed: decimalDigits,
+  })))
+    throw new CrateReleaseError(`A job identifier must be all digits, got ${JSON.stringify(jobId)}.`);
+  return [
+    'api',
+    `repos/${
+      repo === undefined
+        ? workingDirectoryRepository
+        : parseRepository({
+          option: 'the repository',
+          value: repo,
+        })
+    }/actions/jobs/${jobId}/logs`,
+    '--allow-escape-sequences',
+  ];
+}
+
+/**
  Arguments of `gh api` that read one release's assets as JSON.
 
  `gh release view` is not used: it reports a quota or server failure of its published-release lookup as

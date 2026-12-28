@@ -20,6 +20,10 @@ export type ProgramCall = {
    Absolute working directory.
    */
   readonly cwd: string;
+  /**
+   Milliseconds after which the running program is ended, when the caller bounds it in time.
+   */
+  readonly timeoutMilliseconds?: number;
 };
 
 /**
@@ -59,6 +63,7 @@ export async function spawnProgram({
   args,
   cwd,
   capture,
+  timeoutMilliseconds,
 }: ProgramCall & {
   readonly capture: boolean;
 }): Promise<ProgramResult> {
@@ -106,6 +111,22 @@ export async function spawnProgram({
       errorChunks.push(chunk);
     },
     );
+  /**
+   Whether the caller's bound ended the program, in a cell because the timer callback updates it.
+   */
+  const boundState = { timedOut: false };
+  /**
+   Timer that ends a program past the caller's bound.
+   */
+  const timer = timeoutMilliseconds === undefined
+    ? undefined
+    : setTimeout(
+      function endSlowProgram() {
+        boundState.timedOut = true;
+        child.kill('SIGKILL');
+      },
+      timeoutMilliseconds,
+    );
   try {
     /**
      Arguments of the close event: the exit code, then the signal, once the streams have closed.
@@ -114,19 +135,29 @@ export async function spawnProgram({
       child,
       'close',
     );
+    if (timer !== undefined)
+      clearTimeout(timer);
     /**
      Exit code, which is not a number when a signal ended the child.
      */
     const [code] = closed;
+    /**
+     What the program printed on standard error.
+     */
+    const stderr = Buffer.concat(errorChunks)
+      .toString('utf8');
     return {
       status: (typeof code) === 'number' ? code : failureExitCode,
       stdout: Buffer.concat(outChunks)
         .toString('utf8'),
-      stderr: Buffer.concat(errorChunks)
-        .toString('utf8'),
+      stderr: boundState.timedOut && (timeoutMilliseconds !== undefined)
+        ? `${stderr}${stderr === '' ? '' : '\n'}timed out after ${String(timeoutMilliseconds)} ms`
+        : stderr,
     };
   }
   catch (error) {
+    if (timer !== undefined)
+      clearTimeout(timer);
     throw new CrateReleaseError(
       `Could not run ${program} in ${cwd}: ${caughtValueText(error)}. Is ${program} installed in the checkout's tool exposure directory or a system program directory?`,
       { cause: error },

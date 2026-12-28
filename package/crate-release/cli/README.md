@@ -565,6 +565,55 @@ What the record does not say:
   It stays a workflow artifact,
   and no release holds it.
 
+## What a release preparation prints about the last checks
+
+A crate whose registry entry names `releaseChecks` gets one line per check when its release is prepared,
+from `bin/report-last-checks.ts`,
+from `bin/prepare-release.ts`,
+and from the release command.
+Each line names the newest run that counts for the release:
+its commit is contained in the release's commit,
+as GitHub's compare endpoint answers `ahead` or `identical`.
+Runs on other branches do not count;
+when none counts,
+the line says so and names the newest other run as the newest run that looked at another branch,
+without its red tests.
+A cancelled run,
+a run whose verdict job was skipped,
+and a red run whose log is gone are stepped over and counted in the same line.
+The line gives the commit and time,
+how many commits of the package came after it,
+and either `nothing red` or the red test and stage names with the run's link.
+
+Names come from what each run keeps:
+the release check's two log artifacts,
+because the verdict job's log names only Pants tasks while those logs hold nextest's `FAIL` and `Summary` lines
+and the gate's stage and PID-namespace control failure lines;
+and the ZFS run's `check every share and test` job log,
+because no check artifact holds it,
+whose nextest `FAIL` and `Summary` lines name the red tests.
+
+Containment and the commit count use GitHub's REST API,
+because the release job checks out with `fetch-depth: 1`.
+The compare endpoint answers `ahead`,
+`identical`,
+`behind` or `diverged` and is limited to 250 commits without paging,
+which does not matter for its status.
+The commits endpoint lists commits touching the crate directory with `sha` and `since` the checked run's creation time,
+pages of 100 until a short page.
+What cannot be known is said,
+never replaced with a wrong count.
+The report never stops a preparation:
+no finished run,
+no run that counts,
+GitHub not answering,
+or a gone log is each said in one plain line,
+bounded by one 30 second GitHub time bound and the package's rate-limit waiter.
+Run it alone,
+read-only,
+with
+`node package/crate-release/cli/bin/report-last-checks.ts --crate <name> [--commit <sha>]`.
+
 ## Labels and crates.io
 
 The owner's rule of 2026-11-07,
@@ -820,6 +869,15 @@ all optional:
   (the labels live in `src/test-runner-labels.ts`),
   instead of GitHub's `ubuntu-latest`;
   `monochromatic-git-policy-cli` sets it true.
+
+`releaseChecks` is optional:
+the GitHub checks whose last finished run a release preparation reports.
+Each entry names the check,
+its workflow file,
+the job names it has when called from `cargo-publish.yml`,
+and where a red run keeps its test and stage names.
+Only `monochromatic-git-policy-cli` names it,
+so every other crate asks GitHub nothing for this report.
 
 The wait commands read `keepsOlderVersions`,
 optional:
