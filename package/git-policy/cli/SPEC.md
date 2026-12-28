@@ -23588,7 +23588,8 @@ nor charged to,
 the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
-A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
+A commit service with no client ends by itself at its idle bound,
+three hours with nothing to do (`IDLE_EXIT`),
 and asks once a minute whether its worktree is gone and ends when the filesystem proves it,
 including a repository deleted from a folder left empty while the drive is still mounted.
 A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
@@ -24003,6 +24004,8 @@ it looks at every repository its journal names once every `LOOK_AGAIN_AFTER` (fi
 `service_claim_watch.rs`) and lists the records waiting in each (`look_again`),
 so a record that exists and is due is found whether or not anything woke the service.
 A wrapper killed between promoting its record and waking the service,
+a wake lost on a socket that was full,
+a wake that was never sent,
 a message the service never read,
 and a service that was starting at that instant therefore cost the record at most that bound
 (`look_awaiting` in `service_server_work_loop_awaiting.rs`).
@@ -24823,6 +24826,10 @@ A filling whose worktree has a relink record pending,
 claimed or being recovered stays pending without spending a try;
 a relink claim whose holder process is gone is taken back at once,
 so the filling does not wait for a dead process's lease.
+A filling waits until its relink is done or given up;
+a failed relink is in `failed`,
+none of `pending`,
+`claimed` or `recovering`.
 The prewarm of another worktree runs beside it.
 The filling holds its worktree's turn for its whole run,
 and the relink,
@@ -26726,6 +26733,7 @@ and how long anyone waits:
   goes when nothing has written it for `SCRATCH_TREE_ABANDONED_AFTER` (two hours,
   six times the longest wait a commit can have).
   Its command renews the tree's modification time every `SCRATCH_REFRESH_EVERY` (an hour) while it lives,
+  the first renewal made the moment the command holds the tree,
   so the age a sweep sees is the liveness of the command that made the tree,
   not how long its work takes.
   Age is the only evidence a collection has of a tree no request of this service names,
