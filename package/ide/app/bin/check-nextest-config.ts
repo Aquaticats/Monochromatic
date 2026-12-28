@@ -10,6 +10,7 @@
 // Why: a nextest.toml in a directory the runner does not read changes nothing and fails silently.
 import { spawnProcess } from './async-child-process.ts';
 import {
+  chmod,
   copyFile,
   mkdir,
   mkdtemp,
@@ -61,6 +62,8 @@ const privateRoot = join(
   'temp',
   'agent'
 );
+await mkdir(privateRoot, { recursive: true, mode: 0o700 });
+await chmod(privateRoot, 0o700);
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);

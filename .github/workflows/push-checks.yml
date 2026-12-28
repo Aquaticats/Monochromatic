@@ -1495,6 +1495,8 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: clippy
+      - name: Install the language server the source navigator's language inspections run
+        run: rustup component add rust-analyzer
       - name: Say which repository tools this leg's tasks need
         id: needs
         env:

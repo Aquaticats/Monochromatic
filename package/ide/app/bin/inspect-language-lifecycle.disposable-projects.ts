@@ -7,6 +7,7 @@ import { execFileProcess } from './async-child-process.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { homedir } from 'node:os';
 import {
+  chmod,
   cp,
   mkdir,
   mkdtemp,
@@ -82,6 +83,8 @@ const privateRoot = join(
   'temp',
   'agent'
 );
+await mkdir(privateRoot, { recursive: true, mode: 0o700 });
+await chmod(privateRoot, 0o700);
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);

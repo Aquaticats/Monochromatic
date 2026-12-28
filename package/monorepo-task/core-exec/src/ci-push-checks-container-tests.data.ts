@@ -96,12 +96,14 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
   {
     of: 'package/ide/app',
     needs: [
+      'apt:bubblewrap',
       'task://package/ide/app:image',
       'task://package/ide/app:fetch',
       'task://package/ide/app:runtime',
     ],
     reason: 'its image is built first so that no test spends its time limit on it, a test container has no network, so its '
-      + 'Cargo dependencies are fetched first, and its syntax tests read the language runtime that the runtime task prepares',
+      + 'Cargo dependencies are fetched first, its syntax tests read the language runtime that the runtime task prepares, '
+      + 'and its language inspections start bubblewrap on the runner',
   },
   {
     of: 'package/linter/monochromatic-lint',
