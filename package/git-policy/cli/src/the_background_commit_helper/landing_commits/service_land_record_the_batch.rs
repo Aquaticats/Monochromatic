@@ -193,23 +193,27 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
 }
 
 /// What:
-///  The paths the batch's own commits change,
+///  The paths the batch's own commits change or were asked to record,
 ///  as bytes,
 ///  in the order they are named.
 /// Why:
 ///  A name is bytes,
 ///  and this list is what a commit prepared meanwhile leaves out of itself
-///  (`owed_index_repair.rs`).
+///  (`owed_index_repair.rs`);
+///  an exact named path whose bytes equal the old branch still needs its index entry updated after a take-back lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// batch.flatMap((request) => request.changes.map((change) => pathBytes(change.path)))
+/// batch.flatMap((request) => [...request.changes.map((change) => pathBytes(change.path)), ...request.named_paths.map(pathBytes)])
 /// ```
 fn changed_paths(batch: &[&CommitRequest]) -> Vec<Vec<u8>> {
     let mut named: Vec<Vec<u8>> = Vec::new();
     for request in batch {
         for change in &request.changes {
             named.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()).to_vec());
+        }
+        for path in &request.named_paths {
+            named.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
         }
     }
     return named;
