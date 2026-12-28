@@ -7950,6 +7950,10 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
     restore.forget();
 }
 
+/// Guest controls for files somebody writes into the new worktree while the add runs.
+#[path = "binary_zfs_add_kept_writers_guest_tests.rs"]
+mod kept_writers;
+
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
 #[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
 mod claims_and_kept;
