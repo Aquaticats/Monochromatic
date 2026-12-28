@@ -172,7 +172,7 @@ pub(crate) fn set_aside_who_wrote(
         manifest.entries.push(identity);
         write_the_manifest_atomically(&trash, &manifest)?;
         rename_at(
-            parent,
+            holder,
             name.as_os_str(),
             &trash,
             OsStr::new(entry.as_str()),
