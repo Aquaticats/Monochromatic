@@ -65,7 +65,12 @@ pub(crate) async fn free_space_awaiting<H: WorkHandlers + Sync + ?Sized>(
         None => return None,
     };
     let trashes_wide: usize = housekeeping_items_side_by_side(trashed.len(), host);
-    let mut may_start_trash_now = may_start_now(slice, housekeeping_has_started);
+    let mut may_start_trash_now = may_start_now(
+        slice,
+        housekeeping_has_started,
+        work_dir,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Trash,
+    );
     match run_and_settle_what_the_round_may_start(
         held,
         work_dir,

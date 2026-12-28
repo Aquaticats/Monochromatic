@@ -15,12 +15,16 @@
 //! ```
 
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::remember_housekeeping_run;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::still_held_awaiting;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::{
+    Verdict,
+    WorkKind,
+};
 use std::path::Path;
 
 /// What:
@@ -58,7 +62,9 @@ pub(crate) async fn run_landed_sweeps_awaiting<H: WorkHandlers + Sync + ?Sized>(
         None => return None,
     };
     for item in runnable {
+        let ran: std::time::Instant = std::time::Instant::now();
         let verdict: Verdict = handlers.landed_sweep_awaiting(&item.item).await;
+        remember_housekeeping_run(work_dir, WorkKind::LandedSweep, ran.elapsed());
         match settle_with_the_words(held, work_dir, item, verdict, "landed sweep").await {
             Some(back) => held = back,
             None => return None,

@@ -67,6 +67,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::{
     OTHER_SLOW_KINDS,
     PREWARM_KINDS,
+    RELINK_KINDS,
     Wake,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
@@ -110,6 +111,9 @@ pub struct SlowLane {
     /// Where the lane takes its prewarm work,
     /// in a task of its own so a filling starts without waiting behind it.
     prewarm_inbox: UnboundedSender<Wake>,
+    /// Where the lane takes the relink work a person waits for,
+    /// in tasks of its own so no housekeeping item and no other relink stands in front of a claim.
+    relink_inbox: UnboundedSender<Wake>,
 }
 
 impl SlowLane {
@@ -160,33 +164,67 @@ impl SlowLane {
         housekeeping: Duration,
         lease: Duration,
     ) -> SlowLane {
+        return SlowLane::start_with_slice_lease_and_host(
+            handlers,
+            busy,
+            housekeeping,
+            lease,
+            TheHostOfABatch::TheMachinesOwn,
+        );
+    }
+
+    /// `start_with_slice_and_lease` with where a batch's width comes from given,
+    /// so a control states a host whose housekeeping workers it can fill.
+    fn start_with_slice_lease_and_host(
+        handlers: &GitHandlers,
+        busy: Arc<AtomicUsize>,
+        housekeeping: Duration,
+        lease: Duration,
+        host: TheHostOfABatch,
+    ) -> SlowLane {
         let (inbox, taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
             unbounded_channel::<Wake>();
         let (prewarm_inbox, prewarm_taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+            unbounded_channel::<Wake>();
+        let (relink_inbox, relink_taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
             unbounded_channel::<Wake>();
         let owned: GitHandlers =
             handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
         let prewarm_owned: GitHandlers =
             handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
+        let relink_owned: Arc<GitHandlers> =
+            Arc::new(handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new()));
         let _running: tokio::task::JoinHandle<()> = tokio::spawn(run_awaiting(
             taken,
             owned,
             Arc::clone(&busy),
             housekeeping,
             lease,
+            host,
             OTHER_SLOW_KINDS,
         ));
         let _running_prewarm: tokio::task::JoinHandle<()> = tokio::spawn(run_awaiting(
             prewarm_taken,
             prewarm_owned,
+            Arc::clone(&busy),
+            housekeeping,
+            lease,
+            host,
+            PREWARM_KINDS,
+        ));
+        let _running_relink: tokio::task::JoinHandle<()> = tokio::spawn(run_waited(
+            relink_taken,
+            relink_owned,
             busy,
             housekeeping,
             lease,
-            PREWARM_KINDS,
+            host,
+            RELINK_KINDS,
         ));
         return SlowLane {
             inbox,
             prewarm_inbox,
+            relink_inbox,
         };
     }
 
@@ -199,6 +237,8 @@ impl SlowLane {
     ) {
         let _asked: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
             self.inbox.send(wake.clone());
+        let _relink: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
+            self.relink_inbox.send(wake.clone());
         let _prewarm: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
             self.prewarm_inbox.send(wake);
     }
@@ -300,6 +340,7 @@ async fn run_awaiting(
     busy: Arc<AtomicUsize>,
     housekeeping: Duration,
     lease: Duration,
+    host: TheHostOfABatch,
     kinds: &'static [WorkKind],
 ) {
     loop {
@@ -338,7 +379,7 @@ async fn run_awaiting(
                     &handlers.for_round(keys),
                     housekeeping,
                     lease,
-                    TheHostOfABatch::TheMachinesOwn,
+                    host,
                     kinds,
                 ))
                 .await
@@ -371,6 +412,72 @@ async fn run_awaiting(
             while let Ok(queued) = inbox.try_recv() {
                 wakes.push(queued);
             }
+        }
+    }
+}
+
+/// What:
+///  The lane of the work a person waits for:
+/// every wake starts a look of its own,
+/// so a claim happens at once however long another item of this lane lasts,
+/// and a look that answers a later moment waits that out and looks again.
+/// Why:
+///  Housekeeping never claims these kinds and this lane claims no housekeeping,
+/// so neither a long housekeeping item nor another relink stands between a wake and its claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for await (const wake of inbox) void spawn(async () => { let left = [wake]; while (left.length) { const wait = await drain(left); if (!wait) break; await sleep(wait) } });
+/// ```
+async fn run_waited(
+    mut inbox: UnboundedReceiver<Wake>,
+    handlers: Arc<GitHandlers>,
+    busy: Arc<AtomicUsize>,
+    housekeeping: Duration,
+    lease: Duration,
+    host: TheHostOfABatch,
+    kinds: &'static [WorkKind],
+) {
+    loop {
+        let Some(first) = inbox.recv().await else {
+            return;
+        };
+        let mut wakes: Vec<Wake> = vec![first];
+        while let Ok(queued) = inbox.try_recv() {
+            wakes.push(queued);
+        }
+        for wake in wakes {
+            let handlers: Arc<GitHandlers> = Arc::clone(&handlers);
+            let busy: Arc<AtomicUsize> = Arc::clone(&busy);
+            let _started: tokio::task::JoinHandle<()> = tokio::spawn(async move {
+                let _counted: TheLaneIsBusy = TheLaneIsBusy::raising(&busy);
+                let (git_dir, review_key): Wake = wake;
+                loop {
+                    if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+                        return;
+                    }
+                    let mut keys: std::collections::HashMap<PathBuf, ReviewKey> =
+                        std::collections::HashMap::new();
+                    if let Some(key) = review_key.clone() {
+                        keys.insert(git_dir.clone(), key);
+                    }
+                    let round: GitHandlers = handlers.for_round(keys);
+                    let looked: Option<Duration> =
+                        a_look_that_may_panic(drain_the_slow_work_of_kinds_awaiting(
+                            git_dir.as_path(),
+                            &round,
+                            housekeeping,
+                            lease,
+                            host,
+                            kinds,
+                        ))
+                        .await;
+                    let Some(wait): Option<Duration> = looked else {
+                        return;
+                    };
+                    tokio::time::sleep(wait).await;
+                }
+            });
         }
     }
 }

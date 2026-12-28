@@ -18355,11 +18355,17 @@ now inside these bounds:
   and it names that same pause,
   because no claim of it exists whose lease would bring the loop back
   (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_storage_awaited.rs`).
-  An item a round has started is never interrupted,
+  An item a round has started is never interrupted and the bound cannot cut an item that has begun,
   because a removal stopped halfway would need a resume the trash does not keep;
   the bound decides what a round starts,
-  and the first housekeeping item a round finds starts whatever its slice has spent,
-  so a round cannot leave every item to a later round that would spend its slice the same way.
+  and the line a round logs when it leaves housekeeping for later says that the bound cannot cut an item that has begun.
+  The first housekeeping item a round finds starts whatever its slice has spent,
+  so a round cannot leave every item to a later round that would spend its slice the same way;
+  while a person or a program waits for a record of that work directory,
+  an item whose last run took longer than what is left of the bound does not begin,
+  so the bound is kept by what may begin:
+  the length of the last run of that kind in that work directory is remembered in the service's memory,
+  and compared with what the bound has left before the item starts.
   The place the removals leave free and the beat are what serve a client while a started item lasts.
   The connection that carries the beats is accepted before the recovery of the batch an earlier service left open,
   so a service that is recovering still greets and still beats,
@@ -25168,19 +25174,20 @@ and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
 the round that answers a wake claims `PUSH_KINDS` alone (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
-The slow lane runs two tasks:
+The slow lane runs three tasks:
 the prewarm lane claims `PREWARM_KINDS` (`[prewarm]`),
+the relink lane claims `RELINK_KINDS` (`[relink]`)
+and starts one look per wake so no housekeeping item and no other relink stands in front of its claim,
 and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
-`relink`,
 `subvolume delete`,
 `trash`,
 `snapshot ahead`,
 `review`,
 `landed sweep`).
-Together the two lists are exactly `SLOW_KINDS`,
+Together the three lists are exactly `SLOW_KINDS`,
 which a control checks
-(`the_two_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
-The two tasks share one turn per worktree
+(`the_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
+The three tasks share one turn per worktree
 (`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/worktree_turn.rs`):
 a prewarm,
 relink,

@@ -53,6 +53,13 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";
 
+/// The point at which the relink `item` names begins,
+/// for a control that holds it while another relink arrives.
+#[cfg(test)]
+pub(crate) fn inside_a_relink_step_point(item: &WorkItem) -> String {
+    return format!("inside-a-relink-step-of-{}", item.oid);
+}
+
 /// What:
 ///  Leave the relink whole and pending while the worktree's clone is not mounted.
 /// Why:
@@ -115,6 +122,11 @@ pub(crate) async fn relink_with(
     item: &WorkItem,
     environment: &RepairEnvironment,
 ) -> Verdict {
+    #[cfg(test)]
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::await_on_any_thread(
+        inside_a_relink_step_point(item).as_str(),
+    )
+    .await;
     let entry: RelinkEntry = match decode(item.parent.as_str()) {
         Ok(decoded) => decoded,
         Err(reason) => return Verdict::Failed(reason),
