@@ -397,6 +397,76 @@ fn an_edit_during_a_re_center_discards_the_worker_result() {
         .expect("close fresh headless source window");
 }
 
+/// Temporary measurement of the edit during a re-center:
+/// each round records when the worker answers and what the window did with the answer.
+#[test]
+fn measure_edit_during_re_center_answers() {
+    let text = document();
+    for round in 0..12 {
+        let (window, state) = open(&text);
+        let height = window.get_viewport_height();
+        scroll_to(&window, START);
+        settle_tile(&state);
+        reset(&state);
+        let target = START + height;
+        let queued = Instant::now();
+        scroll_to(&window, target);
+        let after_scroll = Instant::now();
+        let tiles_after_scroll = state.borrow().worker_tiles;
+        let job_after_scroll = state.borrow().tile_job.is_some();
+        let wanted_after_scroll = state.borrow().scroll_wanted.is_some();
+        // Every fourth round is a positive control that waits for the worker before the edit.
+        let hold_for_worker = round % 4 == 0;
+        let mut waited_before_edit = Duration::ZERO;
+        if hold_for_worker {
+            let started = Instant::now();
+            while state.borrow().worker_tiles == 0 && started.elapsed() < Duration::from_secs(5) {
+                update_timers_and_animations();
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            waited_before_edit = started.elapsed();
+        }
+        let edited = format!("edited first line\n{text}");
+        let reload = state.borrow().document.prepare_reload(&edited);
+        assert!(
+            state.borrow_mut().document.apply_reload(reload),
+            "the edit is accepted at the current revision"
+        );
+        let before_edit_render = Instant::now();
+        render(&window, &state);
+        let after_edit_render = Instant::now();
+        let tiles_before_wait = state.borrow().worker_tiles;
+        let wait_started = Instant::now();
+        let target_reply = if tiles_before_wait > 0 {
+            tiles_before_wait
+        } else {
+            1
+        };
+        while state.borrow().worker_tiles < target_reply
+            && wait_started.elapsed() < Duration::from_secs(5)
+        {
+            update_timers_and_animations();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let waited_after_edit = wait_started.elapsed();
+        let current = state.borrow();
+        eprintln!(
+            "EDIT-RACE round={round} hold={hold_for_worker} scroll_us={} tiles_after_scroll={tiles_after_scroll} job={job_after_scroll} wanted={wanted_after_scroll} pre_wait_ms={:.3} render_ms={:.3} tiles_before_wait={tiles_before_wait} waited_after_ms={:.3} worker_tiles={} applied={} discarded={} failures={} error={:?}",
+            after_scroll.duration_since(queued).as_micros(),
+            waited_before_edit.as_secs_f64() * 1000.0,
+            after_edit_render.duration_since(before_edit_render).as_secs_f64() * 1000.0,
+            waited_after_edit.as_secs_f64() * 1000.0,
+            current.worker_tiles,
+            current.tiles_applied,
+            current.tiles_discarded,
+            current.worker_failures.len(),
+            window.get_error_message().to_string(),
+        );
+        drop(current);
+        window.hide().expect("close headless source window");
+    }
+}
+
 /// A tile worker that stops is reported once,
 /// the poll timer goes quiet,
 /// and the next scroll re-center starts a fresh worker.
