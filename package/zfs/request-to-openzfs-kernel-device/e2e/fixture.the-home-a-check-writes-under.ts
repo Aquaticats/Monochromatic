@@ -22,6 +22,13 @@
 //        module is where a check changes it.
 
 import {
+  chmodSync,
+  lstatSync,
+  readdirSync,
+  rmSync,
+  type Dirent,
+} from 'node:fs';
+import {
   chmod,
   mkdir,
   readdir,
@@ -109,11 +116,302 @@ function isNotThere({ caught, }: { readonly caught: unknown },): boolean {
     && (caught.code === 'ENOENT');
 }
 
+//region The folder a check makes for itself
+
+/**
+ The place under this package's `target/` that holds the homes of the checks of this folder.
+ */
+const CHECK_FOLDERS_PLACE = 'check-homes';
+
+/**
+ The age after which a folder of a process that is gone is old enough to remove at the start of a later check.
+ */
+const ONE_DAY_MILLISECONDS = 24 * 60 * 60 * 1_000;
+
+/**
+ The owner's read, write and search bits, given back to a folder before its tree is removed.
+ */
+const OWNER_FOLDER_MODE = 0o700;
+
+/**
+ The names this fixture writes in a check-folder place: a check's name, a dash, and the process number.
+ */
+const CHECK_FOLDER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*-(?<pid>[0-9]+)$/u;
+
+/**
+ Print one line naming a folder that could not be removed and why, never throwing.
+
+ @param folder - the folder a removal was asked to take
+
+ @param caught - what the removal threw
+ */
+function printOneRemovalFailure({
+  folder,
+  caught,
+}: {
+  readonly folder: string;
+  readonly caught: unknown;
+},): void {
+  /**
+   The failure's own words on one line.
+   */
+  const reason = Error.isError(caught,)
+    ? caught.message.replaceAll('\n', ' ',)
+    : String(caught,)
+      .replaceAll('\n', ' ',);
+  console.error(`could not remove ${folder}: ${reason}`,);
+}
+
+/**
+ Whether a process number no longer names a running process.
+
+ @param pid - the process number a folder's name holds
+
+ @returns whether the operating system answered that no such process exists
+
+ @example
+ ```ts
+ aProcessIsGone(process.pid); // false
+ ```
+ */
+function aProcessIsGone(pid: number,): boolean {
+  try {
+    process.kill(pid, 0,);
+    return false;
+  }
+  catch (caught) {
+    return Error.isError(caught,)
+      && ('code' in caught)
+      && (caught.code === 'ESRCH');
+  }
+}
+
+/**
+ Remove one folder and its tree, giving the folders of that tree back their owner's write permission first.
+
+ Symbolic links are never followed: the walk reads each entry with `lstat`, changes the mode of a real folder only,
+ and `rm` removes a link itself rather than anything it names. A removal that fails prints one line and returns.
+
+ @param folder - the folder to remove, which may hold folders without write permission
+
+ @example
+ ```ts
+ removeACheckFolder({ folder: '/a/check/folder' });
+ ```
+ */
+export function removeACheckFolder({ folder, }: { readonly folder: string },): void {
+  try {
+    /**
+     The folder's own entry, read without following a link.
+     */
+    const root = lstatSync(folder,);
+    if (!root.isDirectory())
+      return;
+    /**
+     Every folder whose entries still have to be visited, as a work stack rather than recursion.
+     */
+    const pending: string[] = [folder,];
+    while (pending.length > 0) {
+      /**
+       The next folder to make writable and read.
+       */
+      const each = pending.pop();
+      if (each === undefined)
+        continue;
+      /**
+       The folder's own entry, read again without following a link.
+       */
+      const stat = lstatSync(each,);
+      if (!stat.isDirectory())
+        continue;
+      chmodSync(
+        each,
+        (stat.mode & 0o7777) | OWNER_FOLDER_MODE,
+      );
+      for (const entry of readdirSync(each,))
+        pending.push(join(
+          each,
+          entry,
+        ),);
+    }
+    rmSync(
+      folder,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+  }
+  catch (caught) {
+    if (isNotThere({ caught, },))
+      return;
+    printOneRemovalFailure({
+      folder,
+      caught,
+    },);
+  }
+}
+
+/**
+ Remove the folders of earlier runs in one check-folder place whose process is gone and which are older than one day.
+
+ Only a real folder whose name is one this fixture writes (`<name>-<number>`) is considered, never a link and never
+ another name. Each removal is its own attempt, so one failure prints one line and leaves the rest to run.
+
+ @param parent - the place holding the folders of earlier runs
+
+ @param now - the current time in milliseconds, from the check that asks
+
+ @example
+ ```ts
+ removeStaleCheckFolders({ parent: '/a/target/check-homes' });
+ ```
+ */
+export function removeStaleCheckFolders({
+  parent,
+  now = Date.now(),
+}: {
+  readonly parent: string;
+  readonly now?: number;
+},): void {
+  /**
+   The entries of the place, or nothing when the place is not there yet.
+   */
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(
+      parent,
+      { withFileTypes: true, },
+    );
+  }
+  catch (caught) {
+    if (!isNotThere({ caught, },))
+      printOneRemovalFailure({
+        folder: parent,
+        caught,
+      },);
+    return;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory())
+      continue;
+    if (!CHECK_FOLDER_NAME.test(entry.name,))
+      continue;
+    /**
+     The folder the entry names.
+     */
+    const folder = join(
+      parent,
+      entry.name,
+    );
+    try {
+      /**
+       The entry's own stat, read without following a link.
+       */
+      const stat = lstatSync(folder,);
+      if (!stat.isDirectory())
+        continue;
+      if ((now - stat.mtimeMs) <= ONE_DAY_MILLISECONDS)
+        continue;
+      /**
+       The process number the folder's name ends with.
+       */
+      const match = CHECK_FOLDER_NAME.exec(entry.name,);
+      /**
+       The number as a usable process number, or nothing when the name gave none.
+       */
+      const pid = Number(match?.groups
+        ?.pid
+        ?? '');
+      if (!Number.isSafeInteger(pid,) || (pid <= 0))
+        continue;
+      if (!aProcessIsGone(pid,))
+        continue;
+      removeACheckFolder({ folder, },);
+    }
+    catch (caught) {
+      if (!isNotThere({ caught, },))
+        printOneRemovalFailure({
+          folder,
+          caught,
+        },);
+    }
+  }
+}
+
+/**
+ Make a folder of a check's own under a place in this package's `target/`, sweep the old folders of that place, and
+ remove this folder when the process ends with status 0.
+
+ The folder is named `<name>-<number>` with this process's number, so an earlier run's folder whose process is gone
+ and which is older than one day can be told apart from a live or young one. A red run keeps its folder for a reader;
+ a removal that fails prints one line and never changes the check's status.
+
+ @param name - what the folder is for, in the words of the check that asks for it
+
+ @param place - the folder under `target/` that holds this check's place
+
+ @param targetFolder - the package's `target/` when absent
+
+ @returns the folder this check owns
+
+ @example
+ ```ts
+ const work = await useACheckFolder({ name: 'create-the-machine-step-check', place: 'create-the-machine-step-check' });
+ ```
+ */
+export async function useACheckFolder({
+  name,
+  place,
+  targetFolder = join(
+    import.meta.dirname,
+    '..',
+    'target',
+  ),
+}: {
+  readonly name: string;
+  readonly place: string;
+  readonly targetFolder?: string;
+},): Promise<string> {
+  /**
+   The place holding the folders of earlier runs.
+   */
+  const parent = join(
+    targetFolder,
+    place,
+  );
+  removeStaleCheckFolders({ parent, },);
+  /**
+   The folder this check owns, which holds the process's number so two runs never share it.
+   */
+  const folder = join(
+    parent,
+    `${name}-${String(process.pid,)}`,
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  process.once(
+    'exit',
+    function removeTheFolderOfAGreenRun(code: number,): void {
+      if (code !== 0)
+        return;
+      removeACheckFolder({ folder, },);
+    },
+  );
+  return folder;
+}
+
+//endregion The folder a check makes for itself
+
 /**
  Make the folders a check's subject is given, or adopt the folder a run named in
  {@link THE_HOME_A_CHECK_WRITES_UNDER_VARIABLE}.
 
  @param name - what the folder is for, in the words of the check that asks for it; a folder a run named wins over it
+
+ @param targetFolder - the package's `target/` when absent, which a check's temporary target names in a control
 
  @returns every folder the subject may write to
 
@@ -122,8 +420,9 @@ function isNotThere({ caught, }: { readonly caught: unknown },): boolean {
  theHomeACheckWritesUnder({ name: 'create-the-machine-step' });
  ```
  */
-export async function theHomeACheckWritesUnder({ name, }: {
+export async function theHomeACheckWritesUnder({ name, targetFolder, }: {
   readonly name: string;
+  readonly targetFolder?: string;
 },): Promise<TheHomeACheckWritesUnder> {
   /**
    The folder the run named, or empty text when it named none.
@@ -134,13 +433,11 @@ export async function theHomeACheckWritesUnder({ name, }: {
    process's number so two runs of one check never share a store.
    */
   const folder = (named === NO_VALUE)
-    ? join(
-      import.meta.dirname,
-      '..',
-      'target',
-      'check-homes',
-      `${name}-${String(process.pid,)}`,
-    )
+    ? await useACheckFolder({
+      name,
+      place: CHECK_FOLDERS_PLACE,
+      ...((targetFolder === undefined) ? {} : { targetFolder, }),
+    },)
     : named;
   /**
    The folder the subject is given as `HOME`.
@@ -281,6 +578,8 @@ export function pointTheSubjectAtIt({
 
  @param name - what the folder is for, in the words of the check that asks for it
 
+ @param targetFolder - the package's `target/` when absent, which a check's temporary target names in a control
+
  @returns every folder the check's subject may write to
 
  @example
@@ -288,13 +587,17 @@ export function pointTheSubjectAtIt({
  const folders = useTheHomeACheckWritesUnder({ name: 'create-the-machine-step' });
  ```
  */
-export async function useTheHomeACheckWritesUnder({ name, }: {
+export async function useTheHomeACheckWritesUnder({ name, targetFolder, }: {
   readonly name: string;
+  readonly targetFolder?: string;
 },): Promise<TheHomeACheckWritesUnder> {
   /**
    The folders this check's subject is given, made or adopted before anything is pointed at them.
    */
-  const folders = await theHomeACheckWritesUnder({ name, },);
+  const folders = await theHomeACheckWritesUnder({
+    name,
+    ...((targetFolder === undefined) ? {} : { targetFolder, }),
+  },);
   pointTheSubjectAtIt({ folders, },);
   return folders;
 }
