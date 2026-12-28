@@ -216,7 +216,7 @@ so playback cannot overflow the converter.
 - `decoder_lock_hash`,
    `pcm_conversion`
   (always available):
-   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step both apps and their build scripts use.
+   the shared Cargo.lock decoder-package hash and the Opus pre-skip and packet-trim slice step both apps and their build scripts use.
 - `PrivacyCacheLibrary`,
    `PrivacyCacheUnlocked`,
    `KeystoreAnswer`,

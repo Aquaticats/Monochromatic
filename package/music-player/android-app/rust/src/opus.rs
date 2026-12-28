@@ -495,8 +495,9 @@ impl OpusSource {
 
             // What:     `packet.trim_start` and `packet.trim_end` are the file's own
             //           start and end trims in the track's time base.
-            //           `frames_from_ticks` converts them to decoded frames,
-            //           and `usize::try_from` keeps a negative answer at zero.
+            //           `frames_from_ticks` converts them to decoded frames;
+            //           a count that does not fit stays at the maximum so the trim takes
+            //           what the packet has.
             // Why:      The song starts and ends where the file says,
             //           not at the decoder's last padded frame.
             //

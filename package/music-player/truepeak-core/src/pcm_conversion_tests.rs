@@ -41,7 +41,12 @@ fn trims_never_borrow_past_the_packet_edges() {
     let frames = scratch.len() / channels;
     let mut pre_skip = 0_usize;
     let (kept, skipped) =
-        opus_audible_samples(&scratch, frames, channels, &mut pre_skip, 1, 99);
+        opus_audible_samples(&scratch, frames, channels, &mut pre_skip, 1, 2);
     assert_eq!(skipped, 1);
     assert_eq!(kept, &[2.0_f32]);
+    let mut pre_skip = 0_usize;
+    let (none, skipped) =
+        opus_audible_samples(&scratch, frames, channels, &mut pre_skip, 1, 99);
+    assert_eq!(skipped, 1);
+    assert!(none.is_empty());
 }

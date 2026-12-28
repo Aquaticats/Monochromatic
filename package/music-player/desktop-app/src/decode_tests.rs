@@ -231,6 +231,32 @@ fn decodes_aac() {
     check_fixture("tone.aac.m4a");
 }
 
+// What:     `#[test]` M4A songs end where the file says.
+// Why:      The lead-in and padding the file cuts are not played, in AAC and ALAC alike.
+#[test]
+fn m4a_songs_end_where_the_file_says() {
+    for (name, reference) in [
+        ("tone.aac.m4a", "tone.wav"),
+        ("tone-cover.m4a", "tone.wav"),
+        ("tone.alac.m4a", "tone.wav"),
+        ("seek.aac.m4a", "seek.wav"),
+        ("seek.alac.m4a", "seek.wav"),
+    ] {
+        let path = crate::test_fixture::fixture(name);
+        let (spec, samples) = decode_all(&path).expect("the M4A fixture decodes");
+        let reference_path = crate::test_fixture::fixture(reference);
+        let (reference_spec, reference_samples) =
+            decode_all(&reference_path).expect("the reference fixture decodes");
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(spec.channels, reference_spec.channels, "{name}: channel count");
+        assert_eq!(
+            samples.len(),
+            reference_samples.len(),
+            "{name}: decoded frames match the reference's end"
+        );
+    }
+}
+
 // What:     `#[test]` ALAC (in MP4) path.
 // Why:      Verify the ALAC decoder.
 #[test]

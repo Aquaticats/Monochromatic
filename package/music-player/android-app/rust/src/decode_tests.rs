@@ -270,6 +270,31 @@ fn opus_songs_end_where_the_file_says() {
     }
 }
 
+// M4A songs end where the file says: AAC and ALAC alike cut the lead-in and padding.
+#[test]
+fn m4a_songs_end_where_the_file_says() {
+    for (name, reference) in [
+        ("tone.aac.m4a", "tone.wav"),
+        ("tone-cover.m4a", "tone.wav"),
+        ("tone.alac.m4a", "tone.wav"),
+        ("seek.aac.m4a", "seek.wav"),
+        ("seek.alac.m4a", "seek.wav"),
+    ] {
+        let (spec, samples) = all_samples(name);
+        let (reference_spec, reference_samples) = all_samples(reference);
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
+        assert_eq!(
+            samples.len(),
+            reference_samples.len(),
+            "{name}: decoded frames match the reference's end"
+        );
+    }
+}
+
 // A picture-only WebM or Matroska file is refused as having no audio track.
 #[test]
 fn picture_only_webm_and_matroska_are_refused_as_having_no_audio_track() {

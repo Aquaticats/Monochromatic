@@ -938,11 +938,17 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
    AAC-LC and ALAC (MP4),
    ADPCM,
    AIFF.
+   Gapless decoding is on,
+   so the lead-in and padding an M4A file cuts (its edit list or `iTunSMPB` comment)
+   and a short last sample of a fixed-block track are not played.
 - libopus (the `opus` crate) for Opus,
    fed raw packets from symphonia's Ogg demuxer.
    The symphonia meta-crate exposes no Opus decoder
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
+   The encoder pre-skip and each packet's start and end trims are applied,
+   so an Opus song ends where the file says
+   (the Ogg granule position or Matroska `DiscardPadding`).
 - If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
