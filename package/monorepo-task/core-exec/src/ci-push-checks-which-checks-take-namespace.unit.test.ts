@@ -120,6 +120,36 @@ await describe({
       },
     },),
     it({
+      name: 'moves the next check as well only when the run then ends the saving sooner once more',
+      fn: async () => {
+        /**
+         The check that ends last by far.
+         */
+        const longest = {
+          id: 'longest',
+          githubEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS * 4,
+          namespaceEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS / 2,
+        };
+        /**
+         A second check whose own move takes more than the saving off the run once the longest has moved.
+         */
+        const paying = {
+          id: 'second',
+          githubEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS * 2,
+          namespaceEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS / 2,
+        };
+        /**
+         The same check with too little left to take off.
+         */
+        const notPaying = {
+          ...paying,
+          githubEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS,
+        };
+        expect(whichChecksTakeNamespace({ checks: [longest, paying,], },).moved,).toStrictEqual(['longest', 'second',],);
+        expect(whichChecksTakeNamespace({ checks: [longest, notPaying,], },).moved,).toStrictEqual(['longest',],);
+      },
+    },),
+    it({
       name: 'moves nothing for a saving of a second under the limit',
       fn: async () => {
         /**
