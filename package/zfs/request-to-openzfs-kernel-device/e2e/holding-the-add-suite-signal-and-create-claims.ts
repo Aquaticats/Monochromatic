@@ -259,6 +259,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     world: createWorld,
     controls: {
       'create-announces-under-way-in': 'create-under-way-started',
+      'create-event-machine': 'create-under-way-part-1',
       'create-continues-when': 'create-may-go-on',
       'create-recorded-in': 'create-machine-recorded',
       'create-records-after-sleep': 'yes',

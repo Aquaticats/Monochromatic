@@ -905,10 +905,18 @@ if (verb === 'create') {
     ]
     : storeState.machines;
   /**
+   The machine name that uses the event-file controls, or empty text for every machine.
+   */
+  const eventMachine = await control({ controlName: 'create-event-machine', },);
+  /**
+   Whether this create uses the event-file controls this scenario names.
+   */
+  const usesEventControls = (eventMachine === '') || (eventMachine === name);
+  /**
    Whether the machine appears only after this create's wait, as a provider request still in flight does.
    */
   const recordsAfterSleep = (await control({ controlName: 'create-records-after-sleep', },)) === 'yes';
-  if (records && (!recordsAfterSleep))
+  if (records && ((!recordsAfterSleep) || (!usesEventControls)))
     await writeStore({ machines: building, },);
   // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
   // then `mkdir(sharedDir)`), made before this create answers because the real one makes them before a provider is
@@ -941,13 +949,13 @@ if (verb === 'create') {
    */
   const createAnnouncesUnderWayIn = await control({ controlName: 'create-announces-under-way-in', },);
   await announceEventFile({
-    fileName: (createAnnouncesUnderWayIn === '') ? '' : `${createAnnouncesUnderWayIn}-${name}`,
+    fileName: ((!usesEventControls) || (createAnnouncesUnderWayIn === '')) ? '' : `${createAnnouncesUnderWayIn}-${name}`,
   },);
   /**
    The event file this create waits for before it goes on, when a scenario makes a later step release it.
    */
   const createContinuesWhen = await control({ controlName: 'create-continues-when', },);
-  if (!(await waitForEventFile({ fileName: createContinuesWhen, },)))
+  if (usesEventControls && (!(await waitForEventFile({ fileName: createContinuesWhen, },))))
     process.exit(1,);
   /**
    Milliseconds this create takes, which a scenario sets past the bound it is testing.
@@ -985,7 +993,7 @@ if (verb === 'create') {
    */
   const createRecordedIn = await control({ controlName: 'create-recorded-in', },);
   await announceEventFile({
-    fileName: (createRecordedIn === '') ? '' : `${createRecordedIn}-${name}`,
+    fileName: ((!usesEventControls) || (createRecordedIn === '')) ? '' : `${createRecordedIn}-${name}`,
   },);
   /**
    What this create says before it answers, which a scenario sets to show a provider's own refusal.
