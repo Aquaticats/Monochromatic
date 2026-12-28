@@ -4445,6 +4445,8 @@ A branch whose history contains M's tip,
 and which is neither R nor collected by the same merge,
 is still built on:
 M's worktree stays and the kept line names that branch.
+A branch moved onto the same tip counts as still building on it,
+because Git records no owner of a commit.
 A branch holding only an earlier commit of M does not count,
 nor does a branch whose work already landed on main or on R,
 nor any branch once main holds M's tip,
@@ -4717,9 +4719,10 @@ are compared with" says,
 from the branch and the commit the landing record in the registration names,
 found at that moment,
 the records of the worktree's own Git directory are copied again,
+because the push service records a refused push at any moment,
 the record that this program made the worktree is read again,
-and every commit a reference lock holds reaches `refs/cli-git/kept/<batch>` of the common Git directory before
-the worktree's own Git directory goes,
+and every commit a reference lock holds is kept again before the worktree's own Git directory goes,
+as [A volume the removal did not make: removing around it](#a-volume-the-removal-did-not-make-removing-around-it) says,
 because a batch can meet a reference lock in the whole window and not only before the hand-over.
 The registration the record names must still be the one standing beside that path,
 which is what the next paragraph says the record carries.
@@ -5679,6 +5682,10 @@ and before the landed sweep removes a worktree by itself,
 the wrapper copies them into a snapshot under `<common>/monochromatic-git-policy-cli/removal-snapshots/<instance>`,
 last writing the Git directory it was taken from and first recording the process that took it
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_rescue.rs`).
+A record that cannot be copied or kept is reported on standard error,
+and what could be copied stays;
+a typed `git worktree remove` or `git worktree prune` goes on after that report,
+while a worktree the landed sweep or the commit service is about to remove stays.
 Every wrapped command settles each snapshot once the command that took it has ended:
 a Git directory that is gone,
 and one that is still registered while its checkout is gone,
@@ -5904,6 +5911,7 @@ a directory that holds a `.git` file or directory is another checkout and is lef
 a cache is left out (`.pnpm-store`,
 `.gradle`,
 `.kotlin`,
+`.zig-cache`,
 `.cache` anywhere but the repository root,
 and `incremental` and `zig-global-cache` below a `target` directory);
 and a run record is left out while `COPY_RUN_RECORDS` is false,
@@ -25817,15 +25825,10 @@ the wait requires the Git directory's ancestry to stay in place while it lasts.
 
 ### Records of a worktree that is removed
 
-A worktree's unshown push failures and unfinished pushes live in its own Git directory,
-which Git deletes with the worktree,
-so before `git worktree remove` and `git worktree prune` run,
-the wrapper copies them into a snapshot under the common Git directory
-(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_rescue.rs`),
-and a later wrapper command settles each snapshot:
-a snapshot whose Git directory is gone is promoted into notices any worktree shows,
-one whose Git directory is still registered with an intact checkout and whose taker has ended is discarded,
-and anything else is kept for a later command.
+A removal copies a worktree's unshown push failures and unfinished pushes into a snapshot,
+and a later wrapper command settles it.
+The snapshot and its settle are described under
+[A volume the removal did not make: removing around it](#a-volume-the-removal-did-not-make-removing-around-it).
 The snapshot names its worktree in a `gitdir` file,
 by the bytes of that directory under `gitdirHex=`,
 so a path that is not text still names the worktree it was taken for;

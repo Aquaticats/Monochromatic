@@ -2337,29 +2337,26 @@ so which of the two branches was made from the other decides what landed:
    and which is neither the branch that received the merge nor collected by the same merge,
    is still built on:
    its worktree stays and the reason names that other branch;
-   a branch whose work already landed on main or on the receiving branch does not count,
-   nor does any branch once main holds the tip,
-   since every branch made from main then contains it;
-   a branch moved onto the same tip keeps the worktree,
-   because Git records no owner of a commit;
+   a branch whose work already landed on main or on the receiving branch does not count;
    [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
-   lists every branch that does not count;
+   lists every branch that counts as still building on it and every branch that does not;
 - the other way round,
    `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
    so the base's worktree and branches made from the base beside it stay;
 - every other merge leaves the worktrees where they are,
    because nothing says which branch was made for which.
 
-What a branch was made from is read from the first line of its reflog,
-`branch: Created from <name>`,
-which Git writes with the name you gave as the start point.
-Name it,
+What a branch was made from is its start point,
+read from the first line of its reflog.
+Name the start point,
 as in `git worktree add -b <branch> <path> <base>`:
 without a start point Git often writes `HEAD`,
 and a commit id names no branch either,
 so such a branch is removed only once its work reaches the main checkout's branch.
 The same holds after the reflog's first line expired.
 A main checkout parked on a branch that was made from another one does not make it the main branch.
+[Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
+gives the reflog line and the other start points that prove nothing.
 
 A landed worktree is removed provided all of these hold:
 
@@ -2565,22 +2562,10 @@ and the second look before anything is unlinked.
 
 The service proves every condition above again,
 in its own process,
-immediately before it destroys anything:
-the registrations,
-the lock,
-the unfinished marks,
-the process table,
-the ignored files (compared again with a checkout found from the branch and commit
-which the landing record in the worktree's own Git directory names),
-the records its Git directory holds,
-the record that this program made the worktree,
-and every commit a reference lock holds.
-It then makes the same look for a subvolume or a mount point it did not make,
-and goes around one exactly as the merge's own removal does:
-Git is never started on a tree that holds one,
-because its removal would delete what is mounted at a mount point.
-A volume that appeared after the merge handed the removal over is therefore left rather than deleted through,
-and the person reads what stands there and what frees the path on their next command.
+immediately before it destroys anything,
+and makes the same look for a subvolume or a mount point it did not make,
+so Git is never started on a tree that holds one,
+and goes around one as the merge's own removal does.
 A worktree that no longer meets one of them stays,
 and the next wrapper command in that repository names it once,
 with the path,
@@ -2589,20 +2574,16 @@ so nothing is kept in silence.
 A worktree whose registration cannot be read is named the same way,
 with that reading as the reason and with no branch,
 because the registration is what would say which branch it had.
-The record names one worktree and not a path:
-it is keyed by the path and by the identity of the registration standing beside it,
-and the service recomputes that name before it removes anything.
-A worktree you removed by hand and added again at the same path is therefore a different worktree,
-and the record of the earlier one leaves it exactly as it is.
-A Git command you run in a handed-over worktree between two landings of its branch
-writes that worktree's own index inside the registration,
-which moves the registration's change time,
-so the second landing is keyed by another name and queues a second record for the same worktree.
-That second record is a second removal and not a repeat of the first:
-whichever record the service takes first removes the worktree,
-and every later one finds the path gone and settles `done`.
-So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
-and no worktree is removed twice and no other worktree is touched.
+A worktree you removed by hand and added again at the same path is a different worktree,
+so the record of the earlier one leaves it exactly as it is;
+a Git command run in a handed-over worktree between two landings of its branch writes its own index,
+which keys the second landing by another name and queues a second record for the same worktree,
+and whichever record the service takes first removes the worktree,
+so no worktree is removed twice.
+[Which checkout the ignored files of a landed worktree are compared with][compared-with] in `SPEC.md`
+gives the checks the service repeats,
+what a record holds,
+and what that second record costs.
 
 What goes with the worktree.
 The files Git ignores in it go too,
@@ -2621,28 +2602,27 @@ once per merge that lands its branch,
 with the `git worktree remove` line that removes it.
 
 What a removal keeps.
-A worktree's own Git directory also holds the push failures nobody has seen yet
-and the pushes the service had not run,
+A worktree's own Git directory holds the push failures nobody has seen yet,
+the pushes the service had not run,
+and commits a reference lock holds,
 and a removal deletes it.
-So a removal copies them first,
-as `git worktree remove` does,
+So a removal copies the push records first,
+keeps a held commit on `refs/cli-git/kept/<batch>` of this repository,
 and the next command shows what the worktree could no longer say:
 the failed push with Git's words,
 and an unfinished push as one that may not have finished.
-The copy is made again for the worktree a removal is about to take,
-because the push service records a refused push at any moment,
-and a record written after the sweep's one copy would go with the directory.
-A worktree whose records could not all be copied stays,
+A worktree an automatic removal is about to take stays when its records could not all be copied,
 and the notice names its Git directory,
 which is where those records still are.
-A commit a reference lock held in that worktree is kept the same way,
-on `refs/cli-git/kept/<batch>` of this repository,
-before anything is removed.
 A held record this program cannot read still names its batch in its own file name,
-so the commit behind it is read from the worktree's per-worktree reference and kept there too,
-and the record is named with the path it is at;
-when nothing can be read for such a record,
-the worktree stays and the notice says which record and where.
+so its commit is kept from the worktree's own reference;
+the worktree stays when nothing can be read for it,
+with the notice naming the record and where it is.
+[A volume the removal did not make: removing around it](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
+gives how the copy is taken and settled,
+how it is made again just before a removal,
+how an unreadable held record is kept,
+and the `-rescue` name taken when the first is already occupied.
 
 Git work a removal never destroys.
 Whatever else goes,
@@ -10314,15 +10294,9 @@ that the add left nothing.
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
 Left out by directory name,
 wherever the name sits below the main checkout:
-a directory that holds a `.git` file or directory (another checkout,
-including every registered worktree);
-caches such as `.pnpm-store`,
-`.gradle`,
-`.kotlin` and `.zig-cache`,
-a `.cache` directory other than the one in the repository root,
-and `incremental` and `zig-global-cache` below a `target` directory;
-and the records of earlier runs,
-such as `mutants.out` and `test-results`.
+another checkout (a directory holding a `.git` file or directory),
+caches such as `.pnpm-store` and `.gradle`,
+and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
@@ -13522,10 +13496,10 @@ and a commit that ends there names the journal command.
   survive `git worktree remove` and `git worktree prune`:
   the wrapper copies them first,
   and the next command in any worktree shows them once.
-  The copy is kept while the command that took it may still be removing,
-  and until the worktree's checkout is seen intact (Git refused) or its Git directory is gone (Git removed it);
-  a record that cannot be copied or kept is printed on standard error,
+  A record that cannot be copied or kept is printed on standard error,
   and what could be copied stays.
+  [A volume the removal did not make: removing around it](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
+  gives how long that copy is kept.
   Limit:
   a worktree that Git's own `gc` prunes is not seen by the wrapper,
   so its records are lost with it.
