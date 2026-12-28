@@ -524,12 +524,26 @@ The system journal then had entries for the current boot,
 journald's descriptor matched the visible inode,
 and no warning was printed.
 Tradeoff:
-`systemd-journal-flush` is ordered before `systemd-tmpfiles-setup`,
-so the whole boot waits for the pool import and mount;
-that cost was about 2.3 s on the guest (6.023 s against 3.711 s) and would be about 0.9 s on this host
-(flush 12.086 s against `zfs-mount` 12.964 s);
-if the pool import hangs or fails,
-the boot's flush waits for that unit to end or time out.
+the flush itself starts later,
+about 2.3 s on the guest (6.023 s against 3.711 s).
+The boot as a whole gains no wait for the pool:
+`systemd-tmpfiles-setup`,
+the next unit ordered after the flush,
+is also ordered after `local-fs.target`,
+which `zfs-mount` precedes.
+On this computer,
+at the boot of 2026-12-28,
+`zfs-mount` ended at 13.202 s,
+`local-fs.target` was reached at 13.203 s and `systemd-tmpfiles-setup` started at 13.218 s;
+the flush took 0.038 s (12.086 s to 12.124 s),
+which is what the drop-in moves behind the mount.
+If the pool import hangs or fails,
+the flush waits for that unit to end,
+as `local-fs.target` does without the drop-in.
+No ordering loop arises on this computer:
+none of the 31 units that `zfs-mount` starts after,
+followed through every step of `systemctl show --property=After` on 2026-12-28,
+is `systemd-journal-flush`.
 
 An alternative with no drop-in is to make systemd know `var-log.mount` before boot,
 by keeping `/etc/zfs/zfs-list.cache/<pool>` through the ZED cacher or by a static mount unit or `/etc/fstab` entry;
