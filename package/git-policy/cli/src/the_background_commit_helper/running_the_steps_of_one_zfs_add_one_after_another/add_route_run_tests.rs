@@ -969,6 +969,60 @@ fn two_adds_asking_one_try_leave_one_going_on_and_refuse_the_other_as_today() {
     remove(root.as_path());
 }
 
+/// What:
+///  A claim that waits for a settle try writes the waiting step and names whose claim it waited for.
+/// Why:
+///  Time spent taking the claim fell in `otherMs` with no step and no holder,
+///  so a slow add could not say it waited on a try or on whose claim.
+///  The timing line is read back from the file the add writes.
+#[test]
+fn a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder() {
+    use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin, finish};
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder",
+        || {
+            let root: PathBuf = fixture("add-claim-timing-holder");
+            let common: PathBuf = root.join(".git");
+            std::fs::create_dir_all(common.as_path()).expect("the common directory");
+            let home: PathBuf = home_folder(common.as_path());
+            std::fs::create_dir_all(home.as_path()).expect("the record folder");
+            let (holder, ready) =
+                a_try_holding("topic", home.as_path(), std::time::Duration::from_millis(50));
+            ready.recv().expect("the try holds the claim");
+            begin(common.clone(), true);
+            let mut claim =
+                super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+                    .expect("the add takes the claim from the try");
+            claim.release().expect("the add finishes");
+            holder.join().expect("the try ends");
+            finish(0);
+            let text: String = std::fs::read_to_string(common.join(ADD_TIMING_FILE))
+                .expect("the add wrote its timing line");
+            let record: serde_json::Value = text
+                .lines()
+                .last()
+                .map(|line| return serde_json::from_str(line).expect("one timing record"))
+                .expect("one timing record");
+            assert_eq!(
+                record["steps"]["zfsClaim"]["calls"], 1,
+                "the claim is its own step: {record}"
+            );
+            let waited_for: &str = record["notes"]["zfsClaimWaitedFor"]
+                .as_str()
+                .expect("the record names whose claim it waited for");
+            let try_pid: String = std::process::id().to_string();
+            assert!(
+                waited_for.contains(try_pid.as_str()),
+                "the note names the try's process {try_pid}: {record}"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
 /// A try works through many folders,
 /// and the add waits for one folder rather than for the whole try.
 #[test]
