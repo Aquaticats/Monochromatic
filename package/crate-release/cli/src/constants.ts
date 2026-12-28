@@ -484,19 +484,6 @@ export const yankWaitLimitSeconds = 7_200;
  */
 export const defaultLastChecksGithubSeconds = 30;
 
-/**
- Most requests a preparation makes of GitHub for its release-check report. One listing per check workflow and for
- cargo-publish.yml, the jobs pages of the recent cargo-publish runs, the artifacts of one run and the log of one job
- stay below this; a bound stops a run listing that keeps paging.
- */
-export const lastChecksRequestLimit = 24;
-
-/**
- Recent runs of one workflow looked at when finding a check's newest finished run. Nightly and push runs share a
- workflow with the release runs, so this covers several finished runs without listing history nobody needs.
- */
-export const lastCheckRunListLimit = 10;
-
 //endregion Release checks printed when a release is prepared
 
 //region Publish workflow detection

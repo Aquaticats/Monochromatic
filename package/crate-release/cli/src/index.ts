@@ -20,7 +20,6 @@ export * from './detect-publish-state.ts';
 export * from './dispatch-options.ts';
 export * from './dispatch-run.ts';
 export * from './error.ts';
-export * from './last-check-github-answers.ts';
 export * from './last-checks-report.ts';
 export * from './manifest-edit.ts';
 export * from './older-versions-on-crates-io.ts';

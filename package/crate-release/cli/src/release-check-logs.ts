@@ -1,140 +1,146 @@
+/* oxlint-disable stylistic/chain-per-line, stylistic/no-mixed-operators, stylistic/argument-per-line, stylistic/destructure-per-line, stylistic/type-property-per-line, stylistic/object-property-per-line -- compact report log parser; fixed patterns over bounded run logs. */
 /**
  Readers of the log lines a red release check keeps: nextest's `FAIL` and `Summary` lines, and the gate's stage and
  PID-namespace control lines.
 
  @module
  */
+import {
+  ghProgram,
+} from './constants.ts';
+import {
+  failureReason,
+} from './follow-run.ts';
+import type {
+  ArtifactReader,
+  LastCheckRunner,
+} from './release-check-runs.ts';
+import {
+  foundValue,
+  type Lookup,
+  missingValue,
+} from './lookup.ts';
+import type {
+  ReleaseCheckSpec,
+} from './release-checks.ts';
+import type {
+  RunJob,
+} from './run-outcome.ts';
+import {
+  buildJobLogArguments,
+} from './service-arguments.ts';
 
-/**
- Split a log into lines, without the carriage return some runners keep.
+/** Flatten text to one line.
 
- @param text - log text
+ @param text - text that may hold line breaks
 
- @returns the lines
- */
-function linesOf(text: string): readonly string[] {
-  return text.split('\n')
-    .map(function withoutCarriageReturn(line) {
-      return line.replaceAll(
-        '\r',
-        '',
-      );
-    });
-}
-
-/**
- Red test names of a nextest log, in the order its `FAIL` lines name them, each once.
-
- A nextest line after its timestamp reads `FAIL [ 0.3s] ( 617/3411) <binary> <test>`, with an optional trailing note in
- parentheses when the binary did not finish a share. The test name is what follows the binary's token; a line without
- that token keeps its whole text.
-
- @param text - a nextest log or job log
-
- @returns the red test names, without duplicates
+ @returns the text with whitespace runs made single spaces
 
  @example
  ```ts
- parseNextestFailures('     FAIL [ 0.3s] (1/2) crate a::test\n');
+ oneLine('a\n b');
+ ```
+ */
+export function oneLine(text: string): string {
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one whitespace run over one diagnostic line; linear.
+  return text.replaceAll(/\s+/gu, ' ').trim();
+}
+
+/**
+
+ Split a log into lines.
+
+ @param text - input
+
+ @returns the result
+ */
+function linesOf(text: string): readonly string[] {
+  return text.split('\n').map(function withoutCarriageReturn(line) {
+    return line.replaceAll('\r', '');
+  });
+}
+
+/** Red test names of a nextest log.
+
+ @param text - nextest log or job log
+
+ @returns red test names without duplicates
+
+ @example
+ ```ts
+ parseNextestFailures('FAIL [0.3s] (1/2) crate a::test\n');
  ```
  */
 export function parseNextestFailures(text: string): readonly string[] {
   /**
-   Names seen so far, in order.
+   names.
    */
   const names: string[] = [];
   for (const line of linesOf(text)) {
     /**
-     What follows the test's position on a nextest fail line.
+     match.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one nextest FAIL line with fixed bracketed duration and position, read from a bounded run log; bounded character classes with no nested repetition.
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one nextest FAIL line from a bounded log; non-nested classes.
     const match = /FAIL\s+\[\s*[^\]]*\]\s*\(\s*[^)]*\)\s*(?<rest>.*)$/u.exec(line);
-    if (match === null)
-      continue;
+    if (match === null) continue;
     /**
-     The match's capture groups.
+     rest.
      */
-    const { groups } = match;
+    let rest = (match.groups?.rest ?? '').trim();
     /**
-     The captured text before trimming.
-     */
-    const captured = groups === undefined ? '' : (groups.rest ?? '');
-    /**
-     The line's text without any trailing note in parentheses.
-     */
-    let rest = captured.trim();
-    /**
-     Where a trailing note in parentheses starts.
+     noteAt.
      */
     const noteAt = rest.indexOf(' (');
-    if (noteAt !== (-1))
-      rest = rest.slice(
-        0,
-        noteAt
-      )
-        .trim();
+    if (noteAt !== (-1)) rest = rest.slice(0, noteAt).trim();
     /**
-     Where the binary's token ends.
+     spaceAt.
      */
     const spaceAt = rest.indexOf(' ');
     /**
-     The test name, which is everything after the binary's token when one is there.
+     name.
      */
     const name = (spaceAt === (-1) ? rest : rest.slice(spaceAt + 1)).trim();
-    if ((name !== '') && (!names.includes(name)))
-      names.push(name);
+    if (name !== '' && !names.includes(name)) names.push(name);
   }
   return names;
 }
 
-/**
- The last `Summary` line of a nextest log, without its `Summary` keyword and duration, or an empty text when it has none.
+/** Last Summary line of a nextest log.
 
- @param text - a nextest log or job log
+ @param text - nextest log or job log
 
- @returns what the last summary said, such as `3411 tests run: 3407 passed, 4 failed, 0 skipped`
+ @returns the summary text, or empty
 
  @example
  ```ts
- parseNextestSummary('     Summary [ 88.1s] 2 tests run: 1 passed, 1 failed\n');
+ parseNextestSummary('Summary [ 1.0s] 1 test failed\n');
  ```
  */
 export function parseNextestSummary(text: string): string {
   /**
-   The last summary line's text.
+   summary.
    */
   let summary = '';
   for (const line of linesOf(text)) {
     /**
-     What follows the `Summary` keyword and its bracketed duration.
+     match.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one nextest Summary line with a fixed bracketed duration, read from a bounded run log; linear character classes.
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one Summary line from a bounded log; linear classes.
     const match = /Summary\s+\[[^\]]*\]\s*(?<rest>.*)$/u.exec(line);
-    if (match !== null) {
-      /**
-       The match's capture groups.
-       */
-      const { groups } = match;
-      /**
-       The captured text before trimming.
-       */
-      const captured = groups === undefined ? '' : (groups.rest ?? '');
-      summary = captured.trim();
-    }
+    if (match !== null) summary = (match.groups?.rest ?? '').trim();
   }
   return summary;
 }
 
-/**
- Red stages and PID-namespace control tests named by the gate's log.
+/** Red stages and PID-namespace control tests of the gate log.
 
  @param text - `rented-gate.log`
 
- @returns the red test names and stage names, each list without duplicates, in log order
+ @returns red test and stage names in log order
 
  @example
  ```ts
- parseGateFailures('1798450624 stage compile: 267.8 s, status 100\n');
+ parseGateFailures('1798450624 stage compile: status 100\n');
  ```
  */
 export function parseGateFailures(text: string): {
@@ -142,105 +148,219 @@ export function parseGateFailures(text: string): {
   readonly stages: readonly string[];
 } {
   /**
-   Red test names.
+   tests.
    */
   const tests: string[] = [];
   /**
-   Red stage names.
+   stages.
    */
   const stages: string[] = [];
   for (const line of linesOf(text)) {
     /**
-     The line without its leading Unix timestamp.
+     plain.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one gate log line's fixed leading Unix timestamp; fixed repetition over one short line.
-    const withoutTimestamp = line.replace(
-      /^\d+\s+/u,
-      '',
-    );
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one leading Unix timestamp on one gate log line; fixed repetition.
+    const plain = line.replace(/^\d+\s+/u, '');
     /**
-     A PID-namespace control that failed.
+     control.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one gate log line naming a failed control with its note in parentheses; lazy class bounded by the first parenthesis.
-    const control = /^PID NAMESPACE CONTROL FAILED:\s*(?<name>.+?)\s*\(/u.exec(withoutTimestamp);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one failed control line with its note in parentheses; bounded by the first parenthesis.
+    const control = /^PID NAMESPACE CONTROL FAILED:\s*(?<name>.+?)\s*\(/u.exec(plain);
     if (control !== null) {
       /**
-       The control's capture groups.
+       name.
        */
-      const { groups: controlGroups } = control;
-      /**
-       The captured control name before trimming.
-       */
-      const captured = controlGroups === undefined ? '' : (controlGroups.name ?? '');
-      /**
-       The control test's name.
-       */
-      const name = captured.trim();
-      if ((name !== '') && (!tests.includes(name)))
-        tests.push(name);
+      const name = (control.groups?.name ?? '').trim();
+      if (name !== '' && !tests.includes(name)) tests.push(name);
       continue;
     }
     /**
-     A stage's report or refusal.
+     stage.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one gate log line naming a stage and its report; two bounded character classes separated by a colon.
-    const stage = /^stage (?<name>[^:]+):\s*(?<detail>.*)$/u.exec(withoutTimestamp);
-    if (stage === null)
-      continue;
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one stage line split at its fixed colon; bounded classes.
+    const stage = /^stage (?<name>[^:]+):\s*(?<detail>.*)$/u.exec(plain);
+    if (stage === null) continue;
     /**
-     The stage's capture groups.
+     name.
      */
-    const { groups: stageGroups } = stage;
+    const name = (stage.groups?.name ?? '').trim();
     /**
-     The captured stage name before trimming.
+     detail.
      */
-    const capturedName = stageGroups === undefined ? '' : (stageGroups.name ?? '');
+    const detail = (stage.groups?.detail ?? '').trim();
     /**
-     The captured stage detail before trimming.
+     status.
      */
-    const capturedDetail = stageGroups === undefined ? '' : (stageGroups.detail ?? '');
-    /**
-     Stage name.
-     */
-    const name = capturedName.trim();
-    /**
-     Everything the line says after the stage's name.
-     */
-    const detail = capturedDetail.trim();
-    /**
-     The status the line names, when it names one.
-     */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: the fixed word `status` and one signed integer on a gate stage line; linear.
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: fixed word status and one signed integer; linear.
     const status = /status\s+(?<code>-?\d+)\b/u.exec(detail);
     /**
-     Whether the refusal phrase names a stage that is not green.
+     refusal.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one refusal phrase among a fixed set of words on a gate stage line; alternation of fixed literals.
-    const refusalPhrase = /not green|never began|left no|failed|error/iu.test(detail);
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: fixed alternation of refusal words on one stage line.
+    const refusal = /not green|never began|left no|failed|error/iu.test(detail);
     /**
-     The status match's capture groups.
+     red.
      */
-    const statusGroups = status === null ? undefined : status.groups;
-    /**
-     The status code the line names.
-     */
-    const code = statusGroups === undefined ? undefined : statusGroups.code;
-    /**
-     Whether this line marks the stage red.
-     */
-    const red = code === undefined
-      ? refusalPhrase
-      : Number(code) !== 0;
-    if (name === '')
-      continue;
-    if (!red)
-      continue;
-    if (stages.includes(name))
-      continue;
-    stages.push(name);
+    const red = status === null ? refusal : Number(status.groups?.code) !== 0;
+    if (name !== '' && red && !stages.includes(name)) stages.push(name);
   }
   return {
     tests,
     stages,
   };
 }
+
+/**
+ Whether a job name matches one of the names.
+
+ @param names - exact names or prefixes
+
+ @param jobName - job name
+
+ @returns true when it matches
+ */
+function matchesJob({ names, jobName }: { readonly names: readonly string[]; readonly jobName: string }): boolean {
+  return names.some(function startsWithName(name) {
+    return jobName === name || jobName.startsWith(name);
+  });
+}
+/**
+ Read the red test and stage names of a red candidate.
+
+ @param check - the check
+
+ @param candidate - the candidate run
+
+ @param jobs - its jobs
+
+ @param run - GitHub request runner
+
+ @param root - repository root
+
+ @param repo - repository owner/name
+
+ @param readArtifact - artifact reader
+
+ @returns names, or why a log is gone
+
+ @example
+ ```ts
+ await redNamesOf({ check, candidate, jobs, run, root: '/r', repo: 'o/r', readArtifact });
+ ```
+ */
+export async function redNamesOf({
+  check,
+  candidate,
+  jobs,
+  run,
+  root,
+  repo,
+  readArtifact,
+}: {
+  readonly check: ReleaseCheckSpec;
+  readonly candidate: { readonly run: { readonly runId: string } };
+  readonly jobs: readonly RunJob[];
+  readonly run: LastCheckRunner;
+  readonly root: string;
+  readonly repo: string;
+  readonly readArtifact: ArtifactReader;
+}): Promise<Lookup<{
+  readonly tests: readonly string[];
+  readonly stages: readonly string[];
+}>> {
+  /**
+   tests.
+   */
+  const tests: string[] = [];
+  /**
+   stages.
+   */
+  const stages: string[] = [];
+  /**
+   summaries.
+   */
+  const summaries: string[] = [];
+  for (const source of check.sources) {
+    /**
+     text.
+     */
+    // oxlint-disable-next-line eslint/init-declarations -- assigned in every branch before use.
+    let text: Lookup<string>;
+    if (source.kind === 'jobLog') {
+      /**
+       job.
+       */
+      const job = jobs.find(function isSourceJob(entry) {
+        return matchesJob({ names: [source.job], jobName: entry.name });
+      });
+      if (job === undefined || job.databaseId === undefined) {
+        text = missingValue(`job ${JSON.stringify(source.job)} is not in run ${candidate.run.runId}`);
+      }
+      else {
+        /**
+         result.
+         */
+        // oxlint-disable-next-line eslint/no-await-in-loop -- sources are read in declared order and a gone log stops the scan.
+        const result = await run({
+          program: ghProgram,
+          args: buildJobLogArguments({
+            jobId: String(job.databaseId),
+            repo,
+          }),
+          cwd: root,
+        });
+        text = result.status === 0
+          ? foundValue(result.stdout)
+          : missingValue(`log of job ${JSON.stringify(job.name)} is gone: ${failureReason(result)}`);
+      }
+    }
+    else {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- artifacts are read in declared order and a gone log stops the scan.
+      text = await readArtifact({
+        runId: candidate.run.runId,
+        artifact: source.artifact,
+        file: source.file,
+      });
+    }
+    if (!text.found)
+      return text;
+    if (source.kind === 'gateLog') {
+      /**
+       gate.
+       */
+      const gate = parseGateFailures(text.value);
+      for (const test of gate.tests) {
+        if (!tests.includes(test))
+          tests.push(test);
+      }
+      for (const stage of gate.stages) {
+        if (!stages.includes(stage))
+          stages.push(stage);
+      }
+    }
+    else {
+      for (const test of parseNextestFailures(text.value)) {
+        if (!tests.includes(test))
+          tests.push(test);
+      }
+      /**
+       summary.
+       */
+      const summary = parseNextestSummary(text.value);
+      if (summary !== '' && !summaries.includes(summary))
+        summaries.push(summary);
+    }
+  }
+  if (tests.length === 0 && stages.length === 0 && summaries.length > 0)
+    stages.push(...summaries.map(function summaryText(summary) {
+      return `Summary: ${summary}`;
+    }));
+  return foundValue({
+    tests,
+    stages,
+  });
+}
+
+/**
+ skippedText.
+ */

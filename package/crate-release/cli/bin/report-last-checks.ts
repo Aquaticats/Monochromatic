@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- Print what the last finished GitHub run of a crate's release checks found red. Read-only: it asks GitHub and git about
- the repository and changes nothing. The release preparation runs the same report and never stops on it.
+ Print what the last finished GitHub run of a crate's release checks found red. Read-only: it asks GitHub and git about the repository and changes nothing. The release preparation runs the same report and never stops on it.
  */
 import { existsSync, } from 'node:fs';
 import { readFile, } from 'node:fs/promises';
@@ -22,14 +21,17 @@ import { reportLastChecksForCrate, } from '../src/last-checks-runtime.ts';
 import { findRepositoryRoot, } from '../src/repository-root.ts';
 
 /**
+
  Usage text of the read-only report command.
+
  */
 const reportUsage: string = `Usage: crate-release-report-last-checks --crate <name> [options]
 
-Prints, for each release check the crate's registry entry names, the commit and time of its last finished GitHub run,
-how many commits of the package came after it, and either "nothing red" or the names of its red tests and stages with
-the run's link. A missing run, a cancelled run, GitHub being unreachable or a gone log are each said in one plain line,
-and the command never fails because of them. Read-only.
+Prints, for each release check the crate's registry entry names, the newest run that counts for the release: its
+commit and time, how many commits of the package came after it, and either "nothing red" or the names of its red tests
+and stages with the run's link. Cancelled runs, skipped verdict jobs and gone logs are stepped over and counted; a run of
+another branch does not count. GitHub not answering is said in one plain line, and the command never fails because of it.
+Read-only.
 
 Options:
   --crate <name>        crate name, as releasable-crates.json lists it
@@ -69,7 +71,9 @@ function findRoot(): string {
 }
 
 /**
+
  The options the report command accepts, as parsed.
+
  */
 type ReportArguments = {
   readonly values: {
@@ -115,13 +119,13 @@ function parseReportArguments(argv: readonly string[]): ReportArguments {
  @returns zero when the report printed, the usage status when arguments were refused
  */
 async function execute(argv: readonly string[]): Promise<number> {
-  /**
-   Parsed options.
-   */
+/**
+ Parsed options.
+ */
   const parsed = parseReportArguments(argv);
-  /**
-   The parsed option values.
-   */
+/**
+ The parsed option values.
+ */
   const {
     help,
     crate,
@@ -135,9 +139,9 @@ async function execute(argv: readonly string[]): Promise<number> {
   }
   if ((crate === undefined) || (crate.trim() === ''))
     throw new CrateReleaseError('--crate <name> is required.');
-  /**
-   The registry this package ships.
-   */
+/**
+ The registry this package ships.
+ */
   const registry: CrateRegistry = await loadCrateRegistry({
     packageDirectory: resolve(
       import.meta.dirname,
@@ -145,9 +149,9 @@ async function execute(argv: readonly string[]): Promise<number> {
     ),
     readText,
   });
-  /**
-   The crate's registry entry.
-   */
+/**
+ The crate's registry entry.
+ */
   const entry = registry.get(crate);
   if (entry === undefined)
     throw new CrateReleaseError(`No releasable crate is named ${JSON.stringify(crate)}.`);

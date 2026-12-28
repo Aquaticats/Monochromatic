@@ -13,7 +13,13 @@ import {
 import {
   parseBranchName,
   parseRepository,
+  parseRepositoryPath,
 } from './validate.ts';
+
+/**
+ Commits asked for in one page of the commits endpoint.
+ */
+export const commitsAskedPerRequest = 100;
 
 /**
  How one commit stands to another.
@@ -206,4 +212,94 @@ export function parseBranchComparison(body: string): Lookup<BranchComparison> {
  */
 export function movedForward(comparison: BranchComparison): boolean {
   return (comparison.status === comparisonStatuses.ahead) || (comparison.status === comparisonStatuses.identical);
+}
+
+/**
+ Arguments of `gh api` that list commits touching one path since a time, one page.
+
+ GitHub documents pagination and that `since` filters by last update time within 1970 to 2099.
+
+ @param repo - `owner/name` of the repository
+
+ @param sha - full object name to start listing from
+
+ @param path - repository-relative path
+
+ @param since - ISO 8601 time
+
+ @param page - page number from one
+
+ @returns the arguments after `gh`
+
+ @example
+ ```ts
+ buildPathCommitsArguments({ repo: 'o/r', sha: 'a'.repeat(40), path: 'package/a', since: '2026-12-01T00:00:00Z', page: 1 });
+ ```
+ */
+export function buildPathCommitsArguments({
+  repo,
+  sha,
+  path,
+  since,
+  page,
+}: {
+  readonly repo: string;
+  readonly sha: string;
+  readonly path: string;
+  readonly since: string;
+  readonly page: number;
+}): readonly string[] {
+  if (Number.isNaN(Date.parse(since)))
+    throw new CrateReleaseError(`The commits since time must be an ISO 8601 time, got ${JSON.stringify(since)}.`);
+  return [
+    'api',
+    `repos/${
+      parseRepository({
+        option: '--repo',
+        value: repo,
+      })
+    }/commits?sha=${
+      assertObjectName({
+        option: 'the commit',
+        value: sha,
+      })
+    }&path=${
+      encodeURIComponent(parseRepositoryPath({
+        option: 'the path',
+        value: path,
+      }))
+    }&since=${encodeURIComponent(since)}&per_page=${String(commitsAskedPerRequest)}&page=${String(page)}`,
+  ];
+}
+
+/**
+ Read how many commits one page lists.
+
+ @param body - JSON text of the commits answer
+
+ @returns the count, or a miss when the answer is no list
+
+ @example
+ ```ts
+ parseCommitsPage('[]');
+ ```
+ */
+export function parseCommitsPage(body: string): Lookup<number> {
+  /**
+   Parsed answer.
+   */
+  const answer = parseJson(body);
+  if (!answer.found)
+    return answer;
+  if (!Array.isArray(answer.value))
+    return missingValue('The commits answer is no list.');
+  /**
+   The listed commits.
+   */
+  const { value } = answer;
+  /**
+   Number of commits in the page.
+   */
+  const { length: count } = value;
+  return foundValue(count);
 }

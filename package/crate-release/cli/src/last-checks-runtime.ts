@@ -1,23 +1,24 @@
+/* oxlint-disable stylistic/chain-per-line, stylistic/no-mixed-operators, stylistic/argument-per-line -- compact runtime wiring of the report. */
 /**
- The real programs behind the last-checks report: `gh` for GitHub, `gh run download` for artifact logs, and `git` to
- count the package's commits after a checked commit. Every failure becomes a miss or a failed result, so no release
- preparation stops on this report.
+ The real programs behind the last-checks report: `gh` for GitHub through the package's rate-limit waiter, `gh run
+ download` for artifact logs, and `git rev-parse` only for the local target commit when none is given.
 
  @module
  */
 
-import {
-  caughtValueText,
-} from '@monochromatic-dev/caught-value-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   mkdir,
   mkdtemp,
   readFile,
   rm,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
+import { askGithubWithinItsRateLimit, } from './ask-github-within-its-rate-limit.ts';
+import { isObjectName, } from './commit-request.ts';
 import {
   defaultLastChecksGithubSeconds,
   ghProgram,
@@ -25,18 +26,14 @@ import {
   millisecondsPerSecond,
   scratchSegments,
 } from './constants.ts';
-import {
-  oneLine,
-} from './last-check-github-answers.ts';
-import {
-  reportLastChecks,
-} from './last-checks-report.ts';
+import { reportLastChecks, } from './last-checks-report.ts';
 import {
   foundValue,
   type Lookup,
   missingValue,
 } from './lookup.ts';
 import type { ReleaseCheckSpec, } from './release-checks.ts';
+import { oneLine, } from './release-check-logs.ts';
 import {
   type ProgramCall,
   type ProgramResult,
@@ -44,16 +41,35 @@ import {
 } from './run-program.ts';
 
 /**
- Permission bits of the scratch directory: the owner only, as trust checks require.
+
+ Permission bits of the scratch directory.
+
  */
 const privateDirectoryMode = 0o700;
 
-/**
- Run one program call and capture its output.
+/** Wait the given time.
 
- @param call - program, arguments and working directory
+ @param milliseconds - how long to wait
+
+ @example
+ ```ts
+ await sleepFor(10);
+ ```
+ */
+async function sleepFor(milliseconds: number): Promise<void> {
+  await sleep(milliseconds);
+}
+
+/** Run one program call capturing output.
+
+ @param call - program call
 
  @returns how the call ended
+
+ @example
+ ```ts
+ await runProgram({ program: 'gh', args: ['--version'], cwd: '/r' });
+ ```
  */
 async function runProgram(call: ProgramCall): Promise<ProgramResult> {
   try {
@@ -71,10 +87,14 @@ async function runProgram(call: ProgramCall): Promise<ProgramResult> {
   }
 }
 
-/**
- Remove a download's scratch folder.
+/** Remove a scratch folder.
 
- @param path - absolute path of the scratch folder
+ @param path - absolute path
+
+ @example
+ ```ts
+ await removeScratchFolder('/tmp/x');
+ ```
  */
 async function removeScratchFolder(path: string): Promise<void> {
   await rm(
@@ -86,10 +106,9 @@ async function removeScratchFolder(path: string): Promise<void> {
   );
 }
 
-/**
- Read one file from an artifact by downloading the artifact to a private scratch folder and removing it again.
+/** Read one artifact file through gh run download.
 
- @param runId - the run
+ @param runId - run identifier
 
  @param artifact - artifact name
 
@@ -97,11 +116,16 @@ async function removeScratchFolder(path: string): Promise<void> {
 
  @param root - repository root
 
- @param repo - optional repository
+ @param repo - repository owner/name
 
- @param timeoutMilliseconds - time bound for the download
+ @param timeoutMilliseconds - time bound
 
- @returns the file's text, or why it is gone
+ @returns the file text, or why it is gone
+
+ @example
+ ```ts
+ await readArtifactFile({ runId: '1', artifact: 'logs', file: 'a.log', root: '/r', repo: 'o/r', timeoutMilliseconds: 1000 });
+ ```
  */
 async function readArtifactFile({
   runId,
@@ -115,34 +139,25 @@ async function readArtifactFile({
   readonly artifact: string;
   readonly file: string;
   readonly root: string;
-  readonly repo?: string;
+  readonly repo: string;
   readonly timeoutMilliseconds: number;
 }): Promise<Lookup<string>> {
   try {
     /**
-     Parent scratch folder under the home directory.
+     scratch.
      */
-    const scratch = join(
-      homedir(),
-      ...scratchSegments,
-    );
-    await mkdir(
-      scratch,
-      {
-        recursive: true,
-        mode: privateDirectoryMode,
-      },
-    );
+    const scratch = join(homedir(), ...scratchSegments);
+    await mkdir(scratch, {
+      recursive: true,
+      mode: privateDirectoryMode,
+    });
     /**
-     Scratch folder of this download.
+     temporary.
      */
-    const temporary = await mkdtemp(join(
-      scratch,
-      'crate-release-check-',
-    ));
+    const temporary = await mkdtemp(join(scratch, 'crate-release-check-'));
     try {
       /**
-       How `gh run download` ended.
+       result.
        */
       const result = await spawnProgram({
         program: ghProgram,
@@ -152,7 +167,7 @@ async function readArtifactFile({
           runId,
           `--name=${artifact}`,
           `--dir=${temporary}`,
-          ...(repo === undefined ? [] : [`--repo=${repo}`]),
+          `--repo=${repo}`,
         ],
         cwd: root,
         capture: true,
@@ -160,20 +175,12 @@ async function readArtifactFile({
       });
       if (result.status !== 0) {
         await removeScratchFolder(temporary);
-        return missingValue(`artifact ${JSON.stringify(artifact)} could not be downloaded: ${
-          oneLine(result.stderr) === '' ? `gh exited with status ${String(result.status)}` : oneLine(result.stderr)
-        }`);
+        return missingValue(`artifact ${JSON.stringify(artifact)} is gone: ${oneLine(result.stderr) === '' ? `gh exited with status ${String(result.status)}` : oneLine(result.stderr)}`);
       }
       /**
-       The file's text.
+       text.
        */
-      const text = await readFile(
-        join(
-          temporary,
-          file,
-        ),
-        'utf8',
-      );
+      const text = await readFile(join(temporary, file), 'utf8');
       await removeScratchFolder(temporary);
       return foundValue(text);
     }
@@ -187,94 +194,113 @@ async function readArtifactFile({
   }
 }
 
-/**
- Count commits of the crate that came after a commit, up to the target commit.
-
- @param commit - commit the check looked at
-
- @param target - release target commit
-
- @param crateDirectory - repository-relative crate directory
-
- @param root - repository root
-
- @param timeoutMilliseconds - time bound for git
-
- @returns the count, or why git could not give it
- */
-async function countCommitsInHistory({
-  commit,
-  target,
-  crateDirectory,
-  root,
-  timeoutMilliseconds,
-}: {
-  readonly commit: string;
-  readonly target: string;
-  readonly crateDirectory: string;
-  readonly root: string;
-  readonly timeoutMilliseconds: number;
-}): Promise<Lookup<number>> {
-  try {
-    /**
-     How `git rev-list --count` ended.
-     */
-    const result = await spawnProgram({
-      program: gitProgram,
-      args: [
-        'rev-list',
-        '--count',
-        `${commit}..${target}`,
-        '--',
-        crateDirectory,
-      ],
-      cwd: root,
-      capture: true,
-      timeoutMilliseconds,
-    });
-    if (result.status !== 0)
-      return missingValue(`git could not count the commits after ${commit}: ${
-        oneLine(result.stderr) === '' ? `git exited with status ${String(result.status)}` : oneLine(result.stderr)
-      }`);
-    /**
-     What git printed on standard output.
-     */
-    const output = result.stdout;
-    /**
-     The count git printed.
-     */
-    const trimmed = output.trim();
-    /**
-     The count as a number.
-     */
-    const count = Number(trimmed);
-    if ((!Number.isInteger(count)) || (count < 0))
-      return missingValue(`git printed no commit count for ${commit}..${target}`);
-    return foundValue(count);
-  }
-  catch (error) {
-    return missingValue(`git could not count the commits after ${commit}: ${oneLine(caughtValueText(error))}`);
-  }
-}
-
-/**
- Run the report for one crate's checks against the real repository and GitHub.
+/** Resolve the repository with gh when absent.
 
  @param root - repository root
 
  @param repo - optional repository
 
- @param targetCommit - commit whose history counts commits after the check
+ @param run - GitHub runner
 
- @param crateDirectory - repository-relative crate directory
+ @returns the repository, or why gh could not name it
 
- @param checks - the crate's release checks
+ @example
+ ```ts
+ await resolveRepo({ root: '/r', run });
+ ```
+ */
+async function resolveRepo({
+  root,
+  repo,
+  run,
+}: {
+  readonly root: string;
+  readonly repo?: string;
+  readonly run: (call: ProgramCall) => Promise<ProgramResult>;
+}): Promise<Lookup<string>> {
+  if (repo !== undefined && repo !== '')
+    return foundValue(repo);
+  /**
+   result.
+   */
+  const result = await run({
+    program: ghProgram,
+    args: [
+      'repo',
+      'view',
+      '--json=nameWithOwner',
+      '--jq=.nameWithOwner',
+    ],
+    cwd: root,
+  });
+  if (result.status !== 0)
+    return missingValue(oneLine(result.stderr) === '' ? 'gh could not name the repository' : oneLine(result.stderr));
+  /**
+   named.
+   */
+  const named = result.stdout.trim();
+  return named === '' ? missingValue('gh named no repository') : foundValue(named);
+}
+
+/** Resolve HEAD as the target commit when absent.
+
+ @param root - repository root
+
+ @param targetCommit - optional commit
+
+ @returns the full commit, or why git could not name it
+
+ @example
+ ```ts
+ await resolveTargetCommit({ root: '/r' });
+ ```
+ */
+async function resolveTargetCommit({
+  root,
+  targetCommit,
+}: {
+  readonly root: string;
+  readonly targetCommit?: string;
+}): Promise<Lookup<string>> {
+  if (targetCommit !== undefined && targetCommit !== '')
+    return foundValue(targetCommit);
+  /**
+   result.
+   */
+  const result = await runProgram({
+    program: gitProgram,
+    args: [
+      'rev-parse',
+      'HEAD',
+    ],
+    cwd: root,
+  });
+  if (result.status !== 0)
+    return missingValue(oneLine(result.stderr) === '' ? 'git rev-parse HEAD failed' : oneLine(result.stderr));
+  /**
+   commit.
+   */
+  const commit = result.stdout.trim();
+  return isObjectName(commit) ? foundValue(commit) : missingValue('git printed no full commit');
+}
+
+/** Run the report for one crate's checks against GitHub and the real checkout.
+
+ @param root - repository root
+
+ @param repo - optional repository
+
+ @param targetCommit - release commit; defaults to HEAD
+
+ @param crateDirectory - crate path in the repository
+
+ @param checks - release checks
 
  @param print - line printer
 
  @example
  ```ts
- reportLastChecksForCrate();
+ await reportLastChecksForCrate({ root: '/r', targetCommit, crateDirectory: 'package/a', checks, print: console.log });
  ```
  */
 export async function reportLastChecksForCrate({
@@ -295,31 +321,92 @@ export async function reportLastChecksForCrate({
   if (checks.length === 0)
     return;
   /**
-   Milliseconds of this report's GitHub time bound.
+   deadline.
    */
-  const timeoutMilliseconds = defaultLastChecksGithubSeconds * millisecondsPerSecond;
-  await reportLastChecks({
-    checks,
-    root,
-    ...(repo === undefined ? {} : { repo }),
-    ...(targetCommit === undefined ? {} : { targetCommit }),
-    run: runProgram,
-    readArtifact: async function readArtifact(input) {
-      return await readArtifactFile({
-        ...input,
-        root,
-        ...(repo === undefined ? {} : { repo }),
-        timeoutMilliseconds,
-      });
-    },
-    countCommitsAfter: async function countCommitsAfter(input) {
-      return await countCommitsInHistory({
-        ...input,
-        crateDirectory,
-        root,
-        timeoutMilliseconds,
-      });
-    },
+  const deadline = Date.now() + (defaultLastChecksGithubSeconds * millisecondsPerSecond);
+  /**
+   boundedRun.
+
+   @param call - input
+
+   @returns the result
+   */
+  async function boundedRun(call: ProgramCall): Promise<ProgramResult> {
+    /**
+     remaining.
+     */
+    const remaining = deadline - Date.now();
+    if (remaining <= 0)
+      return {
+        status: 1,
+        stdout: '',
+        stderr: `GitHub was not asked past the report's ${String(defaultLastChecksGithubSeconds)} second bound`,
+      };
+    return await runProgram({
+      ...call,
+      timeoutMilliseconds: Math.min(call.timeoutMilliseconds ?? remaining, remaining),
+    });
+  }
+  /**
+   ask.
+   */
+  const ask = askGithubWithinItsRateLimit({
+    run: boundedRun,
+    sleep: sleepFor,
     print,
   });
+  try {
+    /**
+     resolvedRepo.
+     */
+    const resolvedRepo = await resolveRepo({
+      root,
+      ...(repo === undefined ? {} : { repo }),
+      run: ask,
+    });
+    if (!resolvedRepo.found) {
+      for (const check of checks)
+        print(`last ${check.name}: could not ask GitHub: ${oneLine(resolvedRepo.reason)}`);
+      return;
+    }
+    /**
+     resolvedTarget.
+     */
+    const resolvedTarget = await resolveTargetCommit({
+      root,
+      ...(targetCommit === undefined ? {} : { targetCommit }),
+    });
+    if (!resolvedTarget.found) {
+      for (const check of checks)
+        print(`last ${check.name}: could not ask GitHub: ${oneLine(resolvedTarget.reason)}`);
+      return;
+    }
+    await reportLastChecks({
+      checks,
+      root,
+      repo: resolvedRepo.value,
+      targetCommit: resolvedTarget.value,
+      crateDirectory,
+      run: ask,
+      readArtifact: async function readArtifact(input) {
+        /**
+         remaining.
+         */
+        const remaining = deadline - Date.now();
+        if (remaining <= 0)
+          return missingValue(`artifact ${JSON.stringify(input.artifact)} was not read past the report's bound`);
+        return await readArtifactFile({
+          ...input,
+          root,
+          repo: resolvedRepo.value,
+          timeoutMilliseconds: remaining,
+        });
+      },
+      print,
+    });
+  }
+  catch (error) {
+    for (const check of checks)
+      print(`last ${check.name}: could not ask GitHub: ${oneLine(caughtValueText(error))}`);
+  }
 }

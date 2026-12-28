@@ -62,6 +62,7 @@
           "release checks beside the gate",
           "release check verdict"
         ],
+        "verdictJob": "release check verdict",
         "sources": [
           {
             "kind": "gateLog",
@@ -83,6 +84,7 @@
           "share (",
           "check every share and test"
         ],
+        "verdictJob": "check every share and test",
         "sources": [
           {
             "kind": "jobLog",

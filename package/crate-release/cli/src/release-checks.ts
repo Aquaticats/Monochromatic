@@ -47,6 +47,10 @@ export type ReleaseCheckSpec = {
    */
   readonly calledJobNames: readonly string[];
   /**
+   Job whose conclusion is the check's verdict, or one of the check's matrix job prefixes.
+   */
+  readonly verdictJob: string;
+  /**
    Sources of the test and stage names a red run keeps.
    */
   readonly sources: readonly ReleaseCheckSource[];
@@ -59,6 +63,7 @@ const checkKeys: readonly string[] = [
   'name',
   'workflow',
   'calledJobNames',
+  'verdictJob',
   'sources',
 ];
 
@@ -264,6 +269,10 @@ function parseCheck({
     calledJobNames: jobNames({
       value: value.calledJobNames,
       label: `${label} "calledJobNames"`,
+    }),
+    verdictJob: requiredText({
+      value: value.verdictJob,
+      label: `${label} "verdictJob"`,
     }),
     sources: (writtenSources as readonly unknown[]).map(function parseAt(
       source,

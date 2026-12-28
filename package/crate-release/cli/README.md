@@ -518,31 +518,44 @@ A crate whose registry entry names `releaseChecks` gets one line per check when 
 from `bin/report-last-checks.ts`,
 from `bin/prepare-release.ts`,
 and from the release command.
-Each line names the commit and creation time of the check's last finished GitHub run,
-how many commits touching the crate's directory came after that commit,
-and either `nothing red` or the red test and stage names,
-with the run's link.
-The last finished run is the newest completed run of the check's workflow or of its jobs called inside a `cargo-publish.yml` run.
-A cancelled newest run is reported as cancelled and is not skipped for an older finished one.
+Each line names the newest run that counts for the release:
+its commit is contained in the release's commit,
+as GitHub's compare endpoint answers `ahead` or `identical`.
+Runs on other branches do not count;
+when none counts,
+the line says so and names the newest other run as the newest run that looked at another branch,
+without its red tests.
+A cancelled run,
+a run whose verdict job was skipped,
+and a red run whose log is gone are stepped over and counted in the same line.
+The line gives the commit and time,
+how many commits of the package came after it,
+and either `nothing red` or the red test and stage names with the run's link.
 
 Names come from what each run keeps:
+the release check's two log artifacts,
+because the verdict job's log names only Pants tasks while those logs hold nextest's `FAIL` and `Summary` lines
+and the gate's stage and PID-namespace control failure lines;
+and the ZFS run's `check every share and test` job log,
+because no check artifact holds it,
+whose nextest `FAIL` and `Summary` lines name the red tests.
 
-- the release check's two log artifacts,
-  `git-wrapper-release-check-gate-logs` and `git-wrapper-release-check-checks-logs`,
-  because the verdict job's log names only Pants tasks while those logs hold nextest's `FAIL` and `Summary` lines
-  and the gate's stage and PID-namespace control failure lines;
-- the ZFS run's `check every share and test` job log,
-  because its share artifacts carry guest logs and no artifact holds that check job's log,
-  whose nextest `FAIL` and `Summary` lines name the red tests.
-
+Containment and the commit count use GitHub's REST API,
+because the release job checks out with `fetch-depth: 1`.
+The compare endpoint answers `ahead`,
+`identical`,
+`behind` or `diverged` and is limited to 250 commits without paging,
+which does not matter for its status.
+The commits endpoint lists commits touching the crate directory with `sha` and `since` the checked run's creation time,
+pages of 100 until a short page.
+What cannot be known is said,
+never replaced with a wrong count.
 The report never stops a preparation:
 no finished run,
-a cancelled run,
-GitHub not reachable,
-or a log artifact or job log that is gone
-is each said in one plain line.
-It bounds its own GitHub asking at 30 seconds and 24 requests
-(`defaultLastChecksGithubSeconds` and `lastChecksRequestLimit` in `src/constants.ts`).
+no run that counts,
+GitHub not answering,
+or a gone log is each said in one plain line,
+bounded by one 30 second GitHub time bound and the package's rate-limit waiter.
 Run it alone,
 read-only,
 with
