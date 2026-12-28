@@ -173,12 +173,14 @@ fn recorded_rerere_paths(
         let Some(native) = path_from_git_bytes(candidate.as_slice()) else {
             continue;
         };
-        let Ok(expected) =
-            read_plain_file(private_worktree.join(native).as_path(), SMALL_FILE_LIMIT)
-        else {
+        let Ok(expected) = read_plain_file(
+            private_worktree.join(native.as_path()).as_path(),
+            SMALL_FILE_LIMIT,
+        ) else {
             continue;
         };
-        let Ok(actual) = read_plain_file(root.join(native).as_path(), SMALL_FILE_LIMIT) else {
+        let Ok(actual) = read_plain_file(root.join(native.as_path()).as_path(), SMALL_FILE_LIMIT)
+        else {
             continue;
         };
         if expected == actual {
