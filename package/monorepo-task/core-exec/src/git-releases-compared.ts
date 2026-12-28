@@ -23,7 +23,11 @@ export function gitReleaseOf(text: string,): readonly number[] {
   const word = text.trim()
     .split(' ',)
     .find(function startsWithDigit(candidate: string,): boolean {
-      return (candidate[0] ?? '') >= '0' && (candidate[0] ?? '') <= '9';
+      /**
+       The word's first character.
+       */
+      const first = candidate[0] ?? '';
+      return (first >= '0') && (first <= '9');
     },);
   if (word === undefined) return [];
   /**
@@ -34,14 +38,16 @@ export function gitReleaseOf(text: string,): readonly number[] {
    Where the first part stands that is no number.
    */
   const end = parts.findIndex(function isNoNumber(part: string,): boolean {
-    return !Number.isInteger(Number(part,),) || (part === '');
+    return (!Number.isInteger(Number(part,),)) || (part === '');
   },);
-  return parts
-    .slice(
-      0,
-      end === (-1) ? parts.length : end,
-    )
-    .map(Number,);
+  /**
+   The parts before it.
+   */
+  const numbers = parts.slice(
+    0,
+    end === (-1) ? parts.length : end,
+  );
+  return numbers.map(Number,);
 }
 
 /**

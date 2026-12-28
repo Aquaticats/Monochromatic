@@ -232,9 +232,9 @@ export function crateLegNeedsOf({
         .includes(FIREFOX_NEED,);
     },);
   /**
-   The newest of the releases of Git the leg's crates ask for.
+   The releases of Git the leg's crates ask for.
    */
-  const git = needs
+  const gitReleases = needs
     .filter(function isOfLeg(need: PackageRunnerNeed,): boolean {
       return folders.includes(need.folder,);
     },)
@@ -246,19 +246,22 @@ export function crateLegNeedsOf({
         .map(function releaseOf(word: string,): string {
           return word.slice(GIT_NEED_MARK.length,);
         },);
-    },)
-    .reduce(
-      function newer(
-        newest: string,
-        release: string,
-      ): string {
-        return isOlderGit({
-          release: newest,
-          than: release,
-        },) ? release : newest;
-      },
-      '',
-    );
+    },);
+  /**
+   The newest of them, empty when there is none.
+   */
+  const git = gitReleases.reduce(
+    function newer(
+      newest: string,
+      release: string,
+    ): string {
+      return isOlderGit({
+        release: newest,
+        than: release,
+      },) ? release : newest;
+    },
+    '',
+  );
   /**
    What the crates' tests need beyond their compile.
    */

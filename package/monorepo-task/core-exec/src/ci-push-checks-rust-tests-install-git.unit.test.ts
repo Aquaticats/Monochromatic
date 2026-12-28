@@ -149,7 +149,7 @@ async function installed({
     },),
     fixture.writeProgram({
       name: 'lsb_release',
-      source: 'process.stdout.write(\'resolute\\n\');',
+      source: String.raw`process.stdout.write('resolute\n');`,
     },),
     fixture.writeProgram({
       name: 'sudo',
@@ -344,14 +344,16 @@ await describe({
           },)
           ?? '';
         /**
+         Its numbers, as Rust spells them.
+         */
+        const numbers = line.slice(
+          line.lastIndexOf('(',) + 1,
+          line.lastIndexOf(')',),
+        );
+        /**
          The release, as a need spells it.
          */
-        const minimum = line
-          .slice(
-            line.lastIndexOf('(',) + 1,
-            line.lastIndexOf(')',),
-          )
-          .split(', ',)
+        const minimum = numbers.split(', ',)
           .join('.',);
         expect(CRATE_TEST_RUNNER_NEEDS.find(function isWrapper(need,): boolean {
           return need.folder === 'package/git-policy/cli';
