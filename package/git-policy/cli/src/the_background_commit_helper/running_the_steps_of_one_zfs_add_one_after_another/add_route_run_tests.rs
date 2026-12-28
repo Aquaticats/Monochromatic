@@ -989,13 +989,15 @@ fn a_claim_that_waits_for_a_try_writes_the_claim_step_and_the_holder() {
             std::fs::create_dir_all(common.as_path()).expect("the common directory");
             let home: PathBuf = home_folder(common.as_path());
             std::fs::create_dir_all(home.as_path()).expect("the record folder");
-            let (holder, ready) =
-                a_try_holding("topic", home.as_path(), std::time::Duration::from_millis(50));
+            let (holder, ready) = a_try_holding(
+                "topic",
+                home.as_path(),
+                std::time::Duration::from_millis(50),
+            );
             ready.recv().expect("the try holds the claim");
             begin(common.clone(), true);
-            let mut claim =
-                super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
-                    .expect("the add takes the claim from the try");
+            let mut claim = super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+                .expect("the add takes the claim from the try");
             claim.release().expect("the add finishes");
             holder.join().expect("the try ends");
             finish(0);
