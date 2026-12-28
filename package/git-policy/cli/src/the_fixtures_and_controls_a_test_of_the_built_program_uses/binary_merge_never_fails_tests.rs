@@ -4625,4 +4625,392 @@ fn a_killed_put_back_restores_the_persons_captured_edit_before_the_lock_wait() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A checkout whose open merge stops on `conflict.txt` and stages `staged.txt` from its branch,
+///  with `feature` changing another line of `staged.txt` and adding `feature.txt`.
+/// Why:
+///  The open merge leaves an unmerged index entry and a staged path the second merge changes,
+///  so capturing the second merge's paths reads an index that holds conflict stages.
+///  With `recorded`,
+///  a `rerere` resolution of the open merge's conflict was recorded first,
+///  so Git resolves `conflict.txt` itself and leaves its postimage in the worktree with the index still unmerged.
+fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
+    fixture: &Fixture,
+    recorded: bool,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("conflict.txt"), b"conflict base\n").expect("conflict file");
+    std::fs::write(repo.join("staged.txt"), lines_of_one()).expect("staged file");
+    std::fs::write(repo.join("person.txt"), b"person base\n").expect("person file");
+    for file in ["conflict.txt", "staged.txt", "person.txt"] {
+        git(fixture, repo.as_path(), &["add", "--", file]);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "other"],
+    );
+    std::fs::write(repo.join("conflict.txt"), b"conflict other\n").expect("other conflict");
+    std::fs::write(repo.join("staged.txt"), lines_of_one_at(2, "other")).expect("other staged");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("conflict.txt"), b"conflict main\n").expect("main conflict");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    if recorded {
+        git(
+            fixture,
+            repo.as_path(),
+            &["config", "rerere.enabled", "true"],
+        );
+        git(
+            fixture,
+            repo.as_path(),
+            &["switch", "--quiet", "--create", "recorded"],
+        );
+        let first: Observed = run_direct(fixture, repo.as_path(), &["merge", "--no-edit", "other"]);
+        assert_eq!(
+            first.code,
+            Some(1),
+            "the first merge conflicts: {}",
+            String::from_utf8_lossy(first.stderr.as_slice())
+        );
+        std::fs::write(repo.join("conflict.txt"), b"resolved\n").expect("recorded resolution");
+        git(fixture, repo.as_path(), &["add", "--", "conflict.txt"]);
+        git(fixture, repo.as_path(), &["commit", "--quiet", "--no-edit"]);
+        git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature", base.as_str()],
+    );
+    std::fs::write(repo.join("staged.txt"), lines_of_one_at(11, "feature"))
+        .expect("feature staged");
+    std::fs::write(repo.join("feature.txt"), b"feature text\n").expect("feature file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "staged.txt", "feature.txt"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature work"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let open: Observed = run_direct(fixture, repo.as_path(), &["merge", "--no-edit", "other"]);
+    let open_said: String = String::from_utf8_lossy(open.stderr.as_slice()).into_owned();
+    assert_eq!(
+        open.code,
+        Some(1),
+        "the open merge stops on its conflict: {open_said}"
+    );
+    if recorded {
+        assert!(
+            open_said.contains("Resolved 'conflict.txt' using previous resolution."),
+            "Git resolved the open merge's conflict from the record: {open_said}"
+        );
+    }
+    let status: String = porcelain(fixture, repo.as_path());
+    assert!(
+        status.contains("UU conflict.txt"),
+        "the conflict is unmerged: {status}"
+    );
+    assert!(
+        status.contains("M  staged.txt"),
+        "the open merge staged a path the second merge changes: {status}"
+    );
+    std::fs::write(repo.join("person.txt"), b"person edit\n").expect("person edit");
+    return repo;
+}
+
+/// What:
+///  A second merge beside an open merge whose index holds an unmerged path and a staged path the second merge changes
+///  is saved and landed by the next command after the first merge is concluded or after it is aborted,
+///  with and without a recorded resolution of the open merge's conflict.
+/// Why:
+///  Capturing the second merge's paths read the whole index and refused it because any entry had a conflict stage,
+///  so the command fell back to native Git,
+///  which refused the unmerged index with status 128 instead of saving the merge as its wait line said.
+#[test]
+fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands() {
+    for recorded in [false, true] {
+        for concluded in [false, true] {
+            let label: String = format!("merge-open-index-{recorded}-{concluded}");
+            let fixture: Fixture = fixture(label.as_str());
+            let repo: PathBuf =
+                a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
+                    &fixture, recorded,
+                );
+            let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+                .trim()
+                .to_owned();
+            let mut command: Command =
+                wrapped_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+            command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+            let saved: Observed = observe(&mut command, b"");
+            let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+            assert_eq!(
+                saved.code,
+                Some(0),
+                "recorded={recorded}, concluded={concluded}: the merge is saved beside the open one: {said}"
+            );
+            assert!(
+                said.contains("has not concluded, so this merge is saved on refs/cli-git/kept/"),
+                "recorded={recorded}, concluded={concluded}: the line names the saved merge: {said}"
+            );
+            let side: String = side_ref_of(&said);
+            assert_eq!(
+                kept_refs(&fixture, repo.as_path()),
+                vec![side.clone()],
+                "recorded={recorded}, concluded={concluded}: the side reference keeps it"
+            );
+            if concluded {
+                std::fs::write(repo.join("conflict.txt"), b"resolved\n")
+                    .expect("the conclusion's resolution");
+                git(&fixture, repo.as_path(), &["add", "--", "conflict.txt"]);
+                git(
+                    &fixture,
+                    repo.as_path(),
+                    &["commit", "--quiet", "--no-edit"],
+                );
+            } else {
+                let aborted: Observed = run_direct(&fixture, repo.as_path(), &["merge", "--abort"]);
+                assert_eq!(
+                    aborted.code,
+                    Some(0),
+                    "recorded={recorded}, concluded={concluded}: the open merge is aborted: {}",
+                    String::from_utf8_lossy(aborted.stderr.as_slice())
+                );
+            }
+            let head_before_next: String =
+                git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+                    .trim()
+                    .to_owned();
+            let looked: Observed =
+                run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+            let told: String = String::from_utf8_lossy(looked.stderr.as_slice()).into_owned();
+            assert_eq!(
+                looked.code,
+                Some(0),
+                "recorded={recorded}, concluded={concluded}: the next command lands the saved merge: {told}"
+            );
+            assert_eq!(
+                parents_of(&fixture, repo.as_path(), "HEAD"),
+                vec![head_before_next.clone(), feature.clone()],
+                "recorded={recorded}, concluded={concluded}: the merge landed on the head the first merge left: {told}"
+            );
+            assert_eq!(
+                std::fs::read_to_string(repo.join("feature.txt")).expect("the feature file"),
+                "feature text\n",
+                "recorded={recorded}, concluded={concluded}: the feature is in the checkout: {told}"
+            );
+            assert_eq!(
+                std::fs::read_to_string(repo.join("person.txt")).expect("the person file"),
+                "person edit\n",
+                "recorded={recorded}, concluded={concluded}: the person's unstaged edit survives: {told}"
+            );
+            assert_eq!(
+                kept_refs(&fixture, repo.as_path()),
+                Vec::<String>::new(),
+                "recorded={recorded}, concluded={concluded}: the side reference goes with the landing: {told}"
+            );
+            assert_eq!(
+                records_in(
+                    repo.join(".git/monochromatic-git-policy-cli-merges")
+                        .as_path()
+                ),
+                Vec::<PathBuf>::new(),
+                "recorded={recorded}, concluded={concluded}: no record stays: {told}"
+            );
+            assert!(!repo.join(".git/MERGE_HEAD").exists());
+            git(
+                &fixture,
+                repo.as_path(),
+                &["fsck", "--strict", "--no-dangling"],
+            );
+            remove_settled(&fixture);
+        }
+    }
+}
+
+/// A checkout whose `git stash pop` left `a.txt` conflicted,
+///  with `other` changing only `b.txt`.
+fn a_checkout_whose_stash_pop_left_a_conflict(
+    fixture: &Fixture,
+    change_a: bool,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"a base\n").expect("a base");
+    std::fs::write(repo.join("b.txt"), b"b base\n").expect("b base");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), b"a main one\n").expect("a main one");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main one"],
+    );
+    std::fs::write(repo.join("a.txt"), b"a stashed\n").expect("a stashed");
+    git(fixture, repo.as_path(), &["stash", "push", "--", "a.txt"]);
+    std::fs::write(repo.join("a.txt"), b"a main two\n").expect("a main two");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main two"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "other"],
+    );
+    std::fs::write(repo.join("b.txt"), b"b side\n").expect("b side");
+    let mut other_files: Vec<&str> = vec!["b.txt"];
+    if change_a {
+        std::fs::write(repo.join("a.txt"), b"a other\n").expect("a other");
+        other_files.push("a.txt");
+    }
+    let mut add_words: Vec<&str> = vec!["add", "--"];
+    add_words.extend(other_files);
+    git(fixture, repo.as_path(), &add_words);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=other"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("c.txt"), b"c main\n").expect("c main");
+    git(fixture, repo.as_path(), &["add", "--", "c.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main three"],
+    );
+    let popped: Observed = run_direct(fixture, repo.as_path(), &["stash", "pop"]);
+    assert_ne!(popped.code, Some(0), "stash pop conflicts");
+    return repo;
+}
+
+/// What:
+///  A merge beside a `git stash pop` conflict that changes only another path
+///  leaves the conflict's stages and worktree bytes and the stash entry as they were,
+///  and is made as the wrapper makes a merge.
+#[test]
+fn a_merge_beside_a_stash_pop_conflict_changes_only_its_own_path() {
+    let fixture: Fixture = fixture("merge-beside-stash-pop");
+    let repo: PathBuf = a_checkout_whose_stash_pop_left_a_conflict(&fixture, false);
+    let before_stages: String = git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged"]);
+    let before_bytes: Vec<u8> = std::fs::read(repo.join("a.txt")).expect("a bytes");
+    let before_stash: String =
+        git_text(&fixture, repo.as_path(), &["stash", "list", "--format=%H"]);
+    let before_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let merged: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "other"]);
+    let said: String = String::from_utf8_lossy(merged.stderr.as_slice()).into_owned();
+    assert_ne!(
+        merged.code,
+        Some(0),
+        "the merge is refused as Git does: {said}"
+    );
+    assert!(
+        said.contains("Merging is not possible because you have unmerged files."),
+        "the refusal is Git's own: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged"]),
+        before_stages,
+        "the stages of a.txt stay: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("a bytes"),
+        before_bytes,
+        "the bytes of a.txt stay: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["stash", "list", "--format=%H"]),
+        before_stash,
+        "the stash entry stays: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        before_head,
+        "the branch stays: {said}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge beside a `git stash pop` conflict that changes the conflicted path too
+///  is refused naming that path and changes nothing at all.
+#[test]
+fn a_merge_beside_a_stash_pop_conflict_that_changes_its_path_is_refused() {
+    let fixture: Fixture = fixture("merge-beside-stash-pop-conflict");
+    let repo: PathBuf = a_checkout_whose_stash_pop_left_a_conflict(&fixture, true);
+    let before_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let before_stages: String = git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged"]);
+    let before_bytes: Vec<u8> = std::fs::read(repo.join("a.txt")).expect("a bytes");
+    let before_stash: String =
+        git_text(&fixture, repo.as_path(), &["stash", "list", "--format=%H"]);
+    let merged: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "other"]);
+    let said: String = String::from_utf8_lossy(merged.stderr.as_slice()).into_owned();
+    assert_eq!(merged.code, Some(1), "the merge is refused: {said}");
+    assert!(said.contains("a.txt"), "the refusal names a.txt: {said}");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
+        before_head,
+        "the branch stays: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["ls-files", "--unmerged"]),
+        before_stages,
+        "the stages stay: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("a bytes"),
+        before_bytes,
+        "the bytes stay: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["stash", "list", "--format=%H"]),
+        before_stash,
+        "the stash entry stays: {said}"
+    );
+    assert!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["for-each-ref", "refs/cli-git/carried"]
+        )
+        .trim()
+        .is_empty(),
+        "no capture ref is left: {said}"
+    );
+    remove_settled(&fixture);
+}
+
 //endregion

@@ -64,6 +64,11 @@ export const ADD_TESTS_CRATE_FOLDER: string = 'package/git-policy/cli';
  The arm makes the account, its home folder and the other account itself.
  */
 export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
+/**
+ The long large files the suite asks the large-files arm to make.
+ Measured in commit 61e4ed219cc with 3000 long files of 64 KiB and 30 short ones of 200 bytes.
+ */
+export const STEP10_LARGE_FILES_COUNT: number = 3_000;
 
 //endregion The step 10 arm's own paths
 
@@ -159,6 +164,7 @@ export function step10Environment(options: Options,): string {
     `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL} `
     +
     `CLI_GIT_ZFS_ADD_SBIN=${openZfsSbin} `
+    + `CLI_GIT_ZFS_ADD_LARGE_FILES=${String(STEP10_LARGE_FILES_COUNT,)} `
     +
     `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`;
 }

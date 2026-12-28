@@ -183,6 +183,25 @@ pub(crate) fn write_the_rounds_merge(
     // The bytes are written and kept on a ref of their own before the record exists and before the first byte of the checkout
     //  changes, so a kill at any instant leaves them where recovery finds them. A capture that cannot be made is native Git's
     //  command, which refuses such a checkout with its own words and changes nothing.
+    let unmerged: Vec<Vec<u8>> =
+        match crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::unmerged_paths_for_capture(&session.context, root) {
+            Ok(found) => found,
+            Err(reason) => {
+                debug(TAG, format!("native Git runs this merge: {reason}").as_str());
+                return Err(Bail::Forward(None));
+            }
+        };
+    for path in overlap {
+        if unmerged.contains(path) {
+            return Err(refused(
+                1,
+                format!(
+                    "monochromatic-git-policy-cli: git merge {reference}: {} holds an unmerged index entry, so this merge was not made and nothing in the worktree, the index or the branch changed.\n",
+                    String::from_utf8_lossy(path.as_slice())
+                ),
+            ));
+        }
+    }
     let carried: Option<Capture> = match capture_for(&session.context, root, overlap) {
         Ok(found) => found,
         Err(reason) => {

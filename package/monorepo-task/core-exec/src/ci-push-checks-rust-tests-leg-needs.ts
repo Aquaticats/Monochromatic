@@ -342,16 +342,32 @@ export function prerequisiteOf({
 
  @param prerequisite - the crate's prerequisite, when it has one
 
+ @param namespaceMachine - whether a Namespace machine runs the task, where a limit for GitHub alone is left out
+
  @returns the limit, or nothing for the usual limit of a task
 
  @example
  ```ts
- limitOf(NOTHING_FOUND); // {}
+ limitOf({ prerequisite: NOTHING_FOUND }); // {}
  ```
  */
-export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly limitMilliseconds?: number; } {
-  return prerequisite.present ? { limitMilliseconds: prerequisite.value
-    .limitMilliseconds, } : {};
+export function limitOf({
+  prerequisite,
+  namespaceMachine = false,
+}: {
+  readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly namespaceMachine?: boolean;
+},): { readonly limitMilliseconds?: number; } {
+  if (!prerequisite.present) return {};
+  /**
+   Whether this limit applies only without a Namespace machine.
+   */
+  const githubOnly = prerequisite.value
+    .onlyWithoutNamespace
+    === true;
+  if (namespaceMachine && githubOnly) return {};
+  return { limitMilliseconds: prerequisite.value
+    .limitMilliseconds, };
 }
 
 /**

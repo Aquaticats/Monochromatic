@@ -624,7 +624,11 @@ await describe({
             const setup = stepThatUses(rustTests, './.github/actions/pants-setup',);
             const rustSetup = stepThatUses(rustTests, './.github/actions/rust-toolchain-setup',);
             const repoSetup = stepThatUses(rustTests, './.github/actions/repo-tools-setup',);
-            const restore = stepThatUses(rustTests, 'actions/cache/restore@',);
+            const restore = stepsOf(rustTests,)
+              .find(function isCompositorRestore(step: Step,): boolean {
+                return ((step.uses ?? '').startsWith('actions/cache/restore@',))
+                  && (step.with?.path === 'package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session');
+              },) ?? {};
             const selection = steps.findIndex(function selects(step: Step,): boolean {
               return (step.run ?? '')
                 .includes(SELECTION_PROGRAM,);

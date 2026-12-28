@@ -833,43 +833,59 @@ The old Mise hold ended with the reboot of 2026-12-19.
   Why that journal was silent is found and reproduced,
   and [its page][silent-journal] has a remedy tried in a guest;
   it is not installed on this computer.
-- `0.6.1-alpha.150` is merged into `main` since 2026-12-28 07:27,
-  and [the one publishing workflow][one-workflow] releases it:
-  run 52294985708 of `crate-release.yml`.
-  The trial of that workflow (run 52284996993) had every native test,
-  every test in the container and every ZFS test green.
-  Open for this release:
-  - Install it for the account (`chromapm`),
-    then ask the owner for one touch of the key for two things:
-    the root half,
-    and the drop-in of [the silent journal's page][silent-journal],
-    section "Mount /var/log before the flush".
-  - Read the two long checks of its publishing run,
-    the release check and the ZFS suite.
-    They hold no release back.
-- Finished and waiting to land after `0.6.1-alpha.150`,
-  each behind the newest `main` and with its checks read again:
-  - `feat/crate-release-the-publishing-workflow-calls-both-checks-of-the-wrapper`:
-    a newer release cancels an older run only when the last job of that release has passed.
-  - `feat/crate-release-a-preparation-names-what-the-last-check-found-red`:
-    the preparation of a release names the red tests of the last long checks.
-- Authors at work since 2026-12-28 07:05,
+- `0.6.1-alpha.150` is out since 2026-12-28 07:52 and installed for the account.
+  Open:
+  one touch of the owner's key for two things,
+  the root half (still 149)
+  and the drop-in of [the silent journal's page][silent-journal],
+  section "Mount /var/log before the flush".
+  It was asked on 2026-12-28 at 08:00 and not answered;
+  ask again when the owner is there,
+  and only when no other work waits,
+  because the question holds this session.
+- `main` is green since 2026-12-28 11:32 (run 52335695318).
+  The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
+- On `main` and waiting for the next release:
+  an unchanged inherited file keeps no finished worktree (task 354),
+  a merge that Git resolved from a recorded resolution can be aborted (task 356),
+  the ZFS guest tests of an add all run (task 358),
+  the wait for a release ends with it (task 359),
+  a whole try runs the second test package (task 364),
+  and a stopped `task-depends` leaves nothing running (task 367).
+  None of it is a critical fix,
+  so the owner is asked before a release.
+- Accepted and not on `main`:
+  branch `perf/git-policy-cli-the-largest-step-of-a-worktree-add-now`
+  (the two relink tools side by side,
+  a quarter of a second for a busy service,
+  the page of the add's times brought up to date).
+- Authors at work since 2026-12-28 11:41,
   one worktree each:
-  - `fix/git-policy-cli-an-unchanged-inherited-file-keeps-no-finished-worktree` (task 354).
-    Claude chose this without asking,
-    because the owner's [answers on waste][waste-answers] say that some routine data loss is expected
-    and is not a reason to ask.
-    A file changed after the add still keeps the worktree.
-  - `fix/git-policy-cli-a-merge-git-resolved-itself-is-not-in-the-way`:
-    `git merge --abort` is refused after Git resolved a conflict from a recorded resolution,
-    and a second merge beside such an open one ends with 128
-    although it said it would be saved.
-  - `docs/planning-where-a-worktree-add-spends-its-time`:
-    one add takes about twelve seconds,
-    three at once took more than two minutes.
-  - `fix/monorepo-task-core-exec-the-plan-gives-no-test-a-machine-it-cannot-finish-on` (task 355):
-    the push checks put the wrapper's tests on a GitHub machine where they cannot end within their limit,
-    so a push check of `main` that runs all of them can be red for that alone.
+  - what makes a ZFS write round last minutes
+    (task 233;
+    two rounds of 106 s and 151 s on 2026-12-28 at 11:17 held every writer of this computer);
+  - why the commit service does not take a relink while it keeps house (task 369,
+    issue 7315;
+    17 of 23 adds that day);
+  - a push refused while the service pushed the same branch (task 258;
+    the rule is accepted,
+    each new test still has to be seen red);
+  - each ZFS guest test module on a runner of its own (task 362);
+  - a command that waits ten seconds for a service that died at its start,
+    and the page on the time of the tests (task 363);
+  - the Git packages of the push checks when their server is busy (task 366);
+  - a file written into a worktree while it is still being made (task 368).
+- Questions that wait for the owner,
+  with measurements when they are asked:
+  whether the relink of a new worktree may end after the add returns,
+  whether more tests may run at once than there are processors
+  (the tests mostly wait:
+  4.4 to 4.7 of 16 processors are busy),
+  and the next release.
+- Start authors one after another,
+  not several within minutes:
+  each makes a worktree,
+  and three at once were part of the long write rounds.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -993,9 +1009,7 @@ Each is the owner's and stays in force until the owner changes it.
 [sudo-touch]: ../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md
 [kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
-[one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
 [fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
-[waste-answers]: ../decision/owner-answers-of-2026-12-28-on-waste.md
 [silent-journal]: ../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md

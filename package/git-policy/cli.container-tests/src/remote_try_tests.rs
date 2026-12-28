@@ -6,6 +6,7 @@
 //!  The call prints and judges what a real run's log holds;
 //!  these controls hold the reading and refusal branches to captured lines.
 
+use crate::remote_try_guest_script::guest_script_of;
 use crate::remote_try_log::{
     LogReport,
     first_message_lines,
@@ -259,4 +260,96 @@ fn a_later_attempt_leaves_the_text_of_the_earlier_one_in_the_log() {
         .expect("reason of the first attempt");
     let second: usize = kept.find("=== attempt at gcloud").expect("second attempt");
     assert!(first < reason && reason < second, "{kept}");
+}
+
+#[test]
+fn the_whole_script_builds_the_wrapper_and_runs_the_container_tests() {
+    let step: TryStep = try_step_of(&[String::from("whole")]).expect("whole step");
+    let script: String = guest_script_of(&step);
+    assert!(script.contains("build_fresh"), "{script}");
+    assert!(
+        script.contains("--manifest-path ../cli.container-tests/Cargo.toml"),
+        "{script}"
+    );
+    assert!(script.contains("cd ../cli.container-tests"), "{script}");
+    assert!(script.contains("s cli.container-tests\""), "{script}");
+    assert!(script.contains("container_tests"), "{script}");
+}
+
+#[test]
+fn the_container_tests_step_takes_optional_words_and_runs_only_that_package() {
+    let bare = try_step_of(&[String::from("container-tests")]);
+    assert!(bare.is_ok(), "{bare:?}");
+    let step: TryStep = bare.expect("container-tests step");
+    let script: String = guest_script_of(&step);
+    assert!(script.contains("set -- 'container-tests'"), "{script}");
+    assert!(
+        script.contains("container-tests) shift; container_tests \"$@\" ;;"),
+        "{script}"
+    );
+    assert!(script.contains("cd ../cli.container-tests"), "{script}");
+    assert!(
+        script.contains("cargo nextest run --locked --offline --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final"),
+        "{script}"
+    );
+    assert!(
+        !script.contains("cd ../cli.container-tests && exec cargo nextest run --locked --features test-only-switches"),
+        "{script}"
+    );
+    let with_words = try_step_of(&[String::from("container-tests"), String::from("wrapper")]);
+    assert!(with_words.is_ok(), "{with_words:?}");
+    let with_script: String = guest_script_of(&with_words.expect("container-tests step"));
+    assert!(
+        with_script.contains("set -- 'container-tests' 'wrapper'"),
+        "{with_script}"
+    );
+}
+
+#[test]
+fn a_container_tests_step_reads_its_result_line_and_counts_reds_beyond_the_list() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 100 after 179 s cli.container-tests\n     Summary [ 179.0s] 2 tests run: 1 passed, 1 failed, 3416 skipped\n        FAIL [ 0.1s] (1/2) git-policy-cli-container-tests tests::something_unlisted_is_red\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    assert!(
+        report.steps.iter().any(|record| {
+            return record.name == "TESTS" && record.detail == "after 179 s cli.container-tests";
+        }),
+        "{:?}",
+        report.steps
+    );
+    let step: TryStep =
+        try_step_of(&[String::from("container-tests")]).expect("container-tests step");
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert_eq!(
+        verdict.reds_beyond,
+        vec![String::from("tests::something_unlisted_is_red")]
+    );
+}
+
+#[test]
+fn a_green_container_tests_step_is_green() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 0 after 179 s cli.container-tests\n     Summary [ 179.0s] 3417 tests run: 3417 passed, 0 failed, 24 skipped\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    let step: TryStep =
+        try_step_of(&[String::from("container-tests")]).expect("container-tests step");
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(verdict.ok, "{:?}", verdict.problems);
+}
+
+#[test]
+fn a_whole_log_requires_the_container_tests_to_have_run() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nFETCH 0 cli.fuzz\nFETCH 0 cli.bench\nFETCH 0 cli.mutation\nTESTS 0 after 100 s\n     Summary [ 100.0s] 15937 tests run: 15937 skipped\nTESTS 0 after 1 s cli.container-tests\n     Summary [   0.001s] 0 tests run: 0 passed, 0 failed, 3417 skipped\nCLIPPY 0\nTYPES 0 cli.container-tests\nTYPES 0 cli.e2e\nCLIPPY 0 cli.fuzz\nCLIPPY 0 cli.bench\nCLIPPY 0 cli.mutation\nTESTS 0 cli.fuzz\n     Summary [   1.0s] 10 tests run: 10 passed, 0 skipped\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(
+        verdict.problems.iter().any(|problem| {
+            return problem.contains("cli.container-tests") && problem.contains("matched no test");
+        }),
+        "{:?}",
+        verdict.problems
+    );
 }

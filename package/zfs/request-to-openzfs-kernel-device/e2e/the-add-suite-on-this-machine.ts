@@ -11,6 +11,9 @@ import {
 } from 'node:path';
 
 import {
+  splitArms,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
   PULLED_LIST_JSON,
 } from './moving-the-fetched-add-tests-files.ts';
 import {
@@ -30,6 +33,9 @@ import {
   addSuiteShareAssignedNamesOf,
   suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
+import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
 import {
   addSuiteFiltersetOf,
   mergeAddSuiteLogs,
@@ -352,7 +358,13 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
       },
     ],
     expectedNames: assignedNames,
-    splitArmNames: [],
+    splitArmNames: splitArms
+      .map(function fullName(arm: { readonly name: string },): string {
+        return `${ADD_SUITE_MAIN_MODULE}::${arm.name}`;
+      },)
+      .filter(function selected(name: string,): boolean {
+        return assignedNames.includes(name,);
+      },),
     elapsedSeconds: secondsSince(started,),
   },);
   if (merged.neverRanNames

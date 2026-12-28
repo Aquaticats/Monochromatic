@@ -20,7 +20,10 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     LIVE_REGULAR_FILE_OPENER,
     OpensRegularFiles,
 };
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
+    Creation,
+    added_by_the_wrapper,
+};
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::an_ignored_file_unchanged_since_a_second::AddMoment;
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::{
     RememberedComparisons,
@@ -333,6 +336,15 @@ fn the_moment_of_an_ordinary_add(
 ) -> Option<AddMoment> {
     use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
     use std::os::unix::fs::MetadataExt as _;
+    if !added_by_the_wrapper(admin, worktree) {
+        log(format!(
+            "no ignored file of the worktree {} can be shown unchanged since the add: the record of the add in {} is missing or damaged",
+            worktree.display(),
+            admin.display()
+        )
+        .as_str());
+        return None;
+    }
     let record: PathBuf = admin.join(ADDED_RECORD_NAME);
     return match std::fs::symlink_metadata(record.as_path()) {
         Ok(metadata) => {

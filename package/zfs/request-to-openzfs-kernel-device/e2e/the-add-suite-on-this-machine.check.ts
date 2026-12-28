@@ -15,6 +15,9 @@ import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
 import {
+  holdTheAddSuiteSelectedModulesClaims,
+} from './holding-the-add-suite-selected-modules-claims.ts';
+import {
   addSuitePlanOf,
   addSuiteShareAssignedNamesOf,
   addSuiteShareCountOf,
@@ -326,6 +329,8 @@ hold({
   holds: ((await targetFolderFrom({},)) === 'target')
     && ((await targetFolderFrom({ CARGO_TARGET_DIR: '/a folder/of the job', },)) === '/a folder/of the job'),
 },);
+
+holdTheAddSuiteSelectedModulesClaims();
 
 //endregion The claims
 

@@ -322,33 +322,21 @@ fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
     // expect(joined).toContain('no shared build folder was found, so nothing was judged by age');
     // ```
     assert!(
-        joined.contains("no shared build folder was found, so nothing was judged by age"),
+        joined.contains(
+            "no shared build folder or checkout target was found, so nothing was judged by age"
+        ),
         "{joined}"
     );
 }
 
 #[test]
-fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
-    // What: the owner's words name cargo's build folder,
-    // so a profile directory inside a checkout's own `target/` keeps the sweep and its cap and no age rule.
-    // Why: a deletion by age inside a working tree is a decision nobody took,
-    // and a pass that reached it would look the same as one that did not unless a control says so.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const lines = passOver(checkoutProfile, ProfilePlace::Checkout, someBuildFolderWithAPassedBar);
-    // expect(checkoutUnits.every(exists)).toBe(true);
-    // ```
-    // What: `state` is a state directory of this test's own, and the pass's clock and its age record live in it.
-    // Why: the bar that is out of the way here is read from a record this test wrote, not from one of the account's.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const state = own();
-    // ```
+fn the_age_rule_reaches_a_checkouts_own_target_directory_and_leaves_its_final_artifacts() {
+    // What: a profile directory inside a checkout's own `target/` is judged by age like one in the shared build folder,
+    // and a final artifact beside the unit stays.
+    // Why: Claude decided this from the session brief, resting on the owner's recorded words on build folders
+    // and waste; it takes the earlier decision that a deletion by age inside a working tree was nobody's decision,
+    // and costs the next build in that checkout making the removed units again.
     let state = own();
-    // What: the same destructuring of the mount fixture as above, keeping the scratch folder this test still makes a checkout
-    //  profile in; the absent answer ends the outer half.
     let Some((root, build)) = a_build_folder_whose_mount_records_reads() else {
         return;
     };
@@ -362,7 +350,14 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
         },
     )
     .expect("save the record");
-    let checkout_profile: PathBuf = make_profile(root.path(), "target-debug");
+    let checkout_target: PathBuf = root.path().join("checkout").join("target");
+    let checkout_profile: PathBuf = make_profile(&checkout_target, "release");
+    let final_artifact: PathBuf = checkout_profile.join("monochromatic-ide");
+    std::fs::write(&final_artifact, b"final").expect("a final artifact");
+    let declared_output: PathBuf = checkout_profile.join("runtime").join("manifest.json");
+    std::fs::create_dir_all(declared_output.parent().expect("its folder"))
+        .expect("the runtime folder");
+    std::fs::write(&declared_output, b"{}").expect("a declared output");
     let paths: Vec<PathBuf> = add_old_unit(
         &checkout_profile,
         "in-a-checkout",
@@ -381,13 +376,6 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
             changed: now_seconds() - 30 * DAY,
         },
     );
-    // What: the cap is out of the way, so only the age rule could take this unit.
-    // Why: a cap of nothing would remove the unit and the arm would prove nothing about the age rule.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const profiles: ListedProfile[] = [[checkoutProfile, Number.MAX_SAFE_INTEGER, 'checkout-target']];
-    // ```
     let profiles: Vec<(PathBuf, u64, ProfilePlace)> =
         vec![(checkout_profile, u64::MAX, ProfilePlace::Checkout)];
     let pass = sweep_and_cap(
@@ -398,10 +386,23 @@ fn the_age_rule_does_not_reach_a_checkouts_own_target_directory() {
         &crate::lean_identity::Deadline::after(std::time::Duration::from_secs(60)),
         &real_environment(),
     );
-    assert!(paths.iter().all(|path| return path.exists()), "{paths:?}");
+    assert!(
+        paths.iter().all(|path| return !path.exists()),
+        "the old intermediate unit stayed: {paths:?}"
+    );
+    assert!(
+        final_artifact.is_file(),
+        "the final artifact was removed: {}",
+        final_artifact.display()
+    );
+    assert!(
+        declared_output.is_file(),
+        "the declared output was removed: {}",
+        declared_output.display()
+    );
     let joined: String = pass.lines.join("\n");
     assert!(
-        joined.contains("age by access time: removed 0 units"),
+        joined.contains("age by access time: removed 1 units"),
         "{joined}"
     );
 }

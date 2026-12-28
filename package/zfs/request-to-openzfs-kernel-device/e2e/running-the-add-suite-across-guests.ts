@@ -50,6 +50,9 @@ import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';
 import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
+import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
 import {
@@ -189,12 +192,12 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const fallbackNames = [
     ...asRoot.map(function fullName(name: string,): string {
-      return `zfs_add_guest::${name}`;
+      return `${ADD_SUITE_MAIN_MODULE}::${name}`;
     },),
     ...splitArms.map(function fullName(arm: { readonly name: string },): string {
-      return `zfs_add_guest::${arm.name}`;
+      return `${ADD_SUITE_MAIN_MODULE}::${arm.name}`;
     },),
-    `zfs_add_guest::${asAccount}`,
+    `${ADD_SUITE_MAIN_MODULE}::${asAccount}`,
   ];
   narrowAddSuiteTests({
     allNames: fallbackNames,
@@ -371,7 +374,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       },),
       elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
       ...((accountFailure === '') ? {} : { accountFailure, }),
-      accountName: `zfs_add_guest::${asAccount}`,
+      accountName: `${ADD_SUITE_MAIN_MODULE}::${asAccount}`,
     },);
   await writeFile(
     join(

@@ -1380,12 +1380,42 @@ jobs:
           control-group: 'true'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
+      - name: Name the Git package cache this leg may reuse
+        id: git-packages-key
+        env:
+          PACKAGES: ${{ needs.plan.outputs.check-rust-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-git-cache-key.ts
+# The Git packages are keyed by the Git release the leg asks for, the Ubuntu release and a digest of the runner image's
+# installed packages, so a different pair or image asks the server again and saves under a new key, which renews the
+# entry while the oldest image entries are pruned. The restore prefix takes the newest entry of the family when a new
+# image has none of its own; if that set cannot install, the step falls back to the server and saves the renewed set.
+# The entry is small (Git, its documentation and their dependencies) and is verified by checksum before install
+# (doc/decision/ci-caching.md). Unlike the build caches it saves from every ref: a branch check asked for twice must
+# reuse its own entry, and the checksum check makes the entry safe to restore.
+      - name: Restore the Git packages this leg may reuse
+        id: git-packages-restore
+        if: ${{ !cancelled() && steps.git-packages-key.outputs.key != '' }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .cache/git-apt-packages
+          key: ${{ steps.git-packages-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
         id: needs
         env:
           PACKAGES: ${{ needs.plan.outputs.check-rust-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          GIT_APT_CACHE_FOLDER: .cache/git-apt-packages
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+      - name: Save the Git packages this leg installed
+        if: ${{ !cancelled() && steps.needs.outputs.git-packages-filled == 'true' && steps.git-packages-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .cache/git-apt-packages
+          key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
@@ -1602,8 +1632,9 @@ jobs:
         if: ${{ !cancelled() && needs.plan.outputs.check-fuzz-record != 'never' && needs.plan.outputs.check-fuzz-runs == 'true' && steps.fuzz.outputs.record-state != '' }}
         run: echo The fuzz check recorded its state at this commit
 # The input that broke a target, and what the target said about it: another run may not find the same input again. A
-# package keeps them in its artifacts folder, or in a folder for each target of its campaign. The corpora stay behind,
-# because they are large and the next run starts from the package's seeds.
+# package keeps them in its artifacts folder, or in a folder for each target of its campaign; a planted control writes the
+# compiler's answer one folder less deep. The corpora stay behind, because they are large and the next run starts from the
+# package's seeds.
       - name: Keep what a red fuzz run found
         if: ${{ !cancelled() && steps.fuzz.outcome == 'failure' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -1612,6 +1643,7 @@ jobs:
           path: |
             package/*/*.fuzz/artifacts/
             package/*/*.fuzz/target/verification/*/*/artifacts/
+            package/*/*.fuzz/target/verification/*/*.log
             package/*/*.fuzz/target/verification/*/*/*.log
           if-no-files-found: ignore
           retention-days: 7

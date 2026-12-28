@@ -55,6 +55,7 @@ RUN arch="$(uname -m)" \
       | tar zxf - -C /usr/local/bin
 
 ENV CARGO_HOME=/cargo
+ENV CARGO_BUILD_BUILD_DIR=/cargo/build
 # Slint's experimental language surface used by the UI is compiled consistently
 # for build, lint, test, and run tasks. The markup uses none of the features, and
 # Slint 1.19.0 rejects the former boolean `1`, so the list is empty

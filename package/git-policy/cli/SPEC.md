@@ -967,6 +967,13 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   only when the repository lists `worktree-place` and does not set it to `off`.
   Nothing is moved and no registration is changed,
   and the section leaves the exit status unchanged.
+- Each worktree an automatic removal kept is named on standard error,
+  one line each,
+  with its path,
+  its branch,
+  the file that kept it and the reason,
+  read from its kept-worktree notice without claiming or removing that record;
+  the section leaves the exit status unchanged.
 - Each unfinished ZFS add whose try by the commit service ended `state=stays` for its binding's nonce is named on
   standard error,
   one line each,
@@ -4651,13 +4658,11 @@ why that folder was taken.
 One kind of difference keeps nothing:
 a file of a ZFS clone or an ordinary add's worktree that stands as the add put it there
 (`src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs`).
-The usual way to such a difference is a change of the compared checkout's own file after the add copied it.
+The usual way to such a difference is a change of the compared checkout's own file after the add copied it,
+or the compared checkout deleting that file since.
 A file or link that differs is left out of the files that keep the worktree only when every one of these holds,
 and keeps it as before when any one is not proved.
 
-- The compared checkout has a file at the same path where the worktree has a file,
-  or a link where it has a link.
-  Without one the worktree's copy can be the last.
 - The worktree is a ZFS clone a ZFS add made,
   or an ordinary add whose record beside the registration reads.
   A btrfs snapshot add's worktree root is a btrfs subvolume that is a snapshot of its source,
@@ -4672,7 +4677,9 @@ and keeps it as before when any one is not proved.
   so a change within that second counts.
 - For an ordinary add the moment is the modification time of the record the add writes after its ignored-file copy,
   to the nanosecond;
-  a record that cannot be read dates nothing and keeps the worktree.
+  a record that cannot be read,
+  or does not name this worktree,
+  dates nothing and keeps the worktree.
 - For an ordinary add other than a btrfs snapshot add,
   a file born before the registration folder is never unchanged,
   whatever the folders above it say.
@@ -14469,6 +14476,17 @@ its unmerged entries and the files someone is resolving by hand stay byte for by
 and the paths it holds unmerged are never carried,
 so a second merge whose own paths those are is refused with them named,
 which is that path's content conflict no resolver settles.
+Unmerged entries at paths the second merge does not carry are left out of the captured index,
+so the open merge's conflict stages do not stop the save:
+the second merge is saved on its side reference and the next git command lands it
+after the open merge is concluded or aborted,
+with or without a recorded `rerere` resolution in the open merge's worktree.
+An index can hold unmerged entries with no `MERGE_HEAD`,
+as after a conflicted `git stash pop`:
+the capture itself refuses any path whose index entry is unmerged before it records that path,
+and a merge beside such a conflict that changes only other paths follows Git and is refused with Git's own unmerged-files answer,
+leaving the conflict stages,
+the worktree bytes and the stash entry as they were.
 The one other ending this path keeps is a merge that cannot create a commit (a fast-forward,
 or nothing to merge):
 it has no result a side reference can keep,
@@ -30109,6 +30127,9 @@ If this route answers,
 `notes.route` is `zfs` and `exitCode` is zero on success or the refusal's own code.
 The steps it reaches are `zfsPreflight`,
 `zfsRegistration`,
+`zfsClaim` (taking the slot claim and waiting for a running try to settle the slot to let it go;
+when it waits,
+`notes.zfsClaimWaitedFor` names the try's process),
 `zfsSnapshot`,
 `zfsClone`,
 `zfsMount`,
@@ -32227,6 +32248,9 @@ the worktree against it
 whose unmerged entries are the operation's own state and are left out).
 A path that still holds the recorded result was never touched by the person,
 so an untouched conflicted path is not named;
+a path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there is Git's own work,
+compared by running Git's own `rerere` over the recorded resolution and this conflict in a private Git directory,
+and anything different or uncomparable stays the person's;
 a resolution written over it is,
 and a resolution staged over it is named as content only the index holds,
 because the worktree still holds the recorded result.

@@ -182,9 +182,14 @@ pub(crate) fn take_the_slot_claim_over_a_try_to_settle(
             && the_live_owner_is_a_try_to_settle(home, slot, owner.pid, None)
             && began.elapsed() < OBJECT_STEP_CEILING
             && ask_to_give_way(home, slot).is_ok()
-            && pause(BETWEEN_TWO_ASKS)
         {
-            continue;
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+                "zfsClaimWaitedFor",
+                format!("process {} (a try to settle this slot)", owner.pid).as_str(),
+            );
+            if pause(BETWEEN_TWO_ASKS) {
+                continue;
+            }
         }
         // What: `withdraw_the_word_to_give_way` removes `<slot>.give-way` if it stands.
         // Why:  The word belongs to this attempt, which is ending either with the claim or with a refusal.

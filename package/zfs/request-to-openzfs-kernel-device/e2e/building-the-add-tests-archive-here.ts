@@ -23,6 +23,9 @@ import {
   host,
 } from './host-commands.ts';
 import {
+  addSuiteListFilterset,
+} from './the-add-suite-selected-modules.ts';
+import {
   shellQuote,
 } from './the-command-a-guest-is-sent.ts';
 import {
@@ -125,7 +128,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     THE_TARGET_FOLDER_LINE,
     `rm --force ${shellQuote(archivePath,)}`,
     `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
-    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset 'test(zfs_add_guest::)' --message-format json > ${shellQuote(listPath,)}`,
+    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
     `cp Cargo.toml ${shellQuote(join(
       workspaceDirectory,

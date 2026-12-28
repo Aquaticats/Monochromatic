@@ -150,6 +150,13 @@ pub enum TryStep {
     /// Clippy of fuzz,
     /// bench and mutation and the fuzz package's tests.
     Siblings,
+    /// The tests of cli.container-tests,
+    /// optionally filtered by words of their names.
+    ContainerTests(
+        /// The words,
+        /// each a plain part of a test name.
+        Vec<String>,
+    ),
     /// All tests,
     /// every Clippy and the type checks.
     Whole,
@@ -163,12 +170,17 @@ pub enum TryStep {
 /// ```
 pub fn try_step_of(words: &[String]) -> Result<TryStep, String> {
     let Some(first) = words.first() else {
-        return Err(String::from("compile, tests, siblings or whole?"));
+        return Err(String::from(
+            "compile, tests, siblings, container-tests or whole?",
+        ));
     };
     match first.as_str() {
         "compile" => return Ok(TryStep::Compile),
         "siblings" => return Ok(TryStep::Siblings),
         "whole" => return Ok(TryStep::Whole),
+        "container-tests" => {
+            return Ok(TryStep::ContainerTests(words[1..].to_vec()));
+        }
         "tests" => {
             let filters: Vec<String> = words[1..].to_vec();
             if filters.is_empty() {
@@ -178,7 +190,11 @@ pub fn try_step_of(words: &[String]) -> Result<TryStep, String> {
             }
             return Ok(TryStep::Tests(filters));
         }
-        _other => return Err(String::from("compile, tests, siblings or whole?")),
+        _other => {
+            return Err(String::from(
+                "compile, tests, siblings, container-tests or whole?",
+            ));
+        }
     }
 }
 
