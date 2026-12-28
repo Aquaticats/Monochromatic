@@ -427,6 +427,8 @@ An ended child is a failure with exit code 1,
 and the message names the bound and the option that changes it.
 The child runs in its own process group and the whole group is killed,
 so a pipeline leaves no member behind.
+A stop signal also ends the whole group,
+and task-depends waits for it to leave before ending with that signal.
 The glob reads of `-s` and `-o` run inside task-depends itself and have no bound of their own.
 
 ```sh
