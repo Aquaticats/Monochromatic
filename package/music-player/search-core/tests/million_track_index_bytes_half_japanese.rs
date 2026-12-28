@@ -92,8 +92,8 @@ fn names(count: usize) -> Vec<String> {
             let first: &str = JAPANESE_PIECES[index % JAPANESE_PIECES.len()];
             let second: &str =
                 JAPANESE_PIECES[(index / JAPANESE_PIECES.len()) % JAPANESE_PIECES.len()];
-            let third: &str = JAPANESE_PIECES[(index / (JAPANESE_PIECES.len() * JAPANESE_PIECES.len()))
-                % JAPANESE_PIECES.len()];
+            let third: &str = JAPANESE_PIECES
+                [(index / (JAPANESE_PIECES.len() * JAPANESE_PIECES.len())) % JAPANESE_PIECES.len()];
             return format!(
                 "歌手{:04}/アルバム{:02}/{:02} - {first}{second}の{third}{:07}.flac",
                 index / 120,
@@ -128,5 +128,8 @@ fn search_index_bytes_of_a_million_names_half_japanese() {
     // Count the loaded snapshot's memory, including its held one-character answers.
     let bytes: usize = index.heap_bytes();
     // Print the total and per-track figures a reader of the crate README needs.
-    println!("{count} names (half Japanese): search index {bytes} bytes total, {} bytes a track", bytes / count);
+    println!(
+        "{count} names (half Japanese): search index {bytes} bytes total, {} bytes a track",
+        bytes / count
+    );
 }
