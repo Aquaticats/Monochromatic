@@ -298,3 +298,21 @@ fn measure_twenty_scope_run_case() {
         "scope-run twenty: passed={passed} failed={failed}"
     );
 }
+
+#[test]
+fn clippy_check_container_tests() {
+    let status = std::process::Command::new("cargo")
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args([
+            "clippy",
+            "--locked",
+            "--offline",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ])
+        .status()
+        .expect("cargo clippy runs");
+    assert!(status.success(), "cargo clippy failed: {status}");
+}
