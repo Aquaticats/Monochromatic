@@ -49,8 +49,7 @@ run from that arm's `package/cargo-shadow/cli`:
 
 ```sh
 # in <arm>/package/cargo-shadow/cli
-mise exec -- cargo nextest run --no-fail-fast \
-  -E 'test(=cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope)'
+mise exec -- cargo nextest run --no-fail-fast -E 'test(=cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope)'
 ```
 
 The table is `the-discovery-of-a-route-timed-2026-12-01.tsv` beside this file.
