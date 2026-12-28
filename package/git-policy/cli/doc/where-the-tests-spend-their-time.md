@@ -94,8 +94,16 @@ The seven ceiling controls were measured on the rented machine `pl-lock`:
 `424.476s` test-time before at `1fd48075317` (`122.444s` wall) against `19.108s` test-time after at `744a0f2b087` (`6.323s` wall).
 
 The pull controls shorten `CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS` to `200ms`.
-The two repeated scenarios keep their ten and twenty rounds,
+The two repeated scenarios keep their rounds,
 because those rounds were built to meet races that one round can miss.
+Measured on 2026-12-28 with one such mend taken out
+(the arm `AlreadyLanded` of `settle_a_failed_step`):
+with the shipping wait the control was red in one of three runs,
+once in 54 rounds;
+with the shortened wait twice in 314 rounds.
+So the control of the moved branch runs sixty rounds instead of twenty,
+about 44 s instead of 159 s,
+and the other keeps its ten.
 On the rented machine `perf-probe` at `a5c0c5525e9` they took:
 
 - `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
@@ -133,6 +141,28 @@ from the controls' own timing lines:
 - `the_worktree_copy_kill_list_names_only_calls_the_flow_makes` (15.847s):
   13 separate counting runs,
   each `1.01s` to `1.05s` in `flowcount setup` and `0.06s` to `0.13s` in `flowcount run`.
+
+## Before and after
+
+Before at `728eb0cb94c` on the rented machine `perf-before`,
+after at `929303f58e8` on one of the same size (8 vCPUs,
+16 GiB),
+with twenty and ten rounds:
+
+- `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
+  146.958s before,
+  15.498s after.
+- `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
+  73.070s before,
+  7.400s after.
+
+The fault lists count all calls in one trace:
+`the_service_kill_list_names_only_calls_the_flow_makes` and `the_worktree_copy_kill_list_names_only_calls_the_flow_makes`
+took 24.989s and 14.977s before,
+and under 3.4s after.
+The two whole modules (`pull_isolation` and `fault_trace`) ran 80 tests:
+80 passed,
+`Summary [80.053s]`.
 
 ## What is not mended
 

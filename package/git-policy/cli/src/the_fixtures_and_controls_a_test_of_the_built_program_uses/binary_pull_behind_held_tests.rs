@@ -32,6 +32,17 @@ use std::path::{
 /// The switch a control sets to shorten the wait for a held reference lock.
 const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
 
+/// How often the control of the moved branch runs its scenario.
+/// Why:
+///  A merge the branch already holds was once called a failure,
+///  and only a race shows it.
+///  With that mend taken out,
+///  the race came twice in 314 rounds with the shortened wait and once in 54 with the shipping one
+///  (measured 2026-12-28,
+///  `doc/where-the-tests-spend-their-time.md`),
+///  so three times the former twenty rounds find it no less often.
+const ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH: usize = 60;
+
 /// The whole milliseconds the controls of this file give that wait.
 const CONTROL_REFERENCE_LOCK_WAIT_MILLIS: &str = "200";
 
@@ -185,7 +196,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    for round in 0..20 {
+    for round in 0..ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH {
         a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
     }
 }
