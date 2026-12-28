@@ -81,25 +81,14 @@ const STAND_IN_SLEEP_SECONDS = '86400';
 const SCRIPT_MODE = 0o755;
 
 /**
- The three bytes that open the Matroska `MuxingApp` element in the fixture.
+ The name of the format a Matroska file states in its first bytes.
  */
-const MUXING_APP_OPEN: Buffer = Buffer.from(
-  'M\u0080\u008D',
-  'latin1',
-);
+const FORMAT_NAME = 'matroska';
 
 /**
- The two bytes that open a voided element of the same length as the voided bytes.
+ A format name of the same length that no reader of the player knows.
  */
-const VOIDED_OPEN: Buffer = Buffer.from(
-  '\u00EC\u008E',
-  'latin1',
-);
-
-/**
- How many bytes the voided `MuxingApp` element covers, its own opening bytes included.
- */
-const MUXING_APP_BYTES = 16;
+const UNKNOWN_FORMAT_NAME = 'nobodys.';
 
 /**
  Seconds of the ordinary tone.
@@ -112,14 +101,14 @@ const ORDINARY_SECONDS = 1;
 const ORDINARY_HERTZ = 440;
 
 /**
- Builds the two-track library the scenario opens: the refused Matroska copy whose `MuxingApp` is voided, and an
+ Builds the two-track library the scenario opens: the refused Matroska copy that names an unknown format, and an
  ordinary WAV tone.
 
  @param appDir - directory of the desktop app, which holds its fixtures
 
  @param library - folder the two tracks are written into
 
- @throws CheckFailureError when the fixture has no `MuxingApp` element
+ @throws CheckFailureError when the fixture does not name its format
 
  @example
  ```ts
@@ -147,7 +136,7 @@ export async function buildFfprobeLibrary(
     { recursive: true, },
   );
   /**
-   The invented Matroska fixture whose `MuxingApp` is voided so Symphonia refuses it.
+   The invented Matroska fixture, whose format name is replaced so Symphonia refuses it.
    */
   const refused = await readFile(
     join(
@@ -157,18 +146,13 @@ export async function buildFfprobeLibrary(
     ),
   );
   /**
-   Where the `MuxingApp` element starts.
+   Where the format name starts.
    */
-  const at = refused.indexOf(MUXING_APP_OPEN,);
+  const at = refused.indexOf(FORMAT_NAME,);
   if (at === (-1))
-    throw new CheckFailureError('the invented Matroska fixture has no MuxingApp element to void',);
-  refused.fill(
-    0,
-    at,
-    at + MUXING_APP_BYTES,
-  );
-  refused.set(
-    VOIDED_OPEN,
+    throw new CheckFailureError('the invented Matroska fixture does not name its format',);
+  refused.write(
+    UNKNOWN_FORMAT_NAME,
     at,
   );
   await Promise.all([
