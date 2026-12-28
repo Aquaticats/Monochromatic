@@ -1204,7 +1204,8 @@ so the same archive and build folder serve both suites.
 The add suite's selected modules are one list in [`the-add-suite-selected-modules.ts`](the-add-suite-selected-modules.ts):
 `zfs_add_guest`,
 `zfs_add_changed_kind_guest`,
-`zfs_add_large_files_guest` and `zfs_landed_untouched_ignored_file_guest`.
+`zfs_add_large_files_guest` and `zfs_landed_untouched_ignored_file_guest`,
+together with nineteen guest modules whose tests need only a throwaway runner with a real pool and root.
 The archive list,
 the plan,
 the narrowing word,
@@ -1212,11 +1213,24 @@ the source list check,
 the rented archive script and the measured-time keys all read that one list.
 The step 10 environment sets `CLI_GIT_ZFS_ADD_LARGE_FILES=3000`,
 so the large-files arm runs in the suite rather than returning UNRUN.
+It also names the guest,
+the pool and the checkout each joined module reads.
+The pool setup makes an unencrypted `git-policy-cli-store` fixture beside `zfsstep10`,
+and teardown unmounts every ZFS mount and destroys both pools.
 A test of the suite that prints a `SKIP` line is failed by the merged log,
 as is an `UNRUN` line outside the reboot and power-cut arms the suite names as not run.
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
-that driver list also says plainly that no driver in cli.e2e starts `zfs_momentary_holder_guest`,
-`zfs_removal_slot_unmount_guest` or `zfs_step9_m_arms`,
+that driver list keeps the modules a person's cli.e2e driver still starts alone:
+`zfs_lost_event_triggers_guest`,
+`zfs_step_22_measurement`,
+`zfs_step_21_guest`,
+`boot_unit_guest_tests`,
+`boot_unit_reboot_guest_tests`,
+`underlay_entry_immutable_guest_tests`,
+`zfs_shutdown_stop_line_guest`,
+`clone_facts_guest_arm_tests`,
+`clone_lines_guest_arm_tests`,
+`zfs_sanoid_coverage_guest` and `mount_protocol_arm_tests`,
 and no workflow starts any cli.e2e guest driver by itself.
 
 #### The whole add suite from one command across several guests
