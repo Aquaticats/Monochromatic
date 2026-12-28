@@ -187,18 +187,37 @@ const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 /// so a service that ended there is answered at once (measured:
 ///  the name is not in the table of unix sockets once its listener is dropped).
 ///
+/// Answers whether a service serves at `address` after `A_SERVING_SERVICE_IS_TAKEN_AFTER`:
+/// true when one greeted at the start and still greets after the bound,
+/// false when the address fell silent first.
+///
 /// # Panics
 /// When something still answers after `patience`,
-/// which is a service the fixture did not end.
+/// which is a service that neither ends nor serves.
 pub fn wait_until_nothing_listens_or_a_service_serves(
     address: &Bind,
     patience: std::time::Duration,
 ) -> bool {
     let began: std::time::Instant = std::time::Instant::now();
+    let mut greeting_since: Option<std::time::Instant> = None;
+    let mut next_greeting_look: std::time::Instant = std::time::Instant::now();
     loop {
         match reach(address) {
             Reached::Nothing => return false,
             Reached::Ours(_) | Reached::OtherAccount => {}
+        }
+        let now: std::time::Instant = std::time::Instant::now();
+        if let Some(since) = greeting_since {
+            if since.elapsed() >= A_SERVING_SERVICE_IS_TAKEN_AFTER && now >= next_greeting_look {
+                if service_is_serving(address) {
+                    return true;
+                }
+                greeting_since = None;
+                next_greeting_look = std::time::Instant::now() + A_SERVING_SERVICE_IS_TAKEN_AFTER;
+            }
+        } else if now >= next_greeting_look && service_is_serving(address) {
+            greeting_since = Some(std::time::Instant::now());
+            next_greeting_look = std::time::Instant::now() + A_SERVING_SERVICE_IS_TAKEN_AFTER;
         }
         assert!(
             began.elapsed() < patience,

@@ -121,7 +121,8 @@ fn a_service_the_fixture_did_not_start_answers_while_the_manager_restarts() {
         Bind::Inherited => panic!("the service names the address it listens at"),
     }
     outsider_command.arg("--instance").arg(instance.as_str());
-    let mut outsider: Child = spawn_owned(&mut outsider_command).expect("the outside service starts");
+    let mut outsider: Child =
+        spawn_owned(&mut outsider_command).expect("the outside service starts");
     let began: Instant = Instant::now();
     while !service_is_serving(&address) {
         assert!(

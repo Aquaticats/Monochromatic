@@ -144,8 +144,14 @@ impl FixtureService {
             );
         // A service ended a moment ago may still hold the socket; the new one would end with its address in use while the poll below
         //  connected to the old one and called the new one ready.
-        let _serving: bool =
-            wait_until_nothing_listens_or_a_service_serves(&address, self.patience_for_silence);
+        // What: A service that still greets after the bound serves this worktree, as the user manager would find its
+        //       socket served.
+        // Why:  Every path of this program starts the service itself (issue 6386), so a command that met no service can
+        //       start one before the manager's restart does; starting another beside it would fail on its address.
+        if wait_until_nothing_listens_or_a_service_serves(&address, self.patience_for_silence) {
+            self.remember_the_worktree_the_command_starts(key);
+            return;
+        }
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
             git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::EARLIER_SERVICE_WORDS
