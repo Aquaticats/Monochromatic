@@ -85,7 +85,10 @@ fn a_deep_checkout_profile_keeps_only_its_target_and_reports_why() {
     let checkout = root.path();
     let target = checkout.join("target");
     let shallow = make_profile(&target, "debug");
-    let libraries = target.join("dylint/libraries/nightly");
+    let mut libraries = target.clone();
+    for level in 0..PROFILE_DEPTH {
+        libraries = libraries.join(format!("level{level}"));
+    }
     assert_eq!(
         libraries
             .strip_prefix(&target)
@@ -124,6 +127,34 @@ fn a_deep_checkout_profile_keeps_only_its_target_and_reports_why() {
 }
 
 /// The same checkout target still stops the whole listing when the clock really has expired.
+#[test]
+fn a_dylint_libraries_profile_four_levels_below_a_checkout_target_is_listed() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let checkout = root.path();
+    let libraries = checkout
+        .join("target")
+        .join("dylint")
+        .join("libraries")
+        .join("monochromatic-lint-closure-0000000000000001");
+    let profile = make_profile(&libraries, "release");
+    assert_eq!(
+        profile
+            .strip_prefix(checkout.join("target"))
+            .expect("inside the target")
+            .components()
+            .count(),
+        4
+    );
+    let report = units_in(checkout, a_deadline_that_does_not_pass(), None);
+    let lines = report.lines.join("\n");
+    assert!(
+        lines.contains("1 of 1 profile directories read"),
+        "the dylint libraries profile was not listed: {lines}"
+    );
+    assert!(!lines.contains("deeper than"), "{lines}");
+}
+
 #[test]
 fn a_checkout_profile_listing_cut_by_the_deadline_keeps_its_starting_position() {
     let _own_state = crate::test_scratch::stated_state_directory::own();

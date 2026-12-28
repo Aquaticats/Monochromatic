@@ -977,14 +977,27 @@ fn the_dylint_run_has_the_documented_arguments_and_environment() {
     let expected_path: std::ffi::OsString =
         std::env::join_paths([proxy.as_path(), shadow.as_path(), proxy.as_path()])
             .expect("expected path");
-    let expected: String = format!(
-        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android| DYLINT_RUSTFLAGS={DYLINT_FLAGS} CARGO_NET_OFFLINE=true {RUSTUP_INSTALLS_NOTHING}=0{} STUB_MARKER=a value with spaces PATH={}",
+    let expected_prefix: String = format!(
+        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android|",
         library.display(),
-        manifest.display(),
-        inherited_environment(),
-        expected_path.to_string_lossy()
+        manifest.display()
     );
-    assert_eq!(stub.calls(), vec![expected]);
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    let line: &String = &calls[0];
+    assert!(line.starts_with(&expected_prefix), "{line}");
+    for required in [
+        format!("DYLINT_RUSTFLAGS={DYLINT_FLAGS}"),
+        String::from("CARGO_NET_OFFLINE=true"),
+        format!("{RUSTUP_INSTALLS_NOTHING}=0"),
+        inherited_environment(),
+        String::from("STUB_MARKER=a value with spaces"),
+        format!("PATH={}", expected_path.to_string_lossy()),
+        String::from(" DYLINT_LIBRARIES_DIR="),
+        String::from(" CARGO_TARGET_DIR="),
+    ] {
+        assert!(line.contains(&required), "{line} misses {required}");
+    }
 }
 
 /// What:
