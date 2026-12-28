@@ -12348,14 +12348,11 @@ with an injected global file.
 
 No Git run the wrapper or the service starts carries `--quiet` or `-q` where the option only hides messages or progress.
 So no other output-hiding option or redirect stands in for it either.
-A `--quiet` stays on a run whose documented effect is the exit status or what is computed (`rev-parse --verify --quiet`,
-`symbolic-ref --quiet`,
-`diff-index --quiet`,
-`diff-files --quiet`;
-read in the Git 2.56.0 sources,
-listed in `doc/planning/cli-git-slow-server-and-inner-quiet.md`).
+A `--quiet` stays on a run whose documented effect is the exit status or what is computed,
+such as `rev-parse --verify --quiet`.
 A test that starts such a run records its arguments with `recording_git.rs` and checks `quiet_starts`.
 [Wrapper output and options](SPEC.md#wrapper-output-and-options) in `SPEC.md`
+lists every such run and the Git 2.56.0 source line that decided it,
 gives both owner decisions of 2026-11-03 verbatim,
 how the words of a run that said something reach the journal,
 and what a `git reset` without `-q` lists.
@@ -13692,7 +13689,6 @@ behind other writers on a loaded machine.
 ### Splitting a slow worktree add
 
 The wrapper appends one JSON line per `git worktree add` it serves to `<common Git directory>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
-in one append with no flush to disk,
 beside the commit timing file.
 `steps` gives each step's milliseconds and calls (steps do not overlap,
 and `otherMs` is the rest of `totalMs`),
@@ -13700,11 +13696,18 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
-Every add also records `notes.cloneMade` (`yes` or `no`) and `notes.typedFrom` (`main checkout` or `linked worktree`,
-with no path);
-when `notes.cloneMade` is `no`,
-`notes.whyNoClone` states why,
-including a ZFS route decline that handed the add to the ordinary route.
+Every add also says whether it made a clone (`notes.cloneMade`,
+`yes` or `no`),
+which checkout you typed it in (`notes.typedFrom`,
+`main checkout` or `linked worktree`,
+with no path),
+and,
+when no clone was made,
+why (`notes.whyNoClone`).
+[Timing logs](SPEC.md#timing-logs) in `SPEC.md` gives every field of the record,
+the ordinary route's step names,
+what `notes.whyNoClone` says when the ZFS route declines the add,
+and how the appender writes and caps the file.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
