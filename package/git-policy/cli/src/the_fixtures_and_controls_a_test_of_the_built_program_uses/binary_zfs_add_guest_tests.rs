@@ -73,10 +73,14 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderField,
     CloneFolderIdentity,
+    HoldCloneSlotRequest,
     SLOT_IDENTITY_STORE_PATH,
+    SlotIdentityStore,
     StoreRefusal,
     hold_the_worktrees_parent,
+    observe_the_clone_slot_under_root_control,
     publish_parent_identity_under_root_control,
+    publish_slot_identity_under_root_control,
     replace_parent_identity_under_root_control,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
@@ -1658,6 +1662,9 @@ impl Fixture {
     ///  this step answers each request with the kernel's own mount and the product's receipt.
     ///  The receipt is the crate's own writer,
     ///  so its grammar is proved by the same reader the add uses.
+    ///  A mount request first publishes the slot's first-observation identity record,
+    ///  as the built root handler's sweep does before its attach,
+    ///  so the clone this stand-in mounts carries the record a later removal's unmount turn requires.
     fn serve_one_clone_step(
         &self,
         name: &str,
@@ -1670,6 +1677,7 @@ impl Fixture {
         self.serve_one_origin_snapshot_step(clone.as_str());
         let intent: String = self.intent_value(clone.as_str());
         if intent.ends_with(":mount") && self.mounted_at(slot.as_path()) == false {
+            self.ensure_the_slot_identity_record(name);
             // What: the mount of the add's clone at its slot, built as the command the bounded wait takes.
             // Why:  a `mount` the kernel holds answering would hold the guest run.
             let mut mount: Command = Command::new("/usr/bin/mount");
@@ -1722,6 +1730,66 @@ impl Fixture {
             ReceiptsFolder::live()
                 .publish(&receipt)
                 .expect("the unmount receipt is filed");
+        }
+    }
+
+    /// What:
+    ///  Publish this slot's first-observation identity record when the store holds none,
+    ///  before the stand-in mounts the clone over the empty slot folder.
+    /// Why:
+    ///  The built root handler's sweep records the slot folder's identity before its attach,
+    ///  and the unmount turn of a removal served by that handler requires the record;
+    ///  this fixture is the handler's stand-in for the mount request,
+    ///  so it writes the slot's own record with the product's own writer and never another slot's.
+    fn ensure_the_slot_identity_record(
+        &self,
+        name: &str,
+    ) {
+        let store: &Path = Path::new(SLOT_IDENTITY_STORE_PATH);
+        // What: open the store the way root does before reading whether this slot has a record.
+        // Why:  a record already standing belongs to this slot's earlier mount and is reused as the route does.
+        let held: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(store) {
+            Ok(held) => held,
+            Err(refusal) => panic!("the slot identity store does not open: {}", refusal.message()),
+        };
+        match held.slot(name) {
+            Ok(_recorded) => return,
+            Err(StoreRefusal::NoSlotRecord {
+                ..
+            }) => {}
+            Err(refusal) => panic!(
+                "the slot identity record at `{name}` cannot be read: {}",
+                refusal.message()
+            ),
+        }
+        // What: observe the empty slot folder and publish its identity, the two calls the sweep makes.
+        // Why:  only the folder the step opens is recorded, and a publication that lost a race keeps the winner's record.
+        let request: HoldCloneSlotRequest = HoldCloneSlotRequest {
+            checkout: self.root.as_path(),
+            slot: name,
+            store,
+        };
+        let observed = match observe_the_clone_slot_under_root_control(&request) {
+            Ok(observed) => observed,
+            Err(refusal) => panic!(
+                "the slot `{name}` cannot be observed before its clone mounts: {}",
+                refusal.message()
+            ),
+        };
+        match publish_slot_identity_under_root_control(
+            store,
+            name,
+            &observed.slot_identity,
+            &observed.parent_identity,
+        ) {
+            Ok(()) => {}
+            Err(StoreRefusal::SlotAlreadyRecorded {
+                ..
+            }) => {}
+            Err(refusal) => panic!(
+                "the slot identity record at `{name}` does not publish: {}",
+                refusal.message()
+            ),
         }
     }
 
@@ -2058,6 +2126,10 @@ impl Fixture {
             let _gone: std::io::Result<()> =
                 std::fs::remove_file(self.home().join(format!("{name}.{form}")));
         }
+        // What: remove this slot's own identity record last.
+        // Why:  a later arm at the same name must never take this arm's record for its own.
+        let store_slot: PathBuf = Path::new(SLOT_IDENTITY_STORE_PATH).join(name);
+        let _slot_record: std::io::Result<()> = std::fs::remove_file(store_slot.as_path());
     }
 
     /// Unmount one slot's clone,
