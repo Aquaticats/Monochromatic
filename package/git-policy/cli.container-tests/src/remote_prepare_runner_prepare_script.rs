@@ -147,7 +147,7 @@ pub fn runner_prepare_script_of(
         "mkdir --parents /usr/share/containers/containers.conf.d /etc/containers/containers.conf.d",
     ));
     lines.push(String::from(
-        "printf '%s\\n' '[network]' 'firewall_driver = \"nftables\"' > /etc/containers/containers.conf.d/zz-runner-network.conf",
+        "printf '%s\\n' '[containers]' 'netns = \"host\"' '[network]' 'firewall_driver = \"nftables\"' > /etc/containers/containers.conf.d/zz-runner-network.conf",
     ));
     lines.push(String::from(
         "cp --force /etc/containers/containers.conf.d/zz-runner-network.conf /usr/share/containers/containers.conf.d/zz-runner-network.conf",

@@ -84,6 +84,7 @@ pub fn gate_script_on_a_runner_of(
         String::from("set -eu"),
         String::from("set -o pipefail"),
         String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
+        String::from("export GATE_BUILD_NETWORK_HOST=1"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export GIT_POLICY_MACHINE_ACCOUNT={account}"),
         format!(
@@ -180,6 +181,7 @@ pub fn checks_script_on_a_runner_of(
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
+        String::from("export GATE_BUILD_NETWORK_HOST=1"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         format!("export GIT_POLICY_MACHINE_ACCOUNT={account}"),
         format!(

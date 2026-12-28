@@ -20,6 +20,11 @@ use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
 };
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
 use git_policy_cli_container_tests::remote_prepare_runner_prepare_script::runner_prepare_script_of;
+use git_policy_cli_container_tests::remote_verdict_program_bounds::{
+    host_pwsh_suite_arguments,
+    suite_pwsh_host_of,
+};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -316,4 +321,90 @@ fn a_red_gate_result_or_missing_verdict_makes_the_final_status_red() {
     append_gate_exit_status_to(gate_log_text.as_str(), 1).expect("status appended");
     let appended: String = fs::read_to_string(gate_log_path.as_path()).expect("log reads");
     assert!(appended.ends_with("gate-exit-status=1\n"));
+}
+
+#[test]
+fn a_real_pwsh_in_its_own_folder_is_mounted_last_on_path() {
+    let scratch = scratch_dir("pwsh-own-".to_owned().as_str());
+    let real = scratch.path().join("powershell-real");
+    fs::create_dir_all(real.as_path()).expect("real folder");
+    let real_pwsh = real.join("pwsh");
+    fs::write(
+        real_pwsh.as_path(),
+        "#!/bin/sh
+echo pwsh 7.7.1
+",
+    )
+    .expect("real pwsh");
+    let mut environment: BTreeMap<String, String> = BTreeMap::new();
+    environment.insert(String::from("PATH"), real.to_string_lossy().into_owned());
+    let arguments: Vec<String> = host_pwsh_suite_arguments(Some(&environment));
+    assert_eq!(arguments[0], "--volume");
+    assert_eq!(
+        arguments[1],
+        format!("{}:/opt/pwsh:ro", real.to_string_lossy())
+    );
+    let path_argument: &String = arguments
+        .iter()
+        .find(|item| return item.starts_with("PATH="))
+        .expect("PATH argument");
+    assert!(path_argument.ends_with(":/opt/pwsh"), "{path_argument}");
+}
+
+#[test]
+fn a_symlinked_pwsh_mounts_the_folder_of_the_file_it_really_is() {
+    let scratch = scratch_dir("pwsh-links-");
+    let real = scratch.path().join("powershell-real");
+    fs::create_dir_all(real.as_path()).expect("real folder");
+    let real_pwsh = real.join("pwsh");
+    fs::write(
+        real_pwsh.as_path(),
+        "#!/bin/sh
+echo pwsh 7.7.1
+",
+    )
+    .expect("real pwsh");
+    let middle = scratch.path().join("middle");
+    fs::create_dir_all(middle.as_path()).expect("middle folder");
+    std::os::unix::fs::symlink(real_pwsh.as_path(), middle.join("pwsh")).expect("middle link");
+    let bin = scratch.path().join("bin");
+    fs::create_dir_all(bin.as_path()).expect("bin folder");
+    std::os::unix::fs::symlink(middle.join("pwsh"), bin.join("pwsh")).expect("bin link");
+    let mut environment: BTreeMap<String, String> = BTreeMap::new();
+    environment.insert(String::from("PATH"), bin.to_string_lossy().into_owned());
+    let arguments: Vec<String> = host_pwsh_suite_arguments(Some(&environment));
+    assert_eq!(
+        arguments[1],
+        format!("{}:/opt/pwsh:ro", real.to_string_lossy())
+    );
+    let path_argument: &String = arguments
+        .iter()
+        .find(|item| return item.starts_with("PATH="))
+        .expect("PATH argument");
+    assert!(path_argument.ends_with(":/opt/pwsh"), "{path_argument}");
+}
+
+#[test]
+fn a_real_pwsh_in_a_system_folder_is_not_mounted_and_says_what_is_missing() {
+    let host = suite_pwsh_host_of(std::path::Path::new("/usr/bin/pwsh"));
+    assert!(
+        !host.arguments.iter().any(|item| return item == "--volume"),
+        "{:?}",
+        host.arguments
+    );
+    let note: String = host.note.expect("note");
+    assert!(note.contains("/usr/bin"), "{note}");
+    assert!(note.contains("missing"), "{note}");
+    let path_argument: &String = host
+        .arguments
+        .iter()
+        .find(|item| return item.starts_with("PATH="))
+        .expect("PATH argument");
+    assert!(!path_argument.contains("/opt/pwsh"), "{path_argument}");
+}
+
+#[test]
+fn the_runner_gate_script_asks_for_host_network_on_the_base_image_build() {
+    let script: String = gate_script_on_a_runner_of(Some("/ready/program"), "runner");
+    assert!(script.contains("export GATE_BUILD_NETWORK_HOST=1"));
 }
