@@ -480,6 +480,13 @@ pub(crate) fn focused_accessible(app: &AppWindow) -> (AccessibleRole, Option<Str
         .borrow()
         .upgrade()
         .unwrap_or_else(|| panic!("no focused item while the focus label is {label:?}"));
+    // AccessKit reports the nearest accessible item, or the accessible descendant Slint's delegate focus selects.
+    let parent = i_slint_core::accessibility::nearest_accessible_item(focus);
+    let delegated = i_slint_core::accessibility::accessible_focus_delegate_position(&parent)
+        .and_then(|position| {
+            return i_slint_core::accessibility::accessible_descendents(&parent).nth(position);
+        });
+    let focus = delegated.unwrap_or(parent);
     let role = focus.accessible_role();
     let label = focus
         .accessible_string_property(AccessibleStringProperty::Label)

@@ -12,6 +12,7 @@
 
 use i_slint_backend_testing::{
     AccessibleRole,
+    ElementHandle,
     ElementQuery,
 };
 use music_player::keymap::ShortcutAction;
@@ -45,6 +46,30 @@ fn assert_every_control_named(app: &AppWindow) {
             continue;
         };
         if role == AccessibleRole::None {
+            continue;
+        }
+        if role == AccessibleRole::RadioGroup {
+            // A radio group delegates focus to its named options, so its own empty name is not announced once more.
+            let options = stop
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::RadioButton)
+                .find_all();
+            assert!(
+                !options.is_empty(),
+                "{} is a radio group with no options",
+                stop.id().unwrap_or_default()
+            );
+            for option in options {
+                assert!(
+                    !option
+                        .accessible_label()
+                        .unwrap_or_default()
+                        .trim()
+                        .is_empty(),
+                    "{} is an option with no name",
+                    option.id().unwrap_or_default()
+                );
+            }
             continue;
         }
         let name = stop.accessible_label().unwrap_or_default();
@@ -259,6 +284,101 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
             }
         }
     }
+}
+
+/// What:
+/// `the_four_play_orders_are_found_by_name_show_which_is_chosen_and_choose_another` finds all four orders by name,
+/// checks which one is chosen and picks another by its default action.
+/// Why:
+/// each order is its own radio button for a screen reader's own navigation;
+/// the keyboard stop delegates focus to the
+/// chosen segment so the current order is reported once when Tab lands there.
+#[test]
+fn the_four_play_orders_are_found_by_name_show_which_is_chosen_and_choose_another() {
+    let (app, host) = fresh_window_at(850.0, 900.0);
+    load_library(&app);
+    app.set_shuffle_folder_label("Abba".into());
+    app.set_playback_mode(1);
+    settle();
+    let names = [
+        "Repeat track",
+        "Play in order",
+        "Shuffle Abba",
+        "Shuffle all folders",
+    ];
+    let orders: Vec<ElementHandle> = names
+        .iter()
+        .map(|name| {
+            let found: Vec<ElementHandle> =
+                ElementHandle::find_by_accessible_label(&app, name).collect();
+            assert_eq!(
+                found.len(),
+                1,
+                "{name} is one accessible element, found {}",
+                found.len()
+            );
+            assert_eq!(
+                found[0].accessible_role(),
+                Some(AccessibleRole::RadioButton)
+            );
+            assert_eq!(found[0].accessible_checkable(), Some(true));
+            return found[0].clone();
+        })
+        .collect();
+    let checked: Vec<bool> = orders
+        .iter()
+        .map(|order| return order.accessible_checked().unwrap_or(false))
+        .collect();
+    assert_eq!(checked, [false, true, false, false]);
+    for _ in 0..32 {
+        tap(&app, "Tab");
+        if focus_label(&app) == "mode-group" {
+            break;
+        }
+    }
+    assert_eq!(focus_label(&app), "mode-group");
+    assert_eq!(
+        focused_accessible(&app),
+        (
+            AccessibleRole::RadioButton,
+            Some("Play in order".to_owned())
+        ),
+        "the focused accessible node is the chosen order itself"
+    );
+    host.clear();
+    orders[2].invoke_accessible_default_action();
+    settle();
+    assert!(
+        host.sent_texts()
+            .iter()
+            .any(|text| return text == "mode ShufflePage"),
+        "choosing Shuffle folder asks for that mode: {:?}",
+        host.sent_texts()
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &music_player::command::Update::PlaybackMode(
+            music_player::command::PlaybackMode::ShufflePage,
+        ),
+    );
+    settle();
+    let checked_after: Vec<bool> = names
+        .iter()
+        .map(|name| {
+            let order = ElementHandle::find_by_accessible_label(&app, name)
+                .find(|element| {
+                    return element.accessible_role() == Some(AccessibleRole::RadioButton);
+                })
+                .expect("the order is still an accessible radio button");
+            return order.accessible_checked().unwrap_or(false);
+        })
+        .collect();
+    assert_eq!(checked_after, [false, false, true, false]);
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::RadioButton, Some("Shuffle Abba".to_owned())),
+        "focus now reports the newly chosen order once"
+    );
 }
 
 /// What:
