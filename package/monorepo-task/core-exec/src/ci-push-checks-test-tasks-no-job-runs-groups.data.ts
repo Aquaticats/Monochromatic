@@ -137,7 +137,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     reason: 'needs a graphics card, a sound server, a virtual machine or a desktop session',
     tasks: [
       '//package/codex-plugin/bash-limit:test.host',
-      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/music-player/desktop-app:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
     ],
@@ -175,6 +174,9 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',
+      // The Rust tests check runs the source navigator's program tests in its test target on Mesa's processor Vulkan
+      // adapter; these tasks rerun them in a container that still takes the host's graphics card.
+      '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/intellij-plugin/islands-black:test',
       '//package/monorepo-task/core-exec:test',
       '//package/music-player/android-app:{test.file-details,test.heading}',

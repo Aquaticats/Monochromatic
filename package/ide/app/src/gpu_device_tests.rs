@@ -8,13 +8,13 @@ use super::{
     AdapterSummary,
     GpuDeviceError,
     Variables,
-    choose_adapters,
     device_description,
 };
 /// The power order the choice parses and the order it returns.
 use super::{
     adapter::PowerOrder,
     choice::AdapterOrder,
+    choice::choose_adapters_with_cpu_policy,
 };
 /// The adapter kinds,
 ///  the limits,
@@ -80,12 +80,21 @@ fn discrete_listed_first() -> [AdapterSummary; 3] {
     ];
 }
 
+/// The adapter choice with the shipped build's policy,
+/// which refuses CPU adapters.
+fn shipped_choice(
+    listed: &[AdapterSummary],
+    set: &Variables,
+) -> Result<AdapterOrder, GpuDeviceError> {
+    return choose_adapters_with_cpu_policy(listed, set, false);
+}
+
 /// The indexes of a successful choice.
 fn indexes(
     listed: &[AdapterSummary],
     set: &Variables,
 ) -> Vec<usize> {
-    return choose_adapters(listed, set)
+    return shipped_choice(listed, set)
         .unwrap_or_else(|error| panic!("the choice failed: {error}"))
         .indexes;
 }
@@ -95,7 +104,7 @@ fn failure(
     listed: &[AdapterSummary],
     set: &Variables,
 ) -> GpuDeviceError {
-    return match choose_adapters(listed, set) {
+    return match shipped_choice(listed, set) {
         Ok(order) => panic!("the choice must fail, but gave {order:?}"),
         Err(error) => error,
     };
@@ -182,7 +191,7 @@ fn no_variable_value_lets_a_cpu_or_virtual_adapter_be_chosen() {
         variables(None, Some("none")),
         variables(Some("a"), Some("high")),
     ] {
-        if let Ok(order) = choose_adapters(&listed, &set) {
+        if let Ok(order) = shipped_choice(&listed, &set) {
             assert_eq!(order.indexes, vec![3], "with {set}");
         }
     }
@@ -402,8 +411,8 @@ fn a_bad_power_preference_wins_over_every_other_failure() {
 
 #[test]
 fn the_reason_names_the_loader_order_when_no_variable_is_set() {
-    let order =
-        choose_adapters(&integrated_listed_first(), &nothing_set()).expect("hardware is listed");
+    let order = shipped_choice(&integrated_listed_first(), &nothing_set())
+        .expect("hardware is listed");
     let reason = order.why(0, 0);
     for needle in [
         "no variable reordered the adapters",
@@ -422,7 +431,7 @@ fn the_reason_names_the_loader_order_when_no_variable_is_set() {
 
 #[test]
 fn the_reason_names_the_variable_that_decided() {
-    let by_name = choose_adapters(&integrated_listed_first(), &variables(Some("rtx"), None))
+    let by_name = shipped_choice(&integrated_listed_first(), &variables(Some("rtx"), None))
         .expect("the name matches");
     assert!(
         by_name
@@ -431,7 +440,7 @@ fn the_reason_names_the_variable_that_decided() {
         "{}",
         by_name.why(0, 1)
     );
-    let by_power = choose_adapters(&integrated_listed_first(), &variables(None, Some("high")))
+    let by_power = shipped_choice(&integrated_listed_first(), &variables(None, Some("high")))
         .expect("high is accepted");
     assert!(
         by_power
@@ -440,7 +449,7 @@ fn the_reason_names_the_variable_that_decided() {
         "{}",
         by_power.why(0, 1)
     );
-    let by_low = choose_adapters(&integrated_listed_first(), &variables(None, Some("low")))
+    let by_low = shipped_choice(&integrated_listed_first(), &variables(None, Some("low")))
         .expect("low is accepted");
     assert!(
         by_low
@@ -449,7 +458,7 @@ fn the_reason_names_the_variable_that_decided() {
         "{}",
         by_low.why(0, 0)
     );
-    let by_none = choose_adapters(&integrated_listed_first(), &variables(None, Some("none")))
+    let by_none = shipped_choice(&integrated_listed_first(), &variables(None, Some("none")))
         .expect("none is accepted");
     let none_reason = by_none.why(0, 0);
     assert!(
@@ -462,7 +471,7 @@ fn the_reason_names_the_variable_that_decided() {
 #[test]
 fn the_choice_remembers_the_parsed_power_preference() {
     let order: AdapterOrder =
-        choose_adapters(&integrated_listed_first(), &variables(None, Some("LOW")))
+        shipped_choice(&integrated_listed_first(), &variables(None, Some("LOW")))
             .expect("low is accepted");
     assert_eq!(order.power, Some(PowerOrder::IntegratedFirst));
 }
@@ -512,8 +521,8 @@ fn the_message_with_no_adapter_at_all_says_the_loader_found_no_driver() {
 #[test]
 fn the_message_of_a_refused_device_names_each_adapter_the_order_used_and_every_remedy() {
     let listed = integrated_listed_first();
-    let order =
-        choose_adapters(&listed, &variables(None, Some("high"))).expect("hardware is listed");
+    let order = shipped_choice(&listed, &variables(None, Some("high")))
+        .expect("hardware is listed");
     let report =
         super::SelectionReport::new(&listed, &order.indexes, variables(None, Some("high")));
     let message = GpuDeviceError::DeviceRefused {

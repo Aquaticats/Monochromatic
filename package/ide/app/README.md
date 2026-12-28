@@ -5334,23 +5334,33 @@ pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_sou
 With a filter the run does not stop at the first failure.
 Without one the task runs what it always ran.
 
-On the `rust-lint` and `rust-tests` jobs of the push checks (`GITHUB_JOB` names either),
+On the `rust-lint`,
+`rust-tests` and `tests` jobs of the push checks,
 which `bin/ci-job-runs-without-a-container.ts` lists,
 `fetch`,
 `runtime`,
 `notices`,
 `lint.clippy` and `test` run on the runner itself without the container image.
 `runtime` and `notices` write the same `target` files,
-and `test` runs the release profile with `cpu-vulkan-for-tests` (whose default `gui` feature is on)
+and `test` runs the release profile with `cpu-vulkan-for-tests`
+(whose default `gui` feature is on)
+and `SLINT_EMIT_DEBUG_INFO=1`
 in the package's `target` folder.
 That is the profile,
 the features and the place of `test.wayland`,
 so the window test reuses the dependencies,
-the library and the `monochromatic-ide` binary the tests built.
+the library,
+the program's tests and the `monochromatic-ide` binary the tests built.
 `test` leaves out `tests/cli_process.rs`,
 whose `gui`-gated tests run in `test.cli`,
-and runs every other test file and the library tests,
-the same 832 tests the no-default-features run runs.
+and runs every other test file,
+the library tests,
+and the program's own tests in `src/main.rs` and the modules it declares,
+including `src/native` and `src/gpu_device_tests.rs`.
+The program tests draw through the same Mesa processor-drawn Vulkan adapter as the window test
+and none needs a graphics card;
+the tests that address interface elements by name need the Slint debug info
+that `SLINT_EMIT_DEBUG_INFO=1` keeps.
 Other jobs and a developer's machine keep the container path and the dev profile described here.
 
 The real-source wrap check is six tests,

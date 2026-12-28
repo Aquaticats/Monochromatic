@@ -170,7 +170,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
+    reason: 'its tests and window test build the source navigator on the runner, where the notices task runs cargo-about, the tests search through ripgrep, and its program tests and window test draw through Mesa\'s llvmpipe CPU Vulkan adapter, the window test timing its first picture against an empty Slint window run by slint-viewer; its inspections check Slint layout constraints and accessible roles with slint-viewer, and its find-reference inspection drives agent-browser, whose Chrome sandbox needs a user namespace',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
