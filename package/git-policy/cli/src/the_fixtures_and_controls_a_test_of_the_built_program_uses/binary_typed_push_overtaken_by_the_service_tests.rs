@@ -735,7 +735,7 @@ fn a_branch_refused_twice_for_a_locked_ref_is_pushed_again_until_it_lands() {
         ],
     );
     std::fs::remove_file(&gate_one).expect("gate one released");
-    let held: std::process::Child = wait_for_the_hook(started_two.as_path(), held, &command);
+    let held_two: std::process::Child = wait_for_the_hook(started_two.as_path(), held, &command);
     git(
         &fixture,
         repo.as_path(),
@@ -747,7 +747,7 @@ fn a_branch_refused_twice_for_a_locked_ref_is_pushed_again_until_it_lands() {
         ],
     );
     std::fs::remove_file(&gate_two).expect("gate two released");
-    let (code, report) = held_answer(held, &command);
+    let (code, report) = held_answer(held_two, &command);
     assert!(
         report.matches("cannot lock ref").count() >= 2,
         "both refusals happened: {report}"
