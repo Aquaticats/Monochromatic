@@ -47,6 +47,26 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
   WebM and Matroska,
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
+## The fork of Symphonia
+
+The player takes Symphonia from a fork of our own,
+[`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
+with every fix we know of
+([D195](../../package/music-player/design/decisions.md),
+2026-12-27).
+What is left of that:
+
+- Five branches of the fork mend FLAC,
+  what Matroska files are refused,
+  Matroska encodings and delays,
+  seeking in Matroska,
+  and the readers of MP4,
+  WAV and Ogg.
+  The coordinating session reads each and brings it to the fork's `main`.
+- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork.
+- Then the workarounds and the entries for FFmpeg go that the fork makes unnecessary.
+- Nobody brings the makers' newer commits into the fork by itself yet.
+
 ## Before a change lands
 
 A plain version goes through the checks of the running program
