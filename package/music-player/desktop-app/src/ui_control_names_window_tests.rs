@@ -695,10 +695,11 @@ fn the_settings_and_editor_controls_are_named_when_focused() {
                 seen.push(label.clone());
                 match label.as_str() {
                     "settings-list" => {
-                        assert_eq!(
-                            role,
-                            AccessibleRole::None,
-                            "the Settings list is another task"
+                        // The list delegates its keyboard focus to the row that has the ring.
+                        assert_eq!(role, AccessibleRole::Button, "the focused Settings row");
+                        assert!(
+                            !name.trim().is_empty(),
+                            "the focused Settings row has a name"
                         );
                     }
                     "settings-back" => {
