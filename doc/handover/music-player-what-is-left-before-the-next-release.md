@@ -158,7 +158,8 @@ and 4 lost their mend in a later change.
   found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
   The whole Linux check,
   the tests of the Android engine and the repository's own checks passed with them;
-  Windows and the Mac were not run again for these two.
+  Windows and the Mac too
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52236133533)).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
