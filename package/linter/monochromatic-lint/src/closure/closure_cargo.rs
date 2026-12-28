@@ -497,10 +497,10 @@ fn path_with_rustup_proxy_first(search: &OsStr) -> Option<OsString> {
 fn dylint_cache_directory() -> Option<PathBuf> {
     let base: PathBuf = match std::env::var_os("XDG_CACHE_HOME") {
         Some(found) if !found.is_empty() => PathBuf::from(found),
-        _ => match std::env::var_os("HOME") {
-            Some(home) => PathBuf::from(home).join(".cache"),
-            None => return None,
-        },
+        _ => {
+            let home = std::env::var_os("HOME")?;
+            PathBuf::from(home).join(".cache")
+        }
     };
     return Some(base.join("monochromatic-lint"));
 }
