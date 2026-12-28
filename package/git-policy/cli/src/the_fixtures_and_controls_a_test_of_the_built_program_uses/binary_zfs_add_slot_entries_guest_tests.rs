@@ -336,7 +336,7 @@ fn a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused()
     let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     fixture.clear_the_slot(name);
-    let added = fixture.run_add(name);
+    let added = fixture.run_add_with_the_real_handler(name);
     assert!(
         added.status.success(),
         "the add finishes: {}",
