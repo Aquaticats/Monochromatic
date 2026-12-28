@@ -97,8 +97,10 @@ permissions:
 
 # Uploads share one queue across all refs. A rehearsal cannot upload or attest anything.
 # Give each crate its own group, rehearsal and real alike, so a dry run cannot displace a pending publication and the
-# next release of another crate waits neither for a release nor for the two long Git wrapper checks beside it. GitHub
-# cancelled three shadow rehearsals in one burst under the single pending slot on 2026-12-13.
+# next release of another crate waits neither for a release nor for the two long Git wrapper checks beside it. A newer
+# run of the same crate waits in its crate's group; crate-release.yml's publish step cancels an older run first when all
+# its jobs that count ended and passed and only checks of an older commit remain. GitHub cancelled three shadow
+# rehearsals in one burst under the single pending slot on 2026-12-13.
 concurrency:
   group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || format('cargo-publish-{0}', inputs.crate) }}
   cancel-in-progress: false

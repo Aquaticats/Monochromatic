@@ -257,6 +257,11 @@ and both matter to whoever waits for it:
   not by the run's conclusion:
   the two Git wrapper checks beside a release do not hold it back,
   and a run that is red because they failed still counts as published.
+  Such a run is red on GitHub because a check job failed,
+  while its publish,
+  release and merge jobs ended on their own;
+  no job needs the two checks,
+  so a release goes out beside them and when they are red.
 
 Every archive is compiled with the nightly toolchain `chromapm.lock.json` names,
 on the runner its registry entry names.
@@ -464,9 +469,19 @@ so it has no `test-crate` job:
   "Consequences"),
   so they see it at a later push or scheduled run,
   after the alpha is out.
-- The publish runs of different pushes still wait in one queue,
-  so an alpha pushed while an earlier run is publishing waits for that whole run,
-  its tests included.
+- The publish runs of different crates wait in one queue per crate,
+  rehearsal and real alike,
+  so one crate's long Git wrapper checks hold no other crate's release.
+  A newer run of the same crate waits in its crate's group until the earlier run ends;
+  before starting it,
+  the publish step of `crate-release.yml` looks for an unfinished `cargo-publish.yml` run of the same crate.
+  When all its deciding jobs ended and passed and only the two Git wrapper checks of an older commit remain,
+  it cancels that earlier run and prints one line with its link,
+  and the checks run again for the newer commit.
+  When a deciding job is still open or failed,
+  it leaves the earlier run alone and the new one waits in the queue.
+  It never cancels another crate's run,
+  and a failed question or cancellation stops nothing.
 
 For every other version:
 
