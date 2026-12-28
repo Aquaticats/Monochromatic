@@ -423,6 +423,32 @@ function lockOwnerRuns(owner: number,): boolean {
 }
 
 /**
+ Whether a store lock folder has stood without an owner's number for longer than a living process needs to write it.
+
+ @param lockPath - the lock folder path to judge
+ *
+ @returns whether the folder is older than that; a folder that is gone is not
+ */
+async function storeLockHasNoOwnerForLong({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
+  try {
+    /**
+     What the lock folder reports about when it was last changed.
+     */
+    const info = await stat(lockPath,);
+    return (Date.now() - info.mtimeMs) > STORE_LOCK_NO_OWNER_MS;
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return false;
+    throw error;
+  }
+}
+
+/**
  Whether a store lock folder at one path is stale: its owner process is gone, or its owner file never appeared.
 
  A lock whose directory appeared moments ago and has no owner file yet belongs to a live process that has not written
@@ -437,15 +463,22 @@ function lockOwnerRuns(owner: number,): boolean {
 async function storeLockIsStaleAt({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
   try {
     /**
-     The process number written in the lock owner file.
+     The text of the lock owner file.
      */
-    const owner = Number((await readFile(
+    const text = (await readFile(
       join(
         lockPath,
         STORE_LOCK_OWNER,
       ),
       'utf8',
-    )).trim(),);
+    )).trim();
+    // The file stands for a moment before its number is written, so an empty one says no more than a missing one.
+    if (text === '')
+      return await storeLockHasNoOwnerForLong({ lockPath, },);
+    /**
+     The process number the lock names.
+     */
+    const owner = Number(text,);
     return !(
       Number.isInteger(owner,)
         && (owner > 0)
@@ -458,22 +491,7 @@ async function storeLockIsStaleAt({ lockPath, }: { readonly lockPath: string },)
         && ('code' in error)
         && (error.code === 'ENOENT')
     ) {
-      try {
-        /**
-         What the lock folder reports about when it was last changed.
-         */
-        const info = await stat(lockPath,);
-        return (Date.now() - info.mtimeMs) > STORE_LOCK_NO_OWNER_MS;
-      }
-      catch (statted: unknown) {
-        if (
-          Error.isError(statted,)
-            && ('code' in statted)
-            && (statted.code === 'ENOENT')
-        )
-          return false;
-        throw statted;
-      }
+      return await storeLockHasNoOwnerForLong({ lockPath, },);
     }
     throw error;
   }
@@ -529,7 +547,7 @@ async function removeStaleStoreLock(): Promise<boolean> {
       !(
         Error.isError(error,)
           && ('code' in error)
-          && (error.code === 'EEXIST')
+          && ((error.code === 'EEXIST') || (error.code === 'ENOTEMPTY'))
       )
     )
       throw error;
