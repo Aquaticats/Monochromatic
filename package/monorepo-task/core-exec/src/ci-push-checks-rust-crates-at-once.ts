@@ -137,6 +137,10 @@ export type CratePoolOutcome = {
    Whether its targets passed, one failed, or none was started.
    */
   readonly verdict: 'passed' | 'failed' | 'not-looked-at';
+  /**
+   The task limit that stopped the crate, absent when its task ended by itself.
+   */
+  readonly stoppedAfterMilliseconds?: number;
 };
 
 /**
@@ -555,6 +559,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
           milliseconds,
           listedMilliseconds: measuredTimeOf.listedMillisecondsOf(folder,),
           passed: outcome.verdict === 'passed',
+          ...(outcome.stoppedAfterMilliseconds === undefined ? {} : { stoppedAtMilliseconds: outcome.stoppedAfterMilliseconds, }),
         },);
       }
       afterOutcomeOf?.({

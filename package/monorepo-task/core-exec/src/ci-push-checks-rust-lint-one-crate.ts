@@ -91,6 +91,10 @@ export type CrateLintOutcome = {
    How long it took, in milliseconds.
    */
   readonly milliseconds: number;
+  /**
+   The task limit that stopped one of its tasks, absent when every task ended by itself.
+   */
+  readonly stoppedAfterMilliseconds?: number;
 };
 
 /**
@@ -355,6 +359,10 @@ export async function outcomeOf({
     ...targets.clippyTasks,
     ...targets.extraLintTasks,
   ];
+  /**
+   The task limits that stopped this crate's tasks, in order.
+   */
+  const stoppedLimits: number[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the targets of a crate share its build folder, so they run in order. */
   for (const task of tasks) {
     tools.print(`Running ${task}`,);
@@ -370,6 +378,11 @@ export async function outcomeOf({
      Why the task is red, or nothing.
      */
     const problem = problemOfRun({ run, },);
+    /**
+     The task limit that stopped this task, or nothing.
+     */
+    const { stoppedAfterMilliseconds, } = run;
+    if (stoppedAfterMilliseconds !== undefined) stoppedLimits.push(stoppedAfterMilliseconds,);
     if (problem === '') continue;
     problems.push(`${task} ${problem}`,);
     failedTasks.push(task,);
@@ -404,6 +417,7 @@ export async function outcomeOf({
       0,
       REPEATED_FINDING_LIMIT,
     ),
+    ...(stoppedLimits.length === 0 ? {} : { stoppedAfterMilliseconds: stoppedLimits[0] ?? 0, }),
   };
 }
 

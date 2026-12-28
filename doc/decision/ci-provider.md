@@ -53,6 +53,21 @@ its end with the moved checks,
 the checks that moved,
 and any time it could not know with what it assumed.
 
+Decided by Claude on 2026-12-28,
+open to the owner's veto:
+a check with an item that is known,
+or has been seen,
+not to end inside its task's limit on a GitHub machine takes a Namespace machine whatever the twelve minutes say.
+A task stopped at its limit is recorded as stopped and counts as longer than the limit there,
+not as no time,
+so an unmeasured crate that was stopped is no 30-second assumption either.
+The reason:
+in run 52285001172 the plan kept the Rust tests on GitHub's 8 shards,
+where `package/git-policy/cli` was stopped at its 1,200 s task limit,
+because the 12-minute rule only looked at the run's end and the crate's older 846,986 ms measurement was below the limit.
+The limit itself stays at 1,200 s,
+because raising it would let a hung test hold a machine longer.
+
 A job asks for such a machine in its `runs-on`,
 and the workflow,
 its actions and its records stay as they are.

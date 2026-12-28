@@ -35,7 +35,7 @@
   "package/fs-id/cli": 9563,
   "package/fs-id/core-rust": 6828,
   "package/fy/cli-rust": 69387,
-  "package/git-policy/cli": 846986,
+  "package/git-policy/cli": 1200001,
   "package/git-policy/cli.bench": 197937,
   "package/git-policy/cli.container-tests": 525142,
   "package/git-policy/cli.e2e": 370990,

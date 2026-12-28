@@ -86,7 +86,13 @@ export function farLongerThanListedWarning({
 }
 
 /**
- Prints an item's measured-time line when it passed, and warns when it took far longer than its list said.
+ The word a measured-time line ends with when its task was stopped at its limit.
+ */
+export const MEASURED_TIME_STOPPED_WORD = 'stopped';
+
+/**
+ Prints an item's measured-time line when it passed, or its stopped line when its task reached its limit, and warns when
+ it took far longer than its list said.
 
  @param list - the list name
 
@@ -98,6 +104,8 @@ export function farLongerThanListedWarning({
 
  @param passed - whether the item passed
 
+ @param stoppedAtMilliseconds - the task limit that stopped the item, left out when the task ended by itself
+
  @internal
  */
 export function reportMeasuredTime({
@@ -106,14 +114,19 @@ export function reportMeasuredTime({
   milliseconds,
   listedMilliseconds,
   passed,
+  stoppedAtMilliseconds,
 }: {
   readonly list: string;
   readonly item: string;
   readonly milliseconds: number;
   readonly listedMilliseconds: number;
   readonly passed: boolean;
+  readonly stoppedAtMilliseconds?: number;
 },): void {
-  if (passed) console.log(`measured-time ${list} ${item} ${String(milliseconds)}`,);
+  if (stoppedAtMilliseconds !== undefined) {
+    console.log(`measured-time ${list} ${item} ${String(stoppedAtMilliseconds)} ${MEASURED_TIME_STOPPED_WORD}`,);
+  }
+  else if (passed) console.log(`measured-time ${list} ${item} ${String(milliseconds)}`,);
   /**
    The warning for this item, empty when it is not long.
    */

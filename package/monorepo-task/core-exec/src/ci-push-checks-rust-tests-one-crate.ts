@@ -411,5 +411,6 @@ export async function outcomeOfCrate({
     verdict: reason === '' ? 'passed' : 'failed',
     reason,
     failingLines: reason === '' ? [] : crateFailingLinesOf({ output: run.output, },),
+    ...(run.stoppedAfterMilliseconds === undefined ? {} : { stoppedAfterMilliseconds: run.stoppedAfterMilliseconds, }),
   };
 }
