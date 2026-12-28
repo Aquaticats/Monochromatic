@@ -514,9 +514,17 @@ pub mod remote_branch;
 pub mod remote_try_log;
 
 /// The bare-machine red list,
-/// the try refusals and the verdict of one log.
+/// the step a caller asked for and the try refusals.
 #[path = "remote_try_reds.rs"]
 pub mod remote_try_reds;
+
+/// The verdict of one try's log.
+#[path = "remote_try_verdict.rs"]
+pub mod remote_try_verdict;
+
+/// Renting the machine of one try from the provider with room.
+#[path = "remote_try_providers.rs"]
+pub mod remote_try_providers;
 
 /// Masking project names,
 /// addresses and account numbers in printed lines.

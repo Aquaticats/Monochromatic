@@ -1,6 +1,10 @@
 //! The guest script one try call runs on the rented machine.
 
+/// Import the quoting of one word for the machine's `sh`,
+/// because the words of test names come from the caller.
 use crate::guest_script_script_text::shell_quote;
+/// Import the step a caller asked for,
+/// which decides what the machine runs.
 use crate::remote_try_reds::TryStep;
 
 /// The fixed guest lines before the step case,

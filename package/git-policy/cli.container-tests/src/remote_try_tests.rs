@@ -21,10 +21,10 @@ use crate::remote_try_reds::{
     name_refusal,
     red_entries_of,
     try_step_of,
-    try_verdict_of,
     uncommitted_names_of,
     uncommitted_refusal,
 };
+use crate::remote_try_verdict::try_verdict_of;
 
 /// Lines copied from a real whole run of 2026-12-27.
 const REAL_TESTS_LOG: &str = include_str!("../fixtures/rented-try/try-tests-red.txt");

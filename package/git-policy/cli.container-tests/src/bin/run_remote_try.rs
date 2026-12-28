@@ -1,9 +1,17 @@
 //! The rented try command line:
 //! one worktree's wrapper check on a rented machine.
 
+/// Import the command line parser,
+/// which makes the options out of the fields of one type,
+/// so the help text and the checks cannot drift apart.
 use clap::Parser;
+/// Import the try itself,
+/// which rents the machine and judges the log.
 use git_policy_cli_container_tests::remote_try_run::run_try;
+/// Import the owned path the log folder is kept in.
 use std::path::PathBuf;
+/// Import the exit status `main` answers,
+/// which is 0 only for a green try.
 use std::process::ExitCode;
 
 /// The command line flags of one try call.
