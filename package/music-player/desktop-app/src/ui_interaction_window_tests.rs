@@ -237,10 +237,10 @@ fn a_click_on_the_empty_search_page_leaves_typing_working() {
     tap(&app, "t");
     tap(&app, "o");
     assert_eq!(app.global::<Focus>().get_label().as_str(), "search-field");
-    let field = elements(&app, "SearchPage::field")
+    let field = elements(&app, "SearchPage::field-area")
         .into_iter()
         .next()
-        .expect("the query field");
+        .expect("the query field's accessible element");
     assert_eq!(
         field.accessible_value().unwrap_or_default().as_str(),
         "to",

@@ -93,8 +93,12 @@ export component AppWindow inherits Window {
     // Keyboard focus model (D106). The Rust key classifier moves the rings and asks for focus through these.
     // Library index of the track row with the keyboard ring, or -1.
     in property <int> ring-track: -1;
+    // Position of the ringed track row in the track list, or -1.
+    in property <int> track-ring-place: -1;
     // Name of the folder with the keyboard ring, or empty.
     in property <string> ring-folder: "";
+    // Place of the ringed folder among all folder names, or -1.
+    in property <int> folder-ring-place: -1;
     // Bumped by the Rust side each time a ring moves, so the list scrolls the ringed entry into view.
     in property <int> track-ring-tick: 0;
     in property <int> folder-ring-tick: 0;
@@ -621,6 +625,7 @@ export component AppWindow inherits Window {
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
+            ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: !root.unfolded;
             wants-focus: root.focus-request == 1;
@@ -637,6 +642,7 @@ export component AppWindow inherits Window {
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
             ring-index: root.ring-track;
+            ring-place: root.track-ring-place;
             ring-tick: root.track-ring-tick;
             ring-offset: root.track-ring-offset;
             ring-height: root.track-ring-height;
@@ -725,6 +731,7 @@ export component AppWindow inherits Window {
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
+            ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: root.unfolded;
             wants-focus: root.focus-request == 1;
@@ -761,6 +768,7 @@ export component AppWindow inherits Window {
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
             ring-index: root.ring-track;
+            ring-place: root.track-ring-place;
             ring-tick: root.track-ring-tick;
             ring-offset: root.track-ring-offset;
             ring-height: root.track-ring-height;
