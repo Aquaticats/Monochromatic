@@ -53,6 +53,7 @@ export * from './run-program.ts';
 export * from './run-request-arguments.ts';
 export * from './run-results.ts';
 export * from './service-arguments.ts';
+export * from './start-cargo-publish.ts';
 export * from './start-again-jobs-that-got-no-machine.ts';
 export * from './usage.ts';
 export * from './validate.ts';

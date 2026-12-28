@@ -195,4 +195,4 @@ jobs:
         DRY_RUN: ${{ inputs.dry-run }}
         BRANCH: ${{ needs.release.outputs.release_branch }}
         RELEASE_COMMIT: ${{ needs.release.outputs.release_commit }}
-      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref "${BRANCH:?the release job named no branch}" --raw-field "crate=$CRATE" --raw-field "dry-run=$DRY_RUN" --raw-field "release-commit=${RELEASE_COMMIT:?the release job named no commit}"
+      run: node package/crate-release/cli/bin/start-cargo-publish.ts
