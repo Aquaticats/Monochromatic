@@ -19,9 +19,7 @@ import {
   rustLintMillisecondsOf,
   rustLintShardFoldersOf,
   rustLintShardMatrixOf,
-  SAVING_THAT_PAYS_MILLISECONDS,
   SECOND_MACHINE_MILLISECONDS,
-  takesNamespaceMachine,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import {
   DEFAULT_CRATE_TEST_MILLISECONDS,
@@ -29,16 +27,6 @@ import {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
-
-/**
- A runner name as Namespace gives it.
- */
-const NAMESPACE_RUNNER = 'nsc-runner-0c9o7upvq14gi';
-
-/**
- A runner name as GitHub gives it.
- */
-const GITHUB_RUNNER = 'GitHub Actions 1000000001';
 
 /**
  The one leg of a check on one Namespace machine.
@@ -150,12 +138,12 @@ function namespaceLegsOf({
   matrixOf,
   packages,
 }: {
-  readonly matrixOf: (input: { readonly packages: string; readonly runnerName: string; },) => string;
+  readonly matrixOf: (input: { readonly packages: string; readonly takesNamespaceMachine?: boolean; },) => string;
   readonly packages: string;
 },): unknown {
   return JSON.parse(matrixOf({
     packages,
-    runnerName: NAMESPACE_RUNNER,
+    takesNamespaceMachine: true,
   },),);
 }
 
@@ -180,7 +168,7 @@ function cratesInLegsOf({
   foldersOf,
   packages,
 }: {
-  readonly matrixOf: (input: { readonly packages: string; readonly runnerName: string; },) => string;
+  readonly matrixOf: (input: { readonly packages: string; readonly takesNamespaceMachine?: boolean; },) => string;
   readonly foldersOf: (input: {
     readonly packages: string;
     readonly shard: { readonly index: number; readonly total: number };
@@ -192,7 +180,7 @@ function cratesInLegsOf({
    */
   const legs = JSON.parse(matrixOf({
     packages,
-    runnerName: NAMESPACE_RUNNER,
+    takesNamespaceMachine: true,
   },),) as readonly {
     readonly shard: number;
     readonly shards: number;
@@ -209,43 +197,6 @@ function cratesInLegsOf({
 }
 
 await describe({
-  name: takesNamespaceMachine.name,
-  children: [
-    it({
-      name: 'takes one from the saving that pays on, and none for a millisecond less',
-      fn: async () => {
-        /**
-         The work of which a machine twice as fast saves exactly the time that pays.
-         */
-        const estimatedMilliseconds = SAVING_THAT_PAYS_MILLISECONDS * 2;
-        expect(takesNamespaceMachine({
-          estimatedMilliseconds,
-          timesFaster: 2,
-          runnerName: NAMESPACE_RUNNER,
-        },),).toBe(true,);
-        expect(takesNamespaceMachine({
-          estimatedMilliseconds: estimatedMilliseconds - 2,
-          timesFaster: 2,
-          runnerName: NAMESPACE_RUNNER,
-        },),).toBe(false,);
-      },
-    },),
-    it({
-      name: 'takes none when the plan runs on a GitHub machine or on one without a name',
-      fn: async () => {
-        for (const runnerName of [GITHUB_RUNNER, '',]) {
-          expect(takesNamespaceMachine({
-            estimatedMilliseconds: SAVING_THAT_PAYS_MILLISECONDS * 100,
-            timesFaster: 2,
-            runnerName,
-          },),).toBe(false,);
-        }
-      },
-    },),
-  ],
-},);
-
-await describe({
   name: namespaceMachineCountOf.name,
   children: [
     it({
@@ -254,13 +205,13 @@ await describe({
         expect(namespaceMachineCountOf({
           estimatedMilliseconds: SECOND_MACHINE_MILLISECONDS * 4,
           timesFaster: 4,
-          runnerName: NAMESPACE_RUNNER,
+          takesNamespaceMachine: true,
           packageCount: 10,
         },),).toBe(1,);
         expect(namespaceMachineCountOf({
           estimatedMilliseconds: (SECOND_MACHINE_MILLISECONDS * 4) + 4,
           timesFaster: 4,
-          runnerName: NAMESPACE_RUNNER,
+          takesNamespaceMachine: true,
           packageCount: 10,
         },),).toBe(2,);
       },
@@ -271,13 +222,13 @@ await describe({
         expect(namespaceMachineCountOf({
           estimatedMilliseconds: SECOND_MACHINE_MILLISECONDS * 40,
           timesFaster: 4,
-          runnerName: GITHUB_RUNNER,
+          takesNamespaceMachine: false,
           packageCount: 400,
         },),).toBe(0,);
         expect(namespaceMachineCountOf({
           estimatedMilliseconds: SECOND_MACHINE_MILLISECONDS * 40,
           timesFaster: 4,
-          runnerName: NAMESPACE_RUNNER,
+          takesNamespaceMachine: true,
           packageCount: 1,
         },),).toBe(1,);
       },
@@ -375,38 +326,21 @@ await describe({
          */
         const crates = MANY_CRATES.split(' ',);
         /**
-         The time of each.
-         */
-        const listed = rustLintMillisecondsOf({ folder: crates[0] ?? '', },);
-        /**
-         The most crates whose saving does not pay by the list alone.
-         */
-        const tooFewByTheList = crates.findIndex(function paysWithThisOne(
-          _folder: string,
-          at: number,
-        ): boolean {
-          return takesNamespaceMachine({
-            estimatedMilliseconds: listed * (at + 1),
-            timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
-            runnerName: NAMESPACE_RUNNER,
-          },);
-        },);
-        /**
-         The legs of that many crates.
+         The legs of a handful of crates that the plan did not move.
          */
         const matrix = rustLintShardMatrixOf({
           packages: crates.slice(
             0,
-            tooFewByTheList,
+            3,
           )
             .join(' ',),
-          runnerName: NAMESPACE_RUNNER,
+          takesNamespaceMachine: false,
         },);
         /**
          The same, read.
          */
         const legs: unknown = JSON.parse(matrix,);
-        expect(legs,).toStrictEqual(ONE_NAMESPACE_LEG,);
+        expect(legs,).toStrictEqual([{ shard: 1, shards: 1 },]);
       },
     },),
   ],
@@ -437,7 +371,7 @@ await Promise.all([
            */
           const onNamespace: unknown = JSON.parse(matrixOf({
             packages: MANY_CRATES,
-            runnerName: NAMESPACE_RUNNER,
+            takesNamespaceMachine: true,
           },),);
           expect(onNamespace,).toStrictEqual(namespaceLegs,);
           /**
@@ -445,19 +379,19 @@ await Promise.all([
            */
           const onGitHub = JSON.parse(matrixOf({
             packages: MANY_CRATES,
-            runnerName: GITHUB_RUNNER,
+            takesNamespaceMachine: false,
           },),) as readonly object[];
           expect(onGitHub.length,).toBeGreaterThan(1,);
           for (const leg of onGitHub) expect(Object.keys(leg,),).toStrictEqual(['shard', 'shards',],);
         },
       },),
       it({
-        name: 'leaves an empty and a short selection on GitHub',
+        name: 'leaves an empty and a short selection on one GitHub leg when the plan chose no Namespace machine',
         fn: async () => {
           for (const packages of ['', 'package/or-throw/core-rust',]) {
             expect(matrixOf({
               packages,
-              runnerName: NAMESPACE_RUNNER,
+              takesNamespaceMachine: false,
             },),).toBe('[{"shard":1,"shards":1}]',);
           }
         },

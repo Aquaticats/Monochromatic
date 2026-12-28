@@ -15,7 +15,7 @@
 //! const action: MergeRecoveryAction | undefined = await theSavedMergeMadeAgain({ place, root, record, intent, head, out });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name_awaiting;
 /// The paths the merge changes and how the worktree stands at each.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 /// The steps the install is built from:
@@ -23,6 +23,12 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// the index's standing at each of them,
 /// and the judgement of each in the worktree.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_index_reading::index_standings_awaiting;
+/// The small answers about a commit object's bytes and a note the decision logs.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_saved_merge_helpers::{
+    a_signed_commit,
+    an_empty_line_in,
+    no_ending,
+};
 /// The intent record,
 /// and the ref the person typed as the record keeps it.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
@@ -81,18 +87,6 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 use std::path::Path;
 
 /// What:
-///  The line Git writes first in a commit object's header for a signature it made.
-/// Why:
-///   A signed commit is the one thing of a saved merge this command cannot make again,
-///  so the header is read for this line before anything else is done.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SIGNATURE_HEADER = 'gpgsig ';
-/// ```
-const SIGNATURE_HEADER: &str = "gpgsig ";
-
-/// What:
 ///  A saved merge's own commit:
 ///  the message Git stores in it,
 ///  and whether Git signed it.
@@ -145,8 +139,10 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const typed = intent.typedRef; if (typed === undefined) return noEnding(undefined);
     // ```
-    let Some(typed) = intent.typed_ref.as_deref() else {
-        return no_ending(Ok(None));
+    let typed: &str = match intent.typed_ref.as_deref() {
+        Some(found) => found,
+        None if intent.saved_behind_index_lock => "",
+        None => return no_ending(Ok(None)),
     };
     // What: a capture of the person's own bytes, from the instant the merge was saved.
     // Why:  the ending that puts those bytes back is the one this decision leaves alone, because the make-again
@@ -166,9 +162,17 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const tip = await resolveCommit(place, root, typed); if (tip === undefined) return noEnding(undefined);
     // ```
-    let tip_now: Option<String> = match resolve_commit_awaiting(place, root, typed).await {
-        Ok(found) => found,
-        Err(_unread) => return no_ending(Ok(None)),
+    let tip_now: Option<String> = if intent.saved_behind_index_lock {
+        let second_parent: String = format!("{}^2", intent.new_oid);
+        match resolve_commit_awaiting(place, root, second_parent.as_str()).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
+    } else {
+        match resolve_commit_awaiting(place, root, typed).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
     };
     let Some(tip) = tip_now else {
         return no_ending(Ok(None));
@@ -353,18 +357,37 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // if (installed === 'index-held') { out.write(savedMergeWaitsForTheIndexLock(...)); return { kind: 'index-held', at: { ... } }; }
     // ```
-    if installed == Installed::IndexHeld {
-        let line: String = saved_merge_waits_for_the_index_lock(
-            intent.target_ref.as_deref().unwrap_or("HEAD"),
-            intent.side_ref.as_deref().unwrap_or("its side ref"),
-            place.git_dir.join("index.lock").as_path(),
-        );
-        let _noted = out.write_all(line.as_bytes());
-        return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: false,
-            landed: false,
-            branch_moved: true,
-        })));
+    match installed {
+        Installed::IndexHeld => {
+            let line: String = saved_merge_waits_for_the_index_lock(
+                intent.target_ref.as_deref().unwrap_or("HEAD"),
+                intent.side_ref.as_deref().unwrap_or("its side ref"),
+                place.git_dir.join("index.lock").as_path(),
+            );
+            let _noted = out.write_all(line.as_bytes());
+            return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: true,
+            })));
+        }
+        Installed::PutBack {
+            side_ref,
+            lock,
+        } => {
+            let line: String = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_back_saved_line(
+                intent.target_ref.as_deref().unwrap_or("HEAD"),
+                side_ref.as_str(),
+                lock.as_path(),
+            );
+            let _noted = out.write_all(line.as_bytes());
+            return Ok(Some(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: true,
+            })));
+        }
+        Installed::Written => {}
     }
     // What: the record and both refs it keeps, dropped now that the second merge is in the branch.
     // Why:  the commit saved first is named by nothing after this,
@@ -394,9 +417,22 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```
     let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    let landed_subject: String = if typed.is_empty() {
+        let short: String = short_name_awaiting(
+            &place.git,
+            root,
+            place.git_dir.as_path(),
+            None,
+            tip.as_str(),
+        )
+        .await;
+        format!("the pulled commit {short}")
+    } else {
+        String::from(typed)
+    };
     let line: String = the_parked_merge_landed(
         side_ref,
-        typed,
+        landed_subject.as_str(),
         target_ref,
         intent.new_oid.as_str(),
         remerged.as_str(),
@@ -413,25 +449,6 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // return 'merged-again';
     // ```
     return Ok(Some(MergeRecoveryAction::MergedAgain));
-}
-
-/// What:
-///  One decision's answer that ends the way the tool already ends,
-///  and the note in the log that says a saved merge stayed where it was saved.
-/// Why:
-///  Every question this decision cannot answer is answered by the ending the tool already has,
-///  and a reader of the log needs to know which state was met.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noEnding<T>(answer: T): T { debug('theSavedMergeMadeAgain', 'left where it was saved'); return answer; }
-/// ```
-fn no_ending<T>(answer: T) -> T {
-    debug(
-        "theSavedMergeMadeAgain",
-        "this saved merge cannot be made again on the branch as it now stands, so it stays on its side ref",
-    );
-    return answer;
 }
 
 /// What:
@@ -500,91 +517,6 @@ async fn the_saved_commit_awaiting(
         message,
         is_signed: a_signed_commit(header),
     });
-}
-
-/// What:
-///  Where a commit object's header ends,
-///  which is the first empty line in it.
-/// Why:
-///  Everything after that line is the message,
-///  and everything before it is the header a signature stands in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const anEmptyLineIn = (bytes: Uint8Array): number | undefined => { for (let i = 0; i + 1 < bytes.length; i += 1) if (bytes[i] === 10 && bytes[i + 1] === 10) return i; };
-/// ```
-fn an_empty_line_in(bytes: &[u8]) -> Option<usize> {
-    // What: `0..len.saturating_sub(1)` is the range of indices where a two-byte look still fits;
-    //       `len()` is the byte count (a `usize`, where a reader might expect `u32` or `i64`), and
-    //       `saturating_sub` is the subtraction that answers 0 instead of going below it.
-    // Why:  a commit of one byte or none has no empty line, and the range must not wrap.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let index = 0; index + 1 < bytes.length; index += 1) {
-    // ```
-    for index in 0..bytes.len().saturating_sub(1) {
-        // What: `b'\n'` is a single byte, the line feed, and `bytes[index]` is one byte of the object.
-        // Why:  two line feeds in a row are the empty line that separates a commit's header from its message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        //   if (bytes[index] === 10 && bytes[index + 1] === 10) return index;
-        // ```
-        if bytes[index] == b'\n' && bytes[index + 1] == b'\n' {
-            return Some(index);
-        }
-    }
-    // What: `None` is the absent variant of `Option`, so this function answers "no empty line here".
-    // Why:  a caller that finds none cannot tell a message from a header, so it leaves the merge where it was saved.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return undefined;
-    // ```
-    return None;
-}
-
-/// What:
-///  Whether a commit object's header carries a signature.
-/// Why:
-///  Git writes one header line per signature and its first line begins with this word,
-///  so the header's own lines are the whole test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aSignedCommit(header: Uint8Array): boolean { return header.text().split('\n').some((line) => line.startsWith('gpgsig ')); }
-/// ```
-fn a_signed_commit(header: &[u8]) -> bool {
-    // What: the header as text, with bytes that are not text replaced; `String` is an owned buffer
-    //       where `&str` would be a borrowed view.
-    // Why:  the header is compared line by line, and a line is a string operation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text: string = new TextDecoder().decode(header);
-    // ```
-    let text: String = String::from_utf8_lossy(header).into_owned();
-    // What: each line of the header, and whether it begins with the signature word.
-    // Why:  one such line is a signature this command cannot make again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const line of text.split('\n')) if (line.startsWith(SIGNATURE_HEADER)) return true;
-    // ```
-    for line in text.split('\n') {
-        if line.starts_with(SIGNATURE_HEADER) {
-            return true;
-        }
-    }
-    // What: `false` is the answer for a header with no signature line.
-    // Why:  an unsigned saved merge is one whose second merge needs no key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return false;
-    // ```
-    return false;
 }
 
 /// What:

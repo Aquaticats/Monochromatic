@@ -78,6 +78,84 @@ const failedRun: RunOutcome = {
   }],
 };
 
+/**
+ The publish run that is red only because the two Git wrapper checks beside it failed.
+ */
+const redChecksRun: RunOutcome = {
+  workflowName: 'cargo-publish',
+  createdAt: '2026-11-11T01:00:30Z',
+  status: 'completed',
+  conclusion: 'failure',
+  jobs: [
+    {
+      name: 'publish-crate (forbidden-strings)',
+      status: 'completed',
+      conclusion: 'success',
+      steps: [],
+    },
+    {
+      name: 'create-release (forbidden-strings)',
+      status: 'completed',
+      conclusion: 'success',
+      steps: [],
+    },
+    {
+      name: 'git-wrapper-release-check / release gate stages',
+      status: 'completed',
+      conclusion: 'failure',
+      steps: [{
+        name: 'Run the gate stages',
+        number: 7,
+        status: 'completed',
+        conclusion: 'failure',
+      }],
+    },
+    {
+      name: 'git-wrapper-zfs-worktree-tests / share (0)',
+      status: 'completed',
+      conclusion: 'failure',
+      steps: [],
+    },
+  ],
+};
+
+/**
+ The publish run in which a job nobody listed failed, which still decides that the release is not out.
+ */
+const unknownFailedRun: RunOutcome = {
+  workflowName: 'cargo-publish',
+  createdAt: '2026-11-11T01:00:30Z',
+  status: 'completed',
+  conclusion: 'failure',
+  jobs: [{
+    name: 'a-new-job (forbidden-strings)',
+    status: 'completed',
+    conclusion: 'failure',
+    steps: [],
+  }],
+};
+
+/**
+ The publish run whose conclusion is green while one of its named release jobs failed.
+ */
+const greenConclusionWithFailedReleaseJob: RunOutcome = {
+  workflowName: 'cargo-publish',
+  createdAt: '2026-11-11T01:00:30Z',
+  status: 'completed',
+  conclusion: 'success',
+  jobs: [{
+    name: 'publish-crate (forbidden-strings)',
+    status: 'completed',
+    conclusion: 'failure',
+    steps: [{
+      name: 'Publish the crate to crates.io',
+      number: 3,
+      status: 'completed',
+      conclusion: 'failure',
+    }],
+  }],
+};
+
 await describe({
   name: '',
   children: [
@@ -368,7 +446,66 @@ await describe({
             expect(result.lines).toContain(
               'job gpc-publish-crate concluded failure at step "Publish the crate to crates.io"',
             );
-            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
+            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42: job gpc-publish-crate concluded failure');
+          },
+        }),
+        it({
+          name: 'passes a run that is red only because the Git wrapper checks failed, when its own release jobs passed',
+          fn: async () => {
+            const result = formatPublishResult({
+              shipsReleaseArchives: true,
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(redChecksRun),
+              version: '0.4.10',
+              cratesIo: { state: 'published', createdAt: '2026-10-29T12:00:00+00:00' },
+              tag: 'c-v0.4.10',
+              expectedAssets,
+              release: foundValue([...expectedAssets]),
+            });
+            expect(result.ok).toBe(true);
+            expect(result.lines).toContain('cargo-publish.yml run 42: completed with failure');
+            expect(result.lines).toContain('job git-wrapper-release-check / release gate stages concluded failure at step "Run the gate stages"');
+            expect(result.lines).toContain('job git-wrapper-zfs-worktree-tests / share (0) concluded failure');
+            expect(result.lines.at(-1)).toBe('PUBLISHED c-v0.4.10');
+          },
+        }),
+        it({
+          name: 'fails a run when an unknown job failed, because every job but the two checks counts',
+          fn: async () => {
+            const result = formatPublishResult({
+              shipsReleaseArchives: true,
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(unknownFailedRun),
+              version: '0.4.10',
+              cratesIo: { state: 'published', createdAt: '2026-10-29T12:00:00+00:00' },
+              tag: 'c-v0.4.10',
+              expectedAssets,
+              release: foundValue([...expectedAssets]),
+            });
+            expect(result.ok).toBe(false);
+            expect(result.lines.at(-1)).toContain('job a-new-job (forbidden-strings) concluded failure');
+            expect(result.lines.at(-1)).not.toContain('PUBLISHED');
+          },
+        }),
+        it({
+          name: 'fails a run whose own named release job failed even when the run concluded success',
+          fn: async () => {
+            const result = formatPublishResult({
+              shipsReleaseArchives: true,
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(greenConclusionWithFailedReleaseJob),
+              version: '0.4.10',
+              cratesIo: { state: 'published', createdAt: '2026-10-29T12:00:00+00:00' },
+              tag: 'c-v0.4.10',
+              expectedAssets,
+              release: foundValue([...expectedAssets]),
+            });
+            expect(result.ok).toBe(false);
+            expect(result.lines.at(-1)).toContain('job publish-crate (forbidden-strings) concluded failure');
+            expect(result.lines.at(-1)).not.toContain('PUBLISHED');
           },
         }),
         it({
@@ -501,7 +638,7 @@ await describe({
               release: foundValue([]),
             });
             const last = result.lines.at(-1) ?? '';
-            expect(last).toContain('cargo-publish.yml run 42 concluded failure');
+            expect(last).toContain('cargo-publish.yml run 42: job gpc-publish-crate concluded failure');
             expect(last).toContain('not on crates.io');
             expect(last).toContain('missing release assets: a');
           },
@@ -544,7 +681,7 @@ await describe({
               release: foundValue([]),
             });
             expect(result.ok).toBe(false);
-            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
+            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42: job gpc-publish-crate concluded failure');
             expect(result.lines.at(-1)).toContain('missing release assets');
             expect(result.lines.at(-1)).not.toContain('crates.io');
           },
@@ -587,7 +724,7 @@ await describe({
               shipsReleaseArchives: false,
             });
             expect(result.ok).toBe(false);
-            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42 concluded failure');
+            expect(result.lines.at(-1)).toContain('cargo-publish.yml run 42: job gpc-publish-crate concluded failure');
             expect(result.lines.at(-1)).toContain('not on crates.io');
             expect(result.lines.at(-1)).not.toContain('missing release assets');
             expect(result.lines).toContain('release t: none, the registry names no GitHub release for the crate');

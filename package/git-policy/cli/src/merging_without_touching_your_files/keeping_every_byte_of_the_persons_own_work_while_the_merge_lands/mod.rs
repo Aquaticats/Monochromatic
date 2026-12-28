@@ -125,6 +125,9 @@
 //! - `merge_isolation_carry_write_batches.rs`:
 //!   which step of a carry a batch of writes is,
 //!   and the test markers each of its steps reaches.
+//! - `merge_isolation_carry_mark_reached.rs`:
+//!   reaching one test marker of a carry write,
+//!   or refusing the step when the marker variable is malformed.
 //! - `merge_isolation_carry_writes.rs`:
 //!   what a carry writes:
 //!   the index records of a batch,
@@ -274,6 +277,8 @@ pub mod merge_isolation_carry_landed;
 /// the index records of a batch,
 /// one file through a private name and a rename,
 /// and the bounded wait for `index.lock`.
+pub mod merge_isolation_carry_mark_reached;
+
 pub mod merge_isolation_carry_writes;
 
 /// What one captured path's writes are,

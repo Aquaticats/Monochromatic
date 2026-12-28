@@ -25,10 +25,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     Examined,
     examine_and_remove,
 };
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     write,
 };
+
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
@@ -399,7 +400,12 @@ fn hold_a_commit_in_the_worktree(
         index: admin.join("index"),
         reflog: b"commit: the held edit".to_vec(),
         locks: vec![landed.common.join("refs/heads/feature.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(admin.as_path(), &record).expect("the record of the hold");
     assert_eq!(
@@ -1914,6 +1920,38 @@ fn a_landed_worktree_holding_an_ignored_file_the_person_wrote_stays() {
 }
 
 /// What:
+///  A worktree a sweep looked at and kept carries no proof of a queued removal.
+/// Why:
+///  The proof names the tip that landed,
+///  and a removal the person types later reads it:
+///  written for a worktree that stays,
+///  it would refuse that removal as soon as the branch moved on.
+#[test]
+fn a_worktree_a_sweep_kept_carries_no_proof_of_a_queued_removal() {
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-kept-without-proof", ".env\n");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let admin: PathBuf = admin_of(landed.worktree.as_path());
+    std::fs::write(
+        landed.worktree.join(".env").as_path(),
+        b"PASSWORD=the person's own\n",
+    )
+    .expect("a file the person wrote after the add");
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(sweep.kept.len(), 1, "the sweep kept it: {sweep:?}");
+    let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        admin.as_path(),
+    );
+    assert!(
+        proofs.is_empty(),
+        "no removal was queued, so nothing in {} says one was",
+        admin.display()
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
 ///  An ignored file whose bytes this repository's own worktree holds too does not keep it.
 /// Why:
 ///   The bytes are not lost with the worktree,
@@ -1941,6 +1979,55 @@ fn a_landed_worktree_whose_ignored_file_the_repository_also_holds_is_removed() {
         "the service's own removal succeeds"
     );
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
+}
+
+/// What:
+///  An ignored file changed between the remembered sweep look and the service's removal keeps the worktree.
+/// Why:
+///  A remembered equality must never decide a removal:
+///  even when the stamps a remembered answer holds did not change,
+///  the removal look reads the bytes afresh and sees the person's change.
+#[test]
+fn an_ignored_file_changed_after_the_remembered_look_keeps_the_worktree_at_removal() {
+    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
+        "landed-ignored-changed-before-removal",
+        ".env\n",
+    );
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let watched: PathBuf = landed.worktree.join(".env");
+    std::fs::write(landed.main.join(".env").as_path(), b"A=1\n")
+        .expect("the repository's ignored file");
+    std::fs::write(watched.as_path(), b"A=1\n").expect("the worktree's copied ignored file");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let stayed_identity =
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::identity_of_path(
+            watched.as_path(),
+        )
+        .expect("the watched file's identity");
+    let _pinned =
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::identity_reads(
+            stayed_identity,
+        );
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(
+        sweep.handed_over.len(),
+        1,
+        "the unchanged file hands the removal to the service: {sweep:?}"
+    );
+    std::fs::write(watched.as_path(), b"B=1\n")
+        .expect("the person's change after the remembered look");
+    let verdicts: Vec<Verdict> = let_the_service_finish(&sweep, &landed);
+    assert!(
+        matches!(verdicts.as_slice(), [Verdict::Failed(words)] if words.contains(".env")),
+        "the service's removal look keeps the worktree and names the file: {verdicts:?}"
+    );
+    assert!(landed.worktree.exists(), "the worktree stays");
+    assert_eq!(
+        std::fs::read(watched.as_path()).expect("the person's file is still there"),
+        b"B=1\n"
+    );
+    remove(landed.root.as_path());
 }
 
 /// What:
@@ -5327,10 +5414,12 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
         starts_one > 0,
         "the first pass asked which branches finished"
     );
-    // Each remembered worktree still asks landing_still_stands once; the finished-branches pair is cached.
+    // Each remembered worktree asks landing_still_stands twice: before its files are read, and again after that,
+    // because the reading can take minutes and the branch can move meanwhile. The finished-branches pair is cached.
+    let asked_for_each_worktree: usize = 2;
     assert_eq!(
         starts_many,
-        starts_one + (count - 1),
+        starts_one + asked_for_each_worktree * (count - 1),
         "the pass asks the finished-branches question once for one destination, not once per remembered worktree"
     );
     remove(root.as_path());

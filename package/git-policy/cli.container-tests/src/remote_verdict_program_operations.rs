@@ -155,4 +155,9 @@ pub trait RemoteGateProgramOperations {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<ProgramCommandOutcome, RemoteVerdictError>;
+    /// Say whether the test image still exists after every container stage ran.
+    fn image_still_exists(
+        &self,
+        image: &str,
+    ) -> Result<bool, RemoteVerdictError>;
 }

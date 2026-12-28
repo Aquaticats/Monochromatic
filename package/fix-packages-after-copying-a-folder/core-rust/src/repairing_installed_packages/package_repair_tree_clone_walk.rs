@@ -31,6 +31,7 @@ use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_p
     Kind,
     compare_by_relative_path,
 };
+use crate::repairing_installed_packages::package_repair_tree_clone_open_files::hold_open_file_room;
 /// Import the metadata a directory's mode is read from.
 use std::fs::Metadata;
 /// Import the permission bits a directory keeps.
@@ -67,6 +68,7 @@ pub(super) fn walk(
     let mut pending: Vec<PathBuf> = vec![PathBuf::new()];
     while let Some(relative) = pending.pop() {
         let directory: PathBuf = source.join(&relative);
+        let _room = hold_open_file_room(1);
         let listing = match std::fs::read_dir(&directory) {
             Ok(listed_directory) => listed_directory,
             // A directory a test or a tool left without read permission has nothing the clone can take; it is made empty and named.

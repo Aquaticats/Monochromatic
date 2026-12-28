@@ -134,8 +134,6 @@ pub enum Check {
     Sanoid,
     /// The root handler's origin snapshot mounts of adds.
     OriginSnapshotMount,
-    /// The optional diff permission a kept-list add asks the pool for.
-    DiffPermission,
 }
 
 impl Check {
@@ -195,7 +193,6 @@ impl Check {
             Check::BackupCoverage => "backup-coverage",
             Check::Sanoid => "sanoid",
             Check::OriginSnapshotMount => "origin-snapshot-mount",
-            Check::DiffPermission => "diff-permission",
         };
     }
 }

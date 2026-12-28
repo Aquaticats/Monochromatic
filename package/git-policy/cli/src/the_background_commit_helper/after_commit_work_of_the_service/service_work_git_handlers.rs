@@ -79,13 +79,20 @@ pub struct GitHandlers {
     /// which the two looks raise while they run so the service does not exit idle.
     /// `None` in a control that runs the handlers without a serving loop.
     busy: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
+    /// The awaited settle a fast-forward of a pushed branch hands to the merge folder,
+    /// which the command that runs this service supplies.
+    pub(crate) settle_failed_merge_on_a_task:
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 }
 
 /// Methods over the real handlers.
 impl GitHandlers {
     /// Handlers that run real Git in `context`,
     /// with no review credential yet.
-    pub fn new(context: GitContext) -> GitHandlers {
+    pub fn new(
+        context: GitContext,
+        settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
+    ) -> GitHandlers {
         return GitHandlers {
             context,
             review_keys: std::collections::HashMap::new(),
@@ -96,7 +103,18 @@ impl GitHandlers {
             #[cfg(test)]
             push_environment: Vec::new(),
             busy: None,
+            settle_failed_merge_on_a_task,
         };
+    }
+
+    /// Handlers a control makes without a command that runs the service,
+    /// with the settle a fast-forward of a branch hands to the merge folder.
+    #[cfg(test)]
+    pub(crate) fn new_for_a_test(context: GitContext) -> GitHandlers {
+        return GitHandlers::new(
+            context,
+            crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+        );
     }
 
     /// The same handlers keeping the service's count of work in flight.
@@ -195,6 +213,7 @@ impl GitHandlers {
             #[cfg(test)]
             push_environment: self.push_environment.clone(),
             busy: self.busy.clone(),
+            settle_failed_merge_on_a_task: self.settle_failed_merge_on_a_task,
         };
     }
 

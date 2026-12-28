@@ -16,9 +16,19 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Proof,
     Unheld,
     journal_words,
+    kept_for_an_unseen_git_words,
     told_words,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
+    THE_FIRST_PROCESS_NAMESPACE,
+    THE_FIRST_USER_NAMESPACE,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+    folder_of,
+    identity_of_process,
+    record_text,
+};
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::{
     acquire_on,
     acquire_within,
@@ -27,6 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::{
     Platform,
     SYSTEM,
+    standing_in_the_first_namespaces_of,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::{
     Announce,
@@ -34,7 +45,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     lock_path_of,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::Holder;
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,
@@ -43,6 +54,7 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_background_commit_helper::landing_commits::index_reset_support_probe::index_with_extensions;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -56,6 +68,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::io::Write;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -114,6 +127,49 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     let index: PathBuf = root.join("index");
     std::fs::write(&index, "old index").expect("index");
     return (root, index);
+}
+
+/// A namespace question that says this process stands in the computer's first process and user namespaces.
+fn in_the_first_namespaces() -> bool {
+    return true;
+}
+
+/// A namespace question that says this process cannot see every process of the computer.
+fn outside_the_first_namespaces() -> bool {
+    return false;
+}
+
+/// The real platform with its namespace question answered `First`.
+fn platform_in_the_first_namespaces() -> Platform<'static> {
+    return Platform {
+        in_the_first_namespaces,
+        ..SYSTEM
+    };
+}
+
+/// The real platform with its namespace question answered `Another` or `Unreadable`.
+fn platform_outside_the_first_namespaces() -> Platform<'static> {
+    return Platform {
+        in_the_first_namespaces: outside_the_first_namespaces,
+        ..SYSTEM
+    };
+}
+
+/// A fixture process table whose namespace links stand where `processes` and `users` say.
+fn process_table_standing(
+    name: &str,
+    processes: Option<&str>,
+    users: Option<&str>,
+) -> PathBuf {
+    let root: PathBuf = fixture(name);
+    let links: PathBuf = root.join("self").join("ns");
+    std::fs::create_dir_all(links.as_path()).expect("the namespace folder");
+    for (file, target) in [("pid", processes), ("user", users)] {
+        if let Some(path) = target {
+            std::os::unix::fs::symlink(path, links.join(file)).expect("the namespace link");
+        }
+    }
+    return root;
 }
 
 /// A rename that the filesystem refuses because it has no rename that never replaces.
@@ -998,11 +1054,11 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     remove(root.as_path());
 }
 
-/// A lock with content,
+/// A lock holding a whole index,
 /// a lock carrying the service's marker,
 /// and a lock a scan saw a holder of are all left where they are,
 /// whatever the PID file says:
-/// only an empty lock nothing holds and nothing stands behind is removed.
+/// only an empty lock or one holding no whole index that nothing stands behind is removed.
 #[test]
 fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     let (root, index) = index_in("unheld-gone-owner-kept");
@@ -1011,7 +1067,8 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
-    std::fs::write(&lock, "a written index").expect("a lock with content");
+    let whole: Vec<u8> = index_with_extensions("unheld-gone-owner-index", "2");
+    std::fs::write(&lock, whole).expect("a lock with the whole index");
     assert_eq!(
         remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
@@ -1344,6 +1401,7 @@ fn judge_one_dead_lock_at_once_in_this_process() {
         Unheld::Removed(_) => "removed",
         Unheld::Changed => "changed",
         Unheld::Kept => "kept",
+        Unheld::KeptForAnUnseenGit => "kept-for-an-unseen-git",
     };
     std::fs::write(barrier.join(format!("{who}.outcome")), word).expect("the judge's answer");
     assert!(
@@ -1564,4 +1622,333 @@ fn an_empty_or_damaged_pid_file_is_set_aside_with_the_lock_it_says_nothing_about
         );
         remove(root.as_path());
     }
+}
+
+/// A cut real index in the lock is removed on the same proof as an empty one,
+/// and the set-aside file keeps the cut bytes.
+#[test]
+fn a_cut_index_lock_is_removed_on_the_proof_of_an_empty_one() {
+    let (root, index) = index_in("cut-index-removed");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-removed-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    let Unheld::Removed(proof) = outcome else {
+        panic!("a cut index lock was not removed: {outcome:?}");
+    };
+    assert_eq!(proof.size, cut.len() as u64);
+    assert!(!lock.exists(), "the cut lock is gone");
+    let aside: &PathBuf = proof.set_aside.first().expect("the lock is set aside");
+    assert_eq!(
+        std::fs::read(aside).expect("the set-aside bytes"),
+        cut,
+        "the cut bytes are kept in the set-aside file"
+    );
+    remove(root.as_path());
+}
+
+/// A cut index lock is kept where this process cannot see every process,
+/// because a Git outside its namespaces may be writing it.
+#[test]
+fn a_cut_index_lock_is_kept_where_this_program_cannot_see_every_process() {
+    let (root, index) = index_in("cut-index-unseen");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-unseen-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_outside_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert_eq!(outcome, Unheld::KeptForAnUnseenGit);
+    assert_eq!(std::fs::read(&lock).expect("the lock stays"), cut);
+    remove(root.as_path());
+}
+
+/// An empty index lock keeps the rule of release 0.6.1-alpha.149
+/// and is removed where this program cannot see every process.
+#[test]
+fn an_empty_index_lock_is_removed_where_this_program_cannot_see_every_process() {
+    let (root, index) = index_in("empty-index-unseen");
+    std::fs::write(lock_path_of(&index), "").expect("an empty index lock");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_outside_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "an empty lock is removed in any namespace: {outcome:?}"
+    );
+    assert!(!lock_path_of(&index).exists(), "the empty lock is gone");
+    remove(root.as_path());
+}
+
+/// The words for a lock kept for an unseen Git name the lock,
+/// why it stays,
+/// the command that removes it,
+/// and quote a path with a space.
+#[test]
+fn the_words_for_a_lock_kept_for_an_unseen_git_say_why_and_what_to_do() {
+    let lock: PathBuf = PathBuf::from("/repo/.git/index lock");
+    let said: String = kept_for_an_unseen_git_words(lock.as_path());
+    for part in [
+        "/repo/.git/index lock",
+        "not a whole index",
+        "cannot see every process",
+        "remove it by hand",
+        "rm -- '/repo/.git/index lock'",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+}
+
+/// Both namespaces must be the computer's first for a lock with content to be removed.
+#[test]
+fn a_lock_with_content_is_removed_only_in_the_first_process_and_user_namespaces() {
+    for (name, processes, users, first) in [
+        (
+            "namespace-standing-first",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some(THE_FIRST_USER_NAMESPACE),
+            true,
+        ),
+        (
+            "namespace-standing-process",
+            Some("pid:[4026532000]"),
+            Some(THE_FIRST_USER_NAMESPACE),
+            false,
+        ),
+        (
+            "namespace-standing-user",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some("user:[4026532001]"),
+            false,
+        ),
+        ("namespace-standing-unreadable", None, None, false),
+    ] {
+        let table: PathBuf = process_table_standing(name, processes, users);
+        assert_eq!(
+            standing_in_the_first_namespaces_of(table.as_path()),
+            first,
+            "{name}"
+        );
+        remove(table.as_path());
+    }
+}
+
+/// A whole index in each real Git variant is kept by the removal.
+#[test]
+fn a_whole_index_lock_of_every_kind_is_kept() {
+    for version in ["2", "3", "4"] {
+        let (root, index) = index_in(format!("whole-index-kept-{version}").as_str());
+        let lock: PathBuf = lock_path_of(&index);
+        let whole: Vec<u8> = index_with_extensions(
+            format!("whole-index-kept-source-{version}").as_str(),
+            version,
+        );
+        std::fs::write(&lock, whole.as_slice()).expect("the whole index lock");
+        assert_eq!(
+            remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
+            Unheld::Kept,
+            "version {version}"
+        );
+        assert_eq!(std::fs::read(&lock).expect("the lock stays"), whole);
+        remove(root.as_path());
+    }
+    let sha_root: PathBuf = fixture("whole-index-kept-sha256");
+    let repo: PathBuf = sha_root.join("repo");
+    std::fs::create_dir_all(repo.as_path()).expect("the repository folder");
+    fixture_git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\n").expect("a.txt");
+    fixture_git(repo.as_path(), &["add", "a.txt"]);
+    fixture_git(repo.as_path(), &["commit", "--quiet", "--message=one"]);
+    let sha_index: PathBuf = repo.join(".git").join("index");
+    let lock: PathBuf = lock_path_of(&sha_index);
+    let sha_whole: Vec<u8> = std::fs::read(&sha_index).expect("the sha256 index");
+    std::fs::write(&lock, sha_whole.as_slice()).expect("a sha256 lock");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &sha_index, &complete_and_empty),
+        Unheld::Kept,
+        "SHA-256 index"
+    );
+    remove(sha_root.as_path());
+    let skip_root: PathBuf = fixture("whole-index-kept-skip-hash");
+    let skip_repo: PathBuf = repository(skip_root.as_path(), "repo");
+    fixture_git(skip_repo.as_path(), &["config", "index.skipHash", "true"]);
+    std::fs::write(skip_repo.join("a.txt"), b"one\n").expect("a.txt");
+    fixture_git(skip_repo.as_path(), &["add", "a.txt"]);
+    fixture_git(skip_repo.as_path(), &["commit", "--quiet", "--message=one"]);
+    let skip_index: PathBuf = skip_repo.join(".git").join("index");
+    let skip_lock: PathBuf = lock_path_of(&skip_index);
+    let skip_whole: Vec<u8> = std::fs::read(&skip_index).expect("the skipHash index");
+    std::fs::write(&skip_lock, skip_whole.as_slice()).expect("a skipHash lock");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &skip_index, &complete_and_empty),
+        Unheld::Kept,
+        "skipHash index"
+    );
+    remove(skip_root.as_path());
+}
+
+/// A cut index lock that a process holds open for writing is kept.
+#[test]
+fn a_cut_index_lock_open_for_writing_is_kept() {
+    let (root, index) = index_in("cut-index-held");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-held-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let child: std::process::Child = holder_of(&lock);
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    release(child);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(
+        std::fs::read(&lock).expect("the lock stays"),
+        cut,
+        "the held cut lock keeps its bytes"
+    );
+    remove(root.as_path());
+}
+
+/// A cut index lock that grows between the two looks is kept.
+#[test]
+fn a_cut_index_lock_that_grows_between_the_looks_is_kept() {
+    let (root, index) = index_in("cut-index-grows");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-grows-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let growing_lock: PathBuf = lock.clone();
+    let scan = move |given_lock: &Path, device: u64, inode: u64| -> HolderEvidence {
+        let mut file: std::fs::File = std::fs::OpenOptions::new()
+            .append(true)
+            .open(growing_lock.as_path())
+            .expect("the lock opens to grow");
+        file.write_all(b"more bytes").expect("the lock grows");
+        return complete_and_empty(given_lock, device, inode);
+    };
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &scan);
+    assert_eq!(outcome, Unheld::Kept);
+    assert!(
+        std::fs::metadata(&lock).expect("the lock stays").len() > cut.len() as u64,
+        "the grown lock is left where it is"
+    );
+    remove(root.as_path());
+}
+
+/// A cut index lock that becomes a whole index between the two looks is kept.
+#[test]
+fn a_cut_index_lock_that_becomes_whole_between_the_looks_is_kept() {
+    let (root, index) = index_in("cut-index-becomes-whole");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-becomes-whole-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let changing_lock: PathBuf = lock.clone();
+    let complete_whole: Vec<u8> = whole.clone();
+    let scan = move |given_lock: &Path, device: u64, inode: u64| -> HolderEvidence {
+        std::fs::write(changing_lock.as_path(), complete_whole.as_slice())
+            .expect("the lock becomes whole");
+        return complete_and_empty(given_lock, device, inode);
+    };
+    let outcome: Unheld = remove_if_unowned(&platform_in_the_first_namespaces(), &index, &scan);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(
+        std::fs::read(&lock).expect("the whole lock stays"),
+        whole,
+        "the whole index is not removed"
+    );
+    remove(root.as_path());
+}
+
+/// An index lock whose version cannot be judged is kept.
+#[test]
+fn an_unjudged_index_version_keeps_the_lock() {
+    let (root, index) = index_in("unjudged-index-version");
+    let lock: PathBuf = lock_path_of(&index);
+    let mut changed: Vec<u8> = index_with_extensions("unjudged-index-version-source", "2");
+    changed[4..8].copy_from_slice(&9u32.to_be_bytes());
+    std::fs::write(&lock, changed.as_slice()).expect("an unjudged index version");
+    assert_eq!(
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists(), "an unjudged index version keeps the lock");
+    remove(root.as_path());
+}
+
+/// A cut lock whose PID file names a number this table does not have and which no record of the wrapper's commands names is kept:
+/// a Git in another PID namespace or container may be writing at that moment.
+#[test]
+fn a_cut_index_lock_with_an_unknown_pid_and_no_record_is_kept() {
+    let (root, index) = index_in("cut-index-no-record");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-no-record-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let pid: i64 = dead_pid();
+    std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
+        .expect("the PID file of a process this table does not have");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(std::fs::read(&lock).expect("the lock stays"), cut);
+    remove(root.as_path());
+}
+
+/// A cut lock whose PID file names an unknown number is removed when a record of the wrapper's own commands proves that process ended.
+#[test]
+fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
+    let (root, index) = index_in("cut-index-recorded-gone");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-recorded-gone-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let mut child: std::process::Child = spawn_owned(std::process::Command::new("sleep").arg("30"))
+        .expect("a process that will end");
+    let pid: i64 = i64::from(child.id());
+    let identity: String = identity_of_process(pid).expect("its identity while it runs");
+    child.kill().expect("the process ends");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
+    std::fs::write(lock_pid_path(&index), format!("pid {pid}\n")).expect("the PID file");
+    let folder: PathBuf = folder_of(index.parent().expect("the git directory"));
+    std::fs::create_dir_all(folder.as_path()).expect("the record folder");
+    std::fs::write(
+        folder.join("record-killed-status"),
+        record_text(&[("child", pid, identity)]),
+    )
+    .expect("the record of our killed command");
+    let outcome: Unheld = remove_if_unowned(
+        &platform_in_the_first_namespaces(),
+        &index,
+        &complete_and_empty,
+    );
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "a recorded gone process lets the cut lock go: {outcome:?}"
+    );
+    assert!(!lock.exists());
+    remove(root.as_path());
 }

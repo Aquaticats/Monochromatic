@@ -964,6 +964,76 @@ fn an_unmount_request_is_answered_by_the_step_that_builds_it() {
 }
 
 /// What:
+///  An unmount request whose slot record and done receipt are gone answers done
+///  when a private destruction plan of this clone stands and the host table lists no mount of the clone.
+/// Why:
+///  A reboot empties root's receipts and the first unmount ended the slot's record,
+///  so a plan a killed removal left is what still proves the clone was unmounted.
+#[test]
+fn a_plan_answers_done_when_the_slot_record_and_done_receipt_are_gone() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::a_plan_answers_done_when_the_slot_record_and_done_receipt_are_gone",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("plan-answer-after-reboot");
+    let common: PathBuf = fixture.checkout.join(".git");
+    std::fs::create_dir_all(common.as_path()).expect("the common directory is made");
+    let folder =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder::open_or_create(
+            common.as_path(),
+        )
+        .expect("the plan folder opens");
+    let mut facts =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts();
+    facts.clone_guid = DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical GUID");
+    facts.clone_dataset = String::from(CLONE);
+    facts.target = fixture
+        .checkout
+        .join(".claude")
+        .join("worktrees")
+        .join("one");
+    let plan =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan::first_write(
+            facts,
+            &[],
+        );
+    let _plan_path: PathBuf = folder.publish(&plan).expect("the plan publishes");
+    let value: String = format!("v1:{MOUNT_NONCE}:unmount");
+    let reader: ScriptedReader = reader_with(Some(value.as_str()), CLONE);
+    let attach: ScriptedAttach = ScriptedAttach {
+        answer: AttachStepOutcome::Attached {
+            mount: mounted(),
+        },
+        asked: Cell::new(0),
+    };
+    let receipts: ReceiptsFolder = fixture.opened_receipts();
+    let claims: SlotClaimDirectory = fixture.opened_claims();
+    let outcome: CloneOutcome = sweep_one_clone(
+        &context(&fixture, &reader, &attach, &receipts, &claims),
+        CLONE,
+        None,
+    );
+    assert!(
+        matches!(
+            outcome,
+            CloneOutcome::Unmounted {
+                mount_id: 0,
+                ..
+            }
+        ),
+        "root answers done from the plan when the clone is mounted nowhere: {outcome:?}"
+    );
+    let filed: CloneMountReceipt = receipts
+        .read(DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"))
+        .expect("the folder reads")
+        .expect("a done receipt is filed");
+    assert_eq!(filed.outcome, ReceiptOutcome::Done);
+    assert_eq!(filed.operation.word(), "unmount");
+}
+
+/// What:
 ///  A mount the rollback took down files a failed receipt naming the post-check,
 ///  and a mount the rollback could not take down files one naming the rollback.
 /// Why:

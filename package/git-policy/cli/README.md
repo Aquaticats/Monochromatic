@@ -313,6 +313,14 @@ run the real Git unchanged.
   "Retry after a moved branch").
   Concurrent commits from several worktrees or sessions therefore never overwrite each other,
    and none waits for another.
+  When two commits of one file are held behind a lock and one was written before the other,
+   both changes land when the later commit read the file after the earlier one,
+   and otherwise the earlier change is kept or Git names the file as a conflict;
+   a later commit that names a file whose bytes equal the old branch still takes the earlier held change back and lands its own version,
+   because the exact paths the command named travel with the request and the held record;
+   on a detached HEAD a later held commit expects the commit the earlier batch landed.
+  The index update of a carried commit compares entries with the branch value it moved from,
+   so after two held commits of one file `git status` matches the second commit.
   The wrapper takes no lock of its own:
   a commit meets only Git's `index.lock`,
    which the service holds for the branch move and the index build only (a median of 5 ms in the measurement in `SPEC.md`).
@@ -331,7 +339,7 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  it is judged like any other empty `index.lock` without a marker
+  it is judged like any other `index.lock` that holds no whole index and carries no marker
   (`SPEC.md`,
   [Placement and its refusals](SPEC.md#placement-and-its-refusals)),
   a commit,
@@ -359,7 +367,8 @@ run the real Git unchanged.
   or one held by a process of another PID namespace),
   with one exception the owner chose (2026-11-07,
   "Service removes it"):
-  an empty `index.lock` with no marker,
+  an `index.lock` that holds no whole index (empty,
+  or content that is not a whole index) with no marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   no process that a complete scan of every readable process finds holding it open for writing,
@@ -371,23 +380,36 @@ run the real Git unchanged.
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
   The removed lock is set aside in the common Git directory's `monochromatic-git-policy-cli/discarded/<stamp>` folder.
-  A process in another user namespace,
+  A process in another process or user namespace,
   or one the scan may not read,
   cannot be seen,
-  so in a sandbox or a container a forwarded command leaves the lock.
-  The service's removal for a commit does not ask this,
-  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
+  so in a sandbox or a container a forwarded command leaves an empty lock,
+  and keeps any lock holding no whole index.
+  The same guard holds for the service's own wait and for the settlement of held commits
+  (`service_index_unheld_removal_after_the_proof.rs`):
+  a service inside a container removes an empty lock as release 0.6.1-alpha.149 did,
+  and keeps a lock that is not empty,
+  because a Git outside it may be writing that lock now.
+  The person or the command that meets such a kept lock gets a line that says why it stays and gives `rm -- '<path>'` for a person who knows no Git uses the repository in any container.
+  A lock with content that is no whole index stays while its PID file names a number this process table does not have,
+  unless a record of the wrapper's own commands proves that very process ended:
+  a Git in another container can still be writing it.
   A command that is already waiting does not ask again,
   because the proof reads every process's open files.
   The specification's [empty-lock bullet](SPEC.md#windows-that-need-another-process)
   and [its wait section](SPEC.md#every-wait-has-a-bound) have the exact proof.
-  A lock with content is left,
+  A lock that is a whole index is left,
   because a native `git commit --all`,
-  `--only` or with paths keeps `index.lock` with the index written into it through its editor,
+  `--only` or with paths keeps `index.lock` with the whole index written into it through its editor,
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
   `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
-  widening the removal to such locks is the owner's to decide.
+  a lock whose content is not a whole index is removed on the same proof as an empty one
+  where the remover stands in the computer's first process and user namespaces,
+  by the service and by a forwarded command that writes the index,
+  kept with a line saying why and what to do outside them,
+  and a lock that changed in size,
+  time or inode between the two looks is kept.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
   "Refuse and name it (Recommended)").
@@ -416,6 +438,12 @@ run the real Git unchanged.
   The wrapper waits for the lock,
   lands the merge on a branch that moved meanwhile,
    and computes the merge from Git objects,
+  and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
+  while a lock that stays leaves the merge whole on its side ref and the command goes on,
+  and a merge's install leaves a marker beside its record before its first write,
+  so a merged file over the branch's old entry counts as that install's work only while the marker stands;
+  the record keeps schema version 5 and says its writer leaves the marker in a field 0.6.1-alpha.148 ignores,
+  while a schema 5 record without that field was left by that release and is judged as that release judged it,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.
@@ -1169,7 +1197,15 @@ run the real Git unchanged.
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
-  a Git command typed in its folder checks the bare folder below the mount
+  one look at the mount table lets a mounted clone run as usual,
+  with no second look and no extra system call.
+  A failed mount reading is never taken for "not mounted";
+  a reading that says the clone is not mounted is confirmed by a second,
+  independent reading
+  before a command is refused or a mount is asked for,
+  and a failed reading with no mounted answer refuses in one line saying the mount state could not be read,
+  not that the worktree is not mounted.
+  A Git command typed in the folder confirms the absence and checks the bare folder below the mount
   and refuses in one line when files lie there,
   saying none is lost and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
   which moves them aside whole and mounts the clone.
@@ -1191,7 +1227,8 @@ run the real Git unchanged.
   When a live removal holds the slot or the mount does not come back within the bound,
   the command fails with one line saying the worktree is not mounted,
   that no file is lost,
-  and what to type;
+  and what to type,
+  and only after independent readings confirmed that no clone mount stands at the slot;
   `git worktree list`,
   `git worktree remove`,
   the add or removal of that slot,
@@ -1210,6 +1247,18 @@ run the real Git unchanged.
   open no folder of it and wait for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
+  A try the service's look cannot make because a live command holds the slot,
+  asked it to let go or another service holds the pass claim,
+  leaves one pending upkeep record for that slot,
+  which waits without maintenance or a new record while that reason stands and brings the try back after it ends;
+  the drain waits until the end of a paused record or a growing interval bounded by `WITHDRAW_CEILING`,
+  and a service with only that wait keeps itself busy until the look happens;
+  a look asked for while another runs looks once more when it ends,
+  and a stopping service starts no look and leaves its record pending.
+  Give-way words are judged by process number and start,
+  errors count tries with growing pauses and the queue's bound,
+  and a service with only such a record can still end idle,
+  so the add never waits without a try until another command.
   Only a `git worktree` command (`list`,
   `add`,
   `remove`,
@@ -1281,15 +1330,8 @@ run the real Git unchanged.
   A normal add records no digest of the tree.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
-  A later add can follow the kept leave-out list an earlier add wrote at `<slot>.leave-out-list.<guid>.<txg>` beside the slot's binding record.
-  The list records the folders the earlier full walk left out and the walk's duration,
-  keyed by the origin snapshot's GUID and creation transaction group.
-  An add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of that walk time.
-  Asking needs the `diff` permission on the checkout dataset's snapshots,
-  granted with `zfs allow -d -u <account> diff <dataset>`.
-  Without it the add walks every folder,
-  adds one timing note,
-  and `doctor` reports the missing permission as a hint with the same command.
+  Every add walks the folders;
+  list files an earlier release wrote at `<slot>.leave-out-list.<guid>.<txg>` beside the slot's binding record and temporary `.cli-git-leave-out-list-<hex>` files are recognized by `doctor` and removed with their slot by a removal and the service's sweep.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
@@ -2432,6 +2474,22 @@ A landed worktree is removed provided all of these hold:
    no tracked file is modified or staged there and no untracked file exists.
 
 A worktree that fails one of those is kept and the report says why.
+
+The sweep asks every reason to stay that needs no copied file's content before it compares any ignored file:
+the branch,
+the clone lock,
+an unfinished operation,
+a process working in the worktree and an unsaved record of its own Git directory keep it without a file read.
+A comparison of one copied ignored file with the compared checkout is remembered in the service's process memory,
+not on disk,
+by both files' device,
+inode,
+size,
+change time and modification time,
+and made again when any of those changed;
+a stamp too recent to trust is not remembered,
+the memory is bounded and forgets worktrees that are gone,
+and before a worktree is removed its ignored files are read afresh so a remembered answer never decides a removal.
 
 An ordinary add writes a creation record after Git accepts the worktree.
 A successful ZFS clone takes a separate path.
@@ -3734,7 +3792,7 @@ for the host it finds:
 on an ostree or bootc host,
 for the filesystem the kernel command line configures (the one mounted at `/sysroot`)
 with exactly one `rootflags=` word on the running command line,
-`sudo rpm-ostree kargs --delete=rootflags=<old> --append=rootflags=<old>,user_subvol_rm_allowed` (delete and append,
+`sudo rpm-ostree kargs '--delete=rootflags=<old>' '--append=rootflags=<old>,user_subvol_rm_allowed'` (delete and append,
 because the value contains `=` and libostree splits each argument at the first `=`,
 which makes `--replace` read the old value wrongly),
 then a reboot;
@@ -3874,8 +3932,15 @@ and where it differs from that record:
   because nothing reads whether that clone's worktree holds changes;
   that refusal names the one force that passes it.
   A removal that resumes its own plan reads the clone's cleanliness again whenever the clone is mounted at its slot,
-  and an unmounted resume goes on only while the clone's standing desired-state request is still the unmount request the plan records;
+  and an unmounted resume goes on only while the clone's standing desired-state request is
+  the unmount request the plan records,
+  matched by nonce,
+  or once the pool proves the clone gone;
   otherwise it refuses.
+  A resumed removal publishes its plan under its new unmount request nonce before it asks
+  only when the clone is mounted nowhere,
+  so a clone mounted at its slot keeps its earlier plan nonce while a request waits,
+  and an unforced removal refuses over work written in it after a kill.
 - every other refusal of this removal refuses at every count,
   such as a record that cannot be read,
   the slot's claim,
@@ -4341,6 +4406,12 @@ Check it separately for earlier losses.
 
 When a removal was interrupted,
 wait for the removal and any child processes it started to exit.
+A removal killed after its plan was written finishes when it is typed again,
+also after a reboot emptied root's receipts and the first unmount removed the slot's identity record:
+root answers `done` only when the clone is mounted nowhere and root read a destruction plan itself under the account's owner and mode rules that names that clone's dataset,
+GUID and slot;
+otherwise it refuses `slot-identity`,
+and the sentence names running the removal again or `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
 To inspect the files before deciding whether to remove them,
 use the slot name alone in the original checkout.
 For a worktree at `.claude/worktrees/topic`,
@@ -6878,6 +6949,11 @@ Now the merge runs and the person's work is carried across it:
 - A merge killed after it cleared those paths puts the captured bytes back
   when it turns out the merge never landed,
   and carries them when it did.
+  A record with no side reference and nothing of the merge installed gives them back at once,
+  before waiting for a branch lock or a held commit.
+  A carry that fails after the merge landed stops the command and says the branch holds the merge and that the edits are kept,
+  naming the record and the capture ref that hold their bytes;
+  the record stays.
   A layer the person saved again while the merge ran stays as they left it,
   and is named.
 - What Git's own update left at each path is written beside the merge's record
@@ -6912,6 +6988,20 @@ Now the merge runs and the person's work is carried across it:
   and anything else is kept and named rather than put back on a guess.
 
 A merge over a checkout whose own paths are clean runs exactly as it did.
+A native merge that runs through Git waits for another program's `index.lock` before Git starts,
+naming the holder.
+When another program takes the lock again between that wait's end and Git's start,
+Git's refusal to create the lock changes nothing:
+the merge waits again and runs Git again within the same bound counted from the first wait's start,
+and prints only the final attempt's words.
+A merge whose failed Git run changed something is never run twice;
+Git's words must name `index.lock` and `File exists`,
+and `MERGE_HEAD` and `MERGE_AUTOSTASH` must be unchanged before and after it.
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
+A lock that never goes ends at the bound with Git's refusal and an unchanged checkout.
 The endings that change nothing in the branch,
 the index or a file are:
 - The merge conflicts textually in the main checkout,
@@ -7214,14 +7304,21 @@ and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
 No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
-(an empty lock with no marker,
-no Git lock PID file naming a living process,
+(an empty lock keeps its own rule,
+including one whose PID file names a number this table does not have,
+and is removed in any namespace release 0.6.1-alpha.149 allowed;
+a lock with content that is not a whole index stays outside the computer's first process and user namespaces,
+with a line saying why it stays and what to do,
+and goes where the process stands in those first namespaces and no PID file stands and no live Git using this index exists,
+or where a record of the wrapper's own commands proves that very process ended;
+a lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
+because a Git in another PID namespace or container may be writing at that moment;
 no process a complete scan finds holding it open for writing,
 no live Git using this very index,
 and an unreadable process keeps nothing) and goes on,
 and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
-and so does one whose content is not empty.
+and so does one whose content is a whole index or cannot be judged as one.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
 `monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,
@@ -7467,6 +7564,33 @@ through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A saved merge behind an earlier held commit of its branch waits whole and the command goes on
+while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
+a held commit whose lock still stands holds the merge whole,
+while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A record whose merge was killed before it installed anything and that names no side reference waits for neither:
+recovery gives the captured edits back and drops the record at once.
+A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
+A branch that moved between recovery's reading of it and the look before the install wrote nothing,
+so the record stays and the command goes on,
+a record without a side ref too.
+A branch write a lock refuses puts back only paths still holding the merge's content,
+by mode and object,
+leaves and names any newer save,
+restores the person's captured work after those steps and waits;
+a put-back whose merge paths still wait for the index lock stops the command and says the merge is partly installed,
+never that the checkout is free of the merge.
+a merge with no side ref gets one before the first byte is put back,
+the line names the reference lock,
+and the put-back runs only while the branch still names the old commit;
+when the branch moved,
+a cut put-back is finished onto the moved head,
+its captured edits come back,
+and the saved merge goes its usual way.
+Its putting-back marker lets the next command finish a kill in the middle,
+restore captured edits after the putting-back's steps on every pass,
+and do so before any reference lock wait.
+Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
 even when the branch that was typed has moved on,
@@ -7493,7 +7617,10 @@ The merge is not made again when:
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits or a deletion the old or moved head does not already hold;
+  a captured layer equal to an entry of either head is dropped,
+  an absent layer counts as equal to a head only where that head has no entry at the path,
+  and a path stays captured while either layer differs from both heads;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
 
@@ -7866,6 +7993,16 @@ Nothing of the person's is lost:
 the captured change is the commit's,
 the worktree keeps its bytes,
 and the index catches up when the branch moves.
+A request a held batch left out is not told another request's commit is held:
+it is prepared again and ends as a commit of its own,
+held behind the earlier one or landed,
+and a settlement that lands a held commit releases its push the same way the service's own look does.
+An amend of a merge tip lands after the earlier commit as a new commit,
+a second commit of an unborn branch lands from the first,
+a merge conclusion with two parents lands on the moved branch with its other parent as the second parent,
+and one that cannot be carried says it stays kept and names `git merge` of its kept ref.
+A held request sent again is answered from its held record and lands once,
+and a push left held after the record went is released by the next look or command.
 
 While a commit is held,
 every command in that worktree says so on standard error:
@@ -8483,24 +8620,37 @@ and a configuration that does not name a policy behaves exactly as it did before
   A tracked `package.json5`,
    `package.yaml` or `package.yml` is a finding too,
    reported by name without reading it.
-  The policy checks syntax only:
-   it looks up no catalog entry and does not read `pnpm-workspace.yaml`.
+  The policy judges each manifest with the `pnpm-workspace.yaml` of the same snapshot,
+   never with the working folder's copy when they differ,
+   and refuses a `catalog:` or `catalog:<name>` reference
+   whose package has no entry in that catalog.
+  An entry in `overrides` is not a catalog entry and the finding says so when one has the same name.
+  A manifest outside the workspace's `packages` patterns is not judged for a catalog entry.
+  When `pnpm-workspace.yaml` itself changes,
+   every tracked manifest of that snapshot is judged,
+   so removing an entry still in use is refused too.
   It runs when a commit is made,
    when `git add` stages,
    after a landed commit,
    before a push,
-   and for `check`;
-   it proposes no correction,
+   and for `check`.
+  When `git add` stages and before a push it judges the spelling only and looks up no catalog entry.
+  A `git add` stages one part of a commit:
+   the new manifest of a package comes first and the list after it,
+   and the commit judges both together.
+  Before a push each commit was judged with the list of its own commit when it was made,
+   and the push checks judge the whole tree again.
+  It proposes no correction,
    so `fix` skips it.
   The finding codes are `unsupported-manifest-format`,
    `invalid-manifest`,
    `malformed-section`,
    `duplicate-key`,
-   `non-string-specifier` and `disallowed-specifier`.
+   `non-string-specifier`,
+   `disallowed-specifier` and `missing-catalog-entry`.
   A `warn` lets a literal version into the commit,
    so it earns the unsafe-`warn` notice.
-  This repository's `monochromatic-git-policy-cli.config.jsonc` does not list it yet,
-   so the policy is off here.
+  This repository's `monochromatic-git-policy-cli.config.jsonc` lists it at `error`.
 - `security/forbidden-strings`:
    default `error`.
   Scans candidate bytes and path names with the linked scanner.
@@ -9062,8 +9212,10 @@ fractional or non-numeric value is ignored.
   at a terminal or without one,
    while a key without a passphrase needs no agent at all,
    which a control against a throwaway `sshd` proves.
-  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"`,
-   or `eval (ssh-agent -c)` in fish,
+  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"`
+   in bash and zsh,
+   `eval (ssh-agent -c)` in fish,
+   or `ssh-agent -s | ForEach-Object { if ($_ -match '^(\w+)=([^;]*)') { Set-Item "Env:$($Matches[1])" $Matches[2] } }` in pwsh,
    whose own syntax the Bourne form is not) and load the key with
    `ssh-add` (`ssh-add <key file>` for a key outside the default list),
    or to use a key without a passphrase;
@@ -10401,7 +10553,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   where a machine has no btrfs folder its gate verdict names the count of controls that did not run and is not green
   unless every skip is the acknowledged off-btrfs control.
   `native.test.host.btrfs` is the other half of that bargain.
-  It points `CLI_GIT_TEST_ROOT` at `${HOME}/temp/agent/cli-git-btrfs-fixtures`
+  It points `CLI_GIT_TEST_ROOT` at `$HOME/temp/agent/cli-git-btrfs-fixtures`
   (or at the directory that variable already names),
   unsets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
   and runs every target on that root with `--success-output=final`,
@@ -10933,7 +11085,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   `--repository <path>` names the checkout the worktree belongs to
   (otherwise the nearest folder above the caller whose `.git` is a folder),
   `--log-directory <path>` names the log folder
-  (otherwise `${HOME}/temp/agent/gate`,
+  (otherwise `$HOME/temp/agent/gate`,
   or `GIT_POLICY_GATE_LOG_DIRECTORY`),
   and `--unit-cpu-quota`,
   `--unit-memory-max`,
@@ -11081,8 +11233,7 @@ and the same account runs the work.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 # Add --keep-machine when the next call will use the machine at once;
 # without it the call destroys the machine at its end.
-pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
-  --backend beam --prefix sample --keep-machine checks sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 # Add --all to end every machine of the prefix, after it says which names it ends.
@@ -13980,6 +14131,19 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   `published` counts workspaces whose cloned copy was renamed to their build directory;
   `kept` counts workspaces whose build directory already existed,
   so the build kept what it made;
+  A filling's tree clone takes room from one budget of the whole process,
+  half the soft limit of open files read when it holds,
+  and at most 256 descriptors,
+  and waits for room rather than failing.
+  A copy that meets `EMFILE` or `ENFILE` reads the source whole,
+  closes it,
+  and creates the destination afterwards,
+  holding one file open at a time.
+  A filling still told the process is out of open files waits and tries the workspace again for up to 30 s,
+  and its record stays pending when it is still out of open files,
+  so the next round finishes it.
+  The commit service raises its soft open-file limit to its hard one at its start,
+  and every child program it starts gets the old soft limit back.
   `failed` counts workspaces whose filling failed;
   `entries` and `bytes` count what the clone placed in its staging copy (directories,
   files and links for entries;

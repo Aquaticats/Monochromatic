@@ -206,6 +206,7 @@ pub const RENTED_MACHINE_PACKAGES: &[&str] = &[
     "ksh",
     "libcurl4-openssl-dev",
     "libelf-dev",
+    "libicu-dev",
     "libexpat1-dev",
     "libssl-dev",
     "lsof",

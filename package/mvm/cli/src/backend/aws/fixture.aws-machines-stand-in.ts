@@ -78,6 +78,8 @@ export type StandInMachine = {
   readonly type: string;
   readonly market: string;
   readonly state: string;
+  readonly stateReason?: string;
+  readonly spotStatus?: string;
   readonly tags: readonly {
     readonly Key: string;
     readonly Value: string;
@@ -270,6 +272,8 @@ function machineFrom(value: unknown,): StandInMachine {
     market: value.market,
     region: value.region,
     state: value.state,
+    ...((typeof value.stateReason) === 'string' ? { stateReason: value.stateReason, } : {}),
+    ...((typeof value.spotStatus) === 'string' ? { spotStatus: value.spotStatus, } : {}),
     tags: tagsFrom(value.tags,),
     type: value.type,
   };
@@ -324,6 +328,45 @@ export async function filesIn(folder: string,): Promise<readonly string[]> {
       return [];
     throw error;
   }
+}
+
+/**
+ Sets the state of every machine the stand-in holds, as Amazon ending or taking
+ back a machine does.
+
+ @param state - new state
+
+ @param stateDirectory - case's state
+
+ @example
+ ```ts
+ await setStandInMachinesState({ state: 'shutting-down', stateDirectory: state });
+ ```
+ */
+export async function setStandInMachinesState({
+  state,
+  stateDirectory,
+  ...reasons
+}: {
+  readonly state: string;
+  readonly stateDirectory: string;
+  readonly spotStatus?: string;
+  readonly stateReason?: string;
+},): Promise<void> {
+  await Promise.all((await standInMachines(stateDirectory,)).map(function change(machine,) {
+    return keep({
+      path: join(
+        stateDirectory,
+        'machines',
+        machine.id,
+      ),
+      value: {
+        ...machine,
+        ...reasons,
+        state,
+      },
+    },);
+  },),);
 }
 
 /**
@@ -1041,6 +1084,37 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
     return await answerIam(call,);
   if (operation === 'ec2 describe-instances') {
     /**
+     Remaining calls that fail after the guest connection broke.
+     */
+    const failingFile = join(
+      stateDirectory,
+      'amazon-describe-fails',
+    );
+    /**
+     Stored count of remaining failing calls.
+     */
+    const remaining = await stored(failingFile,);
+    /**
+     Whether this call is one of the remaining failing ones.
+     */
+    const isFailing = (remaining !== NOT_STORED)
+      && ((typeof remaining.value) === 'number')
+      && (remaining.value > 0);
+    if (isFailing) {
+      await (remaining.value === 1
+        ? rm(failingFile,)
+        : keep({
+          path: failingFile,
+          value: remaining.value - 1,
+        },));
+      return {
+        failure: {
+          message: 'An error occurred (RequestError) when calling the DescribeInstances operation: Amazon did not answer',
+          status: REFUSED_STATUS,
+        },
+      };
+    }
+    /**
      Filter words.
      */
     const filters = wordsAfter({
@@ -1073,8 +1147,46 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
               InstanceType: machine.type,
               Placement: { AvailabilityZone: `${region}a`, },
               State: { Name: machine.state, },
+              ...(machine.stateReason === undefined ? {} : { StateReason: { Code: machine.stateReason, }, }),
               Tags: machine.tags,
             },],
+          };
+        },),
+      },
+    };
+  }
+  if (operation === 'ec2 describe-spot-instance-requests') {
+    /**
+     Filter words.
+     */
+    const filters = wordsAfter({
+      argv,
+      option: '--filters',
+    },);
+    /**
+     Machines of the region matching every filter.
+     */
+    const listed = (await standInMachines(stateDirectory,)).filter(function wanted(machine,) {
+      return (machine.region === region)
+        && filters.every(function passed(filter,) {
+          return passes({
+            filter,
+            machine,
+          },);
+        },);
+    },);
+    return {
+      json: {
+        SpotInstanceRequests: listed.map(function request(machine,) {
+          return {
+            InstanceId: machine.id,
+            Status: machine.spotStatus === undefined
+              ? {}
+              : {
+                Code: machine.spotStatus,
+                Message: 'the stand-in records this status',
+                UpdateTime: '2026-12-28T09:14:23Z',
+              },
           };
         },),
       },

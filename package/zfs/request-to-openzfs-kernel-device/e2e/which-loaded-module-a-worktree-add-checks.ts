@@ -5,6 +5,7 @@
 
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
+import { thisMachineModuleStep, } from './this-machine-guest.ts';
 import { OPENZFS_RELEASE, } from './the-guest-and-openzfs-paths.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
@@ -33,6 +34,10 @@ export function worktreeAddModuleStep({
   readonly options: Options;
   readonly label?: string;
 },): readonly string[] {
+  if (options.backend
+    .local
+    === true)
+    return thisMachineModuleStep();
   if (options.image !== undefined)
     return loadTheTemplateModuleStep({
       label,

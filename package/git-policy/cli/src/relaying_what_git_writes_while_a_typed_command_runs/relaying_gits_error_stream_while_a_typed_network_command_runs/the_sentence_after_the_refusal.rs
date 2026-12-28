@@ -194,9 +194,10 @@ pub fn sentence_for(
         Refusal::KeyNotUsable => String::from(
             "monochromatic-git-policy-cli: the key this connection offered was refused or could not be unlocked, and no command the \
              wrapper runs asks a person for a passphrase, so a key no agent holds cannot be used and a key the server does not \
-             accept answers the same way. Start an agent with `eval \"$(ssh-agent)\"` (`eval (ssh-agent -c)` in fish) and load the \
-             key with `ssh-add` (`ssh-add -l` lists what the agent holds), or use a key without a passphrase, then run this command \
-             again; a key the server still refuses needs the server's account to accept it.\n",
+             accept answers the same way. Start an agent with `eval \"$(ssh-agent)\"` in bash and zsh, `eval (ssh-agent -c)` in fish, \
+             or `ssh-agent -s | ForEach-Object { if ($_ -match '^(\\w+)=([^;]*)') { Set-Item \"Env:$($Matches[1])\" $Matches[2] } }` in pwsh, \
+             and load the key with `ssh-add` (`ssh-add -l` lists what the agent holds), or use a key without a passphrase, then \
+             run this command again; a key the server still refuses needs the server's account to accept it.\n",
         ),
     };
 }

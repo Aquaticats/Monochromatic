@@ -23,7 +23,7 @@
 //! await placeLock(platform, staged, marker, lock) // renameNoReplace ?? link ?? createExclusive then write
 //! ```
 
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::no_live_git_writer_in_repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::{
@@ -33,7 +33,48 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
-use std::path::Path;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
+    NamespaceStanding,
+    process_namespace_standing,
+    user_namespace_standing,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The name of the switch with which a test names the process table whose `self/ns/pid` and `self/ns/user` links
+/// say where a command stands.
+/// Why:
+///  A test reaches every namespace answer with a folder it wrote,
+///  while the scan of open files stays the real one.
+pub(crate) const PROCESS_TABLE_SWITCH: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
+
+/// Whether a process standing in the process table rooted at `table` is in the computer's first process namespace
+/// and first user namespace.
+/// Why:
+///  In another process namespace a process lists only its own namespace's processes,
+///  and from another user namespace the kernel refuses it other processes' open files,
+///  so a Git outside would be read as absent and its half-written lock removed.
+pub(crate) fn standing_in_the_first_namespaces_of(table: &Path) -> bool {
+    return process_namespace_standing(table) == NamespaceStanding::First
+        && user_namespace_standing(table) == NamespaceStanding::First;
+}
+
+/// Whether this process stands in the computer's first process namespace and first user namespace,
+/// read from the process table the test-only switch names,
+/// or `/proc`.
+/// Why:
+///  Every removal of a lock with content asks this,
+///  while a test controller can name another namespace without changing the whole test process.
+pub(crate) fn standing_in_the_first_namespaces() -> bool {
+    let table: PathBuf = match test_only_switches::value(PROCESS_TABLE_SWITCH) {
+        Some(named) => PathBuf::from(named),
+        None => PathBuf::from("/proc"),
+    };
+    return standing_in_the_first_namespaces_of(table.as_path());
+}
 
 /// What:
 ///  The system calls the lock makes that a control must be able to refuse,
@@ -59,7 +100,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Platform = { rename; link; unlink; identity; watch; scan; sync; inspect };
+/// type Platform = { rename; link; unlink; identity; watch; scan; sync; inspect; inFirstNamespaces };
 /// ```
 pub struct Platform<'a> {
     /// A rename that fails when the target exists (`renameat2` with `RENAME_NOREPLACE`).
@@ -91,6 +132,9 @@ pub struct Platform<'a> {
     /// The removal of the lock the holder owns,
     /// at its release or when it goes out of scope.
     pub release: fn(&Path) -> std::io::Result<()>,
+    /// Whether this process stands in the computer's first process namespace and first user namespace,
+    /// which a lock with content requires before it may be removed.
+    pub(crate) in_the_first_namespaces: fn() -> bool,
 }
 
 /// The operating system's own calls.
@@ -106,6 +150,7 @@ pub const SYSTEM: Platform<'static> = Platform {
     sync: &sync_file,
     inspect: inspect_ownership,
     release: unlink_file,
+    in_the_first_namespaces: standing_in_the_first_namespaces,
 };
 
 /// The name the record of the lock marker's flush carries,

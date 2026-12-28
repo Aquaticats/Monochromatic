@@ -30,6 +30,8 @@ import {
 import {
   AWS_DEFAULT_DELETE_AFTER,
   durationSeconds,
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -685,6 +687,160 @@ await describe({
         expect(await schedulesOf(made,),).toEqual([],);
         expect(await templatesOf(made,),).toEqual([],);
         expect(await recordsOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says when Amazon took back the spot machine and ends with 121 rather than ssh status 255',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'spot-taken-back', }, },),
+        },);
+        /**
+         Run whose spot machine Amazon takes back while its command runs.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-255-spot',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('the spot machine mvm-aws-255-spot',);
+        expect(result.stderr,).toContain('on aws was taken back by Amazon',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says when the connection breaks while the machine still runs and ends 123',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'connection-breaks', }, },),
+        },);
+        /**
+         Run whose connection breaks while its machine still runs.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
+        expect(result.stderr,).toContain('broke off while its machine still runs',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says a machine its own timer ended was shut down from inside, not taken back by Amazon',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'ended-by-timer', }, },),
+        },);
+        /**
+         Run whose machine its own timer shuts down.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('is gone because the machine shut itself down from inside',);
+        expect(result.stderr,).not.toContain('taken back by Amazon',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says the connection broke when Amazon cannot be asked whether the machine still runs',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: {
+            describeFailsAfterCommand: 3,
+            guest: 'connection-breaks',
+          }, },),
+        },);
+        /**
+         Run whose connection breaks while Amazon does not answer.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
+        expect(result.stderr,).toContain('broke off');
+        expect(result.stderr,).toContain('Amazon could not be asked');
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends with 255 and pulls results when the command itself exited 255',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Run whose command prints a line, writes a result and exits 255.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-255-own',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--pull',
+          'report.txt',
+          '--',
+          `printf 'line\\n'; printf 'report\\n' > report.txt; exit 255`,
+        ],);
+        expect(result.exitCode,).toBe(255,);
+        expect(result.stdout.trim(),).toBe('line',);
+        expect(result.stderr,).not.toContain('broke off',);
+        expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('report\n',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
       },
     },),
     it({

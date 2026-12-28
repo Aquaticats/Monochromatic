@@ -158,6 +158,15 @@ pub fn intent_text(intent: &Intent) -> String {
         format!("ids={}", intent.ids.join("\t")),
         format!("commits={}", intent.commits.join("\t")),
         format!(
+            "captures={}",
+            intent
+                .captures
+                .iter()
+                .map(u64::to_string)
+                .collect::<Vec<String>>()
+                .join("\t")
+        ),
+        format!(
             "holders={}",
             intent
                 .holders

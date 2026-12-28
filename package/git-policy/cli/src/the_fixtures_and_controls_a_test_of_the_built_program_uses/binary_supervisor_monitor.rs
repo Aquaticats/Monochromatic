@@ -52,7 +52,7 @@ use super::supervisor_registry::{
     Watched,
     with_registry,
 };
-use super::supervisor_shared_bound_commands::is_shared_command_line;
+use super::supervisor_shared_bound_commands::process_carries_shared_bound;
 use std::sync::Once;
 use std::time::{
     Duration,
@@ -178,9 +178,7 @@ fn discover(
         {
             continue;
         }
-        let line: Vec<String> = command_line_of(pid);
-        let words: Vec<&str> = line.iter().map(String::as_str).collect();
-        if !is_shared_command_line(words.as_slice()) {
+        if !process_carries_shared_bound(pid) {
             continue;
         }
         let Some(pin) = Pin::open(pid, stat.started) else {

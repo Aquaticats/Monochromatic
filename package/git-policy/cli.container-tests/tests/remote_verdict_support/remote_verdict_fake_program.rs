@@ -310,4 +310,11 @@ impl RemoteGateProgramOperations for FakeProgram {
         self.git_questions.borrow_mut().push(request.clone());
         return Ok(self.git_answer.clone());
     }
+
+    fn image_still_exists(
+        &self,
+        _image: &str,
+    ) -> Result<bool, RemoteVerdictError> {
+        return Ok(true);
+    }
 }

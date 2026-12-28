@@ -22,10 +22,8 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     Arrival,
     wait_next,
 };
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::{
-    HELD_LOCK_POLL_FIRST,
-    HeldService,
-};
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::HeldService;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::HELD_LOCK_POLL_FIRST;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::HeldWait;
 use std::path::Path;
 use std::sync::Arc;

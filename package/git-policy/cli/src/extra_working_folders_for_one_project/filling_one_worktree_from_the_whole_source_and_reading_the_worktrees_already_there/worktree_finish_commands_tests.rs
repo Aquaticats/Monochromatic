@@ -56,8 +56,8 @@ fn a_path_that_needs_quoting_is_quoted() {
     assert_eq!(
         finish,
         format!(
-            "git -C '{}'\\''c' reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules",
-            control_home("person", "a b")
+            "git -C \"{}\" reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules",
+            control_home("person", "a b'c")
         ),
         "a space and a quote are read back as one word"
     );

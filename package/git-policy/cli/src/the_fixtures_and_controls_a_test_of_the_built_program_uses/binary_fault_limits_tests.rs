@@ -557,7 +557,10 @@ fn wrapper_descriptors(value: u64) -> (Vec<Limit>, Vec<Limit>) {
 
 /// The service keeps `value` descriptors.
 fn service_descriptors(value: u64) -> (Vec<Limit>, Vec<Limit>) {
-    return (vec![soft(LimitKind::OpenFiles, value)], Vec::new());
+    // What: the service's hard limit is the low one too, so its start cannot raise its soft limit to a larger hard one.
+    // Why:  this control is about a service that runs under a low limit of open files.
+    // In TS: `return ([(OpenFiles, value, value)], []);`
+    return (vec![(LimitKind::OpenFiles, value, value)], Vec::new());
 }
 
 /// The wrapper has `value` mebibytes of address space.
@@ -625,7 +628,14 @@ fn start_service_under(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let hard: u64 = kind.current_hard();
+    // What: the open-file hard limit is lowered with its soft limit, so the service's start keeps the low one.
+    // Why:  the service raises its soft open-file limit to its hard one at its start.
+    // In TS: `const hard = kind === OpenFiles ? limit : kind.current_hard();`
+    let hard: u64 = if kind == LimitKind::OpenFiles {
+        limit
+    } else {
+        kind.current_hard()
+    };
     // SAFETY: between fork and exec only `setrlimit`, an async-signal-safe call, runs.
     unsafe {
         command.pre_exec(move || {

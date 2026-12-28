@@ -36,9 +36,22 @@ Not every job of a release goes there:
 "I only said most of them probably should be",
 the owner added,
 so each one is judged by that measure.
-The code does not measure the entire run yet:
-`takesNamespaceMachine` in `package/monorepo-task/core-exec/src/ci-push-checks-where-the-rust-jobs-run.ts`
-compares the summed time of one check with the twelve minutes.
+For the push checks,
+`whichChecksTakeNamespace` in
+`package/monorepo-task/core-exec/src/ci-push-checks-which-checks-take-namespace.ts`
+gets every selected check's end on GitHub's machines (its longest shard and setup included)
+and on Namespace machines,
+and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
+The run ends with its last check;
+checks whose machine is fixed count with the time they end,
+and after each move the check that now ends last is asked about:
+it moves too when the run then ends another twelve minutes sooner.
+The plan decides once,
+hands the answer to each shard matrix,
+and logs the run's end on GitHub's machines,
+its end with the moved checks,
+the checks that moved,
+and any time it could not know with what it assumed.
 
 A job asks for such a machine in its `runs-on`,
 and the workflow,
@@ -57,7 +70,7 @@ What runs there:
   (run 51948310189).
 - Clippy,
   the closure rule and the tests over the Rust crates,
-  whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
+  whenever the whole run is over at least twelve minutes sooner with them on Namespace machines.
   Each takes one machine of 16 processors,
   which keeps what the last run built.
   The Rust lint and Rust tests checks run up to six crates beside each other there,
@@ -78,6 +91,21 @@ What runs there:
   ([its releases](ide-releases.md)).
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
+- The release tests of the Git wrapper
+  (`monochromatic-git-policy-cli`).
+  They run on the Namespace machine with the kept build cache of the Rust tests,
+  because their release waits for them and the whole run is over at least twelve minutes sooner there:
+  run 52260156210 on GitHub was stopped after 23 minutes 18 seconds while it still compiled and before one test ran,
+  and its tests take over six minutes more;
+  run 52270655341 on Namespace finished the same task in 8 minutes and the whole run in 11 minutes 32 seconds.
+  The registry field `testsOnNamespaceMachine` picks that machine for this crate alone;
+  other crates' release tests stay on GitHub's `ubuntu-latest`.
+  A branch can write that cache,
+  and these tests may read it all the same:
+  they only say whether the release goes on,
+  as the push checks do for `main` with the same cache.
+  The archives of the release are built in jobs of their own,
+  without a cache.
 
 What stays on GitHub's machines:
 
@@ -122,7 +150,8 @@ What stays on GitHub's machines:
   GitHub's take 12 to 21 minutes and 16 in the middle,
   so a move saves about eight minutes and not twelve.
 - The release of a Rust crate,
-  except its Mac archive.
+  except its Mac archive and the Git wrapper's release tests,
+  whose saving is recorded in the bullet naming that wrapper.
   Its jobs waited for a machine for most of the 33 minutes of run 51943652747
   while the Rust tests held up to twelve of GitHub's twenty;
   run 52026225487 took 19 minutes on 2026-12-26,

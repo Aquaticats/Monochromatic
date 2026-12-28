@@ -54,6 +54,14 @@
 //! - `the_whole_index_in_memory.rs`:
 //!   in-process index update:
 //!   a whole index file read into entries and kept extensions.
+//! - `whole_index_reader.rs`:
+//!   one linear pass over an index file,
+//!   keeping both trailing hashes current.
+//! - `whole_index_structure.rs`:
+//!   walking an index file's entries and extensions as its bytes are read.
+//! - `whole_index_judged_from_the_file.rs`:
+//!   judging whether an index file is whole,
+//!   cut or cannot be judged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -126,3 +134,19 @@ pub mod file_system_monitor_extension;
 /// In-process index update:
 /// a whole index file read into entries and kept extensions.
 pub mod the_whole_index_in_memory;
+
+/// Reading an index file once,
+/// keeping both trailing hashes current
+/// and walking its entries and extensions.
+#[cfg(target_os = "linux")]
+pub(crate) mod whole_index_reader;
+
+/// Walking an index file's entries and extensions as its bytes are read.
+#[cfg(target_os = "linux")]
+pub(crate) mod whole_index_structure;
+
+/// Judging whether an index file is whole,
+/// cut or cannot be judged,
+/// in one linear pass.
+#[cfg(target_os = "linux")]
+pub mod whole_index_judged_from_the_file;

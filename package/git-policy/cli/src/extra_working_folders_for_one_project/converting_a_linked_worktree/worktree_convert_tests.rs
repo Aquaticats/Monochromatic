@@ -385,14 +385,14 @@ fn each_refusal_leaves_the_worktree_untouched() {
     );
     untouched(&platform);
     // A foreign index lock.
-    std::fs::write(admin.join("index.lock"), b"another git").expect("lock");
+    std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("lock");
     skipped_with(
         run(&platform, worktree.as_path(), RUN, &Interrupt::never()).0,
         "index.lock",
     );
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"another git",
+        whole_index_bytes(),
         "the foreign lock is not removed"
     );
     std::fs::remove_file(admin.join("index.lock")).expect("remove lock");
@@ -1673,4 +1673,14 @@ fn a_live_stage_inside_the_worktree_stops_the_conversion_before_the_swap() {
         "the old tree is gone"
     );
     remove(parent.as_path());
+}
+
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
 }

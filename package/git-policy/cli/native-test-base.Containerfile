@@ -59,7 +59,7 @@ ARG RUST_TOOLCHAIN
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \
      "base-devel", "rustup", "git", "git-lfs", "cargo-nextest", "nodejs", "pnpm", "strace", "man-db", "perl", "python", "openssh", \
-     "procps-ng", "btrfs-progs"]
+     "procps-ng", "btrfs-progs", "fish", "zsh", "ksh", "icu"]
 
 # What:  the Rust toolchain the lock names, installed into an absolute RUSTUP_HOME so every stage and every user of this
 #        image finds the one copy: the test image runs as uid 1000 with its own HOME, and the end-to-end image compiles

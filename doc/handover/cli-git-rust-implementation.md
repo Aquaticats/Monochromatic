@@ -833,44 +833,43 @@ The old Mise hold ended with the reboot of 2026-12-19.
   Why that journal was silent is found and reproduced,
   and [its page][silent-journal] has a remedy tried in a guest;
   it is not installed on this computer.
-- Open before `0.6.1-alpha.150`,
-  all of it on `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper` or a branch beside it:
-  - The tests of the finished wrapper at GitHub.
-    Run 52262017942 had 8 of 16,067 red.
-    They no longer start `timeout`,
-    because [the one of Ubuntu 26.04 differs][rust-timeout].
-    An author works on the ones still red,
-    in the worktree of this branch,
-    after merging the collecting branch into it.
-  - `fix/git-policy-cli-a-filled-build-folder-stays-small`,
-    the collecting branch of the release,
-    holds the merge that waits again for a lock,
-    the held try that always comes and the mounted worktree that is never called unmounted.
-    The whole run of 2026-12-28 04:34 on it had 16,070 of 16,093 tests green.
-    Six red ones are source rules those joins break,
-    and the packages beside the wrapper did not compile because the machine's disk was full;
-    an author works on both in that worktree.
-    The other red ones miss something on a bare rented machine,
-    `pwsh` or manual pages for example.
-  - [The one publishing workflow][one-workflow],
-    built by four authors since 03:27:
-    an alpha of the wrapper needs its own tests
-    (`feat/crate-release-an-alpha-of-the-wrapper-needs-its-own-tests`),
-    the release check as a callable workflow
-    (`feat/git-policy-cli-the-release-check-runs-at-github`),
-    the ZFS suite as another
-    (`feat/zfs-request-to-openzfs-kernel-device-the-add-suite-runs-at-github`,
-    which also removes the two `probe-*.yml` workflows),
-    and the choice of a machine by the entire run
-    (`fix/monorepo-task-core-exec-a-namespace-machine-is-judged-by-the-entire-run`).
-    After them:
-    call both workflows from `cargo-publish.yml`,
-    and let the next release's preparation name the red tests of the last check.
-  - With the owner's next touch of the key,
-    both asked in one question:
-    the root half of that release,
+- `0.6.1-alpha.150` is merged into `main` since 2026-12-28 07:27,
+  and [the one publishing workflow][one-workflow] releases it:
+  run 52294985708 of `crate-release.yml`.
+  The trial of that workflow (run 52284996993) had every native test,
+  every test in the container and every ZFS test green.
+  Open for this release:
+  - Install it for the account (`chromapm`),
+    then ask the owner for one touch of the key for two things:
+    the root half,
     and the drop-in of [the silent journal's page][silent-journal],
     section "Mount /var/log before the flush".
+  - Read the two long checks of its publishing run,
+    the release check and the ZFS suite.
+    They hold no release back.
+- Finished and waiting to land after `0.6.1-alpha.150`,
+  each behind the newest `main` and with its checks read again:
+  - `feat/crate-release-the-publishing-workflow-calls-both-checks-of-the-wrapper`:
+    a newer release cancels an older run only when the last job of that release has passed.
+  - `feat/crate-release-a-preparation-names-what-the-last-check-found-red`:
+    the preparation of a release names the red tests of the last long checks.
+- Authors at work since 2026-12-28 07:05,
+  one worktree each:
+  - `fix/git-policy-cli-an-unchanged-inherited-file-keeps-no-finished-worktree` (task 354).
+    Claude chose this without asking,
+    because the owner's [answers on waste][waste-answers] say that some routine data loss is expected
+    and is not a reason to ask.
+    A file changed after the add still keeps the worktree.
+  - `fix/git-policy-cli-a-merge-git-resolved-itself-is-not-in-the-way`:
+    `git merge --abort` is refused after Git resolved a conflict from a recorded resolution,
+    and a second merge beside such an open one ends with 128
+    although it said it would be saved.
+  - `docs/planning-where-a-worktree-add-spends-its-time`:
+    one add takes about twelve seconds,
+    three at once took more than two minutes.
+  - `fix/monorepo-task-core-exec-the-plan-gives-no-test-a-machine-it-cannot-finish-on` (task 355):
+    the push checks put the wrapper's tests on a GitHub machine where they cannot end within their limit,
+    so a push check of `main` that runs all of them can be red for that alone.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -996,8 +995,8 @@ Each is the owner's and stays in force until the owner changes it.
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
 [one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
 [fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
+[waste-answers]: ../decision/owner-answers-of-2026-12-28-on-waste.md
 [silent-journal]: ../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md
-[rust-timeout]: ../troubleshooting/uutils-timeout-refuses-an-argument-that-is-not-utf-8-and-ends-with-124-after-a-kill.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md

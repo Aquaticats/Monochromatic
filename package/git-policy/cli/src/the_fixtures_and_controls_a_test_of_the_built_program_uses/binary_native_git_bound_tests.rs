@@ -26,6 +26,7 @@ use crate::support_native_git_command::{
     direct,
     native_git_within,
 };
+use crate::support_observation_bound::line_bound_of;
 use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
@@ -75,16 +76,6 @@ const HOLD_SECONDS: u64 = 30;
 ///  a read that its own bound does not end waits for this delay and then answers,
 /// so a control that lost its bound fails saying that Git answered and left nothing behind for it to end.
 const STAND_IN_DELAY_SECONDS: u64 = 8;
-
-/// The words of `command`'s command line,
-/// as the harness starts it.
-fn words_of(command: &Command) -> Vec<String> {
-    let mut words: Vec<String> = vec![command.get_program().to_string_lossy().into_owned()];
-    words.extend(command.get_args().map(|argument| {
-        return argument.to_string_lossy().into_owned();
-    }));
-    return words;
-}
 
 /// The text of a panic a control caught,
 /// whether the panic carried a `String` or a `&str`.
@@ -145,17 +136,20 @@ fn free_holders(pids: &Path) {
 fn every_native_git_command_a_fixture_starts_carries_its_own_bound() {
     let fixture: Fixture = fixture("native-git-bound");
     let command: Command = direct(&fixture);
-    let expected: Vec<String> = vec![
-        String::from("/usr/bin/timeout"),
-        String::from("--signal=KILL"),
-        NATIVE_GIT_BOUND_SECONDS.to_string(),
-        REAL_GIT.to_string(),
-    ];
-    let line: Vec<String> = words_of(&command);
+    assert_eq!(command.get_program(), REAL_GIT);
     assert_eq!(
-        line.as_slice(),
-        expected.as_slice(),
-        "a native Git command of a fixture starts under the harness's bound, and this one is {line:?}: a Git that never answers would hold its control until the runner ends the run"
+        command.get_args().count(),
+        0,
+        "a fixture's native Git starts with only the arguments its control adds"
+    );
+    assert_eq!(
+        line_bound_of(&command).kept,
+        Duration::from_secs(
+            NATIVE_GIT_BOUND_SECONDS
+                .parse::<u64>()
+                .expect("whole seconds")
+        ),
+        "a native Git command of a fixture carries the harness's bound: a Git that never answers would hold its control until the runner ends the run"
     );
     remove(&fixture);
 }

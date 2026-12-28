@@ -23,6 +23,10 @@ import type { RegistryEntry, } from './crate-registry.ts';
 import type { CratePublishState, } from './detect-publish-state.ts';
 import { CrateReleaseError, } from './error.ts';
 import { releaseRunsCargoCheck, } from './release-steps.ts';
+import {
+  githubTestRunner,
+  namespaceTestRunnerLabels,
+} from './test-runner-labels.ts';
 
 /**
  One crate's test job, which its publish job and its release job require to have passed.
@@ -31,6 +35,15 @@ export type TestLeg = {
   readonly crate: string;
   readonly version: string;
   readonly directory: string;
+  /**
+   The runner the test job asks GitHub for: `ubuntu-latest` or the labels of the Namespace machine with the kept
+   build cache.
+   */
+  readonly runner: string | readonly string[];
+  /**
+   Whether the test job prepares the Namespace machine and its kept caches before it tests the crate.
+   */
+  readonly namespaceMachine: boolean;
 };
 
 /**
@@ -57,9 +70,14 @@ export type PublishLeg = {
    */
   readonly notTestedBecause: string;
   /**
-   Whether the version is an alpha, which has no test job and is published without a record.
+   Whether the version is an alpha, which has no test job and is published without a record, unless the entry's
+   `alphasNeedTests` says its alphas need their tests.
    */
   readonly alpha: boolean;
+  /**
+   Whether the publish job requires the record that this crate's tests passed in this run.
+   */
+  readonly requiresTestPass: boolean;
 };
 
 /**
@@ -130,9 +148,14 @@ export type ReleaseLeg = {
    */
   readonly notTestedBecause: string;
   /**
-   Whether the version is an alpha, which has no test job and is released without a record.
+   Whether the version is an alpha, which has no test job and is released without a record, unless the entry's
+   `alphasNeedTests` says its alphas need their tests.
    */
   readonly alpha: boolean;
+  /**
+   Whether the release job requires the record that this crate's tests passed in this run.
+   */
+  readonly requiresTestPass: boolean;
 };
 
 /**
@@ -186,7 +209,8 @@ function isPublishedUntested(version: string): boolean {
 }
 
 /**
- The test job of one crate, none for an alpha and none for a crate the registry says the workflow does not test.
+ The test job of one crate, none for an alpha of a crate whose entry does not say its alphas need their tests, and none
+ for a crate the registry says the workflow does not test.
 
  @param crate - crate name
 
@@ -210,12 +234,18 @@ export function testLegsOf({
    What the entry says of publishing.
    */
   const settings = entry.publishSettings;
-  if (isPublishedUntested(state.version) || (settings.notTestedBecause !== ''))
+  /**
+   Whether the version is an alpha, which is tested only where the entry says its alphas need their tests.
+   */
+  const alpha = isPublishedUntested(state.version);
+  if ((alpha && (!settings.alphasNeedTests)) || (settings.notTestedBecause !== ''))
     return [];
   return [{
     crate,
     version: state.version,
     directory: entry.crateDirectory,
+    runner: settings.testsOnNamespaceMachine ? namespaceTestRunnerLabels : githubTestRunner,
+    namespaceMachine: settings.testsOnNamespaceMachine,
   }];
 }
 
@@ -258,6 +288,7 @@ export function publishLegOf({
       === true,
     notTestedBecause: settings.notTestedBecause,
     alpha: isPublishedUntested(state.version),
+    requiresTestPass: !isPublishedUntested(state.version),
   };
 }
 
@@ -534,5 +565,10 @@ export function releaseLegOf({
       .publishSettings
       .notTestedBecause,
     alpha: isPublishedUntested(version),
+    // An alpha needs its test record only where the entry says its alphas need their tests.
+    requiresTestPass: (!isPublishedUntested(version))
+      || publishing.entry
+        .publishSettings
+        .alphasNeedTests,
   };
 }

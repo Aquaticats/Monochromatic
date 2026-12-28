@@ -2038,10 +2038,10 @@ ask recipients only what clears a blocker.
 ### When to release
 
 WNR:
-Auto publish only an alpha (`-alpha.N`) GitHub release,
+Auto publish only an `-alpha.N` GitHub release,
 only for critical bug fix/perf work.
-Any other release of anything waits for the owner's yes:
-ask once its planned changes are in,
+Any other release of anything needs the owner's yes:
+ask once planned changes are in,
 saying what its users gain.
 
 ## Architecture decisions

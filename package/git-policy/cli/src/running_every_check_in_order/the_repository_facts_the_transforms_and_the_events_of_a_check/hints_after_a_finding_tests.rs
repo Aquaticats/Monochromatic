@@ -38,7 +38,7 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_root_cont
 ///  whatever a commit does with the bytes it names.
 #[test]
 fn every_finding_code_has_a_hint_or_its_own() {
-    let hinted: [(&str, &str); 14] = [
+    let hinted: [(&str, &str); 15] = [
         ("add-explicit", BULK_ADD_CODE),
         ("final-newline", FINAL_NEWLINE_CODE),
         ("markdown/autofix", MARKDOWN_AUTOFIX_CODE),
@@ -55,6 +55,7 @@ fn every_finding_code_has_a_hint_or_its_own() {
         ("mono/catalog-specifiers", "duplicate-key"),
         ("mono/catalog-specifiers", "non-string-specifier"),
         ("mono/catalog-specifiers", "disallowed-specifier"),
+        ("mono/catalog-specifiers", "missing-catalog-entry"),
         ("security/forbidden-strings", FORBIDDEN_STRING_CODE),
     ];
     for (policy, code) in hinted {

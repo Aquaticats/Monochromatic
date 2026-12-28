@@ -20,7 +20,7 @@
 //! const intent = intentOf(held); // { intent } | { absent: true } | { damaged: true }
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
@@ -35,7 +35,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
     GitRequest,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The exit status `git merge-base --is-ancestor` gives when the first commit is not below the second.
 const NOT_AN_ANCESTOR: i32 = 1;
@@ -104,7 +107,26 @@ pub(crate) fn landed_below(
 /// const done = readIntent(batchPath(journal, seq, 'done'))
 /// ```
 pub(crate) fn finished_of(held: &Held) -> Option<Intent> {
-    let path: PathBuf = batch_path(held.journal.as_path(), held.seq, DONE_EXTENSION);
+    return finished_intent_of(held.journal.as_path(), held.seq);
+}
+
+/// What:
+///  The finished record of batch `seq` in `journal`,
+///  nothing when none is there.
+/// Why:
+///   A held commit behind earlier held batches needs the commit an earlier batch landed after carrying it,
+///  which only
+///   that batch's finished record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = finishedIntentOf(journal, seq)
+/// ```
+pub(crate) fn finished_intent_of(
+    journal: &Path,
+    seq: u64,
+) -> Option<Intent> {
+    let path: PathBuf = batch_path(journal, seq, DONE_EXTENSION);
     let text: String = std::fs::read_to_string(path.as_path()).ok()?;
     return parse_intent(text.as_str());
 }

@@ -64,10 +64,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     encode_conflict_paths,
 };
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
-    RecoveryError,
-    io_failure,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
 /// Whether the record's owner still runs,
@@ -78,6 +75,11 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// The sibling marker that says an install of this record began.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker;
+/// The record field that says its writer places the install marker before its first write.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::INSTALL_MARKER_FIELD;
 
 /// Directory,
 /// inside the worktree's Git directory,
@@ -91,9 +93,16 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 /// version 4 adds the conflicted paths of a merge parked on a side ref,
 /// whose presence means the merge is parked because it conflicts;
 /// version 5 adds whether the merge was saved behind a held index lock,
-/// which makes it again from the commit that was typed rather than from the branch name;
-/// a record of an earlier version holds none of them,
-/// and every version is read.
+/// which makes it again from the commit that was typed rather than from the branch name,
+/// and the `installMarker` field,
+///  which says its writer leaves the install marker before the first write of an install,
+/// so a worktree file over the branch's old index entry counts as that install's only when the marker stands;
+/// the version stays 5 because 0.6.1-alpha.148 reads versions 1 to 5 and ignores fields it does not know,
+/// and a record of an earlier version holds none of them;
+/// every version is read,
+/// with a schema 5 record without `installMarker`,
+///  as 0.6.1-alpha.148 wrote it,
+///  judged as that release judged it.
 pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 5;
 
 /// The versions an earlier release wrote,
@@ -263,6 +272,7 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
             encode_conflict_paths(paths.as_slice()).as_str(),
         );
     }
+    writer.boolean(INSTALL_MARKER_FIELD, true);
     return format!("{}\n", writer.finish());
 }
 
@@ -470,6 +480,7 @@ pub fn remove_merge_intent(path: &Path) -> std::io::Result<()> {
     let _settled: Result<(), _> = std::fs::remove_file(settled_marker(path));
     let _check: Result<(), _> = std::fs::remove_file(conflict_check_marker(path));
     let _waiting: Result<(), _> = std::fs::remove_file(waiting_marker(path));
+    let _install: Result<(), _> = std::fs::remove_file(install_marker(path));
     return Ok(());
 }
 
@@ -574,25 +585,7 @@ pub fn carry_finished(record: &Path) -> bool {
 /// (await readdir(directory).catch(() => [])).filter((name) => name.endsWith('.json')).sort()
 /// ```
 pub fn list_merge_intents(git_dir: &Path) -> Result<Vec<PathBuf>, RecoveryError> {
-    let directory: PathBuf = intent_directory(git_dir);
-    let listing: std::fs::ReadDir = match std::fs::read_dir(directory.as_path()) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(io_failure("listing", directory.as_path(), &error)),
-    };
-    let mut records: Vec<PathBuf> = Vec::new();
-    for item in listing {
-        match item {
-            Ok(entry) => {
-                if entry.file_name().to_string_lossy().ends_with(RECORD_SUFFIX) {
-                    records.push(entry.path());
-                }
-            }
-            Err(error) => return Err(io_failure("listing", directory.as_path(), &error)),
-        }
-    }
-    records.sort();
-    return Ok(records);
+    return crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_names::list_merge_intents(git_dir);
 }
 
 /// Encoding,

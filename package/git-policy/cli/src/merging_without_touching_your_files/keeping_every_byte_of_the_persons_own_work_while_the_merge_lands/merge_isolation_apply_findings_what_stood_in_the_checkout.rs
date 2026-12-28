@@ -43,6 +43,8 @@ pub(crate) enum WhatStoodInTheCheckout<'a> {
     TheIndexLock(&'a Path),
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
+    /// An earlier held commit of this branch still waits for a lock.
+    HeldCommit(&'a crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held),
 }
 
 /// What:
@@ -65,6 +67,20 @@ fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
         WhatStoodInTheCheckout::AnOpenMerge(merge) => {
             format!("{} has not concluded", the_merge_that_is_open(merge))
         }
+        WhatStoodInTheCheckout::HeldCommit(held_commit) => {
+            format!(
+                "the held commit {} on {} waits for {}",
+                held_commit.new,
+                held_commit.reference.spoken(),
+                held_commit
+                    .locks
+                    .iter()
+                    .map(std::path::PathBuf::as_path)
+                    .map(crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::a_lock_in_backticks)
+                    .collect::<Vec<String>>()
+                    .join(", ")
+            )
+        }
     };
 }
 
@@ -83,6 +99,7 @@ fn when_the_bytes_come_back(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
     return match held {
         WhatStoodInTheCheckout::TheIndexLock(_) => "once that lock is free",
         WhatStoodInTheCheckout::AnOpenMerge(_) => "once that merge has ended",
+        WhatStoodInTheCheckout::HeldCommit(_) => "once that held commit has landed",
     };
 }
 
@@ -103,6 +120,9 @@ fn how_a_person_ends_it(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
         }
         WhatStoodInTheCheckout::AnOpenMerge(_) => {
             "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`."
+        }
+        WhatStoodInTheCheckout::HeldCommit(_) => {
+            "If no program is using this repository, removing that held commit's lock lets a command run."
         }
     };
 }

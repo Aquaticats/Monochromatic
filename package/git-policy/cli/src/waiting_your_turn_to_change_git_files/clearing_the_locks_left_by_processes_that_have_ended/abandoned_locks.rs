@@ -53,7 +53,7 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 };
 /// The read of the records,
 /// for the judgement of every lock and the sweep that keeps only the ones that explain a lock.
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::RecordedHolders;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
 /// The records themselves:
 /// the repository this command works in,
 /// and the account of this process.

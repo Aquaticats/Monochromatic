@@ -33,6 +33,7 @@ use serde_json::Value;
 use super::{
     FindingKind,
     SectionKind,
+    WorkspaceCatalog,
     check_manifest_bytes,
     check_manifest_path,
     is_allowed_specifier,
@@ -180,7 +181,46 @@ fn manifest_vectors_hold() {
             expected.push(kind.as_str().expect("each kind is a string").to_string());
         }
         let mut actual: Vec<String> = Vec::new();
-        for finding in check_manifest_bytes("package/x/package.json", text.as_bytes()) {
+        for finding in check_manifest_bytes("package/x/package.json", text.as_bytes(), None) {
+            actual.push(finding.kind.as_str().to_string());
+        }
+        assert_eq!(actual, expected, "case {name:?}");
+    }
+}
+
+/// What:
+/// Runs the catalog membership vectors:
+/// each case's `workspace` text is parsed and its manifest is checked against it.
+/// Why:
+/// A missing entry,
+/// an existing entry and a manifest outside the workspace patterns are the contract's new part,
+/// and another language reads the same cases from the fixtures file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const c of vectors.catalog_cases) expect(checkManifestBytes(c.path, encode(c.text), WorkspaceCatalog.fromYaml(c.workspace)).map(f => f.kind)).toEqual(c.kinds);
+/// ```
+#[test]
+fn catalog_vectors_hold() {
+    let all = vectors();
+    let cases = all["catalog_cases"]
+        .as_array()
+        .expect("catalog_cases is an array");
+    for case in cases {
+        let name = case["name"].as_str().expect("each case has a name");
+        let path = case["path"].as_str().expect("each case has a path");
+        let workspace_text = case["workspace"]
+            .as_str()
+            .expect("each case has workspace text");
+        let text = case["text"].as_str().expect("each case has text");
+        let workspace = WorkspaceCatalog::from_yaml(workspace_text.as_bytes())
+            .unwrap_or_else(|reason| panic!("case {name:?}: {reason}"));
+        let mut expected: Vec<String> = Vec::new();
+        for kind in case["kinds"].as_array().expect("each case lists kinds") {
+            expected.push(kind.as_str().expect("each kind is a string").to_string());
+        }
+        let mut actual: Vec<String> = Vec::new();
+        for finding in check_manifest_bytes(path, text.as_bytes(), Some(&workspace)) {
             actual.push(finding.kind.as_str().to_string());
         }
         assert_eq!(actual, expected, "case {name:?}");

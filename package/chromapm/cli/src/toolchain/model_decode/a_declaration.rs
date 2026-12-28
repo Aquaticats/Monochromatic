@@ -178,6 +178,19 @@ pub(super) fn decode_declaration_fields(
             ));
         }
     }
+    // What: the option that makes a toolchain rustup's default belongs only to a `rustup-toolchain` row.
+    // Why: another route has no rustup channel to make the account's default, so accepting it there would be a
+    //  silent request that does nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (declaration.options.rustupDefault && declaration.route !== Route.RustupToolchain) throw new Error(...);
+    // ```
+    if declaration.options.rustup_default && declaration.route != Route::RustupToolchain {
+        return Err(format!(
+            "{path}.options.rustupDefault: only a rustup-toolchain row may make its toolchain rustup's default"
+        ));
+    }
     // The `cargo-binstall` route installs under `<toolchain root>/cargo/<package name>`.
     if declaration.route == Route::CargoBinstall
         && let Some(message) = package_name_refusal(&declared_package_name(&declaration))

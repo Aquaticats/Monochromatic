@@ -242,6 +242,11 @@ pub(crate) struct Allowed {
 /// the test fails on an entry that matches nothing.
 pub(super) const ALLOWED: &[Allowed] = &[
     Allowed {
+        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/confirming_the_mount_of_a_command_above_an_unmounted_clone.rs",
+        rule: "blocking-sleep",
+        why: "the pause of the live mount wait clock, a read-only look at a clone's mount that runs on the command's own               thread outside any runtime task; the wait ends at the mount wait's bound, and tokio::time::sleep replaces it               when that look is polled as a task",
+    },
+    Allowed {
         file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_watching_every_folder.rs",
         rule: "blocking-sleep",
         why: "the pause a build made for tests takes when a control asks a look at every entry to last longer than an add; a release reads no such variable and never pauses, and the look it stands in for reads files on this same thread",
@@ -546,14 +551,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               store ends it. The entry goes when the recovery path is a task, where an awaited `tokio::time::sleep` ends the pause",
     },
     Allowed {
-        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/the_mount_request_and_seams_of_a_command_above_an_unmounted_clone.rs",
-        rule: "blocking-sleep",
-        why: "the pause between looks for the mount of a worktree another command is bringing back, on the same synchronous recovery \
-              route before real Git runs; it holds the calling command thread, not a worker of the runtime, and the mount, a removal's \
-              plan or the bound of the wait ends it. The entry goes when the recovery path is a task, where an awaited \
-              `tokio::time::sleep` ends the pause",
-    },
-    Allowed {
         file: "making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_route_plan.rs",
         rule: "blocking-sleep",
         why: "the control-only hold between two of the add's steps, on the synchronous ZFS add route that `run_a_zfs_add` enters; it holds the \
@@ -573,5 +570,15 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the wait between two tries of the manual-push probe's remote query, on the synchronous planning thread before the \
               person's push runs; no task awaits it, the same six-try bound ends it, and the entry goes when the probe is a task, \
               where `tokio::time::sleep` ends the pause",
+    },
+    Allowed {
+        file: "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle_waits_for_locks.rs",
+        rule: "blocking-sleep",
+        why: "the fallback pause when no inotify watch can be set on the lock folder; where a watch exists the wait blocks on the lock's removal event with that watch, and the entry goes when the fallback can await a timer",
+    },
+    Allowed {
+        file: "merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_apply_stops_moved_branch.rs",
+        rule: "blocking-sleep",
+        why: "the fallback pause when no inotify watch can be set on the lock folder; where a watch exists the wait blocks on the lock's removal event with that watch, and the entry goes when the fallback can await a timer",
     },
 ];

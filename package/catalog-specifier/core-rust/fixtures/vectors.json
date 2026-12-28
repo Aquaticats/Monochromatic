@@ -191,5 +191,35 @@
       "text": "{\"dependencies\":{\"a\":\"\\u0063atalog:\"}}",
       "kinds": []
     }
+  ],
+  "catalog_cases": [
+    {
+      "name": "missing default entry with an override names the missing entry",
+      "path": "package/example/cli/package.json",
+      "workspace": "packages:\n  - 'package/*/*'\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
+      "text": "{\"dependencies\":{\"fast-xml-parser\":\"catalog:\"}}",
+      "kinds": ["missing-catalog-entry"]
+    },
+    {
+      "name": "present default and named entries pass",
+      "path": "package/a/b/package.json",
+      "workspace": "packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\ncatalogs:\n  legacy:\n    'react': '^18.0.0'\n",
+      "text": "{\"dependencies\":{\"zod\":\"catalog:\",\"react\":\"catalog:legacy\"}}",
+      "kinds": []
+    },
+    {
+      "name": "outside the workspace patterns is not judged",
+      "path": "package-paused/x/y/package.json",
+      "workspace": "packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
+      "text": "{\"dependencies\":{\"tsdown\":\"catalog:\"}}",
+      "kinds": []
+    },
+    {
+      "name": "named catalog entry missing",
+      "path": "package/a/b/package.json",
+      "workspace": "packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
+      "text": "{\"dependencies\":{\"react\":\"catalog:legacy\"}}",
+      "kinds": ["missing-catalog-entry"]
+    }
   ]
 }

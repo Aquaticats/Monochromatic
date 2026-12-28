@@ -59,7 +59,6 @@ export {
   MOST_NAMESPACE_LEGS,
   namespaceMachineCountOf,
   SECOND_MACHINE_MILLISECONDS,
-  takesNamespaceMachine,
 } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export {
   foldersTestedByOtherChecks,

@@ -31,7 +31,9 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     ARefusedBatch,
     GivenUp,
     give_up,
+    held_places_of,
     hold_the_batch,
+    named_paths_of,
     say_it_waits,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
@@ -44,7 +46,10 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
     batch_path,
 };
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+    FailureCode,
+    is_zero_object,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
@@ -96,14 +101,15 @@ pub(crate) fn judge_the_refused_move(
         );
     let standing: String =
         checked(&the.git, the.repository, &branch_value, None).unwrap_or_default();
-    if standing == the.old {
+    let unborn_still: bool = standing.is_empty() && is_zero_object(the.old.as_str());
+    if standing == the.old || unborn_still {
         // The index lock is given up while the wait runs, so another program's commit is not held behind this one.
         drop(lock);
         let deadline: Instant = match the.lock_deadline {
             Some(known) => known,
             None => {
-                let first_refusal: Instant =
-                    Instant::now() + crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
+                let first_refusal: Instant = Instant::now()
+                    + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
                 the.lock_deadline = Some(first_refusal);
                 first_refusal
             }
@@ -158,6 +164,12 @@ pub(crate) fn judge_the_refused_move(
                 words,
                 locks,
             } => {
+                let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+                let held_places: Vec<(usize, String)> = held_places_of(
+                    the.landing.as_slice(),
+                    built.commits.as_slice(),
+                    built.new.as_str(),
+                );
                 let refused: ARefusedBatch<'_> = ARefusedBatch {
                     git: &the.git,
                     context: the.context,
@@ -173,7 +185,10 @@ pub(crate) fn judge_the_refused_move(
                     announce: the.announce,
                     timing: &mut *the.timing,
                     held_at: since,
-                    requests: the.requests.len(),
+                    outcomes,
+                    held_places,
+                    behind_earlier: false,
+                    named_paths: named_paths_of(the.batch.as_slice()),
                 };
                 return Ok(WhatTheRefusalSays::Finish(hold_the_batch(refused)));
             }

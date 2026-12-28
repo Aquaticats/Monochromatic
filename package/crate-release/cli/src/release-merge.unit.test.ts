@@ -67,6 +67,7 @@ const passed: JobResults = {
   'build-binary': { result: 'success' },
   'create-release': { result: 'success' },
   'create-release-alpha': { result: 'skipped' },
+  'create-release-alpha-tested': { result: 'skipped' },
 };
 
 /**

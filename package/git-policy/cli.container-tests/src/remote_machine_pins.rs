@@ -17,6 +17,8 @@ const NODE_ROW: &str = "node";
 const LINT_ROW: &str = "cargo:monochromatic-lint";
 /// The lockfile row that pins the pants release.
 const PANTS_ROW: &str = "pants";
+/// The lockfile row that pins the PowerShell 7 release.
+const PWSH_ROW: &str = "pwsh";
 /// The platform key under each row's `artifacts` map whose tarball a rented Linux machine downloads.
 const ARTIFACT_PLATFORM: &str = "linux-x64";
 
@@ -68,6 +70,8 @@ pub struct RentedMachinePins {
     pub lint: RentedMachinePinArtifact,
     /// The pinned pants release and its tarball.
     pub pants: RentedMachinePinArtifact,
+    /// The pinned PowerShell 7 release and its tarball.
+    pub pwsh: RentedMachinePinArtifact,
 }
 
 /// Why the pinned releases could not be read.
@@ -329,6 +333,7 @@ pub fn rented_machine_pins_from_text(
     let node_row: String = format!("tools.{NODE_ROW}");
     let lint_row: String = format!("tools.{LINT_ROW}");
     let pants_row: String = format!("tools.{PANTS_ROW}");
+    let pwsh_row: String = format!("tools.{PWSH_ROW}");
     return Ok(RentedMachinePins {
         rust: release_of(&lock, lock_path_text, "tools.rust")?,
         nextest: release_of(&lock, lock_path_text, nextest_row.as_str())?,
@@ -336,5 +341,6 @@ pub fn rented_machine_pins_from_text(
         node: artifact_of(&lock, lock_path_text, node_row.as_str())?,
         lint: artifact_of(&lock, lock_path_text, lint_row.as_str())?,
         pants: artifact_of(&lock, lock_path_text, pants_row.as_str())?,
+        pwsh: artifact_of(&lock, lock_path_text, pwsh_row.as_str())?,
     });
 }

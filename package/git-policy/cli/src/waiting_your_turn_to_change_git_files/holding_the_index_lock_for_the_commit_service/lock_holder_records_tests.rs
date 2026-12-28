@@ -15,7 +15,7 @@
 //! expect(holdersOf(recordText([['self', 42, id]]))).toEqual([[42, id]]);
 //! ```
 
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     MOST_ENTRIES_READ,
     identities_recorded,
     sweep,

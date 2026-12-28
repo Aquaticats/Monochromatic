@@ -10,12 +10,10 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   chmod,
-  copyFile,
   mkdir,
   open,
   readFile,
   rename,
-  rm,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -25,7 +23,26 @@ import {
   ZFS_ADD_TESTS_NEXTEST_NAME,
   ZFS_ADD_TESTS_WORKSPACE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import {
+  PULLED_ADD_TESTS_FILE_NAMES,
+  PULLED_CONFIG_NAME,
+  PULLED_LIST_JSON,
+  PULLED_MANIFEST_NAME,
+  PULLED_NEXTEST_NAME,
+  moveFetchedAddTestsFiles,
+} from './moving-the-fetched-add-tests-files.ts';
+import {
+  AddTestsBuildError,
+  type AddTestsBuildAnswer,
+  RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS,
+  archiveRunCommitReason,
+  runCommitLogSaysMachineMayStillStand,
+} from './reading-the-add-tests-archive-command-result.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
+import {
+  registerSuiteExitAction,
+  trackChildProgram,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -48,28 +65,14 @@ const NEXTEST_RUNNER_FILE_MODE = 0o755;
 const LOG_FILE_MODE = 0o600;
 
 /**
- The pulled list JSON name in the guest and in the build folder.
+ How the archive command ended: with an exit status, or by a signal.
  */
-const PULLED_LIST_JSON = 'add-tests-list.json';
-
-/**
- The name the pulled nextest runner has in the checkout before it is moved into the build folder.
- */
-const PULLED_NEXTEST_NAME = 'add-tests-cargo-nextest';
-
-/**
- The name the pulled workspace manifest has in the checkout before it is moved into the build folder.
- */
-const PULLED_MANIFEST_NAME = 'add-tests-Cargo.toml';
-
-/**
- The name the pulled nextest config has in the checkout before it is moved into the build folder.
- */
-const PULLED_CONFIG_NAME = 'add-tests-nextest.toml';
-
-//endregion Constants
-
-//region Building on the rented machine
+type ArchiveCommandEnd = {
+  readonly kind: 'exited';
+  readonly status: number;
+} | {
+  readonly kind: 'signal';
+};
 
 /**
  Run the archive `mvm run-commit` command asynchronously so the test guests' create and prepare start beside it.
@@ -84,7 +87,7 @@ const PULLED_CONFIG_NAME = 'add-tests-nextest.toml';
 
  @param workingFolder - the checkout the command runs in
 
- @throws Error naming the log when the command exits nonzero or ends past its bound
+ @returns whether the command exited with a status or a signal ended it
 
  @example
  ```ts
@@ -103,7 +106,7 @@ async function runArchiveCommand({
   readonly log: string;
   readonly timeoutMs: number;
   readonly workingFolder: string;
-},): Promise<void> {
+},): Promise<ArchiveCommandEnd> {
   /**
    The log file the command's whole output goes into.
    */
@@ -131,6 +134,7 @@ async function runArchiveCommand({
       cwd: workingFolder,
     },
   );
+  trackChildProgram(child,);
   /**
    What the close event carried: the status first.
    */
@@ -138,8 +142,12 @@ async function runArchiveCommand({
     child,
     'close',
   );
-  if (closed[0] !== 0)
-    throw new Error(`mvm run-commit exited ${String(closed[0],)}; see ${log}`,);
+  return (typeof closed[0]) === 'number'
+    ? {
+      kind: 'exited',
+      status: closed[0],
+    }
+    : { kind: 'signal', };
 }
 
 /**
@@ -177,6 +185,8 @@ export function rentedAddTestsBuildScript(): string {
 
  @param buildDirectory - folder the pulled files are written into and the guest steps later read
 
+ @returns what a successful build says about the machine whose cleanup did not confirm gone
+
  @throws Error when the machine fails, a pulled file is absent, or the archive is incomplete
 
  @example
@@ -190,7 +200,7 @@ export async function buildAddTestsOnRentedMachine({
 }: {
   readonly options: Options;
   readonly buildDirectory: string;
-},): Promise<void> {
+},): Promise<AddTestsBuildAnswer> {
   await mkdir(
     buildDirectory,
     { recursive: true, },
@@ -209,130 +219,194 @@ export async function buildAddTestsOnRentedMachine({
     `/root/${PULLED_CONFIG_NAME}`,
     `/root/${PULLED_LIST_JSON}`,
   ];
-  await runArchiveCommand({
-    options,
-    args: [
-      ...options.backend
-        .mvmArgumentWords,
-      'run-commit',
-      '--name',
-      machineName,
-      '--prefix',
-      machineName,
-      ...options.backend
-        .createMachineKindWords,
-      '--vcpus',
-      options.vcpus ?? '8',
-      '--memory',
-      options.memoryGiB ?? '16',
-      ...pulled.flatMap(function pullOne(path: string,): readonly string[] {
-        return [
-          '--pull',
-          path,
-        ];
-      },),
-      '--',
-      'sh',
-      '-ec',
-      rentedAddTestsBuildScript(),
-    ],
-    log: 'zfs-suite-archive.log',
-    timeoutMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
-    workingFolder: options.wrapperCrate,
-  },);
-  await Promise.all(pulled.map(async function moveOne(guestPath: string,): Promise<void> {
+  /**
+   Moves every fetched file out of the checkout root, called on the normal way out and on a signal.
+   */
+  function moveFetched(): void {
+    moveFetchedAddTestsFiles({
+      logDirectory: options.logDir,
+      wrapperCrate: options.wrapperCrate,
+      buildDirectory,
+    },);
+  }
+  /**
+   The registration that moves fetched files when a signal stops the suite.
+   */
+  using moveFetchedOnExit = registerSuiteExitAction(moveFetched,);
+  /**
+   The command's end, with fetched files moved as the command block ends or throws.
+   */
+  const end = await (async function runArchiveAndMoveFetched(): Promise<ArchiveCommandEnd> {
     /**
-     The file's basename in the checkout and in the build folder.
+     Moves fetched files when this command block ends or throws.
      */
-    const name = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
-    await copyFile(
-      join(
-        options.wrapperCrate,
-        name,
-      ),
-      join(
-        buildDirectory,
-        name,
-      ),
-    );
-    await rm(
-      join(
-        options.wrapperCrate,
-        name,
-      ),
-      { force: true, },
-    );
-  },));
-  await chmod(
-    join(
-      buildDirectory,
-      PULLED_NEXTEST_NAME,
-    ),
-    NEXTEST_RUNNER_FILE_MODE,
-  );
-  await rename(
-    join(
-      buildDirectory,
-      PULLED_NEXTEST_NAME,
-    ),
-    join(
-      buildDirectory,
-      ZFS_ADD_TESTS_NEXTEST_NAME,
-    ),
-  );
+    using localMove = {
+      [Symbol.dispose](): void {
+        moveFetched();
+      },
+    };
+    return await runArchiveCommand({
+      options,
+      args: [
+        ...options.backend
+          .mvmArgumentWords,
+        'run-commit',
+        '--name',
+        machineName,
+        '--prefix',
+        machineName,
+        ...options.backend
+          .createMachineKindWords,
+        '--vcpus',
+        options.vcpus ?? '8',
+        '--memory',
+        options.memoryGiB ?? '16',
+        ...pulled.flatMap(function pullOne(path: string,): readonly string[] {
+          return [
+            '--pull',
+            path,
+          ];
+        },),
+        '--',
+        'sh',
+        '-ec',
+        rentedAddTestsBuildScript(),
+      ],
+      log: 'zfs-suite-archive.log',
+      timeoutMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+      workingFolder: options.wrapperCrate,
+    },);
+  })();
   /**
-   The remapped workspace folder nextest reads its manifest and config from on the guest.
+   The archive command's own log text.
    */
-  const workspaceDirectory = join(
-    buildDirectory,
-    ZFS_ADD_TESTS_WORKSPACE_NAME,
-  );
-  await mkdir(
+  const logText = await readFile(
     join(
-      workspaceDirectory,
-      '.config',
-    ),
-    { recursive: true, },
-  );
-  await rename(
-    join(
-      buildDirectory,
-      PULLED_MANIFEST_NAME,
-    ),
-    join(
-      workspaceDirectory,
-      'Cargo.toml',
-    ),
-  );
-  await rename(
-    join(
-      buildDirectory,
-      PULLED_CONFIG_NAME,
-    ),
-    join(
-      workspaceDirectory,
-      '.config',
-      'nextest.toml',
-    ),
-  );
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
-  /**
-   The test list the rented machine wrote, read after all required build files exist.
-   */
-  const listJson = await readFile(
-    join(
-      buildDirectory,
-      PULLED_LIST_JSON,
+      options.logDir,
+      'zfs-suite-archive.log',
     ),
     'utf8',
   );
   /**
-   The list text without surrounding whitespace.
+   The cleanup sentence's presence, which tells a succeeded command with an unconfirmed destroy from a command that
+   itself exited 3 with its machine confirmed gone.
    */
-  const trimmedListJson = listJson.trim();
-  if (trimmedListJson.length === 0)
-    throw new Error(`the add tests build in '${buildDirectory}' pulled an empty ${PULLED_LIST_JSON}`,);
-  console.log(`zfs add suite: built and listed the add tests archive on rented machine ${machineName} into ${buildDirectory}`,);
+  const cleanupUnconfirmed = runCommitLogSaysMachineMayStillStand(logText,);
+  /**
+   The backend kind the archive machine was asked on.
+   */
+  const { kind: archiveBackendKind, } = options.backend;
+  /**
+   The machine that may still stand, when the cleanup of its destroy did not confirm it gone.
+   */
+  const mayStillStandMachine = cleanupUnconfirmed
+    ? {
+      name: machineName,
+      backendKind: archiveBackendKind,
+    }
+    : undefined;
+  /**
+   What the exit status says a person reads: the exit code, or that a signal ended it.
+   */
+  const statusWords = (end.kind === 'exited') ? String(end.status,) : 'a signal';
+  /**
+   Whether the command itself worked: status 0, or status 3 with the cleanup sentence, which promises the command
+   succeeded (`package/mvm/cli/src/run-commit-command.ts:69-72`).
+   */
+  const commandWorked = (end.kind === 'exited')
+    && ((end.status === 0)
+      || ((end.status === RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS) && cleanupUnconfirmed));
+  if (!commandWorked) {
+    /**
+     The reason line the log gives for the command's failure.
+     */
+    const reason = archiveRunCommitReason(logText,);
+    throw new AddTestsBuildError({
+      message: `mvm run-commit exited ${statusWords}${(reason === '') ? '' : `: ${reason}`}; see zfs-suite-archive.log`,
+      ...((mayStillStandMachine === undefined) ? {} : { mayStillStandMachine, }),
+    },);
+  }
+  try {
+    await chmod(
+      join(
+        buildDirectory,
+        PULLED_NEXTEST_NAME,
+      ),
+      NEXTEST_RUNNER_FILE_MODE,
+    );
+    await rename(
+      join(
+        buildDirectory,
+        PULLED_NEXTEST_NAME,
+      ),
+      join(
+        buildDirectory,
+        ZFS_ADD_TESTS_NEXTEST_NAME,
+      ),
+    );
+    /**
+     The remapped workspace folder nextest reads its manifest and config from on the guest.
+     */
+    const workspaceDirectory = join(
+      buildDirectory,
+      ZFS_ADD_TESTS_WORKSPACE_NAME,
+    );
+    await mkdir(
+      join(
+        workspaceDirectory,
+        '.config',
+      ),
+      { recursive: true, },
+    );
+    await rename(
+      join(
+        buildDirectory,
+        PULLED_MANIFEST_NAME,
+      ),
+      join(
+        workspaceDirectory,
+        'Cargo.toml',
+      ),
+    );
+    await rename(
+      join(
+        buildDirectory,
+        PULLED_CONFIG_NAME,
+      ),
+      join(
+        workspaceDirectory,
+        '.config',
+        'nextest.toml',
+      ),
+    );
+    requireCompleteZfsAddTestsBuild(buildDirectory,);
+    /**
+     The test list the rented machine wrote, read after all required build files exist.
+     */
+    const listJson = await readFile(
+      join(
+        buildDirectory,
+        PULLED_LIST_JSON,
+      ),
+      'utf8',
+    );
+    /**
+     The list text without surrounding whitespace.
+     */
+    const trimmedListJson = listJson.trim();
+    if (trimmedListJson.length === 0)
+      throw new Error(`the add tests build in '${buildDirectory}' pulled an empty ${PULLED_LIST_JSON}`,);
+    console.log(`zfs add suite: built and listed the add tests archive on rented machine ${machineName} into ${buildDirectory}`,);
+    return (mayStillStandMachine === undefined) ? {} : { mayStillStandMachine, };
+  }
+  catch (error: unknown) {
+    if (mayStillStandMachine === undefined)
+      throw error;
+    throw new AddTestsBuildError({
+      message: String(error,),
+      mayStillStandMachine,
+    },);
+  }
 }
 
 /**

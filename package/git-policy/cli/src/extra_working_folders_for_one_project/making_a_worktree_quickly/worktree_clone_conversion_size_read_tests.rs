@@ -1509,7 +1509,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             //  read had not reached yet (issue 6535).
             wait_for_the_record_naming(common.as_path(), child, THE_RECORD_NAMES_THE_CHILD_WITHIN);
             // The sweep is the pass every command that may meet a lock runs; a record it can no longer explain goes.
-            crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::sweep(common.as_path(), &[]);
+            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::sweep(common.as_path(), &[]);
             assert!(
                 !the_record_folder_exists(&common),
                 "the line a killed read's child left is swept once every holder it names is gone"

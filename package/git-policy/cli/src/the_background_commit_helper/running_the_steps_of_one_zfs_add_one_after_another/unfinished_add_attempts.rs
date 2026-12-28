@@ -10,6 +10,7 @@
 //! const said = settleTheUnfinishedAddsNoCommandWaitsFor(commonDir, realGit);
 //! ```
 
+use super::add_ask_the_commit_service::queue_a_try_again;
 /// Import the settle of one add under its slot's claim.
 /// What:
 ///  `settle_one` finishes or rolls back one add.
@@ -188,9 +189,6 @@ use std::path::{
 /// before it reads anything of the clone.
 const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
 
-/// The name of the pass claim shared by every service that tries unfinished adds of one repository.
-const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
-
 /// What:
 ///  Ask the clone's writer to nudge a sweep of the unfinished add at `clone`.
 /// Why:
@@ -265,6 +263,9 @@ pub(crate) fn settle_the_unfinished_adds_with_nudge(
         return lines;
     }
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        for (common, slot, _record) in &meetings {
+            queue_a_try_again(common.as_path(), slot.as_str(), false);
+        }
         return lines;
     }
     let pass_folder: PathBuf = given_up_folder(common_dir);
@@ -272,20 +273,29 @@ pub(crate) fn settle_the_unfinished_adds_with_nudge(
         lines.push(format!(
             "unfinished adds cannot be tried because their pass folder cannot be made ({error})"
         ));
+        for (common, slot, _record) in &meetings {
+            queue_a_try_again(common.as_path(), slot.as_str(), true);
+        }
         return lines;
     }
     let mut claim: OwnerClaim =
-        match take_claim(pass_folder.as_path(), OsStr::new(UNFINISHED_ADD_PASS_CLAIM)) {
+        match take_claim(pass_folder.as_path(), OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM)) {
             Ok(ClaimOutcome::Held(claim)) => claim,
             Ok(ClaimOutcome::Busy(owner)) => {
                 lines.push(format!(
                     "process {} is trying the unfinished adds, so this pass does not",
                     owner.pid
                 ));
+                for (common, slot, _record) in &meetings {
+                    queue_a_try_again(common.as_path(), slot.as_str(), false);
+                }
                 return lines;
             }
             Err(error) => {
                 lines.push(format!("the unfinished adds were not tried ({error:?})"));
+                for (common, slot, _record) in &meetings {
+                    queue_a_try_again(common.as_path(), slot.as_str(), true);
+                }
                 return lines;
             }
         };
@@ -298,7 +308,8 @@ pub(crate) fn settle_the_unfinished_adds_with_nudge(
     // ```
     for (common, slot, record) in &meetings {
         if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
-            break;
+            queue_a_try_again(common.as_path(), slot.as_str(), false);
+            continue;
         }
         let meeting: Meeting<'_> = Meeting {
             common_dir: common.as_path(),
@@ -336,19 +347,22 @@ fn try_one(
     lines: &mut Vec<String>,
 ) {
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        queue_a_try_again(meeting.common_dir, meeting.slot, false);
         return;
     }
     let slot: &str = meeting.slot;
     let home: PathBuf = home_folder(meeting.common_dir);
     let nonce: &str = meeting.record.nonce.as_str();
     if a_command_asks(home.join(give_way_name(slot)).as_path()) {
+        queue_a_try_again(meeting.common_dir, slot, false);
         return;
     }
-    // A live command that holds the slot is already working on it, so a try waits for it to end.
+    // A live command that holds the slot is already working on it; the pending record is left for the drain to look at again.
     if matches!(
         live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
         Ok(Some(_))
     ) {
+        queue_a_try_again(meeting.common_dir, slot, false);
         return;
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
@@ -373,6 +387,7 @@ fn try_one(
     // The record stands before the claim is taken, so a command that meets the claim can tell it is a try's.
     if let Err(error) = write_attempt(home.as_path(), slot, nonce, &attempt) {
         lines.push(format!("`{slot}`: the try cannot be recorded ({error})"));
+        queue_a_try_again(meeting.common_dir, slot, true);
         return;
     }
     watch_for_the_word(Some((home.as_path(), slot)));
@@ -380,6 +395,7 @@ fn try_one(
     let let_go: bool = the_try_let_go();
     watch_for_the_word(None);
     if a_try_that_let_go_is_forgotten(home.as_path(), slot, let_go, lines) {
+        queue_a_try_again(meeting.common_dir, slot, false);
         return;
     }
     // What: `match` takes each of the three ends.
@@ -398,11 +414,18 @@ fn try_one(
         }
         // Another command holds the slot, or the add moved on: the next command asks again.
         Ok(None) => {
+            let waiting: bool = a_command_asks(home.join(give_way_name(slot)).as_path())
+                || matches!(
+                    live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
+                    Ok(Some(_))
+                );
+            queue_a_try_again(meeting.common_dir, slot, !waiting);
             forget(home.as_path(), slot, lines);
             return;
         }
         Err(reason) => {
             if reason == GAVE_WAY || reason == SERVICE_STOPPED {
+                queue_a_try_again(meeting.common_dir, slot, false);
                 forget(home.as_path(), slot, lines);
                 return;
             }

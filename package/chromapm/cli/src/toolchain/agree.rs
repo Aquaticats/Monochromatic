@@ -232,6 +232,17 @@ fn changed_fields(
     if plan.options.rust_targets != locked.options.rust_targets {
         projection.push("options.rustTargets".to_string());
     }
+    // What: name the rustup-default switch when the plan and the lock disagree about it.
+    // Why: a lock written before the row asked for it would otherwise install without setting the account's
+    //  default, and the drift list is where a person reads what the next install would change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (plan.options.rustupDefault !== locked.options.rustupDefault) projection.push('options.rustupDefault');
+    // ```
+    if plan.options.rustup_default != locked.options.rustup_default {
+        projection.push("options.rustupDefault".to_string());
+    }
     if plan.options.cargo_features != locked.options.cargo_features {
         projection.push("options.cargoFeatures".to_string());
     }

@@ -181,7 +181,11 @@ fn the_missing_option_comes_with_the_runtime_command_and_the_ostree_delete_and_a
         "{text}"
     );
     let old: &str = "subvol=root,compress=zstd:1";
-    assert!(text.contains(format!("sudo rpm-ostree kargs --delete=rootflags={old} --append=rootflags={old},{REMOVAL_OPTION}").as_str()), "{text}");
+    // Both arguments stand in quotes, because pwsh splits a word that begins with a hyphen and holds a comma or a colon.
+    let delete_and_append: String = format!(
+        "sudo rpm-ostree kargs '--delete=rootflags={old}' '--append=rootflags={old},{REMOVAL_OPTION}'"
+    );
+    assert!(text.contains(delete_and_append.as_str()), "{text}");
     assert!(
         text.contains("not `--replace`") && !text.contains("sudo rpm-ostree kargs --replace"),
         "{text}"
@@ -499,8 +503,8 @@ fn a_mount_point_is_quoted_in_the_printed_command() {
             "{mount}: {line}"
         );
         assert!(
-            word.starts_with('\''),
-            "{mount}: the word is single-quoted: {word}"
+            word.starts_with('\'') || word.starts_with('"'),
+            "{mount}: the word is quoted: {word}"
         );
     }
 }

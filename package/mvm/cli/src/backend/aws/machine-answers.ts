@@ -155,6 +155,10 @@ export type AwsInstance = {
   readonly name: string;
   readonly region: string;
   readonly state: string;
+  /**
+   Amazon's reason code for the machine's state change, when it gave one.
+   */
+  readonly stateReason?: string;
   readonly type: string;
   readonly zone: string;
   readonly spot: boolean;
@@ -247,6 +251,16 @@ export function instancesOf({
             key: AWS_ENDS_AT_TAG,
             value: record,
           },);
+          /**
+           Amazon's reason code for the state change, empty when absent.
+           */
+          const stateReason = textAt({
+            path: [
+              'StateReason',
+              'Code',
+            ],
+            value: record,
+          },);
           return [{
             ...((endsAt === '') ? {} : { endsAt, }),
             id,
@@ -267,6 +281,7 @@ export function instancesOf({
               ],
               value: record,
             },),
+            ...((stateReason === '') ? {} : { stateReason, }),
             type: textAt({
               path: ['InstanceType',],
               value: record,

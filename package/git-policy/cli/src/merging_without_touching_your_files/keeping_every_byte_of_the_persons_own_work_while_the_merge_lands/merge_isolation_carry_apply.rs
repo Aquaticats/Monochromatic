@@ -326,6 +326,7 @@ pub(crate) async fn carry_awaiting_with<W: std::io::Write + ?Sized>(
             },
             judged: judged_of(&state, identity),
             keep_the_planned_bytes,
+            expected_index: crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Any,
         };
         steps.push(written);
     }

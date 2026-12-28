@@ -34,6 +34,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
     mount_a_clone_at_its_slot,
     set_aside_entries_below_unmounted_clone,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone_kept_folder::entries_except_the_pointer;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
+    CloneMount,
+    clone_mount_of,
+    read_mount_rows,
+    slot_mount_of,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim;
 use std::path::{
@@ -173,10 +180,46 @@ pub(super) fn set_aside_unmounted_slots_entries(
     slot: &str,
     at: &SlotAtTheCommand,
 ) -> SetAsideStep {
-    if !(request.target.is_dir() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }))
-    {
+    let clone_being_removed: Option<&str> = match &at.state {
+        SlotRouteState::MountedManagedClone {
+            clone_dataset,
+        }
+        | SlotRouteState::PendingRemoval {
+            clone_dataset,
+            ..
+        } => Some(clone_dataset.as_str()),
+        _other => None,
+    };
+    let mounted_at_slot: bool = match clone_being_removed {
+        Some(clone_dataset) => matches!(
+            clone_mount_of(
+                &read_mount_rows(readings.sources.mounts),
+                &slot_mount_of(readings.sources.mounts, request.target),
+                clone_dataset,
+                request.target,
+            ),
+            CloneMount::AtItsSlot
+        ),
+        None => false,
+    };
+    // What: whether the slot folder is a bare underlay a person may have written into, with no clone mounted over it.
+    // Why:  a pending removal or a known unmounted clone must move those entries aside before anything is destroyed,
+    //  or the settle would refuse a folder a person filled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bareUnmounted = target.isDirectory() && !mountedAtSlot && (state.kind === 'known-unmounted-clone' || state.kind === 'pending-removal');
+    // ```
+    let bare_unmounted_clone: bool = request.target.is_dir()
+        && !mounted_at_slot
+        && matches!(
+            &at.state,
+            SlotRouteState::KnownUnmountedClone { .. } | SlotRouteState::PendingRemoval { .. }
+        );
+    if !bare_unmounted_clone {
         return SetAsideStep::Unchanged;
     }
+    let known_unmounted: bool = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
     let recorded = match read_the_recorded_binding(request.common_dir, slot) {
         Ok(recorded) => recorded,
         Err(stop) => {
@@ -186,6 +229,31 @@ pub(super) fn set_aside_unmounted_slots_entries(
             });
         }
     };
+    // What: the entries in the bare slot folder other than its `.git` pointer.
+    // Why:  a folder with nothing to move needs no claim written and stays untouched, so a refusal or a scripted
+    //  answer changes no byte of the slot's records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = entriesExceptThePointer(recorded.slotPath);
+    // if (entries.length === 0) continue;
+    // ```
+    let entries: Vec<std::ffi::OsString> = match entries_except_the_pointer(
+        recorded.slot_path.as_path(),
+    ) {
+        Ok(names) => names,
+        Err(said) => {
+            return SetAsideStep::Refused(BoundSlotRemovalAnswer {
+                stderr: format!(
+                    "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
+                ),
+                code: REFUSED_EXIT_CODE,
+            });
+        }
+    };
+    if entries.is_empty() {
+        return SetAsideStep::Unchanged;
+    }
     let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
     let _recovery_claim = match take_the_removals_claim(request.common_dir, slot) {
         Ok(claim) => claim,
@@ -209,6 +277,17 @@ pub(super) fn set_aside_unmounted_slots_entries(
         Ok(SetAsideOutcome::Moved {
             folder,
         }) => {
+            let set_aside_line: String = format!(
+                "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
+                folder.display()
+            );
+            if !known_unmounted {
+                return SetAsideStep::Changed {
+                    at: Box::new(at.clone()),
+                    unmounted_clone: false,
+                    set_aside_line,
+                };
+            }
             if let Err(said) = mount_a_clone_at_its_slot(
                 request.common_dir,
                 recorded.clone_dataset.as_str(),
@@ -232,10 +311,6 @@ pub(super) fn set_aside_unmounted_slots_entries(
             );
             let unmounted_clone: bool =
                 matches!(&at_after.state, SlotRouteState::KnownUnmountedClone { .. });
-            let set_aside_line: String = format!(
-                "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
-                folder.display()
-            );
             if !matches!(&at_after.state, SlotRouteState::MountedManagedClone { .. }) {
                 return SetAsideStep::Refused(BoundSlotRemovalAnswer {
                     stderr: format!(

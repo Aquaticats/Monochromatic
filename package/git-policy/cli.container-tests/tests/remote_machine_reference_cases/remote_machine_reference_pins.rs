@@ -34,6 +34,7 @@ fn pins_value(pins: &RentedMachinePins) -> Value {
         ("node", artifact_value(&pins.node)),
         ("lint", artifact_value(&pins.lint)),
         ("pants", artifact_value(&pins.pants)),
+        ("pwsh", artifact_value(&pins.pwsh)),
     ]);
 }
 

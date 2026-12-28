@@ -46,10 +46,11 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+use git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     write,
 };
+
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -757,7 +758,12 @@ fn a_held_commit(label: &str) -> HeldScene {
         index: worktree_git_dir.join("index"),
         reflog: b"commit: the held edit".to_vec(),
         locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(worktree_git_dir.as_path(), &record).expect("the record of the hold");
     return HeldScene {
@@ -1494,7 +1500,12 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
         index: worktree_git_dir.join("index"),
         reflog: b"commit: the held edit".to_vec(),
         locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(worktree_git_dir.as_path(), &record_of_the_hold).expect("the record of the hold");
     // Meanwhile main moves on its own, so the merge is a merge and the commit it lands is the linked worktree's.

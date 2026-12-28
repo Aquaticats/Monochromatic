@@ -1188,7 +1188,7 @@ and the verdict.
   see F24.
 - `package/terminal-recording/windows-desktop-video` (bins:
   windows-desktop-video):
-  see F17 and F24.
+  see F24.
 - `package/test-container/core`:
   library,
   config or binless entry;
@@ -1428,8 +1428,6 @@ its commit is the last one that names it here (`git log -S'### F1 ' -- <this pag
 
 Still open:
 
-- F17:
-  the program that films Windows Terminal starts the Windows PowerShell 5.1 that Windows brings.
 - F18 and F23:
   the session that looks after `mvm` and the Git wrapper does them.
 - F24 and F25:
@@ -1477,26 +1475,6 @@ and the smallest mend.
 - Mend:
   name the Bash boundary in the diagnostic and refuse other tool names clearly,
   and if Codex supports another shell add its membership write and quoting per shell.
-
-### F17 `terminal-recording/windows-desktop-video` uses Windows PowerShell 5.1
-
-- Files:
-  `package/terminal-recording/windows-desktop-video/src/terminal-settings.ts:5` to `8`,
-  `19` to `28`.
-- Meets:
-  the Windows Terminal default profile is the built-in Windows PowerShell profile
-  and the command line runs `powershell.exe`,
-  which is Windows PowerShell 5.1,
-  not PowerShell 7;
-  the owner's four shells mean PowerShell 7 or newer only.
-- Tried:
-  source inspection only;
-  Windows was not run because the rules in the brief put it out of scope,
-  and this run chose not to rent a Windows guest through `mvm`.
-- Mend:
-  use the `pwsh.exe` profile and command line,
-  ensure the guest image carries PowerShell 7,
-  and verify the video on Windows later.
 
 ### F18 `mvm` scans and deletes bash and zsh history but not fish or pwsh
 
@@ -1674,7 +1652,5 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
 
 ## Limits
 
-- F17 rests on reading the source.
-  It needs a check on Windows.
 - What F11 to F13 changed for Windows was read and tested on Linux,
   not run on Windows.
