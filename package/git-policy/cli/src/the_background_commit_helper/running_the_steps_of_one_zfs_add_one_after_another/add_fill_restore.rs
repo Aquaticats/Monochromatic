@@ -104,7 +104,7 @@ pub(super) fn the_restore_still_runs(
 pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
-    manifest: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
+    carried: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
 ) -> Result<Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>, String>{
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
