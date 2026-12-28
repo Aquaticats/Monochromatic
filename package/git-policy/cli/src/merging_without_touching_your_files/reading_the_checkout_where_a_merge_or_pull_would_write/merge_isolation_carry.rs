@@ -34,6 +34,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     entry_at,
     object_for_awaiting,
     staged_entries_awaiting,
+    unmerged_paths_awaiting,
 };
 /// The captured work.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::{
@@ -121,6 +122,28 @@ pub fn capture_work(
 }
 
 /// What:
+///  The paths whose index entry is unmerged,
+///  on the runtime this process may already have entered.
+/// Why:
+///   A caller that is about to capture the person's work asks first
+///  whether a path it would carry is unmerged,
+///  so such a path is refused before anything of it is recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmerged = unmergedPathsForCapture(context, root);
+/// ```
+pub fn unmerged_paths_for_capture(
+    context: &GitContext,
+    root: &Path,
+) -> Result<Vec<Vec<u8>>, String> {
+    return match run_on_runtime(unmerged_paths_awaiting(context, root)) {
+        Ok(found) => found,
+        Err(refusal) => Err(format!("{refusal}")),
+    };
+}
+
+/// What:
 ///  The same capture of the person's work,
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
@@ -141,8 +164,15 @@ pub async fn capture_work_awaiting(
         return Err(String::from("no path holds work to carry"));
     }
     let staged: Vec<Entry> = staged_entries_awaiting(context, root).await?;
+    let unmerged: Vec<Vec<u8>> = unmerged_paths_awaiting(context, root).await?;
     let mut captured: Vec<CapturedPath> = Vec::new();
     for path in paths {
+        if unmerged.contains(path) {
+            return Err(format!(
+                "{} holds an unmerged index entry, which native Git reports itself",
+                String::from_utf8_lossy(path.as_slice())
+            ));
+        }
         let location = worktree_path(root, path.as_slice());
         let worktree: Option<CapturedFile> = match bytes_at(location.as_path())? {
             Some((bytes, mode, permissions)) => {
