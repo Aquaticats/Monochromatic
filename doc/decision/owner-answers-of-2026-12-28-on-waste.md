@@ -99,3 +99,31 @@ the owner chose "Alert,
 and slower retries".
 The slower retries existed already since 2026-11-10,
 which Claude had overlooked in the question.
+
+## How the numbers have to be made
+
+On a chart that showed ten kinds of waste as shares,
+each with a goal of a tenth:
+
+> This is pretty and perfect.
+> Perfectly meaningless.
+
+> And that chart wants to make every item -90%?
+> That's only promised in the worst corpos' corpo charts.
+
+So waste is shown in US dollars on one scale,
+with its spread,
+and a line gets an expected saving only when its cause is proven and the fix is agreed.
+The 90% is for the whole.
+
+## Records that are no longer true
+
+> We still have a lot of things in active storage on gh - active as in records that are no longer true or got irrelevant
+> but still aren't fixed.
+
+> Price gh active storage like today's most premium datacenter nvme SSD prices.
+> I know the true cost to gh is lower,
+> but I'm also counting cost on my/agents' attention and so on here,
+> so it evens.
+
+> Historical (already removed on main latest commit) doesn't count.
