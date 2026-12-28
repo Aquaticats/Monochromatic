@@ -49,33 +49,29 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 
 ## The fork of Symphonia
 
-The player takes Symphonia from a fork of our own,
+Both apps take Symphonia from a fork of our own,
 [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
 with every fix we know of
-([D195](../../package/music-player/design/decisions.md),
-2026-12-27).
+([D195](../../package/music-player/design/decisions.md)),
+since 2026-12-28.
+The faults it mends stand in [the troubleshooting pages](../troubleshooting/README.md#symphonia).
 What is left of that:
 
-- The fork's `main` holds the mends for FLAC,
-  for Matroska files that were refused,
-  packed or had no usable index,
-  and for the readers of MP4,
-  WAV and Ogg.
-- Two branches there are still open:
-  `fix/mp4-lead-in-and-tail` cuts the lead-in and the padding of AAC in MP4,
-  and `fix/mkv-seeking-back-without-cues` jumps back in a Matroska file without an index.
-  The coordinating session reads each and brings it to `main`.
-- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork
-  and takes out the workarounds and the entries for FFmpeg that the fork makes unnecessary.
-- The branch `fix/music-player-songs-end-where-the-file-says` follows it:
-  neither app cut the padding at the end of Opus songs,
-  and both have to play the M4A cuts right.
-- Then come the whole checks of both apps and the next alpha.
+- 0.2.1-alpha.6 brings it to people.
+  Its version and changelog are ready on `chore/music-player-version-0.2.1-alpha.6-with-its-changelog`;
+  the merge into `main` starts the release.
+  Before that a trial of two release steps ends,
+  the license notices and the Flatpak,
+  which had never read a crate from Git
+  (branch `feat/music-player-symphonia-from-our-fork-and-songs-that-end-exactly`).
+- The first start of that version measures the level of every song once more.
 - The fork merges the makers' newest commits once a day by itself
   (its workflow `take-in-the-makers-newest-commits.yml`),
   and only when every test passes.
   A run with something new to merge has not happened yet:
   look at the first one.
+- When the makers have a fix of their own,
+  ours goes from the fork.
 
 ## Before a change lands
 
