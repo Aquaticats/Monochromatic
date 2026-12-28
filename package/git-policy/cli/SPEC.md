@@ -6993,6 +6993,15 @@ and every step reads the state a kill at the step before it leaves:
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
   with the entries' recorded stat fields kept and the untracked-cache and fsmonitor extensions dropped.
+- Before the restore writes anything,
+  every path whose facts differ from the capture and every untracked path the clean's one listing names is moved by one rename into a new entry of the clone's trash,
+  keeping bytes,
+  mode,
+  times and a link as they are,
+  and the add prints one line at the move naming the path and where its bytes are;
+  the restore then writes the commit's version there.
+  The untracked list is taken once before that step and serves the clean too;
+  a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 - The clone is then restored,
   through the same restore the snapshot rung runs against a stage:
   the ignored paths are listed,

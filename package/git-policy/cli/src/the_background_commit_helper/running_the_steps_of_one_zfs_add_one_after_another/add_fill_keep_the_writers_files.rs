@@ -1,9 +1,9 @@
 //! Move each path written into the mounted clone since the capture into a new trash entry by one rename,
 //! and say where it is.
+//! The untracked list is the one the clean also uses;
+//! a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     entry_metadata_at,
@@ -40,7 +40,7 @@ use std::path::{
 /// skipping the source's own changes.
 fn differing_paths(
     input: &FillInput<'_>,
-    target: &Target,
+    listed: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
     let root: std::fs::File = open_root(input.clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
@@ -108,15 +108,14 @@ fn differing_paths(
         .as_ref()
         .map(|dirty| return dirty.untracked.clone())
         .unwrap_or_default();
-    let listed: Vec<Vec<u8>> = listed_untracked(input.context, target, input.clone_root)?;
     for path in listed {
         let under_baseline: bool = baseline.iter().any(|base| {
             let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
             return path == trimmed
                 || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
         });
-        if !under_baseline && !paths.contains(&path) {
-            paths.push(path);
+        if !under_baseline && !paths.contains(path) {
+            paths.push(path.clone());
         }
     }
     return Ok(paths);
@@ -132,9 +131,9 @@ fn differing_paths(
 pub(crate) fn set_aside_who_wrote(
     input: &FillInput<'_>,
     carried: Option<TrashManifest>,
-    target: &Target,
+    listed: &[Vec<u8>],
 ) -> Result<Option<TrashManifest>, String> {
-    let paths: Vec<Vec<u8>> = differing_paths(input, target)?;
+    let paths: Vec<Vec<u8>> = differing_paths(input, listed)?;
     if paths.is_empty() {
         return Ok(carried);
     }

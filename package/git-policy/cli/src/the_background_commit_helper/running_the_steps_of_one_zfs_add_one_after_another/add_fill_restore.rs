@@ -123,11 +123,14 @@ pub(super) fn restore_the_clone(
     // ```ts
     // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
     // ```
+    input.stops.hold("restore").map_err(|reason| {
+        return reason;
+    })?;
+    let removes: Vec<Vec<u8>> = end_step_with(
+        begin_step("zfsCleanList"),
+        listed_untracked(input.context, &target, input.clone_root),
+    )?;
     if fresh_proof {
-        let removes: Vec<Vec<u8>> = end_step_with(
-            begin_step("zfsCleanList"),
-            listed_untracked(input.context, &target, input.clone_root),
-        )?;
         publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
@@ -135,16 +138,10 @@ pub(super) fn restore_the_clone(
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    input.stops.hold("restore").map_err(|reason| {
-        return reason;
-    })?;
     let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
         begin_step("zfsRestore"),
-        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &target),
+        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes),
     )?;
-    input.stops.hold("kept-files").map_err(|reason| {
-        return reason;
-    })?;
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty(
