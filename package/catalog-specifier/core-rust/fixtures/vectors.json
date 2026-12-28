@@ -195,7 +195,7 @@
   "catalog_cases": [
     {
       "name": "missing default entry with an override names the missing entry",
-      "path": "package/mvm/cli/package.json",
+      "path": "package/example/cli/package.json",
       "workspace": "packages:\n  - 'package/*/*'\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
       "text": "{\"dependencies\":{\"fast-xml-parser\":\"catalog:\"}}",
       "kinds": ["missing-catalog-entry"]

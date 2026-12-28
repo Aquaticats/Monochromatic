@@ -243,9 +243,9 @@ fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
         &["commit", "--message=workspace", "--", "pnpm-workspace.yaml"],
     );
     assert_eq!(workspace.code, Some(0), "{}", stderr_of(&workspace));
-    std::fs::create_dir_all(repo.join("package/mvm/cli")).expect("package directory");
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
     std::fs::write(
-        repo.join("package/mvm/cli/package.json"),
+        repo.join("package/example/cli/package.json"),
         b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
     )
     .expect("manifest");
@@ -256,7 +256,7 @@ fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
             "commit",
             "--message=manifest",
             "--",
-            "package/mvm/cli/package.json",
+            "package/example/cli/package.json",
         ],
     );
     let stderr: String = stderr_of(&blocked);
@@ -265,7 +265,10 @@ fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
         stderr.contains("\"code\":\"mono/catalog-specifiers/missing-catalog-entry\""),
         "{stderr}"
     );
-    assert!(stderr.contains("package/mvm/cli/package.json"), "{stderr}");
+    assert!(
+        stderr.contains("package/example/cli/package.json"),
+        "{stderr}"
+    );
     assert!(stderr.contains("fast-xml-parser"), "{stderr}");
     assert!(stderr.contains("catalog 'default'"), "{stderr}");
     assert!(stderr.contains("overrides"), "{stderr}");
@@ -284,9 +287,9 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
         "packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
     )
     .expect("workspace");
-    std::fs::create_dir_all(repo.join("package/mvm/cli")).expect("package directory");
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
     std::fs::write(
-        repo.join("package/mvm/cli/package.json"),
+        repo.join("package/example/cli/package.json"),
         b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
     )
     .expect("manifest");
@@ -301,7 +304,10 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
     let stdout: String = String::from_utf8_lossy(checked.stdout.as_slice()).into_owned();
     assert_eq!(checked.code, Some(1), "{stdout}");
     assert!(stdout.contains("missing-catalog-entry"), "{stdout}");
-    assert!(stdout.contains("package/mvm/cli/package.json"), "{stdout}");
+    assert!(
+        stdout.contains("package/example/cli/package.json"),
+        "{stdout}"
+    );
     assert!(stdout.contains("fast-xml-parser"), "{stdout}");
     assert!(stdout.contains("catalog 'default'"), "{stdout}");
     remove_settled(&fixture);
@@ -324,9 +330,9 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
         "packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
     )
     .expect("workspace");
-    std::fs::create_dir_all(repo.join("package/mvm/cli")).expect("package directory");
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
     std::fs::write(
-        repo.join("package/mvm/cli/package.json"),
+        repo.join("package/example/cli/package.json"),
         b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
     )
     .expect("manifest");
@@ -338,7 +344,7 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
             "--message=initial",
             "--",
             "pnpm-workspace.yaml",
-            "package/mvm/cli/package.json",
+            "package/example/cli/package.json",
         ],
     );
     assert_eq!(initial.code, Some(0), "{}", stderr_of(&initial));
@@ -359,14 +365,14 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
     )
     .expect("worktree copy");
     std::fs::write(
-        repo.join("package/mvm/cli/package.json"),
+        repo.join("package/example/cli/package.json"),
         b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  },\n  \"type\": \"module\"\n}\n",
     )
     .expect("changed manifest");
     let staged_manifest: Observed = run_direct(
         &fixture,
         repo.as_path(),
-        &["add", "--", "package/mvm/cli/package.json"],
+        &["add", "--", "package/example/cli/package.json"],
     );
     assert_eq!(
         staged_manifest.code,
