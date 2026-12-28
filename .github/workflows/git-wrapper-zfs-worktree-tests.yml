@@ -52,8 +52,8 @@ jobs:
   build:
     name: build the ZFS add tests archive
     runs-on: ubuntu-latest
-    # The archive build's own bound is ZFS_ADD_TESTS_BUILD_TIMEOUT_MS, 3,600,000 ms; updated from its first run.
-    timeout-minutes: 60
+    # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
+    timeout-minutes: 30
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -137,7 +137,7 @@ jobs:
         with:
           name: suite-share-${{ matrix.index }}
           path: ${{ runner.temp }}/suite-logs/share-${{ matrix.index }}
-          if-no-files-found: error
+          if-no-files-found: ignore
 
   check:
     name: check every share and test

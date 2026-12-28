@@ -146,7 +146,7 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
       'apt-get update --quiet',
       'apt-get install --yes --quiet --no-install-recommends zfsutils-linux zfs-zed apparmor-utils kmod',
       'modprobe zfs',
-      ...ubuntuGuestZfsDeviceLines(),
+      ...ubuntuGuestZfsDeviceLines({},),
       'if ! id ubuntu >/dev/null 2>&1; then',
       '  if getent passwd 1000 >/dev/null 2>&1; then echo "this machine cannot give the delegated account uid 1000: another account holds it" >&2; exit 1; fi',
       '  useradd --uid 1000 --create-home --shell /bin/bash ubuntu',
