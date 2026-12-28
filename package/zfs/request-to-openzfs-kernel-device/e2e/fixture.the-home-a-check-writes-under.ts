@@ -27,6 +27,7 @@ import {
   chmodSync,
   lstatSync,
   readdirSync,
+  rmdirSync,
   rmSync,
   type Dirent,
 } from 'node:fs';
@@ -312,6 +313,25 @@ export function removeACheckFolder({ folder, }: { readonly folder: string },): v
 }
 
 /**
+ Remove a place when this fixture left it empty.
+
+ @param parent - the place holding the check folders
+ */
+function removeThePlaceIfEmpty({ parent, }: { readonly parent: string },): void {
+  try {
+    rmdirSync(parent,);
+  }
+  catch (caught) {
+    if (isNotThere({ caught, },)
+      || (Error.isError(caught,)
+        && ('code' in caught)
+        && (caught.code === 'ENOTEMPTY')))
+      return;
+    printOneRemovalFailure({ folder: parent, },);
+  }
+}
+
+/**
  Remove the folders of earlier runs in one check-folder place whose process is gone and which are older than one day.
 
  Only a real folder whose name is one this fixture writes (`<name>-<number>`) is considered, never a link and never
@@ -444,6 +464,7 @@ export async function useACheckFolder({
       if (code !== 0)
         return;
       removeACheckFolder({ folder, },);
+      removeThePlaceIfEmpty({ parent, },);
     },
   );
   return folder;

@@ -128,7 +128,7 @@ async function makeTemporaryTarget(): Promise<string> {
     claim: 'a green run leaves no folder behind in its temporary target',
     holds: (run.status === 0)
       && (run.folder !== '')
-      && ((await namesIn(checkHomesUnder(target))).length === 0)
+      && ((await namesIn(target,)).length === 0)
       && folderGone,
     subject: SUBJECT,
   },);
