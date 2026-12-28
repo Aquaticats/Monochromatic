@@ -123,6 +123,11 @@ pub fn put_bound(
         crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE,
         seconds,
     );
+    // The bounded command leads a process group of its own, as the outside `timeout` did: a shell script's commands
+    // share the group and a second script has its own, which is what the wrapper's once-per-script notices are keyed on.
+    // `spawn_owned` makes the group in the harness's own paths; the library's wait spawns directly, so the command states it.
+    use std::os::unix::process::CommandExt as _;
+    command.process_group(0);
 }
 
 /// A command for `program` (a wrapper path) under the given PATH,
