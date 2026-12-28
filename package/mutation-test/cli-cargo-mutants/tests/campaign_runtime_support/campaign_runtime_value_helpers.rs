@@ -348,12 +348,11 @@ fn without_absent_disk_weight(
     if let Value::Array(items) = value {
         let mut kept: Vec<Value> = Vec::<Value>::new();
         for item in items {
-            if let Value::String(text_value) = item {
-                if text_value.as_str() == blkio_weight_argument
-                    || text_value.as_str() == cgroup_weight_argument
-                {
-                    continue;
-                }
+            if let Value::String(text_value) = item
+                && (text_value.as_str() == blkio_weight_argument
+                    || text_value.as_str() == cgroup_weight_argument)
+            {
+                continue;
             }
             kept.push(without_absent_disk_weight(
                 item,
