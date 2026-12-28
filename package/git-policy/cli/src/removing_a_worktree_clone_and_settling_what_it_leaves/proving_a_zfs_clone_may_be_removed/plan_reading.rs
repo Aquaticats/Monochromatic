@@ -277,7 +277,8 @@ pub fn read_the_plan(
     }
     #[cfg(test)]
     play_between_the_record_check_and_its_read(path.as_path());
-    return read_the_plan_from_an_open_file(file, Some(name.as_str()));
+    // Planted fault for the control run: read the plan again by its path after the check.
+    return read_the_plan_at(path.as_path(), Some(name.as_str()));
 }
 
 /// What:
