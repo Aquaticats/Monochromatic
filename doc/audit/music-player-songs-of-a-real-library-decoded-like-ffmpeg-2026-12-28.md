@@ -103,6 +103,14 @@ in five of six WebM and Matroska files with Opus the packets after a jump had ot
 and the sound began between 96 samples too late and 624 samples too early.
 [The page about it](../troubleshooting/symphonia-matroska-times-are-wrong-after-a-jump-to-a-cue-inside-a-cluster.md)
 tells why.
+Since the mend every packet after a jump has the time it has in reading from the start,
+and all twelve jumps in these six files begin within one millisecond of the place asked for,
+which is as fine as the files count.
+In the one Matroska file with Vorbis a jump begins 3 milliseconds early (144 and 160 samples),
+before and after the mends:
+its packets state times,
+but the first one gives no sound,
+so its clock and a count of samples differ by that much.
 
 ## What it does not say
 
