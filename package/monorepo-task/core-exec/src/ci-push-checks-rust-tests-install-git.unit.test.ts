@@ -187,6 +187,8 @@ async function main() {
     }
     fs.writeFileSync(path.join(folder, 'downloaded-in-this-run'), '');
     fs.mkdirSync(cacheFolder, { recursive: true });
+    fs.mkdirSync(path.join(cacheFolder, 'partial'), { recursive: true });
+    fs.writeFileSync(path.join(cacheFolder, 'lock'), '');
     const names = scenario.newerGit === false
       ? ['git_2.55.0_amd64.deb', 'git-doc_2.55.0_all.deb']
       : ['git_2.56.1_amd64.deb', 'git-doc_2.56.1_all.deb'];
@@ -713,6 +715,8 @@ await describe({
           return args.includes('--no-download') && args.includes('install');
         },),).toBe(true,);
         expect(await readFile(join(cacheFolder, GIT_PACKAGES_CHECKSUMS_FILE_NAME,), 'utf8',),).toContain('.deb',);
+        expect(await stat(join(cacheFolder, 'partial',), { throwIfNoEntry: false, },),).toBeUndefined();
+        expect(await stat(join(cacheFolder, 'lock',), { throwIfNoEntry: false, },),).toBeUndefined();
         expect(await stat(join(cacheFolder, 'stale-from-old-image.deb',), { throwIfNoEntry: false, },),).toBeUndefined();
       },
     },),

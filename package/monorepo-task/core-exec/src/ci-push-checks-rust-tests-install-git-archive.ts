@@ -9,6 +9,7 @@
  */
 
 import {
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -535,6 +536,17 @@ export async function installFromArchive({
     fileNames,
     cwd: work,
   },);
+  // APT creates `partial` and `lock` as root with modes the job's cache tar cannot read, which fails the save step.
+  await Promise.all([
+    rm(
+      join(cacheFolder, 'partial',),
+      { recursive: true, force: true, },
+    ),
+    rm(
+      join(cacheFolder, 'lock',),
+      { force: true, },
+    ),
+  ],);
   if (installed.status !== 0) throw new StepExitError(installed.status,);
   return true;
 }
