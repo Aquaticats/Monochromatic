@@ -523,6 +523,62 @@ fn a_service_that_reads_the_wake_and_never_claims_leaves_the_relink_to_the_add()
 }
 
 /// What:
+///  A service that reads the wake and claims nothing is waited for a shorter bound than the greeting bound,
+///  so an add whose service is busy with a long round does not spend two seconds before relinking the worktree itself.
+/// Why:
+///  The record is the add's own when the service does not claim it,
+///  and the greeting bound is sized for starting a cold service,
+///  not for a service that already answered and is busy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const began = performance.now(); const notTaken = handOverWith({ ..., reach: { ...reach, start_wait: ONE_SECOND } });
+/// expect(performance.now() - began).toBeLessThan(HALF_A_SECOND);
+/// ```
+#[test]
+fn a_service_that_reads_the_wake_and_never_claims_is_not_waited_for_the_whole_greeting_bound() {
+    const ONE_SECOND_GREETING_BOUND: Duration = Duration::from_millis(1_000);
+    const A_BOUND_UNDER_THE_ONE_SECOND_WAIT: Duration = Duration::from_millis(500);
+    let root: PathBuf = fixture("relink-shorter-claim-wait");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let address: String = format!("relink-shorter-claim-wait-{}", std::process::id());
+    let service: FixtureService = serve_this_release_without_claiming(address.as_str());
+    let route: Route = Route {
+        address: Bind::Abstract(address),
+        host: None,
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let written: RelinkEntry = entry(destination.as_path());
+    let mut long_reach: Reach<'_> = reach(&router, &nothing_to_set_up);
+    long_reach.start_wait = ONE_SECOND_GREETING_BOUND;
+    let began: Instant = Instant::now();
+    let not_taken: NotTaken = hand_over_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &long_reach,
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
+    )
+    .expect_err("a service that did not claim the record took nothing");
+    let elapsed: Duration = began.elapsed();
+    let _heard: Vec<String> = service.finish();
+    assert!(
+        not_taken.reason.contains("did not claim"),
+        "the reason says the service claimed nothing: {}",
+        not_taken.reason
+    );
+    assert!(
+        elapsed < A_BOUND_UNDER_THE_ONE_SECOND_WAIT,
+        "the claim wait took {elapsed:?}, as long as the greeting bound"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A merge whose service reads the wake and stays busy keeps the record queued and answers with its record.
 /// Why:
 ///   Issue 7050:
