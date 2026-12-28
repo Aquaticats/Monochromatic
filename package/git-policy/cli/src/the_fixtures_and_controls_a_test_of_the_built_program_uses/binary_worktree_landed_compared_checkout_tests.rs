@@ -506,3 +506,124 @@ fn a_branch_main_already_holds_is_compared_with_the_main_checkout() {
     assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
     remove(&scene.fixture);
 }
+
+/// What:
+///  The lines of `said` that name `worktree` as a worktree the commit service kept.
+/// Why:
+///  The merge and the next command print other lines too,
+///  and a control of the kept notice counts only this worktree's notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptLinesOf = (said, worktree) => said.split('\n').filter((l) => l.includes('the commit service left the worktree') && l.includes(worktree));
+/// ```
+fn kept_notice_lines_for(
+    said: &str,
+    worktree: &Path,
+) -> Vec<String> {
+    let named: String = worktree.display().to_string();
+    return said
+        .lines()
+        .filter(|line| {
+            return line.contains("the commit service left the worktree")
+                && line.contains(named.as_str());
+        })
+        .map(str::to_owned)
+        .collect();
+}
+
+/// What:
+///  Two landings keep one worktree for the same reason,
+///  and the second command prints no second notice.
+/// Why:
+///  Every landing retries the kept worktree,
+///  so a repository with long-lived worktrees must not print the same kept line after every merge.
+#[test]
+fn a_kept_worktree_kept_again_for_the_same_reason_is_not_named_again() {
+    let scene: Scene = scene("binary-kept-notice-same-reason");
+    let first: String = merge_and_settle(&scene, scene.repo.as_path(), TOPIC);
+    assert!(scene.topic.exists(), "the topic's worktree stays: {first}");
+    let first_lines: Vec<String> = kept_notice_lines_for(first.as_str(), scene.topic.as_path());
+    assert_eq!(
+        first_lines.len(),
+        1,
+        "the first landing names it once: {first}"
+    );
+    let second: String = look_again_without_the_topic(&scene);
+    let second_lines: Vec<String> = kept_notice_lines_for(second.as_str(), scene.topic.as_path());
+    assert_eq!(
+        (first_lines.len(), second_lines.len()),
+        (1, 0),
+        "the second landing for the same reason names it no more: first {first_lines:?}, second {second_lines:?}, all: {second}"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A kept worktree whose reason changes is named again on the next command.
+/// Why:
+///  Only the same reason is quiet;
+///  a lock that now keeps the worktree is news a person must read.
+#[test]
+fn a_kept_worktree_kept_for_another_reason_is_named_again() {
+    let scene: Scene = scene("binary-kept-notice-other-reason");
+    let first: String = merge_and_settle(&scene, scene.repo.as_path(), TOPIC);
+    assert!(scene.topic.exists(), "the topic's worktree stays: {first}");
+    let first_lines: Vec<String> = kept_notice_lines_for(first.as_str(), scene.topic.as_path());
+    assert_eq!(
+        first_lines.len(),
+        1,
+        "the first landing names it once: {first}"
+    );
+    let topic: &str = scene.topic.to_str().expect("a fixture path is text");
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &[
+            "worktree",
+            "lock",
+            "--reason",
+            "the control locks it",
+            topic,
+        ],
+    );
+    let second: String = look_again_without_the_topic(&scene);
+    let second_lines: Vec<String> = kept_notice_lines_for(second.as_str(), scene.topic.as_path());
+    assert_eq!(
+        second_lines.len(),
+        1,
+        "the changed reason names it again: {second_lines:?}, all: {second}"
+    );
+    assert!(
+        second_lines[0].contains("it is locked, and a lock is a promise to keep it"),
+        "the new line names the lock: {:?}",
+        second_lines
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  The doctor lists every kept worktree with its reason each time it is asked.
+/// Why:
+///  Quietness between landings must not hide a worktree from a person asking why it stays.
+#[test]
+fn doctor_lists_a_kept_worktree_with_its_reason_each_time() {
+    let scene: Scene = scene("binary-kept-notice-doctor");
+    let first: String = merge_and_settle(&scene, scene.repo.as_path(), TOPIC);
+    assert!(scene.topic.exists(), "the topic's worktree stays: {first}");
+    let named: String = scene.topic.display().to_string();
+    for attempt in ["first", "second"] {
+        let report: String = stderr_of(&run_wrapped(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &["monochromatic-git-policy-cli", "doctor", "--every-line"],
+        ));
+        assert!(
+            report.contains("kept worktree:")
+                && report.contains(named.as_str())
+                && report.contains(DRAFT),
+            "doctor lists the kept worktree on its {attempt} run: {report}"
+        );
+    }
+    remove(&scene.fixture);
+}
