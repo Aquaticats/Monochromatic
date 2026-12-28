@@ -251,7 +251,7 @@ OVC:
 Owner questions or corrects X:
 answer,
 then change all it makes wrong,
-and nothing else.
+more only with good reason.
 Keep their earlier asks.
 Doubt about X is no order to drop X.
 Propose bigger changes first.

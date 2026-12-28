@@ -1774,7 +1774,9 @@ The owner corrected its main idea
 (waste is not spending),
 and the session took out the one part that was named and left everything else built on the same idea.
 So a correction reaches every place it makes wrong,
-and no further.
+and goes further only with good reason.
+The first wording said "and nothing else",
+which the owner called too absolute.
 What a denial leaves open is still to be compared,
 and is asked about when it is the owner's to choose.
 
