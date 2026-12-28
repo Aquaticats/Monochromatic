@@ -145,6 +145,15 @@ fn reached_end(log_text: &str) -> bool {
         .any(|record| return record.name == "END" && record.status == 0);
 }
 
+/// The text of one attempt as the log keeps it,
+/// behind a line that names its provider.
+pub(crate) fn attempt_text_of(
+    backend: &str,
+    raw: &str,
+) -> String {
+    return format!("=== attempt at {backend}\n{raw}\n");
+}
+
 /// Rent through the providers in order,
 /// then wait for the first when all are full.
 pub(crate) fn rent_through_providers(
@@ -153,6 +162,11 @@ pub(crate) fn rent_through_providers(
     log_path: &str,
 ) -> Result<ProviderOutcome, String> {
     let script: String = guest_script_of(step);
+    // What: every attempt's text stays in the log, each behind a line with its provider.
+    // Why:  an attempt that ended early is only understood from its own text,
+    // and the next provider's text must not replace it.
+    // In TS: `let kept = '';`
+    let mut kept: String = String::new();
     let (vcpus, memory_gib): (u32, u32) = size_of(step);
     for backend in PROVIDERS {
         let raw: String = run_provider_attempt(
@@ -163,7 +177,8 @@ pub(crate) fn rent_through_providers(
             PROVIDER_ROOM_WAIT_SECONDS,
             script.as_str(),
         );
-        write_log(log_path, raw.as_str())?;
+        kept.push_str(attempt_text_of(backend, raw.as_str()).as_str());
+        write_log(log_path, kept.as_str())?;
         if reached_end(raw.as_str()) {
             return Ok(ProviderOutcome {
                 backend: backend.to_owned(),
@@ -189,7 +204,8 @@ pub(crate) fn rent_through_providers(
         FIRST_PROVIDER_FINAL_WAIT_SECONDS,
         script.as_str(),
     );
-    write_log(log_path, raw.as_str())?;
+    kept.push_str(attempt_text_of(first, raw.as_str()).as_str());
+    write_log(log_path, kept.as_str())?;
     if reached_end(raw.as_str()) {
         return Ok(ProviderOutcome {
             backend: first.to_owned(),

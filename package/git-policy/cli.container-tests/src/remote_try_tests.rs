@@ -13,6 +13,7 @@ use crate::remote_try_log::{
     strip_ansi,
 };
 use crate::remote_try_mask::mask_line;
+use crate::remote_try_providers::attempt_text_of;
 use crate::remote_try_reds::{
     MESSAGE_LINES_IN_OUTPUT,
     RED_ONLY_ON_A_BARE_MACHINE,
@@ -220,4 +221,17 @@ fn a_test_that_aborted_is_a_red_test() {
         "       ABORT [   0.2s] (1/2) monochromatic-git-policy-cli push::a_test_that_aborts\n",
     );
     assert_eq!(report.reds, vec![String::from("push::a_test_that_aborts")]);
+}
+
+#[test]
+fn a_later_attempt_leaves_the_text_of_the_earlier_one_in_the_log() {
+    let mut kept: String = String::new();
+    kept.push_str(attempt_text_of("beam", "the machine was taken away").as_str());
+    kept.push_str(attempt_text_of("gcloud", "COMMIT abc\nEND 0").as_str());
+    let first: usize = kept.find("=== attempt at beam").expect("first attempt");
+    let reason: usize = kept
+        .find("the machine was taken away")
+        .expect("reason of the first attempt");
+    let second: usize = kept.find("=== attempt at gcloud").expect("second attempt");
+    assert!(first < reason && reason < second, "{kept}");
 }
