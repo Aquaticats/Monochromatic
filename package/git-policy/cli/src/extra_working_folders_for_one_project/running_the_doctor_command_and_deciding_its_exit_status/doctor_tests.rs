@@ -1870,3 +1870,42 @@ fn the_report_summarizes_failed_work_records_one_line_per_kind() {
     }
     remove(root.as_path());
 }
+
+/// What:
+///  A kept worktree's record is named with the file and the reason,
+///  and left in place.
+/// Why:
+///  A person asking the doctor why a finished worktree stayed must read the file and why,
+///  and the doctor changes nothing.
+#[test]
+fn the_report_names_a_kept_worktrees_file_and_reason_without_taking_the_record() {
+    let root: PathBuf = fixture("doctor-kept-worktree");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = repo.join(".git");
+    let worktree: PathBuf = root.join("kept-worktree");
+    let why: &str = "it holds ignored files that /tmp/main does not hold with the same bytes (private.ignored), and nothing proves they are not yours";
+    crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::record_kept_worktree(
+        common.as_path(),
+        worktree.as_path(),
+        "feature",
+        why,
+    )
+    .expect("the kept worktree record is written");
+    let (code, stdout, stderr) = exit_parts(doctor_action(&git_context(), repo.as_path()));
+    assert_eq!((code, stdout.as_str()), (0, ""), "{stderr}");
+    assert!(
+        stderr.contains(worktree.to_str().expect("a text path")),
+        "{stderr}"
+    );
+    assert!(stderr.contains("branch feature"), "{stderr}");
+    assert!(stderr.contains("private.ignored"), "{stderr}");
+    assert!(
+        stderr.contains("does not hold with the same bytes"),
+        "{stderr}"
+    );
+    assert!(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_notice_directory(common.as_path()).is_dir(),
+        "the doctor leaves the notice directory in place"
+    );
+    remove(root.as_path());
+}

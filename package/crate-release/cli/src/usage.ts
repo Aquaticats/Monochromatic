@@ -150,8 +150,12 @@ Waits for the ${releaseWorkflow} run <run> (its URL or numeric id, as crate-rele
 the ${defaultWorkflow} run that it started, then checks crates.io for <version> and the GitHub release for the expected
 assets. The ${defaultWorkflow} run is the one that publishes the crate and builds the archives the release holds. Every
 verdict comes from what a run says about itself, never from the exit status of a watcher. Exits 0 only when the release
-run ended with success, the publish run ended with success, crates.io has the version and the release holds every
-expected asset. Then it yanks every older version of the crate on crates.io with cargo, which needs a cargo login whose
+run ended with success, every job of the publish run that decides its release passed, crates.io has the version and the
+release holds every expected asset. It ends as soon as those deciding jobs passed and the release has its files, without
+waiting for the long checks beside the release; one line names checks still running with their link and the command that
+waits for them, and any long check already red is named without failing the release. A deciding job that failed ends it
+red at once, also while checks run. With --wait-for-checks it waits for those checks too. Then it yanks every older
+version of the crate on crates.io with cargo, which needs a cargo login whose
 token has the yank scope; a version that does not go to crates.io yanks nothing, and neither does a crate whose entry of
 ${registryFileName} says "keepsOlderVersions". A crate whose entry names no GitHub release has no release assets to check, so its result rests on the
 publish run and, when the version goes to crates.io, the crates.io line. A run that failed only because GitHub had no
@@ -170,6 +174,7 @@ Options:
   --asset-template <text>    expected release asset; repeatable (default ${defaultAssetTemplates.join(' and ')})
   --user-agent <text>        User-Agent for crates.io (default ${defaultUserAgent})
   --max-time <seconds>       seconds before the crates.io request gives up (default ${String(defaultCurlMaxTimeSeconds)})
+  --wait-for-checks          wait for the long checks beside the release to end too
   --root <dir>               repository root, where gh runs (default: the checkout that holds this package)
   --help                     print this text
 `;
@@ -198,6 +203,7 @@ Options:
   --asset-template <text>    expected release asset; repeatable (default ${defaultAssetTemplates.join(' and ')})
   --user-agent <text>        User-Agent for crates.io (default ${defaultUserAgent})
   --max-time <seconds>       seconds before the crates.io request gives up (default ${String(defaultCurlMaxTimeSeconds)})
+  --wait-for-checks          wait for the long checks beside the release to end too
   --root <dir>               repository root, where gh runs (default: the checkout that holds this package)
   --help                     print this text
 `;

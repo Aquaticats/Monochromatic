@@ -38,6 +38,7 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
 import {
   cratesAtOnceOf,
   runCratesInBoundedPool,
@@ -207,6 +208,9 @@ export function startOrderOf({
 
  @param prerequisites - what some crates need before their targets, and their time limits
 
+ @param runnerName - the runner the crates run on, from the environment when left out, which decides whether a
+   GitHub-only task limit applies
+
  @param runNeeded - meets one step a crate's tests need
 
  @param runTest - runs one crate's test task
@@ -232,6 +236,9 @@ export async function testCrates({
   fetch = fetchCrate,
   needs = CRATE_TEST_RUNNER_NEEDS,
   prerequisites = RUST_JOB_PREREQUISITES,
+  runnerName = process.env
+    .RUNNER_NAME
+    ?? '',
   runNeeded = runNeededStep,
   runTest = runCrateTest,
   print = say,
@@ -246,11 +253,16 @@ export async function testCrates({
   readonly fetch?: CrateFetcher;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
+  readonly runnerName?: string;
   readonly runNeeded?: NeededStepRunner;
   readonly runTest?: CrateTestRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateTestOutcome[]> {
+  /**
+   Whether a Namespace machine runs these crates, which keeps the usual task limit.
+   */
+  const namespaceMachine = runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,);
   /**
    Meets a step two crates need once.
    */
@@ -291,6 +303,7 @@ export async function testCrates({
           folder,
           prerequisites,
         },),
+        namespaceMachine,
         runNeeded: runOnce,
         runTest,
         write,

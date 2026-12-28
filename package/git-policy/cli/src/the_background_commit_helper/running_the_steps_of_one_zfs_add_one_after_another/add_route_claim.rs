@@ -85,7 +85,10 @@ pub(crate) fn take_the_claim(
     home: &std::path::Path,
     slot: &str,
 ) -> Result<crate::converting_the_main_checkout::single_owner_claim::OwnerClaim, StepRefusal> {
-    return match take_the_slot_claim_over_a_try_to_settle(home, slot) {
+    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("zfsClaim");
+    let answer = take_the_slot_claim_over_a_try_to_settle(home, slot);
+    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
+    return match answer {
         Ok(ClaimOutcome::Held(claim)) => Ok(claim),
         Ok(ClaimOutcome::Busy(owner)) => Err(StepRefusal::refused(format!(
             "another command holds the claim on {slot} (process {}), so this add changed nothing. Ways forward: wait for that command to end, or stop it if it is not running",

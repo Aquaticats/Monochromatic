@@ -2408,8 +2408,9 @@ A landed worktree is removed provided all of these hold:
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
-- every ignored file listed there stands with the same kind,
+- every ignored file listed there either stands with the same kind,
    mode and bytes in the checkout compared with,
+   or still stands exactly as the add put it there,
    whichever worktree the merge runs in.
    That is the checkout of the branch the work landed on:
    the main checkout's branch when it holds the work,
@@ -2424,12 +2425,17 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
-   A file that differs keeps nothing when it stands as the add put it there
-   and the compared checkout has a file at its path,
-   which is what happens when that checkout's file was changed after the add.
+   A file that differs keeps nothing when it stands as the add put it there,
+   also when the compared checkout changed that file after the add
+   or deleted it since.
+   A file changed in the worktree after the add,
+   or made there,
+   keeps the worktree,
+   and a file whose add record is missing or damaged keeps it too.
    For a ZFS clone that moment is the snapshot the clone was made from,
    confirmed by the pool for the clone and that snapshot;
-   for an ordinary add it is the modification time of the record the add writes after its copy.
+   for an ordinary add it is the modification time of the record the add writes after its copy,
+   which must name this worktree.
    The file stands so when its own change time is older than that moment,
    and no folder between the worktree and the file was moved into place after it:
    a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
@@ -3703,6 +3709,15 @@ Each line names the worktree,
 the place,
 and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
 Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
+The doctor also names each worktree an automatic removal kept,
+one line each on standard error,
+with its path,
+its branch,
+the file that kept it and the reason,
+read from its kept-worktree notice without claiming or removing the record.
+Nothing is removed or changed,
 and the exit status never depends on it.
 
 The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
@@ -6312,6 +6327,15 @@ in the worktree or in the index,
 and that ref is there for a rebase,
 a cherry-pick and an `am` as well as for a merge:
 a path that still holds the recorded result was never touched by you.
+A path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there is Git's own work too:
+Git prints `Resolved '<path>' using previous resolution.` and leaves the postimage in the worktree
+while the index entry stays unmerged,
+so the wrapper compares the file with what Git's own `rerere` writes when the recorded resolution
+is applied to this conflict in a private Git directory,
+never touching the checkout.
+A file you changed after that resolution,
+a resolution you wrote with no record,
+or a file that cannot be compared stays your work and the abort is refused.
 For a merge,
 an unstaged edit on a path the merge never changed survives `git merge --abort`,
 so it is kept and not refused;
@@ -7222,14 +7246,12 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   or nothing to merge):
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed
   ([Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md` gives the reason).
-- A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
-  status 128,
-  with its `error: Merging is not possible because you have unmerged files.`,
-  its `fatal: Exiting because of an unresolved conflict.`,
-  and no line of the wrapper's naming a side reference;
-  the branch does not move,
-  and although the wait's last line has said the merge is finished beside the checkout,
-  the lines after it say that nothing was saved and no side reference names it.
+- A merge beside an open merge whose index holds an unmerged path and has staged a path the second merge changes
+  is saved on a side reference as the wait line says:
+  the capture leaves out the open merge's unmerged entries and keeps the stage-0 entries and the worktree files,
+  so the next git command lands the saved merge after the open merge is concluded or aborted.
+  With a recorded `rerere` resolution of the open merge's conflict the same holds,
+  because the postimage stands in the worktree while the index entry stays unmerged.
 - A merge typed with an option the wrapper passes to Git unchanged waits for the open merge first,
   under the same bound as a merge the wrapper completes,
   and then passes the whole command to native Git unchanged with nothing saved.
@@ -10703,8 +10725,17 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and the `cargo-publish.yml` run that its `publish` job dispatches on that branch publishes the crate,
   builds the tarballs of the GitHub release
   and merges the bump into `main`.
-  Both are followed to their own end,
-  reading what each run says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
+  The release run is followed to its own end,
+  and the publish run until every job that decides the release passed or one such job failed;
+  once the deciding jobs passed and the release has its files,
+  `native.release.wait` exits 0 without waiting for the two long Git wrapper checks beside the release.
+  It prints the release and one line naming the checks still running with their link
+  and the command with `--wait-for-checks` that waits for them,
+  and names plainly a long check already red without failing for it.
+  A deciding job that failed ends it red at once,
+  also while checks run;
+  `--wait-for-checks` waits for the long checks too.
+  Each run is read from what it says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,
   a run that failed names the job and the step that did not pass,
   and a run that is still building says which jobs it waits for
@@ -13647,6 +13678,8 @@ For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
 The record starts once the wrapper recognizes a managed candidate.
 It includes the source checks,
+the slot claim and any wait for a running settle to give it up (`zfsClaim`,
+with `notes.zfsClaimWaitedFor` naming the process whose claim the add waited for),
 registration,
 snapshot,
 clone,

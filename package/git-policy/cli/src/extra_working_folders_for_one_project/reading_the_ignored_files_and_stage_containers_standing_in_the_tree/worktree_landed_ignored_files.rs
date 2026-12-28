@@ -16,10 +16,10 @@
 //!  and a file it does not hold,
 //!  or holds differently,
 //!  may be the person's.
-//!  A ZFS clone adds one proof:
+//!  A ZFS clone or an ordinary add adds one proof:
 //!  a file of the worktree that nothing changed since the add's snapshot stands as the add put it there,
-//!  so where the compared checkout has a file at the same path,
-//!  other bytes there are that checkout's change and nobody's work in the worktree
+//!  so a differing file or a file the compared checkout no longer holds
+//!  is that checkout's change and nobody's work in the worktree
 //!  (`an_ignored_file_unchanged_since_a_second.rs`).
 //!  Ignored directories are not read:
 //!  a build writes them into the worktree alone,
@@ -210,8 +210,7 @@ impl AloneHere {
 ///  The ignored entries of `worktree` that `source` does not hold with the same kind,
 ///  mode and bytes,
 /// named as far as a sentence needs them.
-///  A file that differs is left out when `source` has a file at its path and `snapshot`
-///  answers a second before which nothing changed it.
+///  A file that differs is left out when `snapshot` answers a moment before which nothing changed it.
 /// Why:
 ///   A file the source holds identically came from the add or from the repository,
 ///  so removing this worktree takes a copy and nothing else;
@@ -409,10 +408,6 @@ fn alone_in_the_worktree(
             ));
         }
     }
-    // Without a file of the same kind at that path in the compared checkout, this copy may be the last one.
-    if !holds_the_same_kind_of_entry(folder, entry_name, kind) {
-        return Ok(true);
-    }
     // What: `let Some(moment) = .. else` takes the moment out, or answers at once when there is none.
     // Why:  with no moment to date the file against, a difference keeps the worktree.
     let Some(moment) = snapshot.moment() else {
@@ -430,45 +425,6 @@ fn alone_in_the_worktree(
     )
     .as_str());
     return Ok(false);
-}
-
-/// What:
-///  Whether `folder` holds a file where the worktree holds a file,
-///  or a link where it holds a link,
-///  at the path `entry_name`.
-///  `&[u8]` is a borrowed run of bytes (not `&str`,
-///  which must be UTF-8,
-///  as a file name need not be).
-/// Why:
-///  An absent entry,
-///  a directory or one that cannot be read is no counterpart,
-///  so the worktree's copy is kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// holdsTheSameKindOfEntry(folder, name, kind) // boolean
-/// ```
-fn holds_the_same_kind_of_entry(
-    folder: &Path,
-    entry_name: &[u8],
-    kind: EntryKind,
-) -> bool {
-    // `let Ok(..) = .. else` takes the joined path out, or answers no for a name that is no path.
-    let Ok(there) = filesystem_path(folder, entry_name) else {
-        return false;
-    };
-    // What: `Ok(Some(metadata))` is an entry that was read; every other answer is an absent or unreadable one.
-    // Why:  only an entry that was read can be a counterpart.
-    let Ok(Some(metadata)) = lstat_or_absent(there.as_path()) else {
-        return false;
-    };
-    // What: `match` picks the test for the worktree's own kind.
-    // Why:  a link is no copy of a file's bytes, nor a file of a link's target.
-    return match kind {
-        EntryKind::File => metadata.is_file(),
-        EntryKind::Symlink => metadata.file_type().is_symlink(),
-        EntryKind::Directory => false,
-    };
 }
 
 /// The controls of this question stay out of the release executable.

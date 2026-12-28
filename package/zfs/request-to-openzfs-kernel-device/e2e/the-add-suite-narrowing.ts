@@ -1,5 +1,9 @@
 // Narrowing the add-suite test list and refusing a word that matches no test.
 
+import {
+  ADD_SUITE_MODULES,
+} from './the-add-suite-selected-modules.ts';
+
 //region Narrowing the test list
 
 /**
@@ -35,8 +39,16 @@ export function narrowAddSuiteTests({
   const selected = allNames.filter(function named(name: string,): boolean {
     return name.includes(only,);
   },);
-  if (selected.length === 0)
-    throw new Error(`--suite-only '${only}' matches no zfs_add_guest test`,);
+  if (selected.length === 0) {
+    /**
+     The selected module names the refusal lists.
+     */
+    const modules = ADD_SUITE_MODULES.map(function nameOf(entry: { readonly name: string },): string {
+      return entry.name;
+    },)
+      .join(', ',);
+    throw new Error(`--suite-only '${only}' matches no test of the add suite modules (${modules})`,);
+  }
   return selected;
 }
 

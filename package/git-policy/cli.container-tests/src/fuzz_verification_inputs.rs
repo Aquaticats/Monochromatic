@@ -91,12 +91,12 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 /// Why:
 ///  Each crate needs its manifest,
 ///  lock and sources,
-///  and the end-to-end library embeds one fixture catalog at compile time.
+///  and the files its sources embed at compile time from outside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const verificationCrateEntryNames = {
-///   'git-policy/cli.container-tests': ['Cargo.toml', 'Cargo.lock', 'src'],
+///   'git-policy/cli.container-tests': ['Cargo.toml', 'Cargo.lock', 'src', 'red-only-on-a-bare-machine.txt'],
 ///   'git-policy/cli.e2e': ['Cargo.toml', 'Cargo.lock', 'src', 'fixtures/concurrent-commit-suite/current-service/catalog.json'],
 ///   'git-policy/cli.mutation': ['Cargo.toml', 'Cargo.lock', 'src'],
 ///   'mutation-test/cli-cargo-mutants': ['Cargo.toml', 'Cargo.lock', 'src'],
@@ -105,7 +105,12 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 pub const VERIFICATION_CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
     CrateSnapshotEntries {
         crate_folder: "git-policy/cli.container-tests",
-        names: &["Cargo.toml", "Cargo.lock", "src"],
+        names: &[
+            "Cargo.toml",
+            "Cargo.lock",
+            "src",
+            "red-only-on-a-bare-machine.txt",
+        ],
     },
     CrateSnapshotEntries {
         crate_folder: "git-policy/cli.e2e",

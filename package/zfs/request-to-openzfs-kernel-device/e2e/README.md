@@ -418,6 +418,17 @@ once to the process itself (`pointTheSubjectAtIt`),
 which every subject inherits,
 and once as a record the two module-step checks spread into the `sh` they start.
 
+The helper removes the folder a check made for itself when the process ends with status 0,
+keeps it after a red run for a reader,
+and never removes a folder `CHECK_HOME` names.
+At the start of a check it removes older folders of dead processes in the same place,
+only for names this fixture writes (`<name>-<number>`) and never through a link.
+It gives folders of its own tree their owner's write permission first,
+and a failed removal prints one line without changing a green status.
+The single checks with a place of their own use `useACheckFolder` from the same module.
+[`the-check-fixture-removes-its-folders.check.ts`](the-check-fixture-removes-its-folders.check.ts)
+holds these controls against a temporary target of its own.
+
 [`the-home-a-check-writes-under.check.ts`](the-home-a-check-writes-under.check.ts)
 holds the behaviour rather than the text.
 Its first arm runs the recipe's own create step on `libvirt`,
@@ -1190,6 +1201,23 @@ The same `--add-tests-build-dir` can be named on any number of guests.
 
 The `native_binary` target holds the root sweep's `zfs_sweep_guest` tests beside the add tests,
 so the same archive and build folder serve both suites.
+The add suite's selected modules are one list in [`the-add-suite-selected-modules.ts`](the-add-suite-selected-modules.ts):
+`zfs_add_guest`,
+`zfs_add_changed_kind_guest`,
+`zfs_add_large_files_guest` and `zfs_landed_untouched_ignored_file_guest`.
+The archive list,
+the plan,
+the narrowing word,
+the source list check,
+the rented archive script and the measured-time keys all read that one list.
+The step 10 environment sets `CLI_GIT_ZFS_ADD_LARGE_FILES=3000`,
+so the large-files arm runs in the suite rather than returning UNRUN.
+A test of the suite that prints a `SKIP` line is failed by the merged log,
+as is an `UNRUN` line outside the reboot and power-cut arms the suite names as not run.
+The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
+that driver list also says plainly that no driver in cli.e2e starts `zfs_momentary_holder_guest`,
+`zfs_removal_slot_unmount_guest` or `zfs_step9_m_arms`,
+and no workflow starts any cli.e2e guest driver by itself.
 
 #### The whole add suite from one command across several guests
 
@@ -1200,7 +1228,7 @@ and only then starts the test guests' create,
 prepare and pool beside the archive build,
 so a suite that waits for its archive holds no guest.
 It reads the rental's `cargo nextest list` answer,
-and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
+and shares every selected add-suite module's test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
 `--backend` names one backend as before,
 including `auto`,

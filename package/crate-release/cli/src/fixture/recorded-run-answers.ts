@@ -126,9 +126,11 @@ export function restJobsOf(recorded: unknown): readonly unknown[] {
       status,
       conclusion,
       steps,
+      url,
     } = job;
     return {
       id: databaseId,
+      ...(((typeof url) === 'string') ? { html_url: url } : {}),
       name,
       status,
       conclusion: conclusion === '' ? null : conclusion,

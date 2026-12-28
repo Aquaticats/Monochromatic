@@ -7,6 +7,7 @@
 import {
   legCountOf,
   longestShardEndOf,
+  overTaskLimitOf,
   selectedFoldersOf,
   sumOf,
   unmeasuredAssumptionOf,
@@ -32,6 +33,7 @@ import {
   listedFoldersOf,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
+import { PART_LIMIT_MILLISECONDS, } from './ci-push-checks-package-tests-task.ts';
 
 /**
  One work item's estimated time.
@@ -42,6 +44,17 @@ import {
  */
 function workMillisecondsOf(work: { readonly milliseconds: number; },): number {
   return work.milliseconds;
+}
+
+/**
+ One package's measured build and test time.
+
+ @param folder - the package folder
+
+ @returns the time in milliseconds
+ */
+function packageMillisecondsOf(folder: string,): number {
+  return TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS;
 }
 
 /**
@@ -92,6 +105,11 @@ export function packageTestsEndsOf({ packages, }: { readonly packages: string; }
       measured: Object.fromEntries(TESTED_PACKAGE_MILLISECONDS,),
       defaultMilliseconds: DEFAULT_TESTED_PACKAGE_MILLISECONDS,
     },),
+    overTaskLimit: overTaskLimitOf({
+      items: folders,
+      millisecondsOf: packageMillisecondsOf,
+      limitMilliseconds: PART_LIMIT_MILLISECONDS,
+    },),
   };
 }
 
@@ -131,5 +149,6 @@ export function oxlintPackagesEndsOf({ packages, }: { readonly packages: string;
   return {
     githubEndMilliseconds: OXLINT_MEASURED_SETUP_MILLISECONDS + maxWork,
     assumptions: [],
+    overTaskLimit: false,
   };
 }

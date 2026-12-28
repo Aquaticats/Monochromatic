@@ -25,6 +25,7 @@ use git_policy_cli_container_tests::fuzz_command_process::{
     run_command,
 };
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
+use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
 use git_policy_cli_container_tests::source_snapshot_nextest::NEXTEST_VERSION;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -41,7 +42,7 @@ use tempfile::{
     TempDir,
 };
 
-const CRATE_ENTRIES: [(&str, &[&str]); 16] = [
+const CRATE_ENTRIES: [(&str, &[&str]); 12] = [
     (
         "git-policy/cli",
         &[
@@ -101,27 +102,6 @@ const CRATE_ENTRIES: [(&str, &[&str]); 16] = [
         "zfs/request-to-openzfs-kernel-device",
         &["Cargo.toml", "Cargo.lock", "src"],
     ),
-    (
-        "git-policy/cli.container-tests",
-        &["Cargo.toml", "Cargo.lock", "src"],
-    ),
-    (
-        "git-policy/cli.e2e",
-        &[
-            "Cargo.toml",
-            "Cargo.lock",
-            "src",
-            "fixtures/concurrent-commit-suite/current-service/catalog.json",
-        ],
-    ),
-    (
-        "git-policy/cli.mutation",
-        &["Cargo.toml", "Cargo.lock", "src"],
-    ),
-    (
-        "mutation-test/cli-cargo-mutants",
-        &["Cargo.toml", "Cargo.lock", "src"],
-    ),
 ];
 const DIRECTORY_ENTRIES: [&str; 7] = [
     ".config",
@@ -160,7 +140,11 @@ fn write_fixture_file(
 }
 
 fn materialize_package_tree(root: &Path) {
-    for (crate_folder, names) in CRATE_ENTRIES {
+    // The verification crates come from the table the campaign itself copies by, so a new entry stands here too.
+    let verification = VERIFICATION_CRATE_ENTRIES
+        .iter()
+        .map(|entry| return (entry.crate_folder, entry.names));
+    for (crate_folder, names) in CRATE_ENTRIES.into_iter().chain(verification) {
         for name in names {
             let entry: PathBuf = root.join("package").join(crate_folder).join(name);
             if DIRECTORY_ENTRIES.contains(name) {

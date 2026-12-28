@@ -5,6 +5,10 @@
  */
 
 import type { UpdateGroup, } from './daily-update-plan.ts';
+import {
+  pantsLeftoversSummary,
+  removeOldPantsLeftovers,
+} from './daily-update-pants-leftovers.ts';
 import { runGroups, } from './daily-update-run.ts';
 import type {
   DailyUpdateEffects,
@@ -58,6 +62,13 @@ export async function runDailyUpdate({
     effects,
     groups,
   },);
+  /**
+   What the removal of old Pants run leftovers did.
+   */
+  const pantsLeftovers = await removeOldPantsLeftovers({ repository: effects.repository, },);
+  effects.log(pantsLeftoversSummary(pantsLeftovers),);
+  for (const failure of pantsLeftovers.failures)
+    effects.log(`Pants leftovers: ${failure}`,);
   /**
    Every problem of every group.
    */

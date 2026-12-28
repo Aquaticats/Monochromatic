@@ -95,6 +95,48 @@ pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 replaces a missing or damaged version directory and rebuilds the `.cache/chromapm-bin/pants` link.
 `pants --no-pantsd run //:chromapm.lock.check` verifies the plan and lock offline.
 
+## Where Pants writes its work directory and run folders
+
+Pants 2.34.0 creates `<pants_workdir>/run-tracker/pants_run_<time>_<millis>_<uuid>/logs` in `RunTracker.__init__`
+for every invocation,
+`pantsd` or `--no-pantsd`,
+and has no option that trims or bounds those folders
+(`src/python/pants/goal/run_tracker.py:70-83` of pantsbuild/pants at commit `a174b8e950d2ca828c353f5353a6dd75129815de`,
+the 2.34.0 release tag).
+Only that run's `RunTracker.retrieve_logs()` reads its `logs` file (`run_tracker.py:238-249`);
+nothing reads an older run's folder.
+The default workdir inside every checkout accumulated 5,434 of them in the main checkout on 2026-12-28.
+
+Pants also writes `exceptions.<number>.log` files directly in `.pants.d/workdir`
+and keeps its daemon pid files in `.pants.d/pids`.
+The `pants_physical_workdir_base` setting is not used:
+a new worktree is cloned from the main checkout,
+so its `.pants.d/workdir` link would point at the main checkout's workdir and the first run would unlink and recreate it,
+where two first runs at once can unlink each other's link or empty the folder the other writes to
+(`src/python/pants/init/util.py:14-45`),
+and a cache base would gain one folder for every worktree that ever ran Pants.
+
+The daily update removes old Pants leftovers from the main checkout's `.pants.d/workdir`
+(`package/monorepo-task/core-exec/src/daily-update-pants-leftovers.ts`):
+folders `run-tracker/pants_run_*` and files `exceptions.<number>.log` whose last change is older than one day.
+It never follows a link,
+never touches `.pants.d/pids`,
+keeps other names,
+and keeps an old run folder that a running process holds a file inside.
+A removal that fails is one journal line and stops nothing.
+The update's report counts what it removed and says which old run folders it kept in use.
+To do this step alone,
+without running the daily update,
+run:
+
+```sh
+# doc/runbook/pants.md: dry-run or remove old Pants leftovers in the main checkout
+node package/monorepo-task/core-exec/src/daily-update-pants-leftovers-cli.ts --repository /home/user/Monochromatic --dry-run
+```
+
+Omit `--dry-run` to remove them.
+Nothing reads an old run folder.
+
 ## When Pants does not start
 
 See `doc/troubleshooting/pants-does-not-start.md`.

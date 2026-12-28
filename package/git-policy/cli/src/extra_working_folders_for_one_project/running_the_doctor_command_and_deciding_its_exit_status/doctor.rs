@@ -549,13 +549,21 @@ impl DoctorRead {
             return format!("git monochromatic-git-policy-cli doctor: queued push: {line}\n");
         })
         .collect();
+        // What: the kept worktrees this repository still records are named with the file and why,
+        //       read from the notices without taking them.
+        // Why:  a person asking the doctor why a finished worktree stayed reads that reason.
+        let kept_worktrees: String =
+            crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::doctor_kept_worktree_lines(
+                location.common_directory.as_path(),
+            );
         let notes: String = format!(
-            "{}{}{}{}{}",
+            "{}{}{}{}{}{}",
             render_notes(&findings),
             fsmonitor_said,
             (sections.owed_index_records)(&viewpoint),
             (sections.failed_work)(&viewpoint),
-            queued_pushes
+            queued_pushes,
+            kept_worktrees
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.

@@ -12,6 +12,9 @@ import {
   asAccount,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
+import {
   host,
 } from './host-commands.ts';
 import {
@@ -252,7 +255,7 @@ export async function runAccountArm({
       'export CLI_GIT_ZFS_ADD_ACCOUNT_ARM=1',
       'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
       'log=/root/step10-account.log',
-      `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(`test(=zfs_add_guest::${asAccount})`,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
+      `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(`test(=${ADD_SUITE_MAIN_MODULE}::${asAccount})`,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
       String.raw`if dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | grep --quiet .; then`,
       String.raw`  printf "FAIL the zed AppArmor profile refused access during the suite:\n" >> "$log"`,
       String.raw`  dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | tail --lines=40 | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \1 on \3 for \2: \4/' >> "$log"`,
