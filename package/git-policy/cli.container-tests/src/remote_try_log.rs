@@ -157,10 +157,12 @@ fn panic_line_name(line: &str) -> Option<String> {
     return Some(trimmed[start..end].to_owned());
 }
 
-/// Parse the summary line's count of tests run.
+/// Parse the summary line's count of tests run,
+/// which the runner words in the singular for a single test.
 fn tests_run_of(summary: &str) -> Option<u64> {
-    let marker: &str = " tests run:";
-    let marker_at: usize = summary.find(marker)?;
+    let marker_at: usize = summary
+        .find(" tests run:")
+        .or_else(|| return summary.find(" test run:"))?;
     let before: &str = summary[..marker_at].trim_end();
     let number_word: &str = before.split_whitespace().last()?;
     return number_word.parse::<u64>().ok();

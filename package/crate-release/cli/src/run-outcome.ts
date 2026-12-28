@@ -135,7 +135,7 @@ function parseSteps(job: Readonly<Record<string, unknown>>): readonly RunStep[] 
  parseJobs([]);
  ```
  */
-function parseJobs(jobs: readonly unknown[]): readonly RunJob[] {
+export function parseRunJobs(jobs: readonly unknown[]): readonly RunJob[] {
   return jobs
     .flatMap(function toJob(job) {
       return isRecord(job)
@@ -247,7 +247,7 @@ export function parseRunOutcome({
     status,
     conclusion: conclusionOf(conclusion),
     ...(((typeof attempt) === 'number') ? { attempt: attempt as number } : {}),
-    jobs: parseJobs(jobs),
+    jobs: parseRunJobs(jobs),
   });
 }
 
