@@ -711,7 +711,10 @@ the query,
 and Clear.
 Folders and tracks appear in one list ranked by relevance,
 and the matching text is highlighted.
-Matches start at the beginning of a word in a name.
+Matches start at the beginning of a word in a name,
+and anywhere inside a run of Chinese,
+Japanese or Korean characters;
+`cam` does not match inside `Scamper`.
 
 Both apps use the same Search implementation for the index,
 matching,
