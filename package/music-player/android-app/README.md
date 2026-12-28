@@ -903,6 +903,10 @@ They cover the Compose call sites that no pure function can reach:
   `Ctrl+F` on an open page puts the caret at the end without selecting,
   a caret the person placed in the middle is kept,
   and it comes back after the state is saved and restored,
+- the Search field's TalkBack name,
+  in `SearchFieldSpeechWiringTest`:
+  TalkBack is given `Search music` once on the empty field and once beside a typed word,
+  while the empty field stays a typeable edit box,
 - a tap on a Search result through the real host,
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
@@ -2771,6 +2775,17 @@ the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` car
 records the field's type,
 the key port,
 the restore guard and the measurement behind the chord.
+
+### Search field speech
+
+D75 keeps the field's accessible name **Search music**,
+separate from the current value.
+Compose gives the field a child with that name,
+while the drawn placeholder also carried the same words as text,
+so TalkBack heard the name twice on an empty field.
+The placeholder is hidden from accessibility while still drawn,
+so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
+`wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
 ### Search page style
 
