@@ -186,7 +186,7 @@ fn held_record_of(
 /// How long the service stands between the move of the branch and the write of the index,
 /// in milliseconds:
 /// longer than one look of `wait_for`,
-/// so a control that looks only at the branch meets the index as it was.
+/// so a control that looks only at the branch meets the index as it was when the service lands the commit.
 const BETWEEN_BRANCH_AND_INDEX: &str = "300";
 
 /// Wait until the worktree at `repo` has no held commit left.
@@ -212,6 +212,7 @@ fn take_back_lands(
     name: &str,
     typed_from_a_sub_folder: bool,
     absolute_path: bool,
+    a_command_is_typed_after_the_lock_goes: bool,
 ) {
     let mut scene: Scene = scene_stalled(
         name,
@@ -293,8 +294,12 @@ fn take_back_lands(
         "the second commit is held: {second_said}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
-    let (status_code, status_said) = command(&scene, &["status"]);
-    assert_eq!(status_code, Some(0), "the settlement runs: {status_said}");
+    // A typed command and the service race for the landing, and only the service stands at the point the scene names:
+    //  a landing by the typed command is over when the command ends.
+    if a_command_is_typed_after_the_lock_goes {
+        let (status_code, status_said) = command(&scene, &["status"]);
+        assert_eq!(status_code, Some(0), "the settlement runs: {status_said}");
+    }
     wait_for("the take-back commit to land", || {
         return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"]) == "second\n";
     });
@@ -327,12 +332,20 @@ fn take_back_lands(
 
 #[test]
 fn a_held_take_back_typed_with_an_absolute_path_lands_the_persons_version() {
-    take_back_lands("held-take-back-absolute", false, true);
+    take_back_lands("held-take-back-absolute", false, true, true);
+}
+
+/// Nobody types a command after the lock goes,
+/// so the service lands the commit and stands between the move of the branch and the write of the index:
+/// whoever looks at the branch alone sees the index as it was before the landing.
+#[test]
+fn a_held_take_back_is_landed_by_the_service_alone_with_its_index() {
+    take_back_lands("held-take-back-service-alone", false, true, false);
 }
 
 #[test]
 fn a_held_take_back_typed_with_two_dots_from_a_sub_folder_lands_the_persons_version() {
-    take_back_lands("held-take-back-two-dots", true, false);
+    take_back_lands("held-take-back-two-dots", true, false, true);
 }
 
 /// What:

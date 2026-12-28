@@ -308,8 +308,10 @@ fn one_for(
             current.as_str(),
         ) {
             Ok(true) => {
-                // A control ends the service here, after the move and before the record goes.
+                // A control ends the service here, after the move and before the record goes, or holds it here while the
+                //  branch names the commit and the index is still the one from before.
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-the-branch-move");
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall("held-after-the-branch-move");
                 let waits: bool = finish(git, held, &written, lock.take());
                 forget(held.git_dir.as_path(), held.seq);
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
