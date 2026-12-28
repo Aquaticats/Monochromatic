@@ -77,6 +77,12 @@ fn id_of_claimed(item: &Claimed) -> String {
 static LAST_HOUSEKEEPING_RUN: OnceLock<Mutex<BTreeMap<(PathBuf, &'static str), Duration>>> =
     OnceLock::new();
 
+/// An empty map of the last runs,
+/// for `OnceLock::get_or_init`.
+fn the_last_runs_map() -> Mutex<BTreeMap<(PathBuf, &'static str), Duration>> {
+    return Mutex::new(BTreeMap::new());
+}
+
 /// Remember how long one housekeeping item of `kind` in `work_dir` took.
 pub(super) fn remember_housekeeping_run(
     work_dir: &Path,
@@ -84,7 +90,7 @@ pub(super) fn remember_housekeeping_run(
     took: Duration,
 ) {
     let runs: &Mutex<BTreeMap<(PathBuf, &'static str), Duration>> =
-        LAST_HOUSEKEEPING_RUN.get_or_init(|| return Mutex::new(BTreeMap::new()));
+        LAST_HOUSEKEEPING_RUN.get_or_init(the_last_runs_map);
     match runs.lock() {
         Ok(mut held) => {
             held.insert((work_dir.to_path_buf(), kind.name()), took);
@@ -104,7 +110,7 @@ fn last_housekeeping_run(
     kind: WorkKind,
 ) -> Option<Duration> {
     let runs: &Mutex<BTreeMap<(PathBuf, &'static str), Duration>> =
-        LAST_HOUSEKEEPING_RUN.get_or_init(|| return Mutex::new(BTreeMap::new()));
+        LAST_HOUSEKEEPING_RUN.get_or_init(the_last_runs_map);
     let key = (work_dir.to_path_buf(), kind.name());
     return match runs.lock() {
         Ok(held) => held.get(&key).copied(),
@@ -141,7 +147,8 @@ pub(super) fn may_start_housekeeping_item(
     kind: WorkKind,
 ) -> bool {
     if anything_waits(work_dir)
-        && last_housekeeping_run(work_dir, kind).is_some_and(|took| return took > slice.remaining())
+        && let Some(took) = last_housekeeping_run(work_dir, kind)
+        && took > slice.remaining()
     {
         return false;
     }
@@ -290,6 +297,12 @@ const HOUSEKEEPING_NAMES_NAMED: usize = 5;
 static LAST_HOUSEKEEPING_LEFT_LINE: OnceLock<Mutex<BTreeMap<(PathBuf, &'static str), String>>> =
     OnceLock::new();
 
+/// An empty map of the last left lines,
+/// for `OnceLock::get_or_init`.
+fn the_left_lines_map() -> Mutex<BTreeMap<(PathBuf, &'static str), String>> {
+    return Mutex::new(BTreeMap::new());
+}
+
 /// What:
 ///  The line naming the housekeeping a round left,
 ///  with a count and only a few names.
@@ -354,7 +367,7 @@ pub(super) fn say_the_left_line_once(
     line: &str,
 ) -> bool {
     let last: &Mutex<BTreeMap<(PathBuf, &'static str), String>> =
-        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
+        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(the_left_lines_map);
     let previous: Option<String> = match last.lock() {
         Ok(mut held) => held.insert((git_dir.to_path_buf(), left_where), items.to_owned()),
         Err(poisoned) => poisoned
