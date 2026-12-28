@@ -733,13 +733,17 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
 ///     and at most `first_size` doubled `MOST_DOUBLINGS` times.
 ///     `.min(...)` keeps the smaller of two numbers.
 /// Why:
-///     A processor needs more time for each item once the items no longer fit into its fast memory.
-///     A series whose two sizes lie on both sides of that point grows more than the bound although the work is one pass.
-///     The figures of GitHub run 52255886533 look like that:
-///     90 nanoseconds for each of 4,000 items and up to 232 for each of 16,000,
-///     with ratios of 9.32 and 9.16 for work that is one pass.
-///     Both sizes of a series that starts at the larger one lie beyond that point,
-///     so the step is not counted again,
+///     From some size on every run gives its memory back to the system and gets it anew,
+///     which adds time for each item once and not again with every further item.
+///     A series with one size on either side of that point grows more although the work is one pass.
+///     Measured on a GitHub machine on 2026-12-28 (run 52259776608),
+///     optimised build,
+///     one list decoded:
+///     5.6 times from 4,000 to 16,000 pairs,
+///     4.2 to 4.3 times with an allocator told to keep its memory,
+///     and 4.6 to 4.9 times from 16,000 to 64,000 pairs.
+///     On a busy GitHub machine the first of these came to 9.32 and 9.16 (run 52255886533).
+///     A series that starts at the larger size has that step behind it,
 ///     while work for every pair of items grows sixteen times from there too.
 ///     The upper end keeps a series from asking for a larger first input than the sizing step may ask for anyway.
 ///

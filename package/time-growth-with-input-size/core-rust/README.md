@@ -55,8 +55,10 @@ and the work to time.
 - A series above the bound is measured again,
   up to two series.
   The next one starts at the larger size of the last.
-  A processor needs more time for each item once the items no longer fit into its fast memory,
-  and a series with one size on either side of that point can land above the bound for work of one pass.
+  From some size on every run gives its memory back to the system and gets it anew,
+  and a series with one size on either side of that point can land above the bound for work of one pass
+  (5.6 instead of 4.2 on an idle GitHub machine,
+  above nine on a busy one).
   From the larger size on that step is behind,
   and work for every pair still lands near sixteen.
 - One series within the bound ends the test green,
