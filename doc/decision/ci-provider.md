@@ -65,8 +65,18 @@ The reason:
 in run 52285001172 the plan kept the Rust tests on GitHub's 8 shards,
 where `package/git-policy/cli` was stopped at its 1,200 s task limit,
 because the 12-minute rule only looked at the run's end and the crate's older 846,986 ms measurement was below the limit.
-The limit itself stays at 1,200 s,
-because raising it would let a hung test hold a machine longer.
+The usual limit stays at 1,200 s,
+because raising it for every crate would let a hung test hold a machine longer.
+A run that cannot take a Namespace machine
+(the nightly run,
+a fork,
+or the variable that sends everything to GitHub's machines)
+gives such a crate a longer limit of its own,
+and only when the crate's own test configuration ends a hung test:
+`package/git-policy/cli` took 2,028.6 s there in run 52299716029,
+and its limit is 3,000 s.
+A time measured on a Namespace machine carries that word in the log and never renews the list of GitHub times,
+because it would send the crate back to the machine it does not finish on.
 
 A job asks for such a machine in its `runs-on`,
 and the workflow,

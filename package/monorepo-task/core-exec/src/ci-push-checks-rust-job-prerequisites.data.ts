@@ -54,10 +54,12 @@ export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite
   // .config/nextest.toml gives slow-timeout 60 s and terminate-after 5, and the guest sweeps terminate-after 15, so a
   // hung test ends itself and the task limit only bounds the whole suite. Runs that cannot take a Namespace machine
   // (nightly, a fork, the way back variable, a plan on ubuntu-latest) need this longer limit; a Namespace machine keeps
-  // the usual one. The value is one run of only this crate on a GitHub machine with this limit, plus five minutes.
+  // the usual one. Run 52299716029 of 2026-12-28 took 2,028.6 s for only this crate on a GitHub machine, all 16,106 tests
+  // green: 7 min 24 s of compiling and 1,572 s of tests. The limit is about half as much again, because the suite grew by
+  // a sixth between two measurements, and no hang costs it.
   'package/git-policy/cli': {
     tasks: [],
-    limitMilliseconds: 2_400_000,
+    limitMilliseconds: 3_000_000,
     onlyWithoutNamespace: true,
   },
 };
