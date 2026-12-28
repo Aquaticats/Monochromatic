@@ -88,5 +88,11 @@
     "folder": "making_the_merge_and_putting_it_in_the_checkout",
     "file": "a_held_commit_ahead_of_the_merge",
     "why": "It finds a held commit of this branch whose reference lock still stands, computed by the command preparation so the isolated merge does not use the background commit helper from its folder."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/index_writer_forward_merge_lock_retry.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "index_writer_forward_merge_lock_retry",
+    "why": "It runs a native merge again when Git refused it only for an index lock taken after the wait, within the same bound and only when the merge changed nothing."
   }
 }

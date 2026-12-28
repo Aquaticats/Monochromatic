@@ -6967,6 +6967,20 @@ Now the merge runs and the person's work is carried across it:
   and anything else is kept and named rather than put back on a guess.
 
 A merge over a checkout whose own paths are clean runs exactly as it did.
+A native merge that runs through Git waits for another program's `index.lock` before Git starts,
+naming the holder.
+When another program takes the lock again between that wait's end and Git's start,
+Git's refusal to create the lock changes nothing:
+the merge waits again and runs Git again within the same bound counted from the first wait's start,
+and prints only the final attempt's words.
+A merge whose failed Git run changed something is never run twice;
+Git's words must name `index.lock` and `File exists`,
+and `MERGE_HEAD` and `MERGE_AUTOSTASH` must be unchanged before and after it.
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
+A lock that never goes ends at the bound with Git's refusal and an unchanged checkout.
 The endings that change nothing in the branch,
 the index or a file are:
 - The merge conflicts textually in the main checkout,

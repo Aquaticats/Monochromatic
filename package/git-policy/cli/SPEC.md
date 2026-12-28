@@ -14840,6 +14840,39 @@ which dies with `could not write index` and `stash failed` when another process 
 and it changes the index and the worktree before it moves the branch,
 so a branch that moved meanwhile (another session's commit,
 or the auto-push's own reconcile merge) leaves the checkout half merged with `fatal: update_ref failed for ref 'HEAD'`.
+
+A native `git merge` that runs through Git waits for any program's `index.lock` before Git starts,
+bounded by `MERGE_LOCK_CEILING` and naming the holder.
+The lock can be taken again between that wait's end and Git's start,
+by the commit service for its next landing or by another Git;
+Git then dies with `index.lock` and `File exists`,
+`could not write index` and `stash failed`.
+When Git ends 128 with both `index.lock` and `File exists` in its words and changed nothing,
+the wrapper waits for the lock again,
+within the same `MERGE_LOCK_CEILING` counted from the first wait's start,
+and runs Git again at most the forwarded writer's `ATTEMPTS`.
+`MERGE_HEAD` and `MERGE_AUTOSTASH` are compared before and after the failed attempt;
+those are the files a merge itself writes before an index-lock refusal,
+while `HEAD`,
+the index and `refs/stash` can change under another program's landing
+(`builtin/merge.c` `cmd_merge`,
+`merge.c` `checkout_fast_forward`,
+`builtin/merge.c` `save_state` and `try_merge_strategy`,
+and `sequencer.c` `create_autostash_internal`).
+An absent state file is a state;
+a state file that is there and cannot be read stops the rerun and shows Git's words.
+Any change means the merge changed something,
+so its refusal is shown at once and Git is never run twice.
+The refusal is kept in a scratch file and only the final attempt's words are shown,
+so the person sees one outcome.
+While such a merge runs,
+what Git writes to standard error appears when Git ends.
+A lock that never goes ends at that bound with Git's refusal,
+the lock left in place and an unchanged checkout.
+The retry reuses `service_hold_retry.rs` for running Git once,
+keeping its refusal in a scratch file and showing only the final words
+(`index_writer_forward_merge_lock_retry.rs`;
+the phase marker `merge-before-native-git` holds the window for controls).
 A merge,
 the person's or the auto-push's,
 never runs native Git's stash and never trusts the late ref update:
@@ -17578,6 +17611,8 @@ on the commit path:
   nothing in the wrapper ends it.
 - A merge waits for a foreign `index.lock` until `MERGE_LOCK_CEILING`,
   naming the holder while it waits.
+  A native merge whose wait ended and whose Git was then refused because the lock was taken again waits again and runs again within that same ceiling
+  (`index_writer_forward_merge_lock_retry.rs`).
   A lock whose Git lock PID file holds a number this process table does not have,
   and which passes the commit service's proof of disuse
   (the file is opened and judged through that descriptor,
@@ -31436,6 +31471,8 @@ then each worktree file of the clear,
 numbered by occurrence as `merge-clear-file-<n>`),
 `merge-cleared`,
 `merge-applied` (branch moved and record not yet removed),
+`merge-before-native-git` (a native merge waited for the index lock and has not yet started Git),
+`merge-before-retry-state-read` (a native merge's Git was refused for the index lock and the state before a rerun has not been read),
 `merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
 `merge-recovery-planned` (a recovery has read the records and settled none),
 `merge-recovery-lock-seen` (a settle with nothing of its merge installed found the index lock held by a live Git command and has not yet looked again),

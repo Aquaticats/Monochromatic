@@ -59,11 +59,11 @@ use std::process::Stdio;
 pub const ATTEMPTS: usize = 50;
 
 /// What Git's refusal to create the index lock always names.
-const LOCK_REFUSAL: &str = "index.lock";
+pub(crate) const LOCK_REFUSAL: &str = "index.lock";
 
 /// The status Git dies with,
 /// which is also the status of its refusal to create a lock.
-const DIE_STATUS: i32 = 128;
+pub(crate) const DIE_STATUS: i32 = 128;
 
 /// Options of `git add` that change nothing about its input and read no standard input.
 const ADD_OPTIONS: &[&str] = &[
@@ -164,7 +164,7 @@ pub fn may_run_again(
 /// ```ts
 /// runOnce(argv, capturedFd) // { exited: n } | { signaled: n }
 /// ```
-fn run_once(
+pub(crate) fn run_once(
     real_git: &Path,
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
@@ -183,7 +183,7 @@ fn run_once(
 
 /// The command with every stream inherited,
 /// as a forwarded command runs when nothing needs to be kept.
-fn run_plainly(
+pub(crate) fn run_plainly(
     real_git: &Path,
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
@@ -350,7 +350,7 @@ pub fn run_again_within(
 /// ```ts
 /// function showed(stream, outcome, code, text) { stream.write(text); return outcome.signaled ?? outcome.exited }
 /// ```
-fn showed(
+pub(crate) fn showed(
     shown: &mut dyn Write,
     outcome: ChildOutcome,
     code: i32,
