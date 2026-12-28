@@ -41,11 +41,27 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::PUSH_QUEUED_AFTER;
 use std::ffi::OsStr;
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// The switch a control sets to shorten the wait for a held index lock.
+const MERGE_LOCK_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS";
+
+/// The whole milliseconds the controls of this file give that wait.
+const CONTROL_CEILING_MILLIS: &str = "1200";
+
+/// The control ceiling as a span,
+/// for the bounds these controls assert.
+const CONTROL_CEILING: Duration = Duration::from_millis(1200);
+
+/// How much longer than its ceiling a control's wait may take before it is a failure.
+const CEILING_SLACK: Duration = Duration::from_secs(5);
 
 /// A repository on `main` that tracks a bare remote's `main`,
 /// a clone that stands for another person,
@@ -121,8 +137,31 @@ fn wrapped_in(
     directory: &Path,
     arguments: &[&str],
 ) -> Observed {
+    return wrapped_in_with_environment(world, directory, arguments, &[]);
+}
+
+/// Run a wrapped command in `directory` under a control's own environment,
+/// with the fixture service reachable,
+/// and return what the caller saw.
+fn wrapped_in_with_environment(
+    world: &World,
+    directory: &Path,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+) -> Observed {
     let mut command = wrapped_commit(&world.fixture, directory, arguments);
     command.env("XDG_RUNTIME_DIR", &world.service.runtime);
+    // What: each variable the control names reaches the wrapper process itself.
+    // Why:  the recovery wait a control shortens runs in that process before it writes the index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, value] of environment) command.env(name, value);
+    // ```
+    for (name, value) in environment {
+        // `.env` adds the variable to the child's environment.
+        command.env(name, value);
+    }
     return observe(&mut command, b"");
 }
 
@@ -132,6 +171,15 @@ fn run(
     arguments: &[&str],
 ) -> Observed {
     return wrapped_in(world, world.repo.as_path(), arguments);
+}
+
+/// The same in the repository under test under a control's own environment.
+fn run_with_environment(
+    world: &World,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+) -> Observed {
+    return wrapped_in_with_environment(world, world.repo.as_path(), arguments, environment);
 }
 
 /// What a ref holds in a repository,
@@ -1217,7 +1265,17 @@ fn a_merge_on_its_branch_with_the_index_held_is_pushed() {
     kill_the_merge_at(&world, "merge-applied");
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("another program's lock");
-    let later: Observed = run(&world, &["status", "--short"]);
+    let began: Instant = Instant::now();
+    let later: Observed = run_with_environment(
+        &world,
+        &["status", "--short"],
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
+    );
+    let took: Duration = began.elapsed();
+    assert!(
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the lock is waited for to the control's ceiling, not the shipping minute: {took:?}"
+    );
     assert_pushed(&world, &later);
     assert!(lock.exists(), "the lock stood throughout");
     std::fs::remove_file(&lock).expect("unlock");
@@ -1241,7 +1299,17 @@ fn a_merge_that_did_not_land_pushes_nothing_of_a_branch_somebody_else_moved() {
     );
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("another program's lock");
-    let later: Observed = run(&world, &["status", "--short"]);
+    let began: Instant = Instant::now();
+    let later: Observed = run_with_environment(
+        &world,
+        &["status", "--short"],
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
+    );
+    let took: Duration = began.elapsed();
+    assert!(
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the lock is waited for to the control's ceiling, not the shipping minute: {took:?}"
+    );
     assert_not_pushed(&world, &later, remote_before.as_str());
     std::fs::remove_file(&lock).expect("unlock");
     let _finished: Observed = run(&world, &["status", "--short"]);

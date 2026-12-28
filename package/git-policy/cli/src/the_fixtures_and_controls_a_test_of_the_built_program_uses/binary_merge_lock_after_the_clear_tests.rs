@@ -44,7 +44,9 @@ use super::merge_carries_edits_kill::{
     edited,
     paused_at,
     paused_at_arguments,
+    paused_at_arguments_with_environment,
     paused_at_signals,
+    paused_at_with_environment,
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
@@ -54,13 +56,28 @@ use crate::support_observation::{
 };
 use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Output;
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// The switch a control sets to shorten the wait for a held index lock.
+const MERGE_LOCK_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS";
+
+/// The whole milliseconds the controls of this file give that wait.
+const CONTROL_CEILING_MILLIS: &str = "1200";
+
+/// The control ceiling as a span,
+/// for the bounds these controls assert.
+const CONTROL_CEILING: Duration = Duration::from_millis(1200);
+
+/// How much longer than its ceiling a control's wait may take before it is a failure.
+const CEILING_SLACK: Duration = Duration::from_secs(5);
 
 /// The lock file of the repository's index.
 fn lock_of(repo: &Path) -> PathBuf {
@@ -185,7 +202,12 @@ fn a_lock_taken_after_the_clear_and_held_past_the_bound_saves_the_merge() {
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let paused: Paused = paused_at(&fixture, repo.as_path(), "merge-cleared");
+    let paused: Paused = paused_at_with_environment(
+        &fixture,
+        repo.as_path(),
+        "merge-cleared",
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
+    );
     assert_eq!(
         text_at(repo.as_path(), "a.txt").as_deref(),
         Some(on_main_a().as_str()),
@@ -193,7 +215,13 @@ fn a_lock_taken_after_the_clear_and_held_past_the_bound_saves_the_merge() {
     );
     std::fs::write(lock_of(repo.as_path()), b"")
         .expect("another program takes the index and keeps it");
+    let began: Instant = Instant::now();
     let output: Output = paused.released("merge-cleared");
+    let took: Duration = began.elapsed();
+    assert!(
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the lock is waited for to the control's ceiling, not the shipping minute: {took:?}"
+    );
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         output.status.code(),
@@ -312,13 +340,24 @@ fn a_merge_whose_side_ref_cannot_be_kept_says_what_stands_and_the_next_command_p
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();
-    let paused: Paused = paused_at(&fixture, repo.as_path(), "merge-cleared");
+    let paused: Paused = paused_at_with_environment(
+        &fixture,
+        repo.as_path(),
+        "merge-cleared",
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
+    );
     std::fs::write(lock_of(repo.as_path()), b"")
         .expect("another program takes the index and keeps it");
     // Everything the merge could be kept on is a path that cannot hold a ref, which is the review's own fault.
     std::fs::write(repo.join(".git/refs/cli-git/kept"), b"not a directory\n")
         .expect("the side ref cannot be made");
+    let began: Instant = Instant::now();
     let output: Output = paused.released("merge-cleared");
+    let took: Duration = began.elapsed();
+    assert!(
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the lock is waited for to the control's ceiling, not the shipping minute: {took:?}"
+    );
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         output.status.code(),
@@ -446,7 +485,12 @@ fn a_merge_whose_side_ref_cannot_be_kept_says_what_stands_and_the_next_command_p
 fn a_merge_whose_branch_moved_behind_the_lock_says_so_and_lands_nothing() {
     let fixture: Fixture = fixture("merge-lock-after-clear-moved");
     let repo: PathBuf = edited(&fixture, "repo");
-    let paused: Paused = paused_at(&fixture, repo.as_path(), "merge-cleared");
+    let paused: Paused = paused_at_with_environment(
+        &fixture,
+        repo.as_path(),
+        "merge-cleared",
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
+    );
     // The second session: an empty commit on the branch, by plumbing, while this merge is paused.
     let parent: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
@@ -475,7 +519,13 @@ fn a_merge_whose_branch_moved_behind_the_lock_says_so_and_lands_nothing() {
     );
     std::fs::write(lock_of(repo.as_path()), b"")
         .expect("another program takes the index and keeps it");
+    let began: Instant = Instant::now();
     let output: Output = paused.released("merge-cleared");
+    let took: Duration = began.elapsed();
+    assert!(
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the lock is waited for to the control's ceiling, not the shipping minute: {took:?}"
+    );
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(
         output.status.code(),
@@ -734,11 +784,12 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
     let before_status: String = status(&fixture, repo.as_path());
     let before_text: Option<String> = text_at(repo.as_path(), "a.txt");
     let began: Instant = Instant::now();
-    let paused: Paused = paused_at_arguments(
+    let paused: Paused = paused_at_arguments_with_environment(
         &fixture,
         repo.as_path(),
         "merge-before-native-git",
         &["merge", "--no-edit", "-s", "ort", "feature"],
+        &[(MERGE_LOCK_CEILING_VARIABLE, CONTROL_CEILING_MILLIS)],
     );
     let lock: PathBuf = lock_of(repo.as_path());
     std::fs::write(lock.as_path(), b"").expect("a lock that never goes");
@@ -761,8 +812,8 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
         "the ending shows Git's refusal: {said}"
     );
     assert!(
-        took >= MERGE_LOCK_CEILING,
-        "the retry waited the first wait's remaining bound, not less: {took:?}"
+        took >= CONTROL_CEILING && took < CONTROL_CEILING + CEILING_SLACK,
+        "the retry waited the first wait's remaining bound, not less and not the shipping minute: {took:?}"
     );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
