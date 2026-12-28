@@ -172,8 +172,13 @@ fn a_second_pass_asks_nothing_below_an_unchanged_target_folder() {
     let deadline: Deadline = a_deadline_that_does_not_pass();
     at(NOW);
     let mut memory: ListingsMemory = ListingsMemory::default();
-    let first = unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the first listing completes");
+    let first = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the first listing completes");
     assert!(
         first
             .profiles
@@ -183,8 +188,13 @@ fn a_second_pass_asks_nothing_below_an_unchanged_target_folder() {
     fs::write(target.join("extra").join("nested").join("later"), b"x")
         .expect("an entry below a subfolder");
     arm_listing_that_fails_at(&target.join("extra"), "boom");
-    let second = unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the second listing completes");
+    let second = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the second listing completes");
     let found_profile: bool = second
         .profiles
         .iter()
@@ -208,12 +218,22 @@ fn a_profile_directory_that_appears_later_is_found_once_the_target_memory_ends()
     let deadline: Deadline = a_deadline_that_does_not_pass();
     at(NOW);
     let mut memory: ListingsMemory = ListingsMemory::default();
-    unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the first listing completes");
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the first listing completes");
     let later: PathBuf = make_profile(&target.join("extra").join("late"), "debug");
     at(NOW + 10);
-    let young = unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the young listing completes");
+    let young = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the young listing completes");
     assert!(
         young
             .profiles
@@ -222,8 +242,13 @@ fn a_profile_directory_that_appears_later_is_found_once_the_target_memory_ends()
         "a profile directory below an unchanged target was walked before the six hours ended"
     );
     at(NOW + TARGET_RETRY_SECONDS);
-    let aged = unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the aged listing completes");
+    let aged = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the aged listing completes");
     assert!(
         aged.profiles
             .iter()
@@ -239,12 +264,22 @@ fn a_target_that_changed_is_walked_again_within_the_six_hours() {
     let deadline: Deadline = a_deadline_that_does_not_pass();
     at(NOW);
     let mut memory: ListingsMemory = ListingsMemory::default();
-    unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the first listing completes");
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the first listing completes");
     let added: PathBuf = make_profile(&target, "release");
     at(NOW + 10);
-    let second = unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the second listing completes");
+    let second = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the second listing completes");
     assert!(
         second
             .profiles
@@ -261,13 +296,23 @@ fn a_removed_target_leaves_the_record_after_the_next_pass() {
     let deadline: Deadline = a_deadline_that_does_not_pass();
     at(NOW);
     let mut memory: ListingsMemory = ListingsMemory::default();
-    unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the first listing completes");
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the first listing completes");
     assert!(memory.targets.contains_key(&target));
     fs::remove_dir_all(&target).expect("remove the target");
     at(NOW + 10);
-    unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut memory)
-        .expect("the second listing completes");
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the second listing completes");
     assert!(
         !memory.targets.contains_key(&target),
         "a removed target stayed in the listings record"
@@ -297,10 +342,14 @@ fn a_unit_that_became_old_enough_is_removed_while_the_target_memory_stands() {
     let deadline: Deadline = a_deadline_that_does_not_pass();
     at(NOW);
     let mut listings: ListingsMemory = ListingsMemory::default();
-    let first_profiles =
-        unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut listings)
-            .expect("the first listing completes")
-            .profiles;
+    let first_profiles = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut listings,
+    )
+    .expect("the first listing completes")
+    .profiles;
     assert!(listings.targets.contains_key(&target));
     let first = sweep_and_cap_with(
         &first_profiles,
@@ -319,10 +368,14 @@ fn a_unit_that_became_old_enough_is_removed_while_the_target_memory_stands() {
         .expect("remembered")
         .searched_at;
     at(NOW + 102);
-    let second_profiles =
-        unit_profiles_with_memory(None, &[checkout.clone()], &deadline, &mut listings)
-            .expect("the second listing completes")
-            .profiles;
+    let second_profiles = unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut listings,
+    )
+    .expect("the second listing completes")
+    .profiles;
     assert_eq!(
         listings
             .targets
