@@ -927,11 +927,6 @@ An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only i
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
 because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
-The other Symphonia 0.6.1 faults on this page's codecs have their own records:
-[AAC lead-in and tail padding](../../../doc/troubleshooting/symphonia-aac-in-mp4-plays-lead-in-and-tail-padding.md),
-[a backward Matroska seek without a usable cue](../../../doc/troubleshooting/symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md),
-[ADPCM WAV and AIFF seek](../../../doc/troubleshooting/symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md),
-and [Matroska Info title](../../../doc/troubleshooting/symphonia-matroska-info-title-is-not-handed-on.md).
 On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
 a jump to its middle took 451 reads,
 15,041,536 bytes and 16,882 ms until sound from the file,

@@ -2,9 +2,9 @@
 
 **Written by Claude** on 2026-12-27.
 
-The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia) mends this fault on its branch
-`fix/seeking-in-adpcm-and-titles-of-matroska-files`,
-whose commit subject is `mkv: Hand on the title of the Info element.`
+The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia) mends this fault on its `main`,
+in the merge whose subject is
+`Merge the mends of seeking in ADPCM files, titles of Matroska files and unfinished recordings.`
 Symphonia release 0.6.1 and the makers' `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a` still have it.
 
 ## Symptom
@@ -108,19 +108,21 @@ and [tag revisions][demuxer-tags-main].
 
 ## Verification
 
-Tested against Symphonia 0.6.1 from crates.io at tag `v0.6.1`,
-commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
-and the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (checked 2026-12-27).
+The code of Symphonia 0.6.1 at tag `v0.6.1`
+(commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`) and of the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
+was read on 2026-12-27;
+neither was built or run here.
+The agents that wrote each mend ran the fork's tests on the fork's base:
+red without the mend and green with it.
 
-The fork branch `fix/seeking-in-adpcm-and-titles-of-matroska-files`
-adds these tests to `symphonia-format-mkv/src/demuxer_tests.rs`:
+The fork's `main` adds these tests to `symphonia-format-mkv/src/demuxer_tests.rs`:
 
 - `mkv_info_title_alone_is_handed_on`
 - `mkv_info_title_adds_nothing_when_a_title_tag_names_the_file`
 - `mkv_info_title_adds_nothing_when_a_track_title_tag_names_the_track`
 - `mkv_empty_info_title_is_none`
 
-`mkv_info_title_alone_is_handed_on` fails without the mend and passes with it.
+`mkv_info_title_alone_is_handed_on` was red without the mend and green with it on the fork's base.
 The mend hands the `Info` title on as a track title tag in a metadata revision placed before the `Tags` revisions,
 and leaves it out when a `Tags` `TITLE` already names the whole file,
 when a track title tag names the track,
@@ -130,21 +132,26 @@ or when the `Info` title is empty.
 
 ### Read the title outside Symphonia
 
-A consumer of Symphonia 0.6.1 can read the file's `Info` title with MKVToolNix or `ffprobe`:
+The coordinating session ran this on `fixture/invented-matroska.mka`:
 
 ```sh
 # from a shell with ffprobe installed
-ffprobe -v error -show_entries format_tags=title -of default=nw=1 in.mka
+ffprobe -v error -show_entries format_tags=title -of default=nw=1 fixture/invented-matroska.mka
 ```
 
+It printed `TAG:title=Invented title`.
 Tradeoff:
 this adds an external program and a second read of the file,
 and the rest of playback still comes from Symphonia.
 The title is only metadata,
 so playback and seeking are unchanged.
 
+## Workarounds not tried
+
 ### Copy the title into a Tags TITLE element
 
+Not tried:
+MKVToolNix is not installed on this computer.
 A user with MKVToolNix can write a `Tags` element carrying `TITLE` in a copy of the file,
 which Symphonia already hands on through its tag reader.
 Tradeoff:

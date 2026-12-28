@@ -151,9 +151,12 @@ and [atomic wrapper][seek-atomic-main].
 
 ## Verification
 
-Tested against Symphonia 0.6.1 from crates.io at tag `v0.6.1`,
-commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
-and the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (checked 2026-12-27).
+The code of Symphonia 0.6.1 at tag `v0.6.1`
+(commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`) and of the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
+was read on 2026-12-27;
+neither was built or run here.
+The agents that wrote each mend ran the fork's tests on the fork's base:
+red without the mend and green with it.
 
 The fork's `main` carries the mend from branch `fix/mkv-seeking-back-without-cues`,
 whose merge subject is `Merge the mend of seeking back in Matroska files without cues.`
@@ -169,10 +172,14 @@ The fork's tests in `symphonia-format-mkv/src/demuxer_tests.rs` are:
 - `a_forward_seek_without_cues_from_the_middle_does_not_reread_clusters` (control)
 - `a_second_track_further_on_does_not_cloud_the_decision` (control)
 
-The backward-seek tests fail without the mend and pass with it.
+The backward-seek tests were red without the mend and green with it on the fork's base.
 The fork starts from the first cluster when no cue leads to the place,
 keeps a last-frame span per track,
 and answers a seek inside or at that frame from the queued frame.
+Separately,
+the fork is mending the different cause of issue #690 (blocks without a duration)
+on branch `fix/mkv-seeking-with-blocks-without-a-duration`;
+it has no page of its own.
 
 ## Verified workarounds
 

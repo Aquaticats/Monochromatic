@@ -2,9 +2,9 @@
 
 **Written by Claude** on 2026-12-27.
 
-The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia) mends this fault on its branch
-`fix/seeking-in-adpcm-and-titles-of-matroska-files`,
-whose commit subject is `riff, caf: Seek to the block that holds a frame.`
+The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia) mends this fault on its `main`,
+in the merge whose subject is
+`Merge the mends of seeking in ADPCM files, titles of Matroska files and unfinished recordings.`
 Symphonia release 0.6.1 and the makers' `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a` still have it.
 
 ## Symptom
@@ -173,20 +173,22 @@ and [AIFF packet info][aiff-packet-info-main].
 
 ## Verification
 
-Tested against Symphonia 0.6.1 from crates.io at tag `v0.6.1`,
-commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
-and the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (checked 2026-12-27).
+The code of Symphonia 0.6.1 at tag `v0.6.1`
+(commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`) and of the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
+was read on 2026-12-27;
+neither was built or run here.
+The agents that wrote each mend ran the fork's tests on the fork's base:
+red without the mend and green with it.
 
-The fork branch `fix/seeking-in-adpcm-and-titles-of-matroska-files`
-has these tests in `symphonia-format-riff/src/wave/mod.rs`:
+The fork's `main` has these tests in `symphonia-format-riff/src/wave/mod.rs`:
 
 - `wav_ima_adpcm_mono_seeks`
 - `wav_ima_adpcm_stereo_seeks`
 - `wav_ms_adpcm_seeks`
 - `wav_pcm_seek_stays_as_it_is` (control)
 
-The three ADPCM tests fail without the mend and pass with it.
-The same commit changes AIFF's expression and adds the same overflow refusal in the CAF reader,
+The three ADPCM tests were red without the mend and green with it on the fork's base.
+The same mend changes AIFF's expression and adds the same overflow refusal in the CAF reader,
 with `caf_fixed_block_codec_seeks` and `caf_seek_that_overflows_is_refused` in `symphonia-format-caf/src/demuxer.rs`.
 
 Open pull request [#693](https://github.com/pdeljanov/Symphonia/pull/693),

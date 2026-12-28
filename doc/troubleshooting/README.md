@@ -449,6 +449,7 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
 - [Symphonia 0.6.1 lands a backward Matroska seek without a usable cue far after the place](symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md)
 - [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)
 - [Symphonia 0.6.1 reads a Matroska or WebM Info title and never hands it on](symphonia-matroska-info-title-is-not-handed-on.md)
+- [Symphonia 0.6.1 ends an unknown-size Matroska Segment with an unexpected-Eof error](symphonia-matroska-unknown-size-segment-ends-with-unexpected-eof.md)
 - [Symphonia 0.6.1 cannot read an MP4 again once it reached the end](symphonia-mp4-cannot-read-again-after-its-end.md)
 - [Symphonia 0.6.1 cannot seek in a Matroska file once it reached the end](symphonia-matroska-cannot-seek-after-its-end.md)
 - [Symphonia 0.6.1 lands a Matroska cue seek at a wrong place](symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)

@@ -193,9 +193,12 @@ and [the AAC decoder options][aac-try-new-main].
 
 ## Verification
 
-Tested against Symphonia 0.6.1 from crates.io at tag `v0.6.1`,
-commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
-and the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (checked 2026-12-27).
+The code of Symphonia 0.6.1 at tag `v0.6.1`
+(commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`) and of the makers' `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
+was read on 2026-12-27;
+neither was built or run here.
+The agents that wrote each mend ran the fork's tests on the fork's base:
+red without the mend and green with it.
 
 The fork's `main` carries the mend from branch `fix/mp4-lead-in-and-tail`,
 whose merge subject is `Merge the mends of the lead-in and tail of AAC in MP4 files.`
@@ -216,7 +219,7 @@ The fork's tests in `symphonia-format-isomp4/src/demuxer.rs` include:
 - `mp4_short_last_sample_of_alac_is_not_expanded` (control)
 - `mp4_seek_to_short_last_sample_keeps_trim`
 
-These tests fail without the mend and pass with it.
+These tests were red without the mend and green with it on the fork's base.
 The fork's `symphonia-codec-aac` test `aac_gapless_trims_packet` covers the decoder's trim application.
 
 On 152 real files every compared sample after the mend matched FFmpeg.
@@ -228,14 +231,15 @@ because the edit list rounds the end down to a millisecond and FFmpeg cuts by th
 
 ### Decode with FFmpeg
 
-Use FFmpeg to decode the file directly,
-or convert it once to a format without the encoder cut:
+The coordinating session ran this on `fixture/tone.aac.m4a`:
 
 ```sh
-# from a shell with FFmpeg installed
-ffmpeg -i in.m4a out.flac
+# from package/music-player/desktop-app
+ffmpeg -i fixture/tone.aac.m4a out.flac
 ```
 
+The output FLAC had 14,400 frames at 48,000 Hz,
+the length of `fixture/tone.wav`.
 FFmpeg applies the edit list and `iTunSMPB` when it decodes.
 Tradeoffs:
 the conversion makes a new,
@@ -245,8 +249,11 @@ and decoding through FFmpeg at playback time adds an external process.
 The desktop player's installed-FFmpeg fallback does not catch this fault on 0.6.1,
 because AAC-LC opens without an error and is not on its HE-AAC or refusal paths.
 
+## Workarounds not tried
+
 ### Cut decoded frames in the consumer
 
+Not tried in this session.
 A consumer of Symphonia 0.6.1 can read the `elst` or `iTunSMPB` numbers itself and drop the lead-in frames,
 the tail frames,
 or both from the decoded PCM.

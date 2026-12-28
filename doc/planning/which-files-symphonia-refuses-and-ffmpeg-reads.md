@@ -229,6 +229,7 @@ these pages record the new ones:
 - [Symphonia 0.6.1 lands a backward Matroska seek without a usable cue far after the place](../troubleshooting/symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md)
 - [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](../troubleshooting/symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)
 - [Symphonia 0.6.1 reads a Matroska or WebM Info title and never hands it on](../troubleshooting/symphonia-matroska-info-title-is-not-handed-on.md)
+- [Symphonia 0.6.1 ends an unknown-size Matroska Segment with an unexpected-Eof error](../troubleshooting/symphonia-matroska-unknown-size-segment-ends-with-unexpected-eof.md)
 
 ## Symphonia is wrong or lacks a valid feature
 
