@@ -13,8 +13,16 @@
  @module
  */
 
-import { spawn as startProcess, } from 'node:child_process';
-import type { ChildProcess, } from 'node:child_process';
+/* oxlint-disable eslint/max-lines -- the one streaming state machine keeps its start watch and exit rules beside each other */
+/* oxlint-disable no-restricted-syntax/no-function-root-let -- the sending array is read while callbacks mutate it */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- the timer handle has no other absence sentinel in Node's API */
+/* oxlint-disable eslint/no-shadow, eslint/init-declarations, eslint/prefer-const -- callbacks name the sending they inspect */
+/* oxlint-disable eslint/no-await-in-loop, eslint/no-magic-numbers -- the one watch loop waits for one machine answer at a time */
+/* oxlint-disable tsdoc/require-param -- inner helpers explain themselves in prose beside each step */
+import {
+  type ChildProcess,
+  spawn as startProcess,
+} from 'node:child_process';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -192,9 +200,15 @@ async function askMachine({
   readonly name: string;
   readonly words: readonly string[];
 },): Promise<
-  | { readonly kind: 'answered'; readonly result: Awaited<ReturnType<typeof beamExec>>; }
-  | { readonly detail: string; readonly kind: 'no-answer'; }
-> {
+  | {
+    readonly kind: 'answered';
+    readonly result: Awaited<ReturnType<typeof beamExec>>
+  }
+    | {
+      readonly detail: string;
+      readonly kind: 'no-answer'
+    }
+  > {
   try {
     return {
       kind: 'answered',
@@ -237,9 +251,15 @@ async function claimTokenOf({
   readonly path: string;
 },): Promise<
   | { readonly kind: 'absent'; }
-  | { readonly detail: string; readonly kind: 'no-answer'; }
-  | { readonly kind: 'token'; readonly token: string; }
-> {
+    | {
+      readonly detail: string;
+      readonly kind: 'no-answer'
+    }
+    | {
+      readonly kind: 'token';
+      readonly token: string
+    }
+  > {
   /**
    Answer to the short question reading the claim file.
    */
@@ -250,17 +270,23 @@ async function claimTokenOf({
   },);
   if (answer.kind === 'no-answer')
     return answer;
-  if (answer.result.exitCode === 0) {
+  if (answer.result
+    .exitCode
+    === 0) {
     return {
       kind: 'token',
-      token: answer.result.stdout
+      token: answer.result
+        .stdout
         .trim(),
     };
   }
-  if (answer.result.exitCode === 1)
+  if (answer.result
+    .exitCode
+    === 1)
     return { kind: 'absent', };
   return {
-    detail: `cat exited ${String(answer.result.exitCode,)}`,
+    detail: `cat exited ${String(answer.result
+      .exitCode,)}`,
     kind: 'no-answer',
   };
 }
@@ -293,12 +319,15 @@ async function streamedCommandStatusOnBeam({
   },);
   if (answer.kind === 'no-answer')
     return NO_COMMAND_STATUS;
-  if (answer.result.exitCode !== 0)
+  if (answer.result
+    .exitCode
+    !== 0)
     return NO_COMMAND_STATUS;
   /**
    Status text the guest file holds, trimmed of its line ending.
    */
-  const text = answer.result.stdout
+  const text = answer.result
+    .stdout
     .trim();
   if (text === '')
     return NO_COMMAND_STATUS;
@@ -351,7 +380,8 @@ function sendingWordsOf({
    First three words of a POSIX `sh -c <script>` invocation.
    */
   const [shell, option, script, ...rest] = words;
-  if ((shell === undefined) || (option !== '-c') || (script === undefined))
+  if ((shell === undefined) || (option !== '-c')
+    || (script === undefined))
     return words;
   if (!((shell === 'sh') || shell.endsWith('/sh',)))
     return words;
@@ -492,6 +522,8 @@ export async function streamBeamCommand({
    Wakes every wait for a change.
    */
   function wakeWaiters(): void {
+    // The set's entries remove themselves while they run, so the loop iterates a snapshot.
+    // oxlint-disable-next-line no-restricted-syntax/no-useless-spread -- the set shrinks while each waiter runs
     for (const finish of [...waiters,])
       finish('changed',);
   }
@@ -516,13 +548,13 @@ export async function streamBeamCommand({
     /**
      Ends this wait once and clears its timer.
      */
-    const finish = (outcome: 'changed' | 'elapsed',): void => {
+    function finish(outcome: 'changed' | 'elapsed',): void {
       if (!waiters.delete(finish,))
         return;
       if (timer !== undefined)
         clearTimeout(timer,);
       waiting.resolve(outcome,);
-    };
+    }
     timer = setTimeout(
       function boundReached(): void {
         finish('elapsed',);
@@ -538,7 +570,8 @@ export async function streamBeamCommand({
   function stopSending(sending: Sending,): void {
     if (sending.exited)
       return;
-    sending.child.kill('SIGKILL',);
+    sending.child
+      .kill('SIGKILL',);
   }
   /**
    Resolves this call with one exit status and stops the other sendings.
@@ -654,6 +687,8 @@ export async function streamBeamCommand({
   }
   /**
    Spawns one sending and attaches its streams and end handlers.
+
+   @returns the sending just started
    */
   function spawnSending(): Sending {
     /**
@@ -758,12 +793,16 @@ export async function streamBeamCommand({
           onAbort,
         );
         sending.exited = true;
-            sending.code = ((typeof code) === 'number') ? code : 1;
+        sending.code = ((typeof code) === 'number') ? code : 1;
         wakeWaiters();
-        void interpretSendingExit(sending,)
-          .catch(function failOnInterpret(error: unknown,): void {
+        void (async function reportExit(): Promise<void> {
+          try {
+            await interpretSendingExit(sending,);
+          }
+          catch (error: unknown) {
             failResult(error,);
-          },);
+          }
+        })();
       },
     );
     return sending;
@@ -804,16 +843,21 @@ export async function streamBeamCommand({
         name,
         words: [`test -e ${posixQuotedWord(claimPath,)}`,],
       },);
-      if (settled.done || started || sawOutput) {
+      if (settled.done || started
+        || sawOutput) {
         if (sawOutput)
           started = true;
         return;
       }
-      if ((mark.kind === 'answered') && (mark.result.exitCode === 0)) {
+      if ((mark.kind === 'answered') && (mark.result
+        .exitCode
+        === 0)) {
         started = true;
         return;
       }
-      if ((mark.kind === 'answered') && (mark.result.exitCode === 1)) {
+      if ((mark.kind === 'answered') && (mark.result
+        .exitCode
+        === 1)) {
         unansweredQuestions = 0;
         if (sendings.length >= PHASE_SENDING_LIMIT) {
           failResult(new Error(
@@ -837,10 +881,14 @@ export async function streamBeamCommand({
   }
   spawnSending();
   if (startClaimPath !== undefined) {
-    void watchStart(startClaimPath,)
-      .catch(function failOnWatch(error: unknown,): void {
+    void (async function watchPhase(): Promise<void> {
+      try {
+        await watchStart(startClaimPath,);
+      }
+      catch (error: unknown) {
         failResult(error,);
-      },);
+      }
+    })();
   }
   /**
    Exit status the winning sending reported.

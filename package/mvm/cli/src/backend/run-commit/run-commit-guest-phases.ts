@@ -6,6 +6,7 @@
  @module
  */
 
+/* oxlint-disable eslint/max-lines -- the two guest phases and their claim paths stay in one flow */
 import { randomUUID, } from 'node:crypto';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';

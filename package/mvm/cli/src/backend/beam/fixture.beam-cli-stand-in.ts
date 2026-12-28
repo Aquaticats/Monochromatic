@@ -14,6 +14,8 @@
  @module
  */
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union, no-restricted-syntax/no-regex -- the stand-in parses generated shell text */
+/* oxlint-disable eslint/require-unicode-regexp, eslint/prefer-named-capture-group, eslint/no-await-in-loop, unicorn/no-lonely-if -- the stand-in waits for one bounded event at a time */
 import {
   createHash,
 } from 'node:crypto';
@@ -1315,7 +1317,7 @@ async function nextPhaseSendIndex(contains: string,): Promise<number> {
       {
         ...current,
         phaseSendCounts: {
-          ...(current.phaseSendCounts ?? {}),
+          ...current.phaseSendCounts,
           [contains]: count + 1,
         },
       },
@@ -1366,16 +1368,13 @@ async function claimPhaseStart({
       path,
       'wx',
     );
-    try {
-      await handle.writeFile(`${token}\n`,);
-    }
-    finally {
-      await handle.close();
-    }
+    await handle.writeFile(`${token}\n`,);
+    await handle.close();
     return 'claimed';
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'EEXIST'))
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'EEXIST'))
       return 'taken';
     throw error;
   }
@@ -1470,8 +1469,10 @@ async function waitForClaimFile({
       return;
     }
     catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))) {
-        if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOTDIR'))) {
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOTDIR'))) {
           throw error;
         }
       }

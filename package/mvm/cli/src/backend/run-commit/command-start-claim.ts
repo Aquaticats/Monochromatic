@@ -7,6 +7,7 @@
  @module
  */
 
+/* oxlint-disable eslint/no-template-curly-in-string -- the guest shell reads these lines literally */
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 
@@ -56,7 +57,7 @@ export function commandStartClaimLines({ claimPath, }: { readonly claimPath: str
   return [
     `mvm_run_commit_claim_file=${path}`,
     'mvm_run_commit_claim_token="${MVM_RUN_COMMIT_CLAIM_TOKEN:-claimed}"',
-    'if ( set -C; printf \'%s\\n\' "$mvm_run_commit_claim_token" > "$mvm_run_commit_claim_file" ) 2>/dev/null; then',
+    String.raw`if ( set -C; printf '%s\n' "$mvm_run_commit_claim_token" > "$mvm_run_commit_claim_file" ) 2>/dev/null; then`,
     '  :',
     'else',
     '  if [ -e "$mvm_run_commit_claim_file" ]; then',
