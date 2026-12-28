@@ -938,7 +938,7 @@ and a person's first build waits 215 s from empty against 76 s filled.
 
 ## How often it hits an add, and what is built
 
-**Written by Claude** on 2026-12-28 at 12:43 (`-05:00`):
+**Written by Claude** on 2026-12-28 at 12:41 (`-05:00`):
 nothing is built now.
 The step `zfsSnapshot` of a worktree add waits for the write round that is open,
 so the timing log of the adds shows how often a long round met one
@@ -966,9 +966,28 @@ days in UTC):
   1 over a minute (202.7 s),
   6.0 min together.
 
-Several things changed before the last of these days,
-`zfs_bclone_wait_dirty` set to 0 among them;
-which of them made the waits rare was not measured.
+The waits became rare when `zfs_bclone_wait_dirty` was set to 0,
+on 2026-12-27 at 21:19 (`-05:00`):
+
+- from 2026-12-27 00:00 UTC to that change:
+  467 adds,
+  58 over 20 s,
+  24 over a minute.
+- from there to the restart on 2026-12-28 at 02:55:
+  43 adds,
+  none over 20 s.
+- from the restart to `0.6.1-alpha.150` at 07:59:
+  67 adds,
+  2 over 20 s,
+  none over a minute.
+- from `0.6.1-alpha.150` to 12:42:
+  29 adds,
+  1 over 20 s,
+  which is the one over a minute.
+
+The order speaks for that setting and proves no cause:
+fewer adds ran per hour afterwards,
+and nobody set it back to see the waits return.
 One add of 162 does not pay for a dataset and a mount in every worktree,
 nor for one serial order over every program that clones or removes files.
 Option B is the one to take up when a day looks like 2026-12-27 again.
