@@ -41,8 +41,7 @@ the mount that holds the moved clone's mountpoint.
 The clone at its slot hangs below the checkout mount,
 and the guest run shows that checkout mount is shared.
 The current root handler deliberately leaves the checkout shared:
-commit
-`3913b4685b328a247b086b5f4cbffa545837f27f` on 2026-12-16 is
+commit `3913b4685b328a247b086b5f4cbffa545837f27f` on 2026-12-16 is
 `fix(git-policy-cli): unmount a clone at its slot and leave the checkout shared`.
 The test fixture `world()` in `binary_zfs_step9_m_arms_tests.rs` runs `mount --make-private <checkout>`,
 but each `scene()` runs a sweep,
@@ -57,13 +56,10 @@ while the program made only the destination bind private.
 The current unmount turn is
 `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/unmount_turn.rs`.
 Since commit `3913b4685b328a247b086b5f4cbffa545837f27f`,
-first released in
-`monochromatic-git-policy-cli-v0.6.1-alpha.110`,
-`unmount_the_clone` does not call
-`bind_the_folder`,
+first released in `monochromatic-git-policy-cli-v0.6.1-alpha.110`,
+`unmount_the_clone` does not call `bind_the_folder`,
 `make_private` or `move_clone`.
-It calls `LiveStagingCalls.unmount_at_slot(&parent, request.slot)`
-at `unmount_turn.rs:278`,
+It calls `LiveStagingCalls.unmount_at_slot(&parent, request.slot)` at `unmount_turn.rs:278`,
 which runs `umount2("/proc/self/fd/<parent descriptor>/<slot>", UMOUNT_NOFOLLOW)`.
 `SPEC.md` at "Unmount,
 staging and reattach of a ZFS worktree clone" states:
@@ -92,8 +88,7 @@ The remaining callers of `bind_the_folder`,
   (they build the old-release staged state those recovery arms read).
 
 The recovery path that remains is `staged_unmount_recovery.rs`,
-which uses
-`open_by_name`,
+which uses `open_by_name`,
 `mount_id`,
 `mount_facts`,
 `unmount_top` and `open_from_handle`,
@@ -116,8 +111,7 @@ because answering a request whose command ended is issue 7031.
 The refusal comes from
 `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/sweep_unmount_request_may_be_answered.rs:102`.
 A real removal makes its staging claim and writes its plan before the handler answers,
-so the arm builds a state
-no current removal leaves.
+so the arm builds a state no current removal leaves.
 The program is right;
 this arm is stale in the same way as the arms that call the replaced bind-and-move calls.
 
