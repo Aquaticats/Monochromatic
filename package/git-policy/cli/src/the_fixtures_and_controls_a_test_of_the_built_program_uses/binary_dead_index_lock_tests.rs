@@ -42,6 +42,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_program_names_and_time_bound::REAL_GIT;
 use std::path::{
     Path,
     PathBuf,
@@ -250,15 +251,11 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         };
         std::fs::write(&lock, content).expect("the lock");
         let older_git: Option<std::process::Child> = (kind == "pid-file").then(|| {
-            let root: PathBuf = repo.parent().expect("fixture root").join("older-git");
-            std::fs::create_dir_all(root.as_path()).expect("older Git folder");
-            let program: PathBuf = root.join("git");
-            std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
             let child = spawn_owned(
-                std::process::Command::new(program.as_path())
-                    .arg("30")
+                std::process::Command::new(REAL_GIT)
+                    .args(["hash-object", "--stdin"])
                     .current_dir(repo.as_path())
-                    .stdin(std::process::Stdio::null())
+                    .stdin(std::process::Stdio::piped())
                     .stdout(std::process::Stdio::null())
                     .stderr(std::process::Stdio::null()),
             )

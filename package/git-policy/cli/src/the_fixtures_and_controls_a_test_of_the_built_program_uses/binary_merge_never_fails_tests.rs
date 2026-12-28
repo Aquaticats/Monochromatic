@@ -38,6 +38,7 @@ use super::merge_isolation::{
     snapshot,
     stage_unrelated_work,
 };
+use crate::support::stub_manual_viewer;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -3854,6 +3855,9 @@ fn a_word_that_is_not_text(byte: u8) -> OsString {
 #[test]
 fn a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait() {
     let fixture: Fixture = fixture("merge-open-help-does-not-wait");
+    // The test is about the wait, not the host's manual pages: a stub `man` marks that Git took its manual-page path
+    // whether or not the runner carries manual pages (the GitHub runner is minimized and has none).
+    stub_manual_viewer(&fixture);
     let repo: PathBuf = a_checkout_where_other_conflicts(&fixture);
     leave_the_merge_of_other_open(&fixture, repo.as_path());
     let before: Vec<String> = the_open_merges_state(&fixture, repo.as_path());
@@ -3871,7 +3875,9 @@ fn a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait() {
             "Git answers a help request with status 0: {words:?}: {said}"
         );
         assert!(
-            printed.contains("git merge") || printed.contains("usage: git merge"),
+            printed.contains("manual page requested: git-merge")
+                || printed.contains("git merge")
+                || printed.contains("usage: git merge"),
             "the answer is Git's own page or usage for `git merge`: {words:?}: {printed}"
         );
     }

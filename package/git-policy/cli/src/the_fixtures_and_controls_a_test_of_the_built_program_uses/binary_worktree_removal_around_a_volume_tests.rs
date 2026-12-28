@@ -24,6 +24,7 @@
 
 use super::support::{
     hermetic,
+    put_bound,
     wrapper_first_path,
 };
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
@@ -316,8 +317,6 @@ fn inside_a_private_mount_namespace(
         "--propagation",
         "private",
         "--",
-        "/usr/bin/timeout",
-        TIME_BOUND_SECONDS,
         "/bin/sh",
         "-c",
         script,
@@ -327,6 +326,7 @@ fn inside_a_private_mount_namespace(
         fixture,
         wrapper_first_path(fixture).as_os_str(),
     );
+    put_bound(&mut command, TIME_BOUND_SECONDS);
     command.current_dir(directory);
     return observe(&mut command, b"");
 }

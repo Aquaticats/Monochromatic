@@ -63,6 +63,11 @@ pub fn service_command() -> Command {
     let mut command: Command = Command::new(service_executable());
     command
         .args(git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORDS)
+        // A fixture's service keeps its own Cargo environment: the test runner sets CARGO_BUILD_BUILD_DIR and CARGO_TARGET_DIR
+        // for building the tests, and a service that inherited them would fill a worktree's prewarm record at those folders.
+        .env_remove("CARGO_BUILD_BUILD_DIR")
+        .env_remove("CARGO_TARGET_DIR")
+        .env_remove("CARGO_HOME")
         .env_remove("XDG_RUNTIME_DIR")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .env_remove(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)

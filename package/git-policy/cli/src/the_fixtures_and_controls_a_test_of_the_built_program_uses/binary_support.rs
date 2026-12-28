@@ -43,6 +43,8 @@ pub fn hermetic(
     fixture: &Fixture,
     path: &OsStr,
 ) {
+    crate::support_fixture_directories::keep_the_test_process_chain_record_out_of_spawned_wrappers(
+    );
     command
         .env_clear()
         .env("PATH", path)
@@ -107,21 +109,74 @@ pub fn path_of_a_folder_that_links_only(
     return directory.into_os_string();
 }
 
+/// What:
+///  Give `command` the bound the harness's own wait keeps for it,
+/// in whole seconds.
+/// Why:
+///  The bound needs no outside program:
+///  `binary_support_observation_bound.rs` reads this figure and ends the command's whole process group at it,
+///  so the harness behaves the same on GNU coreutils and on uutils coreutils,
+///  whose `timeout` refuses arguments that are not text and exits 124 where GNU's dies by `SIGKILL`.
+pub fn put_bound(
+    command: &mut Command,
+    seconds: &str,
+) {
+    command.env(
+        crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE,
+        seconds,
+    );
+    // The bounded command leads a process group of its own, as the outside `timeout` did: a shell script's commands
+    // share the group and a second script has its own, which is what the wrapper's once-per-script notices are keyed on.
+    // `spawn_owned` makes the group in the harness's own paths; the library's wait spawns directly, so the command states it.
+    use std::os::unix::process::CommandExt as _;
+    command.process_group(0);
+}
+
 /// A command for `program` (a wrapper path) under the given PATH,
-///  killed after `seconds`.
+///  bounded at `seconds` by the harness's own wait.
 pub fn bounded_for(
     fixture: &Fixture,
     program: &Path,
     path: &OsStr,
     seconds: &str,
 ) -> Command {
+    return bounded_for_with_group(fixture, program, path, seconds, true);
+}
+
+/// The same command bounded at `seconds`,
+/// for a control whose child calls `setsid` in its own `pre_exec`:
+/// a process group leader cannot create a session,
+/// so this leaves the group to the child.
+pub fn bounded_for_that_makes_its_own_session(
+    fixture: &Fixture,
+    program: &Path,
+    path: &OsStr,
+    seconds: &str,
+) -> Command {
+    return bounded_for_with_group(fixture, program, path, seconds, false);
+}
+
+fn bounded_for_with_group(
+    fixture: &Fixture,
+    program: &Path,
+    path: &OsStr,
+    seconds: &str,
+    own_group: bool,
+) -> Command {
     if seconds == TIME_BOUND_SECONDS {
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
         crate::supervisor_monitor::ensure_monitor();
     }
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command.arg("--signal=KILL").arg(seconds).arg(program);
+    let mut command: Command = Command::new(program);
     hermetic(&mut command, fixture, path);
+    command.env(
+        crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE,
+        seconds,
+    );
+    if own_group {
+        use std::os::unix::process::CommandExt as _;
+        command.process_group(0);
+    }
     if let Some(runtime) = service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }
