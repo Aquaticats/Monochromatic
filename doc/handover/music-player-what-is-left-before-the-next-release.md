@@ -144,14 +144,16 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- For the next alpha,
-  on the branch `fix/music-player-webm-songs-without-durations-end-where-the-file-says`:
+- On `main` for the next alpha since 2026-12-28 01:00:
   WebM songs that state no durations end where the file says,
   and a jump in a WebM or Matroska file lands at the place asked for,
   also when the file's index points into the middle of a section,
   as it does for films.
   Both are mends of our fork,
-  found on 2026-12-28 by comparing the owner's library with FFmpeg.
+  found by [comparing the owner's library with FFmpeg](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md).
+  The whole Linux check,
+  the tests of the Android engine and the repository's own checks passed with them;
+  Windows and the Mac were not run again for these two.
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
