@@ -2272,14 +2272,10 @@ in both appearances and over a sweep of accent roots.
 
 ## Reading order for TalkBack
 
-Unapproved and non-final:
-agent round wrote this section,
-and it stands open until the owner has checked it against the running app.
-**Written by Claude**.
-
 On the unfolded screen TalkBack reads whole regions in a fixed order,
 not the left-to-right interleaving that plain layout geometry would give (D39,
-D76).
+D76,
+D201).
 [`UnfoldedReadingOrder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/UnfoldedReadingOrder.kt)
 owns the region numbers,
 and `UnfoldedReadingOrderWiringTest` reads Android's traversal links to check the order.
