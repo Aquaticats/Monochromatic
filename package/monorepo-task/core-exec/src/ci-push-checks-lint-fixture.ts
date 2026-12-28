@@ -126,23 +126,15 @@ export const CLOSURE_FAILURES: readonly string[] = [
 );
 
 /**
- A file of the git wrapper package, whose layout debt the remaining exemption covers.
+ A file of the git wrapper package whose layout findings fail the check.
  */
 export const WRAPPER_FILE = 'package/git-policy/cli/src/native/health/doctor.rs';
 
 /**
- A file of another package, which the remaining exemption never covers.
+ The git wrapper's layout findings as the linter prints them: one use no allow-list line records, and one file over the
+ budget. They fail the judgement and the step like any other error finding.
  */
-export const LINTER_FILE = 'package/linter/monochromatic-lint/src/closure/closure_cargo.rs';
-
-/**
- The wrapper's layout debt as the linter prints it: one use no allow-list line records, and one file over the budget.
-
- These are the two families
- `package/git-policy/cli/doc/the-lint-debt-this-package-still-carries-2026-12-06-and-what-blocks-each-family.md` measures,
- with a message and a count of their own.
- */
-export const WRAPPER_DEBT: readonly string[] = [
+export const WRAPPER_LAYOUT_FINDINGS: readonly string[] = [
   findingLineOf({
     code: 'rust/folder-uses-links',
     severity: 'error',
@@ -158,25 +150,7 @@ export const WRAPPER_DEBT: readonly string[] = [
 ];
 
 /**
- The same two rules in another package, which the exemption never covers.
- */
-export const OTHER_PACKAGE_DEBT: readonly string[] = [
-  findingLineOf({
-    code: 'rust/folder-uses-links',
-    severity: 'error',
-    filename: LINTER_FILE,
-    message: 'a uses b, and both sit inside one loop the allow list tolerates today',
-  },),
-  findingLineOf({
-    code: 'rust/max-lines',
-    severity: 'error',
-    filename: LINTER_FILE,
-    message: 'file has 340 code lines, limit is 300 (blank and comment lines excluded)',
-  },),
-];
-
-/**
- The line the linter prints for an error finding no exemption covers.
+ The line the linter prints for an error finding.
  */
 export const OTHER_ERROR_FINDING: string = findingLineOf({
   code: 'rust/require-rustdoc',

@@ -589,7 +589,7 @@ fn is_event_spelling(name: &str) -> bool {
 
 /// The events the rendered manual page lists:
 /// each is a heading indented by three spaces.
-/// `None` when `man` cannot render the page.
+/// `None` when `man` cannot render the page or answers with something else.
 fn events_from_manual() -> Option<Vec<String>> {
     let mut command: Command = Command::new("man");
     command
@@ -602,6 +602,11 @@ fn events_from_manual() -> Option<Vec<String>> {
         return None;
     }
     let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // What: an answer that does not name the page is no page.
+    // Why:  on an image without manual pages `man` prints a notice about that and ends successfully.
+    if !text.contains("githooks") {
+        return None;
+    }
     return Some(
         text.lines()
             .filter_map(|line| {

@@ -30,6 +30,7 @@ import {
   CONTAINER_TEST_NEEDS,
   containerRedReasonOf,
   containerSummaryLinesOf,
+  containerTestTaskNamesOf,
   containerTestsShardMatrixOf,
   containerTestsShardTasksOf,
   decideContainerTestsCheck,
@@ -47,6 +48,7 @@ import {
   type PushCheck,
   type TestableContainerTasks,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { targetsIn, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 //region Stand-in BUILD files
 
@@ -1062,12 +1064,37 @@ await describe({
           },
         },),
         it({
+          name: 'names each extra task for its package too, which is how the package tests know to leave it alone',
+          fn: async () => {
+            /**
+             Each extra task whose package does not name it.
+             */
+            const unnamed = CONTAINER_TEST_EXTRA_TASKS.filter(function isUnnamed(extra,): boolean {
+              /**
+               The task's package folder and target name.
+               */
+              const [folder = '', name = '',] = extra.address
+                .slice('//'.length,)
+                .split(':',);
+              return !containerTestTaskNamesOf({
+                folder,
+                targets: targetsIn(CHECKOUT_BUILD_FILES.get(folder,) ?? '',),
+                otherChecksTasks: [],
+                exemptions: CONTAINER_TEST_EXEMPTIONS,
+              },)
+                .includes(name,);
+            },);
+            expect(CONTAINER_TEST_EXTRA_TASKS.length,).toBeGreaterThan(0,);
+            expect(unnamed,).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'runs the extra tasks its extra list names, which no BUILD entry chooses',
           fn: async () => {
             /**
              The tasks of this checkout the check runs.
              */
-            const tested = checkoutTasks(CONTAINER_TEST_EXEMPTIONS,).tested;
+            const { tested } = checkoutTasks(CONTAINER_TEST_EXEMPTIONS,);
             expect(CONTAINER_TEST_EXTRA_TASKS.filter(function notRun(task,) {
               return !tested.has(task.address,);
             },).map(function addressOf(task,) {

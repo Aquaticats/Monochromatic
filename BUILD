@@ -6578,6 +6578,7 @@ files(
         "package/fs-id/core/src/rust-library.ts",
         "package/fs-id/core/src/types.ts",
         "package/git-policy/cli/BUILD",
+        "package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs",
         "package/ide/app/bin/container-bounds-for-ci-runner.ts",
         "package/ide/app/bin/container-bounds.ts",
         "package/ide/app/BUILD",

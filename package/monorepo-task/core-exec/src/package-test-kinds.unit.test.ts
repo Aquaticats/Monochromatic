@@ -34,16 +34,33 @@ function buildFileOf(
     readonly name: string;
     readonly runnable: string;
     readonly args: readonly string[];
+    readonly after?: readonly string[];
   }[],
 ): string {
-  return targets.map(function asTarget({ name, runnable, args, },): string {
+  return targets.map(function asTarget({ name, runnable, args, after = [], },): string {
     return `adhoc_tool(
     name="${name}",
     runnable="//:${runnable}",
-    args=${JSON.stringify(args,)},
+    args=${JSON.stringify(args,)},${after.length === 0
+  ? ''
+  : `\n    execution_dependencies=${JSON.stringify(after,)},`}
 )
 `;
   },).join('\n',);
+}
+
+/**
+ A workflow that runs the tasks named, one step each.
+
+ @param addresses - each task as a workflow writes it
+
+ @returns the workflow's text
+ */
+function workflowOf(addresses: readonly string[],): string {
+  return addresses.map(function step(address: string,): string {
+    return `      - run: pants --no-pantsd export-codegen "${address}"\n`;
+  },)
+    .join('',);
 }
 
 /**
@@ -130,6 +147,7 @@ function lineOf(finding: Finding,): string {
     return `stale ${finding.folder} ${finding.excuse.kind}${finding.excuse.name === '' ? '' : ` ${finding.excuse.name}`}`;
   if (finding.problem === 'unclear') return `unclear ${finding.folder}`;
   if (finding.problem === 'no-format-check') return `no-format-check ${finding.folder}`;
+  if (finding.problem === 'no-run-rust-tests') return `no-run-rust-tests ${finding.folder}`;
   if (finding.problem === 'covering-without-speed-test')
     return `covering-without-speed-test ${finding.folder} ${finding.covering}`;
   if (finding.problem === 'speed-test-stale')
@@ -799,6 +817,141 @@ await describe({
 
     //endregion Format checks of crates
 
+    //region Rust tests no push check runs
+
+    describe({
+      name: 'Rust tests no push check runs',
+      children: [
+        it({
+          name: 'names a crate whose Rust tests no push check runs',
+          fn: async () => {
+            /**
+             The crate that holds tests and no task a push check runs.
+             */
+            const planted = inPackage({
+              'Cargo.toml': '[package]\nname = "a"\n',
+              BUILD: buildFileOf([
+                { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                FORMAT_CHECK,
+              ],),
+              'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+            },);
+            expect(await refusedIn(planted,),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
+          },
+        },),
+        it({
+          name: 'does not name one whose tests a task of another name runs',
+          fn: async () => {
+            expect(await refusedIn({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([
+                  { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  FORMAT_CHECK,
+                ],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+              },),
+              '.github/workflows/planted.yml': workflowOf(['//package/demo/thing:rust.test',],),
+            },),).toEqual([],);
+          },
+        }),
+        it({
+          name: 'does not name one whose test target of another name the Rust tests job runs',
+          fn: async () => {
+            /**
+             The crate whose `test.unit` target runs Cargo.
+             */
+            const planted = inPackage({
+              'Cargo.toml': '[package]\nname = "a"\n',
+              BUILD: buildFileOf([
+                { name: 'test.unit', runnable: 'cargo', args: ['nextest', 'run',], },
+                FORMAT_CHECK,
+              ],),
+              'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+            },);
+            expect(await refusedIn(planted,),).toEqual([],);
+          },
+        }),
+        it({
+          name: 'does not count a task that only depends on another crate\'s tests',
+          fn: async () => {
+            expect(await refusedIn({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([
+                  {
+                    name: 'test',
+                    runnable: 'node',
+                    args: ['-e', '',],
+                    after: ['//package/demo/other:test',],
+                  },
+                  { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  FORMAT_CHECK,
+                ],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+              },),
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "b"\n',
+                BUILD: buildFileOf([
+                  { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  FORMAT_CHECK,
+                ],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn b() {} }\n',
+              }, 'package/demo/other',),
+            },),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
+          },
+        }),
+        it({
+          name: 'does not name one whose tests a script task runs',
+          fn: async () => {
+            expect(await refusedIn({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([
+                  { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  { name: 'test.push-check', runnable: 'node', args: ['bin/test-suite.ts',], },
+                  FORMAT_CHECK,
+                ],),
+                'bin/test-suite.ts': "spawn('cargo', ['nextest', 'run']);\n",
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+              },),
+              '.github/workflows/planted.yml': workflowOf(['//package/demo/thing:test.push-check',],),
+            },),).toEqual([],);
+          },
+        }),
+        it({
+          name: 'does not name one with an entry and its reason, and names an entry without need',
+          fn: async () => {
+            const excusedCrate = {
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([
+                  { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  FORMAT_CHECK,
+                ],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+              },),
+              ...excusing({ [FOLDER]: { 'rust-tests-not-run': 'another session brings them in on a branch', }, },),
+            };
+            expect(await refusedIn(excusedCrate,),).toEqual([],);
+            expect(await refusedIn({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: buildFileOf([
+                  { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+                  FORMAT_CHECK,
+                ],),
+                'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+              },),
+              ...excusing({ [FOLDER]: { 'rust-tests-not-run': 'another session brings them in on a branch', }, },),
+            },),).toEqual([`stale ${FOLDER} rust-tests-not-run`,],);
+          },
+        }),
+      ],
+    },),
+
+    //endregion Rust tests no push check runs
+
     //region Another system's Clippy
 
     describe({
@@ -1180,6 +1333,41 @@ await describe({
     describe({
       name: messageOf.name,
       children: [
+        it({
+          name: 'names a crate whose Rust tests no push check runs, and both ways out',
+          fn: async () => {
+            const { findings, } = await checkPackageTestKinds({
+              tree: plantedTreeOf({
+                files: inPackage({
+                  'Cargo.toml': '[package]\nname = "a"\n',
+                  BUILD: buildFileOf([
+                    { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
+                    FORMAT_CHECK,
+                  ],),
+                  'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
+                },),
+              },),
+            },);
+            /**
+             The finding for the crate's Rust tests.
+             */
+            const finding = findings.find(function isRustTests(candidate,): boolean {
+              return candidate.problem === 'no-run-rust-tests';
+            },);
+            expect(finding,).toBeDefined();
+            if (finding === undefined) return;
+            /**
+             Its message.
+             */
+            const message = messageOf(finding,);
+            for (const part of [
+              FOLDER,
+              'no push check runs a task that tests them',
+              '"rust-tests-not-run"',
+              'unit_test_exempt_packages.json',
+            ]) expect(message,).toContain(part,);
+          },
+        },),
         it({
           name: 'names the package, the missing kind, a package to copy from and both ways out',
           fn: async () => {

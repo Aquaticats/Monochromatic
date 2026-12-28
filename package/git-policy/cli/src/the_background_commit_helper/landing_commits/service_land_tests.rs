@@ -1544,19 +1544,36 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     let program_dir: PathBuf = world.root.join("live-holder");
     std::fs::create_dir_all(program_dir.as_path()).expect("holder folder");
     let program: PathBuf = program_dir.join("git");
-    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
+    // The stand-in is a copy of `/bin/sh` named `git`: a copy of `sleep` named so refuses its unknown program name
+    // on Ubuntu 26.04's uutils coreutils. It opens the lock on descriptor 3,
+    // says so in one word, and blocks on the pipe this control holds.
+    std::fs::copy("/bin/sh", program.as_path()).expect("a copy named git");
+    let holds_it: &str = "held";
+    let script: String = format!("exec 3< \"$1\"\necho {holds_it}\nread _");
     let mut holder = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new(program.as_path())
-            .arg("30")
+            .args(["-c", script.as_str(), "stand-in-git"])
+            .arg(lock.as_os_str())
             .current_dir(world.repo.as_path())
-            .stdin(std::process::Stdio::from(
-                std::fs::File::open(lock.as_path()).expect("the lock descriptor"),
-            ))
-            .stdout(std::process::Stdio::null())
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::null()),
     )
     .expect("a live Git holding the lock");
     let holder_pid: u32 = holder.id();
+    // What: wait for the stand-in's word, which it says once the lock is open.
+    // Why:  a shell that is slow to start would hold nothing yet when the landing looks for a holder.
+    let mut said_by_the_holder: String = String::new();
+    let _read: usize = std::io::BufRead::read_line(
+        &mut std::io::BufReader::new(holder.stdout.take().expect("the stand-in's output")),
+        &mut said_by_the_holder,
+    )
+    .expect("the stand-in's word");
+    assert_eq!(
+        said_by_the_holder.trim_end(),
+        holds_it,
+        "the stand-in holds the lock before the landing looks"
+    );
     std::thread::sleep(std::time::Duration::from_millis(50));
     std::fs::write(
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.repo.join(".git/index").as_path()),

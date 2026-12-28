@@ -13,6 +13,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+    PRIVATE_DIRECTORY_MODE,
     PRIVATE_FILE_MODE,
     protect_path,
 };
@@ -2005,14 +2006,11 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
     let fixture: RemovalFixture = RemovalFixture::healthy("removal-of-an-unreadable-plan");
     let plan: PathBuf = fixture.plan_folder().join(CLONE_GUID.to_string().as_str());
     std::fs::create_dir_all(fixture.plan_folder().as_path()).expect("the plan folder");
-    // What: the folder gets the mode the wrapper gives it.
-    // Why:  the reader refuses a folder others may enter before it looks at any plan, and this control is about the plan.
-    // In TS: `await chmod(planFolder, 0o700)`
-    std::fs::set_permissions(
-        fixture.plan_folder().as_path(),
-        <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o700),
-    )
-    .expect("the plan folder is private");
+    // What: the plan folder's mode is the crate's rule, not the process's file creation mask.
+    // Why: `create_dir_all` takes the folder's mode from the process's umask, so a fixture that left it to that mask
+    //       would test the refusal of a public folder instead of the refusal of an unreadable plan.
+    protect_path(fixture.plan_folder().as_path(), PRIVATE_DIRECTORY_MODE)
+        .expect("the plan folder's private mode");
     std::fs::write(plan.as_path(), b"not a plan\n").expect("the unreadable plan writes");
     let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
     let mounts: ScriptedMountTable = nothing_is_mounted();
