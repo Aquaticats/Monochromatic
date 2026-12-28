@@ -1,9 +1,10 @@
 # Music player: current state and open work
 
-State of 2026-12-28 03:25 (UTC-05:00).
-Written by the coordinating session,
-which the owner closed then:
-whoever works on the player next keeps this current,
+State of 2026-12-28 04:06 (UTC-05:00).
+The coordinating session wrote it at 03:25 of that day,
+when the owner closed it;
+the section "Before 1.0" came after that.
+Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 Nothing was half done at that time:
 no unit,
@@ -12,6 +13,43 @@ workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
+
+## Before 1.0
+
+The owner chose what 1.0 waits for on 2026-12-28
+([D197](../../package/music-player/design/decisions.md)).
+In this order (**Written by Claude**):
+
+1.  Search finds a word anywhere in a Chinese,
+    Japanese or Korean name.
+    The rule is `WORD_SEPARATORS` and `is_word_start`
+    in `package/music-player/search-core/src/search_matcher.rs`,
+    and the index,
+    the rank and the query scan of that crate follow it.
+2.  A song whose level is not known starts at -3 dB in both apps
+    (D198),
+    and the README says that a first play can go over the ceiling.
+3.  The desktop app speaks what the keyboard lands on.
+    `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
+    With Orca on 2026-12-22,
+    7 of 133 key presses that moved the keyboard were followed by speech.
+    The review that measured this tried a mend in a copy that is not in this repository:
+    126 of 131 were spoken,
+    and 23 window tests broke,
+    most of them because they look for the names in their old place.
+4.  A trial on an English Windows shows whether Chinese characters appear as empty boxes
+    (Slint issue 14829).
+5.  One pass with TalkBack through the shipped Android pages.
+    What it finds becomes pieces of its own.
+6.  The README leads with what the player is and how to install it;
+    the gallery moves to a page of its own.
+7.  A plain release with everything the alphas brought.
+
+Not decided:
+whether 1.0 stops being marked as a pre-release at GitHub,
+as every release is now,
+and whether it waits for the Apple developer account,
+which is asked about on 2027-01-31.
 
 ## Release 0.2.0 is out
 
@@ -260,6 +298,13 @@ the owner turns it up.
 
 ## To look at once
 
+- The nightly run of 2026-12-27
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52099269565))
+  was red for the desktop player in Clippy and in `test.alpine`.
+  Both were mended the same morning (`5059485ed45`,
+  `a7e14f6e7e6`);
+  no nightly run has ended since,
+  so look at the next one.
 - The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
   The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
   look whether it is green.
