@@ -2407,10 +2407,34 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
         assert!(!status.success(), "{point}: the service was killed");
         let restarted: Service = start_service(&fixture, name.as_str(), None);
         let answered = answered_after_the_restart(client, point);
-        assert!(
-            matches!(answered, Submitted::Landed { .. }),
-            "{point}: {answered:?}"
-        );
+        if !matches!(answered, Submitted::Landed { .. }) {
+            let journal: PathBuf = fixture.root.join("journal");
+            let mut held: Vec<String> = std::fs::read_dir(journal.as_path())
+                .map(|entries| {
+                    return entries
+                        .flatten()
+                        .map(|entry| {
+                            let name: String = entry.file_name().to_string_lossy().into_owned();
+                            let body: String = std::fs::read_to_string(entry.path())
+                                .unwrap_or_default()
+                                .chars()
+                                .take(400)
+                                .collect();
+                            return format!("{name}: {body:?}");
+                        })
+                        .collect();
+                })
+                .unwrap_or_default();
+            held.sort();
+            let branch: String = git_text(&fixture, &repo, &["log", "--format=%s", "--reverse"]);
+            let refs: Vec<(String, String)> =
+                side_refs(&fixture, &repo, "refs/worktree/cli-git-service/");
+            let lock: String = std::fs::read_to_string(repo.join(".git/index.lock"))
+                .unwrap_or_else(|error| return format!("no lock ({error})"));
+            panic!(
+                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; journal: {held:?}"
+            );
+        }
         assert_eq!(
             count_of(&fixture, &repo, "message of ak-amend"),
             1,
