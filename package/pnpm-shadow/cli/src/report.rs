@@ -40,7 +40,8 @@ pub const LINE_PREFIX: &str = "warning: ";
 /// ```
 pub const RULE_SUMMARY: &str = "the repository allows `catalog:`, `catalog:<name>` or exactly `workspace:*` in dependencies, \
 devDependencies and optionalDependencies, and `*`, `catalog:` or `catalog:<name>` in peerDependencies, and allows \
-only package.json manifests. This warning is advice only. It does not block pnpm. If pnpm starts, it receives \
+only package.json manifests; a `catalog:` or `catalog:<name>` reference must also name an entry of that catalog in \
+pnpm-workspace.yaml. This warning is advice only. It does not block pnpm. If pnpm starts, it receives \
 your original arguments and returns its own exit status. The warning appears on commands that resolve or change \
 dependencies or write a package.json. To silence it, fix the listed manifests. There is no switch to turn it off.";
 

@@ -89,7 +89,8 @@ and the ones that the launcher had to do with fall into these groups:
     so terminals,
     editors and agents built with another Rust than the push checks.
     It names the version of the lock since then,
-    and `chromapm install --global` is to keep it there.
+    and `chromapm install --global` keeps it there:
+    the `rust` row of the account's plan has the option `rustupDefault`.
 3.  Some tasks:
     what is only for a test or a single task stands in its `BUILD` file.
 

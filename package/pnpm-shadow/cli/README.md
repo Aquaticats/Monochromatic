@@ -8,6 +8,8 @@ or that writes a `package.json`,
 it checks the `package.json` files of the workspace that pnpm acts on,
 warns on standard error about every dependency version that is not `catalog:`,
 `catalog:<name>` or `workspace:*`,
+and about every `catalog:` or `catalog:<name>` reference in a workspace package
+whose package has no entry in that catalog of the workspace's `pnpm-workspace.yaml`,
 then runs the real `pnpm` with the arguments untouched.
 Every other command goes straight to pnpm.
 It never blocks pnpm.

@@ -45,8 +45,12 @@ use super::counted_nouns::{
 use super::error::ToolchainError;
 /// Imports `NoNetwork` from `super::http`.
 use super::http::NoNetwork;
-/// Imports the question that says which declared Rust parts a toolchain lacks.
-use super::install_rust_android::missing_rust_parts;
+/// Imports the question that says which declared Rust parts a toolchain lacks,
+/// and the reading that says whether rustup's default is the row's toolchain.
+use super::install_rust_android::{
+    missing_rust_parts,
+    the_default_toolchain_drift,
+};
 /// Imports `load_agreeing` from `super::load`.
 use super::load::load_agreeing;
 /// Imports `Lock` from `super::lock`.
@@ -189,6 +193,27 @@ pub fn run_status(
                     "its components and targets could not be read: {}",
                     error.text()
                 )];
+            }
+        }
+        // What: whether rustup's default toolchain is this row's toolchain when the option asks for it.
+        // Why: a different default is drift so the next install sets it,
+        //  and an answer this command cannot read is an error carrying rustup's own text rather than fine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try {
+        //   const drift = theDefaultToolchainDrift(context, tool);
+        //   if (drift) { observation.inSync = false; observation.missingParts.push(drift); }
+        // } catch (error) { return error; }
+        // ```
+        if tool.declaration.options.rustup_default {
+            match the_default_toolchain_drift(&context, tool) {
+                Ok(Some(sentence)) => {
+                    observation.in_sync = false;
+                    observation.missing_parts.push(sentence);
+                }
+                Ok(None) => {}
+                Err(error) => return Err(error),
             }
         }
     }

@@ -29,6 +29,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
     repository,
+    run_direct,
     run_wrapped,
     stderr_of,
     stderr_without_wait_notices,
@@ -215,6 +216,181 @@ fn a_configuration_that_does_not_name_the_policy_commits_as_before() {
         );
         remove_settled(&fixture);
     }
+}
+
+/// A listed `error` policy refuses a catalog reference whose package has no entry in the workspace catalog,
+/// naming the manifest,
+/// the package,
+/// the catalog and the override that is not an entry.
+#[test]
+fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
+    let fixture: Fixture = fixture("catalog-missing-entry");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        ERROR_CONFIGURATION,
+    )
+    .expect("configuration");
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n",
+    )
+    .expect("workspace");
+    let workspace: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=workspace", "--", "pnpm-workspace.yaml"],
+    );
+    assert_eq!(workspace.code, Some(0), "{}", stderr_of(&workspace));
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
+    std::fs::write(
+        repo.join("package/example/cli/package.json"),
+        b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
+    )
+    .expect("manifest");
+    let blocked: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--message=manifest",
+            "--",
+            "package/example/cli/package.json",
+        ],
+    );
+    let stderr: String = stderr_of(&blocked);
+    assert_eq!(blocked.code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains("\"code\":\"mono/catalog-specifiers/missing-catalog-entry\""),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("package/example/cli/package.json"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("fast-xml-parser"), "{stderr}");
+    assert!(stderr.contains("catalog 'default'"), "{stderr}");
+    assert!(stderr.contains("overrides"), "{stderr}");
+    assert!(stderr.contains("not a catalog entry"), "{stderr}");
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// The direct `check --all` path of the push checks refuses a missing catalog entry.
+#[test]
+fn a_direct_check_refuses_a_missing_catalog_entry() {
+    let fixture: Fixture = fixture("catalog-direct-missing");
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), CATALOG);
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n",
+    )
+    .expect("workspace");
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
+    std::fs::write(
+        repo.join("package/example/cli/package.json"),
+        b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
+    )
+    .expect("manifest");
+    let args: [&str; 5] = [
+        "monochromatic-git-policy-cli",
+        "check",
+        "--all",
+        "--policy",
+        "mono/catalog-specifiers",
+    ];
+    let checked: Observed = run_wrapped(&fixture, repo.as_path(), &args);
+    let stdout: String = String::from_utf8_lossy(checked.stdout.as_slice()).into_owned();
+    assert_eq!(checked.code, Some(1), "{stdout}");
+    assert!(stdout.contains("missing-catalog-entry"), "{stdout}");
+    assert!(
+        stdout.contains("package/example/cli/package.json"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("fast-xml-parser"), "{stdout}");
+    assert!(stdout.contains("catalog 'default'"), "{stdout}");
+    remove_settled(&fixture);
+}
+
+/// A manifest is judged with the staged workspace file,
+/// not with the worktree copy that differs.
+#[test]
+fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
+    let fixture: Fixture = fixture("catalog-staged-workspace");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        ERROR_CONFIGURATION,
+    )
+    .expect("configuration");
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    )
+    .expect("workspace");
+    std::fs::create_dir_all(repo.join("package/example/cli")).expect("package directory");
+    std::fs::write(
+        repo.join("package/example/cli/package.json"),
+        b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  }\n}\n",
+    )
+    .expect("manifest");
+    let initial: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--message=initial",
+            "--",
+            "pnpm-workspace.yaml",
+            "package/example/cli/package.json",
+        ],
+    );
+    assert_eq!(initial.code, Some(0), "{}", stderr_of(&initial));
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n",
+    )
+    .expect("removal");
+    let staged: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "pnpm-workspace.yaml"],
+    );
+    assert_eq!(staged.code, Some(0), "{}", stderr_of(&staged));
+    std::fs::write(
+        repo.join("pnpm-workspace.yaml"),
+        "packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    )
+    .expect("worktree copy");
+    std::fs::write(
+        repo.join("package/example/cli/package.json"),
+        b"{\n  \"dependencies\": {\n    \"fast-xml-parser\": \"catalog:\"\n  },\n  \"type\": \"module\"\n}\n",
+    )
+    .expect("changed manifest");
+    let staged_manifest: Observed = run_direct(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/example/cli/package.json"],
+    );
+    assert_eq!(
+        staged_manifest.code,
+        Some(0),
+        "{}",
+        stderr_of(&staged_manifest)
+    );
+    let blocked: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--no-only", "--message=manifest"],
+    );
+    let stderr: String = stderr_of(&blocked);
+    assert_eq!(blocked.code, Some(1), "{stderr}");
+    assert!(stderr.contains("missing-catalog-entry"), "{stderr}");
+    assert!(stderr.contains("fast-xml-parser"), "{stderr}");
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
 }
 
 /// `git monochromatic-git-policy-cli check --all --policy mono/catalog-specifiers` exits 2 and names the key while the policy is off,

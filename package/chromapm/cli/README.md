@@ -727,6 +727,22 @@ or a Java major line such as `21`).
   and the row's commands must all belong to that package.
   A missing package is installed as described under "Using installed Linux packages".
   The repository's `node` row declares `systemPackage: "nodejs"` and `bins: ["node"]`.
+- A machine-global `rustup-toolchain` row's `"options": { "rustupDefault": true }`
+  asks that its toolchain be the account's default toolchain.
+  `install --global` asks `rustup default` which toolchain is the default
+  and runs `rustup default <channel>` only when another one is,
+  after the toolchain and its declared components and targets are complete.
+  A refused `rustup default` is reported as that row's failure and leaves the toolchain installed.
+  `list --global` reads a different default as drift of that row,
+  and an answer of `rustup default` that is not understood is an error carrying rustup's own text,
+  never `ok`.
+  The lock records the option beside the row's other options,
+  and a plan and a lock that differ in it are named `options.rustupDefault`,
+  as `options.rustComponents` is.
+  A checkout refuses the option with a sentence saying why,
+  because a checkout must not change a setting of the whole account.
+  Without the option nothing changes a default a person chose,
+  and taking the row out of the plan or taking the option out leaves the default as it is.
 - A `rustup-toolchain` row's `bins` are the programs the toolchain the row's channel names holds:
   the `bin` directory of the toolchain `rustup which --toolchain <channel> rustc` prints a path in,
   and never another installed toolchain's.
@@ -1501,7 +1517,11 @@ llama-cpu-cli \
   Also names the old copies of this repository's tools that `install` would retire,
   which are not drift.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
-  (see "The plan" for those two questions).
+  (see "The plan" for those two questions),
+  and once more,
+  `rustup default`,
+  for a machine-global `rustup-toolchain` row whose options declare `rustupDefault`,
+  whose different default it reads as drift of that row.
   A `rustup-components` row starts it once,
   for the components the toolchain its channel names holds,
   and its line names the declared part that is missing,
@@ -1998,7 +2018,11 @@ Nothing exports them into a terminal by itself:
   `JAVA_HOME` names `<data home>/monochromatic-dev/toolchain/java/current`,
   `ANDROID_HOME` and `ANDROID_SDK_ROOT` name `<data home>/monochromatic-dev/toolchain/android-sdk/current`,
   links that `install` makes,
-  and rustup's default toolchain names Rust's.
+  and rustup's default toolchain names Rust's:
+  a machine-global `rustup-toolchain` row whose options declare `"rustupDefault": true`
+  has `install --global` make the row's toolchain that default,
+  and a row without the option changes no default a person chose
+  (see "The plan").
 
 For each row whose `env` block has a value naming its own version folder
 (`JAVA_HOME: "java/{version}"` for `java`,
@@ -2518,6 +2542,13 @@ and a row's postinstall commands.
 - `rustup toolchain install --no-self-update <channel>`,
   then `rustup component add` and `rustup target add`,
   straight from the lock.
+  For a machine-global row whose options declare `"rustupDefault": true`,
+  `install` then asks `rustup default`
+  and runs `rustup default <channel>` only when another toolchain is the default,
+  after the toolchain and its components and targets are complete,
+  whether this run installed the toolchain or found it at its version;
+  a refused `rustup default` fails that row and leaves the toolchain installed.
+  A row without the option never asks or changes rustup's default.
   A toolchain that is already at the locked version,
   which another program installed,
   is not skipped:

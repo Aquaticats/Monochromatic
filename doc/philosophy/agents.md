@@ -2195,11 +2195,18 @@ that "no planned changes" lets a release out only because nothing else is coming
 and that no rule in `AGENTS.md` said a plain release is asked about,
 though the owner had answered so on 2026-11-23
 ([the answer](../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)).
-It proposed one rule in place of both,
-word for word as it stands now.
+It proposed one rule in place of both:
+"Auto publish only an alpha (`-alpha.N`) GitHub release,
+only for critical bug fix/perf work.
+Any other release of anything waits for the owner's yes:
+ask once its planned changes are in,
+saying what its users gain."
 The owner:
 
 > Do it.
+
+That was longer than a rule may be,
+so **Claude** took a few words out the same day and left the meaning as it was.
 
 Asking once the planned changes are in keeps the batching.
 What goes out unasked is a GitHub release only:

@@ -20,6 +20,18 @@ the task `toolchain:update` is now `chromapm:update`,
 and `toolchain:install` and the older `toolchain:sync` are now `chromapm:install`
 (the files and tasks took the `chromapm` names on 2026-12-14 in `f6f0e0ef8b`).
 
+Note 2026-12-28:
+the owner chose adding the entry and making the check read the list
+(`doc/decision/owner-answers-of-2026-12-28-on-waste.md`,
+section "Publishing that failed:
+its cause and the agreed fix").
+The syntax-only statements in this record are superseded:
+the rule now reads the `catalog`,
+`catalogs`,
+`overrides` and `packages` blocks of the same snapshot's `pnpm-workspace.yaml`
+and refuses a `catalog:` or `catalog:<name>` reference of a workspace package whose package has no entry in that catalog
+(`package/catalog-specifier/core-rust/README.md`).
+
 ## Purpose
 
 `pnpm-workspace.yaml` sets `catalogMode: strict`,
@@ -97,6 +109,9 @@ the user has not confirmed the shared understanding.
   but nothing checks tracked manifests outside the workspace.
   This is documented as a known limit,
   by the user's choice after the review.
+  Superseded 2026-12-28:
+  the check now verifies that a workspace package's catalog reference has an entry;
+  a tracked manifest outside the workspace patterns is still not judged for an entry.
 - Named catalogs are allowed;
   pnpm itself rejects a reference to a missing entry.
 - Mechanism:
@@ -202,6 +217,9 @@ Verified by probe or file read:
 - Lint checks syntax only;
   a `catalog:` reference to a missing entry in a tracked manifest outside the workspace
   (for example `package-paused/`) is not caught by pnpm either.
+  Superseded 2026-12-28:
+  a missing entry in a workspace package is refused,
+  and `package-paused/` stays outside the workspace patterns and is not judged.
 - A per-manifest hook throws on the first violating manifest,
   so "every violation in one run" holds for lint only.
 
@@ -321,6 +339,8 @@ Nothing here is picked yet beyond the first item.
   manifests-only,
   syntax-only references,
   zod into the catalog as `>=4.6.7`.
+  Superseded 2026-12-28:
+  catalog references are checked for an entry in the same snapshot's catalog.
 - Deferred by the user:
   hook timing,
   and whether the whole policy moves into the Rust wrapper.
@@ -582,6 +602,8 @@ not yet confirmed by the user as the full design:
   syntax only and `zod` into the catalog still stand,
   because they are about the rule,
   not the mechanism.
+  Superseded 2026-12-28:
+  syntax-only references are replaced by the catalog-entry check.
 - The two TypeScript packages (`core-specifier-policy`,
   `cli-specifier-policy`),
   the `.pnpmfile.mjs` hook wiring and the mise lint task as the primary mechanism are not chosen.
@@ -1057,6 +1079,9 @@ a `check` subcommand that CI and a mise lint task call without pnpm.
   `catalog:<name>` is syntax only:
   no catalog entry lookup,
   and catalog entries themselves are not checked.
+  Superseded 2026-12-28:
+  `catalog:` and `catalog:<name>` are looked up in the snapshot's `pnpm-workspace.yaml`;
+  catalog entry values are still not checked.
 - Findings name the file,
   the section and the dependency,
   and give the remedy:

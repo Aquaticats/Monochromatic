@@ -557,7 +557,7 @@ pub(crate) fn write_workspace(
 ) {
     std::fs::write(
         world.workspace.join("pnpm-workspace.yaml"),
-        "packages: []\n",
+        "catalog:\n  x: '>=1.0.0'\npackages: []\n",
     )
     .expect("write the marker");
     std::fs::write(world.workspace.join("package.json"), manifest).expect("write the manifest");
