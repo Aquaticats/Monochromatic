@@ -266,6 +266,7 @@ pub(crate) fn remove_the_worktree_of(
         // Why:  the look borrows both texts.
         landed_on: landed_on.as_ref().map(OwnedLanding::borrowed),
         source: source.as_deref(),
+        file_comparison: None,
     };
     #[cfg(target_os = "linux")]
     if matches!(&creation, Creation::Clone(_)) {

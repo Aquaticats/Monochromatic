@@ -41,7 +41,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::plain;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::entry_matches;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::{
+    ComparesRegularFileBytes,
+    LIVE_REGULAR_FILE_OPENER,
+    entry_matches_through,
+};
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
@@ -60,6 +64,20 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 /// import { unchangedSince } from './an_ignored_file_unchanged_since_a_second';
 /// ```
 use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since};
+/// Import the memory of comparisons the service already made.
+/// What:
+///  `ComparisonMemory` and `RememberedComparisons` remember a pair of files by both identities.
+/// Why:
+///  A repeated look at an unchanged copied file then opens neither file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComparisonMemory, RememberedComparisons } from './worktree_landed_ignored_file_comparisons';
+/// ```
+use super::worktree_landed_ignored_file_comparisons::{
+    ComparisonMemory,
+    RememberedComparisons,
+};
 /// Import the service's log line.
 /// What:
 ///  `log` writes one line to the commit service's log.
@@ -228,6 +246,40 @@ pub(crate) fn ignored_entries_alone_here(
     // ```
     snapshot: &dyn TheAddsSnapshot,
 ) -> Result<AloneHere, String> {
+    let comparisons: RememberedComparisons<'_> = RememberedComparisons::new(
+        ComparisonMemory::service(),
+        worktree,
+        &LIVE_REGULAR_FILE_OPENER,
+    );
+    return ignored_entries_alone_here_through(
+        git,
+        worktree,
+        admin,
+        source,
+        snapshot,
+        &comparisons,
+    );
+}
+
+/// What:
+///  The same question with the regular-file comparison the caller names,
+///  so a look can hand in the service's memory and a control one that counts opens.
+/// Why:
+///  The sweep's memory lives in the service process,
+///  and a control proves its reuse through an opener of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ignoredEntriesAloneHereThrough(git, worktree, admin, source, snapshot, comparisons)
+/// ```
+pub(crate) fn ignored_entries_alone_here_through(
+    git: &GitContext,
+    worktree: &Path,
+    admin: &Path,
+    source: Option<&Path>,
+    snapshot: &dyn TheAddsSnapshot,
+    comparisons: &dyn ComparesRegularFileBytes,
+) -> Result<AloneHere, String> {
     let request: GitRequest = GitRequest {
         cwd: worktree.to_path_buf(),
         arguments: IGNORED_WORDS.iter().map(OsString::from).collect(),
@@ -261,7 +313,7 @@ pub(crate) fn ignored_entries_alone_here(
         if name.is_empty() {
             continue;
         }
-        match alone_in_the_worktree(worktree, source, snapshot, name) {
+        match alone_in_the_worktree(worktree, source, snapshot, name, comparisons) {
             Ok(true) => {
                 alone.count += 1;
                 if alone.shown.len() < SHOWN_NAMES {
@@ -294,6 +346,7 @@ fn alone_in_the_worktree(
     source: Option<&Path>,
     snapshot: &dyn TheAddsSnapshot,
     name: &[u8],
+    comparisons: &dyn ComparesRegularFileBytes,
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
     let entry_name: &[u8] = name.strip_suffix(b"/").unwrap_or(name);
@@ -339,7 +392,7 @@ fn alone_in_the_worktree(
     let Some(folder) = source else {
         return Ok(true);
     };
-    match entry_matches(worktree, folder, &entry) {
+    match entry_matches_through(worktree, folder, &entry, None, comparisons) {
         Ok(true) => return Ok(false),
         Ok(false) => {}
         Err(error) => {

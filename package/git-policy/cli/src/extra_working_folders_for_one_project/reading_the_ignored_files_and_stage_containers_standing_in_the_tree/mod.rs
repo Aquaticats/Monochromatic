@@ -13,6 +13,12 @@
 //!   whether nothing changed a file of a worktree,
 //!   or moved a folder above it,
 //!   since the add's snapshot was taken.
+//! - `worktree_landed_ignored_file_memory.rs`:
+//!   the service's memory of regular-file comparisons,
+//!   keyed by both files' identities,
+//!   bounded and forgetting worktrees that are gone.
+//! - `worktree_landed_ignored_file_comparisons.rs`:
+//!   the remembered comparison and the fresh one a removal makes.
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
@@ -25,6 +31,14 @@
 /// or moved a folder above it,
 /// since a given second.
 pub(crate) mod an_ignored_file_unchanged_since_a_second;
+
+/// The service's memory of regular-file comparisons,
+/// keyed by both files' identities,
+/// bounded and forgetting worktrees that are gone.
+pub(crate) mod worktree_landed_ignored_file_memory;
+
+/// The remembered comparison and the fresh one a removal makes.
+pub(crate) mod worktree_landed_ignored_file_comparisons;
 
 /// The ignored entries of a landed worktree that nothing else in the repository holds,
 /// which keep it.

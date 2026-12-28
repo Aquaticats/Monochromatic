@@ -1949,6 +1949,55 @@ fn a_landed_worktree_whose_ignored_file_the_repository_also_holds_is_removed() {
 }
 
 /// What:
+///  An ignored file changed between the remembered sweep look and the service's removal keeps the worktree.
+/// Why:
+///  A remembered equality must never decide a removal:
+///  even when the stamps a remembered answer holds did not change,
+///  the removal look reads the bytes afresh and sees the person's change.
+#[test]
+fn an_ignored_file_changed_after_the_remembered_look_keeps_the_worktree_at_removal() {
+    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
+        "landed-ignored-changed-before-removal",
+        ".env\n",
+    );
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let watched: PathBuf = landed.worktree.join(".env");
+    std::fs::write(landed.main.join(".env").as_path(), b"A=1\n")
+        .expect("the repository's ignored file");
+    std::fs::write(watched.as_path(), b"A=1\n").expect("the worktree's copied ignored file");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let stayed_identity =
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::identity_of_path(
+            watched.as_path(),
+        )
+        .expect("the watched file's identity");
+    let _pinned =
+        crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::identity_reads(
+            stayed_identity,
+        );
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(
+        sweep.handed_over.len(),
+        1,
+        "the unchanged file hands the removal to the service: {sweep:?}"
+    );
+    std::fs::write(watched.as_path(), b"B=1\n")
+        .expect("the person's change after the remembered look");
+    let verdicts: Vec<Verdict> = let_the_service_finish(&sweep, &landed);
+    assert!(
+        matches!(verdicts.as_slice(), [Verdict::Failed(words)] if words.contains(".env")),
+        "the service's removal look keeps the worktree and names the file: {verdicts:?}"
+    );
+    assert!(landed.worktree.exists(), "the worktree stays");
+    assert_eq!(
+        std::fs::read(watched.as_path()).expect("the person's file is still there"),
+        b"B=1\n"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
 ///  An ignored file of the worktree the repository holds with other bytes keeps it.
 /// Why:
 ///   The person edited it in the worktree,
