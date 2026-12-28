@@ -49,7 +49,7 @@ pub(crate) fn walk_a_listed_folder(
         return Err(String::from("the clone root cannot be walked"));
     };
     let mut stack: Vec<Vec<u8>> = vec![folder.to_vec()];
-    let mut found: Vec<Vec<u8>> = Vec::new();
+    let mut paths: Vec<Vec<u8>> = Vec::new();
     while let Some(at) = stack.pop() {
         let shown: String = String::from_utf8_lossy(at.as_slice()).into_owned();
         let Ok(names) = plain_components(Path::new(OsStr::from_bytes(at.as_slice()))) else {
@@ -88,14 +88,14 @@ pub(crate) fn walk_a_listed_folder(
                 if holds_an_ignored_path(child.as_slice(), ignored) {
                     stack.push(child);
                 } else {
-                    found.push(child);
+                    paths.push(child);
                 }
             } else {
-                found.push(child);
+                paths.push(child);
             }
         }
     }
-    return Ok(found);
+    return Ok(paths);
 }
 
 /// Controls stay out of the release executable.
