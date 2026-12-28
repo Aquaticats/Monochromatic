@@ -67,6 +67,11 @@ What is left of that:
   look at the first one.
 - When the makers have a fix of their own,
   ours goes from the fork.
+- A change of the fork is compared with FFmpeg on real files first,
+  by [the programs beside this record](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md),
+  and the whole checks of the player run once after that.
+  In the night to 2026-12-28 the comparison came last,
+  so the whole Linux check ran again for each of two faults it found.
 
 ## Before a change lands
 

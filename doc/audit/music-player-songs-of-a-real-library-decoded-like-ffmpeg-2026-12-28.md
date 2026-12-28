@@ -26,6 +26,16 @@ Two programs were built for it on a rented machine and run beside the library:
   jumps to the middle and counts what is left.
   The middle was asked for in samples from the song's start.
 
+The two programs on the player's decoder lie beside this page:
+[one compares with FFmpeg](music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28-player-against-ffmpeg.rs),
+[one shows where a jump lands](music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28-where-a-jump-lands.rs).
+Each is built as an example of `package/music-player/desktop-app`
+and reads paths from its standard input;
+[a script](music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28-paths.py) picks them from the player's own folders,
+as many of each kind as its argument says.
+Its output is private and goes straight into the program,
+never to a screen or a file that stays.
+
 FFmpeg was n9.1.
 Songs were picked at random with a fixed seed where not all were read.
 A sample means one sample of each channel here.
