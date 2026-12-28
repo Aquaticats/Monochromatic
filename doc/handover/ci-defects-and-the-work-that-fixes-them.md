@@ -192,8 +192,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 - The 356 Rust tests of `mutation-test/cli-cargo-mutants` run in no job.
   Its task for them was listed as one beside the crate's `test` task,
   and the crate has none.
-  The two are the only ones of 95 crates with tests,
-  counted on 2026-12-28.
   Being mended on `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`,
   with a check that names such a crate.
 - About 355 of the 1,192 tests of `ide/app` run in no job.
@@ -202,6 +200,14 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   and the push checks run the package without it
   (counted on 2026-12-28 in run 52200870876).
   Being mended on `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`.
+- These three are all.
+  On 2026-12-28 the tests in the source of each of the 95 crates that have any were compared
+  with the tests nextest ran for it in four runs.
+  What was left over beside the three is code for Windows or macOS,
+  which `music-player-tests-on-windows-and-mac.yml` and the Windows jobs of the push checks run,
+  the Rust part of the Android app,
+  which the Android check runs,
+  and tests marked `#[ignore]`.
 - Two crates have code for another system that Clippy does not read:
   `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
   In each it is a few lines,
