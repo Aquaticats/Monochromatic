@@ -390,6 +390,8 @@ fn try_one(
         queue_a_try_again(meeting.common_dir, slot, true);
         return;
     }
+    // Temporary delay at this place to reproduce a slow machine's disk during the control run.
+    std::thread::sleep(std::time::Duration::from_secs(35));
     watch_for_the_word(Some((home.as_path(), slot)));
     let settled: Result<Option<String>, String> = hold_and_settle(meeting, real_git);
     let let_go: bool = the_try_let_go();

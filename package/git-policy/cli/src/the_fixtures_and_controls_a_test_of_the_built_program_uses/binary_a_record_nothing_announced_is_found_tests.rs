@@ -148,6 +148,11 @@ fn setup(name: &str) -> Setup {
         &repo,
         &["push", "--quiet", "--set-upstream", "origin", "main"],
     );
+    let hook: PathBuf = remote.join("hooks/pre-receive");
+    std::fs::write(&hook, b"#!/bin/sh\nsleep 20\n").expect("the slow push hook");
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
+        .expect("the slow push hook's mode");
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     return Setup {

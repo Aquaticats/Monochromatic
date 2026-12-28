@@ -845,6 +845,7 @@ fn the_child_that_holds_the_slot_claim_for_a_control() {
         Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
         _ => panic!("the child takes the slot claim"),
     };
+    std::thread::sleep(Duration::from_secs(35));
     std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
     use std::io::Read as _;
     let mut input: String = String::new();
@@ -859,6 +860,7 @@ fn the_child_that_asks_to_give_way_for_a_control() {
     };
     let home: PathBuf = PathBuf::from(home_text);
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::ask_to_give_way(home.as_path(), "topic").expect("the child asks to give way");
+    std::thread::sleep(Duration::from_secs(35));
     std::fs::write(home.join("topic.ready"), b"ready").expect("the child says ready");
     use std::io::Read as _;
     let mut input: String = String::new();

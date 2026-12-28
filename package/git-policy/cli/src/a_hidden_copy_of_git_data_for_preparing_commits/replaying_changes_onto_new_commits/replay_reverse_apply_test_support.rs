@@ -31,6 +31,7 @@ use std::path::{
 };
 use std::process::Output;
 use std::sync::atomic::{
+    AtomicBool,
     AtomicUsize,
     Ordering,
 };
@@ -76,8 +77,24 @@ fn git_with_input(
         .iter()
         .map(|argument| return OsString::from(*argument))
         .collect();
+    // Temporary delay at this place to reproduce a slow machine's disk on the first query.
+    static FIRST: AtomicBool = AtomicBool::new(true);
+    let program: PathBuf = if FIRST.swap(false, Ordering::SeqCst) {
+        let wrapper: PathBuf = directory.parent().unwrap_or(directory).join("slow-git.sh");
+        std::fs::write(
+            wrapper.as_path(),
+            b"#!/bin/sh\nsleep 70\nexec /usr/bin/git \"$@\"\n",
+        )
+        .expect("the delayed Git wrapper");
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(wrapper.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("the delayed Git wrapper's mode");
+        wrapper
+    } else {
+        PathBuf::from(REAL_GIT)
+    };
     let answer: QueryAnswer = real_git_within(
-        Path::new(REAL_GIT),
+        program.as_path(),
         Some(directory),
         environment.as_slice(),
         words.as_slice(),
