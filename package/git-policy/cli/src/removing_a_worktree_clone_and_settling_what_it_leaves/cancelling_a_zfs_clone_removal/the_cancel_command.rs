@@ -218,6 +218,20 @@ pub fn cancel_the_removal(input: &TheCancelCommand<'_>) -> Result<TheCancellatio
     return act_under_the_claim(input, &proof, claimed);
 }
 
+/// Add the kept folder's sentence to a refusal that came after entries moved aside.
+fn with_moved_note(
+    refusal: CancelRefusal,
+    moved_to: &Option<PathBuf>,
+) -> CancelRefusal {
+    return match moved_to {
+        Some(folder) => CancelRefusal::TheFilesWereMovedAside {
+            said: refusal.message(),
+            folder: folder.clone(),
+        },
+        None => refusal,
+    };
+}
+
 /// Everything after the claim is held,
 /// which is where every deciding read happens again.
 fn act_under_the_claim(
@@ -313,15 +327,6 @@ fn act_under_the_claim(
             moved_to = Some(folder);
         }
     }
-    let with_moved_note = |refusal: CancelRefusal| -> CancelRefusal {
-        return match &moved_to {
-            Some(folder) => CancelRefusal::TheFilesWereMovedAside {
-                said: refusal.message(),
-                folder: folder.clone(),
-            },
-            None => refusal,
-        };
-    };
     let reversal: TheReversalDone = match reverse_the_removal(&TheReversalRequest {
         common_dir: input.common_dir,
         recorded,
@@ -358,7 +363,7 @@ fn act_under_the_claim(
                     },
                 });
             }
-            return Err(with_moved_note(refusal));
+            return Err(with_moved_note(refusal, &moved_to));
         }
     };
     let after: CloneMount = input.mounts.where_the_clone_stands(
@@ -373,6 +378,7 @@ fn act_under_the_claim(
                     slot_word(&after)
                 ),
             },
+            &moved_to,
         ));
     }
     return Ok(TheCancellation::Reversed {

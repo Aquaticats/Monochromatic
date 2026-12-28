@@ -53,6 +53,10 @@
 //! - `the_owed_removal_without_its_slot.rs`:
 //!   the owed plan whose slot folder is already gone.
 //!
+//! - `the_slot_mount.rs`:
+//!   where the clone stands,
+//!   read from the caller's mount table.
+//!
 //! - `the_proof_inputs.rs`:
 //!   what the proof reads and everything one proof establishes.
 //!
@@ -87,10 +91,6 @@
 //! - `the_staged_state.rs`:
 //!   the staging folder,
 //!   its record and its claim settled on the answer.
-//!
-//! - `the_slot_mount.rs`:
-//!   where the clone stands,
-//!   read from the caller's mount table.
 //!
 //! - `the_plan_it_leaves.rs`:
 //!   the one plan action a cancellation takes.
