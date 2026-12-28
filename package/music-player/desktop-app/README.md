@@ -947,10 +947,6 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
   even when video comes first.
-- There is no refusal list:
-  the fork's Symphonia reads the Matroska,
-  WAV IMA ADPCM and FLAC files that were listed before,
-  and no answer or file fact sends a file to FFmpeg.
 
 ### Play an HE-AAC file
 

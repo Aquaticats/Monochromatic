@@ -494,26 +494,76 @@ fn matroska_with_junk_before_tracks_is_read_by_symphonia() {
 
 /// A Matroska file with junk after an unknown-size Segment header.
 fn matroska_with_junk_before_tracks(base: &[u8]) -> Vec<u8> {
-    // Offsets inside SeekHead and Cues would be stale after the junk insertion,
-    // and the Segment length grows by the inserted junk.
+    // A recording that was never finished has a Segment of unknown size.
+    // Offsets inside SeekHead and Cues would be stale after the junk insertion.
     let without_pointers = bytes_without(&bytes_without(base, SEEK_HEAD), CUES);
     assert_eq!(&without_pointers[40..44], &[0x18, 0x53, 0x80, 0x67]);
-    let (segment_size, size_length, unknown) = read_element_size(&without_pointers, 44);
+    let (_, size_length, unknown) = read_element_size(&without_pointers, 44);
     assert!(
         !unknown && size_length == 8,
         "the fixture has an 8-byte Segment size"
     );
     let junk: Vec<u8> = std::iter::repeat_n(0x0a, 134).collect();
-    let grown = segment_size + u64::try_from(junk.len()).expect("junk length fits");
-    let mut size_bytes: Vec<u8> = Vec::new();
-    size_bytes.push(0x01);
-    size_bytes.extend_from_slice(&grown.to_be_bytes()[1..]);
     let mut bytes = Vec::new();
     bytes.extend_from_slice(&without_pointers[..44]);
-    bytes.extend_from_slice(&size_bytes);
+    bytes.extend_from_slice(&[0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
     bytes.extend_from_slice(&junk);
     bytes.extend_from_slice(&without_pointers[52..]);
+    let (_, _, still_unknown) = read_element_size(&bytes, 44);
+    assert!(
+        still_unknown,
+        "the junk fixture has an unknown-size Segment"
+    );
     return bytes;
+}
+
+/// A place in the second complete cluster of the unfinished recording.
+const UNFINISHED_FORWARD_PLACE_SECS: f64 = 0.3;
+/// A place in the first complete cluster of the unfinished recording.
+const UNFINISHED_BACK_PLACE_SECS: f64 = 0.1;
+
+/// An unfinished recording plays,
+/// jumps forward and back,
+/// and ends without an error.
+#[test]
+fn unfinished_matroska_plays_jumps_and_ends_without_an_error() {
+    let path = crate::test_fixture::fixture("unfinished-matroska.mka");
+    let bytes = std::fs::read(&path).expect("the unfinished recording fixture");
+    probe_symphonia_bytes(bytes, "mkv").expect("Symphonia opens the unfinished recording");
+    let mut source = open(&path).expect("the unfinished recording opens");
+    assert!(!source.prefers_sequential_analysis());
+    let spec = source.spec();
+    assert_eq!((spec.rate, spec.channels), (8_000, 1));
+    assert!(
+        !source
+            .next_chunk()
+            .expect("the unfinished recording plays")
+            .is_empty(),
+        "the unfinished recording gives sound at its start"
+    );
+    source
+        .seek(UNFINISHED_FORWARD_PLACE_SECS)
+        .expect("a jump forward lands");
+    let after_forward = source
+        .next_chunk()
+        .expect("the unfinished recording plays after the forward jump");
+    assert!(!after_forward.is_empty());
+    source
+        .seek(UNFINISHED_BACK_PLACE_SECS)
+        .expect("a jump back lands");
+    let after_back = source
+        .next_chunk()
+        .expect("the unfinished recording plays after the back jump");
+    assert!(!after_back.is_empty());
+    loop {
+        let chunk = source
+            .next_chunk()
+            .expect("the unfinished recording ends without an error");
+        if chunk.is_empty() {
+            break;
+        }
+        assert!(chunk.iter().all(|sample| return sample.is_finite()));
+    }
 }
 
 /// A WAV with IMA ADPCM 3 bits plays through Symphonia.
