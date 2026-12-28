@@ -296,7 +296,6 @@ fn remote_has(
 
 fn wait_until(
     what: &str,
-    _patience: Duration,
     condition: &dyn Fn() -> bool,
 ) {
     assert!(wait_while_the_run_works(condition), "never happened: {what}");
@@ -427,7 +426,6 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
     );
     wait_until(
         "the running service pushed the record",
-        LOOK_AGAIN_AFTER * 3,
         &|| {
             return remote_has(&setup, commit.as_str());
         },
@@ -484,7 +482,6 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
     );
     // The kinds whose steps can take minutes are claimed by one lane, one at a time, so the bound each record is found in is
     //  the look's bound and each may wait for the ones beside it.
-    let patience: Duration = LOOK_AGAIN_AFTER * 3;
     for (id, kind) in written.iter().zip(SERVICE_KINDS.iter()) {
         wait_until(
             format!(
@@ -492,7 +489,6 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
                 kind.name()
             )
             .as_str(),
-            patience,
             &|| {
                 return !records_in(&setup, PENDING).contains(id);
             },
@@ -521,7 +517,6 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     let looked: String = commit_and_die_after_promote(&setup, "one\n");
     wait_until(
         "the running service pushed the record",
-        LOOK_AGAIN_AFTER * 3,
         &|| {
             return remote_has(&setup, looked.as_str());
         },
@@ -529,7 +524,6 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     // The service's line about its push is copied to its log by a thread of the fixture, so the line is waited for.
     wait_until(
         "the service said it pushed the record",
-        LOOK_AGAIN_AFTER,
         &|| {
             return push_lines_naming(&setup, looked.as_str()) > 0;
         },
@@ -543,14 +537,12 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     let later: String = commit_through(&setup, "two\n");
     wait_until(
         "the later commit's push settled",
-        LOOK_AGAIN_AFTER * 6,
         &|| {
             return records_in(&setup, PENDING).is_empty();
         },
     );
     wait_until(
         "the later commit reached the remote",
-        LOOK_AGAIN_AFTER * 6,
         &|| {
             return remote_has(&setup, later.as_str());
         },

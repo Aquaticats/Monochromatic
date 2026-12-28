@@ -433,7 +433,6 @@ fn plant_an_unfinished_add(root: &Path) -> PathBuf {
 /// judged by the run's own progress rather than a clock,
 /// and fail with `what` when the run stops working for `STILL_WORKING_WINDOW`.
 fn wait_until_within(
-    _bound: Duration,
     what: &str,
     done: &dyn Fn() -> bool,
 ) {
@@ -473,7 +472,6 @@ fn a_stop_of_the_service_ends_a_look_and_keeps_its_work() {
             "the held look reached its start"
         );
         wait_until_within(
-            Duration::from_secs(30),
             "the other look to finish while the held look keeps the service alive",
             &|| return busy.load(Ordering::SeqCst) == 1,
         );
@@ -487,7 +485,6 @@ fn a_stop_of_the_service_ends_a_look_and_keeps_its_work() {
             "the stop is recorded"
         );
         wait_until_within(
-            Duration::from_secs(30),
             "the stopped look to let go",
             &|| return busy.load(Ordering::SeqCst) == 0,
         );
@@ -531,7 +528,6 @@ fn the_next_service_takes_up_what_a_stopped_look_left() {
     );
     let home: PathBuf = home_folder(common.as_path());
     wait_until_within(
-        Duration::from_secs(30),
         "the next service to take the add up and finish",
         &|| {
             return busy.load(Ordering::SeqCst) == 0
@@ -597,7 +593,7 @@ fn two_looks_at_once_do_not_happen() {
     );
     drop(given_up_release);
     drop(unfinished_release);
-    wait_until_within(Duration::from_secs(30), "both looks to end", &|| {
+    wait_until_within("both looks to end", &|| {
         return busy.load(Ordering::SeqCst) == 0;
     });
     assert_eq!(
@@ -661,7 +657,7 @@ fn handler_counting(maintenances: &Arc<AtomicUsize>) -> UpkeepStartingLooks {
 
 /// Wait until the attempt record of a planted unfinished add says a try ended.
 fn wait_for_try_end(home: &Path) {
-    wait_until_within(Duration::from_secs(30), "the try to end", &|| {
+    wait_until_within("the try to end", &|| {
         return read_attempt(home, "topic", Some(NONCE))
             .is_some_and(|attempt| return attempt.state != AttemptState::Running);
     });
@@ -709,7 +705,7 @@ fn a_drain_with_a_running_look_does_not_spin_and_the_try_comes_when_it_ends() {
     let home: PathBuf = home_folder(common.as_path());
     drop(release);
     wait_for_try_end(home.as_path());
-    wait_until_within(Duration::from_secs(30), "the look to end", &|| {
+    wait_until_within("the look to end", &|| {
         return busy.load(Ordering::SeqCst) == 0;
     });
     assert_eq!(
@@ -752,13 +748,12 @@ fn a_drain_with_a_held_pass_claim_does_not_spin_and_the_try_comes_after_it_is_gi
         "at most {MOST_MAINTENANCES_IN_A_SECOND} maintenances ran in a second, and {} ran",
         maintenances.load(Ordering::SeqCst)
     );
-    wait_until_within(Duration::from_secs(30), "the record left pending", &|| {
+    wait_until_within("the record left pending", &|| {
         return pending_records(common.as_path()) == 1;
     });
     claim.release().expect("the test gives the pass claim back");
     let home: PathBuf = home_folder(common.as_path());
     wait_until_within(
-        Duration::from_secs(30),
         "the try to come after the claim",
         &|| {
             let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
@@ -788,7 +783,7 @@ fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
     let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
     let _first: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
-    wait_until_within(Duration::from_secs(30), "the paused record", &|| {
+    wait_until_within("the paused record", &|| {
         return pending_records(common.as_path()) == 1;
     });
     let before: usize = maintenances.load(Ordering::SeqCst);
@@ -911,7 +906,7 @@ fn a_slot_claim_holder_killed_without_a_command_still_brings_the_try() {
         HOLDING_SLOT_CLAIM_FOR_A_CONTROL,
         home.as_path(),
     );
-    wait_until_within(Duration::from_secs(30), "the child slot claim", &|| {
+    wait_until_within("the child slot claim", &|| {
         return home.join("topic.ready").exists();
     });
     let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -949,7 +944,7 @@ fn a_give_way_asker_killed_without_a_command_still_brings_the_try() {
         HOLDING_GIVE_WAY_FOR_A_CONTROL,
         home.as_path(),
     );
-    wait_until_within(Duration::from_secs(30), "the child asker", &|| {
+    wait_until_within("the child asker", &|| {
         return home.join("topic.ready").exists();
     });
     let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
