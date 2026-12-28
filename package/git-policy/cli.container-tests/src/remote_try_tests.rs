@@ -353,3 +353,21 @@ fn a_whole_log_requires_the_container_tests_to_have_run() {
         verdict.problems
     );
 }
+
+#[test]
+fn a_red_clippy_of_the_wrapper_is_not_hidden_by_green_siblings() {
+    let siblings: &str = "CLIPPY 0 cli.fuzz\nCLIPPY 0 cli.bench\nCLIPPY 0 cli.mutation\nEND 0\n";
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    for (own, named) in [("CLIPPY 101\n", true), ("", true), ("CLIPPY 0\n", false)] {
+        let report: LogReport = log_report_of(format!("{own}{siblings}").as_str());
+        let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
+        assert_eq!(
+            verdict
+                .problems
+                .contains(&String::from("Clippy of the wrapper crate was not green")),
+            named,
+            "{own:?}: {:?}",
+            verdict.problems
+        );
+    }
+}
