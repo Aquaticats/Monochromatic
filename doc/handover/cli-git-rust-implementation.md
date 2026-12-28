@@ -49,11 +49,17 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   On `main` and not yet released:
   its cleanup judges build folders inside a checkout by age.
   It works on the owner's computer after its next release.
-- On `main` since 2026-12-28:
-  a try on a rented machine runs the second test package too (`55aba4225a5`),
-  and the Git packages of the push checks come from a cache (`41c8742c828`).
-  The waiting branch also shortens seven tests that took a minute each to seconds (`5b234da30ed`).
-- `main` was green since 2026-12-28 11:32 (run 52335695318).
+- On `main` since `0.6.1-alpha.150`,
+  for the next release:
+  a typed push asks again when the remote moved (task 258);
+  the relink tools of a new worktree run side by side,
+  and the add waits a quarter of a second for a busy commit service in place of two seconds (task 114).
+  For the checks:
+  a try on a rented machine runs the second test package too,
+  tests that took a minute take seconds,
+  and the Git packages of the push checks come from a cache.
+- The push check of `main` is red for one test of the IDE since 2026-12-28 12:26 (issue 7373),
+  and green in everything else.
   The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
 - `mvm`.
   `auto` is the combined provider of this computer,
@@ -87,17 +93,6 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 
 Task numbers are the session's task list.
 The items of the wrapper's releases hold the state of 2026-12-28 13:45.
-
-### Waiting to land
-
-Branch `perf/git-policy-cli-the-largest-step-of-a-worktree-add-now` carries:
-
-- a typed push asks again when the remote moved (task 258);
-- the relink tools of a new worktree run side by side (task 114);
-- pull controls wait 200 ms in place of 7 s;
-- two gaps in the ZFS controls are closed.
-
-Four ZFS runs decide.
 
 ### With authors
 
@@ -134,10 +129,56 @@ They are joined into one state with one whole run and one ZFS suite.
 
 ### Write rounds
 
-Write rounds of the pool that lasted minutes have [their page][write-rounds]
-(planning page `doc/planning/what-makes-a-zfs-write-round-last-minutes.md`,
-on the waiting branch).
-Nothing is built.
+Write rounds of the pool that lasted minutes have [their page][write-rounds].
+They stopped when `zfs_bclone_wait_dirty` went to 0 on 2026-12-27,
+and nothing is built.
+When an add waits over a minute again,
+the page's option of a dataset for each build folder is the next step.
+
+### What closes with one real use
+
+Each repair is in the installed release and has not been seen at work yet:
+
+- a changed index refuses no copy of an add (task 213);
+- the service of a deleted repository ends (task 286);
+- a held commit lands by itself once its lock is gone (task 259),
+  a new one waits behind it (task 268),
+  and a commit left out of a held batch says so (task 310);
+- two commands that meet one saved merge finish it (task 298),
+  and an open merge that Git resolved itself blocks nothing (task 356);
+- the commit service never runs out of open files (task 317);
+- a stale list of Git refuses nothing (task 320),
+  and an index lock whose writer was killed half way goes on proof (task 322);
+- a killed removal finishes after a reboot (task 321);
+- the build folder of a new worktree stays small (task 330);
+- a mounted worktree is never called unmounted (task 343).
+
+The touch of the key comes first for those that need root's half;
+afterwards run `doctor`,
+look into the audit log for refusals of the profile `zed`,
+and make one real add.
+
+### `mvm`
+
+- Machines on the Windows computer (task 170):
+  Linux machines without a network under Hyper-V,
+  and a long command that keeps its whole output in memory.
+- Machines on the Mac (task 171):
+  a Windows base for Arm that needs no click,
+  and `run-commit` as a measured check.
+- Google's machines are reached and changed without `gcloud` (task 247),
+  and each job gets the processors it uses (task 181):
+  what is left is one measured day.
+- The image with the dev tools stays in the cloud for a day (task 27).
+- The fuzz smoke check fits into 16 GiB (task 227):
+  the nightly run shows it.
+
+### Small things nobody has met
+
+- A sweep of trash that keeps everything says nothing.
+- Short object names fail beside an unreadable index.
+- `package/ide/app/target/runtime-config` holds state of the IDE's runtime task that no cleanup judges,
+  because it is no Cargo output.
 
 ### Other open issues
 
@@ -157,7 +198,7 @@ Nothing is built.
   7310 (a refused clone is compared entry by entry),
   7313 (conflict markers in untouched files),
   7315 (commit service housekeeping,
-  task 369 above) and 7333 (a Beam command may not start).
+  task 369) and 7333 (a Beam command may not start).
 - Daily update and Pi:
   7118 (pnpm lock update fails on an unused weval patch),
   7119 (`logger-core.fuzz` lint:types inside the daily update),
