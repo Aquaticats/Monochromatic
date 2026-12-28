@@ -818,7 +818,7 @@ pub const ROUTE_STATE_CEILING: Duration = START_CEILING;
 ///  It costs a working system nothing:
 /// the ceiling is what the caller waits for an answer,
 /// never a pause it takes first.
-pub const LOCATION_READ_CEILING: Duration = START_CEILING;
+pub(crate) const LOCATION_READ_CEILING: Duration = START_CEILING;
 
 /// The longest a preparation's own file read waits:
 /// the `-F` file of a commit message,
