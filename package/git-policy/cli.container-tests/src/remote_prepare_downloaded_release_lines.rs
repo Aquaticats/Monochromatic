@@ -23,6 +23,7 @@ use crate::remote_prepare_dev_tools::{
     DEV_TOOLS_OPENSSH_PREFIX,
     DEV_TOOLS_PANTS_DIR,
     DEV_TOOLS_PNPM_DIR,
+    DEV_TOOLS_PWSH_DIR,
 };
 /// What:
 /// imports the Git,
@@ -248,6 +249,7 @@ pub fn pwsh_lines_of(release: &DownloadedRelease) -> Vec<String> {
         format!("if dev_tools_has pwsh {}; then", release.release),
         String::from("  dev_tools_record_used pwsh"),
         format!("  rm --recursive --force {RENTED_PWSH_PREFIX}"),
+        format!("  ln --force --symbolic {DEV_TOOLS_PWSH_DIR} {RENTED_PWSH_PREFIX}"),
         String::from("else"),
         format!("if test ! -x {RENTED_PWSH_PREFIX}/pwsh; then"),
         format!(

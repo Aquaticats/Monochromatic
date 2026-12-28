@@ -60,6 +60,7 @@ pub fn wanted_releases(pins: &RentedMachinePins) -> Vec<(String, String)> {
         ),
         (String::from("pnpm"), pins.pnpm.release.clone()),
         (String::from("pants"), pins.pants.release.clone()),
+        (String::from("pwsh"), pins.pwsh.release.clone()),
         (String::from("node"), pins.node.release.clone()),
         (
             String::from("monochromatic-lint"),
@@ -126,7 +127,7 @@ pub fn log_program(
 ///  and their calls prove which tool and Rust homes were used.
 pub fn write_image_tree(world: &World) {
     let image = world.root.join("opt/mvm-dev-tools");
-    let tools: [&str; 16] = [
+    let tools: [&str; 17] = [
         "git/bin/git",
         "git-lfs/git-lfs",
         "openssh/sbin/sshd",
@@ -137,6 +138,7 @@ pub fn write_image_tree(world: &World) {
         "pants/pants",
         "linter/monochromatic-lint",
         "cargo-nextest/cargo-nextest",
+        "pwsh/pwsh",
         "podman/podman-linux-amd64/usr/local/bin/podman",
         "rustup-cargo/bin/rustup",
         "rustup/toolchains/PLACEHOLDER/bin/cargo",
@@ -249,7 +251,7 @@ pub fn write_stand_ins(world: &World) {
     write_program(
         programs.join("tar").as_path(),
         format!(
-            "#!/bin/sh\nprintf 'tar %s\\n' \"$*\" >> '{calls}'\nfile=\ndir=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --file; then file=\"$arg\"; fi; if test \"$prev\" = --directory; then dir=\"$arg\"; fi; prev=\"$arg\"; done\nif test -n \"$dir\"; then mkdir --parents \"$dir\"; fi\ncase \"$file\" in *podman-shadow*.tar.gz) if test -n \"$dir\"; then mkdir --parents \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu\"; printf '#!/bin/sh\\nexit 0\\n' > \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu/podman-shadow\"; chmod 0755 \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu/podman-shadow\"; fi ;; *pnpm*) if test -n \"$dir\"; then printf '#!/bin/sh\\nexit 0\\n' > \"$dir/pnpm\"; chmod 0755 \"$dir/pnpm\"; fi ;; *monochromatic-lint*) if test -n \"$dir\"; then printf '#!/bin/sh\\nexit 0\\n' > \"$dir/monochromatic-lint\"; chmod 0755 \"$dir/monochromatic-lint\"; fi ;; *podman-static*) mkdir --parents \"$dir/podman-linux-amd64/usr/local/bin\" \"$dir/podman-linux-amd64/etc/containers\"; printf '#!/bin/sh\\nexit 0\\n' > \"$dir/podman-linux-amd64/usr/local/bin/podman\"; for name in seccomp.json policy.json registries.conf storage.conf containers.conf; do printf '%s\\n' content > \"$dir/podman-linux-amd64/etc/containers/$name\"; done ;; esac\nexit 0\n",
+            "#!/bin/sh\nprintf 'tar %s\\n' \"$*\" >> '{calls}'\nfile=\ndir=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --file; then file=\"$arg\"; fi; if test \"$prev\" = --directory; then dir=\"$arg\"; fi; prev=\"$arg\"; done\nif test -n \"$dir\"; then mkdir --parents \"$dir\"; fi\ncase \"$file\" in *podman-shadow*.tar.gz) if test -n \"$dir\"; then mkdir --parents \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu\"; printf '#!/bin/sh\\nexit 0\\n' > \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu/podman-shadow\"; chmod 0755 \"$dir/monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu/podman-shadow\"; fi ;; *pwsh.tar.gz) if test -n \"$dir\"; then printf '#!/bin/sh\\nexit 0\\n' > \"$dir/pwsh\"; chmod 0755 \"$dir/pwsh\"; fi ;; *pnpm*) if test -n \"$dir\"; then printf '#!/bin/sh\\nexit 0\\n' > \"$dir/pnpm\"; chmod 0755 \"$dir/pnpm\"; fi ;; *monochromatic-lint*) if test -n \"$dir\"; then printf '#!/bin/sh\\nexit 0\\n' > \"$dir/monochromatic-lint\"; chmod 0755 \"$dir/monochromatic-lint\"; fi ;; *podman-static*) mkdir --parents \"$dir/podman-linux-amd64/usr/local/bin\" \"$dir/podman-linux-amd64/etc/containers\"; printf '#!/bin/sh\\nexit 0\\n' > \"$dir/podman-linux-amd64/usr/local/bin/podman\"; for name in seccomp.json policy.json registries.conf storage.conf containers.conf; do printf '%s\\n' content > \"$dir/podman-linux-amd64/etc/containers/$name\"; done ;; esac\nexit 0\n",
             calls = world.calls.to_string_lossy()
         )
         .as_str(),
