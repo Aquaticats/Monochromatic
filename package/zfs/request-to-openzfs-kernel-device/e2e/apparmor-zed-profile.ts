@@ -25,6 +25,15 @@ import type {
 //region The profile and its rules
 
 /**
+ How `curl` fetches the two profile files, whose checksums are proved afterwards.
+
+ `curl` waits one second before its first retry and twice as long before each next one, so six retries last about a
+ minute. Two of them lasted three seconds, and one share of run 52380126176 ended red on a server that answered 503
+ that long.
+ */
+const PATIENT_DOWNLOAD_WORDS = '--fail --location --retry 6 --retry-all-errors --max-time 60';
+
+/**
  The folder holding the repository's copy of the local `zed` rules and the packaged profile.
  The relative path is from this file under `package/zfs/request-to-openzfs-kernel-device/e2e`.
  */
@@ -214,13 +223,13 @@ export function installZedProfileLines(rulesText: string,): readonly string[] {
   return [
     'set -eu',
     'mkdir --parents /etc/apparmor.d/local /etc/apparmor.d/abstractions',
-    `curl --fail --location --retry 2 --max-time 60 --output /etc/apparmor.d/zed ${ZED_PROFILE_URL}`,
+    `curl ${PATIENT_DOWNLOAD_WORDS} --output /etc/apparmor.d/zed ${ZED_PROFILE_URL}`,
     `printf '%s  %s\\n' ${ZED_PROFILE_SHA256} /etc/apparmor.d/zed | sha256sum --check --strict -`,
     // The workstation's profile carries attach_disconnected for paths of other mount namespaces; the flag file is not
     // read by Ubuntu's parser, so the flag goes into the profile text after its checksum was verified.
     `sed -i 's/^profile zed @{exec_path} {$/profile zed @{exec_path} flags=(attach_disconnected) {/' /etc/apparmor.d/zed`,
     `grep --quiet 'flags=(attach_disconnected)' /etc/apparmor.d/zed`,
-    `curl --fail --location --retry 2 --max-time 60 --output /etc/apparmor.d/abstractions/disks-read ${ZED_DISKS_READ_URL}`,
+    `curl ${PATIENT_DOWNLOAD_WORDS} --output /etc/apparmor.d/abstractions/disks-read ${ZED_DISKS_READ_URL}`,
     `printf '%s  %s\\n' ${ZED_DISKS_READ_SHA256} /etc/apparmor.d/abstractions/disks-read | sha256sum --check --strict -`,
     // Ubuntu's AppArmor tunables lack these variables that the apparmor.d profile and its abstraction use.
     String.raw`grep --quiet "^@{bin}=" /etc/apparmor.d/tunables/multiarch.d/site.local 2>/dev/null || printf '%s\n' '@{bin}=/{,usr/}bin' '@{tmp}=/tmp/ /tmp/user/@{uid}/' '@{pci}=pci@{hex4}:@{hex2}/**/' >> /etc/apparmor.d/tunables/multiarch.d/site.local`,
