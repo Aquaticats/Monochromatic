@@ -139,6 +139,13 @@ pub fn runner_prepare_script_of(
     lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
     lines.push(format!(": > {RENTED_GATE_TIMELINE}"));
     lines.extend(package_lines_of());
+    lines.push(String::from("if ! command -v nft > /dev/null 2>&1; then apt-get --option Acquire::Retries=2 update && apt-get --option Acquire::Retries=2 --yes install nftables; fi"));
+    lines.push(String::from(
+        "mkdir --parents /etc/containers/containers.conf.d",
+    ));
+    lines.push(String::from(
+        "printf '%s\\n' '[network]' 'firewall_driver = \"nftables\"' > /etc/containers/containers.conf.d/10-runner-network.conf",
+    ));
     lines.extend(machine_root_lines_of());
     lines.extend(btrfs_lines_of());
     lines.extend(git_lines_of(""));

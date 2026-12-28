@@ -48,7 +48,10 @@ use crate::remote_prepare_machine_constants::{
 /// Import the podman shadow proof lines.
 use crate::remote_prepare_podman_shadow_lines::podman_shadow_record_lines_of;
 /// Import the runner account line rewriting helper.
-use crate::remote_prepare_runner_prepare_script::line_for_runner_account_of;
+use crate::remote_prepare_runner_prepare_script::{
+    line_for_runner_account_of,
+    runner_account_home_of,
+};
 /// Import the step functions.
 use crate::remote_prepare_steps_beside_each_other::{
     step_beside_lines_of,
@@ -82,6 +85,11 @@ pub fn gate_script_on_a_runner_of(
         String::from("set -o pipefail"),
         String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
+        format!("export GIT_POLICY_MACHINE_ACCOUNT={account}"),
+        format!(
+            "export GIT_POLICY_MACHINE_HOME={}",
+            runner_account_home_of(account)
+        ),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
         gate_path_export(),
@@ -173,6 +181,11 @@ pub fn checks_script_on_a_runner_of(
         String::from("set -eu"),
         String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
+        format!("export GIT_POLICY_MACHINE_ACCOUNT={account}"),
+        format!(
+            "export GIT_POLICY_MACHINE_HOME={}",
+            runner_account_home_of(account)
+        ),
         format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
         String::from("ulimit -n \"$(ulimit -Hn)\""),
