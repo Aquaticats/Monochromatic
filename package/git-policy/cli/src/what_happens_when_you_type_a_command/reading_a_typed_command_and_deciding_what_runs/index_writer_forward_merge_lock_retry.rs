@@ -70,6 +70,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 /// The wait for any program's hold on the index lock.
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::{
+    merge_lock_ceiling,
     wait_for_index_release_here,
     wait_for_index_release_within,
 };
@@ -79,8 +80,6 @@ use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The notice interval for waits.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE;
-/// The longest a merge waits for the index lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// The engine failure exit status.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Bounded reads that tell an absent file from one that cannot be read.
@@ -156,7 +155,7 @@ pub(crate) fn wait_for_the_merge_index_lock(
     command: &str,
 ) -> MergeLockWait {
     let began: Instant = Instant::now();
-    let ceiling: Duration = MERGE_LOCK_CEILING;
+    let ceiling: Duration = merge_lock_ceiling();
     let _waited: IndexWait = wait_for_index_release_here(real_index, command);
     return MergeLockWait {
         began,
