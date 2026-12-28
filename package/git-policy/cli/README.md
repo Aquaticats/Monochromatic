@@ -13874,8 +13874,7 @@ all durations in whole milliseconds taken from the monotonic clock:
   so a reading can say which of them a slow `otherMs` was:
   the time spent removing scratch trees,
   how many of those removals ended without finishing within their ceiling,
-  and the time spent writing to standard error,
-  which waits for whoever reads it.
+  and the time spent handing the command's notes to the thread that writes standard error.
   They were added for the reading in `doc/planning/cli-git-commit-latency-under-many-agents.md`.
 - `prepareParts` splits the preparation by the stretch of work it was in,
   as `{"layout": {"ms": 12, "calls": 1, "childrenMs": 480}, ...}`:
