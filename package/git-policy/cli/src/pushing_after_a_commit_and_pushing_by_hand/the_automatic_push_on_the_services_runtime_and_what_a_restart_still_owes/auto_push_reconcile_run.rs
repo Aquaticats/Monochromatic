@@ -40,7 +40,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     was_rejected_as_stale,
 };
 /// The branch move a published merge makes.
-use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::{
+    Advanced,
+    advance_pushed_branch_awaiting,
+};
 /// The merge a handed-up push publishes and the words it carries.
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_waiting_for_the_merge_push::WaitingForTheMergePush;
 /// The merge commit of two tips,
@@ -285,8 +288,8 @@ impl Reconciling {
                     &self.previous,
                     self.rejected.exit_code,
                     &format!(
-                        "merging {}/{short} into {merged_into}{CONFLICT_PHRASE}{}. Nothing was pushed and the worktree was not touched; \
-                         merge {}/{short} in a separate worktree, resolve the conflicts and push.",
+                        "merging {}/{short} into {merged_into}{CONFLICT_PHRASE}{}. Nothing was pushed and no branch or worktree was moved; \
+                         merge {}/{short} into {merged_into} in a worktree that has {merged_into} checked out, resolve the conflicts and push.",
                         destination.remote,
                         paths.join(", "),
                         destination.remote
@@ -351,9 +354,9 @@ impl Reconciling {
                 Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),
                 None => "HEAD",
             };
-            let advanced: Result<bool, String> = match self.plan.branch_ref.as_deref() {
+            let advanced: Advanced = match self.plan.branch_ref.as_deref() {
                 Some(branch_ref) => {
-                    (advance_local_branch_awaiting(
+                    (advance_pushed_branch_awaiting(
                         &self.git,
                         branch_ref,
                         local,
@@ -362,14 +365,37 @@ impl Reconciling {
                     ))
                     .await?
                 }
-                None => Err(String::from("HEAD is detached")),
+                None => Advanced::Not {
+                    reason: String::from("HEAD is detached"),
+                },
             };
             let followed: String = match advanced {
-                Ok(false) => format!("{branch} and the worktree were fast-forwarded to it."),
-                Ok(true) => format!(
+                Advanced::Here {
+                    kept: false,
+                } => format!("{branch} and the worktree were fast-forwarded to it."),
+                Advanced::Here {
+                    kept: true,
+                } => format!(
                     "{branch} and the worktree were fast-forwarded to it; your uncommitted changes were left as they are."
                 ),
-                Err(reason) => {
+                Advanced::Elsewhere {
+                    worktree,
+                    kept: false,
+                } => format!(
+                    "{branch} and the worktree at {} were fast-forwarded to it.",
+                    worktree.display()
+                ),
+                Advanced::Elsewhere {
+                    worktree,
+                    kept: true,
+                } => format!(
+                    "{branch} and the worktree at {} were fast-forwarded to it; that worktree's uncommitted changes were left as they are.",
+                    worktree.display()
+                ),
+                Advanced::Nowhere => format!("{branch} was fast-forwarded to it."),
+                Advanced::Not {
+                    reason,
+                } => {
                     debug(TAG, &format!("{branch} was not fast-forwarded: {reason}"));
                     // What: the way forward names the branch the merged ref must be brought to, and where a command that moves it runs.
                     // Why:  `git merge --ff-only` moves the branch `HEAD` names, so a recipe that named only the remote ref

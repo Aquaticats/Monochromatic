@@ -22188,6 +22188,33 @@ What was asked decides whether the failure is judged
 The integration of a push that lost a race to other commits is narrower and follows only when the destinations
 do not hold what the push sends.
 
+### What a typed push does with the branch after its merge is published
+
+A typed push whose remote moved publishes the merge of the pushed branch and the remote branch
+(`src/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_branch_advance.rs`).
+Afterwards the branch the push sent follows that merge wherever it is checked out:
+
+- checked out in the worktree the push ran in:
+  the branch and its files follow;
+  uncommitted work that overlaps a file the move writes keeps the branch where it is,
+  and the report names those files.
+- checked out in another linked worktree:
+  the branch and that worktree's files follow under that worktree's own uncommitted-work rules,
+  and the report names the worktree.
+- checked out nowhere:
+  only the branch's ref moves,
+  by a compare-and-swap from the tip the push sent,
+  so no file is written and no other branch or checkout moves.
+
+No other branch or checkout is ever moved.
+A branch that a worktree's `rebase-merge/head-name`,
+`rebase-apply/head-name` or `BISECT_START` names is not moved:
+that worktree lists the branch as detached,
+and the move is refused with that reason because the operation would find a tip it does not expect at its end.
+A conflict publishes nothing,
+moves no branch or worktree,
+and names the merge and the way forward in words.
+
 ### Git LFS upload before a push
 
 A push publishes pointer files;

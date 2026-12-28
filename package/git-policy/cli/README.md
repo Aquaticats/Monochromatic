@@ -839,11 +839,20 @@ run the real Git unchanged.
   the worktree and untracked files are not read
    or changed,
   so another session's uncommitted files cannot block the push.
-  Afterwards the local branch follows the published merge by a fast-forward when nothing can be lost:
-   a worktree with uncommitted work follows too,
-  as long as the move writes none of the files that work touches,
-   and the report says the work was left as it is.
-   Otherwise the branch stays behind and the report names the overlapping files.
+  Afterwards the branch the push sent follows the published merge wherever it is checked out,
+   and no other branch or checkout moves:
+   a branch checked out in this worktree moves with its files,
+   a branch checked out in another linked worktree moves there with that worktree's files under its own uncommitted-work rules,
+   and a branch no worktree has checked out moves by its ref alone against the pushed tip.
+   A worktree with uncommitted work follows as long as the move writes none of the files that work touches,
+   and the report says the work was left as it is;
+   otherwise the branch stays behind and the report names the overlapping files and the command that updates it.
+  A branch a worktree is rebasing or bisecting is not moved,
+   because that worktree lists it as detached and the operation would find a tip it does not expect at its end;
+   the report names the worktree and what it is doing.
+   A conflict on a branch checked out nowhere or elsewhere publishes nothing,
+   moves no branch or worktree,
+   and names the merge and the way forward.
   A conflict that the word-level second merge pass cannot resolve in every file is reported with the conflicting paths
    and publishes nothing;
   when it resolves every conflicted file,
