@@ -7155,14 +7155,26 @@ a wrapped Git command other than a management command whose start directory,
   the command goes on to the settling described next.
 
 A record at `filled` is answered by whether its clone is mounted at its slot:
-one look at the mount table lets a mounted clone run as it would anywhere.
-When the clone is not mounted there
+one look at the mount table lets a mounted clone run as it would anywhere,
+and a command in a mounted slot costs no second look.
+A reading that failed is never taken for a mount that is not there.
+A reading that says the clone is not mounted is confirmed by a second,
+independent reading before a command is refused or a mount is asked for:
+the second reading asks the kernel about the slot's own mount by its unique number,
+falling back to a fresh walk of the mount table where the kernel cannot answer.
+A second reading that finds the clone mounted runs the command as usual;
+a second reading that also finds no clone mount confirms the absence;
+a failed reading with no mounted answer refuses in one line saying the mount state could not be read,
+that no file is lost,
+and what to type,
+never saying the worktree is not mounted.
+When the clone is confirmed not mounted
 (a `known unmounted clone`,
 including a removal that was cut off after its unmount),
 a wrapped Git command whose start directory,
 `--git-dir` or `--work-tree` lies in the slot first lists the bare folder below the mount:
 when it holds entries besides `.git`,
-it looks at the mount again before refusing;
+it confirms the mount again before refusing;
 a mount that landed meanwhile answers as usual,
 and otherwise it refuses in one line saying files lie there,
 that none is lost,
@@ -7173,7 +7185,7 @@ if the record is gone or names another clone,
 it says in one line that the worktree was removed while the command waited,
 asks root for nothing and leaves no record.
 When the record still names the clone,
-it looks at the mount once the claim is held,
+it confirms the mount once the claim is held,
 writes a `mount` request under a fresh nonce while holding it,
 waits for that request's receipt within the protocol's bound,
 so a refusal from root comes back at once with its step and reason,
@@ -7207,13 +7219,15 @@ files lie in the bare folder,
 or the mount cannot come back within the bound,
 the command ends with a failure and one line that says the worktree is not mounted,
 that no file is lost,
-and what to type.
+and what to type;
+the words that say it is not mounted appear only after independent readings confirmed no clone mount at the slot.
 `git worktree list`,
 `git worktree remove`,
 the add or removal of that slot,
 `doctor` and `cancel-worktree-removal` keep their own routes.
 A record at `filled` costs a command elsewhere the reading of the record folder it makes anyway,
-and a command in a mounted slot one look at the mount table.
+and a command in a mounted slot one look at the mount table,
+with no confirming reading and no extra system call.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.
