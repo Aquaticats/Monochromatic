@@ -58,6 +58,11 @@ use rustix::process::{
 /// ```ts
 /// // JSON.stringify(...)
 /// ```
+use rustix::fs::{
+    CWD,
+    Mode,
+    mkfifoat,
+};
 use serde::Serialize;
 /// Import filesystem operations for the fixture files.
 ///
@@ -352,7 +357,10 @@ pub fn pants(arguments: &[String]) -> ExitCode {
 /// ```ts
 /// fs.mkdirSync(written, { recursive: true }); fs.writeFileSync(...); fs.renameSync(written, directory);
 /// ```
-fn write_scope_cgroup_files(cgroup_text: &str) -> String {
+fn write_scope_cgroup_files(
+    cgroup_text: &str,
+    cpu_stat_waits_for_a_reader: bool,
+) -> String {
     // What: `written` is the temporary folder renamed into the group path.
     // Why:  the watcher sees a complete folder rather than files appearing one by one.
     //
@@ -389,6 +397,9 @@ fn write_scope_cgroup_files(cgroup_text: &str) -> String {
         ),
     ];
     for (name, text) in entries {
+        if cpu_stat_waits_for_a_reader && name == "cpu.stat" {
+            continue;
+        }
         // What: `write` creates one cgroup file with its captured text.
         // Why:  the accounting reader parses these exact shapes.
         //
@@ -397,6 +408,14 @@ fn write_scope_cgroup_files(cgroup_text: &str) -> String {
         // fs.writeFileSync(path.join(written, name), text);
         // ```
         let _written = write(Path::new(written.as_str()).join(name), text);
+    }
+    if cpu_stat_waits_for_a_reader {
+        // What: `cpu.stat` is a named pipe with no content until this script writes it.
+        // Why:  the watch reads the last file of a sample only when its look runs,
+        //  so the writer blocks until the look has started and then gives the whole sample.
+        let pipe_path: PathBuf = Path::new(written.as_str()).join("cpu.stat");
+        mkfifoat(CWD, pipe_path.as_path(), Mode::RUSR | Mode::WUSR)
+            .expect("the CPU stat pipe is made");
     }
     // What: `rename` moves the complete folder to the scope's cgroup path.
     // Why:  the watcher reads it as the live control group.
@@ -456,8 +475,20 @@ pub fn command(
         }
         "write-cgroup-remove" => {
             let cgroup_text: String = environment_text("CHECK_TEST_CGROUP_PATH");
-            let _written = write_scope_cgroup_files(cgroup_text.as_str());
-            std::thread::sleep(Duration::from_millis(0));
+            let _written = write_scope_cgroup_files(cgroup_text.as_str(), true);
+            // What: opening the last file's named pipe waits until the watch reaches it.
+            // Why:  the scope is removed only after a whole look has read its figures.
+            let pipe_path: PathBuf = Path::new(cgroup_text.as_str()).join("cpu.stat");
+            let mut cpu_stat_pipe: std::fs::File = std::fs::OpenOptions::new()
+                .write(true)
+                .open(pipe_path.as_path())
+                .expect("the CPU stat pipe opens when the watch reads it");
+            {
+                use std::io::Write as _;
+                let _written: std::io::Result<()> = cpu_stat_pipe
+                    .write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
+            }
+            drop(cpu_stat_pipe);
             // What: `gone` is the folder renamed away before deletion.
             // Why:  the watcher sees one vanished cgroup instead of files disappearing.
             //
@@ -472,7 +503,7 @@ pub fn command(
         }
         "write-cgroup-lose-parts" => {
             let cgroup_text: String = environment_text("CHECK_TEST_CGROUP_PATH");
-            let _written = write_scope_cgroup_files(cgroup_text.as_str());
+            let _written = write_scope_cgroup_files(cgroup_text.as_str(), false);
             std::thread::sleep(Duration::from_millis(400));
             // What: removes two of the group's files, leaving the folder behind.
             // Why:  the final look answers a partial reading that must not replace the whole one.

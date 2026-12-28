@@ -160,7 +160,7 @@
         "deadlineMilliseconds": 60000,
         "scopeRoot": true,
         "pollMilliseconds": 20,
-        "fixtureScopeMilliseconds": 400
+        "fixtureScopeMilliseconds": 0
       },
       "expected": {
         "status": 0,
@@ -205,7 +205,7 @@
         ],
         "starts": 1,
         "stops": [],
-        "elapsedAtLeastMilliseconds": 400
+        "elapsedAtLeastMilliseconds": 0
       }
     },
     {
