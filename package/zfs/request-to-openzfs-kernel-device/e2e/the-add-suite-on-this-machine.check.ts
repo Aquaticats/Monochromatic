@@ -181,19 +181,24 @@ hold({
     && (samplePlan.matrix.length === (samplePlan.shareCount + 1))
     && (samplePlan.matrix.at(-1,)?.index === samplePlan.shareCount),
 },);
-const assignedTestNames = addSuiteShareAssignedNamesOf({
-  testNames: samplePlan.testNames,
-  shareIndex: 0,
-  accountSelected: samplePlan.accountSelected,
-},);
 hold({
   claim: 'each test gets exactly one share and the account share gets no test names',
-  holds: (assignedTestNames.length === samplePlan.testNames.length)
-    && (addSuiteShareAssignedNamesOf({
-      testNames: samplePlan.testNames,
-      shareIndex: samplePlan.shareCount,
-      accountSelected: true,
-    },).length === 0),
+  holds: (function everyTestOnce(): boolean {
+    const assigned: string[] = [];
+    for (let shareIndex = 0; shareIndex < samplePlan.shareCount; shareIndex += 1)
+      assigned.push(...addSuiteShareAssignedNamesOf({
+        testNames: samplePlan.testNames,
+        shareIndex,
+        accountSelected: samplePlan.accountSelected,
+      },),);
+    return (assigned.length === samplePlan.testNames.length)
+      && (new Set(assigned,).size === samplePlan.testNames.length)
+      && (addSuiteShareAssignedNamesOf({
+        testNames: samplePlan.testNames,
+        shareIndex: samplePlan.shareCount,
+        accountSelected: true,
+      },).length === 0);
+  })(),
 },);
 hold({
   claim: 'an empty SUITE_ONLY input runs the whole suite while a word narrows it',
