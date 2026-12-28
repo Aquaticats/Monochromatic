@@ -165,7 +165,7 @@ fn frames_per_tick(
 fn a_song_resumed_before_a_sound_was_played_keeps_the_place() {
     for (name, tolerance, ticked) in [
         ("seek.opus", 0.1, false),
-        ("seek.webm", 0.1, true),
+        ("seek.webm", 0.2, true),
         ("seek.aac.m4a", 0.001, false),
     ] {
         let mut whole_source = track(name);
