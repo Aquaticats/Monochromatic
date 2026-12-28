@@ -201,3 +201,39 @@ pub(crate) fn listed_ignored(
         .map(<[u8]>::to_vec)
         .collect());
 }
+
+/// The words that list the ignored paths of the stage whole;
+/// a directory is one name here.
+/// `--no-empty-directory` is absent so a directory holding ignored files is named.
+const IGNORED_DIRECTORY_WORDS: &[&str] = &[
+    "ls-files",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "--directory",
+    "-z",
+];
+
+/// What:
+///  The ignored paths of the stage including every whole ignored directory,
+///  for a caller that walks a listed folder and must leave its ignored paths out.
+///
+/// # Errors
+/// Git could not list them.
+pub(crate) fn listed_ignored_with_directories(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> Result<Vec<Vec<u8>>, String> {
+    let (listed, names) = ask(context, target, stage, IGNORED_DIRECTORY_WORDS)?;
+    if listed != Some(0) {
+        return Err(String::from(
+            "Git could not list the ignored files of the snapshot",
+        ));
+    }
+    return Ok(names
+        .split(is_nul_byte)
+        .filter(is_nonempty_name)
+        .map(<[u8]>::to_vec)
+        .collect());
+}
