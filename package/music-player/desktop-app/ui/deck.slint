@@ -453,6 +453,12 @@ export component TransportDeck inherits Rectangle {
         return round(value / 1px) * 1px;
     }
 
+    // Moves the seek bar to `seconds` and gives the screen reader that new time once.
+    function seek-to(seconds: float) {
+        root.spoken-position = seconds;
+        root.seek(seconds);
+    }
+
     // The confirmed desktop study leaves six logical pixels between the visible
     // slash and either name. The callback measures in the display's pixel grid.
     property <length> separator-padding: 6px;
@@ -641,6 +647,27 @@ export component TransportDeck inherits Rectangle {
     property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
     property <string> total-label: DeckLabels.clock(root.duration-seconds);
     property <string> duration-face: DeckLabels.clock-face(root.total-label, root.font-family);
+    // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
+    // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
+    // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
+    // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
+    property <float> spoken-position: 0;
+    // Position before the last change, which tells a jump from a song that plays on.
+    property <float> earlier-position: 0;
+    // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
+    // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
+    // and the seek keys move by five.
+    property <float> jump-seconds: 2;
+    changed position-seconds => {
+        if (!seek-stop.has-focus
+            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
+                && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
+            root.spoken-position = root.position-seconds;
+        }
+        root.earlier-position = root.position-seconds;
+    }
+    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
+    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
     // Measure the duration as drawn, independent of the changing elapsed time.
     m-time := Text {
         opacity: 0;
@@ -785,7 +812,10 @@ export component TransportDeck inherits Rectangle {
         label: "seek";
         spoken-name: "Track position";
         accessible-role: slider;
-        accessible-value: root.elapsed-label;
+        accessible-value: root.spoken-time;
+        // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
+        // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
+        accessible-description: Platform.os == OperatingSystemType.linux ? root.spoken-time : "";
         accessible-value-minimum: 0;
         accessible-value-maximum: root.duration-seconds;
         zone: 3;
@@ -794,25 +824,28 @@ export component TransportDeck inherits Rectangle {
         y: root.seek-y;
         width: root.slider-w;
         height: root.target;
+        lost => {
+            root.spoken-position = root.position-seconds;
+        }
         extra-key(event) => {
             if (root.keeps-tab && event.text == Key.Backtab) {
                 mode-control.focus();
                 return true;
             }
             if (event.text == Key.LeftArrow) {
-                root.seek(max(0, root.position-seconds - 5));
+                root.seek-to(max(0, root.position-seconds - 5));
                 return true;
             }
             if (event.text == Key.RightArrow) {
-                root.seek(min(root.duration-seconds, root.position-seconds + 5));
+                root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
                 return true;
             }
             if (event.text == Key.Home) {
-                root.seek(0);
+                root.seek-to(0);
                 return true;
             }
             if (event.text == Key.End) {
-                root.seek(root.duration-seconds);
+                root.seek-to(root.duration-seconds);
                 return true;
             }
             return false;
