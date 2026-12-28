@@ -236,7 +236,7 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
-        let _unused = prune_discarded_copies_after_a_commit as fn(&WorkItem, &std::path::Path);
+        prune_discarded_copies_after_a_commit(item, common.as_path());
         for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
             common.as_path(),
         ) {
