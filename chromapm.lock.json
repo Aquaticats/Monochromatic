@@ -32,7 +32,7 @@
     },
     "bin": {
       "request": "github:marcosnils/bin@latest",
-      "version": "0.30.1",
+      "version": "0.30.2",
       "route": "archive",
       "bins": [
         "bin"
@@ -45,16 +45,16 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_linux_arm64",
-          "sha256": "3104a2ac42a402e47fc57d5fb18dcb96dbd93e523cc24e0bd0362163a7efd643"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_linux_arm64",
+          "sha256": "4c6251405c805fb59f02fd18708392f4a3bb2ce6ef0fb9068f1202870b6d7a61"
         },
         "linux-x64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_linux_amd64",
-          "sha256": "672efb0a9c6981abe5e780ad41d7683248ad59b93408b9938624aa1e8cceaec9"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_linux_amd64",
+          "sha256": "989793820a5e27b738b7da0c4a61d28820f96059192be208d381560d5637649b"
         },
         "macos-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_darwin_arm64",
-          "sha256": "198c6fbc026bfcba95a7911531e4f417059671d0bc4c031326e4b7078f2c5e9d"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_darwin_arm64",
+          "sha256": "486f7fe78c0f2c949791af7e9bd26bb5f5d6f63594b671a19ff872de0a62cb2b"
         }
       }
     },
@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-27",
+      "version": "nightly-2026-12-28",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-27",
+      "packageId": "nightly-2026-12-28",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-27"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-28"
       },
       "options": {
         "rustComponents": [
@@ -1124,7 +1124,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.8",
+      "version": "1.12.9",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1135,24 +1135,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "0ff1a0ca40e0f8abfcec5f548af92d569210088338f786f90ab1930949d28b05"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "44b1be2f4dc0ba2292e145246328dab234632c2863f4ac06ab36c394656bd74b"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "0ff1a0ca40e0f8abfcec5f548af92d569210088338f786f90ab1930949d28b05"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "44b1be2f4dc0ba2292e145246328dab234632c2863f4ac06ab36c394656bd74b"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d44543644993567702348fb0014339e4c134f48b203abd419893bb3c34adb902"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5d79cca42574e36a856a8d84b927bdc62ecabbddc4264c2b1e0a905ae0d4023a"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d44543644993567702348fb0014339e4c134f48b203abd419893bb3c34adb902"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5d79cca42574e36a856a8d84b927bdc62ecabbddc4264c2b1e0a905ae0d4023a"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.8/tombi-cli-1.12.8-aarch64-apple-darwin.tar.gz",
-          "sha256": "757f955e427e08597b269a676654bea835d09e77f66a8937ebe98baaa2eea474"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-apple-darwin.tar.gz",
+          "sha256": "1dfba3ac36907f63e501713c2c7bbacd632c55ef3d29c7ab8e12801141b57bf3"
         }
       }
     },
@@ -1810,5 +1810,5 @@
       }
     }
   },
-  "digest": "sha256:26cac4eb00ec25cd5973ca8960758baa268c7c633d31c0b701cba91376c3c0b4"
+  "digest": "sha256:fa44cace4a0dbcf322bfaab74e7eb2f365a0e562e17d1cd7629364adab7dc693"
 }
