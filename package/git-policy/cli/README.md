@@ -7580,7 +7580,10 @@ The merge is not made again when:
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits or a deletion the old or moved head does not already hold;
+  a captured layer equal to an entry of either head is dropped,
+  an absent layer counts as equal to a head only where that head has no entry at the path,
+  and a path stays captured while either layer differs from both heads;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
 

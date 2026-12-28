@@ -238,14 +238,17 @@ fn is_a_space(byte: &u8) -> bool {
 
 /// What:
 ///  The captured work with every layer equal to an old or new head entry removed,
+///  an absent layer counting as equal only when a listing has no entry at that path,
 ///  in one pass over each listing and one map lookup per listing entry.
 /// Why:
 ///  A repository has many more entries than a capture has paths,
 ///  so looking through every entry for each captured path is quadratic work.
+///  A deletion is carried as an absent layer,
+///  so an absent layer that differs from a commit is the person's work to keep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const captureWithoutEntries = (capture, oldListing, headListing) => { const byPath = new Map(capture.paths.map((p, i) => [p.path, i])); for (const entry of records(oldListing).concat(records(headListing))) { const at = byPath.get(entry.path); if (at !== undefined) matchLayers(capture.paths[at], entry); } return capture; };
+/// const captureWithoutEntries = (capture, oldListing, headListing) => { const byPath = new Map(capture.paths.map((p, i) => [p.path, i])); const listed = [[false, false]]; for (const entry of records(oldListing).concat(records(headListing))) { const at = byPath.get(entry.path); if (at !== undefined) { markListed(entry, listed[at]); matchLayers(capture.paths[at], entry); } } return capture.paths.filter((p, at) => !(matchesAbsent(p, listed[at]) && matchesPresent(p, at))); };
 /// ```
 pub(crate) fn capture_without_entries(
     capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
@@ -258,7 +261,20 @@ pub(crate) fn capture_without_entries(
     }
     let mut worktree_matches: Vec<bool> = vec![false; capture.paths.len()];
     let mut index_matches: Vec<bool> = vec![false; capture.paths.len()];
-    for listing in [old_listing, head_listing] {
+    // What: whether the old listing and the head listing name each captured path at all.
+    // Why:  an absent captured layer is equal to a commit only when that commit has no entry there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldListed = new Array(capture.paths.length).fill(false);
+    // const headListed = new Array(capture.paths.length).fill(false);
+    // ```
+    let mut old_listed: Vec<bool> = vec![false; capture.paths.len()];
+    let mut head_listed: Vec<bool> = vec![false; capture.paths.len()];
+    for (listing, listed) in [
+        (old_listing, &mut old_listed),
+        (head_listing, &mut head_listed),
+    ] {
         for (path, before) in crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_git_runs::records(listing) {
             #[cfg(test)]
             {
@@ -268,6 +284,14 @@ pub(crate) fn capture_without_entries(
             let Some(at): Option<&usize> = by_path.get(path.as_slice()) else {
                 continue;
             };
+            // What: mark this captured path as named by the listing being read.
+            // Why:  a listing that names no entry at the path marks it absent, which is compared after both listings are read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // listed[*at] = true;
+            // ```
+            listed[*at] = true;
             let mut words = before.split(is_a_space);
             let Some(mode): Option<&[u8]> = words.next() else {
                 continue;
@@ -293,8 +317,25 @@ pub(crate) fn capture_without_entries(
             }
         }
     }
+    // What: whether an absent layer matches a listing because that listing has no entry at this path.
+    // Why:  a deletion already held by a commit is not the person's work to carry onto it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absentMatches = !(oldListed[at] && headListed[at]);
+    // ```
     let mut paths = Vec::new();
     for (at, captured) in capture.paths.iter().enumerate() {
+        let absent_matches: bool = !(old_listed[at] && head_listed[at]);
+        if captured.worktree.is_none() && absent_matches {
+            worktree_matches[at] = true;
+        }
+        if captured.index.is_none() && absent_matches {
+            index_matches[at] = true;
+        }
+        if worktree_matches[at] && index_matches[at] {
+            continue;
+        }
         let worktree = if worktree_matches[at] {
             None
         } else {
@@ -305,13 +346,11 @@ pub(crate) fn capture_without_entries(
         } else {
             captured.index.clone()
         };
-        if worktree.is_some() || index.is_some() {
-            paths.push(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::CapturedPath {
-                path: captured.path.clone(),
-                worktree,
-                index,
-            });
-        }
+        paths.push(crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::CapturedPath {
+            path: captured.path.clone(),
+            worktree,
+            index,
+        });
     }
     if paths.is_empty() {
         return None;

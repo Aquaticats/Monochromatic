@@ -17750,6 +17750,12 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  Before it is made again,
+  each captured layer equal to an entry of the old head or the moved head is dropped,
+  an absent layer counting as equal to a head only when that head has no entry at the path,
+  so a captured path stays while either of its layers differs from both heads;
+  a deletion of a path both heads still hold is therefore the person's work,
+  and the merge is kept on its side ref instead of being made again.
   When the target branch's upstream already holds a merge of the same two commits with the same tree
   under another commit id,
   recovery lands that merge instead of making a second,
@@ -17819,7 +17825,7 @@ on the commit path:
   Where it cannot be made again
   (a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
-  captured edits in the save,
+  captured edits or a deletion in the save,
   a signed or unreadable saved commit,
   or a refusing tree check) the command says which merge did not land and why,
   and leaves the same words for the next command of the worktree that has the typed branch checked out,
