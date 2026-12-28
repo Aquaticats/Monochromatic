@@ -1347,6 +1347,7 @@ fn a_copied_file_changed_between_looks_makes_the_second_look_read_it_again() {
         "the differing copy keeps the worktree: {first:?}"
     );
     std::fs::write(worktree_copy.as_path(), b"A=1\n").expect("the worktree's changed copy");
+    std::thread::sleep(Duration::from_millis(50));
     let second: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
     assert_eq!(
