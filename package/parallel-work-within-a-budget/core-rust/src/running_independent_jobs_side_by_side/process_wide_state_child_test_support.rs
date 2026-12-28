@@ -43,9 +43,7 @@
 ///  so this file states a request and never builds a command of its own.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
-    started,
-    the_one_test_it_ran_passed,
-    what_the_pipe_holds,
+    passed,
 };
 /// What:
 ///  `OsStr` is borrowed operating-system text of raw bytes,
@@ -209,27 +207,11 @@ pub fn run_the_body_in_a_child_of_its_own(
     // passed({ exactTest: path, environment, ...plainRequest() });
     // ```
     // The parent's whole assertion is this child's result, and a child that ran no test fails here.
-    // The wait is for the child's own ending rather than a clock: a slow host delays work the child is doing,
-    // and the test runner's own per-test limit is what ends a child that never ends.
-    let mut child: std::process::Child = started(ChildTest {
+    let _output = passed(ChildTest {
         exact_test: path.as_str(),
         environment: environment.as_slice(),
         ..ChildTest::default()
     });
-    let status: std::process::ExitStatus = loop {
-        if let Some(status) = child.try_wait().expect("the child's status") {
-            break status;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    };
-    let stdout: Vec<u8> = what_the_pipe_holds(child.stdout.take());
-    let stderr: Vec<u8> = what_the_pipe_holds(child.stderr.take());
-    let output: std::process::Output = std::process::Output {
-        status,
-        stdout,
-        stderr,
-    };
-    the_one_test_it_ran_passed(path.as_str(), &output);
 }
 
 /// What:
