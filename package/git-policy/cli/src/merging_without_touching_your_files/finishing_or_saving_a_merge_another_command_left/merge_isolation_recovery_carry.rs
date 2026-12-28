@@ -100,7 +100,10 @@ pub(crate) async fn carry_the_capture_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
-            let record = intent_path(place.git_dir.as_path(), intent.owner.transaction_id.as_str());
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
                 error: RecoveryError(the_work_could_not_be_carried(
                     &other,
@@ -194,7 +197,10 @@ pub(crate) async fn carry_onto_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
-            let record = intent_path(place.git_dir.as_path(), intent.owner.transaction_id.as_str());
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
                 error: RecoveryError(the_work_could_not_be_carried(
                     &other,
@@ -254,7 +260,10 @@ pub(crate) async fn restore_the_capture_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
-            let record = intent_path(place.git_dir.as_path(), intent.owner.transaction_id.as_str());
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
                 error: RecoveryError(the_work_could_not_be_carried(
                     &other,

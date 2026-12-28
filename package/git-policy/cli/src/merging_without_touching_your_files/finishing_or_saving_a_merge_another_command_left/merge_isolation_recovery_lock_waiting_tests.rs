@@ -1322,7 +1322,10 @@ fn a_record_without_a_side_ref_gives_the_edits_back_at_once_while_the_branch_is_
     )
     .expect("kept");
     let record: PathBuf = record_with_a_capture(&world, id, &capture);
-    git(world.repo.as_path(), &["checkout", "--quiet", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["checkout", "--quiet", "--", "f.txt"],
+    );
     assert_eq!(
         std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
         b"f.txt base\n",
@@ -1344,7 +1347,10 @@ fn a_record_without_a_side_ref_gives_the_edits_back_at_once_while_the_branch_is_
         person,
         "the person's edit is back in its file: {text}"
     );
-    assert!(!record.exists(), "the record goes once the edits are back: {text}");
+    assert!(
+        !record.exists(),
+        "the record goes once the edits are back: {text}"
+    );
     assert!(lock.is_file(), "the branch lock stays: {text}");
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
