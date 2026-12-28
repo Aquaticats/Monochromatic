@@ -19,10 +19,7 @@ import type {
   RunCommitAttempt,
   RunCommitPort,
 } from '../run-commit/port.ts';
-import {
-  guestCommandOutcomeOf,
-  type GuestCommandOutcome,
-} from '../run-commit/connection-lost.ts';
+import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { awsCreate, } from './create.ts';
@@ -167,10 +164,10 @@ export function createAwsRunCommitPort(): RunCommitPort {
           kind: 'connection-lost',
         };
       }
-      return guestCommandOutcomeOf({
+      return {
         code,
-        detail: `aws ssh exited ${String(code,)}`,
-      },);
+        kind: 'exited',
+      };
     },
     validateName(name: string,): void {
       validateAwsName(name,);

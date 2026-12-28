@@ -174,11 +174,6 @@ export type AwsMachineRecord = {
   readonly zone?: string;
   readonly memoryGiB?: number;
   /**
-   Market the machine was rented from, so a run can tell a spot machine taken
-   back from any other machine that ended.
-   */
-  readonly market?: 'on-demand' | 'spot';
-  /**
    Name of the schedule that deletes the machine at its time.
    */
   readonly scheduleName?: string;

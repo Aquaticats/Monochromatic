@@ -784,12 +784,7 @@ await describe({
         await using made = await awsRunCommitCase({
           sandbox,
           world: awsWorldOf({ machines: {
-            fails: {
-              'ec2 describe-instances': {
-                message: 'An error occurred (RequestError) when calling the DescribeInstances operation: the stand-in did not answer',
-                times: 3,
-              },
-            },
+            describeFailsAfterCommand: 3,
             guest: 'connection-breaks',
           }, },),
         },);
@@ -842,7 +837,7 @@ await describe({
           `printf 'line\\n'; printf 'report\\n' > report.txt; exit 255`,
         ],);
         expect(result.exitCode,).toBe(255,);
-        expect(result.stdout,).toContain('line\n',);
+        expect(result.stdout.trim(),).toBe('line',);
         expect(result.stderr,).not.toContain('broke off',);
         expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('report\n',);
         expect(await runningMachinesOf(made,),).toEqual([],);

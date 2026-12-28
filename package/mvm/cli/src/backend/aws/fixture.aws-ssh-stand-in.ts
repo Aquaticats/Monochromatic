@@ -240,6 +240,19 @@ async function waitForFile(file: string,): Promise<void> {
 }
 
 /**
+ Whether this case's guest connection ends before the command runs.
+
+ @param machines - the case's machine scenario
+
+ @returns whether the stand-in connection ends with status 255
+ */
+function endsConnection(machines: Readonly<Record<string, unknown>>,): boolean {
+  return (machines.guest === 'spot-taken-back')
+    || (machines.guest === 'ended-by-timer')
+    || (machines.guest === 'connection-breaks');
+}
+
+/**
  Where a word of `scp` stands on this computer.
 
  @param guest - folder standing for the guest's files
@@ -442,7 +455,7 @@ async function main(): Promise<void> {
           .write('us-east-1a',);
       }
     }
-    else if ((machines.guest === 'spot-taken-back') || (machines.guest === 'ended-by-timer') || (machines.guest === 'connection-breaks')) {
+    else if (endsConnection(machines,)) {
       if (machines.guest === 'spot-taken-back') {
         await setStandInMachinesState({
           spotStatus: 'instance-terminated-no-capacity',
@@ -457,6 +470,18 @@ async function main(): Promise<void> {
           stateDirectory,
           stateReason: 'Client.InstanceInitiatedShutdown',
         },);
+      }
+      if ((machines.guest === 'connection-breaks')
+        && (machines.describeFailsAfterCommand !== undefined)
+        && ((typeof machines.describeFailsAfterCommand) === 'number')
+        && (machines.describeFailsAfterCommand > 0)) {
+        await writeFile(
+          join(
+            stateDirectory,
+            'amazon-describe-fails',
+          ),
+          String(machines.describeFailsAfterCommand,),
+        );
       }
       process.stderr
         .write('client_loop: send disconnect: Broken pipe\n',);

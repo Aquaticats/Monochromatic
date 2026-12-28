@@ -1084,6 +1084,37 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
     return await answerIam(call,);
   if (operation === 'ec2 describe-instances') {
     /**
+     Remaining calls that fail after the guest connection broke.
+     */
+    const failingFile = join(
+      stateDirectory,
+      'amazon-describe-fails',
+    );
+    /**
+     Stored count of remaining failing calls.
+     */
+    const remaining = await stored(failingFile,);
+    /**
+     Whether this call is one of the remaining failing ones.
+     */
+    const isFailing = (remaining !== NOT_STORED)
+      && ((typeof remaining.value) === 'number')
+      && (remaining.value > 0);
+    if (isFailing) {
+      await (remaining.value === 1
+        ? rm(failingFile,)
+        : keep({
+          path: failingFile,
+          value: remaining.value - 1,
+        },));
+      return {
+        failure: {
+          message: 'An error occurred (RequestError) when calling the DescribeInstances operation: Amazon did not answer',
+          status: REFUSED_STATUS,
+        },
+      };
+    }
+    /**
      Filter words.
      */
     const filters = wordsAfter({

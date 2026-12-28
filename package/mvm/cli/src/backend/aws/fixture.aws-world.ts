@@ -86,6 +86,11 @@ export type MachineWorld = {
     readonly times?: number;
   }>>;
   /**
+   How many `ec2 describe-instances` calls Amazon fails after the guest
+   connection breaks, before answering again.
+   */
+  readonly describeFailsAfterCommand?: number;
+  /**
    Operation whose answer is cut off after it acted.
    */
   readonly loses?: string;

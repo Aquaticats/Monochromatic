@@ -272,7 +272,6 @@ export async function awsCreate({
     progress.record = {
       ...progress.record,
       instanceId,
-      market: offer.market,
       memoryGiB: offer.memoryGiB,
     };
     try {
@@ -305,7 +304,6 @@ export async function awsCreate({
       progress.record = {
         endsAt,
         instanceId,
-        market: offer.market,
         memoryGiB: offer.memoryGiB,
         name,
         region,
