@@ -25,7 +25,7 @@ const CHANGE_WAIT_MS = 20_000;
  `pauseBeforeWriteMs` in the list makes every change slow, for the test that
  shows this.
  */
-export const CHANGE_THE_MACHINE_LIST = `
+export const CHANGE_THE_MACHINE_LIST: string = `
 function changeTheMachineList(change) {
   const file = path.join(process.env.MVM_FAKE_SSH_STATE, 'utm.json')
   const lock = file + '.change'
