@@ -19,8 +19,7 @@ Run inside `systemd-run --user --scope --slice=agent-work.slice`:
 
 ```sh
 # one command, on 2026-12-01, on this workstation
-systemd-run --user --scope --quiet --collect --property=Delegate=yes \
-  --property=BogusProp=1 -- true
+systemd-run --user --scope --quiet --collect --property=Delegate=yes --property=BogusProp=1 -- true
 ```
 
 Its whole standard error was one line,
@@ -47,9 +46,7 @@ Run inside the same kind of scope:
 
 ```sh
 # one call, on 2026-12-01, on this workstation
-busctl call --user org.freedesktop.systemd1 /org/freedesktop/systemd1 \
-  org.freedesktop.systemd1.Manager StartTransientUnit \
-  'ssa(sv)a(sa(sv))' cargo-shadow-probe-bogus-1.scope fail 1 BogusProp s 1 0
+busctl call --user org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' cargo-shadow-probe-bogus-1.scope fail 1 BogusProp s 1 0
 ```
 
 Its answer:

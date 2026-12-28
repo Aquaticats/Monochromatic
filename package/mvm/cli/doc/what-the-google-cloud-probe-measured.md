@@ -83,23 +83,7 @@ with the machine label and the host public key replaced by placeholders:
 
 ```sh
 # package/mvm/cli/doc/what-the-google-cloud-probe-measured.md
-gcloud compute instances create <probe-machine> \
-  --zone=northamerica-northeast1-a \
-  --machine-type=n4-highcpu-4 \
-  --image-family=ubuntu-2404-lts-amd64 \
-  --image-project=ubuntu-os-cloud \
-  --boot-disk-size=20GB \
-  --boot-disk-type=hyperdisk-balanced \
-  --no-service-account --no-scopes \
-  --network=default \
-  --subnet=default \
-  --no-address \
-  --tags=mvm-ssh \
-  --labels=mvm=true \
-  --metadata=ssh-keys=ubuntu:<host-public-key> \
-  --provisioning-model=SPOT \
-  --instance-termination-action=DELETE \
-  --format=json(name,zone.basename(),status,machineType.basename(),scheduling.provisioningModel,scheduling.instanceTerminationAction)
+gcloud compute instances create <probe-machine> --zone=northamerica-northeast1-a --machine-type=n4-highcpu-4 --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud --boot-disk-size=20GB --boot-disk-type=hyperdisk-balanced --no-service-account --no-scopes --network=default --subnet=default --no-address --tags=mvm-ssh --labels=mvm=true --metadata=ssh-keys=ubuntu:<host-public-key> --provisioning-model=SPOT --instance-termination-action=DELETE --format='json(name,zone.basename(),status,machineType.basename(),scheduling.provisioningModel,scheduling.instanceTerminationAction)'
 ```
 
 The design's create request names a 20 GiB `pd-balanced` boot disk.

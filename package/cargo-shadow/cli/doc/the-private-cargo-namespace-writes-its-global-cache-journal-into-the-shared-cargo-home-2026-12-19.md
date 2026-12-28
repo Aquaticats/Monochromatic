@@ -88,9 +88,7 @@ Inside the namespace the probe ran:
 
 ```sh
 # package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md
-unshare --user --map-root-user --mount --propagation private -- \
-  node "$S/mechanism_child.ts" "$S/mechanism/<arm>/shared" \
-  "$S/mechanism/<arm>/state" <mode> <rows>
+unshare --user --map-root-user --mount --propagation private -- node "$S/mechanism_child.ts" "$S/mechanism/<arm>/shared" "$S/mechanism/<arm>/state" <mode> <rows>
 ```
 
 The child mounted a tmpfs on `state`,
