@@ -1,5 +1,6 @@
 // Holds the this-machine guest guard and the measured share plan without a guest.
 
+import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
   resolveGuestBackend,
 } from './guest-backend.ts';
@@ -24,6 +25,9 @@ import {
   refusalOfThisMachine,
   thisMachineModuleStep,
 } from './this-machine-guest.ts';
+
+// The subjects get a home of their own before any of them starts, so nothing here can write under the caller's.
+await useTheHomeACheckWritesUnder({ name: 'add-suite-on-this-machine', },);
 
 //region Constants
 
