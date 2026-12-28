@@ -124,7 +124,7 @@ Gulim,
 GulimChe,
 Dotum and DotumChe.
 
-**Player pictures:**
+### Player pictures
 
 - The released `music-player-0.2.1-alpha.6-windows-x64.exe` from GitHub release `music-player-v0.2.1-alpha.6`,
   whose SHA-256 is `23f7040229c3842984b6f6e42de6833c9ca0a71d482a74f4fd2ced2051257d36`,
