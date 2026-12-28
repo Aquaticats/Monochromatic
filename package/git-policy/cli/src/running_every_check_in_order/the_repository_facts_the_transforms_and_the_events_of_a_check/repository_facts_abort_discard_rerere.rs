@@ -31,10 +31,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// The output of one captured Git run.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// Running one real-Git read or the private `rerere` start.
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::{
-    READ_CEILING,
-    run_metadata_git_without,
-};
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::run_metadata_git_without;
+/// The interface through which the provider answers the repository location.
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Converting the path bytes Git printed into a filesystem path.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Reading and writing plain files without waiting on a pipe.
@@ -344,7 +343,6 @@ fn run_private_rerere(
         arguments.as_slice(),
         facts.overlay.as_slice(),
         remove,
-        READ_CEILING,
     )
     .ok()?;
     return Some(answer);
