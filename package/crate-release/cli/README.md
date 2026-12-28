@@ -487,11 +487,16 @@ and each step that publishes one that is no alpha says `NOT TESTED` as a warning
 - a crate no hosted runner can test,
   named with its reason in `ci-push-checks-rust-tests-exemptions.data.ts`;
 - a crate whose entry of `releasable-crates.json` holds `notTestedBecause`,
-  which only a crate without a `test` target may hold.
-  The Git wrapper is one:
-  its suite is the container gate its writer runs after a release,
-  and its `dispatchGate` runs before a dispatch that is not an alpha.
-  The publish run runs neither and cannot see whether either ran.
+  which only a crate without a `test` target may hold;
+  none holds it now.
+
+The tests of the Git wrapper that run here are its library tests.
+Its container gate,
+which its writer runs after a release,
+and its `dispatchGate`,
+which runs before a dispatch that is not an alpha,
+run outside the publish run,
+which cannot see whether either ran.
 
 What the record does not say:
 
