@@ -1469,6 +1469,26 @@ impl Fixture {
         return self.zfs_value("guid", dataset);
     }
 
+    /// The live GUID of one dataset,
+    /// or nothing when it does not stand.
+    /// Why one question and not a look followed by a read:
+    ///  the commit service destroys what a stopped add left,
+    ///  and it may do so between the two.
+    fn guid_if_it_stands(
+        &self,
+        dataset: &str,
+    ) -> Option<String> {
+        let output: Output = self.zfs(&["get", "-H", "-o", "value", "guid", dataset]);
+        if !output.status.success() {
+            return None;
+        }
+        return Some(
+            String::from_utf8_lossy(output.stdout.as_slice())
+                .trim()
+                .to_string(),
+        );
+    }
+
     /// The device number the kernel assigned the checkout's mount,
     /// which `F16` says is anonymous and need not come back,
     /// and which the record therefore never holds.
@@ -1736,9 +1756,11 @@ impl Fixture {
                 parse_mount_intent(intent.as_str()).expect("the unmount intent is the route's own");
             assert_eq!(parsed.operation, MountOperation::Unmount);
             let nonce: RequestNonce = parsed.nonce;
+            let Some(guid) = self.guid_if_it_stands(clone.as_str()) else {
+                return;
+            };
             let dataset: DatasetGuid =
-                DatasetGuid::parse(self.dataset_guid(clone.as_str()).as_str())
-                    .expect("the clone's GUID is canonical");
+                DatasetGuid::parse(guid.as_str()).expect("the clone's GUID is canonical");
             let receipt: CloneMountReceipt = CloneMountReceipt {
                 dataset,
                 operation: MountOperation::Unmount,
@@ -2003,10 +2025,7 @@ impl Fixture {
     ) {
         let slot: PathBuf = self.slot(name);
         let clone: String = self.clone(name);
-        let clone_guid: String = match self.dataset_stands(clone.as_str()) {
-            true => self.dataset_guid(clone.as_str()),
-            false => String::new(),
-        };
+        let clone_guid: String = self.guid_if_it_stands(clone.as_str()).unwrap_or_default();
         let table: String = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
         for line in table.lines() {
             let Some(point) = line.split(' ').nth(4) else {
