@@ -71,6 +71,8 @@ pub(super) fn record_examined(
     match examined {
         Examined::Removed => {
             forget_kept(place.common_dir, one.worktree.as_path());
+            crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory::service()
+                .forget_worktree(one.worktree.as_path());
             sweep.removed.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -78,6 +80,8 @@ pub(super) fn record_examined(
         }
         Examined::RemovedAround(left) => {
             forget_kept(place.common_dir, one.worktree.as_path());
+            crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory::service()
+                .forget_worktree(one.worktree.as_path());
             sweep.removed_around.push(RemovedAroundWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -86,6 +90,8 @@ pub(super) fn record_examined(
         }
         Examined::EmptiedAround => {
             forget_kept(place.common_dir, one.worktree.as_path());
+            crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory::service()
+                .forget_worktree(one.worktree.as_path());
             sweep.removed_emptied.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -93,6 +99,8 @@ pub(super) fn record_examined(
         }
         Examined::Unfinished(report) => {
             forget_kept(place.common_dir, one.worktree.as_path());
+            crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory::service()
+                .forget_worktree(one.worktree.as_path());
             sweep.unfinished.push(UnfinishedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),

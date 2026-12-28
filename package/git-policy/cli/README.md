@@ -2470,6 +2470,22 @@ A landed worktree is removed provided all of these hold:
 
 A worktree that fails one of those is kept and the report says why.
 
+The sweep asks every reason to stay that needs no copied file's content before it compares any ignored file:
+the branch,
+the clone lock,
+an unfinished operation,
+a process working in the worktree and an unsaved record of its own Git directory keep it without a file read.
+A comparison of one copied ignored file with the compared checkout is remembered in the service's process memory,
+not on disk,
+by both files' device,
+inode,
+size,
+change time and modification time,
+and made again when any of those changed;
+a stamp too recent to trust is not remembered,
+the memory is bounded and forgets worktrees that are gone,
+and before a worktree is removed its ignored files are read afresh so a remembered answer never decides a removal.
+
 An ordinary add writes a creation record after Git accepts the worktree.
 A successful ZFS clone takes a separate path.
 It has a dataset identity and binding,

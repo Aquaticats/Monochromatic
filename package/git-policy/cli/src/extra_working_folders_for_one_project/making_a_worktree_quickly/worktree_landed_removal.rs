@@ -198,6 +198,10 @@ pub(super) fn sweep_selected(
     if candidates.is_empty() {
         return sweep;
     }
+    // What: forget the remembered file comparisons of worktrees that are no longer there.
+    // Why:  a worktree removed between rounds must not keep its part of the bounded memory.
+    crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory::service()
+        .forget_gone_worktrees();
     let already_looked: HashSet<PathBuf> = match sweep_id {
         Some(id) => looked_at_worktrees(place.common_dir, id)
             .into_iter()

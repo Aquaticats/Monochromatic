@@ -4547,6 +4547,23 @@ A try that looked at a worktree buys one more try before the retry limit gives t
 so every sweep ends after some tries,
 however many worktrees there are.
 Whether a worktree may be removed is decided by the same rule as before.
+Every reason to stay that needs no copied file's content is asked before any copied file is compared:
+the branch,
+the clone lock,
+an unfinished operation,
+a process working in the worktree and an unsaved record of its own Git directory come before the ignored-file comparison.
+The comparison of one copied ignored file with the compared checkout is remembered in the service's process memory,
+not on disk,
+by both files' device,
+inode,
+size,
+change time and modification time,
+and is made again when any of those changed;
+a stamp `stamp_is_settled` does not trust is not remembered.
+The memory keeps at most 32 worktrees and 512 comparisons for each and forgets worktrees whose folder is gone.
+Before a worktree is removed,
+its ignored files are read afresh:
+a remembered answer never decides a removal.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4727,8 +4744,9 @@ The service proves that same list again immediately before it destroys anything
 the registrations are read again,
 the lock and the marks are looked for again,
 the process table is read again,
-the ignored files are compared again with the checkout chosen as "Which checkout the ignored files of a landed worktree
+the ignored files are compared again afresh with the checkout chosen as "Which checkout the ignored files of a landed worktree
 are compared with" says,
+without a remembered comparison deciding the removal,
 from the branch and the commit the landing record in the registration names,
 found at that moment,
 the records of the worktree's own Git directory are copied again,

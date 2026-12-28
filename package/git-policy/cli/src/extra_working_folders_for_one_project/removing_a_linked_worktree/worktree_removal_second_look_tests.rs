@@ -10,9 +10,21 @@
 //! const why = whyTheWorktreeStays(look, worktree, admin); expect(why).toContain('process 4242 is working in it');
 //! ```
 
-use super::SecondLook;
+use super::{
+    FileComparisonControls,
+    SecondLook,
+};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::{
+    COMPARE_BUFFER_BYTES,
+    LIVE_REGULAR_FILE_OPENER,
+    OpensRegularFiles,
+};
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    age,
+    remove,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
@@ -229,6 +241,7 @@ fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
             proc_root: table.as_path(),
             landed_on: None,
             source: Some(fixture.main.as_path()),
+            file_comparison: None,
         };
         assert_eq!(
             why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path()),
@@ -260,6 +273,7 @@ fn a_hidden_process_naming_the_worktree_on_its_command_line_stops_the_second_loo
         proc_root: table.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -290,6 +304,7 @@ fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     assert_eq!(
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path()),
@@ -319,6 +334,7 @@ fn a_worktree_a_process_is_working_in_stays_on_the_second_look() {
         proc_root: table.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -362,6 +378,7 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -416,6 +433,7 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -473,6 +491,7 @@ fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -507,6 +526,7 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -566,6 +586,7 @@ fn an_ordinary_add_ignored_file_main_changed_after_the_add_goes() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -591,6 +612,7 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
         proc_root: empty.as_path(),
         landed_on: None,
         source: None,
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -628,6 +650,7 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
         proc_root: table.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
@@ -1159,6 +1182,7 @@ fn the_second_look_names(fixture: &Fixture) -> Option<String> {
         proc_root: table.as_path(),
         landed_on: None,
         source: Some(fixture.main.as_path()),
+        file_comparison: None,
     };
     return why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
 }
@@ -1199,6 +1223,138 @@ fn a_nested_worktree_whose_head_names_no_branch_keeps_the_outer_one() {
         said.contains("no branch"),
         "the reason says the nested worktree's HEAD names no branch: {said}"
     );
+}
+
+/// What:
+///  An opener that counts how many regular files a look opens.
+/// Why:
+///  A second look over an unchanged kept worktree must open no copied file again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CountingOpener { opens = 0; openRegularFile(path) { this.opens++; return LIVE_REGULAR_FILE_OPENER.openRegularFile(path); } }
+/// ```
+struct CountingOpener<'a> {
+    /// The number of opens made so far.
+    opens: &'a std::cell::Cell<usize>,
+}
+
+impl OpensRegularFiles for CountingOpener<'_> {
+    fn open_regular_file(
+        &self,
+        path: &Path,
+    ) -> Result<Option<std::fs::File>, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError>{
+        self.opens.set(self.opens.get() + 1);
+        return LIVE_REGULAR_FILE_OPENER.open_regular_file(path);
+    }
+}
+
+#[test]
+fn a_second_look_at_an_unchanged_kept_worktree_opens_no_copied_file_again() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-remembered-large", "*.log\n");
+    let large: Vec<u8> = vec![b'x'; COMPARE_BUFFER_BYTES * 2];
+    std::fs::write(fixture.main.join("big.log").as_path(), large.as_slice())
+        .expect("the repository's large ignored file");
+    std::fs::write(fixture.worktree.join("big.log").as_path(), large.as_slice())
+        .expect("the worktree's large copied ignored file");
+    std::fs::write(
+        fixture.main.join("own.log").as_path(),
+        b"the repository's own\n",
+    )
+    .expect("the repository's differing file");
+    std::fs::write(
+        fixture.worktree.join("own.log").as_path(),
+        b"the person's own\n",
+    )
+    .expect("the differing file that keeps the worktree");
+    std::thread::sleep(Duration::from_millis(50));
+    let memory: ComparisonMemory = ComparisonMemory::new();
+    let opens: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    let opener: CountingOpener<'_> = CountingOpener {
+        opens: &opens,
+    };
+    let controls: FileComparisonControls<'_> = FileComparisonControls {
+        memory: &memory,
+        opener: &opener,
+    };
+    let context = git_context();
+    let empty: PathBuf = fixture.root.join("proc");
+    std::fs::create_dir(empty.as_path()).expect("an empty process table");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: empty.as_path(),
+        landed_on: None,
+        source: Some(fixture.main.as_path()),
+        file_comparison: Some(controls),
+    };
+    let first: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    assert!(
+        first
+            .as_deref()
+            .is_some_and(|why| return why.contains("own.log")),
+        "the differing file keeps the worktree: {first:?}"
+    );
+    let first_opens: usize = opens.replace(0);
+    assert!(first_opens > 0, "the first look opened the copied files");
+    let second: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    assert!(
+        second
+            .as_deref()
+            .is_some_and(|why| return why.contains("own.log")),
+        "the unchanged worktree is still kept: {second:?}"
+    );
+    assert_eq!(
+        opens.get(),
+        0,
+        "the second look opened no copied file of the unchanged worktree"
+    );
+    remove(fixture.root.as_path());
+}
+
+#[test]
+fn a_copied_file_changed_between_looks_makes_the_second_look_read_it_again() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-changed-copied", "*.log\n");
+    let main_copy: PathBuf = fixture.main.join("copy.log");
+    let worktree_copy: PathBuf = fixture.worktree.join("copy.log");
+    std::fs::write(main_copy.as_path(), b"A=1\n").expect("the repository's copy");
+    std::fs::write(worktree_copy.as_path(), b"B=1\n").expect("the worktree's differing copy");
+    std::thread::sleep(Duration::from_millis(50));
+    let memory: ComparisonMemory = ComparisonMemory::new();
+    let controls: FileComparisonControls<'_> = FileComparisonControls {
+        memory: &memory,
+        opener: &LIVE_REGULAR_FILE_OPENER,
+    };
+    let context = git_context();
+    let empty: PathBuf = fixture.root.join("proc");
+    std::fs::create_dir(empty.as_path()).expect("an empty process table");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        proc_root: empty.as_path(),
+        landed_on: None,
+        source: Some(fixture.main.as_path()),
+        file_comparison: Some(controls),
+    };
+    let first: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    assert!(
+        first
+            .as_deref()
+            .is_some_and(|why| return why.contains("copy.log")),
+        "the differing copy keeps the worktree: {first:?}"
+    );
+    std::fs::write(worktree_copy.as_path(), b"A=1\n").expect("the worktree's changed copy");
+    std::thread::sleep(Duration::from_millis(50));
+    let second: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    assert_eq!(
+        second, None,
+        "the changed copy is read again and no longer keeps the worktree"
+    );
+    remove(fixture.root.as_path());
 }
 
 /// What:
