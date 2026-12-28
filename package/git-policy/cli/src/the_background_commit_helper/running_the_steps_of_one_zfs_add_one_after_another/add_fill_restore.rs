@@ -104,7 +104,8 @@ pub(super) fn the_restore_still_runs(
 pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
-) -> Result<(), String> {
+    manifest: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
+) -> Result<Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>, String>{
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
         index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
@@ -141,6 +142,9 @@ pub(super) fn restore_the_clone(
         begin_step("zfsRestore"),
         super::add_fill_keep_the_writers_files::keep_who_wrote(input),
     )?;
+    input.stops.hold("kept-files").map_err(|reason| {
+        return reason;
+    })?;
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty(
@@ -175,7 +179,6 @@ pub(super) fn restore_the_clone(
             input.hash_length,
         )?;
     }
-    super::add_fill_keep_the_writers_files::put_back_and_name(input, kept.as_slice())?;
     debug(
         TAG,
         format!(
@@ -185,5 +188,5 @@ pub(super) fn restore_the_clone(
         )
         .as_str(),
     );
-    return Ok(());
+    return Ok(manifest);
 }

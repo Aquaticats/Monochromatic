@@ -1,406 +1,285 @@
 //! What:
-//!  Keep the bytes of every file somebody changed,
-//!  made or removed in
-//!  the mounted clone after it was mounted,
-//!  and before the restore overwrites
-//!  or removes it.
+//!  Moving into the clone's trash every path somebody wrote into the mounted
+//!  clone after it was mounted,
+//!  before the restore overwrites or removes it,
+//!  and naming each one and where its bytes are once at the add's end.
 //! Why:
-//!  The clone is mounted at the add's destination before the restore runs,
-//!  so a person's editor can already write there.
-//!  The restore's `git clean --force -d` and `git read-tree --reset -u`
-//!  overwrite and remove without asking,
-//!  so the bytes are copied into the
-//!  clone's trash before the restore and put back in place after the
-//!  restore's writes and checks,
-//!  where the file then differs from the commit
-//!  as after any edit.
-//!  The capture taken just before the snapshot records every tracked path's
-//!  own facts,
-//!  so a path whose facts moved since the capture is one written
-//!  after the mount,
-//!  and the add names each one and where its bytes are once
-//!  at its end.
+//!  The clone stands at the destination before the restore runs,
+//!  so an editor
+//!  can write there.
+//!  One rename into the trash keeps bytes,
+//!  mode,
+//!  times and a
+//!  link as it is and costs nothing for a large file.
+//!  The trash's own manifest
+//!  carries the entries;
+//!  a marker in each entry names the path it came from,
+//!  so
+//!  a killed and repeated add names what the first run set aside.
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
-    CapturedEntry,
-    CapturedKind,
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
+    entry_metadata_at,
+    make_directory_at,
+    rename_at,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
-    bytes_as_hexadecimal,
-    hexadecimal_as_bytes,
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
+    ObjectId,
+    identity_at,
+};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
+    open_directory_at,
+    open_file_at,
+    open_root,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
     TrashManifest,
-    is_trash_name,
+    entry_name,
 };
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest;
-use std::ffi::OsStr;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange_trash::make_a_trash;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_keep_the_writers_paths::{
+    base_name,
+    differing_paths,
+    open_trash,
+    read_marker,
+    write_marker,
+    write_manifest,
+};
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::io::Write as _;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
     PathBuf,
 };
 
-/// One file somebody wrote into the worktree while the add ran.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct KeptFile {
-    /// The path below the clone root.
-    pub(crate) path: Vec<u8>,
-    /// Whether the person changed,
-    /// made or removed the path.
-    pub(crate) what: KeptWhat,
-    /// The trash entry that holds the bytes,
-    /// when there are bytes.
-    pub(crate) store: Option<String>,
-}
-
-/// What somebody did to one path.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum KeptWhat {
-    /// Changed a file that was there.
-    Changed,
-    /// Made a file that was not there.
-    Made,
-    /// Removed a file that was there.
-    Removed,
-}
-
-impl KeptWhat {
-    fn word(self) -> &'static str {
-        return match self {
-            KeptWhat::Changed => "changed",
-            KeptWhat::Made => "made",
-            KeptWhat::Removed => "removed",
-        };
-    }
-
-    fn parse(word: &str) -> Option<KeptWhat> {
-        return match word {
-            "changed" => Some(KeptWhat::Changed),
-            "made" => Some(KeptWhat::Made),
-            "removed" => Some(KeptWhat::Removed),
-            _ => None,
-        };
-    }
-}
-
-/// The wrapper record that names the kept files of one add.
-fn record_path(input: &FillInput<'_>) -> PathBuf {
-    return input.home.join(format!("{}.kept-files", input.slot));
-}
-
-/// Whether a file's own facts match the capture entry it was taken from.
-fn facts_match(
-    entry: &CapturedEntry,
-    meta: &std::fs::Metadata,
-    link_target: Option<&[u8]>,
-) -> bool {
-    let kind: CapturedKind = if meta.file_type().is_symlink() {
-        CapturedKind::Link
-    } else if meta.file_type().is_file() {
-        CapturedKind::Regular
-    } else {
-        return false;
+fn set_aside(
+    (trash, manifest): (&std::fs::File, &mut TrashManifest),
+    chain: &mut DirectoryChain<'_>,
+    path: &[u8],
+    shown: &str,
+    entry_index: usize,
+) -> Result<(), String> {
+    let Ok(names) = plain_components(Path::new(OsStr::from_bytes(path))) else {
+        return Err(format!("{shown} is not a plain path"));
     };
-    if kind != entry.kind {
-        return false;
-    }
-    if meta.len() != entry.size {
-        return false;
-    }
-    if (meta.mtime(), meta.mtime_nsec() as u32) != entry.mtime {
-        return false;
-    }
-    if (meta.ctime(), meta.ctime_nsec() as u32) != entry.ctime {
-        return false;
-    }
-    if ((meta.mode() & 0o100) != 0) != entry.executable {
-        return false;
-    }
-    if kind == CapturedKind::Link && link_target != entry.link_target.as_deref() {
-        return false;
-    }
-    return true;
-}
-
-/// Open or make the clone's trash and answer its directory.
-fn trash_directory(clone_root: &Path) -> Result<PathBuf, String> {
-    let parent: PathBuf = clone_root.join(TRASH_PARENT);
-    if let Ok(listing) = std::fs::read_dir(parent.as_path()) {
-        for entry in listing.flatten() {
-            if let Some(name) = entry.file_name().to_str()
-                && is_trash_name(name)
-                && entry.path().is_dir()
-            {
-                return Ok(entry.path());
+    let Some((name, parents)) = names.split_last() else {
+        return Err(format!("{shown} is not a plain path"));
+    };
+    let parent = match chain.directory(parents) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "{shown} cannot be reached without following a link ({error})"
+            ));
+        }
+    };
+    let entry: String = entry_name(entry_index);
+    let entry_dir: std::fs::File = match open_directory_at(trash, OsStr::new(entry.as_str())) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            match make_directory_at(trash, OsStr::new(entry.as_str()), 0o700) {
+                Ok(made) if made => {}
+                Ok(_already) => {}
+                Err(refused) => {
+                    return Err(format!(
+                        "{shown} cannot be set aside: the trash entry {entry} cannot be made ({refused})"
+                    ));
+                }
+            }
+            match open_directory_at(trash, OsStr::new(entry.as_str())) {
+                Ok(found) => found,
+                Err(refused) => {
+                    return Err(format!(
+                        "{shown} cannot be set aside: the trash entry {entry} cannot be opened ({refused})"
+                    ));
+                }
             }
         }
-    }
-    let root: std::fs::File = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(clone_root)
-        .map_err(|error| { return format!("the clone root {} cannot be opened ({error})", clone_root.display()); })?;
-    let made = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash(&root)?;
-    let name: String = made.name().to_string();
-    let trash_dir: PathBuf = parent.join(name.as_str());
-    // The manifest needs the trash directory's own identity; reopen it through the existing writer.
-    let dir_identity = {
-        let trash_root: std::fs::File =
-            std::fs::File::open(trash_dir.as_path()).map_err(|error| {
+        Err(error) => {
+            return Err(format!(
+                "{shown} cannot be set aside: the trash entry {entry} cannot be opened ({error})"
+            ));
+        }
+    };
+    write_marker(&entry_dir, path)
+        .map_err(|reason| return format!("{shown} cannot be set aside: {reason}"))?;
+    if manifest.entries.get(entry_index).is_none() {
+        let identity: ObjectId =
+            identity_at(trash, OsStr::new(entry.as_str())).map_err(|error| {
                 return format!(
-                    "the trash {} cannot be opened ({error})",
-                    trash_dir.display()
+                    "{shown} cannot be set aside: the trash entry cannot be identified ({error})"
                 );
             })?;
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash_root)
-            .map_err(|error| { return format!("the trash cannot be examined ({error})"); })?
-    };
-    let manifest: TrashManifest = TrashManifest {
-        name: name.clone(),
-        trash: dir_identity,
-        entries: Vec::new(),
-        kept: true,
-        copied_git: None,
-        inherited: 0,
-    };
-    worktree_trash_own_manifest::write(clone_root, &manifest)?;
-    return Ok(trash_dir);
-}
-
-/// Find what somebody changed,
-/// made or removed in the clone since the capture,
-/// copy the bytes into the trash,
-/// and write down where each one's bytes are.
-pub(crate) fn keep_who_wrote(input: &FillInput<'_>) -> Result<Vec<KeptFile>, String> {
-    let record: PathBuf = record_path(input);
-    if let Ok(text) = std::fs::read_to_string(record.as_path())
-        && let Some(kept) = parse_record(input, text.as_str())
-    {
-        return Ok(kept);
+        manifest.entries.push(identity);
+        write_manifest(trash, manifest)?;
     }
-    let mut kept: Vec<KeptFile> = Vec::new();
-    for entry in &input.capture.entries {
-        let relative: &Path = Path::new(OsStr::from_bytes(entry.path.as_slice()));
-        let full: PathBuf = input.clone_root.join(relative);
-        let looked = std::fs::symlink_metadata(full.as_path());
-        match entry.kind {
-            CapturedKind::Absent => {
-                if looked.is_ok() {
-                    kept.push(KeptFile {
-                        path: entry.path.clone(),
-                        what: KeptWhat::Made,
-                        store: None,
-                    });
-                }
-            }
-            CapturedKind::Regular | CapturedKind::Link => match looked {
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    kept.push(KeptFile {
-                        path: entry.path.clone(),
-                        what: KeptWhat::Removed,
-                        store: None,
-                    });
-                }
-                Err(_error) => {}
-                Ok(meta) => {
-                    let link_target: Option<Vec<u8>> = if meta.file_type().is_symlink() {
-                        std::fs::read_link(full.as_path())
-                            .ok()
-                            .map(|target| return target.as_os_str().as_bytes().to_vec())
-                    } else {
-                        None
-                    };
-                    if !facts_match(entry, &meta, link_target.as_deref()) {
-                        kept.push(KeptFile {
-                            path: entry.path.clone(),
-                            what: KeptWhat::Changed,
-                            store: None,
-                        });
-                    }
-                }
-            },
-        }
-    }
-    let baseline: Vec<Vec<u8>> = input
-        .source
-        .dirty
-        .as_ref()
-        .map(|dirty| return dirty.untracked.clone())
-        .unwrap_or_default();
-    if input.capture.head != input.capture.source_head {
-        let target: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target =
-            crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target {
-                admin: input.admin_path.to_path_buf(),
-                index: Some(input.admin_path.join(
-                    crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::PENDING_INDEX_NAME,
-                )),
-                pointer: input.pointer.to_vec(),
-                commit: input.capture.head.clone(),
-                differs: false,
-                line: String::new(),
-            };
-        let listed: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked(
-            input.context,
-            &target,
-            input.clone_root,
-        )?;
-        let captured: std::collections::BTreeSet<Vec<u8>> = input
-            .capture
-            .entries
-            .iter()
-            .map(|entry| return entry.path.clone())
-            .collect();
-        for listed_path in listed {
-            if captured.contains(&listed_path)
-                || kept.iter().any(|one| return one.path == listed_path)
-            {
-                continue;
-            }
-            let under_baseline: bool = baseline.iter().any(|base| {
-                let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-                return listed_path == trimmed
-                    || (listed_path.starts_with(trimmed)
-                        && listed_path.get(trimmed.len()) == Some(&b'/'));
-            });
-            if under_baseline {
-                continue;
-            }
-            kept.push(KeptFile {
-                path: listed_path,
-                what: KeptWhat::Made,
-                store: None,
-            });
-        }
-    }
-    if kept.is_empty() {
-        return Ok(kept);
-    }
-    let trash: PathBuf = trash_directory(input.clone_root)?;
-    for (index, file) in kept.iter_mut().enumerate() {
-        if file.what == KeptWhat::Removed {
-            continue;
-        }
-        let full: PathBuf = input
-            .clone_root
-            .join(Path::new(OsStr::from_bytes(file.path.as_slice())));
-        let bytes: Vec<u8> = std::fs::read(full.as_path()).map_err(|error| {
-            return format!(
-                "{} cannot be read before the restore ({error})",
-                full.display()
-            );
-        })?;
-        let name: String = format!("kept-{index}");
-        std::fs::write(trash.join(name.as_str()).as_path(), bytes.as_slice()).map_err(|error| {
-            return format!(
-                "the kept copy of {} cannot be written ({error})",
-                full.display()
-            );
-        })?;
-        file.store = Some(name);
-    }
-    let mut text: String = format!("nonce={}\n", input.nonce.as_str());
-    for file in &kept {
-        text.push_str(format!("{}=", file.what.word()).as_str());
-        text.push_str(bytes_as_hexadecimal(file.path.as_slice()).as_str());
-        if let Some(store) = file.store.as_ref() {
-            text.push_str(format!(" {store}").as_str());
-        }
-        text.push('\n');
-    }
-    std::fs::write(record.as_path(), text.as_bytes()).map_err(|error| {
-        return format!("the kept-files record cannot be written ({error})");
-    })?;
-    return Ok(kept);
-}
-
-/// Read the kept files when this add's own record stands.
-fn parse_record(
-    input: &FillInput<'_>,
-    text: &str,
-) -> Option<Vec<KeptFile>> {
-    let mut lines = text.lines();
-    if lines.next() != Some(format!("nonce={}", input.nonce.as_str()).as_str()) {
-        return None;
-    }
-    let mut kept: Vec<KeptFile> = Vec::new();
-    for line in lines {
-        let (what_word, rest) = line.split_once('=')?;
-        let what: KeptWhat = KeptWhat::parse(what_word)?;
-        let (hex_path, store) = match rest.split_once(' ') {
-            Some((hex_path, store)) => (hex_path, Some(store.to_string())),
-            None => (rest, None),
-        };
-        let path: Vec<u8> = hexadecimal_as_bytes(hex_path)?;
-        kept.push(KeptFile {
-            path,
-            what,
-            store,
-        });
-    }
-    return Some(kept);
-}
-
-/// Put every kept file back in place after the restore wrote and checked,
-/// and name each one and where its bytes are once.
-pub(crate) fn put_back_and_name(
-    input: &FillInput<'_>,
-    kept: &[KeptFile],
-) -> Result<(), String> {
-    if kept.is_empty() {
-        return Ok(());
-    }
-    let trash: PathBuf = trash_directory(input.clone_root)?;
-    let mut lines: Vec<String> = Vec::new();
-    for file in kept {
-        let full: PathBuf = input
-            .clone_root
-            .join(Path::new(OsStr::from_bytes(file.path.as_slice())));
-        let shown: String = String::from_utf8_lossy(file.path.as_slice()).into_owned();
-        match file.what {
-            KeptWhat::Removed => {
-                match std::fs::remove_file(full.as_path()) {
-                    Ok(()) => {}
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                    Err(error) => {
-                        return Err(format!("{shown} could not be left removed ({error})"));
-                    }
-                }
-                lines.push(format!("{shown} (removed, and left removed)"));
-            }
-            KeptWhat::Changed | KeptWhat::Made => {
-                let store: &String = file.store.as_ref().ok_or_else(|| {
-                    return format!("the kept record of {shown} names no copy of its bytes");
-                })?;
-                let bytes: Vec<u8> =
-                    std::fs::read(trash.join(store.as_str()).as_path()).map_err(|error| {
-                        return format!("the kept copy of {shown} cannot be read ({error})");
-                    })?;
-                if let Some(parent) = full.parent() {
-                    std::fs::create_dir_all(parent).map_err(|error| {
-                        return format!("the folder of {shown} cannot be made ({error})");
-                    })?;
-                }
-                std::fs::write(full.as_path(), bytes.as_slice()).map_err(|error| {
-                    return format!("{shown} cannot be put back in place ({error})");
-                })?;
-                lines.push(format!(
-                    "{shown} (kept in place; its bytes are also at {})",
-                    trash.join(store.as_str()).display()
-                ));
-            }
-        }
-    }
-    let said: String = format!(
-        "monochromatic-git-policy-cli: kept what was written in the new worktree while the add ran: {}.\n",
-        lines.join("; ")
-    );
-    let _written: std::io::Result<()> = std::io::stderr().write_all(said.as_bytes());
+    rename_at(
+        parent,
+        name.as_os_str(),
+        &entry_dir,
+        name.as_os_str(),
+        false,
+    )
+    .map_err(|error| return format!("{shown} cannot be set aside into the trash ({error})"))?;
     return Ok(());
 }
 
-/// Forget the kept-files record once the fill finished.
-pub(crate) fn forget(input: &FillInput<'_>) {
-    let _removed: std::io::Result<()> = std::fs::remove_file(record_path(input).as_path());
+/// Find an existing entry of this add that already names `path`,
+/// so a resume
+/// reuses it instead of making another.
+fn entry_for(
+    trash: &std::fs::File,
+    manifest: &TrashManifest,
+    path: &[u8],
+) -> Option<usize> {
+    for index in 0..manifest.entries.len() {
+        let entry: String = entry_name(index);
+        let Ok(dir) = open_directory_at(trash, OsStr::new(entry.as_str())) else {
+            continue;
+        };
+        if read_marker(&dir).as_deref() == Some(path) {
+            return Some(index);
+        }
+    }
+    return None;
+}
+
+/// Read one trash's manifest inside a directory of another trash,
+/// for an
+/// inherited trash a previous attempt of this add left.
+fn nested_manifest(dir: &std::fs::File) -> Option<TrashManifest> {
+    let file: std::fs::File = open_file_at(dir, OsStr::new(".manifest")).ok()?;
+    let mut bytes: Vec<u8> = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(&file, 1_048_577), &mut bytes).ok()?;
+    if bytes.len() > 1_048_576 {
+        return None;
+    }
+    let text: String = String::from_utf8(bytes).ok()?;
+    let name: String = String::from_utf8(vec![b'0'; 40]).ok()?;
+    return TrashManifest::decode(name.as_str(), text.as_str()).ok();
+}
+
+/// Move kept entries out of inherited trashes into this trash's own entries,
+/// so the service never deletes them,
+/// and answer the manifest that names them.
+fn adopt_inherited(
+    trash: &std::fs::File,
+    manifest: &TrashManifest,
+) -> Result<TrashManifest, String> {
+    let mut updated: TrashManifest = manifest.clone();
+    if manifest.inherited == 0 {
+        return Ok(updated);
+    }
+    for index in 0..manifest.inherited {
+        let entry: String = entry_name(index);
+        let Ok(dir) = open_directory_at(trash, OsStr::new(entry.as_str())) else {
+            continue;
+        };
+        let Some(old) = nested_manifest(&dir) else {
+            continue;
+        };
+        for old_index in 0..old.entries.len() {
+            let old_name: String = entry_name(old_index);
+            let Ok(old_dir) = open_directory_at(&dir, OsStr::new(old_name.as_str())) else {
+                continue;
+            };
+            let Some(path) = read_marker(&old_dir) else {
+                continue;
+            };
+            let Ok(base) = base_name(path.as_slice()) else {
+                continue;
+            };
+            if entry_metadata_at(&old_dir, base.as_os_str()).is_err() {
+                continue;
+            }
+            let new_name: String = entry_name(updated.entries.len());
+            let identity: ObjectId =
+                identity_at(&dir, OsStr::new(old_name.as_str())).map_err(|error| {
+                    return format!("an inherited kept entry cannot be identified ({error})");
+                })?;
+            rename_at(
+                &dir,
+                OsStr::new(old_name.as_str()),
+                trash,
+                OsStr::new(new_name.as_str()),
+                false,
+            )
+            .map_err(|error| {
+                return format!("an inherited kept entry cannot be adopted ({error})");
+            })?;
+            updated.entries.push(identity);
+            write_manifest(trash, &updated)?;
+        }
+    }
+    return Ok(updated);
+}
+
+/// Set aside every path somebody wrote into the mounted clone,
+/// in the clone's
+/// trash,
+/// before the restore writes over it.
+///
+/// # Errors
+/// A path cannot be examined or renamed into the trash,
+/// or its manifest cannot
+/// be written;
+/// the refusal names the path and the add ends before the restore.
+pub(crate) fn set_aside_who_wrote(
+    input: &FillInput<'_>,
+    manifest: Option<TrashManifest>,
+) -> Result<Option<TrashManifest>, String> {
+    let root: std::fs::File = open_root(input.clone_root)
+        .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
+    let mut current: Option<TrashManifest> = manifest;
+    if let Some(existing) = current.as_ref() {
+        let trash: std::fs::File = open_trash(&root, existing, input.clone_root)?;
+        let adopted: TrashManifest = adopt_inherited(&trash, existing)?;
+        if adopted != *existing {
+            write_manifest(&trash, &adopted)?;
+        }
+        current = Some(adopted);
+    }
+    let paths: Vec<Vec<u8>> = differing_paths(input)?;
+    if paths.is_empty() {
+        return Ok(current);
+    }
+    let mut manifest: TrashManifest = match current {
+        Some(found) => found,
+        None => {
+            let made: TrashManifest = make_a_trash(&root, input.clone_root)?;
+            let trash: std::fs::File = open_trash(&root, &made, input.clone_root)?;
+            write_manifest(&trash, &made)?;
+            made
+        }
+    };
+    let trash: std::fs::File = open_trash(&root, &manifest, input.clone_root)?;
+    let Ok(chain_root) = root.try_clone() else {
+        return Err(String::from("the clone root cannot be held"));
+    };
+    let Ok(mut chain) = DirectoryChain::new(&chain_root) else {
+        return Err(String::from("the clone root cannot be walked"));
+    };
+    for path in &paths {
+        let shown: String = String::from_utf8_lossy(path.as_slice()).into_owned();
+        let index: usize = match entry_for(&trash, &manifest, path.as_slice()) {
+            Some(found) => found,
+            None => manifest.entries.len(),
+        };
+        set_aside(
+            (&trash, &mut manifest),
+            &mut chain,
+            path.as_slice(),
+            shown.as_str(),
+            index,
+        )?;
+    }
+    write_manifest(&trash, &manifest)?;
+    return Ok(Some(manifest));
 }
