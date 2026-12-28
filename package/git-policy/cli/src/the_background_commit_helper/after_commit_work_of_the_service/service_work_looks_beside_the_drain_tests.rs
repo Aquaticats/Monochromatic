@@ -45,6 +45,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     prepare_to_notice,
     record_from_a_signal_handler,
@@ -891,7 +892,8 @@ fn start_a_child_with_home(
 
 fn kill_the_child(mut child: Child) {
     let _killed: std::io::Result<()> = child.kill();
-    let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+    let _reaped: std::process::ExitStatus =
+        wait_within(child, Duration::from_secs(30)).expect("the child is reaped");
 }
 
 /// A slot claim whose holder is killed leaves a wait in the drain,
