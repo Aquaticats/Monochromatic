@@ -17,21 +17,25 @@
 //! Both are decided here,
 //! so every read of native Git in this harness is bounded and says what it waited for.
 
-use super::support::hermetic;
-use crate::supervisor_kills::take_kill;
-/// The mark a thread of this process holds on a command while it waits for it,
-/// and the message of a kill the supervisor made.
-use crate::supervisor_registry::{
-    Occupied,
-    waiting_for,
+use super::support::{
+    hermetic,
+    put_bound,
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::TIMED_OUT_SIGNAL;
+use crate::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
+use crate::support_observation_bound_what_the_wait_answers_with::{
+    Ending,
+    LineBound,
+};
 use crate::support_program_names_and_time_bound::{
+    COMMAND_BOUND_VARIABLE,
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
 };
-use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::io::{
     Read,
@@ -42,7 +46,6 @@ use std::path::Path;
 use std::process::{
     Child,
     Command,
-    ExitStatus,
     Output,
     Stdio,
 };
@@ -90,9 +93,9 @@ pub fn native_git_bound(
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
         crate::supervisor_monitor::ensure_monitor();
     }
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command.arg("--signal=KILL").arg(seconds).arg(REAL_GIT);
+    let mut command: Command = Command::new(REAL_GIT);
     hermetic(&mut command, fixture, OsStr::new("/usr/bin:/bin"));
+    put_bound(&mut command, seconds);
     return command;
 }
 
@@ -127,11 +130,23 @@ pub fn native_git_output(
     bound: &str,
 ) -> Output {
     let line: String = spelled(command);
-    let bounded: String = format!("/usr/bin/timeout --signal=KILL {bound} {REAL_GIT}");
-    assert!(
-        line == bounded || line.starts_with(format!("{bounded} ").as_str()),
-        "this control asks for the failure of a command bounded at {bound} s and starts {line} instead: every read of native Git here keeps its stream in a file, so it must carry the bound in its own command line"
+    let bound_seconds: u64 = bound.parse().expect("a bound is whole seconds");
+    let line_bound: LineBound = line_bound_of(command);
+    assert_eq!(
+        command.get_program(),
+        REAL_GIT,
+        "this control asks for the failure of a command bounded at {bound} s and starts {line} instead: every read of native Git here is real Git"
     );
+    assert_eq!(
+        line_bound.kept,
+        std::time::Duration::from_secs(bound_seconds),
+        "this control asks for the failure of a command bounded at {bound} s and starts {line} instead: every read of native Git here keeps its stream in a file, so it must carry the bound the wait reads"
+    );
+    assert_eq!(
+        line_bound.stated, None,
+        "the harness's own wait keeps this bound, so no program in the line states one"
+    );
+    command.env_remove(COMMAND_BOUND_VARIABLE);
     let mut stdout: std::fs::File =
         tempfile::tempfile_in(&fixture.root).expect("a file for standard output");
     let mut stderr: std::fs::File =
@@ -151,38 +166,24 @@ pub fn native_git_output(
         ));
     let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(command).expect("native Git starts");
     let id: u32 = child.id();
-    // What: the mark saying this thread is waiting for that command, held until its ending is read.
-    // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that
-    //       claims it, however long this host takes to schedule the thread.
-    let _waiting: Occupied = waiting_for(id);
-    // What: `wait_within` waits for this read of native Git, with a ceiling of the bound its own command line states
-    //       (which `line_bound_of` reads from the `/usr/bin/timeout --signal=KILL <seconds>` the assert above requires)
-    //       plus `REAPING`, the window this harness gives a command it ended.
-    // Why:  the line's `timeout` and this wait would otherwise come due at the same instant, and the status the assertion
-    //       below reads, which names the command and the bound, would be lost to this wait's own `TimedOut`.
-    let line_bound: std::time::Duration =
-        crate::support_observation_bound::line_bound_of(command).kept;
-    let grace: std::time::Duration = crate::support_observation_bound::REAPING;
-    let status: ExitStatus = match wait_within(child, line_bound + grace) {
-        Ok(status) => status,
-        Err(error) => panic!(
-            "native Git {line} in {} was not reaped within its {bound} s bound and {} s more: {error}",
-            directory.display(),
-            grace.as_secs()
-        ),
-    };
+    let group: libc::pid_t =
+        libc::pid_t::try_from(id).expect("a process ID fits the pid type");
+    // What: the harness's own wait keeps the bound this command carries, ending the whole group at it.
+    // Why:  a `timeout` in front would pass no bytes that are not text on uutils coreutils
+    //       and would exit 124 where this wait ends the command with `SIGKILL`.
+    let answer = wait_under_bound(child, Some(group), line_bound, &[]);
     // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
-    if let Some(message) = take_kill(id) {
+    if let Some(message) = answer.supervisor_message {
         panic!("{message}");
     }
-    assert_ne!(
-        status.signal(),
-        Some(TIMED_OUT_SIGNAL),
-        "native Git {line} in {} was ended at its {bound} s bound: the control was waiting for Git to answer, so no field of what it would have answered can be compared, and the run fails here naming it instead of holding the run",
-        directory.display()
-    );
+    if answer.ending == Ending::AtTheBound || answer.status.signal() == Some(TIMED_OUT_SIGNAL) {
+        panic!(
+            "native Git {line} in {} was ended at its {bound} s bound: the control was waiting for Git to answer, so no field of what it would have answered can be compared, and the run fails here naming it instead of holding the run",
+            directory.display()
+        );
+    }
     return Output {
-        status,
+        status: answer.status,
         stdout: read_from_start(&mut stdout),
         stderr: read_from_start(&mut stderr),
     };

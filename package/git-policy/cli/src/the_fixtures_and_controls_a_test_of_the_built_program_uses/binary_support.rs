@@ -107,8 +107,26 @@ pub fn path_of_a_folder_that_links_only(
     return directory.into_os_string();
 }
 
+/// What:
+///  Give `command` the bound the harness's own wait keeps for it,
+/// in whole seconds.
+/// Why:
+///  The bound needs no outside program:
+///  `binary_support_observation_bound.rs` reads this figure and ends the command's whole process group at it,
+///  so the harness behaves the same on GNU coreutils and on uutils coreutils,
+///  whose `timeout` refuses arguments that are not text and exits 124 where GNU's dies by `SIGKILL`.
+pub fn put_bound(
+    command: &mut Command,
+    seconds: &str,
+) {
+    command.env(
+        crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE,
+        seconds,
+    );
+}
+
 /// A command for `program` (a wrapper path) under the given PATH,
-///  killed after `seconds`.
+///  bounded at `seconds` by the harness's own wait.
 pub fn bounded_for(
     fixture: &Fixture,
     program: &Path,
@@ -119,9 +137,9 @@ pub fn bounded_for(
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
         crate::supervisor_monitor::ensure_monitor();
     }
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command.arg("--signal=KILL").arg(seconds).arg(program);
+    let mut command: Command = Command::new(program);
     hermetic(&mut command, fixture, path);
+    put_bound(&mut command, seconds);
     if let Some(runtime) = service_runtime(fixture) {
         command.env("XDG_RUNTIME_DIR", runtime);
     }

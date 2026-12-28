@@ -2783,10 +2783,13 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
             "{layout}: the second add copied the Cargo build folder"
         );
         settle_service_work(repo.as_path());
+        // Why the build folder itself and not its `debug` child: with no registry crate in the offline cache the clean
+        // removes every artifact this two-crate workspace built, and Cargo drops the then-empty `debug` directory, while
+        // the published `target` folder is the filling's own work. The build below proves the folder is usable.
         let filled_in_the_end: bool = if external {
             build_folders_in(fixture.root.join("cargo-build").as_path()) > build_folders_before
         } else {
-            filled.join("target/debug").is_dir()
+            filled.join("target").is_dir()
         };
         assert!(
             filled_in_the_end,

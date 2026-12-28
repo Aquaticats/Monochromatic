@@ -26,6 +26,7 @@ use super::dead_index_lock::run_in_the_first_process_namespace;
 use super::merge_isolation::diverged;
 use super::service_commit::runtime_for;
 use super::support::{
+    bounded_for,
     hermetic,
     wrapper_first_path,
 };
@@ -42,6 +43,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -142,15 +144,11 @@ fn wrapped_on(
     runtime: &Path,
     arguments: &[&str],
 ) -> Command {
-    let mut command: Command = Command::new("/usr/bin/timeout");
-    command
-        .arg("--signal=KILL")
-        .arg(COMMIT_BOUND_SECONDS)
-        .arg(fixture.root.join("bin/git"));
-    hermetic(
-        &mut command,
+    let mut command: Command = bounded_for(
         fixture,
+        fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
+        COMMIT_BOUND_SECONDS,
     );
     command.env("XDG_RUNTIME_DIR", runtime);
     command.env(WAITING_NOTICE_VARIABLE, COMMIT_BOUND_SECONDS);
@@ -464,15 +462,17 @@ fn wait_for_event(
 }
 
 /// What:
-///  A stand-in named `git` whose working directory is `cwd`,
+///  A real Git reading its standard input whose working directory is `cwd`,
 ///  started before the lock and stopped so it is a living Git of that checkout.
 /// Why:
-///  The look at living Gits reads `/proc/<pid>/comm` and the working directory,
-///  so a copy of `sleep` named `git` in the checkout is a living Git of it that holds no descriptor on the lock.
+///  The look at living Gits reads `/proc/<pid>/comm` and the working directory;
+///  a copy of `sleep` named `git` was a living Git on GNU coreutils,
+///  but uutils coreutils is one multicall program that reads its own name and refuses the name `git`,
+///  so the stand-in is the real Git blocked on a pipe nobody closes and holding no descriptor on the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const child = spawn('sleep', ['120'], { cwd }); await comm(child.pid) === 'git'; return child;
+/// const child = spawn('/usr/bin/git', ['hash-object', '--stdin'], { cwd, stdio: ['pipe', 'ignore', 'ignore'] }); await comm(child.pid) === 'git'; return child;
 /// ```
 struct StandInGit {
     /// The process,
@@ -485,18 +485,14 @@ struct StandInGit {
 /// waits until its command name is Git's,
 /// and waits until it is older than a lock written now beyond the start-time resolution.
 fn start_stand_in_git(
-    fixture: &Fixture,
+    _fixture: &Fixture,
     cwd: &Path,
 ) -> StandInGit {
-    let folder: PathBuf = fixture.root.join("stand-in-git");
-    std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
-    let program: PathBuf = folder.join("git");
-    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
     let child: Child = spawn_owned(
-        Command::new(program.as_path())
-            .arg("120")
+        Command::new(REAL_GIT)
+            .args(["hash-object", "--stdin"])
             .current_dir(cwd)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null()),
     )
