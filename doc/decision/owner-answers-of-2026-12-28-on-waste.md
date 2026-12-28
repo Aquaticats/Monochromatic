@@ -275,3 +275,9 @@ A permanent fix is meant broadly:
 On that day neither `slopo` nor `duplicate-prose` was called by a workflow,
 a hook,
 the Git wrapper or a skill.
+
+> This computer is almost always go.
+> Go with that assumption.
+
+So what ends leftovers at the providers may be a task on the owner's computer.
+It does not have to be set at each provider.
