@@ -830,30 +830,28 @@ The old Mise hold ended with the reboot of 2026-12-19.
   before `0.6.1-alpha.150`.
   At 03:19 the owner's key touch rotated the silent system journal
   and loaded [the `fdinfo` rule of the `git` profile][fdinfo-rule].
-    the run logs are there.
+  Why that journal was silent is found and reproduced,
+  and [its page][silent-journal] has a remedy tried in a guest;
+  it is not installed on this computer.
 - Open before `0.6.1-alpha.150`,
   all of it on `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper` or a branch beside it:
   - The tests of the finished wrapper at GitHub.
-    In run 52243477859 211 of 16,067 were red:
-    the task `native.build` runs beside them,
-    and 101 seconds after the tests began it wrote a program without the test switches to the place they started theirs from.
-    They have a target folder of their own since commit f29cfa106b5,
-    and run 52255886533 has 28 red ones left:
-    Ubuntu 26.04 has the coreutils written in Rust,
-    whose `timeout` refuses an argument that is not UTF-8 and ends with 124.
-    An author makes the tests hold there,
-    in the worktree of this branch.
-  - Three repairs to join into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
-    the collecting branch of the release:
-    `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first`
-    (its author changes what counts as "the merge wrote nothing"),
-    `test/git-policy-cli-the-held-try-always-comes`
-    (ready:
-    the pause between two looks is now the time already waited,
-    65 of 65 tests green,
-    the new one red with the old formula),
-    and `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`
-    (its author writes a ZFS guest test under a profile that denies the read).
+    Run 52262017942 had 8 of 16,067 red.
+    They no longer start `timeout`,
+    because [the one of Ubuntu 26.04 differs][rust-timeout].
+    An author works on the ones still red,
+    in the worktree of this branch,
+    after merging the collecting branch into it.
+  - `fix/git-policy-cli-a-filled-build-folder-stays-small`,
+    the collecting branch of the release,
+    holds the merge that waits again for a lock,
+    the held try that always comes and the mounted worktree that is never called unmounted.
+    The whole run of 2026-12-28 04:34 on it had 16,070 of 16,093 tests green.
+    Six red ones are source rules those joins break,
+    and the packages beside the wrapper did not compile because the machine's disk was full;
+    an author works on both in that worktree.
+    The other red ones miss something on a bare rented machine,
+    `pwsh` or manual pages for example.
   - [The one publishing workflow][one-workflow],
     built by four authors since 03:27:
     an alpha of the wrapper needs its own tests
@@ -868,8 +866,22 @@ The old Mise hold ended with the reboot of 2026-12-19.
     After them:
     call both workflows from `cargo-publish.yml`,
     and let the next release's preparation name the red tests of the last check.
-  - With the owner's next touch of the key:
-    the root half of that release.
+  - With the owner's next touch of the key,
+    asked in one sitting:
+    the root half of that release,
+    and the drop-in of [the silent journal's page][silent-journal],
+    section "Mount /var/log before the flush".
+- After `0.6.1-alpha.150`:
+  an ignored file that came with a worktree and was never changed keeps no finished worktree,
+  also when `main` has deleted that file since (task 354).
+  Until then such a worktree stays for good:
+  nine did on 2026-12-28,
+  each for one file a Qt build writes.
+  Claude chose this without asking,
+  because the owner's [answers on waste][waste-answers] say that some routine data loss is expected
+  and is not a reason to ask.
+  A worktree still in use keeps its copy,
+  and a file changed after the add still keeps the worktree.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -995,6 +1007,9 @@ Each is the owner's and stays in force until the owner changes it.
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
 [one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
 [fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
+[waste-answers]: ../decision/owner-answers-of-2026-12-28-on-waste.md
+[silent-journal]: ../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md
+[rust-timeout]: ../troubleshooting/uutils-timeout-refuses-an-argument-that-is-not-utf-8-and-ends-with-124-after-a-kill.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md

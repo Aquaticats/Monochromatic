@@ -474,10 +474,10 @@ fn a_broken_plan_exits_with_code_two_naming_the_file() {
 #[test]
 fn outside_a_worktree_the_command_names_what_to_do() {
     let fixture = Fixture::new();
-    let lonely = fixture.directory.path().join("lonely");
-    fs::create_dir_all(&lonely).expect("make the directory");
+    // The fixture lies in the build folder, and a checkout that holds its build folder is a worktree above it.
+    // Nothing stands above the root of the file system.
     let output = fixture.run_in(
-        &lonely,
+        Path::new("/"),
         &["install", "--lockfile-only", "--frozen-lockfile"],
     );
     assert_eq!(output.status.code(), Some(USAGE_EXIT_CODE));

@@ -33,9 +33,14 @@ At the boots of 2026-12-15,
 the last two after a clean reboot,
 journald stored no system entry until it was rotated,
 so the larger journal cap's test could not be read at any of them.
-The third boot's evidence lacks the kernel ring lines of journald (`sudo dmesg`)
-and the inode of its open descriptor (`sudo stat --dereference /proc/<pid>/fd/<number>`):
-take these two first at the next boot.
+The cause was reproduced in a guest on 2026-12-28:
+journald opens its file before ZFS mounts `/var/log`,
+and then writes behind the mount.
+The remedy is the drop-in in section "Mount /var/log before the flush" of the page named in this section.
+It is not installed:
+it needs root,
+and the owner is asked for it together with the root half of `0.6.1-alpha.150`.
+A boot without it can be silent again.
 Within a few minutes of the next boot,
 read `sudo journalctl --system --boot --lines=+1 --no-pager`.
 When it prints `-- No entries --`,

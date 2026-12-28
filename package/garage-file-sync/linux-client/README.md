@@ -152,6 +152,29 @@ be re-included (`docs/guide/events.md` at `v3.2.1`);
 those files reach the bucket through the five-minute timer.
 The owner accepted this at 2026-11-25T20:41:14-05:00.
 
+## The alert of the Kopia backup
+
+The backup of this computer,
+`kopia-snapshot-all.service`,
+uses parts of the alert for the sync
+and has a program of its own,
+[`kopia-snapshot-all-alert.ts`](src/kopia-snapshot-all/kopia-snapshot-all-alert.ts).
+After the third failed run in a row it shows one notification,
+with the files Kopia could not read or its error,
+and says when the rest was saved.
+The notification stays until a backup works.
+systemd counts the failed runs,
+so the program keeps no count.
+
+The install task of this package does not write its drop-in.
+Copy it once,
+and it holds from the next login:
+
+```sh
+# repository root
+install --mode=644 package/garage-file-sync/linux-client/src/kopia-snapshot-all/kopia-snapshot-all.service.d/70-alert-on-third-failure.conf "$HOME/.config/systemd/user/kopia-snapshot-all.service.d/"
+```
+
 ## Install
 
 The files in `systemd/` and `config/garage-plain.yml` are the sources;

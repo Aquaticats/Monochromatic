@@ -3865,12 +3865,19 @@ written by Claude on 2026-12-26,
 revised by Claude on 2026-12-27,
 no review by another vendor has read it.
 
-The closure rule check takes one Namespace machine of 16 processors
-when that saves at least twelve minutes of a GitHub machine,
-and GitHub's machines otherwise.
-The Rust lint check and the Rust tests check take one Namespace machine when that saves at least twelve minutes,
-and GitHub's machines otherwise.
-When the time one of those two checks is expected to take on a Namespace machine is above ten minutes,
+The plan decides once for the whole run which checks take Namespace machines:
+`ci-push-checks-which-checks-take-namespace.ts` gets every selected check's end on GitHub's machines
+(longest shard and setup included) and on Namespace machines,
+and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
+Checks whose machine is fixed count with the time they end,
+and after each move the checks that now end last are asked about.
+The plan hands that answer to each shard matrix and logs the run's end,
+what moved,
+and any assumed time.
+A check that takes Namespace machines takes one of 16 processors for the closure rule,
+and one or two for the Rust lint and Rust tests checks.
+The closure rule check takes one when it takes any.
+When the time one of the two other checks is expected to take on a Namespace machine is above ten minutes,
 it takes two Namespace machines and cuts its crates over them;
 below that it keeps one.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides that number for both checks,

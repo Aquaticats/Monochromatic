@@ -39,8 +39,11 @@ use crate::search_index_tie_order::{
 };
 /// Imports the display path and folder lookup that a whole index or a snapshot of parts provides.
 use crate::search_index_view::ResultView;
-/// Imports the characters that separate words in a name.
-use crate::search_matcher::WORD_SEPARATORS;
+/// Imports the shared start rule and the inside-run test for ranking.
+use crate::search_matcher_term_start::{
+    may_term_begin,
+    starts_inside_run,
+};
 /// Import ICU4X's collator in its borrowed form.
 /// What:
 ///     `CollatorBorrowed` is the collator of the `icu_collator` library,
@@ -68,7 +71,8 @@ pub(crate) struct Ranked {
     /// Relevance tier:
     /// 0 whole name,
     /// 1 name prefix,
-    /// 2 later word.
+    /// 2 word start,
+    /// 3 inside a CJK run.
     pub(crate) tier: u8,
     /// UTF-16 length of the normalized name.
     pub(crate) nlen: u32,
@@ -80,41 +84,64 @@ pub(crate) struct Ranked {
 /// What:
 ///      `pub(crate) fn fast_tier(norm: &str, terms: &[String], joined: &str) -> Option<u8>`.
 ///  The relevance tier of a normalized name for already-normalized terms,
-/// or `None` when a term does not start a word.
+/// or `None` when a term does not occur at an allowed start.
 /// Why:
 ///       Same answer as `match_tier`:
-/// every term must occur at a word start;
+/// every term must occur at an allowed start;
 /// the name equal to the terms joined by a space is tier 0,
 /// a name that starts with the first term is tier 1,
-/// any other match is tier 2.
+/// a name whose terms all start a word is tier 2,
+/// and a name needing an inside-run match is tier 3.
 /// It searches bytes in place,
 /// so it does not allocate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fastTier = (norm: string, terms: string[], joined: string) => allStartAWord(norm, terms) ? tierOf(norm, terms, joined) : null;
+/// const fastTier = (norm: string, terms: string[], joined: string) => {
+///   /* every term must mayTermBegin at some occurrence; track if any only matches inside a run */
+///   return norm === joined ? 0 : norm.startsWith(terms[0]) ? 1 : allWordStart ? 2 : 3;
+/// };
 /// ```
 pub(crate) fn fast_tier(
     norm: &str,
     terms: &[String],
     joined: &str,
 ) -> Option<u8> {
-    let bytes: &[u8] = norm.as_bytes();
+    // Start by believing every term has an occurrence at a word start.
+    let mut every_term_starts_a_word: bool = true;
     for term in terms {
+        if term.is_empty() {
+            return None;
+        }
         let mut from: usize = 0;
         let mut found: bool = false;
+        let mut found_at_word_start: bool = false;
         while let Some(offset) = norm[from..].find(term.as_str()) {
             let start: usize = from + offset;
-            let previous_is_separator: bool =
-                start == 0 || WORD_SEPARATORS.contains(&char::from(bytes[start - 1]));
-            if previous_is_separator {
-                found = true;
+            // Read the whole character before this occurrence, or absent at the text start.
+            let before: Option<char> = if start == 0 {
+                None
+            } else {
+                norm[..start].chars().next_back()
+            };
+            // Read the occurrence's first character to test the shared start rule.
+            let Some(at_character) = norm[start..].chars().next() else {
                 break;
+            };
+            if may_term_begin(before, at_character) {
+                found = true;
+                if !starts_inside_run(before, at_character) {
+                    found_at_word_start = true;
+                    break;
+                }
             }
-            from = start + norm[start..].chars().next().map_or(1, char::len_utf8);
+            from = start + at_character.len_utf8();
         }
         if !found {
             return None;
+        }
+        if !found_at_word_start {
+            every_term_starts_a_word = false;
         }
     }
     if norm == joined {
@@ -122,6 +149,9 @@ pub(crate) fn fast_tier(
     }
     if matches!(terms.first(), Some(first) if norm.starts_with(first.as_str())) {
         return Some(1);
+    }
+    if !every_term_starts_a_word {
+        return Some(3);
     }
     return Some(2);
 }

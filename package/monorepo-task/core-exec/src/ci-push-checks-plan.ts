@@ -55,66 +55,24 @@ import {
   namedPackagesDecisionOf,
   requireNameablePackages,
 } from './ci-push-checks-plan-named-packages.ts';
-import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
-import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
+import { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
+import {
+  planMachinesOf,
+  type PendingMatrix,
+} from './ci-push-checks-plan-machines.ts';
+import { runKindOf, } from './ci-push-checks-run-kind.ts';
 import {
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
   type RecordState,
   WHOLE_TREE_START,
-  type WorkflowEventName,
 } from './ci-push-checks-types.ts';
 
+export { runKindOf, } from './ci-push-checks-run-kind.ts';
+export { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
+
 //region The words unnamed checks share
-
-/**
- The decision of a check a manual run did not name, which starts nothing and records nothing.
-
- A check that runs packages in shards still gets one placeholder shard, because GitHub refuses an empty matrix before the
- job's condition can skip it.
-
- @param check - the check the run did not name
-
- @returns its decision
-
- @example
- ```ts
- unnamedDecisionOf(check);
- ```
- */
-export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
-  /**
-   Whether the check runs its packages in shards.
-   */
-  const sharded = STATE_MERGE_OF_CHECK.has(check.id,);
-  return {
-    id: check.id,
-    run: false,
-    start: WHOLE_TREE_START,
-    reason: 'the manual run names other checks',
-    record: 'never',
-    fail: false,
-    ...(sharded
-      ? {
-        packages: '',
-        matrix: oneShardMatrix(),
-      }
-      : {}),
-  };
-}
-
-//endregion The words unnamed checks share
-
-//region The kind of run
-
-/**
- The ref a push to `main` names.
-
- Only this ref writes a record: a pull-request head can sit in `main`'s ancestry after a merge while having been validated
- for its own diff alone (the watermark decision's own reading of the same hazard).
- */
-export const MAIN_BRANCH_REF = 'refs/heads/main';
 
 /**
  A comparison this run has no base for, which is how a request with no base is told from a request with an empty range.
@@ -124,34 +82,7 @@ const NO_RANGE: ChangedPaths = {
   paths: new Set<string>(),
 };
 
-/**
- The kind of run one event and one ref name.
-
- @param event - the event that started the run
-
- @param ref - the ref the run was started for
-
- @returns the kind of run the plan decides in
-
- @example
- ```ts
- runKindOf({ event: 'push', ref: 'refs/heads/main' }); // 'push-main'
- ```
- */
-export function runKindOf({
-  event,
-  ref,
-}: {
-  readonly event: WorkflowEventName;
-  readonly ref: string;
-},): RunKind {
-  if (event === 'push') return ref === MAIN_BRANCH_REF ? 'push-main' : 'push-other';
-  if ((event === 'pull_request') || (event === 'merge_group')) return 'request';
-  if (event === 'schedule') return 'schedule';
-  return 'dispatch';
-}
-
-//endregion The kind of run
+//endregion The words unnamed checks share
 
 //region Assembling the plan
 
@@ -287,6 +218,25 @@ export type PlanInput = {
  ```
  */
 export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[]> {
+  return (await planDetailsOf(input,)).decisions;
+}
+
+/**
+ Every check's answer for one run and the line the plan's log says about the run's end.
+
+ @param input - the kind of run, this head, the anchors, the checks and the reads
+
+ @returns each check's decision and the plan's machine log line
+
+ @example
+ ```ts
+ await planDetailsOf({ kind: 'push-main', headCommit, baseCommit: '', dayStart: '', checks, graph, recordOf, changedPathsFrom });
+ ```
+ */
+export async function planDetailsOf(input: PlanInput,): Promise<{
+  readonly decisions: readonly CheckDecision[];
+  readonly log: string;
+}> {
   /**
    Each anchor's range, kept because several checks usually anchor at the same commit and one read answers them all.
    */
@@ -413,6 +363,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
+  /**
+   The shard matrices that wait until every selected check is known.
+   */
+  const pendingMatrices: PendingMatrix[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
     if ((named.size > 0) && (!named.has(check.id,))) {
@@ -488,15 +442,14 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         record: stored,
         headCommit: input.headCommit,
       },);
+      pendingMatrices.push({
+        decisionIndex: decisions.length,
+        checkId: check.id,
+        matrixOf: planner.value
+          .matrixOf,
+      },);
       decisions.push({
         ...recorded,
-        matrix: await planner.value
-          .matrixOf({
-            packages: recorded.packages,
-            runnerName: input.runnerName ?? '',
-            machines: input.machines ?? 'github',
-            ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
-          },),
         ...(carry === '' ? {} : { carry, }),
       },);
       continue;
@@ -551,7 +504,21 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  return withAndroidAppShardMatrix({ decisions, },);
+  /**
+   The decisions with their shard matrices filled from the plan's one machine answer.
+   */
+  const machines = await planMachinesOf({
+    decisions,
+    checks: input.checks,
+    pending: pendingMatrices,
+    runnerName: input.runnerName ?? '',
+    machines: input.machines ?? 'github',
+    ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
+  },);
+  return {
+    decisions: withAndroidAppShardMatrix({ decisions: machines.decisions, },),
+    log: machines.log,
+  };
 }
 
 //endregion Assembling the plan
