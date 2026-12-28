@@ -177,6 +177,7 @@ pub fn write_stand_ins(world: &World) {
         "git-lfs",
         "pnpm",
         "pants",
+        "pwsh",
         "node",
         "monochromatic-lint",
         "crun",
