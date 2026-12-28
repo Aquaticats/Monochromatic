@@ -2506,3 +2506,192 @@ fn an_abort_in_the_main_worktree_refuses_a_hand_resolution() {
     remove(&hatched_fixture);
     remove(&oracle);
 }
+
+/// What:
+///  A repository whose merge of `side2` into `main2` stops at a conflict that `rerere` resolves from a recorded postimage,
+///  leaving the file resolved in the worktree and its index entry unmerged.
+/// Why:
+///  Git prints `Resolved 'a.txt' using previous resolution.` and leaves the recorded postimage in the file,
+///  so the only change beside the merge's own state is the one Git itself put there.
+fn a_repository_where_a_recorded_resolution_applies(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, std::ffi::OsStr::new("repo"));
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "rerere.enabled", "true"],
+    );
+    std::fs::write(repo.join("a.txt"), b"base\n").expect("tracked file");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = plain(fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(repo.join("a.txt"), b"side\n").expect("side edit");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=side"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), b"main\n").expect("main edit");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    attempt(fixture, repo.as_path(), &["merge", "--no-edit", "side"]);
+    std::fs::write(repo.join("a.txt"), b"resolved\n").expect("the recorded resolution");
+    git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--no-edit"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "side2", base.as_str()],
+    );
+    std::fs::write(repo.join("a.txt"), b"side\n").expect("side2 edit");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=side2"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "main2", base.as_str()],
+    );
+    std::fs::write(repo.join("a.txt"), b"main\n").expect("main2 edit");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main2"],
+    );
+    let merged: Observed = run_direct(fixture, repo.as_path(), &["merge", "--no-edit", "side2"]);
+    let merged_said: String = stderr_of(&merged);
+    assert_eq!(
+        merged.code,
+        Some(1),
+        "the second merge stops on the same conflict: {merged_said}"
+    );
+    assert!(
+        merged_said.contains("Resolved 'a.txt' using previous resolution."),
+        "Git resolved the conflict from the recorded postimage: {merged_said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("the resolved file"),
+        b"resolved\n",
+        "Git left the recorded postimage in the worktree"
+    );
+    assert!(
+        plain(fixture, repo.as_path(), &["status", "--porcelain=v1"]).contains("UU a.txt"),
+        "Git left the index entry unmerged"
+    );
+    return repo;
+}
+
+/// What:
+///  A merge abort runs when the only difference from the recorded conflict result is the postimage `rerere` put there.
+/// Why:
+///  The file Git resolved itself stands in the rerere cache,
+///  so the abort loses nothing and must not be refused as a person's resolution.
+#[test]
+fn a_merge_abort_runs_after_a_recorded_resolution() {
+    let fixture: Fixture = fixture("abort-merge-rerere");
+    let repo: PathBuf = a_repository_where_a_recorded_resolution_applies(&fixture);
+    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--abort"]);
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "the abort runs: {said}");
+    assert!(
+        !rejected(&observed),
+        "the recorded resolution is not refused as a person's work: {said}"
+    );
+    assert!(
+        !git_path_is_there(&fixture, repo.as_path(), "MERGE_HEAD"),
+        "the merge is gone: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("a.txt"),
+        b"main\n",
+        "the checkout is back to the branch's own bytes: {said}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A merge abort is refused when a person changed the file after `rerere` resolved it.
+/// Why:
+///  Only content equal to the recorded postimage is Git's own;
+///  anything else is the person's work and must keep the refusal.
+#[test]
+fn a_merge_abort_refuses_a_recorded_resolution_a_person_changed() {
+    let fixture: Fixture = fixture("abort-merge-rerere-changed");
+    let repo: PathBuf = a_repository_where_a_recorded_resolution_applies(&fixture);
+    std::fs::write(repo.join("a.txt"), b"changed by person\n").expect("the person's edit");
+    let before: String = state_after(&fixture, repo.as_path(), &["a.txt"]);
+    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--abort"]);
+    let said: String = stderr_of(&observed);
+    assert!(
+        rejected(&observed),
+        "the changed resolution is refused: {said}"
+    );
+    assert!(
+        said.contains("a.txt (a resolution or edit you made since Git stopped at the conflict)"),
+        "the refusal names the changed file: {said}"
+    );
+    assert_eq!(
+        state_after(&fixture, repo.as_path(), &["a.txt"]),
+        before,
+        "nothing was changed: {said}"
+    );
+    assert!(
+        git_path_is_there(&fixture, repo.as_path(), "MERGE_HEAD"),
+        "the merge still waits: {said}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A merge abort is refused when the person resolved the conflict by hand and `rerere` recorded no postimage for it.
+/// Why:
+///  With no recorded resolution there is nothing Git itself put there to compare with,
+///  so the resolution is the person's work.
+#[test]
+fn a_merge_abort_refuses_a_person_resolution_with_no_record() {
+    let fixture: Fixture = fixture("abort-merge-no-rerere-record");
+    let repo: PathBuf = main_worktree_at_a_conflicted_merge(&fixture, None);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "rerere.enabled", "true"],
+    );
+    std::fs::write(repo.join("a.txt"), b"resolved by hand\n").expect("the resolution");
+    let before: String = state_after(&fixture, repo.as_path(), &["a.txt"]);
+    let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--abort"]);
+    let said: String = stderr_of(&observed);
+    assert!(
+        rejected(&observed),
+        "a hand resolution with no record is refused: {said}"
+    );
+    assert!(
+        said.contains("a.txt (a resolution or edit you made since Git stopped at the conflict)"),
+        "the refusal names the hand resolution: {said}"
+    );
+    assert_eq!(
+        state_after(&fixture, repo.as_path(), &["a.txt"]),
+        before,
+        "nothing was changed: {said}"
+    );
+    remove(&fixture);
+}
