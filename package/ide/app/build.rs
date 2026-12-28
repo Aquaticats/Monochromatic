@@ -305,9 +305,10 @@ fn generate_embedded_runtime(
     out_directory: &Path,
     package: &Path,
 ) {
-    // What: The nearest ancestor named `build` is Cargo's build-script directory, and its parent's name is the profile.
-    // Why: The runtime task prepares `target/debug/runtime` and `target/release/runtime` in the package's own target,
-    //       whichever Cargo build folder holds the build script's OUT_DIR.
+    // What: The nearest ancestor named `build` is Cargo's build-script directory, and its parent is `target/<profile>`.
+    //       That holds for `target/<profile>/build/ide-<hash>/out` and for the layout of newer Cargo,
+    //       `target/<profile>/build/ide/<hash>/out`, where a fixed count of levels reaches `build` instead.
+    // Why: The runtime task prepares `target/debug/runtime` and `target/release/runtime`, one per profile.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -327,10 +328,18 @@ fn generate_embedded_runtime(
             out_directory.display()
         );
     };
-    let profile_name = profile.file_name().unwrap_or(profile.as_os_str());
-    let package_target = package.join("target");
-    let runtime = package_target.join(profile_name).join("runtime");
-    let crate_licenses = package_target.join("crate-licenses.json");
+    let runtime = profile.join("runtime");
+    // What: `parent()` climbs from `target/<profile>` to `target`, where the `notices` task writes.
+    // Why: The crate license list is the same for every profile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const crateLicenses = path.join(path.dirname(profileDirectory), 'crate-licenses.json');
+    // ```
+    let crate_licenses = profile
+        .parent()
+        .unwrap_or(profile)
+        .join("crate-licenses.json");
     println!("cargo:rerun-if-changed={}", runtime.display());
     println!("cargo:rerun-if-changed={}", crate_licenses.display());
     println!(

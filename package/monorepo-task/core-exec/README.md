@@ -1503,7 +1503,7 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   `.cargo/build` and `.local/share/pnpm` from `/cache` into the runner's home folder,
   binds the file `/cache/.cargo/file-times.json` onto `<home>/.cargo/file-times.json`,
   and binds the checkout folder `package/ide/app/target` from `/cache/workspace/package/ide/app/target`
-  because the IDE's runtime task writes its published runtime artifacts there.
+  because the IDE's test and window tasks override `CARGO_BUILD_BUILD_DIR` there.
   It writes `$RUNNER_WORKSPACE/.cargo/config.toml` with
   `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"`,
   `[build] fingerprint = "content"` and `[unstable] checksum-freshness = true`.

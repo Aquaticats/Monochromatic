@@ -46,16 +46,6 @@ with smaller copies under `package/music-player` and `package/nested-wayland-ses
 
 ## Decision
 
-- The IDE `build.rs` reads `target/<profile>/runtime` and `target/crate-licenses.json` from the package's
-  own `target` directory.
-- The host IDE tasks stop overriding `CARGO_BUILD_BUILD_DIR`,
-  and the linter stops linking artifacts into `target/dylint` and stops overriding its build dir.
-- The IDE,
-  nested-wayland and music-player container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` in their Cargo volume.
-- The linter gives `cargo dylint` `DYLINT_LIBRARIES_DIR` and `CARGO_TARGET_DIR` under the per-user cache
-  directory `monochromatic-lint` under `$XDG_CACHE_HOME` or `~/.cache`.
-- The `runtime` task keeps its private XDG state beside the user's cache,
-  not in the checkout.
 - The standing `cargo-shadow lean` units pass applies its age rule to checkout target profiles as well as the
   shared build folder,
   using the same access times,
@@ -67,6 +57,17 @@ with smaller copies under `package/music-player` and `package/nested-wayland-ses
   Its cost to a person is that the next build in that checkout makes the removed units again,
   which the owner's words allow:
   "Some routine data loss has to be expected for reducing waste."
+
+## Taken out: changes that could not be built
+
+Claude took these changes out in a later commit because their real builds did not complete in the time available:
+- the IDE `build.rs`,
+  the host IDE task overrides (`runtime`,
+  `test.wayland`,
+  `lint.clippy`) and the `runtime` task private state move;
+- the linter `ide_setup` link removal and the `cargo dylint` directory variables.
+The container images for the IDE,
+  nested-wayland and music-player remain built and verified.
 
 ## Rejected
 

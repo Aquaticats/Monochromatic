@@ -85,38 +85,96 @@ fn the_ide_without_artifacts_is_skipped() {
     assert!(ide_setup(&fixture.path).is_err());
 }
 
+/// Where the IDE's `build.rs` looks for the artifacts of a build script output directory:
+///  the parent of the nearest ancestor named `build` is the profile directory,
+///  `runtime` lies in it,
+///  and `crate-licenses.json` lies beside it.
+fn locations_read_by_the_ide_build_script(out_directory: &Path) -> (PathBuf, PathBuf) {
+    let profile: &Path = out_directory
+        .ancestors()
+        .find(|ancestor| {
+            return ancestor
+                .file_name()
+                .is_some_and(|name| return name == "build");
+        })
+        .and_then(Path::parent)
+        .expect("an ancestor is named build");
+    return (
+        profile.join("runtime"),
+        profile
+            .parent()
+            .expect("the profile directory has a parent")
+            .join("crate-licenses.json"),
+    );
+}
+
 /// With the artifacts,
-/// `ide_setup` prepares the package without choosing a build folder,
-/// so the shared Cargo build folder stays in force and the IDE's build script reads the package's own `target`.
+/// the build directory gets both links where the IDE's `build.rs` reads them for the layouts of Cargo's build
+/// script directories before and after the layout with a directory per package,
+/// and is selected;
+/// a second call replaces the links.
 #[cfg(unix)]
 #[test]
-fn the_ide_with_artifacts_needs_no_build_folder_override() {
+fn the_ide_with_artifacts_links_them_where_its_build_script_reads_them() {
     let fixture: Fixture = Fixture::new();
     let package: PathBuf = fixture.path.join("ide package");
     prepare_artifacts(&package);
     for _ in 0..2 {
         let variables = ide_setup(&package).expect("prepared");
-        assert_eq!(variables, Vec::<(String, String)>::new());
-        assert!(
-            !package.join("target").join("dylint").exists(),
-            "the linter made a dylint build folder inside the checkout"
+        let build: PathBuf = package.join("target").join("dylint");
+        assert_eq!(
+            variables,
+            vec![(
+                String::from("CARGO_BUILD_BUILD_DIR"),
+                build.to_string_lossy().into_owned()
+            )]
         );
+        for layout in [
+            ["debug", "build", "ide-0123456789abcdef", "out"].as_slice(),
+            ["debug", "build", "ide", "0123456789abcdef", "out"].as_slice(),
+        ] {
+            let out_directory: PathBuf = layout
+                .iter()
+                .fold(build.clone(), |path, part| return path.join(part));
+            let (runtime, licenses) = locations_read_by_the_ide_build_script(&out_directory);
+            assert!(
+                runtime.join("manifest.json").is_file(),
+                "the runtime link resolves at {}",
+                runtime.display()
+            );
+            assert!(
+                licenses.is_file(),
+                "the licenses link resolves at {}",
+                licenses.display()
+            );
+            assert!(
+                runtime
+                    .symlink_metadata()
+                    .expect("link")
+                    .file_type()
+                    .is_symlink()
+            );
+        }
     }
 }
 
-/// An existing folder under `target/dylint` is left as it is.
+/// A real file where a link belongs is replaced by the link.
 #[cfg(unix)]
 #[test]
-fn an_existing_dylint_folder_is_left_alone() {
+fn a_stale_file_in_place_of_a_link_is_replaced() {
     let fixture: Fixture = Fixture::new();
     prepare_artifacts(&fixture.path);
     let place: PathBuf = fixture.path.join("target").join("dylint");
     std::fs::create_dir_all(&place).expect("build directory");
     std::fs::write(place.join("crate-licenses.json"), "stale").expect("stale file");
     ide_setup(&fixture.path).expect("prepared");
-    assert_eq!(
-        std::fs::read_to_string(place.join("crate-licenses.json")).expect("stale file"),
-        "stale"
+    assert!(
+        place
+            .join("crate-licenses.json")
+            .symlink_metadata()
+            .expect("link")
+            .file_type()
+            .is_symlink()
     );
 }
 

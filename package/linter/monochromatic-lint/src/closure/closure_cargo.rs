@@ -490,22 +490,6 @@ fn path_with_rustup_proxy_first(search: &OsStr) -> Option<OsString> {
 }
 
 /// What:
-///  The per-user cache directory this linter shares Dylint libraries and check targets under.
-/// Why:
-///  Dylint otherwise builds its libraries and check target inside the checked package's `target/dylint`,
-///  leaving whole build trees in every checkout.
-fn dylint_cache_directory() -> Option<PathBuf> {
-    let base: PathBuf = match std::env::var_os("XDG_CACHE_HOME") {
-        Some(found) if !found.is_empty() => PathBuf::from(found),
-        _ => {
-            let home = std::env::var_os("HOME")?;
-            PathBuf::from(home).join(".cache")
-        }
-    };
-    return Some(base.join("monochromatic-lint"));
-}
-
-/// What:
 ///  Run `cargo dylint` for one package with the library at a path.
 /// Why:
 ///  `--path` makes Dylint build the library with the active toolchain and load it,
@@ -516,7 +500,6 @@ fn dylint_cache_directory() -> Option<PathBuf> {
 /// examples and benchmarks are not.
 ///  The run is offline;
 ///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
-///  `DYLINT_LIBRARIES_DIR` and `CARGO_TARGET_DIR` point at the per-user cache directory,
 ///  and every other variable is inherited,
 ///  so the caller's toolchain and build-directory settings reach the child cargo.
 ///  When a directory on `search` holds `rustup`,
@@ -549,10 +532,6 @@ pub fn run_dylint(
         .stdin(Stdio::null());
     for (name, value) in &setup.environment {
         command.env(OsString::from(name), OsString::from(value));
-    }
-    if let Some(cache) = dylint_cache_directory() {
-        command.env("DYLINT_LIBRARIES_DIR", cache.join("dylint-libraries"));
-        command.env("CARGO_TARGET_DIR", cache.join("dylint-target"));
     }
     if let Some(path) = path_with_rustup_proxy_first(search) {
         command.env("PATH", path);
