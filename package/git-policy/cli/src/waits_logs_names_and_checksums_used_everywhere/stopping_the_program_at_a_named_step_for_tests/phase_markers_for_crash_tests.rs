@@ -715,7 +715,10 @@ pub(crate) fn reach_with_value(
     };
     let signals: Vec<PhaseSignal> =
         parse_phase_signals(armed).map_err(PhaseMarkerError::Malformed)?;
-    let Some(signal) = signals.into_iter().find(|signal| signal.phase == phase) else {
+    let Some(signal) = signals
+        .into_iter()
+        .find(|signal| return signal.phase == phase)
+    else {
         return Ok(());
     };
     let stem: String = match occurrence {
