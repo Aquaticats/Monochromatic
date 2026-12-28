@@ -518,6 +518,15 @@ fn write_executable(
     assert!(std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).is_ok());
 }
 
+/// What the update hook of a moving remote answers once its plan is used up.
+#[derive(Clone, Copy)]
+enum AfterThePlan {
+    /// The push is taken.
+    Takes,
+    /// The push is declined and the branch stays where it is.
+    Declines,
+}
+
 /// Install a pre-receive that records each push and an update hook that,
 /// for each ref in `plan` and each push count,
 /// moves the ref to its listed object and refuses.
@@ -525,6 +534,7 @@ fn install_moving_refusal_hooks(
     origin: &Path,
     state: &Path,
     plan: &[(&str, &str)],
+    after_the_plan: AfterThePlan,
 ) {
     assert!(std::fs::create_dir_all(state).is_ok());
     let plan_path: PathBuf = state.join("plan");
@@ -545,37 +555,14 @@ fn install_moving_refusal_hooks(
     );
     write_executable(&hooks.join("pre-receive"), &pre_receive);
     let update: String = format!(
-        "#!/bin/sh\nref=\"$1\"\nold=\"$2\"\nprintf 'ref=%s\\n' \"$ref\" >> '{record}'\ncountfile='{state}/count-'\"${{ref##*/}}\"\ncount=0\nif [ -e \"$countfile\" ]; then read -r count < \"$countfile\"; fi\ncount=$((count + 1))\nprintf '%s\\n' \"$count\" > \"$countfile\"\nn=0\nchosen=\"\"\nwhile IFS=' ' read -r r oid; do\n  if [ \"$r\" = \"$ref\" ]; then\n    n=$((n + 1))\n    if [ \"$n\" = \"$count\" ]; then chosen=\"$oid\"; fi\n  fi\ndone < '{plan}'\nif [ -n \"$chosen\" ]; then\n  /usr/bin/git update-ref \"$ref\" \"$chosen\"\n  printf \"error: cannot lock ref '%%s': is at %%s but expected %%s\\n\" \"$ref\" \"$chosen\" \"$old\" >&2\n  exit 1\nfi\nexit 0\n",
+        "#!/bin/sh\nref=\"$1\"\nold=\"$2\"\nprintf 'ref=%s\\n' \"$ref\" >> '{record}'\ncountfile='{state}/count-'\"${{ref##*/}}\"\ncount=0\nif [ -e \"$countfile\" ]; then read -r count < \"$countfile\"; fi\ncount=$((count + 1))\nprintf '%s\\n' \"$count\" > \"$countfile\"\nn=0\nchosen=\"\"\nwhile IFS=' ' read -r r oid; do\n  if [ \"$r\" = \"$ref\" ]; then\n    n=$((n + 1))\n    if [ \"$n\" = \"$count\" ]; then chosen=\"$oid\"; fi\n  fi\ndone < '{plan}'\nif [ -n \"$chosen\" ]; then\n  /usr/bin/git update-ref \"$ref\" \"$chosen\"\n  printf \"error: cannot lock ref '%%s': is at %%s but expected %%s\\n\" \"$ref\" \"$chosen\" \"$old\" >&2\n  exit 1\nfi\nexit {last}\n",
         record = record.display(),
         state = state.display(),
         plan = plan_path.display(),
-    );
-    write_executable(&hooks.join("update"), &update);
-}
-
-/// Install a pre-receive that records each push and an update hook that moves the
-/// branch to `moved_to` on the first push and declines every later push without moving it.
-fn install_move_once_then_decline_hooks(
-    origin: &Path,
-    state: &Path,
-    moved_to: &str,
-) {
-    assert!(std::fs::create_dir_all(state).is_ok());
-    let hooks: PathBuf = origin.join("hooks");
-    assert!(std::fs::create_dir_all(&hooks).is_ok());
-    let record: PathBuf = state.join("record");
-    write_executable(
-        &hooks.join("pre-receive"),
-        &format!(
-            "#!/bin/sh\nprintf 'push\\n' >> '{}'\nexit 0\n",
-            record.display()
-        ),
-    );
-    let update: String = format!(
-        "#!/bin/sh\nref=\"$1\"\nold=\"$2\"\nprintf 'ref=%s\\n' \"$ref\" >> '{record}'\ncountfile='{state}/count-'\"${{ref##*/}}\"\ncount=0\nif [ -e \"$countfile\" ]; then read -r count < \"$countfile\"; fi\ncount=$((count + 1))\nprintf '%s\\n' \"$count\" > \"$countfile\"\nif [ \"$count\" = \"1\" ]; then\n  /usr/bin/git update-ref \"$ref\" '{moved_to}'\n  printf \"error: cannot lock ref '%%s': is at %%s but expected %%s\\n\" \"$ref\" '{moved_to}' \"$old\" >&2\nfi\nexit 1\n",
-        record = record.display(),
-        state = state.display(),
-        moved_to = moved_to,
+        last = match after_the_plan {
+            AfterThePlan::Takes => 0,
+            AfterThePlan::Declines => 1,
+        },
     );
     write_executable(&hooks.join("update"), &update);
 }
@@ -610,7 +597,12 @@ fn a_branch_refused_by_a_locked_ref_whose_remote_value_moved_to_an_ancestor_is_p
     commit_file(&fixture, &repo, "one.txt", "one\n");
     let first: String = value_at(&fixture, &repo, "HEAD");
     commit_file(&fixture, &repo, "two.txt", "two\n");
-    install_moving_refusal_hooks(&origin, &state, &[("refs/heads/topic", first.as_str())]);
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Takes,
+    );
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
     assert_eq!(
         observed.code,
@@ -651,6 +643,7 @@ fn a_branch_refused_twice_for_a_locked_ref_whose_remote_value_moved_each_time_is
             ("refs/heads/topic", first.as_str()),
             ("refs/heads/topic", second.as_str()),
         ],
+        AfterThePlan::Takes,
     );
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
     assert_eq!(
@@ -681,7 +674,12 @@ fn a_branch_refused_once_for_a_locked_ref_then_declined_is_repeated_once_and_the
     commit_file(&fixture, &repo, "one.txt", "one\n");
     let first: String = value_at(&fixture, &repo, "HEAD");
     commit_file(&fixture, &repo, "two.txt", "two\n");
-    install_move_once_then_decline_hooks(&origin, &state, first.as_str());
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Declines,
+    );
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
     assert_eq!(
         observed.code,
@@ -716,6 +714,7 @@ fn a_branch_moved_twice_then_declined_is_repeated_twice_and_then_stays_refused()
             ("refs/heads/topic", first.as_str()),
             ("refs/heads/topic", second.as_str()),
         ],
+        AfterThePlan::Declines,
     );
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
     assert_eq!(
@@ -773,7 +772,12 @@ fn a_two_branch_push_refused_for_one_locked_ref_repeats_only_the_refused_branch(
     commit_file(&fixture, &repo, "one.txt", "one\n");
     let first: String = value_at(&fixture, &repo, "HEAD");
     commit_file(&fixture, &repo, "two.txt", "two\n");
-    install_moving_refusal_hooks(&origin, &state, &[("refs/heads/topic", first.as_str())]);
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Takes,
+    );
     let observed = run_wrapped(
         &fixture,
         &repo,
@@ -834,7 +838,12 @@ fn a_branch_refused_by_a_locked_ref_whose_remote_value_moved_to_no_ancestor_stay
             .status
             .success()
     );
-    install_moving_refusal_hooks(&origin, &state, &[("refs/heads/topic", after.as_str())]);
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", after.as_str())],
+        AfterThePlan::Takes,
+    );
     let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
     assert_eq!(
         observed.code,
@@ -844,6 +853,14 @@ fn a_branch_refused_by_a_locked_ref_whose_remote_value_moved_to_no_ancestor_stay
     );
     let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
     assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
+    // Git itself declines a second push here before it reaches the remote's hooks,
+    // so only what the command says shows that none was tried.
+    let said: String = String::from_utf8_lossy(&observed.stderr).into_owned();
+    assert_eq!(
+        said.matches("failed to push some refs").count(),
+        1,
+        "one push only: {said}"
+    );
     assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), after);
     assert_ne!(value_at(&fixture, &repo, "topic"), after);
     let _ = second;
