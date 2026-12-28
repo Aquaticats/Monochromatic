@@ -41,6 +41,11 @@ fn with_a_stale_entry(
         .expect("the time of a");
     git(repo.as_path(), &["add", "a.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=files"]);
+    // What: a second name keeps the inode the index recorded reachable while the file gets a new one.
+    // Why: a freed inode number can be handed out again, and a new file with the old entry's inode number would let
+    //       Git's same-second stat check take it for the recorded object.
+    let held: PathBuf = repo.join(".git/a.txt.before-the-stale-inode");
+    std::fs::hard_link(file.as_path(), held.as_path()).expect("the old inode stays reachable");
     renew_inode(file.as_path());
     return repo;
 }
@@ -86,6 +91,10 @@ fn a_record_is_put_only_where_the_entry_is_still_the_one_the_refresh_began_from(
     );
 
     // Another program refreshes the same entry between the refresh and the lock: same content, a newer record.
+    // The hard link keeps the refreshed entry's inode reachable so the new file cannot take its number back.
+    let held: PathBuf = repo.join(".git/a.txt.before-their-refresh");
+    std::fs::hard_link(repo.join("a.txt").as_path(), held.as_path())
+        .expect("the learned inode stays reachable");
     renew_inode(repo.join("a.txt").as_path());
     git(repo.as_path(), &["update-index", "--refresh"]);
     let mut refreshed_by_them: FullIndex = index_of(repo.as_path());
