@@ -347,6 +347,10 @@ impl Reconciling {
         // One warning line for each closing word found in the merge message, shown with the push's words.
         pushed.output = with_closing_keyword_warnings(&waiting.warnings, pushed.output.as_str());
         if pushed.exit_code == 0 {
+            let branch: &str = match self.plan.branch_ref.as_deref() {
+                Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),
+                None => "HEAD",
+            };
             let followed: String = branch_after_the_merge(
                 &self.git,
                 self.plan.branch_ref.as_deref(),
