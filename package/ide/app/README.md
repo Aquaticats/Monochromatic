@@ -5344,13 +5344,14 @@ which `bin/ci-job-runs-without-a-container.ts` lists,
 `runtime` and `notices` write the same `target` files,
 and `test` runs the release profile with `cpu-vulkan-for-tests`
 (whose default `gui` feature is on)
-and `SLINT_EMIT_DEBUG_INFO=1`
-in the package's `target` folder.
+in the package's `target` folder,
+then the program's own tests in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`.
 That is the profile,
 the features and the place of `test.wayland`,
 so the window test reuses the dependencies,
-the library,
-the program's tests and the `monochromatic-ide` binary the tests built.
+the library and the `monochromatic-ide` binary the release tests built.
+The program's tests need the test profile because they read debug-only state and Slint element names;
+their dependencies do not share the release build.
 `test` leaves out `tests/cli_process.rs`,
 whose `gui`-gated tests run in `test.cli`,
 and runs every other test file,
