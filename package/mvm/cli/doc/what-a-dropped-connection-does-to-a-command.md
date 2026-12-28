@@ -47,8 +47,29 @@ Read from the source on the branch on 2026-12-25:
   4,200 seconds,
   on this computer,
   so this computer and its firewall end no silent connection as such.
-  Its `ssh` still carries one command per connection;
-  it was left as it is.
+  Its `ssh` still carries one command per connection and does not reconnect;
+  when `ssh` exits 255,
+  `streamAwsCommand` asks Amazon whether the machine still runs,
+  with three bounded tries inside a 120-second wait.
+  When Amazon gives no answer,
+  the run says the connection broke and Amazon could not be asked,
+  and ends with status 123.
+  A machine that no longer runs gives the gone sentence and status 121,
+  with its reason from the instance's `StateReason.Code` and its spot request's `Status.Code`:
+  Amazon taking back a spot machine,
+  a shutdown from inside,
+  a shutdown through the API,
+  or no reason known when Amazon gives none.
+  A machine that still runs is asked over one short second connection for the command status file:
+  a whole status there,
+  including the command's own 255,
+  ends the run with that status,
+  pulling its results and keeping its template rule as for any other status;
+  a failed second connection or no readable status gives the broken-connection sentence and status 123.
+  The lost statuses are lost-command statuses,
+  so no result is pulled and no template is kept.
+  [One such run](../../../../doc/troubleshooting/amazon-spot-machine-taken-back-during-a-run-commit.md)
+  is recorded.
 - **hetzner** and **ovh**:
   `exec` runs one `ssh` command per call with only `ConnectTimeout=10` in `sshBaseOpts` and `ovhSshBaseOpts`;
   neither has a reconnect or a detached guest command,

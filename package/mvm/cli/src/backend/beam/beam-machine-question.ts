@@ -12,7 +12,10 @@ import type { ExecResult, } from '../../exec.ts';
 import {
   ExecutableNotFoundError,
 } from '../../spawn-errors.ts';
-import { RUN_COMMIT_COMMAND_STATUS_PATH, } from '../run-commit/run-commit-command-status.ts';
+import {
+  commandStatusFromText,
+  RUN_COMMIT_COMMAND_STATUS_PATH,
+} from '../run-commit/run-commit-command-status.ts';
 import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 import { beamExec, } from './exec.ts';
 
@@ -38,11 +41,6 @@ export const MACHINE_QUESTION_TIMEOUT_ENV: string = 'MVM_BEAM_MACHINE_QUESTION_T
  Sentinel saying the guest left no readable command status file.
  */
 export const NO_COMMAND_STATUS: unique symbol = Symbol('NO_COMMAND_STATUS: guest left no readable command status file',);
-
-/**
- Highest exit status a guest process may report.
- */
-const MAX_EXIT_STATUS = 255;
 
 //endregion Constants
 
@@ -184,42 +182,6 @@ export async function claimTokenOf({
 }
 
 /**
- Parses one guest status text into an exit status, or the no-status sentinel
- when it holds no whole status from zero to 255.
-
- @param text - trimmed text the guest status file held
-
- @returns the exit status, or {@link NO_COMMAND_STATUS}
- */
-function commandStatusOf(text: string,): number | typeof NO_COMMAND_STATUS {
-  if (text === '')
-    return NO_COMMAND_STATUS;
-  /**
-   Numeric status read from the file.
-   */
-  const status = Number(text,);
-  /**
-   Whether the parsed number is a whole status.
-   */
-  const isInteger = Number.isInteger(status,);
-  /**
-   Whether the parsed number fits one exit status.
-   */
-  const inRange = (status >= 0) && (status <= MAX_EXIT_STATUS);
-  /**
-   Whether the text held only that status's digits, with no sign or decimal.
-   */
-  const sameDigits = String(status,) === text;
-  if (
-    (!isInteger)
-      || (!inRange)
-      || (!sameDigits)
-  )
-    return NO_COMMAND_STATUS;
-  return status;
-}
-
-/**
  Reads the exit status the command phase left in the guest with one short exec,
  or answers {@link NO_COMMAND_STATUS} when the file is absent, not a status, or
  the short question got no answer within its bound.
@@ -256,9 +218,13 @@ export async function streamedCommandStatusOnBeam({
     .exitCode
     !== 0)
     return NO_COMMAND_STATUS;
-  return commandStatusOf(answer.result
+  /**
+   Status the guest wrote, or the shared no-status sentinel.
+   */
+  const status = commandStatusFromText(answer.result
     .stdout
     .trim(),);
+  return ((typeof status) === 'symbol') ? NO_COMMAND_STATUS : status;
 }
 
 //endregion Questions

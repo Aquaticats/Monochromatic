@@ -426,7 +426,7 @@ fn a_missing_catalog_entry_is_reported() {
     );
     write(
         workspace.path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         r#"{ "dependencies": { "fast-xml-parser": "catalog:" } }"#,
     );
     // A manifest outside the workspace patterns is not judged for a catalog entry.
@@ -441,7 +441,7 @@ fn a_missing_catalog_entry_is_reported() {
     assert_eq!(report.findings.len(), 1);
     let finding = &report.findings[0];
     assert_eq!(finding.kind.as_str(), "missing-catalog-entry");
-    assert_eq!(finding.path, "package/mvm/cli/package.json");
+    assert_eq!(finding.path, "package/example/cli/package.json");
     let text = finding.to_string();
     assert!(text.contains("fast-xml-parser"), "{text}");
     assert!(text.contains("catalog 'default'"), "{text}");
