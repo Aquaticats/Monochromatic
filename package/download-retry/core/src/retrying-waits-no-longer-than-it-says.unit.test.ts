@@ -26,6 +26,7 @@ import {
 
 import {
   fetchDownloadWithRetries,
+  retryWithGrowingWaits,
 } from './index.ts';
 
 //region Bound
@@ -74,6 +75,68 @@ const TEST_TIMEOUT_MS = 30_000;
  */
 function refusingFetch(): Promise<Response> {
   return Promise.reject(new Error('fixture connection refused',),);
+}
+
+/**
+ First pause of the growing-wait schedule, in milliseconds.
+ */
+const GROWING_FIRST_WAIT_MILLISECONDS = 20;
+
+/**
+ Factor the growing-wait pauses multiply by.
+ */
+const GROWING_FACTOR = 2;
+
+/**
+ Pause bound of the growing-wait schedule, in milliseconds.
+ */
+const GROWING_WAIT_BOUND_MILLISECONDS = 200;
+
+/**
+ Total the growing-wait schedule pauses within that bound: 20 + 40 + 80.
+ */
+const GROWING_DECLARED_WAIT_MILLISECONDS = 140;
+
+/**
+ One subject turn: run the growing-wait retry until its last attempt fails,
+ and answer the wall-clock milliseconds it took.
+
+ @returns Milliseconds of the refused call
+ */
+async function growingRefusedCallMilliseconds(): Promise<number> {
+  /**
+   Time the call starts.
+   */
+  const started = performance.now();
+  try {
+    await retryWithGrowingWaits({
+      operation: function refusingAttempt() {
+        return Promise.reject(new Error('fixture connection refused',),);
+      },
+      firstWaitMilliseconds: GROWING_FIRST_WAIT_MILLISECONDS,
+      maximumTotalWaitMilliseconds: GROWING_WAIT_BOUND_MILLISECONDS,
+      growthFactor: GROWING_FACTOR,
+    },);
+  }
+  catch (error) {
+    expect(error,).toBeInstanceOf(Error,);
+  }
+  return performance.now() - started;
+}
+
+/**
+ One control turn: wait the growing-wait schedule's declared total in one
+ plain timer.
+
+ @returns Milliseconds the plain wait took
+ */
+async function growingDeclaredWaitMilliseconds(): Promise<number> {
+  /**
+   Time the wait starts.
+   */
+  const started = performance.now();
+  await wait(GROWING_DECLARED_WAIT_MILLISECONDS,);
+  return performance.now() - started;
 }
 
 /**
@@ -140,6 +203,24 @@ await describe({
             measurement.controlMs.toFixed(1,)
           } ms, ratio ${measurement.ratio.toFixed(2,)}`,
         );
+      },
+    },),
+    it({
+      name: 'waits no longer than the growing schedule within its bound',
+      timeout: TEST_TIMEOUT_MS,
+      fn: async () => {
+        /**
+         Timings of the growing-wait call and the declared wait.
+         */
+        const measurement: TimeAgainstControl = await expectWithinTimesOfControl({
+          what: 'retryWithGrowingWaits waiting between attempts',
+          subject: growingRefusedCallMilliseconds,
+          control: growingDeclaredWaitMilliseconds,
+          mostTimes: MOST_TIMES_CONTROL,
+        },);
+        expect(
+          measurement.subjectMs,
+        ).toBeGreaterThanOrEqual(GROWING_DECLARED_WAIT_MILLISECONDS * MIN_SHARE_OF_DECLARED_WAIT,);
       },
     },),
   ],

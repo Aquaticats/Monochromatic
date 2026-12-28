@@ -256,6 +256,23 @@ pub(super) fn paused_at(
     return paused_at_arguments(fixture, repo, phase, &["merge", "--no-edit", "feature"]);
 }
 
+/// Start a merge that stops at one phase under a control's own environment,
+/// with the marker written and the merge waiting.
+pub(super) fn paused_at_with_environment(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+    environment: &[(&str, &str)],
+) -> Paused {
+    return paused_at_signals_with_environment(
+        fixture,
+        repo,
+        &[phase],
+        &["merge", "--no-edit", "feature"],
+        environment,
+    );
+}
+
 /// Start a merge with the given arguments that stops at one phase,
 /// with the marker written and the merge waiting.
 pub(super) fn paused_at_arguments(
@@ -267,6 +284,18 @@ pub(super) fn paused_at_arguments(
     return paused_at_signals(fixture, repo, &[phase], arguments);
 }
 
+/// Start a merge with the given arguments that stops at one phase under a control's own environment,
+/// with the marker written and the merge waiting.
+pub(super) fn paused_at_arguments_with_environment(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+) -> Paused {
+    return paused_at_signals_with_environment(fixture, repo, &[phase], arguments, environment);
+}
+
 /// Start a merge that stops at each of `phases` in order,
 /// with the markers written to one directory.
 pub(super) fn paused_at_signals(
@@ -274,6 +303,18 @@ pub(super) fn paused_at_signals(
     repo: &Path,
     phases: &[&str],
     arguments: &[&str],
+) -> Paused {
+    return paused_at_signals_with_environment(fixture, repo, phases, arguments, &[]);
+}
+
+/// Start a merge that stops at each of `phases` in order under a control's own environment,
+/// with the markers written to one directory.
+pub(super) fn paused_at_signals_with_environment(
+    fixture: &Fixture,
+    repo: &Path,
+    phases: &[&str],
+    arguments: &[&str],
+    environment: &[(&str, &str)],
 ) -> Paused {
     let first: &str = phases.first().expect("at least one phase");
     let markers: PathBuf = fixture
@@ -292,6 +333,17 @@ pub(super) fn paused_at_signals(
         .env(PHASE_SIGNAL_VARIABLE, signal)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // What: each variable the control names reaches the wrapper process itself, as well as its service through the fixture.
+    // Why:  the wait a control shortens runs in the wrapper process before it asks Git for the merge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, value] of environment) command.env(name, value);
+    // ```
+    for (name, value) in environment {
+        // `.env` adds the variable to the child's environment.
+        command.env(name, value);
+    }
     let child: Child = spawn_owned(&mut command).expect("the merge starts");
     let paused: Paused = Paused {
         child,

@@ -128,7 +128,13 @@ pub(crate) fn sweep_and_cap_loaded(
     let mut notes: Vec<String> = Vec::new();
     let mut rule: Option<AgeRule> = None;
     let mut standing: Option<AgeStanding> = None;
-    if let Some(found) = base {
+    let mut age_root: Option<&Path> = base;
+    if age_root.is_none()
+        && let Some((profile, _, _)) = profiles.first()
+    {
+        age_root = Some(profile.as_path());
+    }
+    if let Some(found) = age_root {
         let (record, lines) = record_for(found, state, now);
         notes.extend(lines);
         if let Some(made) = &record {

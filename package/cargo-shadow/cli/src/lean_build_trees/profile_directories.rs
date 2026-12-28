@@ -86,8 +86,9 @@ use std::path::{
 pub const INSIDE_PROFILE: [&str; 5] = ["build", "deps", "incremental", ".fingerprint", "examples"];
 
 /// How deep below a tree its profile directories can be (`<triple>/debug`,
-/// `dylint/debug`).
-pub const PROFILE_DEPTH: usize = 3;
+/// `dylint/debug`,
+/// and a Dylint library's `dylint/libraries/<hash>/release`).
+pub const PROFILE_DEPTH: usize = 4;
 
 /// What:
 /// `fn holds_a_profile_marker(directory: &Path) -> bool` says whether a directory holds one of the directories Cargo writes inside

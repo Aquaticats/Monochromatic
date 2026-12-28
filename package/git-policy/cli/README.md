@@ -11229,9 +11229,17 @@ fish and pwsh with the three placeholders replaced by your own folder and machin
 ```sh
 pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs compile
 pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs tests push_hangs service_land_hold
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs container-tests
 pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs siblings
 pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs whole
 ```
+
+`container-tests` builds the wrapper first and runs only the tests of `package/git-policy/cli.container-tests`,
+with optional words filtering their names as the package's push check runs them;
+`whole` also runs those tests,
+beside the wrapper's tests,
+Clippy,
+the type checks and the sidecar checks.
 
 The call prints no cloud project,
 address or account number.

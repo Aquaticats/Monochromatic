@@ -44,9 +44,19 @@ export {
 } from './ci-push-checks-rust-tests-install-firefox.ts';
 export {
   GIT_APT_REPOSITORY_URL,
+  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
+  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
   GIT_SIGNING_KEY_FINGERPRINT,
   GIT_SIGNING_KEY_URL,
 } from './ci-push-checks-rust-tests-install-git.ts';
+export {
+  GIT_PACKAGES_CACHE_FAMILY,
+  GIT_PACKAGES_CACHE_FOLDER_VARIABLE,
+  GIT_PACKAGES_CHECKSUMS_FILE_NAME,
+  gitPackagesCacheKey,
+  gitPackagesCacheKeyPrefix,
+} from './ci-push-checks-rust-tests-git-packages-cache.ts';
 export { isOlderGit, } from './git-releases-compared.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
