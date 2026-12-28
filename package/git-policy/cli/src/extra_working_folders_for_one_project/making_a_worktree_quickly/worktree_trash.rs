@@ -188,11 +188,17 @@ pub(crate) fn prune_snapshot_beside_destination(
 ///  Its manifest says the trash stays until the worktree is removed,
 ///  so a repeated add reuses it rather than taking it over as inherited,
 ///  where the service would delete it while the worktree lives.
-fn kept_trash_of(stage: &Path) -> Option<TrashManifest> {
+fn kept_trash_of(
+    stage: &Path,
+    source_root: &Path,
+) -> Option<TrashManifest> {
     let listing = std::fs::read_dir(stage.join(TRASH_PARENT)).ok()?;
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_str()?.to_string();
-        if !is_trash_name(name.as_str()) || !entry.path().is_dir() {
+        if !is_trash_name(name.as_str())
+            || !entry.path().is_dir()
+            || source_root.join(TRASH_PARENT).join(name.as_str()).exists()
+        {
             continue;
         }
         if let Some(manifest) = worktree_trash_own_manifest::read(stage, name.as_str())
@@ -254,7 +260,7 @@ fn prune_snapshot_with(
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
     let trash: Option<Trash> = if source.trash_ignored {
-        let existing: Option<TrashManifest> = kept_trash_of(stage);
+        let existing: Option<TrashManifest> = kept_trash_of(stage, source.root.as_path());
         let opened: Result<Trash, String> = match existing {
             Some(manifest) => reopen_trash(&root, &manifest),
             None => make_trash(&root),
