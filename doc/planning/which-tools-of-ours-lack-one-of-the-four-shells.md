@@ -1728,19 +1728,12 @@ User-facing lines:
 
 - Backslash continuation only,
   failing in pwsh:
-  `package/mvm/cli/README.md:1457`,
-  `6460`,
-  `6698`,
   `package/open-code-review-issue/cli/README.md:127` to `181`.
 - `export` or environment assignment,
   failing in pwsh,
   and in fish for standalone assignment and for `${VAR:-default}`:
   `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
-  `package/mvm/cli/README.md:4282` to `4283`,
-  `4292` to `4293`,
-  `6443`,
-  `6557`,
   `package/pi-plugin/bash-poke/README.md:248`.
 - Smallest mend for each line:
   put the command on one line,

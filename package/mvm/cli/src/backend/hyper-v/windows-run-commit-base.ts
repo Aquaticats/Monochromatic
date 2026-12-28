@@ -165,7 +165,7 @@ export async function requireWindowsRunCommitBase({
   /**
    Manual command starting the bake.
    */
-  const manual = `MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=${alias} mvm --backend hyper-v bake-dev-tools-template`;
+  const manual = `env MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=${alias} mvm --backend hyper-v bake-dev-tools-template`;
   /**
    Why no base stands, in plain words.
    */

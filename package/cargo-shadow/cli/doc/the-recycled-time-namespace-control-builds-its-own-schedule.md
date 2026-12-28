@@ -165,8 +165,7 @@ so the release binary compiles neither.
 ```sh
 # package/cargo-shadow/cli/README.md
 cargo nextest run --release -E 'test(=round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone)'
-CARGO_SHADOW_ROUND_FOURTEEN_PLANT_FOREIGN_NAMESPACE=1 \
-  cargo nextest run --release -E 'test(=round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone)'
+env CARGO_SHADOW_ROUND_FOURTEEN_PLANT_FOREIGN_NAMESPACE=1 cargo nextest run --release -E 'test(=round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone)'
 ```
 
 The first command is the control as the task runs it.
