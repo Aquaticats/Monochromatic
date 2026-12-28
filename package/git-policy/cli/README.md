@@ -10202,6 +10202,7 @@ with `export-codegen` for an `adhoc_tool` target and `run` for a `run_shell_comm
 pants --no-pantsd export-codegen //package/git-policy/cli:native.check
 pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy
 pants --no-pantsd export-codegen //package/git-policy/cli:native.build
+pants --no-pantsd export-codegen //package/git-policy/cli:test
 pants --no-pantsd run //package/git-policy/cli:native.test.host -- <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs -- <test name filter>
@@ -10343,6 +10344,16 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
    (so what it starts dies with it) and kills the group when the thread's fixtures are removed,
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
   A shell loop that a failing push-progress test never ended ran for 87 minutes on 2026-11-03 before this.
+- A push that changes this package runs its library tests through `//package/git-policy/cli:test`,
+  which sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` and `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1`
+  because a hosted runner has neither fixture root,
+  with `strace`,
+  `git-lfs` and unprivileged user namespaces given by the Rust tests check.
+  The binary tests (`native.test.binary.host`),
+  the btrfs run (`native.test.host.btrfs`),
+  the gate (`native.test.container`) and the mutation tasks stay off the push:
+  the gate runs at night,
+  and the gate and the btrfs run before a release.
 - `native.test.host` runs the unit tests and `native.test.binary.host` runs the tests that start the built executable,
   both against the host's Git while iterating.
   Both build with the Cargo feature `test-only-switches`,

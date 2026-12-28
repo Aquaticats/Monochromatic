@@ -1083,16 +1083,24 @@ The GitHub run 52202846482 of 2026-12-28 was green for `inspect.find-regex`,
 `lint.release` and `test.nextest-config`,
 which run at night since then.
 It was red for two,
-each with one check:
+each with one check that saw nothing there:
 
 - `inspect.language`:
   "rust:
-  dependency definition is flagged outside project";
+  dependency definition is flagged outside project",
+  because the job installed no source of the standard library,
+  which the definition lies in;
 - `inspect.language-confinement`:
   "the acquisition check can see type acquisition when it is not switched off",
-  a control that has to see something and saw nothing.
+  because the check used `tsrs`,
+  which acquires no types.
 
-These two stay out until both checks see on a hosted runner what they see on a rented machine.
+The job installs `rust-src` since then,
+and the second inspection copies the TypeScript compiler,
+which does acquire types.
+Both were green in run 52221402755 of 2026-12-28,
+the second one with its remount probe refused for the non-root user,
+and both run at night.
 All ten together used about 12.4 GiB of disk,
 leaving 26.0 GiB free.
 
@@ -1117,8 +1125,7 @@ about 97 MiB of disk.
 Its `undo.direct-remount-rw` probe succeeded because the mvm command runs as root,
 which changed the project mount and caused the later write probes to pass;
 on a non-root runner the same probe is expected to fail.
-Put in the nightly check,
-  subject to the GitHub container run.
+Put in the nightly check.
 - `inspect.language-lifecycle`:
 green after a 10 s bounded wait for processes still ending after a quiet shutdown,
 30 s,

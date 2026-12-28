@@ -110,6 +110,29 @@ pub enum Guard {
 }
 
 /// What:
+/// `pub fn profile_busy_reason(profile: &Path, environment: &GuardEnvironment) -> Option<String>` answers why a build holds or queues on the profile's build locks without reading it.
+/// Why:
+/// A folder a build is writing cannot lose a unit in this pass,
+/// and reading its whole tree to learn that repeats every pass.
+pub fn profile_busy_reason(
+    profile: &Path,
+    environment: &GuardEnvironment,
+) -> Option<String> {
+    return match lock_profile_directory(profile, &environment.lock_table) {
+        LockOutcome::Held(held) => {
+            drop(held);
+            None
+        }
+        LockOutcome::Busy(file) => Some(format!("busy: a build holds {}", file.display())),
+        LockOutcome::Waiting(file) => Some(format!("a build is queued behind {}", file.display())),
+        LockOutcome::Unlockable {
+            ..
+        }
+        | LockOutcome::NoLockFile => None,
+    };
+}
+
+/// What:
 /// `pub fn guard_profile(profile: &Path, environment: &GuardEnvironment, deadline: &Deadline) -> Guard` takes the build locks of the
 /// directory without waiting and scans every process for uses under it.
 /// Why:

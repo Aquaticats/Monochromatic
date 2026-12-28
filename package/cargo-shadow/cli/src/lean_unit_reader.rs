@@ -40,6 +40,8 @@ use crate::lean_text::{
     extension_is,
     read_small_bytes,
 };
+/// The key taken before an unreadable fingerprint directory is read.
+use crate::lean_units_listings::unreadable_key;
 /// Directory reading and metadata.
 use std::{
     collections::HashMap,
@@ -145,6 +147,9 @@ pub struct ProfileUnits {
     /// Fingerprint directories whose compiler could not be read,
     /// reported and never removed.
     pub unreadable: Vec<String>,
+    /// The same unreadable fingerprint directories with the metadata key each had,
+    /// so a pass can tell that none of them changed.
+    pub unreadable_dirs: Vec<(PathBuf, String)>,
     /// The incremental directories.
     pub incremental: Vec<IncrementalDirectory>,
 }
@@ -391,11 +396,14 @@ fn read_old_layout(
         let Some((_, hash)) = label.rsplit_once('-') else {
             continue;
         };
+        let fingerprint_key: String = unreadable_key(&entry.path());
         if hash.len() != HASH_LENGTH {
+            found.unreadable_dirs.push((entry.path(), fingerprint_key));
             found.unreadable.push(label);
             continue;
         }
         let Some(read) = compiler_in(&entry.path()) else {
+            found.unreadable_dirs.push((entry.path(), fingerprint_key));
             found.unreadable.push(label);
             continue;
         };
@@ -466,6 +474,7 @@ fn read_new_layout(
                 package.file_name().to_string_lossy(),
                 unit.file_name().to_string_lossy()
             );
+            let fingerprint_key: String = unreadable_key(&fingerprint);
             match compiler_in(&fingerprint) {
                 Some(read) => found.units.push(Unit {
                     label,
@@ -474,7 +483,12 @@ fn read_new_layout(
                     paths: vec![unit.path()],
                     last_use: read.last_use,
                 }),
-                None => found.unreadable.push(label),
+                None => {
+                    found
+                        .unreadable_dirs
+                        .push((fingerprint.clone(), fingerprint_key));
+                    found.unreadable.push(label);
+                }
             }
         }
     }

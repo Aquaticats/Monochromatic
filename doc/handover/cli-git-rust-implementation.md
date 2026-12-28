@@ -130,7 +130,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-27 21:30,
+The items of the wrapper's releases hold the state of 2026-12-27 23:28,
 those of `mvm` that of 2026-12-27 02:24 where they name no later time,
 the others that of 2026-12-25 13:20.
 
@@ -151,40 +151,49 @@ the others that of 2026-12-25 13:20.
   and a copy compiles nothing of the registry again.
   Once it is installed,
   read the times in the service's journal and decide what else to leave out (task 114).
-- **The release after 0.6.1-alpha.149** grows on `chore/git-policy-cli-the-accepted-parts-after-149`.
-  Joined at `d0fc2f92142` on 2026-12-27 21:13:
-  the leave-out list is gone,
-  the held commits,
-  the stale untracked cache,
-  the cut index lock,
-  the bound of open files,
-  the removal a kill interrupted,
-  the saved merge that one more command lands,
-  the smaller build folder,
-  the held try of the ZFS suite,
-  Git's own words when Git ends early,
-  and commands for four shells.
-  A writer merges `main` into it since 21:17 (`main-joined-into-the-next-release`):
-  `main` split the same large files,
-  so 18 files conflict.
-  Still to join:
-  the archive whose machine stays (task 327,
-  one unsteady claim is being mended),
-  names in printed commands for pwsh (`quoted-names-work-in-pwsh-too`,
-  task 335),
-  and the gate's step with the project's own `podman` (task 323;
-  `podman-shadow` is released since 2026-12-27 10:04).
-  Then a whole run,
-  one ZFS suite,
-  in which the guest tests of the interrupted removal (task 321) run for the first time,
-  a second read,
-  the gate and the release.
+- **The release after 0.6.1-alpha.149** stands on `chore/git-policy-cli-the-accepted-parts-after-149`
+  (`main` of 2026-12-27 21:17 is in it).
+  Since 23:22 it compiles with no finding of the compiler or the linter,
+  and its whole run and its ZFS suite go side by side
+  (units `next-whole-6360` and `next-zfs-suite-6360`);
+  the guest tests of the interrupted removal (task 321) run there for the first time.
+  Joined since 21:30:
+  quoting for pwsh (task 335),
+  a sweep that remembers its comparisons (task 338),
+  and the pure move of the long files (task 285).
+- **The second read of that release** (task 341) ended at 23:21 on 2026-12-27.
+  Three readers found ten faults;
+  each was looked up in the code before a repair began.
+  Six have a writer since 23:21:
+  a saved merge that is made again loses a deletion the person had not committed;
+  a put-back of a merge that was cut off is never finished once the branch moved,
+  and says the checkout is free of the merge;
+  a merge killed early keeps the person's edits out of the files while a lock stands;
+  a held commit lands without the file it took back;
+  a service in a container removes an index lock a Git outside is writing;
+  a removal that was cut off and is typed again later destroys work written in between.
+  Four are mended on `fix/git-policy-cli-a-filled-build-folder-stays-small` (`1ab661d3af4`),
+  where the repairs are collected:
+  half a second lost by every typed push,
+  a line that said a released push had stayed,
+  words pwsh splits (`rm -- -x.env` removes `.env` there),
+  and a removal snapshot of a worktree that stays.
+  Then `main` once more,
+  a whole run,
+  a ZFS suite,
+  the gate (with the project's own `podman`,
+  task 323,
+  in the hands of a writer),
+  and the release.
   The lint check of a push exempts nothing of the wrapper any more
   ([the owner's decision](../decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md)),
   so a file over the limit of lines or a loop between folders turns `main` red.
-- **One command tries a worktree of the wrapper on a rented machine** (task 336):
-  the script every author used lay in scratch and was deleted by the daily cleanup;
-  a writer makes it a Pants target on `feat/git-policy-cli-one-command-tries-a-worktree-on-a-rented-machine`.
+- **One command tries a worktree of the wrapper on a rented machine** (task 336)
+  is on `main` since 2026-12-27 22:50:
+  `pants --no-pantsd run //package/git-policy/cli:native.rented.try`.
+  Its first whole run called tests "now passing" that had not run,
+  because the package did not compile;
+  that line is to be mended.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
@@ -382,19 +391,6 @@ the others that of 2026-12-25 13:20.
   Two more starts ran no test (task 327);
   it runs again since 03:48 (`zfs-149-6360`),
   and `release-149-6360` lands and publishes when it is green.
-- **The release after `0.6.1-alpha.149`** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
-  the leave-out list gone (task 254),
-  the bound on open files (task 317),
-  the stale untracked cache (task 320) and the half-written index lock (task 322),
-  whose whole run goes since 03:36 (unit `accepted-parts-1-6360`).
-  Still to join:
-  the held commits (tasks 310 and 268),
-  the killed removal (task 321),
-  the held try (task 325).
-  Then a pure move of long files (task 285),
-  one ZFS suite,
-  a second read,
-  the gate.
 - **One gate for two changes of another session** (task 323):
   `podman-shadow` in front of the gate's containers,
   and rented machines without the environment launcher

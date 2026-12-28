@@ -109,12 +109,18 @@ const A_MOUNT_POINT: &str = "/srv/clone";
 const THE_UNIT: &str = "watcher.service";
 
 /// The unit's control-group path,
-/// as the task's line prints it.
-const THE_CGROUP: &str = "/user.slice/user-1000.slice/user@1000.service/app.slice/watcher.service";
+/// as the task's line prints it,
+/// for this account's own number rather than one machine's.
+fn the_cgroup() -> String {
+    // SAFETY: `geteuid` reads this process's own credentials and cannot fail.
+    let ours: u32 = unsafe { libc::geteuid() };
+    return format!("/user.slice/user-{ours}.slice/user@{ours}.service/app.slice/watcher.service");
+}
 
 /// The control-group line a task in that unit prints.
-const THE_LINE: &str =
-    "0::/user.slice/user-1000.slice/user@1000.service/app.slice/watcher.service\n";
+fn the_line() -> String {
+    return format!("0::{}\n", the_cgroup());
+}
 
 /// The longest a control waits for its own child.
 const THE_CONTROLS_DEADLINE_SECONDS: u64 = 30;
@@ -201,7 +207,7 @@ fn a_locked_holder_that_is_no_unit(
 fn a_stopped_unit() -> StoppedUnit {
     return StoppedUnit {
         unit: String::from(THE_UNIT),
-        cgroup: String::from(THE_CGROUP),
+        cgroup: the_cgroup(),
         namespace: String::from(A_HOLDER_NAMESPACE),
     };
 }
@@ -345,14 +351,15 @@ fn a_locked_unit_of_the_accounts_own_manager_is_stopped_and_the_removal_goes_on(
             "the stop asks for the unit the line names"
         );
         assert_eq!(
-            the.cgroup, THE_CGROUP,
+            the.cgroup,
+            the_cgroup().as_str(),
             "the stop names the unit's own group"
         );
         return Ok(a_stopped_unit());
     };
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
-        line: &|| return Ok(String::from(THE_LINE)),
+        line: &|| return Ok(the_line()),
         tasks: &|| return Ok(Vec::new()),
         after: &|| return the_state_a_read_answered(Some("inactive")),
     };
@@ -410,7 +417,7 @@ fn a_stop_that_is_refused_ends_the_units_tasks_and_says_which_happened() {
     let tasks = || return Ok(vec![blocker]);
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
-        line: &|| return Ok(String::from(THE_LINE)),
+        line: &|| return Ok(the_line()),
         tasks: &tasks,
         after: &|| return the_state_a_read_answered(None),
     };
@@ -471,7 +478,7 @@ fn a_unit_the_manager_brought_back_has_its_tasks_ended_and_says_so() {
     let tasks = || return Ok(vec![blocker]);
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
-        line: &|| return Ok(String::from(THE_LINE)),
+        line: &|| return Ok(the_line()),
         tasks: &tasks,
         after: &|| return the_state_a_read_answered(Some("active")),
     };
@@ -513,7 +520,7 @@ fn an_act_with_no_locked_unit_stops_nothing_and_asks_no_manager() {
     };
     let line = || {
         asked.set(asked.get() + 1);
-        return Ok(String::from(THE_LINE));
+        return Ok(the_line());
     };
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
@@ -545,7 +552,7 @@ fn a_locked_holder_that_is_no_unit_of_the_accounts_manager_is_left_to_the_signal
     };
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
-        line: &|| return Ok(String::from(THE_LINE)),
+        line: &|| return Ok(the_line()),
         tasks: &|| return Ok(Vec::new()),
         after: &|| return the_state_a_read_answered(None),
     };
@@ -908,7 +915,7 @@ fn a_task_the_stage_could_not_pin_stops_the_removal() {
     let tasks = || return Ok(vec![the_task]);
     let stated: AStatedStop<'_> = AStatedStop {
         stop: &stop,
-        line: &|| return Ok(String::from(THE_LINE)),
+        line: &|| return Ok(the_line()),
         tasks: &tasks,
         after: &|| return the_state_a_read_answered(None),
     };
@@ -1723,7 +1730,7 @@ fn a_stopped_unit_files_one_entry_whose_fields_are_the_lines() {
             let stop = |_the: &TheUnitsStop<'_>| return Ok(a_stopped_unit());
             let stated: AStatedStop<'_> = AStatedStop {
                 stop: &stop,
-                line: &|| return Ok(String::from(THE_LINE)),
+                line: &|| return Ok(the_line()),
                 tasks: &|| return Ok(Vec::new()),
                 after: &|| return the_state_a_read_answered(None),
             };
@@ -1744,7 +1751,7 @@ fn a_stopped_unit_files_one_entry_whose_fields_are_the_lines() {
             );
             assert_eq!(
                 entry.get("CLI_GIT_FORCED_CGROUP").map(String::as_str),
-                Some(THE_CGROUP),
+                Some(the_cgroup().as_str()),
                 "the entry names the unit's own control group: {entry:?}"
             );
             assert_eq!(
@@ -1793,7 +1800,7 @@ fn a_units_ended_tasks_file_one_entry_whose_fields_are_the_lines() {
             let tasks = || return Ok(vec![blocker]);
             let stated: AStatedStop<'_> = AStatedStop {
                 stop: &stop,
-                line: &|| return Ok(String::from(THE_LINE)),
+                line: &|| return Ok(the_line()),
                 tasks: &tasks,
                 after: &|| return the_state_a_read_answered(None),
             };

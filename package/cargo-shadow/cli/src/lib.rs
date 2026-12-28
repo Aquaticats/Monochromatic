@@ -759,11 +759,17 @@ pub mod lean_progress;
 /// and when its answer can next differ.
 pub mod lean_units_memory;
 
+/// The remembered walks of build trees and checkout targets.
+pub mod lean_units_listings;
+
 /// Where the lean-folder run looks.
 pub mod lean_run_discovery;
 
 /// The free-space figures of a lean-folder run.
 pub mod lean_run_report;
+
+/// The process scan shared by one run-record pass.
+pub mod lean_run_records_scan;
 
 /// The run-record retention with the real clock.
 pub mod lean_run_records_glue;
@@ -773,6 +779,12 @@ pub mod lean_run_steps;
 
 /// The pass over profile directories that remembers what changed.
 pub mod lean_units_pass;
+
+/// The report lines one units pass prints from its counts.
+pub mod lean_units_pass_report;
+
+/// The loop of one units pass over its listed profile directories.
+pub mod lean_units_pass_profiles;
 
 /// The lean-folder run.
 pub mod lean_run;

@@ -40,7 +40,11 @@ use crate::lean_text::read_unlinked_small_text;
 pub const UNITS_MEMORY_FILE_NAME: &str = "lean-units-memory";
 
 /// The first line of the record.
-pub const UNITS_MEMORY_HEADER: &str = "cargo-shadow lean units memory 1";
+pub const UNITS_MEMORY_HEADER: &str = "cargo-shadow lean units memory 2";
+
+/// The first line of the version this change follows,
+/// which is still read because its lines all still mean what they say.
+const UNITS_MEMORY_HEADER_ONE: &str = "cargo-shadow lean units memory 1";
 
 /// How long a key may stand without a full read of every profile directory:
 /// six hours,
@@ -70,6 +74,8 @@ pub struct UnitsMemory {
     pub pins_digest: Option<String>,
     /// What was remembered of each profile directory.
     pub entries: HashMap<PathBuf, Remembered>,
+    /// The unreadable fingerprint directories remembered for each profile directory.
+    pub unreadable: HashMap<PathBuf, Vec<(PathBuf, String)>>,
 }
 
 /// What:
@@ -83,7 +89,7 @@ pub struct UnitsMemory {
 /// ```ts
 /// const escape = (text: string): string => text.replaceAll('\\', '\\\\').replaceAll(' ', '\\s').replaceAll('\n', '\\n');
 /// ```
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     return text
         .replace('\\', "\\\\")
         .replace(' ', "\\s")
@@ -99,7 +105,7 @@ fn escape(text: &str) -> String {
 /// ```ts
 /// const unescape = (text: string): string => text.replaceAll(/\\(\\|s|n)/g, (_all, one: string) => one === 's' ? ' ' : one === 'n' ? '\n' : '\\');
 /// ```
-fn unescape(text: &str) -> String {
+pub(crate) fn unescape(text: &str) -> String {
     let mut out: String = String::with_capacity(text.len());
     let mut characters = text.chars();
     while let Some(character) = characters.next() {
@@ -185,6 +191,18 @@ pub fn judge_pins_digest(names: &std::collections::HashSet<String>) -> String {
 }
 
 /// What:
+/// `pub fn unreadable_holds(directory: &Path, key: &str) -> bool` says whether an unreadable fingerprint directory still has its remembered metadata key.
+/// Why:
+/// A directory whose key did not move is still the same unreadable directory,
+/// so its profile need not be read again.
+pub fn unreadable_holds(
+    directory: &Path,
+    key: &str,
+) -> bool {
+    return crate::lean_units_listings::unreadable_key(directory) == key;
+}
+
+/// What:
 /// `pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>)` reads the record,
 /// and one note when it is there and could not be used.
 /// Why:
@@ -214,7 +232,8 @@ pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>) {
         }
     };
     let mut lines = text.lines();
-    if lines.next() != Some(UNITS_MEMORY_HEADER) {
+    let header: Option<&str> = lines.next();
+    if header != Some(UNITS_MEMORY_HEADER) && header != Some(UNITS_MEMORY_HEADER_ONE) {
         return (
             UnitsMemory::default(),
             vec![format!(
@@ -254,6 +273,13 @@ pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>) {
                         next_due,
                     },
                 );
+            }
+            Some("unreadable") if parts.len() == 4 => {
+                memory
+                    .unreadable
+                    .entry(PathBuf::from(unescape(parts[1])))
+                    .or_default()
+                    .push((PathBuf::from(unescape(parts[2])), parts[3].to_string()));
             }
             _ => return damaged(&path),
         }
@@ -309,6 +335,21 @@ pub fn save_memory(
             remembered.key,
             remembered.next_due
         ));
+    }
+    let mut unreadable: Vec<(&PathBuf, &Vec<(PathBuf, String)>)> =
+        memory.unreadable.iter().collect();
+    unreadable.sort_by(|left, right| return left.0.cmp(right.0));
+    for (profile, directories) in unreadable {
+        let mut sorted: Vec<&(PathBuf, String)> = directories.iter().collect();
+        sorted.sort_by(|left, right| return left.0.cmp(&right.0));
+        for (fingerprint_directory, key) in sorted {
+            lines.push(format!(
+                "unreadable {} {} {}",
+                escape(&profile.to_string_lossy()),
+                escape(&fingerprint_directory.to_string_lossy()),
+                key
+            ));
+        }
     }
     return save_staged(
         directory,
@@ -419,3 +460,8 @@ pub fn room_is_short(
 #[cfg(test)]
 #[path = "lean_units_memory_tests.rs"]
 mod lean_units_memory_tests;
+
+/// The read cost controls of the units pass memory.
+#[cfg(test)]
+#[path = "lean_units_memory_read_cost_tests.rs"]
+mod lean_units_memory_read_cost_tests;

@@ -19,9 +19,10 @@ use crate::lean_identity::Deadline;
 use crate::lean_removal::allocated_bytes_of;
 /// Imports the names this file uses from `crate::lean_run_records`.
 use crate::lean_run_records::{
+    RecordScan,
     RecordsOutcome,
     RetentionPolicy,
-    sweep_run_records,
+    sweep_run_records_with_scan,
 };
 
 /// What:
@@ -42,6 +43,7 @@ pub fn sweep_records_directory(
     max_age_seconds: i64,
     max_bytes: u64,
     protect_seconds: i64,
+    scan: &mut RecordScan,
 ) -> RecordsOutcome {
     let mut log: Vec<String> = Vec::new();
     let policy: RetentionPolicy = RetentionPolicy {
@@ -49,7 +51,7 @@ pub fn sweep_records_directory(
         max_bytes,
         protect_seconds,
     };
-    let outcome: RecordsOutcome = sweep_run_records(
+    let outcome: RecordsOutcome = sweep_run_records_with_scan(
         directory,
         &policy,
         environment,
@@ -58,6 +60,7 @@ pub fn sweep_records_directory(
         deadline,
         allocated_bytes_of,
         &mut log,
+        scan,
     );
     return outcome;
 }

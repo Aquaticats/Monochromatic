@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { typescriptInStore } from './typescript-in-store.ts';
+import { typescriptCompilerInStore, typescriptInStore } from './typescript-in-store.ts';
 import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 // The message the reading fails with, so the check reads the words instead of matching a pattern.
@@ -59,6 +59,33 @@ void test(
       assert.deepEqual(await typescriptInStore({ store, version: '7.1.0' }), {
         compiler: join(store, '@', 'tsrs', '7.1.0', hash, 'node_modules', 'tsrs'),
         platformBinary: join(store, '@tsrs', 'linux-x64-gnu', '7.1.0', hash, 'node_modules', '@tsrs', 'linux-x64-gnu'),
+      });
+    
+    }
+  }
+);
+
+void test(
+  'the TypeScript compiler and its platform binary are read from the folders the store holds',
+  async () => {
+    const store = storeHolding([
+      { name: 'typescript', version: '7.0.2' },
+      { name: 'typescript', version: '7.1.2' },
+      { name: '@typescript/typescript-linux-x64', version: '7.1.2' },
+      { name: 'typescript-eslint', version: '8.0.0' },
+    ]);
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose](): void {
+
+          rmSync(store, { recursive: true, force: true });
+    
+        }
+      };
+
+      assert.deepEqual(await typescriptCompilerInStore({ store, version: '7.1.2' }), {
+        compiler: join(store, '@', 'typescript', '7.1.2', hash, 'node_modules', 'typescript'),
+        platformBinary: join(store, '@typescript', 'typescript-linux-x64', '7.1.2', hash, 'node_modules', '@typescript', 'typescript-linux-x64'),
       });
     
     }
