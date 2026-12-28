@@ -30,7 +30,6 @@ use xml_edit_fuzz::{
 fuzz_target!(|input: GeneratedDocument| {
     let document = parse_xml(&input.source).expect("a generated document is well-formed");
     assert_self_consistent(&document);
-    assert!(input.source.len() < 24, "TRIAL: a planted finding");
     assert_eq!(
         document.source(),
         input.source,
