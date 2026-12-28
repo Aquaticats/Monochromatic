@@ -1507,14 +1507,15 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     let program_dir: PathBuf = world.root.join("live-holder");
     std::fs::create_dir_all(program_dir.as_path()).expect("holder folder");
     let program: PathBuf = program_dir.join("git");
-    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
+    // The stand-in is a copy of `/bin/sh` named `git`: a copy of `sleep` named so refuses its unknown program name
+    // on Ubuntu 26.04's uutils coreutils. It opens the lock on descriptor 3 and blocks on the pipe this control holds.
+    std::fs::copy("/bin/sh", program.as_path()).expect("a copy named git");
     let mut holder = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new(program.as_path())
-            .arg("30")
+            .args(["-c", "exec 3< \"$1\"\nread _", "stand-in-git"])
+            .arg(lock.as_os_str())
             .current_dir(world.repo.as_path())
-            .stdin(std::process::Stdio::from(
-                std::fs::File::open(lock.as_path()).expect("the lock descriptor"),
-            ))
+            .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null()),
     )

@@ -28,15 +28,20 @@ fn stop_and_reap(mut child: std::process::Child) {
 
 /// A process the kernel names `git` that works in `cwd`.
 /// Why:
-///  A copy of `sleep` named `git` has Git's command name and holds no descriptor of the repository.
+///  A copy of `/bin/sh` named `git` has Git's command name and holds no descriptor of the repository,
+///  and it blocks reading a pipe this control keeps open,
+/// so it stays alive until the control ends it.
+///  A copy of `/usr/bin/sleep` named `git` would not run on Ubuntu 26.04,
+/// where `sleep` is a multicall uutils
+///  binary that refuses a program name it does not know.
 fn start_git_named_sleeper(cwd: &Path) -> std::process::Child {
     let executable: PathBuf = cwd.join("git");
-    std::fs::copy("/bin/sleep", &executable).expect("a copy named git");
+    std::fs::copy("/bin/sh", &executable).expect("a copy named git");
     let mut command: std::process::Command = std::process::Command::new(&executable);
     command
-        .arg("120")
+        .args(["-c", "read _"])
         .current_dir(cwd)
-        .stdin(std::process::Stdio::null())
+        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     let child = spawn_owned(&mut command).expect("a process named git");
