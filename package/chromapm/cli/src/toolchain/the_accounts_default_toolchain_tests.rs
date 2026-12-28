@@ -376,6 +376,15 @@ fn install_sets_the_default_when_rustup_has_none() {
 #[test]
 fn a_refused_default_is_the_rows_failure_and_leaves_the_toolchain_installed() {
     let rig: GlobalRig = a_global_rig(true);
+    // What: the shape of the failure is the capture's `error: toolchain '<name>' is not installed` line in
+    //  `doc/the-answers-of-rustup-default-that-the-account-default-option-reads-2026-12-28.txt`,
+    //  with this control's channel in place of the captured name.
+    // Why: the line stands for a real rustup refusal, so its spelling comes from that capture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rig.runner.fail('rustup default nightly-2026-10-30', "error: toolchain 'nightly-2026-10-30' is not installed");
+    // ```
     rig.runner.fail(
         "rustup default nightly-2026-10-30",
         "error: toolchain 'nightly-2026-10-30' is not installed",
