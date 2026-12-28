@@ -186,7 +186,7 @@ the others that of 2026-12-25 13:20.
   the test that hands our printed words to every shell passes when a shell is absent,
   and the gate's machine has no pwsh (task 342,
   with a writer on `feat/git-policy-cli-the-gate-runs-with-our-podman-in-front`).
-- **What is left before that release**:
+- What is left before that release:
   join the open repairs,
   `main` once more,
   a compile,
