@@ -184,7 +184,7 @@ pub(crate) fn listed_untracked(
 /// ```ts
 /// const carried = listedIgnored({ context, target, stage }); // throws the reason
 /// ```
-pub(super) fn listed_ignored(
+pub(crate) fn listed_ignored(
     context: &GitContext,
     target: &Target,
     stage: &Path,

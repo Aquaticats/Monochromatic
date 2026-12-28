@@ -1,7 +1,7 @@
 //! Move each path written into the mounted clone since the capture into a new trash entry by one rename,
-//! and say where it is.
-//! The untracked list is the one the clean also uses;
-//! a file made between that list and `git clean` is a window of milliseconds and gets no second look.
+//! and say where it is;
+//! the untracked list is the clean's,
+//! so a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
@@ -41,6 +41,7 @@ use std::path::{
 fn differing_paths(
     input: &FillInput<'_>,
     listed: &[Vec<u8>],
+    ignored: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
     let root: std::fs::File = open_root(input.clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
@@ -114,7 +115,11 @@ fn differing_paths(
             return path == trimmed
                 || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
         });
-        if !under_baseline && !paths.contains(path) {
+        let holds_ignored: bool = ignored.iter().any(|one| {
+            let base: &[u8] = one.strip_suffix(b"/").unwrap_or(one.as_slice());
+            return path == base || (base.starts_with(path) && base.get(path.len()) == Some(&b'/'));
+        });
+        if !under_baseline && !holds_ignored && !paths.contains(path) {
             paths.push(path.clone());
         }
     }
@@ -132,8 +137,9 @@ pub(crate) fn set_aside_who_wrote(
     input: &FillInput<'_>,
     carried: Option<TrashManifest>,
     listed: &[Vec<u8>],
+    ignored: &[Vec<u8>],
 ) -> Result<Option<TrashManifest>, String> {
-    let paths: Vec<Vec<u8>> = differing_paths(input, listed)?;
+    let paths: Vec<Vec<u8>> = differing_paths(input, listed, ignored)?;
     if paths.is_empty() {
         return Ok(carried);
     }

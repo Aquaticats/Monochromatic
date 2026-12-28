@@ -138,9 +138,14 @@ pub(super) fn restore_the_clone(
         real_git: input.real_git,
         overlay: input.overlay,
     };
+    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
+        input.context,
+        &target,
+        input.clone_root,
+    )?;
     let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
         begin_step("zfsRestore"),
-        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes),
+        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes, &carried_ignored),
     )?;
     end_step_with(
         begin_step("zfsRestore"),
@@ -151,6 +156,7 @@ pub(super) fn restore_the_clone(
             &mut runner,
             input.context,
             &conversion,
+            Some(carried_ignored.as_slice()),
         ),
     )?;
     let written: usize = end_step_with(

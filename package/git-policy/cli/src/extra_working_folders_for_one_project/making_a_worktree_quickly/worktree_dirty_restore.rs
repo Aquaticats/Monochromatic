@@ -239,6 +239,7 @@ pub fn restore_dirty(
     run_git_step: &mut dyn GitRunner,
     context: &GitContext,
     conversion: &ConversionEnvironment,
+    carried_before: Option<&[Vec<u8>]>,
 ) -> Result<(), String> {
     if stage == source.root.as_path()
         || target.admin == source.git_dir
@@ -256,7 +257,10 @@ pub fn restore_dirty(
     // The ignored paths are listed, and the clean runs, while the stage still carries the source's ignore rules: an
     //  untracked file the source ignores is the person's, and a rule the new commit removed must not turn it into one the
     //  clean removes.
-    let carried: Vec<Vec<u8>> = listed_ignored(context, target, stage)?;
+    let carried: Vec<Vec<u8>> = match carried_before {
+        Some(found) => found.to_vec(),
+        None => listed_ignored(context, target, stage)?,
+    };
     // The `clean` carries no `--quiet`, and what it says ("Removing notes.txt" for each untracked file of the stage) is about
     //  the stage, which the person's command never names, so Git's words are kept in the journal and not printed. It is run
     //  captured, like the proof that follows, in the same stage under the same Git directory.
