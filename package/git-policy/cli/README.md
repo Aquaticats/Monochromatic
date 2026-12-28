@@ -2614,7 +2614,8 @@ A worktree an automatic removal is about to take stays when its records could no
 and the notice names its Git directory,
 which is where those records still are.
 A held record this program cannot read still names its batch in its own file name,
-and the worktree stays when nothing can be read for it,
+so its commit is kept from the worktree's own reference;
+the worktree stays when nothing can be read for it,
 with the notice naming the record and where it is.
 [A volume the removal did not make: removing around it](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
 gives how the copy is taken and settled,
