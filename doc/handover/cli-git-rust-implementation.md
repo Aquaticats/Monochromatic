@@ -49,10 +49,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   On `main` and not yet released:
   its cleanup judges build folders inside a checkout by age.
   It works on the owner's computer after its next release.
-- On `main` since 2026-12-28 12:08 and 12:26:
-  a try on a rented machine runs the second test package too,
-  seven tests of a minute each take seconds,
-  and the Git packages of the push checks come from a cache.
+- On `main` since 2026-12-28:
+  a try on a rented machine runs the second test package too (`55aba4225a5`),
+  and the Git packages of the push checks come from a cache (`41c8742c828`).
+  The waiting branch also shortens seven tests that took a minute each to seconds (`5b234da30ed`).
 - `main` was green since 2026-12-28 11:32 (run 52335695318).
   The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
 - `mvm`.
