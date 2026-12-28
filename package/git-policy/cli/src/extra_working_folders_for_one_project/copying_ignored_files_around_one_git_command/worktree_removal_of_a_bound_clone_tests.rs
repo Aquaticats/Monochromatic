@@ -2005,6 +2005,14 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
     let fixture: RemovalFixture = RemovalFixture::healthy("removal-of-an-unreadable-plan");
     let plan: PathBuf = fixture.plan_folder().join(CLONE_GUID.to_string().as_str());
     std::fs::create_dir_all(fixture.plan_folder().as_path()).expect("the plan folder");
+    // What: the folder gets the mode the wrapper gives it.
+    // Why:  the reader refuses a folder others may enter before it looks at any plan, and this control is about the plan.
+    // In TS: `await chmod(planFolder, 0o700)`
+    std::fs::set_permissions(
+        fixture.plan_folder().as_path(),
+        <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o700),
+    )
+    .expect("the plan folder is private");
     std::fs::write(plan.as_path(), b"not a plan\n").expect("the unreadable plan writes");
     let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
     let mounts: ScriptedMountTable = nothing_is_mounted();
