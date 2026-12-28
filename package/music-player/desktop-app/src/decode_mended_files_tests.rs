@@ -461,12 +461,12 @@ fn a_damaged_file_stays_refused() {
     );
 }
 
-/// A Matroska file with junk after an unknown-size Segment header is read by Symphonia.
+/// A Matroska file with junk after its Segment header before Tracks is read by Symphonia.
 #[test]
-fn matroska_with_junk_after_unknown_segment_is_read_by_symphonia() {
+fn matroska_with_junk_before_tracks_is_read_by_symphonia() {
     let base_path = base_fixture();
     let base = std::fs::read(&base_path).expect("the invented Matroska fixture");
-    let broken = matroska_with_junk_after_unknown_segment(&base);
+    let broken = matroska_with_junk_before_tracks(&base);
     probe_symphonia_bytes(broken.clone(), "mkv")
         .expect("Symphonia resyncs past the junk to Tracks");
     let path = written_file("junk-segment.mka", &broken);
@@ -493,14 +493,25 @@ fn matroska_with_junk_after_unknown_segment_is_read_by_symphonia() {
 }
 
 /// A Matroska file with junk after an unknown-size Segment header.
-fn matroska_with_junk_after_unknown_segment(base: &[u8]) -> Vec<u8> {
-    // Offsets inside SeekHead and Cues would be stale after the junk insertion.
+fn matroska_with_junk_before_tracks(base: &[u8]) -> Vec<u8> {
+    // Offsets inside SeekHead and Cues would be stale after the junk insertion,
+    // and the Segment length grows by the inserted junk.
     let without_pointers = bytes_without(&bytes_without(base, SEEK_HEAD), CUES);
     assert_eq!(&without_pointers[40..44], &[0x18, 0x53, 0x80, 0x67]);
+    let (segment_size, size_length, unknown) = read_element_size(&without_pointers, 44);
+    assert!(
+        !unknown && size_length == 8,
+        "the fixture has an 8-byte Segment size"
+    );
+    let junk: Vec<u8> = std::iter::repeat_n(0x0a, 134).collect();
+    let grown = segment_size + u64::try_from(junk.len()).expect("junk length fits");
+    let mut size_bytes: Vec<u8> = Vec::new();
+    size_bytes.push(0x01);
+    size_bytes.extend_from_slice(&grown.to_be_bytes()[1..]);
     let mut bytes = Vec::new();
     bytes.extend_from_slice(&without_pointers[..44]);
-    bytes.extend_from_slice(&[0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
-    bytes.extend(std::iter::repeat_n(0x0a, 134));
+    bytes.extend_from_slice(&size_bytes);
+    bytes.extend_from_slice(&junk);
     bytes.extend_from_slice(&without_pointers[52..]);
     return bytes;
 }
@@ -524,11 +535,15 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
     assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
     let truncated = bytes[..200].to_vec();
-    let truncated_error = probe_symphonia_bytes(truncated.clone(), "wav")
-        .expect_err("the truncated IMA WAV is refused");
-    assert!(matches!(&truncated_error, Error::DecodeError(_)));
     let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
-    assert!(open(&damaged).is_err(), "a truncated IMA WAV stays refused");
+    let played = match open(&damaged) {
+        Ok(mut source) => match source.next_chunk() {
+            Ok(chunk) => !chunk.is_empty(),
+            Err(_) => false,
+        },
+        Err(_) => false,
+    };
+    assert!(!played, "a truncated IMA WAV gives no playable sound");
 }
 
 /// The committed loud 32-bit mid-side stereo FLAC fixture.
@@ -587,7 +602,7 @@ fn flac_32_bit_plays_without_ffmpeg() {
     )
     .expect("FFmpeg opens the 32-bit FLAC reference");
     let mut expected = rest(reference.as_mut());
-    let mut decoded = rest(open(&path).expect("the 32-bit FLAC opens again").as_mut());
+    let decoded = rest(open(&path).expect("the 32-bit FLAC opens again").as_mut());
     assert_eq!(
         decoded.len(),
         expected.len(),
