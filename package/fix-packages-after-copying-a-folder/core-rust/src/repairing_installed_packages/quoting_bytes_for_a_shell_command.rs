@@ -464,7 +464,7 @@ fn remember_fallback(
     // ```ts
     // const registry = fallbackSpellings; // already a Map here
     // ```
-    let registry: &std::sync::OnceLock<std::sync::Mutex<Vec<(String, Option<String>)>>> =
+    let registry: &std::sync::Mutex<Vec<(String, Option<String>)>> =
         FALLBACK_SPELLINGS.get_or_init(|| std::sync::Mutex::new(Vec::new()));
     // What: the list behind the lock, or the list a panicking holder left.
     // Why:  one panic while holding the lock must not make every later printed command fail.
