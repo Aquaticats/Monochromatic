@@ -823,6 +823,14 @@ The old Mise hold ended with the reboot of 2026-12-19.
 
 ### After the next reboot and kept directions
 
+- The owner restarts this computer only once every live session has said that it may
+  (2026-12-27:
+  "Take all the time to finish what you can.
+  I'm not gonna reboot until all live sessions say it's fine to.").
+  This session says it when its runs have ended and are pushed,
+  no landing,
+  gate or release is under way,
+  and the next wrapper release is installed for the account and for root (task 337).
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
