@@ -41,6 +41,8 @@ const MESSAGES_NAME = 'messages';
 
  @returns exit status and what it wrote to standard error
 
+ @throws when a signal ended the stand-in
+
  @example
  ```ts
  const { status, } = standInIn({ args: ['-O', 'check', 'host',], cwd: '/tmp/empty', });
@@ -52,7 +54,7 @@ function standInIn({
 }: {
   readonly args: readonly string[];
   readonly cwd: string;
-},): { readonly status: number | null; readonly said: string; } {
+},): { readonly status: number; readonly said: string; } {
   /**
    The ended stand-in.
    */
@@ -61,6 +63,9 @@ function standInIn({
     [STAND_IN_SOURCE, ...args,],
     { cwd, encoding: 'utf8', },
   );
+  // No test here expects a signal to end the stand-in.
+  if (ended.status === null)
+    throw new Error(`the stand-in was ended by ${String(ended.signal,)} and said: ${ended.stderr}`,);
   return {
     status: ended.status,
     said: ended.stderr,
