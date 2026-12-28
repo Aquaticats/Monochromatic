@@ -38,9 +38,10 @@ use crate::lean_run_report::FOLDER_EXAMPLES;
 /// their keys and their pruning.
 use crate::lean_units_listings::{
     ListingsMemory,
-    listing_still_holds,
+    dir_key,
     prune_listings,
-    remember_listing,
+    remember_target_listing,
+    target_listing_still_holds,
 };
 /// Imports the borrowed and owned path types a profile directory is named by.
 use std::{
@@ -142,7 +143,8 @@ impl ProfileListing {
 /// What:
 /// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` lists every profile directory and remembers each walked target in `memory`.
 /// Why:
-/// An unchanged checkout target then costs its visited directories' stats instead of a directory read and marker checks,
+/// An unchanged checkout target then costs one stat of the target itself instead of a directory read and marker checks,
+/// its answer is made again after six hours at the latest,
 /// and a complete listing drops every remembered walk whose root it no longer names.
 pub fn unit_profiles_with_memory(
     base: Option<&Path>,
@@ -152,9 +154,10 @@ pub fn unit_profiles_with_memory(
 ) -> Option<ProfileListing> {
     let mut listing = ProfileListing::default();
     let mut seen_roots: HashSet<PathBuf> = HashSet::new();
+    let now: i64 = crate::lean_clock::pass_now();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            if let Some(found) = listing_still_holds(memory, &target) {
+            if let Some(found) = target_listing_still_holds(memory, &target, now) {
                 seen_roots.insert(target.clone());
                 for profile in found {
                     listing.profiles.push((
@@ -165,10 +168,11 @@ pub fn unit_profiles_with_memory(
                 }
                 continue;
             }
+            let key_before: String = dir_key(&target);
             let found = match profile_dirs_of_keyed(&target, deadline) {
-                Ok((whole_target, visited)) => {
+                Ok((whole_target, _visited)) => {
                     seen_roots.insert(target.clone());
-                    remember_listing(memory, &target, whole_target.clone(), visited);
+                    remember_target_listing(memory, &target, whole_target.clone(), key_before, now);
                     whole_target
                 }
                 Err(WalkUnknown::DeadlinePassed) => return None,

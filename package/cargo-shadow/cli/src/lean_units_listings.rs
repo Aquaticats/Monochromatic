@@ -1,10 +1,14 @@
 //! What:
 //! The remembered walks of build trees and checkout target directories:
 //! the directories each walk visited with the key each had before it was read,
-//! and the profile directories the walk found.
+//! the profile directories the walk found,
+//! and for a checkout target its own key and the time its answer is trusted until.
 //! Why:
 //! The units pass walks the same trees on every pass,
 //! and an unchanged tree is known unchanged from one stat per visited directory.
+//! A checkout target holds build output beside its profile directories,
+//! so its own key alone answers that its remembered profile list still holds,
+//! and the answer is made again after six hours at the latest.
 //! The keys are taken before a directory is read,
 //! so a change during the walk leaves an older key than the answer and makes the next pass walk again.
 
@@ -40,7 +44,18 @@ use crate::lean_units_memory::{
 pub const LISTINGS_FILE_NAME: &str = "lean-units-listings";
 
 /// The first line of the record.
-pub const LISTINGS_HEADER: &str = "cargo-shadow lean units listings 1";
+pub const LISTINGS_HEADER: &str = "cargo-shadow lean units listings 2";
+
+/// The first line of the version this change follows,
+/// which is still read because its lines all still mean what they say.
+const LISTINGS_HEADER_ONE: &str = "cargo-shadow lean units listings 1";
+
+/// How long a checkout target's remembered profile list stays trusted:
+/// six hours.
+/// Why:
+/// A profile directory added below an existing subfolder does not move the target's own key,
+/// so the walk is made again at least this often and finds it.
+pub const TARGET_RETRY_SECONDS: i64 = 6 * 3_600;
 
 /// The most bytes of the record that are read.
 const LISTINGS_READ_LIMIT: usize = 32 * 1024 * 1024;
@@ -62,13 +77,33 @@ pub struct Listing {
 }
 
 /// What:
+/// `pub struct TargetListing` is what one walk of a checkout target found:
+/// the second its answer was made,
+/// the target's own metadata key taken before the walk,
+/// and the profile directories found.
+/// Why:
+/// The target folder holds build output that changes all day beside its profile directories,
+/// so only the target's own key and the age of the answer decide whether it is walked again.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct TargetListing {
+    /// The wall-clock second the walk ran.
+    pub searched_at: i64,
+    /// The metadata key of the target folder taken before the walk read it.
+    pub key: String,
+    /// The profile directories found below the target.
+    pub profiles: Vec<PathBuf>,
+}
+
+/// What:
 /// `pub struct ListingsMemory` is the record of every remembered tree and target walk.
 /// Why:
 /// It is kept in a file of its own so a quiet pass reads the main units memory once and writes neither.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ListingsMemory {
-    /// What was remembered of each walked tree or target directory.
+    /// What was remembered of each walked tree directory.
     pub listings: HashMap<PathBuf, Listing>,
+    /// What was remembered of each walked checkout target.
+    pub targets: HashMap<PathBuf, TargetListing>,
 }
 
 /// What:
@@ -151,6 +186,52 @@ pub fn listing_still_holds(
 }
 
 /// What:
+/// `pub fn target_listing_still_holds(memory, root, now) -> Option<Vec<PathBuf>>` answers a checkout target's remembered profile list
+/// when its own key still holds and the answer is younger than six hours.
+/// Why:
+/// An unchanged target then costs one stat of the target itself and nothing below it;
+/// a changed key or an answer that reached its age walks the target again.
+pub fn target_listing_still_holds(
+    memory: &ListingsMemory,
+    root: &Path,
+    now: i64,
+) -> Option<Vec<PathBuf>> {
+    let remembered: &TargetListing = memory.targets.get(root)?;
+    if now < remembered.searched_at {
+        return None;
+    }
+    if now.saturating_sub(remembered.searched_at) >= TARGET_RETRY_SECONDS {
+        return None;
+    }
+    if dir_key(root) != remembered.key {
+        return None;
+    }
+    return Some(remembered.profiles.clone());
+}
+
+/// What:
+/// `pub fn remember_target_listing(memory, root, profiles, key, searched_at)` stores a checkout target walk's answer
+/// with the target's own key taken before the walk and the second the walk ran.
+/// Why:
+/// The next pass trusts the profile list while the target keeps its key and six hours have not passed.
+pub fn remember_target_listing(
+    memory: &mut ListingsMemory,
+    root: &Path,
+    profiles: Vec<PathBuf>,
+    key: String,
+    searched_at: i64,
+) {
+    memory.targets.insert(
+        root.to_path_buf(),
+        TargetListing {
+            searched_at,
+            key,
+            profiles,
+        },
+    );
+}
+
+/// What:
 /// `pub fn remember_listing(memory, root, profiles, visited)` stores a walk's answer with the keys its directories had before they were read.
 /// Why:
 /// The next pass can trust the profile list while all those keys still hold,
@@ -186,11 +267,12 @@ pub fn prune_listings(
     memory: &mut ListingsMemory,
     roots: &HashSet<PathBuf>,
 ) -> bool {
-    let before: usize = memory.listings.len();
+    let before: usize = memory.listings.len() + memory.targets.len();
     memory
         .listings
         .retain(|root, _| return roots.contains(root));
-    return memory.listings.len() != before;
+    memory.targets.retain(|root, _| return roots.contains(root));
+    return memory.listings.len() + memory.targets.len() != before;
 }
 
 /// What:
@@ -214,6 +296,21 @@ pub fn listings_text(memory: &ListingsMemory) -> String {
         for (visited_directory, key) in &listing.dirs {
             fields.push(escape(&visited_directory.to_string_lossy()));
             fields.push(key.clone());
+        }
+        lines.push(fields.join(" "));
+    }
+    let mut targets: Vec<(&PathBuf, &TargetListing)> = memory.targets.iter().collect();
+    targets.sort_by(|left, right| return left.0.cmp(right.0));
+    for (root, target) in targets {
+        let mut fields: Vec<String> = vec![
+            String::from("target"),
+            target.searched_at.to_string(),
+            target.profiles.len().to_string(),
+            escape(&root.to_string_lossy()),
+            target.key.clone(),
+        ];
+        for profile in &target.profiles {
+            fields.push(escape(&profile.to_string_lossy()));
         }
         lines.push(fields.join(" "));
     }
@@ -242,7 +339,8 @@ pub fn read_listings(directory: &Path) -> (ListingsMemory, Vec<String>) {
         }
     };
     let mut lines = text.lines();
-    if lines.next() != Some(LISTINGS_HEADER) {
+    let header: Option<&str> = lines.next();
+    if header != Some(LISTINGS_HEADER) && header != Some(LISTINGS_HEADER_ONE) {
         return (
             ListingsMemory::default(),
             vec![format!(
@@ -257,40 +355,69 @@ pub fn read_listings(directory: &Path) -> (ListingsMemory, Vec<String>) {
             continue;
         }
         let parts: Vec<&str> = line.split(' ').collect();
-        if parts.first().copied() != Some("listing") || parts.len() < 6 {
-            return damaged(&path);
+        match parts.first().copied() {
+            Some("listing") if parts.len() >= 6 => {
+                let profile_count: usize = match parts[1].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                let dir_count: usize = match parts[2].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                if parts.len() != 4 + profile_count + dir_count * 2 {
+                    return damaged(&path);
+                }
+                let root: PathBuf = PathBuf::from(unescape(parts[3]));
+                let mut profiles: Vec<PathBuf> = Vec::new();
+                for index in 0..profile_count {
+                    profiles.push(PathBuf::from(unescape(parts[4 + index])));
+                }
+                let mut dirs: Vec<(PathBuf, String)> = Vec::new();
+                let base: usize = 4 + profile_count;
+                for index in 0..dir_count {
+                    dirs.push((
+                        PathBuf::from(unescape(parts[base + index * 2])),
+                        parts[base + index * 2 + 1].to_string(),
+                    ));
+                }
+                memory.listings.insert(
+                    root,
+                    Listing {
+                        dirs,
+                        profiles,
+                    },
+                );
+            }
+            Some("target") if header == Some(LISTINGS_HEADER) && parts.len() >= 6 => {
+                let searched_at: i64 = match parts[1].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                let profile_count: usize = match parts[2].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                if parts.len() != 5 + profile_count {
+                    return damaged(&path);
+                }
+                let root: PathBuf = PathBuf::from(unescape(parts[3]));
+                let key: String = parts[4].to_string();
+                let mut profiles: Vec<PathBuf> = Vec::new();
+                for index in 0..profile_count {
+                    profiles.push(PathBuf::from(unescape(parts[5 + index])));
+                }
+                memory.targets.insert(
+                    root,
+                    TargetListing {
+                        searched_at,
+                        key,
+                        profiles,
+                    },
+                );
+            }
+            _ => return damaged(&path),
         }
-        let profile_count: usize = match parts[1].parse() {
-            Ok(found) => found,
-            Err(_) => return damaged(&path),
-        };
-        let dir_count: usize = match parts[2].parse() {
-            Ok(found) => found,
-            Err(_) => return damaged(&path),
-        };
-        if parts.len() != 4 + profile_count + dir_count * 2 {
-            return damaged(&path);
-        }
-        let root: PathBuf = PathBuf::from(unescape(parts[3]));
-        let mut profiles: Vec<PathBuf> = Vec::new();
-        for index in 0..profile_count {
-            profiles.push(PathBuf::from(unescape(parts[4 + index])));
-        }
-        let mut dirs: Vec<(PathBuf, String)> = Vec::new();
-        let base: usize = 4 + profile_count;
-        for index in 0..dir_count {
-            dirs.push((
-                PathBuf::from(unescape(parts[base + index * 2])),
-                parts[base + index * 2 + 1].to_string(),
-            ));
-        }
-        memory.listings.insert(
-            root,
-            Listing {
-                dirs,
-                profiles,
-            },
-        );
     }
     return (memory, Vec::new());
 }

@@ -2824,9 +2824,19 @@ The mechanisms
   It also remembers each tree and checkout target walk in `lean-units-listings` under the state directory,
   with the metadata keys the visited directories had before each walk read them,
   and each unreadable fingerprint directory with its metadata key:
-  an unchanged walk needs only those directory stats,
+  an unchanged build tree walk needs only those directory stats,
   a stable refusal is read again only when its own directory changed,
   and a refusal changed within the last minute is read again because a build writes the JSON after creating it.
+  A checkout target is remembered by the target folder's own metadata key taken before the walk,
+  and that answer is trusted for six hours (`TARGET_RETRY_SECONDS`):
+  an unchanged target costs one stat of the target itself and nothing below it,
+  whatever build output changes beside its profile directories,
+  while a directory added or removed directly under the target moves its key and is walked at once.
+  A profile directory that appears below an existing subfolder of the target is not seen until those six hours end at the latest;
+  it is not judged and the older-compiler sweep and size caps cannot remove it until then,
+  and the first pass after that walks the target and finds it.
+  Units of a profile directory the memory already names are still removed when their age or grace time passes,
+  each after the same proof read fresh at its removal as before.
   A complete listing drops the remembered walks whose roots are gone,
   and a listing cut by the deadline drops nothing.
   A profile directory whose build locks are held or queued on is skipped without reading it,
