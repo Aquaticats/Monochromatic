@@ -18,6 +18,11 @@ use crate::lean_build_trees::{
     NotRead,
     WalkUnknown,
 };
+/// The remembered tree walks and the walk that answers the directories shaping one.
+use crate::lean_build_trees::{
+    list_trees_with_memory,
+    profile_dirs_of_keyed,
+};
 /// Imports the run's deadline.
 use crate::lean_identity::Deadline;
 /// Imports the caps that apply inside a checkout and in the host build base.
@@ -25,20 +30,15 @@ use crate::lean_policy::{
     HOST_PROFILE_CAP_BYTES,
     IN_TREE_PROFILE_CAP_BYTES,
 };
-/// The remembered tree walks and the walk that answers the directories shaping one.
-use crate::lean_build_trees::{
-    list_trees_with_memory,
-    profile_dirs_of_keyed,
-};
+/// Imports the target directories of one checkout.
+use crate::lean_run_discovery::target_directories;
+/// The sample size used when a folder could not be listed.
+use crate::lean_run_report::FOLDER_EXAMPLES;
 use crate::lean_units_memory::{
     UnitsMemory,
     listing_still_holds,
     remember_listing,
 };
-/// Imports the target directories of one checkout.
-use crate::lean_run_discovery::target_directories;
-/// The sample size used when a folder could not be listed.
-use crate::lean_run_report::FOLDER_EXAMPLES;
 /// Imports the borrowed and owned path types a profile directory is named by.
 use std::path::{
     Path,
@@ -167,9 +167,11 @@ pub fn unit_profiles_with_memory(
         for target in target_directories(checkout) {
             if let Some(found) = listing_still_holds(memory, &target) {
                 for profile in found {
-                    listing
-                        .profiles
-                        .push((profile, IN_TREE_PROFILE_CAP_BYTES, ProfilePlace::Checkout));
+                    listing.profiles.push((
+                        profile,
+                        IN_TREE_PROFILE_CAP_BYTES,
+                        ProfilePlace::Checkout,
+                    ));
                 }
                 continue;
             }
@@ -206,7 +208,6 @@ pub fn unit_profiles_with_memory(
     listing.profiles.dedup_by(same_profile);
     return Some(listing);
 }
-
 
 /// What:
 /// `fn by_profile(left: &(PathBuf, u64), right: &(PathBuf, u64)) -> std::cmp::Ordering` is the order a recorded position

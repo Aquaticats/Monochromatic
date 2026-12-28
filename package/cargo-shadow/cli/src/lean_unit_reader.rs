@@ -415,13 +415,15 @@ fn read_old_layout(
             continue;
         };
         if hash.len() != HASH_LENGTH {
-            found.unreadable_dirs
+            found
+                .unreadable_dirs
                 .push((entry.path(), unreadable_key(&entry.path())));
             found.unreadable.push(label);
             continue;
         }
         let Some(read) = compiler_in(&entry.path()) else {
-            found.unreadable_dirs
+            found
+                .unreadable_dirs
                 .push((entry.path(), unreadable_key(&entry.path())));
             found.unreadable.push(label);
             continue;

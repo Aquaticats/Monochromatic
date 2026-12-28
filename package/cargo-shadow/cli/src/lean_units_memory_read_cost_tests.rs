@@ -43,7 +43,10 @@ fn at(now: i64) {
     }));
 }
 
-fn one_pass(profile: &Path, state: &Path) -> UnitsPass {
+fn one_pass(
+    profile: &Path,
+    state: &Path,
+) -> UnitsPass {
     at(NOW);
     let profiles: Vec<(PathBuf, u64, ProfilePlace)> =
         vec![(profile.to_path_buf(), u64::MAX, ProfilePlace::Checkout)];
@@ -70,7 +73,10 @@ fn read_cost_fixture() {
             &profile,
             &Deadline::after(std::time::Duration::from_secs(60)),
         );
-        assert!(matches!(read, crate::lean_unit_reader::ProfileRead::Known(_)));
+        assert!(matches!(
+            read,
+            crate::lean_unit_reader::ProfileRead::Known(_)
+        ));
         return;
     }
     let expected: usize = expected_text.parse().expect("a number");
@@ -163,10 +169,7 @@ fn unchanged_and_one_rebuilt_unit_open_the_profile_once_or_not_at_all() {
     let one_read: usize = opens_in_profile(&profile, &state, "read_once", "read_once");
     let lock_probe_opens: usize = 2 * crate::lean_lock_probe::LOCK_FILE_NAMES.len();
     let one_pass_bound: usize = one_read + lock_probe_opens;
-    assert!(
-        rebuilt > 0,
-        "the rebuilt profile was not read"
-    );
+    assert!(rebuilt > 0, "the rebuilt profile was not read");
     assert!(
         rebuilt <= one_pass_bound,
         "the changed profile was opened {rebuilt} times, over the {one_pass_bound} opens of one read and the lock probe (one read opened {one_read})"

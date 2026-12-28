@@ -175,9 +175,9 @@ pub fn sweep_and_cap_with(
         }
         let key_before: String = profile_key(profile);
         let unreadable_changed: bool = memory.unreadable.get(profile).is_some_and(|directories| {
-            return directories
-                .iter()
-                .any(|(directory, key)| return !crate::lean_units_memory::unreadable_holds(directory, key));
+            return directories.iter().any(|(directory, key)| {
+                return !crate::lean_units_memory::unreadable_holds(directory, key);
+            });
         });
         let due: bool = force_all
             || unreadable_changed
@@ -200,7 +200,8 @@ pub fn sweep_and_cap_with(
             deadline: *deadline,
             count_bytes: allocated_bytes_of,
         };
-        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> = match (place, &rule) {
+        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> = match (place, &rule)
+        {
             (ProfilePlace::Shared, Some(chosen)) => Some(chosen),
             _ => None,
         };
@@ -223,7 +224,11 @@ pub fn sweep_and_cap_with(
                 Some(outcomes) => {
                     let mut it = outcomes.into_iter();
                     let sweep = it.next().expect("the older-compiler planner answered");
-                    let aged = if aged_planner.is_some() { it.next() } else { None };
+                    let aged = if aged_planner.is_some() {
+                        it.next()
+                    } else {
+                        None
+                    };
                     let capped = it.next().expect("the size-cap planner answered");
                     (sweep, aged, capped)
                 }

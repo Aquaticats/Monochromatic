@@ -360,10 +360,7 @@ pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>) {
                     .unreadable
                     .entry(PathBuf::from(unescape(parts[1])))
                     .or_default()
-                    .push((
-                        PathBuf::from(unescape(parts[2])),
-                        parts[3].to_string(),
-                    ));
+                    .push((PathBuf::from(unescape(parts[2])), parts[3].to_string()));
             }
             Some("listing") if parts.len() >= 6 => {
                 let profile_count: usize = match parts[1].parse() {
