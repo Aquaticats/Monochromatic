@@ -672,7 +672,8 @@ verify publication.
 
 RNQ:
 Test Rust packages only with Rust tests through nextest.
-Keep nextest's default build and test concurrency unless the user asks for another.
+Never lower its default build and test concurrency unasked.
+Raise it unasked where a measurement shows the same results sooner.
 
 PKG:
 A package is complete only with a `README.md`,
@@ -998,13 +999,3 @@ merge or round start for another writer of the branch (a session,
 a release run,
 the daily update);
 fix a collision as the Git wrapper's defect.
-
-GCG:
-Commit subjects:
-`<type>(<scope>): <subject>`.
-Scope:
-package name minus `@monochromatic-dev/`,
-doc family (`docs(planning)`),
-root file or tool (`pants`,
-`AGENTS.md`),
-or `*` for multi-package.
