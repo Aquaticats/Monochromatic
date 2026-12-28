@@ -2263,6 +2263,11 @@ at the slider node itself:
 the position slider says **Track position** and its elapsed and total time,
 such as **0:03 of 0:12**,
 and the volume slider says **Volume** and its percentage.
+While TalkBack rests on the position slider,
+the spoken time stays at the moment focus arrived while the song plays on;
+a seek,
+another song or a jump from the media controls puts the new time there once,
+and without TalkBack's focus the time follows the song.
 A TalkBack slider step moves the position by a twentieth of the song and the volume in whole percentages.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
 a spec of widths,
