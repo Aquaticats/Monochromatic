@@ -108,7 +108,6 @@ const POSITIONS_PER_SWEEP: usize = 48;
 /// and twelve positions keep the worst measured rate inside the five-minute per-test limit.
 const POSITIONS_PER_CALL: usize = 12;
 
-
 /// How long each call of the slow-storage control returns late,
 /// in microseconds:
 /// a slow disk's flush.

@@ -143,6 +143,7 @@ and the fault controls' after times were not measured in this round.
 - The source-tree scan tests (`628.4s`,
   316 tests) still read the same source tree per test;
   the repeated fraction was not measured.
+  A measured option not taken is below.
 - The built-program tests (`3267.7s`,
   2127 tests) run the program and Git under test;
   their own work is not removable.
@@ -150,3 +151,23 @@ and the fault controls' after times were not measured in this round.
   commit,
   recovery and removal work rather than by the greeting wait;
   that after measurement is open.
+
+## Measured options not taken
+
+- One prepared form of the source tree on disk for the 316 source rule tests
+  (`perf/git-policy-cli-source-rule-tests-read-the-tree-once`,
+  `44019cad2e4`):
+  on a Beam machine the module took 17 s instead of 31 to 35 s.
+  On the Namespace machines the push check normally gets,
+  the module is 148 s of 5,026 s (run 52323118299) and 274 s of 5,497 s (run 52330877565) of test time,
+  3 to 5 %,
+  so half of it saves 5 to 10 s of a run of more than six minutes;
+  on a GitHub machine with four processors it is 628 s of 6,284 s.
+  It costs about 1,200 lines and a cache that must never be stale.
+  Decided by Claude on 2026-12-28:
+  not worth it.
+- With sixteen slots on a sixteen-processor machine the processors are busy 4.4 to 4.7 of 16 on average,
+  so the tests mostly wait.
+  The seven shortened minute tests changed the whole from 345.6 s to 343.1 s there,
+  which is within the noise.
+  The number of tests at once is being measured apart (32 instead of 16).
