@@ -120,6 +120,9 @@ jobs:
         with:
           install-dependencies: 'false'
 
+      - name: Run the this-machine guest check
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/the-add-suite-on-this-machine.check.ts
+
       - name: Download the archive an earlier run built
         if: ${{ inputs.archive-run != '' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
