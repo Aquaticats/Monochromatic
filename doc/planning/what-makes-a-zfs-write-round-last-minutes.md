@@ -1,24 +1,27 @@
 # What makes a ZFS write round last minutes
 
-2026-12-28T11:50:00-05:00.
+2026-12-28T12:40:00-05:00.
 
 Status:
 unapproved and non-final.
 Written by Claude on 2026-12-28 from this computer's kernel record,
 its journals,
 the OpenZFS 2.4.5 source,
-and one rented ZFS guest run.
+and two rented ZFS guest runs.
 No owner acceptance is cited.
 Done:
 the record of the long write rounds (txg syncs) on `zpcachyos`,
 the OpenZFS 2.4.5 code paths that do the work inside a round,
-and a rented-guest measurement of cloning,
+and two rented-guest measurement sets:
+cloning,
 unlinking,
 destroying,
-and two bounds.
+two bounds,
+a table the size of this computer's in a 4 GiB ARC,
+and `zpool prefetch -t brt`.
 Open:
 the per-round block reference table counters before 11:24 were not recorded,
-and the guest differs from this computer in pool size,
+and the guests differ from this computer in pool size,
 ARC size and load.
 
 ## Symptoms and the record
@@ -26,8 +29,7 @@ ARC size and load.
 Between 11:12 and 11:23 local time (-05:00) on 2026-12-28,
 the pool `zpcachyos` (OpenZFS 2.4.5,
 one pool,
-3 vCPUs on the host) completed
-98 rounds in the last 100 rows of its `txgs` kstat record.
+30 processors on the host) completed 98 rounds in the last 100 rows of its `txgs` kstat record.
 84 of them synced in 5 s or less (median 0.24 s,
 maximum 4.59 s);
 14 synced longer than 5 s,
@@ -135,11 +137,26 @@ with the times converted from the record's birth nanoseconds to local time (-05:
   1,631,914 reads,
   55,979 writes.
 
-What rises in every long round is read work:
+What rises in every long round is the pool's read volume and read count:
 the smallest long round read 359 MB in 66,126 reads,
 and every round of 8 s or more read at least 1,011 MB in at least 108,503 reads.
 The 84 rounds at or under 5 s had a median of 24 MB and 2,814 reads,
 and a maximum read of 1,544 MB.
+Those reads are all reads of the pool while the round syncs,
+including every program's reads (the adds' git and copy reads,
+the plain copy's reads,
+builds and removals),
+not only metadata the pool itself reads for the BRT.
+Round `1072597` read 35,663 MB,
+while a BRT for this computer's 36.4 GB of cloned data at the measured mean block size
+holds about 1.47 million entries,
+which is tens of megabytes,
+not tens of gigabytes.
+The read volume therefore shows heavy concurrent pool reads and writes,
+not that the BRT was the reader;
+what the record alone shows is that long rounds had large concurrent reads and an add,
+fill or removal active,
+and that time was in `stime`.
 Written bytes alone did not track sync time:
 `1072590` wrote 92 MB and took 8.0 s,
 while `1072608` wrote 773 MB and took 1.84 s.
@@ -196,28 +213,27 @@ The journals place every long round beside at least one of these operations:
   is longer than the 72 s between that run's start and end timestamps;
   this is left as recorded.
 - The service reported at 11:21:14 that it destroyed the clone dataset of
-  `fix-zfs-request-to-openzfs-kernel-device-a-check-removes-the-home-it-made`
-  with four of its snapshots,
+  `fix-zfs-request-to-openzfs-kernel-device-a-check-removes-the-home-it-made` with four of its snapshots,
   and at 11:21:22 that its round spent 606,689 ms of its 30,000 ms on housekeeping,
   a clock that spans about 11:11:16 to 11:21:22,
   across all the long rounds.
 - Automatic maintenance runs in the same minutes each took 0.6 to 2.8 s,
   so they did not themselves fill a round.
 
-The kernel's `brtstats` counters since boot (8.4 h before 11:23:33) were
-`addref_entry_on_disk` 12,892,054,
+The kernel's `brtstats` counters since boot (8.4 h before 11:23:33) were `addref_entry_on_disk` 12,892,054,
 `decref_entry_loaded_from_disk` 32,664,727,
 and `decref_entry_not_in_memory` 36,548,357.
 The watcher that started at 11:24 records two-second deltas of these counters,
 not per-round deltas.
 Before 11:24 no per-round `brtstats` sample exists,
 so the exact addref and decref counts of `1072595`,
-`1072596` and `1072597`
-cannot be read from this record.
+`1072596` and `1072597` cannot be read from this record.
 From 11:24 onward the watcher saw no new round over 5 s while this page was written.
 
 What always went with a long round in this record:
-a large read count and read volume in the round's own `stime`,
+a large pool read count and volume in the round's own `stime`
+(from all pool users,
+not attributed to the BRT),
 and at least one of the add,
 fill or build-folder removal operations above active during it.
 What sometimes went with a long round:
@@ -234,8 +250,7 @@ The block reference table (BRT) holds one entry per cloned block pointer and top
 (`module/zfs/brt.c:72` to `:85`,
 tag `zfs-2.4.5`).
 Each entry lives in a ZAP object on disk,
-and the in-memory tree holds only the entries
-touched in the current sync;
+and the in-memory tree holds only the entries touched in the current sync;
 `brt_pending_apply_vdev` requires the tree empty (`brt.c:1272`),
 and `brt_sync_table` removes every node at the end of the round (`brt.c:1413` to `:1418`).
 
@@ -278,8 +293,7 @@ The blocks are then freed from `dsl_process_async_destroys` during `spa_sync`
 (`module/zfs/dsl_scan.c:3819` to `:3903`),
 which calls `dsl_scan_free_block_cb` and `zio_free_sync` for each block.
 That free loop is bounded per round:
-`dsl_scan_async_block_should_pause` pauses when
-`scn_visited_this_txg` reaches `zfs_async_block_max_blocks`
+`dsl_scan_async_block_should_pause` pauses when `scn_visited_this_txg` reaches `zfs_async_block_max_blocks`
 (default `UINT64_MAX`,
 so effectively unbounded,
 `dsl_scan.c:208` to `:209`),
@@ -310,12 +324,40 @@ The BRT write path has one more unbound cost:
 `brt_sync_table` calls `brt_sync_entry` once per dirty entry,
 which does one ZAP update or remove (`brt.c:1367` to `:1388`,
 `:1413` to `:1418`);
-`brt_vdev_sync` rewrites the whole 16 MiB region count array instead of dirty blocks
-whenever any region count changed,
+`brt_vdev_sync` rewrites the whole 16 MiB region count array instead of dirty blocks whenever any region count changed,
 a `TODO` still in the source (`brt.c:811` to `:819`).
 So a round's time grows with both the number of BRT entries looked up
 and the number of dirty entries written,
 and only the async free loop has a time bound.
+
+### What `zpool prefetch -t brt <pool>` does
+
+The CLI parses `-t brt` and calls `zpool_prefetch` with `ZPOOL_PREFETCH_BRT`
+(`cmd/zpool/zpool_main.c:4208` to `:4278`);
+the ioctl handler is `zfs_ioc_pool_prefetch`
+(`module/zfs/zfs_ioctl.c:4366` to `:4401`),
+which calls `brt_prefetch_all(spa)`.
+`brt_prefetch_all` (`module/zfs/brt.c:1515` to `:1538`) walks every top-level vdev,
+and for each vdev whose `bv_mos_entries` is nonzero calls `zap_prefetch_object` on that ZAP object.
+`zap_prefetch_object` (`module/zfs/zap_micro.c:1217` to `:1230`) reads the object's
+`doi_max_offset` and calls `dmu_prefetch_wait(os, zapobj, 0, doi.doi_max_offset)`.
+`dmu_prefetch_wait` (`module/zfs/dmu.c:836` to `:878`) reads the entire L0 range of the
+BRT entries ZAP object into ARC in chunks of 16 indirect blocks (at least `SPA_MAXBLOCKSIZE`),
+without decompression,
+and waits in `dmu_prefetch_wait_by_dnode` (`dmu.c:803` to `:834`) until every L0 prefetch read completes.
+It does not enforce `dmu_prefetch_max`,
+and it is interruptible by a signal (`dmu.c:874`).
+It loads only the entries ZAP object,
+not the per-vdev count array in `bv_mos_brtvdev`,
+which `brt_vdev_sync` rewrites whole (`brt.c:811` to `:819`).
+The blocks are ordinary ARC buffers:
+they are not pinned,
+and ARC pressure or metadata reclaim evicts them like other metadata.
+The ioctl is registered with `zfs_secpolicy_config` (`zfs_ioctl.c:7695` to `:7699`),
+which requires `secpolicy_sys_config`,
+the SYS_CONFIG privilege (`zfs_ioctl.c:1155` to `:1168`):
+the command needs root (or a root-run helper/timer),
+not an ordinary worktree account.
 
 ## Rented guest measurements
 
@@ -347,6 +389,20 @@ so the table on disk was larger than the 64 MiB ARC the pool was allowed:
 `arcstats` showed `c_max=67,108,864`,
 `size=144,448,488`,
 `arc_meta_used=137,329,672`.
+The 23.9 to 24.4 s clone rounds of this machine are the price of a table that does not fit its 64 MiB ARC.
+This computer has 61 GiB of memory,
+an ARC of about 17.2 GB at 12:20 (15.4 GB of it metadata) (`c_max=65,143,377,920`,
+`size=16,843,107,264`,
+`arc_meta_used=15,404,925,488`),
+`bcloneused=39,118,405,632` bytes (36.4 GiB),
+and `bclonesaved=1,187,233,075,200` bytes.
+At the mean block size measured for the 2026-12-25 tree
+(26.22 GiB cloned in 1,031,596 BRT entries,
+26.7 KiB per entry),
+36.4 GiB is about 1.47 million BRT entries,
+which its 15.4 GB of metadata ARC can hold;
+the 24 s figure from the 64 MiB-ARC guest therefore does not carry over to this computer.
+The second guest run below tests a table of that size with a 4 GiB ARC.
 The 110,000-file tree used the size histogram of the 2026-12-25 incident
 (564,
 8,722,
@@ -516,10 +572,174 @@ the longest round was 4.45 to 4.59 s and the counter that moved was the on-disk 
   407.3 MB written,
   no BRT counter moved.
 
-Writing the same 15.69 GB plainly moved no BRT counter and kept every round at or below 21 ms,
-while the whole copy took 23.9 to 24.6 s.
-The 24 s clone rounds are therefore BRT table work,
-not bytes written.
+That control wrote only 402 MB for 15.69 GB logical,
+a 39-to-1 shrink
+(its repeated 1536-byte seed compressed far more than a build folder does),
+so it shows that no BRT table work happens when bytes are written plainly,
+not what a plain copy costs on data shaped like a build folder.
+The later guest run below uses data that shrinks about 2.2 to 1,
+matching this computer's clone-dataset `compressratio=2.19`.
+
+### Table the size of this computer's, 4 GiB ARC, cold, prefetched and warm
+
+Measured in one rented Google Cloud spot machine `zw-brt-arc` (c3-highcpu-8,
+8 vCPUs,
+16 GiB),
+kernel `7.3.9-1-cachyos-server`,
+OpenZFS 2.4.5,
+made with `mvm --backend gcloud create --image cachyos-plain --vcpus 8 --memory 16`.
+The pool was a 35 GiB file-backed pool with `recordsize=32K`,
+`compression=zstd-3`,
+`atime=off`,
+and `zfs_arc_max=4 GiB` (set in `/sys/module/zfs/parameters/zfs_arc_max`),
+large enough to hold the table:
+`arc_meta_used` moved between about 0.5 and 0.75 GB during the arms.
+The table was seeded with 1,572,864 entries from a 4 KiB-record dataset (6 files of 1 GiB,
+`compression=off`) plus 335,638 entries from the 110,000-file tree,
+about 1.9 million entries,
+above the 1.19 to 1.47 million estimated for this computer from `bcloneused=39,118,405,632` bytes
+and a mean block size of 26.7 to 32 KiB.
+The 110,000-file tree was the 2026-12-25 histogram scaled to 110,000 files (15,690,814,596 logical bytes);
+its physical size on the pool was 6.71 GiB,
+a 2.34-to-1 shrink,
+and the plain copy below wrote 7.29 GB of 15.69 GB logical (2.15 to 1),
+close to this computer's clone-dataset `compressratio=2.19`.
+Each clone arm ran ZFS block cloning on all 110,000 files;
+each unlink arm unlinked them;
+each arm ran three times,
+taking turns in each round.
+Combined metadata misses are `demand_metadata_misses` and `prefetch_metadata_misses` from `arcstats`.
+
+- `clone_cold` (export and import before each run):
+  longest rounds 2.477,
+  2.686 and 2.773 s;
+  whole 19.43,
+  19.86 and 15.46 s;
+  op 13.02,
+  13.45 and 12.05 s;
+  5 to 6 rounds;
+  BRT `addref_entry_on_disk` +335,638 every run;
+  demand metadata misses 19,208 every run,
+  prefetch metadata misses 31,893,
+  31,892 and 31,892;
+  read total 37.9,
+  34.6 and 36.8 MB.
+- `clone_prefetch` (export/import,
+  then `zpool prefetch -t brt`,
+  which took 0.168 to 0.172 s):
+  longest rounds 2.635,
+  2.654 and 2.65 s;
+  whole 15.11,
+  15.09 and 19.67 s;
+  op 11.90,
+  11.88 and 13.26 s;
+  BRT add +335,638 every run;
+  demand misses 18,665,
+  19,748 and 18,662,
+  prefetch misses 0,
+  1,537 and 0;
+  read total 21.5,
+  28.6 and 19.2 MB.
+- `clone_warm` (table warm from the arm before,
+  no export/import):
+  longest rounds 2.669,
+  2.68 and 2.811 s;
+  whole 14.96,
+  15.15 and 15.65 s;
+  op 11.95,
+  11.95 and 12.05 s;
+  BRT add +335,638 every run;
+  demand misses 18,666,
+  19,546 and 18,667,
+  prefetch misses 182,
+  2,040 and 19;
+  read total 23.6,
+  25.0 and 21.9 MB.
+- `unlink_cold` (export/import before):
+  longest rounds 2.002,
+  2.123 and 2.046 s;
+  whole 15.84,
+  15.34 and 16.06 s;
+  op 9.04,
+  8.73 and 9.25 s;
+  BRT `decref_entry_loaded_from_disk` +335,638 every run;
+  demand misses 51,096,
+  51,098 and 51,095,
+  prefetch misses 1,
+  0 and 0;
+  read total 121.1,
+  123.6 and 121.3 MB.
+- `unlink_prefetch` (export/import,
+  then prefetch):
+  longest rounds 2.052,
+  2.051 and 2.049 s;
+  whole 16.05,
+  15.97 and 15.21 s;
+  op 9.24,
+  9.16 and 8.60 s;
+  BRT decref +335,638 every run;
+  demand misses 19,875,
+  18,977 and 18,663,
+  prefetch misses 0,
+  1 and 0;
+  read total 25.0,
+  22.2 and 24.2 MB.
+- `unlink_warm` (after the warm clone,
+  no export/import):
+  longest rounds 2.384,
+  2.255 and 2.411 s;
+  whole 16.59,
+  16.44 and 16.79 s;
+  op 9.78,
+  9.63 and 10.18 s;
+  BRT decref +335,638 every run;
+  demand misses 66,141,
+  61,786 and 36,713,
+  prefetch misses 3,
+  0 and 0;
+  read total 170.3,
+  156.6 and 92.1 MB.
+- `best_with_reader` (the prefetched clone once more while another program read an 8 GiB file,
+  8,589,934,592 bytes read in one pass,
+  to push metadata out of the 4 GiB ARC):
+  longest round 21.446 s,
+  whole 60.76 s,
+  op 38.12 s,
+  7 rounds,
+  190,413 reads,
+  read total 13,777.8 MB,
+  read max 6,125.1 MB,
+  BRT add +335,638,
+  demand misses 71,308,
+  prefetch misses 18,973.
+- `control_plain_ratio_1` (plain read and write of the same 15.69 GB into a fresh dataset;
+  the first run overlapped the previous destroy's 129,205 BRT decrefs and is not used):
+  op 61.0 s,
+  whole 65.81 s,
+  54 rounds,
+  sync sum 48.95 s,
+  longest round 1.345 s,
+  max read 227.2 MB,
+  read total 2,674.5 MB,
+  84,283 reads,
+  written 7,286.7 MB,
+  no BRT counter moved,
+  demand metadata misses 2,
+  prefetch misses 0.
+
+The 4 GiB-ARC table of about 1.9 million entries fits,
+and every clone and unlink arm stayed at 2.00 to 2.81 s longest round and 15 to 20 s whole.
+Cloning cost 13.0 s op cold against 11.9 s prefetched and warm,
+and unlinking 8.7 to 9.8 s op;
+the 335,638 entries per arm are the work left after the table fits.
+Prefetch loads the whole BRT object in 0.17 s,
+removes the prefetch misses (31,893 to 0 to 1,537) and halves clone read MB (about 36 MB to 19 to 29 MB),
+but does not shorten the longest round
+(2.63 to 2.65 s against 2.48 to 2.77 s cold).
+When another program reads 8 GiB and pushes metadata out of the ARC,
+the prefetched clone returns to a 21.45 s longest round and a 60.8 s whole time,
+with 13.8 GB read and 71,308 demand misses:
+the difference between about 2.5 s and about 21 s is the table staying in the ARC.
 
 ### (d) each while the others run
 
@@ -610,15 +830,18 @@ A dataset clone and its destroy each answer in 12 to 14 ms and leave every round
 the 5 s whole figure is the 5 s txg timer closing the idle round,
 not work.
 The price is not in time:
-it puts a dataset and a mount into every worktree and keeps old build data alive in snapshots,
-as the 2026-12-24 decision recorded (see `doc/decision/cargo-build-dir-host-cache.md`).
+it puts a dataset and a mount into every worktree and keeps old build data alive in snapshots.
+The only prior record found is `package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md`,
+"A ZFS dataset clone for each build folder:
+it puts datasets and mounts into every worktree and keeps old build data alive in their snapshots,
+to save entries that are no longer made."
+`doc/decision/cargo-build-dir-host-cache.md` contains no sentence about datasets.
 
 
 ## Options, numbers and ranking
 
 The job is:
-keep every write round short on this computer while a person who asks for a filled worktree
-still gets it soon,
+keep every write round short on this computer while a person who asks for a filled worktree still gets it soon,
 and while other services can add,
 fill and remove worktrees without stepping on each other.
 
@@ -629,8 +852,7 @@ max round 14.01 s against 23.85 to 24.38 s unbounded,
 whole 84.3 s against 84.2 to 90.1 s unbounded,
 one run.
 This bounds the entries added per round by construction,
-but it needs a single serial order across every
-service and program that clones or unlinks,
+but it needs a single serial order across every service and program that clones or unlinks,
 and a person's add waits for every portion's round to finish.
 It also does not by itself bound the destroy of a dataset that already holds cloned files:
 `dsl_scan_async_block_should_pause` bounds that by time (2.5 s at default `zfs_txg_timeout`),
@@ -649,10 +871,28 @@ The costs are not time:
 a dataset and mount in every worktree,
 old build data kept alive in snapshots,
 and the fill of the source dataset still happens once before it can be cloned as a whole.
-The 2026-12-24 decision already rejected this for the filling for exactly those reasons
-(`doc/decision/cargo-build-dir-host-cache.md`,
-"What was built,
-and the options left").
+The prior record at `package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md`
+under the options left has the sentence:
+"A ZFS dataset clone for each build folder:
+it puts datasets and mounts into every worktree and keeps old build data alive in their snapshots,
+to save entries that are no longer made."
+This is a record in a package document,
+not a `doc/decision` page;
+`doc/decision/cargo-build-dir-host-cache.md` has no sentence about datasets.
+
+### Option D: `zpool prefetch -t brt` (with a root timer or helper)
+
+Measured with a 4 GiB ARC and about 1.9 million entries,
+three runs each:
+`zpool prefetch -t brt` takes 0.17 s,
+removes the prefetch metadata misses of a cold clone
+(31,892 to 0 to 1,537) and lowers clone read total from about 35 MB to 19 to 29 MB,
+but the longest round stays at 2.63 to 2.65 s against 2.48 to 2.77 s cold;
+unlink longest round stays at 2.05 s and read total falls from about 122 MB to 22 to 25 MB.
+With metadata evicted by another reader it gives 21.45 s.
+It needs root (SYS_CONFIG,
+or a root-run helper/timer to run it after import or before filling),
+and its effect is lost once ARC pressure evicts the table.
 
 ### Option C: leave more out of the filling
 
@@ -660,8 +900,7 @@ The record of 2026-12-24 already measured what leaving out buys:
 a filling of `package/git-policy/cli.container-tests` from its real source folder after leaving out
 `incremental` folders and package folders asked 3,384 files and 20,767 blocks of 32 KiB in 13.1 s,
 against 1,821,483 blocks cloned by the unfiltered fills of the same day,
-and the first
-`cargo test --no-run` compiled the local packages and no registry library.
+and the first `cargo test --no-run` compiled the local packages and no registry library.
 A later sample of 38 filled folders found one that a build used.
 What it costs a person:
 the largest workspace built in 76 s with a filled folder against 215 s from an empty one
@@ -672,16 +911,30 @@ and it does not stop a removal from freeing a folder that was already filled.
 
 ### Ranking
 
-Ranking:
-B > A > C,
-because B keeps every round at or below 6 ms and a person's wait at milliseconds,
-while A leaves rounds at the portion size's sync time and adds waits and a global serial order,
-and C helps only future fills while losing first-build time and leaving existing filled folders unbounded.
-B's reasons against it are real (datasets,
-mounts and snapshots in every worktree),
-so if the repository will
-not put a dataset under each build folder,
-A is the second choice and C the third.
+Ranking for this computer (short rounds first,
+then a person's wait):
+B > A > D > C.
+B gives the shortest rounds (4 to 6 ms,
+no BRT entry) and the shortest person's wait (12 to 14 ms)
+and needs the owner to accept a dataset and mount per build folder and snapshots holding old build data;
+it is not what `doc/decision/cargo-build-dir-host-cache.md` forbids (that file says nothing of datasets),
+but the package record's options-left list names those costs.
+A is next:
+it can be made as short as the portion size (14.0 s from 24 s in the old 64 MiB-ARC guest,
+one run;
+not rerun with the table fitting),
+but it needs one serial order across all programs
+and makes the person wait per portion (84.3 s whole against 84.2 to 90.1 s unbounded in that guest).
+D is third:
+with the table fitting its longest round is 2.63 to 2.65 s,
+the same as warm (2.67 to 2.81 s) and cold (2.48 to 2.77 s),
+so it buys no round time on this computer where 15.4 GB of metadata ARC holds the 1.19 to 1.47 million-entry table;
+it needs root and a timer or helper,
+and a reader that pushes metadata out brings rounds back to 21.45 s.
+C is last:
+it reduces future entries (20,767 blocks against 1,821,483 unfiltered) but leaves existing
+destroy and unlink rounds unbound,
+and a person's first build waits 215 s from empty against 76 s filled.
 
 ## What is not known
 
@@ -713,15 +966,27 @@ A is the second choice and C the third.
 - The guest's clone arm added 220,288 BRT entries although the source tree's 110,000 files span 146,025
   128 KiB records by size;
   the difference was not traced and is recorded as measured.
-- The guest ran CachyOS with kernel `7.3.9-1-cachyos-server`,
+- The new guest ran CachyOS with kernel `7.3.9-1-cachyos-server`,
   OpenZFS 2.4.5,
   8 vCPUs and 16 GiB,
-  on one file-backed 20 GiB pool with `recordsize=32K`,
-  `compression=zstd-3`,
-  `atime=off`,
-  while this computer has a multi-TB pool,
-  64 GiB of RAM,
-  and heavy concurrent work.
+  35 GiB file-backed pool,
+  `zfs_arc_max=4 GiB`,
+  about 1.9 million BRT entries,
+  while this computer has 61 GiB of RAM,
+  a 15.4 GB metadata ARC and 30 processors under heavy work;
+  the old guest used a 64 MiB ARC over a 3.5 million-entry table,
+  so its 24 s rounds do not carry over.
+- The host's exact BRT entry count was not read (no `zdb` run here);
+  1.19 to 1.47 million is derived from `bcloneused=39,118,405,632` and a 26.7 to 32 KiB mean block size,
+  and the guest table of about 1.9 million entries is above that range.
+- What made this computer's particular 106 s and 151 s rounds long was not isolated:
+  their 18,238 MB and 35,663 MB reads are all pool reads during the round,
+  not only BRT metadata,
+  and per-round BRT counters were not recorded before 11:24;
+  the new guest shows a fitted table gives 2.5 s clone rounds and an evicted table gives 21.4 s,
+  but which of those,
+  if either,
+  the host's two rounds truthfully were is open.
 - The guest's 110,000 files used the size histogram of the 2026-12-25 incident
   (564,
   8,722,
