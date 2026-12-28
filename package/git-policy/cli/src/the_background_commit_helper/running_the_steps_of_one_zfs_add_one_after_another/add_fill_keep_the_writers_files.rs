@@ -112,10 +112,10 @@ fn facts_match(
     if meta.len() != entry.size {
         return false;
     }
-    if (meta.mtime(), meta.mtime_nsec()) != entry.mtime {
+    if (meta.mtime(), meta.mtime_nsec() as u32) != entry.mtime {
         return false;
     }
-    if (meta.ctime(), meta.ctime_nsec()) != entry.ctime {
+    if (meta.ctime(), meta.ctime_nsec() as u32) != entry.ctime {
         return false;
     }
     if ((meta.mode() & 0o100) != 0) != entry.executable {
