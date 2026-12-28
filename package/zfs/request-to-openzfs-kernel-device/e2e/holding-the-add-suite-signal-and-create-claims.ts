@@ -259,7 +259,6 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     world: createWorld,
     controls: {
       'create-announces-under-way-in': 'create-under-way-started',
-      'create-event-machine': 'create-under-way-part-1',
       'create-continues-when': 'create-may-go-on',
       'create-recorded-in': 'create-machine-recorded',
       'create-records-after-sleep': 'yes',
@@ -321,6 +320,13 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   const machineAppeared = await waitForNamedEventFile(join(
     createSetup.state,
     `create-machine-recorded-${guestMachineName}`,
+  ),);
+  /**
+   Whether the delegated account guest was also recorded, so no create of this world writes after the listing.
+   */
+  const accountAppeared = await waitForNamedEventFile(join(
+    createSetup.state,
+    'create-machine-recorded-create-under-way-account',
   ),);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
@@ -399,6 +405,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    Whether every part of this claim held.
    */
   const claimHolds = machineAppeared
+    && accountAppeared
     && (guestCreateCall !== undefined)
     && archiveFailureSaid
     && sweptByOwner
@@ -410,7 +417,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   hold({
     claim: claimHolds
       ? claimBase
-      : `${claimBase}: machine appeared=${String(machineAppeared,)}, guest create call=${guestCreateCall ?? '(none)'}, archive failure said=${String(archiveFailureSaid,)}, listing=${JSON.stringify(listAfterSuiteSaid,)}, store=${JSON.stringify(storeText,)}`,
+      : `${claimBase}: machine appeared=${String(machineAppeared,)}, account appeared=${String(accountAppeared,)}, guest create call=${guestCreateCall ?? '(none)'}, archive failure said=${String(archiveFailureSaid,)}, listing=${JSON.stringify(listAfterSuiteSaid,)}, store=${JSON.stringify(storeText,)}`,
     holds: claimHolds,
   },);
 }
