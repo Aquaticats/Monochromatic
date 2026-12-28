@@ -848,3 +848,23 @@ fn a_new_track_takes_a_measured_gain_at_once_again() {
     change.set_measured_gain(0.5);
     assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
 }
+
+/// What:
+///     A song of unknown level starts three decibels below full scale,
+///     which is below the ceiling a measured song is brought to.
+/// Why:
+///     The owner chose -3 dB for it (D198),
+///     and the constant holds that number only as a rounded gain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(20 * Math.log10(UNMEASURED_START_GAIN)).toBeCloseTo(-3);
+/// expect(UNMEASURED_START_GAIN).toBeLessThan(CEILING);
+/// ```
+#[test]
+fn a_song_of_unknown_level_starts_at_minus_three_decibels_below_the_ceiling() {
+    let decibels: f64 = DB_PER_LINEAR_FACTOR * f64::from(UNMEASURED_START_GAIN).log10();
+    assert!((decibels + 3.0).abs() < relative_tolerance() * DB_PER_LINEAR_FACTOR);
+    // A const block compares the two constants once, when the test binary is compiled.
+    const { assert!(UNMEASURED_START_GAIN < crate::gain::CEILING) };
+}

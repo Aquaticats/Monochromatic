@@ -29,25 +29,6 @@
 pub const CEILING: f32 = 0.891_250_9;
 
 /// What:
-///      `pub const UNMEASURED_START_GAIN: f32 = 0.707_945_76;`.
-///  The linear gain a song whose own level is not known starts at:
-///  10^(-3/20),
-///  i.e. -3 dB,
-///  written at the precision an `f32` actually represents (the `_` digit separators are ignored;
-///  sibling `f64` is used by the dB helpers,
-///  `f32` here matches the meter's sample type).
-/// Why:
-///      A track whose true peak was not measured yet plays at once at this level,
-///  below the -1 dBTP ceiling,
-///  while its own level arrives through the one-decibel-per-second movement.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UNMEASURED_START_GAIN = 10 ** (-3 / 20); // -3 dB approximately 0.70794576
-/// ```
-pub const UNMEASURED_START_GAIN: f32 = 0.707_945_76;
-
-/// What:
 ///      `const DBTP_SCALE: f64 = 20.0;`.
 ///  The voltage-decibel factor in `20 * log10(amplitude)`.
 ///  `f64` (sibling `f32`) for dB precision.

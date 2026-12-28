@@ -157,11 +157,11 @@ below that ceiling.
 - `normalization_gain`,
    `peak_dbtp`,
    `probe_estimated_peak`,
-   `CEILING`,
-   `UNMEASURED_START_GAIN`:
+   `CEILING`:
    the gain and dB helpers.
 - `LateGainChange`,
-   `MAX_LEVEL_CHANGE_DB_PER_SECOND`:
+   `MAX_LEVEL_CHANGE_DB_PER_SECOND`,
+   `UNMEASURED_START_GAIN`:
    the caller-owned state that moves a playing track's gain to a late measured gain by at most one decibel per second of played sound,
    sample frame by sample frame,
    with every channel of a frame sharing the gain,

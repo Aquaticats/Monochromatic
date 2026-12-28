@@ -381,19 +381,20 @@ pub use crate::source::{
 /// Re-exports the fallible-source error type.
 pub use crate::error::TruePeakError;
 
-/// Re-exports the ceiling and unmeasured-start constants and the gain and dB functions.
+/// Re-exports the ceiling constant and the gain and dB functions.
 pub use crate::gain::{
     CEILING,
-    UNMEASURED_START_GAIN,
     normalization_gain,
     peak_dbtp,
     probe_estimated_peak,
 };
 
-/// Re-exports the caller-owned late gain state and its one-decibel-per-second limit.
+/// Re-exports the caller-owned late gain state,
+///  its one-decibel-per-second limit and the gain a song of unknown level starts at.
 pub use crate::late_gain_change::{
     LateGainChange,
     MAX_LEVEL_CHANGE_DB_PER_SECOND,
+    UNMEASURED_START_GAIN,
 };
 
 /// Re-exports the window-placement helpers.
