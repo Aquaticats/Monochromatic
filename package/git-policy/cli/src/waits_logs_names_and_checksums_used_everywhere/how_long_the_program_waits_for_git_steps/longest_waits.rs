@@ -802,6 +802,24 @@ pub const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(5);
 /// because both are the same kind of read and a step that outlasts either is one the answer Git gives serves better.
 pub const ROUTE_STATE_CEILING: Duration = START_CEILING;
 
+/// The longest the read of a repository's location waits for the file system on a command's own face:
+/// the walk up from the start directory,
+/// the configuration files it reads and the directory entries it checks,
+/// as `reading_what_git_saved_on_disk/finding_the_git_folders/repository_location_without_git.rs` runs them.
+///  Why:
+///  The read is the first fact every guarded command asks,
+///  and its `canonicalize`,
+/// `symlink_metadata` and directory calls wait in the kernel on a mount that stopped answering,
+///  so the wait is bounded and a read that gives no answer is the reader's own "ask Git".
+///  No measurement fixes the value:
+///  it is `START_CEILING`,
+///  the wait a state step of the service is granted,
+///  because a location read that outlasts it is one the answer Git gives serves better.
+///  It costs a working system nothing:
+/// the ceiling is what the caller waits for an answer,
+/// never a pause it takes first.
+pub const LOCATION_READ_CEILING: Duration = START_CEILING;
+
 /// The longest a preparation's own file read waits:
 /// the `-F` file of a commit message,
 /// which `asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_message.rs` reads as a job of the blocking pool.

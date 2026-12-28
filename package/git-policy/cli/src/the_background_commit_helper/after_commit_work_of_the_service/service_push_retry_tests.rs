@@ -18,6 +18,10 @@
 #![cfg(unix)]
 
 use super::*;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
+    AStatesAnswer,
+    state_the_answer,
+};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::pushing_after_a_commit_and_pushing_by_hand::keeping_the_git_directories_the_service_was_woken_for::service_claim_watch::{
@@ -5295,4 +5299,68 @@ fn a_push_with_a_large_file_tells_the_clock_every_step_it_goes_through() {
         );
     }
     remove(stage.root.as_path());
+}
+
+/// What:
+///  A push whose read of the gate records gave no answer or no place in the blocking pool
+///  is tried again and sends nothing,
+///  and the words name what could not be read and the ceiling it reached.
+/// Why:
+///   The two reads of a branch's gate records list the worktree's `blocked` and `held` folders,
+///  so on a mount that stopped answering they wait in the kernel;
+///  they run as jobs of the blocking pool awaited within `AFTER_COMMIT_STATE_CEILING`,
+///  and a record nobody read may be the one that keeps this commit local,
+///  so the push must send nothing and ask to be tried again.
+#[test]
+fn a_push_whose_gate_records_did_not_answer_is_tried_again_and_sends_nothing() {
+    for (answer, name, phrase) in [
+        (
+            AStatesAnswer::NoAnswer,
+            "gate-records-no-answer",
+            "gate records of this worktree gave no answer within",
+        ),
+        (
+            AStatesAnswer::NotRun,
+            "gate-records-not-run",
+            "gate records of this worktree could not be read",
+        ),
+    ] {
+        let stage: Stage = stage_without_a_hook(name);
+        let before: String = tip_of(stage.remote.as_path());
+        assert_ne!(
+            before, stage.landed,
+            "the positive control: the remote does not hold the landed commit before the push"
+        );
+        let handlers: GitHandlers =
+            GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
+        let stated = state_the_answer(answer);
+        let verdict: Verdict =
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+                handlers.push_awaiting(std::slice::from_ref(&stage.item)),
+            );
+        drop(stated);
+        let Verdict::Retry(said) = verdict else {
+            panic!(
+                "a gate record that did not answer is tried again, so the verdict says Retry: {verdict:?}"
+            );
+        };
+        assert!(
+            said.contains(phrase),
+            "the words name what could not be read: {said}"
+        );
+        assert!(
+            said.contains("Nothing of this branch was sent"),
+            "the words say nothing was sent: {said}"
+        );
+        assert!(
+            said.contains("tries again"),
+            "the words say the push is tried again: {said}"
+        );
+        assert_eq!(
+            tip_of(stage.remote.as_path()),
+            before,
+            "nothing of the branch reached the remote while its gate records were unread"
+        );
+        remove(stage.root.as_path());
+    }
 }

@@ -1059,3 +1059,115 @@ fn a_proof_read_before_a_ref_store_migration_declines_after_it() {
     );
     remove(root.as_path());
 }
+
+/// What every entry point of the location read answers for one plain repository.
+/// Why:
+///   A control that only showed one entry point bounded would leave the others free to
+///  reach the file system on the caller's thread past the ceiling.
+fn every_entry_point_answers(
+    root: &Path,
+    repo: &Path,
+) -> Vec<(&'static str, Option<RepoLayout>)> {
+    let overlay: Vec<(OsString, OsString)> = vec![
+        (
+            OsString::from("HOME"),
+            root.join("no-home").into_os_string(),
+        ),
+        (
+            OsString::from("XDG_CONFIG_HOME"),
+            root.join("no-xdg").into_os_string(),
+        ),
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    let prefix: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
+    let scope: ScopeEnvironment = hermetic_scope(root);
+    return vec![
+        (
+            "read_layout",
+            read_layout(prefix.as_slice(), overlay.as_slice()),
+        ),
+        (
+            "read_layout_with",
+            read_layout_with(repo, overlay.as_slice(), &scope),
+        ),
+        ("read_layout_in", read_layout_in(repo, overlay.as_slice())),
+        (
+            "read_layout_after_success",
+            read_layout_after_success(repo, overlay.as_slice()),
+        ),
+        (
+            "read_layout_after_success_with",
+            read_layout_after_success_with(repo, overlay.as_slice(), &scope),
+        ),
+        (
+            "read_layout_after_success_for",
+            read_layout_after_success_for(prefix.as_slice(), overlay.as_slice()),
+        ),
+    ];
+}
+
+/// What:
+///  A location read whose thread the system refuses answers nothing at every entry point,
+/// and the same calls answer a plain layout once a thread is given.
+/// Why:
+///  `canonicalize`,
+///  `symlink_metadata` and the directory calls wait in the kernel on a mount that stopped answering,
+/// so every entry point runs the whole read on a thread of its own awaited within `LOCATION_READ_CEILING`,
+///  and a read with no thread must answer nothing,
+///  which sends the caller to Git.
+#[test]
+fn every_entry_point_of_the_location_read_answers_within_the_ceiling() {
+    let root: PathBuf = fixture("repo-read-within-entry-points");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let answered: Vec<(&'static str, Option<RepoLayout>)> =
+        every_entry_point_answers(root.as_path(), repo.as_path());
+    for (name, answer) in &answered {
+        assert!(
+            answer.is_some(),
+            "{name} answered nothing for a plain repository, so the control proves nothing"
+        );
+    }
+    let refused = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
+    let refused_answers: Vec<(&'static str, Option<RepoLayout>)> =
+        every_entry_point_answers(root.as_path(), repo.as_path());
+    drop(refused);
+    let answered_anyway: Vec<&str> = refused_answers
+        .iter()
+        .filter(|(_, answer)| answer.is_some())
+        .map(|(name, _)| *name)
+        .collect();
+    assert!(
+        answered_anyway.is_empty(),
+        "these entry points read the file system without the ceiling's thread: {answered_anyway:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  `git_path`'s link lookup answers nothing when the system refuses its thread,
+/// and tells a link from a plain file when a thread is given.
+/// Why:
+///   That lookup's `symlink_metadata` waits on a mount that stopped answering like every other read here,
+///  and a name it could not read is left to Git rather than answered as not a link.
+#[test]
+fn a_git_path_link_lookup_whose_thread_is_refused_leaves_the_name_to_git() {
+    let root: PathBuf = fixture("repo-read-within-git-path");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let layout: RepoLayout = answered_equal(root.as_path(), repo.as_path(), "plain");
+    assert_eq!(
+        git_path(&layout, "index"),
+        Some(layout.git_dir.join("index"))
+    );
+    let refused = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::a_control_refuses_every_thread();
+    let refused_answer: Option<PathBuf> = git_path(&layout, "index");
+    drop(refused);
+    assert_eq!(
+        refused_answer, None,
+        "the name was answered without the ceiling's thread"
+    );
+    remove(root.as_path());
+}
