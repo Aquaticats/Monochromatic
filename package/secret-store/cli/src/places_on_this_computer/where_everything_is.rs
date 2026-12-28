@@ -344,6 +344,8 @@ pub mod folder_files {
     pub const OLD_KEY: &str = "key";
     /// The folder with the master keys.
     pub const MASTER_KEYS: &str = "master-keys";
+    /// Tells Kopia to leave the folder with the master keys out of a backup.
+    pub const IGNORE_FOR_BACKUPS: &str = "master-keys/.kopiaignore";
     /// Says how the master keys that stay here are locked.
     pub const HOW_LOCKED: &str = "master-keys/how-they-are-locked";
     /// Says since which start of the computer the security chip is left out of the lock.

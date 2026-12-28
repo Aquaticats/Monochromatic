@@ -100,6 +100,18 @@ use crate::certificates_for_sites::the_authority::{
 use crate::installing::texts_for_other_programs::FIRST_RULES;
 
 /// What:
+/// The text of the ignore file that Kopia reads beside the master keys.
+/// Why:
+/// Kopia runs as the person and may not read the keys,
+/// so it needs the file that leaves the whole folder out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KOPIA_IGNORE } from './texts_for_other_programs.ts';
+/// ```
+use crate::installing::texts_for_other_programs::KOPIA_IGNORE;
+
+/// What:
 /// Replacing a file at once.
 /// Why:
 /// A reader never sees half of one.
@@ -221,6 +233,25 @@ const PORTS_OF_LINUX: &str = "/proc/sys/net/ipv4/ip_local_port_range";
 const FIRST_FREE: u16 = 1024;
 
 /// What:
+/// Writes the ignore file beside the master keys,
+/// so that Kopia leaves the folder out of a backup.
+/// Why:
+/// The master keys belong to the administrator and Kopia runs as the person,
+/// and a file it may not read ends a backup with an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeIgnoreFileForBackups(folder: TheFolder): void
+/// ```
+pub fn write_ignore_file_for_backups(folder: &TheFolder) -> Result<(), String> {
+    return put(
+        &folder.at(folder_files::IGNORE_FOR_BACKUPS),
+        KOPIA_IGNORE.as_bytes(),
+        FOR_EVERYONE,
+    );
+}
+
+/// What:
 /// Makes sure that the folder of the person has everything in it.
 /// Why:
 /// The folder is checked and kept open before anything is put into it.
@@ -262,6 +293,8 @@ pub fn prepare_the_folder(person: &Person) -> Result<TheFolder, String> {
             &inside,
         )?;
     }
+    // The ignore file is written at each installation too, so the folder has it from the start.
+    write_ignore_file_for_backups(&folder)?;
     let rules: PathBuf = folder.at(folder_files::RULES);
     if !is_there(&rules)? {
         put(&rules, FIRST_RULES.as_bytes(), FOR_EVERYONE)?;
