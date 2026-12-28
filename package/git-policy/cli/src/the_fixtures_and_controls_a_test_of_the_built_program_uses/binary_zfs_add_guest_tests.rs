@@ -4889,7 +4889,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         fixture.binding("proof-retry-every").is_none(),
         "the fallback removes its binding"
     );
-    assert_ignored_node_modules_usable(&fixture, "proof-retry-every");
+    assert_ignored_node_modules_usable(&fixture, "proof-retry-every", said.as_str());
     assert_last_line_says_what_the_worktree_has(said.as_str());
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot("proof-retry-every");
@@ -7722,6 +7722,7 @@ pub(super) fn write_ignored_node_modules(fixture: &Fixture) -> ControlNodeModule
 pub(super) fn assert_ignored_node_modules_usable(
     fixture: &Fixture,
     name: &str,
+    said: &str,
 ) {
     let slot: PathBuf = fixture.slot(name);
     for (relative, wanted) in [
@@ -7734,7 +7735,7 @@ pub(super) fn assert_ignored_node_modules_usable(
         let program: PathBuf = slot.join(relative);
         assert!(
             program.is_file(),
-            "the ignored file {relative} was copied into the worktree at {}",
+            "the ignored file {relative} was copied into the worktree at {}; the add printed: {said}",
             slot.display()
         );
         let mut command: Command = Command::new(program.as_path());
@@ -7968,6 +7969,10 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
     fixture.clear_the_slot(name);
     restore.forget();
 }
+
+/// Guest controls for files somebody writes into the new worktree while the add runs.
+#[path = "binary_zfs_add_kept_writers_guest_tests.rs"]
+mod kept_writers;
 
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
 #[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]

@@ -1,0 +1,339 @@
+//! Guest controls for files somebody writes into the new worktree while the add runs.
+//! Each arm holds the add at the restoring step,
+//! writes into the mounted clone,
+//! releases the add and checks the bytes and the line naming them.
+
+use super::*;
+
+/// Hold one add at the restoring step until `release` stands.
+fn hold_at_restore(
+    fixture: &Fixture,
+    name: &str,
+    release: &Path,
+) -> Child {
+    let _stale: std::io::Result<()> = std::fs::remove_file(release);
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "restore")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release, "");
+    return child;
+}
+
+/// The path a line of the add names as where the person's bytes are.
+fn kept_path_in(
+    stderr: &str,
+    shown: &str,
+) -> Option<String> {
+    for line in stderr.lines() {
+        if !line.contains(shown) || !line.contains("yours is at ") {
+            continue;
+        }
+        let Some(at) = line.find("yours is at ") else {
+            continue;
+        };
+        let start: usize = at + "yours is at ".len();
+        let rest: &str = line[start..].trim_end_matches('.');
+        return Some(String::from(rest));
+    }
+    return None;
+}
+
+#[test]
+fn a_tracked_file_edited_at_the_restore_is_set_aside_and_named() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-edit";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-edit-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let edited: &[u8] = b"edited at restore\n";
+    std::fs::write(slot.join("plain.txt"), edited).expect("the edit is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).ok().as_deref(),
+        Some(b"plain\n".as_slice()),
+        "the commit's version stands there now: {stderr}"
+    );
+    assert!(
+        stderr.contains("written while the worktree was still being made"),
+        "{stderr}"
+    );
+    let kept: String = kept_path_in(&stderr, "plain.txt")
+        .expect("the line names plain.txt and where its bytes are");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(edited));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn a_tracked_file_replaced_by_an_outside_link_keeps_the_target() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-link";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let outside: PathBuf = PathBuf::from("/root/zfs-kept-outside-target");
+    std::fs::write(outside.as_path(), b"outside\n").expect("the target is saved");
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-link-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::remove_file(slot.join("plain.txt")).expect("the tracked file goes");
+    std::os::unix::fs::symlink(outside.as_path(), slot.join("plain.txt"))
+        .expect("the link is made");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert_eq!(
+        std::fs::read(outside.as_path()).ok().as_deref(),
+        Some(b"outside\n".as_slice()),
+        "the link's target is untouched"
+    );
+    assert!(
+        !std::fs::symlink_metadata(slot.join("plain.txt"))
+            .expect("the commit file stands")
+            .file_type()
+            .is_symlink(),
+        "the commit's regular file stands there now"
+    );
+    let kept: String = kept_path_in(&stderr, "plain.txt").expect("the line names plain.txt");
+    let meta = std::fs::symlink_metadata(kept.as_str()).expect("the kept link stands");
+    assert!(meta.file_type().is_symlink(), "the kept entry is the link");
+    assert_eq!(
+        std::fs::read_link(kept.as_str()).ok().as_deref(),
+        Some(outside.as_path()),
+        "the kept link points where it pointed"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _outside_gone: std::io::Result<()> = std::fs::remove_file(outside.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn an_untracked_new_file_at_the_restore_is_set_aside_and_named() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-new";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-new-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let mine: &[u8] = b"my new file\n";
+    std::fs::write(slot.join("untracked-new.txt"), mine).expect("the new file is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !slot.join("untracked-new.txt").exists(),
+        "the clean removed it"
+    );
+    let kept: String =
+        kept_path_in(&stderr, "untracked-new.txt").expect("the line names the new file");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(mine));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn a_new_file_whose_name_the_commit_has_keeps_its_bytes_in_the_trash() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let base: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_string();
+    std::fs::write(fixture.root.join("added.txt"), b"from commit\n").expect("the added file");
+    fixture.git(&["add", "--", "added.txt"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "adds a file",
+        "--",
+        "added.txt",
+    ]);
+    let target: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_string();
+    fixture.git(&["reset", "--hard", base.as_str()]);
+    let name: &str = "kept-named";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-named-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let mut command: Command = fixture.add_command_at(name, Some(target.as_str()));
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "restore")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let slot: PathBuf = fixture.slot(name);
+    let mine: &[u8] = b"mine before the add wrote it\n";
+    std::fs::write(slot.join("added.txt"), mine).expect("the new file is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert_eq!(
+        std::fs::read(slot.join("added.txt")).ok().as_deref(),
+        Some(b"from commit\n".as_slice()),
+        "the commit's version stands there now: {stderr}"
+    );
+    let kept: String = kept_path_in(&stderr, "added.txt").expect("the line names added.txt");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(mine));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn an_executable_made_at_the_restore_keeps_its_mode() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-exec";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-exec-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let script: PathBuf = slot.join("run-me.sh");
+    std::fs::write(script.as_path(), b"#!/bin/sh\necho hi\n").expect("the script is saved");
+    std::fs::set_permissions(script.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the script is executable");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    let kept: String = kept_path_in(&stderr, "run-me.sh").expect("the line names the script");
+    let mode: u32 = std::fs::symlink_metadata(kept.as_str())
+        .expect("the kept script stands")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, 0o755, "the executable bit is kept");
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn a_folder_made_at_the_restore_holds_an_ignored_file_and_a_new_file() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-folder";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-folder-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let ignored_file: PathBuf = slot.join("new-folder/node_modules/kept-ignored.txt");
+    std::fs::create_dir_all(ignored_file.parent().expect("a parent")).expect("the folder");
+    std::fs::write(
+        ignored_file.as_path(),
+        b"ignored
+",
+    )
+    .expect("the ignored file");
+    let notes: &[u8] = b"notes written while the add ran
+";
+    std::fs::write(slot.join("new-folder/notes.txt"), notes).expect("the new file");
+    std::fs::write(
+        release.as_path(),
+        b"release
+",
+    )
+    .expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !slot.join("new-folder/notes.txt").exists(),
+        "the clean removed the new file after it was set aside: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(ignored_file.as_path()).ok().as_deref(),
+        Some(
+            b"ignored
+"
+            .as_slice()
+        ),
+        "the ignored file stays in the worktree at its place"
+    );
+    let kept: String =
+        kept_path_in(&stderr, "new-folder/notes.txt").expect("the line names new-folder/notes.txt");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(notes));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-clean";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    std::fs::write(fixture.root.join("second.txt"), b"source edit\n")
+        .expect("the source change is saved");
+    let output: Output = fixture.run_add(name);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !stderr.contains("written while the worktree was still being made"),
+        "an ordinary add prints no kept line: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(fixture.slot(name).join("second.txt"))
+            .ok()
+            .as_deref(),
+        Some(b"second\n".as_slice()),
+        "the commit's version stands there"
+    );
+    fixture.git(&["checkout", "--", "second.txt"]);
+    let _gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("source-new.txt"));
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
