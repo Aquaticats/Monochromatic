@@ -141,14 +141,9 @@ Its manifest was built through the installed `cargo` (the shadow) three times:
 
 ```sh
 # doc/why-one-day-makes-thousands-of-build-folders.md
-env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN \
-  cargo build --manifest-path "$scratch/hello/Cargo.toml"
-env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN \
-  RUSTUP_TOOLCHAIN=nightly-2026-12-23 \
-  cargo build --manifest-path "$scratch/hello/Cargo.toml"
-env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN \
-  RUSTUP_TOOLCHAIN=nightly-2026-12-23-x86_64-unknown-linux-gnu \
-  cargo build --manifest-path "$scratch/hello/Cargo.toml"
+env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN cargo build --manifest-path "$scratch/hello/Cargo.toml"
+env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN RUSTUP_TOOLCHAIN=nightly-2026-12-23 cargo build --manifest-path "$scratch/hello/Cargo.toml"
+env -u CARGO_BUILD_BUILD_DIR -u CARGO_HOME -u RUSTUP_TOOLCHAIN RUSTUP_TOOLCHAIN=nightly-2026-12-23-x86_64-unknown-linux-gnu cargo build --manifest-path "$scratch/hello/Cargo.toml"
 ```
 
 The builds made three folders for the same workspace and the same compiler:

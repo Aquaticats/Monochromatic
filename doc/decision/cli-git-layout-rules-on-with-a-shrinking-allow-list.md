@@ -161,3 +161,23 @@ The coordinating session's reading,
 with the veto open:
 the answer covers the wiring of a built piece into the command that reaches it,
 and any other new use inside a tolerated loop is still a finding to remove before its branch merges.
+
+## The push checks exempt nothing of the wrapper any more (owner, 2026-12-27T21:15:00-05:00)
+
+On 2026-12-06 the owner chose "Exempt the two (Recommended)":
+the lint check of a push ignored `rust/folder-uses-links` and `rust/max-lines` in `package/git-policy/cli`
+until the crate split,
+because the package had 52 such findings.
+The owner declared the split finished on 2026-12-10
+([the record](../handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md)),
+which ended the exemption by its own terms,
+and nobody took it out.
+On 2026-12-27 `main` had none,
+and the exemption had hidden five new ones of a branch,
+whose run was green (52172456923).
+Asked whether it may go,
+the owner chose "Remove it now (Recommended)".
+The question said by mistake that the split was still ahead.
+
+So a file over the limit of code lines or a new loop between folders turns the run red for the wrapper
+as for every other package.

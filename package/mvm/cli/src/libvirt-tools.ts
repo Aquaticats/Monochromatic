@@ -425,7 +425,7 @@ export function toolNotFoundRemedy({
     'Any one of these makes it available:',
     `- install the host package that provides \`${tool}\`, so that it is on PATH;`,
     `- install the ${VIRT_MANAGER_FLATPAK} Flatpak, whose virsh and qemu-img mvm then uses;`,
-    `- set ${variable} to a JSON array holding the executable and its leading arguments, for example ${variable}='["flatpak","run","--command=${tool}","${VIRT_MANAGER_FLATPAK}"]'.`,
+    `- set ${variable} to a JSON array holding the executable and its leading arguments, for example ${variable}='["flatpak","run","--command=${tool}","${VIRT_MANAGER_FLATPAK}"]' in bash, zsh and fish, or $env:${variable} = '["flatpak","run","--command=${tool}","${VIRT_MANAGER_FLATPAK}"]' in pwsh.`,
     `The MCP server reads ${variable} from its own environment, which is set where the server is registered, not in a shell profile.`,
   ].join('\n',);
 }

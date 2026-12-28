@@ -797,17 +797,24 @@ Of the 1760 groups in that range,
 567 stand only in dated records and troubleshooting notes,
 and 158 only between the README and the specification of the Git wrapper.
 
+The owner chose "Only the Git wrapper" for that range on 2026-12-27,
+over stopping,
+which was the recommendation,
+and over all of them.
+The 73 groups that stood solely in its README and its specification that evening were worked through:
+54 were reworked and 19 stay on purpose.
+The README keeps what a person sees and types,
+and the specification keeps the mechanism.
+Claude read every change and put something back in seven of the ten branches.
+One of them said that a program from before a restart is never taken for dead,
+which is the opposite of what the wrapper does.
+No group from 0.75 up is left in these two documents without a reason in the list.
+
 ## Open
 
-- Nobody works on the groups from 0.75 to 0.9
-  (**Written by Claude** on 2026-12-27,
-  open to the owner's veto;
-  the owner was asked that day and has not answered).
-  The random sample gained two lines from 14 groups,
+- The other groups from 0.75 to 0.9 stay in the report and nobody works on them:
+  a random sample gained two lines from 14 groups,
   and each change can take out something a reader needs.
-  The next step,
-  if the owner wants one,
-  is the README and the specification of the Git wrapper.
 - The rule and its cut-offs rest on 1524 pairs that two models judged,
   Claude Sonnet and DeepSeek.
   No person judged any.

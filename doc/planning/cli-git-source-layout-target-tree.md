@@ -1,9 +1,14 @@
 # Target source tree of the Git wrapper (issue 6261), proposal for the owner
 
-Status:
-proposal only,
-nothing moved,
-renamed or edited in the wrapper's source.
+Status since 2026-12-10T11:49:04-05:00:
+done.
+The owner declared the split finished that day,
+with five libraries lifted into packages of their own
+and every file of the program at its target folder
+([the record](../handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md)).
+What follows is the plan as it stood before,
+when nothing had moved yet.
+
 The owner rejected the draft crate split of 46 libraries on 2026-11-07T02:03:01-05:00
 ("Not good enough,
 assume every crate must stand on its own
