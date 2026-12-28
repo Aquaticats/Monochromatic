@@ -73,7 +73,9 @@ export async function installZfsAddTestsBuild({
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
-  if (options.backend.local === true) {
+  if (options.backend
+    .local
+    === true) {
     const stagingFolder = join(
       options.logDir,
       'add-tests-shared',
@@ -85,7 +87,10 @@ export async function installZfsAddTestsBuild({
     for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
       await copyFile(
         file.localPath,
-        join(stagingFolder, file.sharedName,),
+        join(
+          stagingFolder,
+          file.sharedName,
+        ),
       );
     }
     await guest({
@@ -100,7 +105,10 @@ export async function installZfsAddTestsBuild({
     },);
     await rm(
       stagingFolder,
-      { recursive: true, force: true, },
+      {
+        recursive: true,
+        force: true,
+      },
     );
     return;
   }

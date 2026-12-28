@@ -111,7 +111,9 @@ const LOG_FILE_MODE = 0o600;
  ```
  */
 export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> {
-  if (options.backend.local === true) {
+  if (options.backend
+    .local
+    === true) {
     await runThisMachineAddSuiteShare(options,);
     return;
   }

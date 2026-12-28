@@ -74,13 +74,17 @@ export function addSuiteShareCountOf(testNames: readonly string[],): number {
   }
   if (longest <= 0)
     return 1;
-  return Math.max(1, Math.ceil((total / longest) - RATIO_EPSILON,),);
+  return Math.max(
+    1,
+    Math.ceil((total / longest) - RATIO_EPSILON,),
+  );
 }
 
 /**
  Read the archive's list and make this run's plan.
 
  @param listJson - the `cargo nextest list --message-format json` text
+ *
  @param suiteOnly - an optional word narrowing the selected test names
 
  @returns the selected names, whole names, share count and job matrix
@@ -109,7 +113,10 @@ export function addSuitePlanOf({
   const shareCount = addSuiteShareCountOf(testNames,);
   const matrix: AddSuiteShareEntry[] = Array.from(
     { length: shareCount, },
-    function oneShare(_unused: unknown, index: number,): AddSuiteShareEntry {
+    function oneShare(
+      _unused: unknown,
+      index: number,
+    ): AddSuiteShareEntry {
       return { index, };
     },
   );
@@ -129,7 +136,9 @@ export function addSuitePlanOf({
  The tests assigned to one matrix share index.
 
  @param testNames - non-account tests
+ *
  @param shareIndex - the matrix index; the account share has index equal to the share count
+ *
  @param accountSelected - whether the account share exists in this plan
 
  @returns the assigned test names, or none for the account share
@@ -148,7 +157,8 @@ export function addSuiteShareAssignedNamesOf({
   const shareCount = addSuiteShareCountOf(testNames,);
   if (accountSelected && (shareIndex === shareCount))
     return [];
-  if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0) || (shareIndex >= shareCount))
+  if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0)
+    || (shareIndex >= shareCount))
     throw new Error(`share index ${String(shareIndex,)} names no share of this plan (${String(shareCount,)} test shares${accountSelected ? ' and one account share' : ''})`,);
   // Each GitHub share is its own fresh job, not an mvm guest, so the rented-guest bound
   // (MAX_ADD_SUITE_GUESTS) does not cap this split: the measured share count is the bound.
@@ -163,6 +173,7 @@ export function addSuiteShareAssignedNamesOf({
  The suite-only word for a local run, read from the explicit option or the `SUITE_ONLY` environment input.
 
  @param explicit - the option `--suite-only` named, when any
+ *
  @param env - the environment the workflow step gives
 
  @returns the word, or `undefined` for the whole suite
@@ -181,7 +192,7 @@ export function suiteOnlyWordOf({
 },): string | undefined {
   if (explicit !== undefined)
     return explicit;
-  const fromEnvironment = env['SUITE_ONLY'];
+  const fromEnvironment = env.SUITE_ONLY;
   if ((fromEnvironment === undefined) || (fromEnvironment === ''))
     return undefined;
   return fromEnvironment;

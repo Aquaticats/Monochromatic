@@ -25,6 +25,7 @@ export const GITHUB_HOSTED_RUNNER_ENVIRONMENT: string = 'github-hosted';
  Why this machine must not be used as the suite's guest, or empty text when it may.
 
  @param env - the environment the run reads
+ *
  @param existingPools - every pool imported on this machine
 
  @returns the refusal in words, or empty text when this is a throwaway GitHub runner with no pool yet
@@ -87,6 +88,7 @@ export function existingPoolsOnThisMachine(): readonly string[] {
  Refuse to use this machine as the suite's guest unless it is a throwaway GitHub runner with no pool yet.
 
  @param env - the environment the run reads
+ *
  @param existingPools - every pool imported on this machine
 
  @throws Error naming the fact that refused

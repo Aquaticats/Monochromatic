@@ -70,7 +70,10 @@ hold({
 hold({
   claim: 'the this-machine backend refuses a runner that is not GitHub-hosted',
   holds: refusalOfThisMachine({
-    env: { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'self-hosted', },
+    env: {
+      GITHUB_ACTIONS: 'true',
+      RUNNER_ENVIRONMENT: 'self-hosted',
+    },
     existingPools: [],
   },)
     .includes('RUNNER_ENVIRONMENT',),
@@ -78,7 +81,10 @@ hold({
 hold({
   claim: 'the this-machine backend refuses a machine that already has a pool',
   holds: refusalOfThisMachine({
-    env: { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', },
+    env: {
+      GITHUB_ACTIONS: 'true',
+      RUNNER_ENVIRONMENT: 'github-hosted',
+    },
     existingPools: ['tank',],
   },)
     .includes('tank',),
@@ -86,7 +92,10 @@ hold({
 hold({
   claim: 'the this-machine backend accepts a throwaway GitHub runner with no pool',
   holds: refusalOfThisMachine({
-    env: { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', },
+    env: {
+      GITHUB_ACTIONS: 'true',
+      RUNNER_ENVIRONMENT: 'github-hosted',
+    },
     existingPools: [],
   },)
     === '',
@@ -119,12 +128,18 @@ hold({
     let total = 0;
     let longest = 0;
     for (const name of MEASURED_NAMES) {
-      const seconds = MEASURED_ADD_SUITE_SECONDS[name.replace('zfs_add_guest::', '',)] ?? 0;
+      const seconds = MEASURED_ADD_SUITE_SECONDS[name.replace(
+        'zfs_add_guest::',
+        '',
+      )] ?? 0;
       total += seconds;
       if (seconds > longest)
         longest = seconds;
     }
-    const expected = Math.max(1, Math.ceil((total / longest) - RATIO_EPSILON,),);
+    const expected = Math.max(
+      1,
+      Math.ceil((total / longest) - RATIO_EPSILON,),
+    );
     return addSuiteShareCountOf(MEASURED_NAMES,)
       === expected;
   })(),
@@ -151,7 +166,10 @@ hold({
 hold({
   claim: 'the check names an archive test taken out of the share logs as never ran',
   holds: addSuiteCoverageProblemsOf({
-    expectedNames: ['zfs_add_guest::a', 'zfs_add_guest::b',],
+    expectedNames: [
+      'zfs_add_guest::a',
+      'zfs_add_guest::b',
+    ],
     ranNames: ['zfs_add_guest::a',],
   },)
     .includes('never ran: zfs_add_guest::b',),
@@ -160,7 +178,10 @@ hold({
   claim: 'the check names a test whose name ran twice in the share logs',
   holds: addSuiteCoverageProblemsOf({
     expectedNames: ['zfs_add_guest::a',],
-    ranNames: ['zfs_add_guest::a', 'zfs_add_guest::a',],
+    ranNames: [
+      'zfs_add_guest::a',
+      'zfs_add_guest::a',
+    ],
   },)
     .includes('ran 2 times: zfs_add_guest::a',),
 },);
@@ -178,8 +199,13 @@ const samplePlan = addSuitePlanOf({ listJson: SAMPLE_LIST, },);
 hold({
   claim: 'a plan with the account test adds its account share after the test shares',
   holds: (samplePlan.accountSelected)
-    && (samplePlan.matrix.length === (samplePlan.shareCount + 1))
-    && (samplePlan.matrix.at(-1,)?.index === samplePlan.shareCount),
+    && (samplePlan.matrix
+      .length
+      === (samplePlan.shareCount + 1))
+    && (samplePlan.matrix
+      .at(-1,)
+      ?.index
+      === samplePlan.shareCount),
 },);
 hold({
   claim: 'each test gets exactly one share and the account share gets no test names',
@@ -191,13 +217,19 @@ hold({
         shareIndex,
         accountSelected: samplePlan.accountSelected,
       },),);
-    return (assigned.length === samplePlan.testNames.length)
-      && (new Set(assigned,).size === samplePlan.testNames.length)
+    return (assigned.length
+      === samplePlan.testNames
+        .length)
+      && (new Set(assigned,).size
+        === samplePlan.testNames
+          .length)
       && (addSuiteShareAssignedNamesOf({
         testNames: samplePlan.testNames,
         shareIndex: samplePlan.shareCount,
         accountSelected: true,
-      },).length === 0);
+      },)
+        .length
+        === 0);
   })(),
 },);
 hold({

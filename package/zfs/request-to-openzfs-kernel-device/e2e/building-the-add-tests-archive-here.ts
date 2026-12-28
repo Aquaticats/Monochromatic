@@ -93,8 +93,15 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
     `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset 'test(zfs_add_guest::)' --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
-    `cp Cargo.toml ${shellQuote(join(workspaceDirectory, 'Cargo.toml',),)}`,
-    `cp .config/nextest.toml ${shellQuote(join(workspaceDirectory, '.config', 'nextest.toml',),)}`,
+    `cp Cargo.toml ${shellQuote(join(
+      workspaceDirectory,
+      'Cargo.toml',
+    ),)}`,
+    `cp .config/nextest.toml ${shellQuote(join(
+      workspaceDirectory,
+      '.config',
+      'nextest.toml',
+    ),)}`,
   ].join('\n',);
   host({
     options,
