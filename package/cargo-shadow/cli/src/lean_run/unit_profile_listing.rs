@@ -241,6 +241,8 @@ fn remember_target_listing(
     key: String,
     searched_at: i64,
 ) {
+    // The answer an earlier release kept for this target names every folder below it, and nothing reads it any more.
+    memory.listings.remove(root);
     memory.targets.insert(
         root.to_path_buf(),
         TargetListing {

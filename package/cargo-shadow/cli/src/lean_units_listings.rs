@@ -343,7 +343,8 @@ pub fn read_listings(directory: &Path) -> (ListingsMemory, Vec<String>) {
                     },
                 );
             }
-            Some("target") if header == Some(LISTINGS_HEADER) && parts.len() >= 6 => {
+            // A target without a profile directory has five fields: the word, the second, the count, the root and the key.
+            Some("target") if header == Some(LISTINGS_HEADER) && parts.len() >= 5 => {
                 let searched_at: i64 = match parts[1].parse() {
                     Ok(found) => found,
                     Err(_) => return damaged(&path),

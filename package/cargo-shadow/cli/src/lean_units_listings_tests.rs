@@ -165,6 +165,85 @@ fn the_listings_text_for_a_thousand_trees_round_trips() {
     assert_eq!(reread, memory);
 }
 
+/// A target that holds no profile directory is remembered like every other one:
+/// its line reads back,
+/// and it never makes the whole record count as damaged.
+#[test]
+fn a_target_without_a_profile_directory_reads_back_and_damages_nothing() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let (checkout, target, profile) = target_world(root.path());
+    let logs_only: PathBuf = checkout
+        .join("package")
+        .join("category")
+        .join("logs-only")
+        .join("target");
+    fs::create_dir_all(logs_only.join("verification").join("run")).expect("a target of logs");
+    let state: PathBuf = root.path().join("state");
+    fs::create_dir_all(&state).expect("state");
+    let deadline: Deadline = a_deadline_that_does_not_pass();
+    at(NOW);
+    let mut memory: ListingsMemory = ListingsMemory::default();
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the listing completes");
+    assert_eq!(
+        memory
+            .targets
+            .get(&logs_only)
+            .map(|found| return found.profiles.len()),
+        Some(0),
+        "the target without a profile directory is remembered"
+    );
+    save_listings(&state, &memory).expect("save the listings");
+    let (reread, notes) = read_listings(&state);
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(reread, memory);
+    assert_eq!(
+        reread
+            .targets
+            .get(&target)
+            .map(|found| return found.profiles.clone()),
+        Some(vec![profile]),
+        "the neighbour's answer is still there"
+    );
+}
+
+/// The answer an earlier release kept for a target,
+/// with the key of every folder below it,
+/// leaves the record once the target has its new answer.
+#[test]
+fn the_earlier_answer_of_a_target_leaves_the_record() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let root = scratch();
+    let (checkout, target, profile) = target_world(root.path());
+    let deadline: Deadline = a_deadline_that_does_not_pass();
+    at(NOW);
+    let mut memory: ListingsMemory = ListingsMemory::default();
+    remember_listing(
+        &mut memory,
+        &target,
+        vec![profile],
+        vec![(target.clone(), String::from("66:1:2:3:4:5"))],
+    );
+    unit_profiles_with_memory(
+        None,
+        std::slice::from_ref(&checkout),
+        &deadline,
+        &mut memory,
+    )
+    .expect("the listing completes");
+    assert!(memory.targets.contains_key(&target));
+    assert!(
+        !memory.listings.contains_key(&target),
+        "the earlier answer stayed in the listings record"
+    );
+}
+
 #[test]
 fn a_second_pass_asks_nothing_below_an_unchanged_target_folder() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
