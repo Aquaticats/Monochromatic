@@ -254,6 +254,8 @@ async function readJobLog({ jobId, }: { readonly jobId: number },): Promise<stri
       path,
     ],
     timeoutMilliseconds: ASK_TIMEOUT_MILLISECONDS,
+    // GitHub decides how long a log is: the wrapper's whole test run printed 59 MB (run 52401564526, 2026-12-28).
+    outputBytes: Number.POSITIVE_INFINITY,
   },);
   if (answer.status !== 0) {
     throw new Error(`gh api ${path} failed: ${failureOfCommand(answer,)}`,);

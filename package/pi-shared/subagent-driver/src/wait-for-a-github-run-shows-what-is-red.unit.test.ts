@@ -71,6 +71,12 @@ const PUSH_CHECKS_LINE = `${String(PUSH_CHECKS_RUN,)} completed failure | push-c
 const ZFS_WORKTREE_LINE = `${String(ZFS_WORKTREE_RUN,)} completed failure | git-wrapper-zfs-worktree-tests | fix/git-policy-cli-a-lane-for-the-relink-and-zfs-tests-that-never-ran | 3f9d269b29b | workflow_dispatch | 2026-12-28T21:12:28Z | 2026-12-28T21:29:39Z`;
 
 /**
+ How long the long job log of a test is: more than the 8 MiB any other command of this package may print. The wrapper's
+ whole test run printed 59 MB in run 52401564526.
+ */
+const LONG_LOG_BYTES = 9 * 1_048_576;
+
+/**
  The header every written list starts with.
  */
 const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
@@ -106,7 +112,7 @@ const STAND_IN_GH_BODY = [
   '    process.exit(2);',
   '  }',
   '  if (answer.stderr) process.stderr.write(answer.stderr);',
-  "  if (answer.stdout !== undefined) process.stdout.write(answer.stdout);",
+  "  if (answer.stdout !== undefined) fs.writeFileSync(1, answer.stdout);",
   '  process.exit(answer.status ?? 0);',
   '}',
   String.raw`process.stderr.write("stand-in gh: no answer planned for " + args.join(" ") + "\n");`,
@@ -410,6 +416,65 @@ await describe({
             expect(ran.stderr,).toContain('Internal Server Error');
             expect(ran.stdout,).toContain(`red check rust-lint (job ${String(RUST_LINT_JOB,)}):`,);
             expect(ran.stdout,).toContain(`red check package-tests (job ${String(PACKAGE_TESTS_JOB,)}):`,);
+          },
+        },),
+        it({
+          name: 'names the failed tests of a log longer than other commands may print, and no panic of a passing test',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({ fixture, lines: [PUSH_CHECKS_LINE,], },);
+            await servePushChecksRedRun({ fixture, },);
+            const plan = JSON.parse(await readFile(fixture.plan, 'utf8',),) as { logs: Record<string, unknown>; };
+            const passing = [
+              "2026-12-28T22:50:00.0000000Z     thread 'tests::a_refused_table_panics' (309612) panicked at src/support.rs:285:13:",
+              '2026-12-28T22:50:00.0000000Z     the table repeats a letter',
+              '',
+            ].join('\n',);
+            const red = [
+              "2026-12-28T22:50:01.0000000Z     thread 'forwarded::makes_no_clone' (506147) panicked at src/forwarded_tests.rs:159:9:",
+              '2026-12-28T22:50:01.0000000Z     note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace',
+              '2026-12-28T22:50:01.0000000Z     one clone before the exec',
+              '2026-12-28T22:52:11.0000000Z      Summary [ 356.000s] 16144 tests run: 16142 passed (4 slow), 2 failed, 66 skipped',
+              '2026-12-28T22:52:11.0000000Z         FAIL [   0.110s] (13455/16144) wrapper stacking::a_detached_head_stays',
+              '2026-12-28T22:52:11.0000000Z         FAIL [   0.232s] (14570/16144) wrapper::native_binary forwarded::makes_no_clone',
+              '2026-12-28T22:52:11.0000000Z error: test run failed',
+              '',
+            ].join('\n',);
+            plan.logs[String(RUST_TESTS_JOB,)] = {
+              stdout: `${passing.repeat(Math.ceil(LONG_LOG_BYTES / passing.length,),)}${red}`,
+            };
+            await writeFile(fixture.plan, JSON.stringify(plan,),);
+            const ran = await runWaiter({ fixture, runId: PUSH_CHECKS_RUN, },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stderr,).toBe('',);
+            expect(ran.stdout,).toContain('FAIL [   0.110s] (13455/16144) wrapper stacking::a_detached_head_stays',);
+            expect(ran.stdout,).toContain('FAIL [   0.232s] (14570/16144) wrapper::native_binary forwarded::makes_no_clone',);
+            expect(ran.stdout,).toContain('panicked at src/forwarded_tests.rs:159:9:',);
+            expect(ran.stdout,).toContain('one clone before the exec',);
+            expect(ran.stdout,).not.toContain('a_refused_table_panics',);
+          },
+        },),
+        it({
+          name: 'names the findings of the repository lint, and not an error line a test printed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({ fixture, lines: [PUSH_CHECKS_LINE,], },);
+            await servePushChecksRedRun({ fixture, },);
+            const plan = JSON.parse(await readFile(fixture.plan, 'utf8',),) as { logs: Record<string, unknown>; };
+            plan.logs[String(RUST_LINT_JOB,)] = {
+              stdout: [
+                '2026-12-28T22:46:00.0000000Z ##[error]//package/sample:lint failed',
+                '2026-12-28T22:46:01.0000000Z ##[error]The lint printed 18 finding(s); 1 error finding(s), so this check fails. They are: rust/max-lines src/long.rs.',
+                '2026-12-28T22:46:01.0000000Z ##[error]Process completed with exit code 1.',
+                '',
+              ].join('\n',),
+            };
+            await writeFile(fixture.plan, JSON.stringify(plan,),);
+            const ran = await runWaiter({ fixture, runId: PUSH_CHECKS_RUN, },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stdout,).toContain('  The lint printed 18 finding(s); 1 error finding(s), so this check fails. They are: rust/max-lines src/long.rs.',);
+            expect(ran.stdout,).not.toContain('//package/sample:lint failed',);
+            expect(ran.stdout,).not.toContain('no cause line named',);
           },
         },),
         it({

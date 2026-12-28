@@ -290,6 +290,8 @@ export function outputOfACommandThatThrew(caught: unknown,): CommandOutput {
 
  @param endingGraceMilliseconds - how long it then has to end by itself before it is killed
 
+ @param outputBytes - how much it may print before it is killed, for a command whose output somebody else sizes
+
  @param folder - the folder it runs in, which is this process's own when it names none
 
  @param environment - variables to add to the environment it inherits
@@ -306,6 +308,7 @@ export async function runCommandWithChildProcess({
   words,
   timeoutMilliseconds = COMMAND_TIMEOUT_MILLISECONDS,
   endingGraceMilliseconds = ENDING_GRACE_MILLISECONDS,
+  outputBytes = COMMAND_OUTPUT_BYTES,
   folder,
   environment,
 }: {
@@ -313,6 +316,7 @@ export async function runCommandWithChildProcess({
   readonly words: readonly string[];
   readonly timeoutMilliseconds?: number;
   readonly endingGraceMilliseconds?: number;
+  readonly outputBytes?: number;
   readonly folder?: string;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<CommandOutput> {
@@ -331,7 +335,7 @@ export async function runCommandWithChildProcess({
     [...words,],
     {
       encoding: 'utf8',
-      maxBuffer: COMMAND_OUTPUT_BYTES,
+      maxBuffer: outputBytes,
       ...(folder === undefined ? {} : { cwd: folder, }),
       env: {
         ...process.env,
