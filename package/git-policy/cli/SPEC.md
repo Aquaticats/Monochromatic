@@ -9074,8 +9074,11 @@ and the removal's command path asks the same reversal at its stop points through
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.
-  A `mount` request already on a `filled` clone with no plan and no staged record is an unfinished cancellation,
-  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel.
+  A `mount` request under a nonce other than the add binding's own nonce,
+  already on a `filled` clone with no plan and no staged record,
+  is an unfinished cancellation,
+  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel;
+  a `mount` request under the add binding's own nonce is a worktree no removal has touched and refuses with exit `2`.
   The check for permission to remove the staging folder and record runs after that.
   A retained folder can therefore return exit 1 after the clone is back.
   The report identifies the failed cleanup and leaves the mount and the folder in place.
