@@ -116,7 +116,7 @@ hold({
     let total = 0;
     let longest = 0;
     for (const name of MEASURED_NAMES) {
-      const seconds = MEASURED_ADD_SUITE_SECONDS[name.replace('zfs_add_guest::', '',),] ?? 0;
+      const seconds = MEASURED_ADD_SUITE_SECONDS[name.replace('zfs_add_guest::', '',)] ?? 0;
       total += seconds;
       if (seconds > longest)
         longest = seconds;
