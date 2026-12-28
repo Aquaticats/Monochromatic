@@ -127,7 +127,7 @@ use crate::rented_commit_source::RentedFetchedCommit;
 /// ```ts
 /// const checkCratesLines = () => [settingsLine, ...RENTED_CHECK_CRATE_MANIFESTS.map((manifest) => lineAsTheAccount(`cargo fetch --locked --manifest-path ${manifest}`))];
 /// ```
-fn check_crates_lines_of() -> Vec<String> {
+pub(crate) fn check_crates_lines_of() -> Vec<String> {
     let settings: String = line_as_the_account(&format!(
         "sh -c {}",
         shell_quote(&format!(
@@ -154,7 +154,7 @@ fn check_crates_lines_of() -> Vec<String> {
 /// ```ts
 /// `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 /// ```
-fn gate_path_export() -> String {
+pub(crate) fn gate_path_export() -> String {
     return format!(
         "export PATH={RENTED_PODMAN_SHADOW_LOCAL_BIN}:{RENTED_NODE_PREFIX}/bin:{RENTED_PNPM_PREFIX}:{RENTED_GIT_PREFIX}/bin:{RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     );

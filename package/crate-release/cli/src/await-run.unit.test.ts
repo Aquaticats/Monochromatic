@@ -735,6 +735,54 @@ await describe({
           },
         }),
         it({
+          name: 'passes a publish run that is red only because the Git wrapper checks failed, when its release jobs passed',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'failure',
+                  jobs: [
+                    {
+                      name: 'create-release (forbidden-strings)',
+                      status: 'completed',
+                      conclusion: 'success',
+                      steps: [],
+                    },
+                    {
+                      name: 'git-wrapper-release-check / release check verdict',
+                      status: 'completed',
+                      conclusion: 'failure',
+                      steps: [{
+                        name: 'Print and judge the verdict',
+                        number: 5,
+                        status: 'completed',
+                        conclusion: 'failure',
+                      }],
+                    },
+                    {
+                      name: 'git-wrapper-zfs-worktree-tests / check every share and test',
+                      status: 'completed',
+                      conclusion: 'failure',
+                      steps: [],
+                    },
+                  ],
+                })),
+                curl: answer('{"version":{"created_at":"2026-11-11T01:30:00+00:00"}}'),
+                releaseView: happy.releaseView,
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.printed).toContain('cargo-publish.yml run 902: completed with failure');
+            expect(result.printed).toContain(
+              'job git-wrapper-release-check / release check verdict concluded failure at step "Print and judge the verdict"',
+            );
+            expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
           name: 'fails when the publish run failed, names its job and step, but still reports crates.io and the release',
           fn: async () => {
             const result = await record({

@@ -30,6 +30,7 @@ import {
   packageTestsOutputLinesOf,
   redReasonOf,
   runStreamed,
+  TASK_ENDS_ITSELF,
   shardCountOfWork,
   summaryLinesOf,
   testPackages,
@@ -824,6 +825,20 @@ await describe({
               limitMilliseconds: 500,
             },);
             expect(redReasonOf({ run, },),).toBe('its test task was stopped after running for 0.5 s',);
+          },
+        },),
+        it({
+          name: 'leaves a task its own time limit when the step gives none, and reports no step stop',
+          fn: async () => {
+            const run = await runStreamed({
+              file: process.execPath,
+              args: ['--eval', 'process.stdout.write("done")'],
+              cwd: process.cwd(),
+              limitMilliseconds: TASK_ENDS_ITSELF,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.output,).toBe('done',);
+            expect(run.stoppedAfterMilliseconds,).toBeUndefined();
           },
         },),
         it({

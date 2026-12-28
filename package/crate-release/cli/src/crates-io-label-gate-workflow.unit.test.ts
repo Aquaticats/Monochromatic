@@ -272,8 +272,11 @@ await describe({
               'build-binary',
               'attest-binary',
               'async-prompt-speed',
+              'git-wrapper-release-check',
+              'git-wrapper-zfs-worktree-tests',
               'create-release',
               'create-release-alpha',
+              'create-release-alpha-tested',
               'merge-release',
             ]);
           },
@@ -370,13 +373,14 @@ await describe({
       name: 'the test gate',
       children: [
         it({
-          name: 'keeps every job that publishes or releases another version than an alpha after its test jobs, also when one failed',
+          name: 'keeps every job that publishes or releases a version after its test jobs, also when one failed',
           fn: async () => {
             const waiting = publishingJobs.filter(function isForNoAlpha(job) {
               return !alphaJobIds.includes(job.id);
             });
-            // The control: the three publish jobs and the release job, beside the two of alphas.
-            expect(waiting.length).toBe(4);
+            // The control: the three publish jobs, the release job and the tested alpha release job, beside the two
+            // jobs of untested alphas.
+            expect(waiting.length).toBe(5);
             expect(publishingJobs.length).toBe(waiting.length + alphaJobIds.length);
             for (const job of waiting) {
               expect(needsOf(job)).toContain('test-crate');
@@ -384,9 +388,29 @@ await describe({
               expect(job.lines.find(function isCondition(line) {
                 return line.startsWith('    if:');
               })).toContain('!cancelled()');
-              // None of them takes a leg the plan made for an alpha.
-              expect(stepText(job.lines).includes('_alpha')).toBe(false);
+              // None takes a leg the plan made for an untested alpha; the tested alpha release takes its own output.
+              if (job.id === 'create-release-alpha-tested')
+                expect(stepText(job.lines)).toContain('releases_alpha_tested');
+              else
+                expect(stepText(job.lines).includes('_alpha')).toBe(false);
             }
+          },
+        }),
+        it({
+          name: 'releases a tested alpha only after test-crate, in a job of its own that the other alpha jobs do not need',
+          fn: async () => {
+            const tested = jobs.find(function isTestedAlpha(job) {
+              return job.id === 'create-release-alpha-tested';
+            });
+            expect(tested).toBeDefined();
+            for (const id of ['create-release-alpha', 'publish-crate-alpha']) {
+              const job = jobs.find(function isNamed(candidate) {
+                return candidate.id === id;
+              });
+              expect(job).toBeDefined();
+              expect(everyNeedOf(job as (typeof jobs)[number])).not.toContain('create-release-alpha-tested');
+            }
+            expect(needsOf(tested as (typeof jobs)[number])).toContain('test-crate');
           },
         }),
         it({
@@ -476,6 +500,7 @@ await describe({
               })).toEqual([
                 'create-release',
                 'create-release-alpha',
+                'create-release-alpha-tested',
               ]);
           },
         }),

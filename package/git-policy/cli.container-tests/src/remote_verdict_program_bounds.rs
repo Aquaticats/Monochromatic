@@ -149,50 +149,123 @@ pub fn fixture_root_arguments() -> Vec<String> {
     ];
 }
 
-/// What:
-///  `suite_pwsh_arguments` mounts the prepared PowerShell 7 folder and puts it first on the suite's search path.
-/// Why:
-///  the suite's image has no network and pwsh comes from the lock's archive on the machine.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function suitePwshArguments(): string[]
-/// ```
-pub fn suite_pwsh_arguments() -> Vec<String> {
-    return suite_pwsh_arguments_from("/opt/pwsh");
+/// The suite container PATH without any mounted pwsh folder.
+const SUITE_PATH_WITHOUT_PWSH: &str =
+    "/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+
+/// The result of placing one host PowerShell 7 binary into the suite container.
+pub struct SuitePwshHost {
+    /// The podman arguments that mount the real PowerShell folder and put it last on PATH,
+    /// or only the PATH when no folder may be mounted.
+    pub arguments: Vec<String>,
+    /// A sentence saying what is missing when the real file stands in a system folder.
+    pub note: Option<String>,
 }
 
-/// Build the suite's PowerShell arguments for one host folder.
-pub fn suite_pwsh_arguments_from(host_folder: &str) -> Vec<String> {
-    return vec![
-        String::from("--volume"),
-        format!("{host_folder}:/opt/pwsh:ro"),
-        String::from("--env"),
-        String::from(
-            "PATH=/opt/pwsh:/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        ),
-    ];
+/// Decide the suite's PowerShell arguments for one resolved host pwsh binary.
+pub fn suite_pwsh_host_of(real_pwsh: &Path) -> SuitePwshHost {
+    let folder: String = match real_pwsh.parent() {
+        Some(parent) => parent.to_string_lossy().into_owned(),
+        None => String::from("/"),
+    };
+    for system_folder in ["/usr/bin", "/bin", "/usr/local/bin"] {
+        if folder == system_folder {
+            let note: String = format!(
+                "no PowerShell 7 folder was mounted into the suite container: the real pwsh is {}; it stands in the system folder {}, whose programs belong to the image, so pwsh is missing from the container PATH",
+                real_pwsh.display(),
+                folder
+            );
+            return SuitePwshHost {
+                arguments: vec![
+                    String::from("--env"),
+                    format!("PATH={SUITE_PATH_WITHOUT_PWSH}"),
+                ],
+                note: Some(note),
+            };
+        }
+    }
+    return SuitePwshHost {
+        arguments: vec![
+            String::from("--volume"),
+            format!("{folder}:/opt/pwsh:ro"),
+            String::from("--env"),
+            format!("PATH={SUITE_PATH_WITHOUT_PWSH}:/opt/pwsh"),
+        ],
+        note: None,
+    };
 }
 
-/// Find the host folder holding `pwsh` on one search path and answer the suite's mount arguments.
-/// An empty list means the host has no pwsh to mount.
-pub fn host_pwsh_suite_arguments(environment: Option<&BTreeMap<String, String>>) -> Vec<String> {
-    let Some(given) = environment else {
-        return Vec::new();
-    };
-    let Some(path) = given.get("PATH") else {
-        return Vec::new();
-    };
+/// Find the first pwsh on one search path and answer its real file.
+fn resolved_pwsh_on_path(
+    environment: Option<&BTreeMap<String, String>>
+) -> Option<std::path::PathBuf> {
+    let given = environment?;
+    let path = given.get("PATH")?;
     for folder in path.split(':') {
         if folder.is_empty() {
             continue;
         }
         let candidate: std::path::PathBuf = Path::new(folder).join("pwsh");
         if candidate.is_file() {
-            return suite_pwsh_arguments_from(folder);
+            return Some(std::fs::canonicalize(candidate.as_path()).unwrap_or(candidate));
         }
     }
-    return Vec::new();
+    return None;
+}
+
+/// What:
+///  `suite_pwsh_arguments` mounts the resolved PowerShell 7 folder and puts it last on the suite's search path.
+/// Why:
+///  the suite's image has no network and pwsh comes from the lock's archive on the machine;
+///  last on PATH means its folder can hide no program of the image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function suitePwshArguments(): string[]
+/// ```
+pub fn suite_pwsh_arguments() -> Vec<String> {
+    let candidate: std::path::PathBuf = Path::new("/opt/pwsh").join("pwsh");
+    let real: Option<std::path::PathBuf> = if candidate.is_file() {
+        Some(std::fs::canonicalize(candidate.as_path()).unwrap_or(candidate))
+    } else {
+        let mut environment: BTreeMap<String, String> = BTreeMap::new();
+        if let Ok(path) = std::env::var("PATH") {
+            environment.insert(String::from("PATH"), path);
+        }
+        resolved_pwsh_on_path(Some(&environment))
+    };
+    let Some(real_pwsh) = real else {
+        eprintln!(
+            "no PowerShell 7 program was found at /opt/pwsh/pwsh or on PATH, so pwsh is missing from the suite container"
+        );
+        return vec![
+            String::from("--env"),
+            format!("PATH={SUITE_PATH_WITHOUT_PWSH}"),
+        ];
+    };
+    let host = suite_pwsh_host_of(real_pwsh.as_path());
+    if let Some(note) = &host.note {
+        eprintln!("{note}");
+    }
+    return host.arguments;
+}
+
+/// Build the suite's PowerShell arguments for one host folder.
+pub fn suite_pwsh_arguments_from(host_folder: &str) -> Vec<String> {
+    return suite_pwsh_host_of(Path::new(host_folder).join("pwsh").as_path()).arguments;
+}
+
+/// Find the host folder holding `pwsh` on one search path and answer the suite's mount arguments.
+/// An empty list means the host has no pwsh to mount.
+pub fn host_pwsh_suite_arguments(environment: Option<&BTreeMap<String, String>>) -> Vec<String> {
+    let Some(real_pwsh) = resolved_pwsh_on_path(environment) else {
+        return Vec::new();
+    };
+    let host = suite_pwsh_host_of(real_pwsh.as_path());
+    if let Some(note) = &host.note {
+        eprintln!("{note}");
+    }
+    return host.arguments;
 }
 
 /// The extra Clippy-container arguments for one mounted toolchain symlink path.

@@ -369,9 +369,20 @@ const REGISTRY_TEXT = await readFile(
 );
 
 /**
+ The runner labels the publish workflow's test matrix can hold, read from the crate release helpers without adding a
+ workspace dependency for one check.
+ */
+const { githubTestRunner, namespaceTestRunnerLabels } = await import(
+  new URL('../../../crate-release/cli/src/test-runner-labels.ts', import.meta.url).href
+) as {
+  readonly githubTestRunner: string;
+  readonly namespaceTestRunnerLabels: readonly string[];
+};
+
+/**
  The registry's entries, as much of each as this check reads.
  */
-const REGISTRY = JSON.parse(REGISTRY_TEXT,) as Record<string, { readonly githubRelease?: { readonly builds: Record<string, string>; }; }>;
+const REGISTRY = JSON.parse(REGISTRY_TEXT,) as Record<string, { readonly githubRelease?: { readonly builds: Record<string, string>; }; readonly testsOnNamespaceMachine?: boolean; }>;
 
 /**
  Every archive the crate registry lists, as the rows of the publish workflow's build matrix: its runner and target.
@@ -385,6 +396,16 @@ const PUBLISH_BUILDS: readonly { readonly target: string; readonly runner: strin
           runner,
         };
       },);
+  },);
+
+/**
+ Every crate's test job, as the rows of the publish workflow's test matrix: its runner.
+ */
+const PUBLISH_TEST_RUNS: readonly { readonly runner: string | readonly string[]; }[] = Object.values(REGISTRY,)
+  .map(function testRunOf(entry,) {
+    return {
+      runner: entry.testsOnNamespaceMachine === true ? namespaceTestRunnerLabels : githubTestRunner,
+    };
   },);
 
 /**
@@ -403,10 +424,15 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.detect.outputs.build_binaries',
     toMatrixRows(PUBLISH_BUILDS,),
   ],
+  // The ZFS suite's share jobs take a matrix of splits, and every share runs on a fixed Linux label.
+  [
+    'needs.build.outputs.matrix',
+    [],
+  ],
   // Its test, publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
   [
     'needs.detect.outputs.crate_tests',
-    [],
+    toMatrixRows(PUBLISH_TEST_RUNS,),
   ],
   [
     'needs.detect.outputs.publish_stage_1',
@@ -430,6 +456,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   ],
   [
     'needs.detect.outputs.releases_alpha',
+    [],
+  ],
+  [
+    'needs.detect.outputs.releases_alpha_tested',
     [],
   ],
   [

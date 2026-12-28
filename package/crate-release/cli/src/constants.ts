@@ -223,6 +223,15 @@ export const publishJobNames: readonly string[] = [
   'publish-crate-alpha',
 ];
 
+/**
+ The calling jobs of the two long checks beside a wrapper release, whose jobs are named `<calling job> / <job>`.
+ Every other job of a run decides whether a release is out, so a job added later counts without being listed here.
+ */
+export const jobsNotDecidingRelease: readonly string[] = [
+  'git-wrapper-release-check',
+  'git-wrapper-zfs-worktree-tests',
+];
+
 //endregion Release branches
 
 //region Origin containment before a dispatch
@@ -491,6 +500,7 @@ export const planOutputFields = {
   builds: 'build_binaries',
   releases: 'releases',
   alphaReleases: 'releases_alpha',
+  testedAlphaReleases: 'releases_alpha_tested',
   speedChecks: 'speed_checks',
 } as const;
 

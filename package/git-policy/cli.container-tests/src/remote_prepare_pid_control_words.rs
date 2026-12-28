@@ -228,13 +228,29 @@ pub const PID_CONTROL_FIXTURE_FOLDER: &str = "pid-namespace-controls";
 /// ```ts
 /// function stepEnvironmentWords(): string[]
 /// ```
+
+/// The ordinary machine account the controls run as,
+/// read from the environment with ubuntu as the machine default.
+pub fn machine_account_from_environment() -> String {
+    return std::env::var("GIT_POLICY_MACHINE_ACCOUNT")
+        .unwrap_or_else(|_error| return String::from(RENTED_MACHINE_ACCOUNT));
+}
+
+/// The home folder of the ordinary machine account,
+/// read from the environment with /home/ubuntu as the machine default.
+pub fn machine_home_from_environment() -> String {
+    return std::env::var("GIT_POLICY_MACHINE_HOME")
+        .unwrap_or_else(|_error| return String::from(RENTED_ACCOUNT_HOME));
+}
+
 pub fn step_environment_words() -> Vec<String> {
+    let machine_home: String = machine_home_from_environment();
     return vec![
-        format!("HOME={RENTED_ACCOUNT_HOME}"),
-        format!("CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
-        format!("RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
+        format!("HOME={machine_home}"),
+        format!("CARGO_HOME={machine_home}/.cargo"),
+        format!("RUSTUP_HOME={machine_home}/.rustup"),
         format!(
-            "PATH={RENTED_GIT_PREFIX}/bin:{RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            "PATH={RENTED_GIT_PREFIX}/bin:{machine_home}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
         ),
         format!("CLI_GIT_OPENSSH_DIRECTORY={RENTED_OPENSSH_PREFIX}"),
         // A folder below the btrfs root: the suite's container mounts the root itself and makes `process-<number>`
@@ -308,7 +324,7 @@ pub fn control_program_words_of(
     if run_as_root {
         let mut args: Vec<String> = vec![
             String::from("--user"),
-            String::from(RENTED_MACHINE_ACCOUNT),
+            machine_account_from_environment(),
             String::from("--"),
             String::from(ACCOUNT_CONTROL_PROGRAM),
         ];

@@ -50,6 +50,10 @@ export const STEP10_WRAPPER_DIR: string = `${STEP10_WRAPPER_ROOT}/package/git-po
  The OpenZFS userspace's library and program paths, as shell assignments, with the guest's own Rust tools.
  */
 export const STEP10_OPENZFS: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/**
+ The distribution OpenZFS userspace's paths on a GitHub runner used as the guest.
+ */
+export const STEP10_THIS_MACHINE: string = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 
 /**
  The wrapper crate's folder relative to the repository root, whose add tests `zfs-add-build` archives.
@@ -78,6 +82,8 @@ export const STEP10_ORIGIN_SNAPSHOT_ACCOUNT: string = 'frozenlooker';
  ```
  */
 export function step10OpenZfsOf(options: Options,): string {
+  if (options.backend.local === true)
+    return STEP10_THIS_MACHINE;
   return (options.addTestsBuildDir === undefined) ? STEP10_OPENZFS : STEP10_OPENZFS_PREBUILT;
 }
 
@@ -104,6 +110,13 @@ export type Step10TestRun = {
  ```
  */
 export function step10TestRunOf(options: Options,): Step10TestRun {
+  if (options.backend.local === true) {
+    return {
+      directory: `${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
+      environment: `${STEP10_THIS_MACHINE} MONOCHROMATIC_ZFS_FIXTURE_MODULE_RELEASE=$(cat /sys/module/zfs/version)`,
+      runner: zfsAddTestsNextestRunCommand(),
+    };
+  }
   if (options.addTestsBuildDir !== undefined) {
     return {
       directory: `${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
@@ -131,13 +144,14 @@ export function step10TestRunOf(options: Options,): Step10TestRun {
  ```
  */
 export function step10Environment(options: Options,): string {
+  const openZfsSbin = `${OPENZFS_PREFIX}/sbin`;
   return `CLI_GIT_ZFS_ADD_GUEST=${options.backend
     .hostnameOf(options.name)} ` +
     `CLI_GIT_ZFS_ADD_ROOT=${STEP10_CHECKOUT_PATH} `
     +
     `CLI_GIT_ZFS_ADD_POOL=${STEP10_POOL} `
     +
-    `CLI_GIT_ZFS_ADD_SBIN=${OPENZFS_PREFIX}/sbin `
+    `CLI_GIT_ZFS_ADD_SBIN=${openZfsSbin} `
     +
     `CLI_GIT_ZFS_ORIGIN_SNAPSHOT_PARENT=/home/${STEP10_ORIGIN_SNAPSHOT_ACCOUNT}`;
 }

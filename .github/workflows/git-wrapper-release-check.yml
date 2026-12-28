@@ -1,0 +1,167 @@
+name: git-wrapper-release-check
+
+# The wrapper's release check on GitHub's own machines: one job runs the gate's container stages and controls,
+# one job runs the Rust and package checks, and one job prints the verdict from both logs.
+# Measured on GitHub's 4-processor runner in run 52276058806 (2026-12-28): the gate job took 32.1 minutes
+# (base image 101.2 s, compile 722.01 s, PID-namespace controls 613.55 s, Clippy 193.06 s, suite 386.65 s),
+# the checks job 32.1 minutes, peak memory 9732 MiB of 15983 MiB, and 99 GB of the system disk stayed free.
+# The 60-minute job limits leave room for the slower suite a green run will take.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: 'Commit to check (empty checks the caller commit)'
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit to check (empty checks this commit)'
+        type: string
+        required: false
+        default: ''
+  schedule:
+    - cron: '11 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: release gate stages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out the commit to check
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Free disk space on the runner
+        run: node package/monorepo-task/core-exec/src/free-runner-disk-space.ts /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Set up node, pnpm and Pants
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Build the release-check programs
+        run: pants --no-pantsd run //package/git-policy/cli:native.github.release-check.build
+      - name: Run the GitHub release-check tests
+        run: cargo test --locked --offline --manifest-path package/git-policy/cli.container-tests/Cargo.toml --test github_release_check_tests
+      - name: Prepare the runner as a rented release-check machine is prepared
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
+      - name: Run the gate stages
+        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program
+      - name: Keep the gate logs for seven days
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: git-wrapper-release-check-gate-logs
+          path: |
+            /home/ubuntu/git-policy-cli-rented/prepare.log
+            /home/ubuntu/git-policy-cli-rented/rented-gate.log
+            /home/ubuntu/git-policy-cli-rented/rented-gate-stream.log
+            /home/ubuntu/git-policy-cli-rented/rented-samples.txt
+            /home/ubuntu/git-policy-cli-rented/rented-gate-base-image-build.log
+            /home/ubuntu/git-policy-cli-rented/rented-timeline.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Keep the verdict program for the verdict job
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: git-wrapper-release-check-verdict-program
+          path: package/git-policy/cli.container-tests/target/debug/run_github_release_check
+          if-no-files-found: warn
+          retention-days: 1
+  checks:
+    name: release checks beside the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out the commit to check
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Free disk space on the runner
+        run: node package/monorepo-task/core-exec/src/free-runner-disk-space.ts /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Set up node, pnpm and Pants
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Build the release-check program
+        run: pants --no-pantsd run //package/git-policy/cli:native.github.release-check.build
+      - name: Prepare the runner as a rented release-check machine is prepared
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE"
+      - name: Run the release checks
+        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check checks --commit "${{ inputs.commit || github.sha }}" --checks-deadline-seconds 3600
+      - name: Keep the checks logs for seven days
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: git-wrapper-release-check-checks-logs
+          path: |
+            /home/ubuntu/git-policy-cli-rented/prepare.log
+            /home/ubuntu/git-policy-cli-rented/rented-checks.log
+            /home/ubuntu/git-policy-cli-rented/rented-checks-stream.log
+            /home/ubuntu/git-policy-cli-rented/rented-timeline.log
+          if-no-files-found: warn
+          retention-days: 7
+  verdict:
+    name: release check verdict
+    needs:
+      - gate
+      - checks
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Download the gate logs
+        if: always()
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: git-wrapper-release-check-gate-logs
+          path: gate-logs
+      - name: Download the checks logs
+        if: always()
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: git-wrapper-release-check-checks-logs
+          path: checks-logs
+      - name: Download the verdict program
+        if: always()
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: git-wrapper-release-check-verdict-program
+          path: verdict-program
+      - name: Make the verdict program executable
+        if: always()
+        run: chmod +x verdict-program/run_github_release_check
+      - name: Print and judge the verdict
+        if: always()
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+          GATE_RESULT: ${{ needs.gate.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: ./verdict-program/run_github_release_check verdict --gate-log gate-logs/rented-gate.log --checks-log checks-logs/rented-checks.log --commit "$COMMIT" --gate-result "$GATE_RESULT" --checks-result "$CHECKS_RESULT" --checks-deadline-seconds 3600

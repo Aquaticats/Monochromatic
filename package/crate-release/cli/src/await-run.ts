@@ -20,7 +20,7 @@ import { selectPublishRun } from './publish-run-selection.ts';
 import {
   describeRunFailures,
   describeRunOutcome,
-  runPassed,
+  releaseJobsThatDidNotPass,
 } from './run-outcome.ts';
 import type { DispatchedRun } from './run-results.ts';
 import { buildDispatchedRunListArguments } from './run-request-arguments.ts';
@@ -296,7 +296,11 @@ export async function awaitRelease({
     runId: options.releaseRunId,
     outcome: release.value
   }));
-  if (!runPassed(release.value)) {
+  /**
+   The named release jobs of the release run that did not pass.
+   */
+  const releaseFailures = releaseJobsThatDidNotPass(release.value);
+  if (releaseFailures.length > 0) {
     for (const line of describeRunFailures(release.value))
       print(line);
     print(

@@ -3,6 +3,11 @@
 // What:  pushes the archive, nextest runner and remapped workspace files into the guest unless it already holds
 //        this exact archive, verifies the archive's digest there and leaves it under /opt/zfs-add-tests-build.
 
+import {
+  copyFile,
+  mkdir,
+  rm,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -68,6 +73,37 @@ export async function installZfsAddTestsBuild({
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
+  if (options.backend.local === true) {
+    const stagingFolder = join(
+      options.logDir,
+      'add-tests-shared',
+    );
+    await mkdir(
+      stagingFolder,
+      { recursive: true, },
+    );
+    for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
+      await copyFile(
+        file.localPath,
+        join(stagingFolder, file.sharedName,),
+      );
+    }
+    await guest({
+      options,
+      script: zfsAddTestsGuestInstallLines({
+        pushedFolder: stagingFolder,
+        digest,
+      },)
+        .join('\n',),
+      log: `${logPrefix}-add-tests-install.log`,
+      timeout: RECORD_TIMEOUT_MS,
+    },);
+    await rm(
+      stagingFolder,
+      { recursive: true, force: true, },
+    );
+    return;
+  }
   /**
    What the guest already holds: the digest marker or nothing.
    */

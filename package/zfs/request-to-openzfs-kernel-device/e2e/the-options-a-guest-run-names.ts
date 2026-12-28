@@ -47,6 +47,14 @@ export type Options = {
    */
   readonly suiteRepeats?: number;
   /**
+   Which share of a `this-machine` suite run this process is, or `undefined` for a rented suite.
+   */
+  readonly suiteShareIndex?: number;
+  /**
+   The folder holding every share's downloaded log for the final check, or `undefined` for another step.
+   */
+  readonly suiteLogsDir?: string;
+  /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
    */
@@ -152,6 +160,27 @@ export function parseSuiteRepeatCount(value: string,): number {
 }
 
 /**
+ Read the share index `--suite-share-index` names, refusing a word that is no whole number below zero.
+
+ @param value - the option's text
+
+ @returns the share index
+
+ @throws Error when the text is not a whole number at least zero
+
+ @example
+ ```ts
+ parseSuiteShareIndex('0'); // 0
+ ```
+ */
+export function parseSuiteShareIndex(value: string,): number {
+  const index = Number(value,);
+  if ((!Number.isInteger(index,)) || (index < 0))
+    throw new Error(`--suite-share-index must be a whole number at least zero, and '${value}' was named`,);
+  return index;
+}
+
+/**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
 
  An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
@@ -194,8 +223,10 @@ export function parseFixtureOptions(): Options {
         multiple: true,
       },
       'suite-guests': { type: 'string', },
+      'suite-logs-dir': { type: 'string', },
       'suite-only': { type: 'string', },
       'suite-repeat': { type: 'string', },
+      'suite-share-index': { type: 'string', },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -238,6 +269,10 @@ export function parseFixtureOptions(): Options {
     ...((values['suite-repeat'] === undefined) ? {} : {
       suiteRepeats: parseSuiteRepeatCount(values['suite-repeat'],),
     }),
+    ...((values['suite-share-index'] === undefined) ? {} : {
+      suiteShareIndex: parseSuiteShareIndex(values['suite-share-index'],),
+    }),
+    ...((values['suite-logs-dir'] === undefined) ? {} : { suiteLogsDir: resolve(values['suite-logs-dir'],), }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),
     ...((values.vcpus === undefined) ? {} : { vcpus: values.vcpus, }),

@@ -80,6 +80,7 @@ await describe({
         ...[
           { label: 'create-release of a crate', jobName: 'create-release (monochromatic-chromapm)' },
           { label: 'create-release-alpha of a crate', jobName: 'create-release-alpha (monochromatic-chromapm)' },
+          { label: 'create-release-alpha-tested of a crate', jobName: 'create-release-alpha-tested (monochromatic-git-policy-cli)' },
         ].map(function releaseJob({ label, jobName }) {
           return it({
             name: `accepts ${label}`,

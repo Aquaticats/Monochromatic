@@ -161,6 +161,8 @@ const emptyPublishSettings = {
   publishWaitsFor: [],
   heldWhenADependencyStateFails: false,
   notTestedBecause: '',
+  alphasNeedTests: false,
+  testsOnNamespaceMachine: false,
   keepsOlderVersions: false,
 };
 

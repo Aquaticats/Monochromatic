@@ -111,14 +111,25 @@ fn run_generator(
         let text: String = format!("#!/bin/sh\nprintf '%s 7.7.1\\n' '{shell}'\n");
         write_program(&bin.join(shell), text.as_str());
     }
+    for program in ["awk", "date", "sh"] {
+        std::os::unix::fs::symlink(
+            if program == "sh" {
+                Path::new("/bin/sh").to_path_buf()
+            } else {
+                Path::new("/usr/bin").join(program)
+            },
+            bin.join(program),
+        )
+        .expect("own folder program link");
+    }
     let log_path = scratch.path().join("gate.log");
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];
         lines.extend(shells_record_lines_of(log_path.to_string_lossy().as_ref()));
         lines.join("\n")
     };
-    let path_value: String = format!("{}:/usr/bin:/bin", bin.to_string_lossy());
-    let output = std::process::Command::new("sh")
+    let path_value: String = bin.to_string_lossy().into_owned();
+    let output = std::process::Command::new(bin.join("sh"))
         .arg("-c")
         .arg(script)
         .env("PATH", path_value)

@@ -5,6 +5,7 @@
  The publish workflow's test job writes it, as the artifact `tested.<crate>`; the crate's publish job and release job
  download it and ask {@link requireTestedRecord}. A crate whose tests did not run has no record, so nothing of it is
  attested, uploaded or released. An alpha waits for no extra work, so it has no test job and is published without a
+ record, unless the crate's registry entry says its alphas need their tests, in which case its release job requires the
  record. Two other kinds of crate are published all the same, and each step that publishes one says so: a crate no hosted
  runner can test, whose record says why, and a crate the registry names in `notTestedBecause`, which has no test job and
  no record.
@@ -110,7 +111,7 @@ export async function writeTestedRecord(
  Ends the step unless the crate's tests passed in this run on this commit, or the version or the crate is one that is
  published without that, which the step then says in its log, as a warning of the run for any version but an alpha.
 
- @param leg - The job's matrix entry, with `crate`, `version`, `alpha` and `notTestedBecause`
+ @param leg - The job's matrix entry, with `crate`, `version`, `alpha`, `requiresTestPass` and `notTestedBecause`
 
  @param deed - What happens to the crate next, as the messages say it: `uploaded` or `released`
 
@@ -149,7 +150,10 @@ export async function requireTestedRecord(
   if (legFlag({
     leg,
     key: 'alpha',
-  },)) {
+  },) && (!legFlag({
+    leg,
+    key: 'requiresTestPass',
+  },))) {
     say(`${crate} ${version} is not tested here, because an alpha waits for no extra work; the push checks test the crate on main when its version changes.`,);
     return;
   }

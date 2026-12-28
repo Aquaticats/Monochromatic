@@ -219,6 +219,15 @@ const sweepSteps: Record<string, (checked: Options) => unknown> = {
   'zfs-sweep-arm': sweepArmStep,
 };
 
+const {
+  buildAddTestsArchiveHere,
+} = await import('./building-the-add-tests-archive-here.ts');
+const {
+  runThisMachineAddSuiteCheck,
+  runThisMachineAddSuiteModule,
+  runThisMachineAddSuitePlan,
+} = await import('./the-add-suite-on-this-machine.ts');
+
 /**
  The arguments selecting this guest and its work.
  */
@@ -243,6 +252,10 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   ...step16Steps,
   ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsStep,
+  'zfs-add-archive': buildAddTestsArchiveHere,
+  'zfs-add-suite-plan': runThisMachineAddSuitePlan,
+  'zfs-add-module': runThisMachineAddSuiteModule,
+  'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
