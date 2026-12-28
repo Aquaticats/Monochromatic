@@ -688,6 +688,16 @@ pub mod console_color;
 pub mod startup_failure;
 
 /// What:
+///      `pub mod slint_han_fallback_fonts;` adds the installed Windows Chinese font families to
+///           Slint's fallback list for the Han script (`src/slint_han_fallback_fonts.rs`).
+/// Why:
+///       Slint asks Windows for one fallback family for all Han characters and gets a Japanese one,
+/// which lacks simplified Chinese glyphs (slint-ui/slint#14829).
+/// The selection is a function of the families there are and the families wanted,
+/// so it is tested on every host while only the startup call is Windows-only.
+pub mod slint_han_fallback_fonts;
+
+/// What:
 ///      `#[cfg(windows)] pub mod startup_failure_win32;` the message box and the panic hook of the startup failure report
 ///           (`src/startup_failure_win32.rs`).
 /// Why:
