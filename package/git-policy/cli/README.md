@@ -13346,7 +13346,7 @@ which is the only `[[bin]]` the crate declares.
 What the service has to do after a command returns is a record in the worktree's Git directory,
 and a command that writes one wakes the service with one line over its socket.
 A service that keeps running does not wait for that line:
-it looks at the records waiting in each repository its journal names every five seconds,
+it finds a record left for it within five seconds even without a wake,
 so a client killed between a record and its wake,
 a wake lost on a socket that was full,
 and a wake that was never sent cost the record at most those five seconds and never a commit.
@@ -13357,17 +13357,12 @@ and when a running service cannot find a record at all.
 
 The slow work is split across two lanes that run beside each other,
 and pushes run on the round that answers a wake.
-One turn per worktree orders the filling with the relink of that worktree,
-its trash emptying,
-its snapshot ahead,
-a landed sweep's look at or removal of it,
-and its subvolume delete,
+One turn per worktree keeps that worktree's slow work to one piece at a time,
 while different worktrees run beside each other.
-A filling waits until its relink is done or given up,
-and a relink claim whose holder process is gone is taken back at once.
 [Repositories of a round run side by side](SPEC.md#repositories-of-a-round-run-side-by-side) in `SPEC.md`
 gives which record kinds each lane claims,
-what a filling's pending or failed relink leaves it waiting for,
+which pieces take a worktree's turn,
+what a filling whose relink is pending or failed waits for,
 and how the turn map is kept.
 
 The repository is the one the command line names.
