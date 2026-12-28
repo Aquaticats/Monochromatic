@@ -358,8 +358,44 @@ export function setupScriptForPortOf({
   return runCommitSetupScriptOf({
     ...(snapshotTemplate ? { freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER, } : {}),
     earlyWriteback: flush,
+    ...((port.checkoutFetchLowSpeedLimitBytesPerSecond === undefined)
+      ? {}
+      : { fetchLowSpeedLimitBytesPerSecond: port.checkoutFetchLowSpeedLimitBytesPerSecond, }),
     preparation: plan.preparation,
     source: plan.source,
+  },);
+}
+
+/**
+ The one-script guest script for one chosen provider port, taking that port's
+ fetch low-speed limit when it names a lower one for a machine behind the
+ owner's own line.
+
+ @param plan - local preflight of this run
+
+ @param port - chosen provider port
+
+ @returns the one-script guest script
+
+ @example
+ ```ts
+ const script = scriptForPortOf({ plan, port: hyperVRunCommitPort });
+ ```
+ */
+export function scriptForPortOf({
+  plan,
+  port,
+}: {
+  readonly plan: Pick<RunCommitPlan, 'commandWords' | 'preparation' | 'source'>;
+  readonly port: Pick<RunCommitPort, 'checkoutFetchLowSpeedLimitBytesPerSecond'>;
+},): string {
+  return runCommitScriptOf({
+    ...((port.checkoutFetchLowSpeedLimitBytesPerSecond === undefined)
+      ? {}
+      : { fetchLowSpeedLimitBytesPerSecond: port.checkoutFetchLowSpeedLimitBytesPerSecond, }),
+    preparation: plan.preparation,
+    source: plan.source,
+    words: plan.commandWords,
   },);
 }
 

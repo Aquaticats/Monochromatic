@@ -14,6 +14,7 @@ import { dirname, } from 'node:path';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
 import {
   RUN_METRICS_CHECKOUT_ENV,
   RUN_METRICS_MARK_ENV,
@@ -66,6 +67,9 @@ function posixQuotedWord(word: string,): string {
 
  @param home - home folder the script gives Git, `/root` when omitted
 
+ @param fetchLowSpeedLimitBytesPerSecond - Git's low-speed abort for this
+ machine's fetch, the rented data-centre value when omitted
+
  @returns the script, one line per step
 
  @example
@@ -74,12 +78,14 @@ function posixQuotedWord(word: string,): string {
  ```
  */
 export function runCommitScriptOf({
+  fetchLowSpeedLimitBytesPerSecond,
   preparation = [],
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   home = '/root',
 }: {
+  readonly fetchLowSpeedLimitBytesPerSecond?: number;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
@@ -150,7 +156,12 @@ export function runCommitScriptOf({
     `  git -C ${dir} remote set-url origin ${url}`,
     'fi',
     `if test "$(git -C ${dir} rev-parse HEAD 2>/dev/null || true)" != ${commit}; then`,
-    `  git -C ${dir} fetch --quiet --depth=1 origin ${commit}`,
+    ...runCommitFetchLinesOf({
+      commit,
+      dir,
+      git: 'git',
+      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { lowSpeedLimitBytesPerSecond: fetchLowSpeedLimitBytesPerSecond, }),
+    },),
     `  git -C ${dir} checkout --quiet --force --detach ${commit}`,
     'fi',
     `git -C ${dir} reset --hard --quiet ${commit}`,

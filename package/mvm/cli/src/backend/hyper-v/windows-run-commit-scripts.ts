@@ -9,6 +9,7 @@
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { windowsMachineCommandBody, } from './windows-machine-scripts.ts';
+import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import type { CommitSource, } from '../run-commit/commit-source.ts';
 
 export {
@@ -130,10 +131,27 @@ export function windowsRunCommitSetupScript({
     " $env:GIT_CONFIG_NOSYSTEM = '1'",
     " $env:GIT_TERMINAL_PROMPT = '0'",
     " $env:GIT_LFS_SKIP_SMUDGE = '1'",
+    ` $env:GIT_HTTP_LOW_SPEED_LIMIT = '${String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,)}'`,
+    ` $env:GIT_HTTP_LOW_SPEED_TIME = '${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}'`,
     " $ga = @('-c', 'core.longpaths=true', '-c', 'core.symlinks=true', '-c', 'core.autocrlf=false', '-C', $d)",
     " Git 'init' @('init', '--quiet')",
     " Git 'remote' @('remote', 'add', 'origin', $u)",
-    " Git 'fetch' @('fetch', '--quiet', '--depth=1', 'origin', $h)",
+    ` for ($fetchAttempt = 1; $fetchAttempt -le ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}; $fetchAttempt++) {`,
+    String.raw`  $shallowLock = Join-Path $d '.git\shallow.lock'`,
+    "  if (Test-Path -LiteralPath $shallowLock) { Remove-Item -LiteralPath $shallowLock -Force }",
+    "  try {",
+    `   Git ('fetch attempt ' + $fetchAttempt + ' of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}') @('fetch', '--quiet', '--depth=1', 'origin', $h)`,
+    "   break",
+    "  } catch {",
+    "   $fetchFailure = $_.Exception.Message",
+    `   if ($fetchAttempt -lt ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}) {`,
+    `    [Console]::Error.WriteLine('mvm run-commit: fetch attempt ' + $fetchAttempt + ' of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)} failed: ' + $fetchFailure + '; trying again')`,
+    "   } else {",
+    `    [Console]::Error.WriteLine('mvm run-commit: fetch attempt ' + $fetchAttempt + ' of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)} failed: ' + $fetchFailure + '; giving up')`,
+    "    throw",
+    "   }",
+    "  }",
+    " }",
     " Git 'checkout' @('checkout', '--quiet', '--force', '--detach', $h)",
     " Git 'reset' @('reset', '--hard', '--quiet', $h)",
     " Git 'clean' @('clean', '--force', '-d', '--quiet')",
