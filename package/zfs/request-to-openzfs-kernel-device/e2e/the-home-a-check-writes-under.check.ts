@@ -371,10 +371,35 @@ const THE_GATE_IMAGE_TASK_CHAIN = await checksTheTaskRuns({
   task: 'test.gate-image',
 });
 
+/**
+ The checks the `test:tooling` task runs, from its BUILD chain.
+ */
+const THE_TOOLING_CHECKS = THE_TOOLING_TASK_CHAIN.checks;
+/**
+ The checks the `test:gate-image` task runs, from its BUILD chain.
+ */
+const THE_GATE_IMAGE_CHECKS = THE_GATE_IMAGE_TASK_CHAIN.checks;
+/**
+ Whether `test:tooling` runs several checks and includes this file among them.
+ */
+const TOOLING_RUNS_THIS_CHECK = (THE_TOOLING_CHECKS.length > 1)
+  && THE_TOOLING_CHECKS.includes(THIS_CHECK,);
+/**
+ Whether `test:gate-image` builds the gate image and runs the check that starts it.
+ */
+const GATE_IMAGE_CHAIN_RUNS_ITS_CHECK = THE_GATE_IMAGE_TASK_CHAIN.reachesGateImageBuild
+  && THE_GATE_IMAGE_CHECKS.includes('e2e/the-gate-image-serves-an-offline-check.check.ts',);
+/**
+ Whether the `test:gate-image` chain runs no check that `test:tooling` also runs.
+ */
+const GATE_IMAGE_CHECKS_STAY_OUT_OF_TOOLING = THE_GATE_IMAGE_CHECKS
+  .every(function isNotAlsoInTooling(check: string,): boolean {
+    return !THE_TOOLING_CHECKS.includes(check,);
+  },);
+
 hold({
   claim: 'the package\'s task runs the checks this file reads from it, and this file is one of them',
-  holds: (THE_TOOLING_TASK_CHAIN.checks.length > 1)
-    && THE_TOOLING_TASK_CHAIN.checks.includes(THIS_CHECK,),
+  holds: TOOLING_RUNS_THIS_CHECK,
   subject: 'the package\'s BUILD task chain',
 },);
 hold({
@@ -384,16 +409,12 @@ hold({
 },);
 hold({
   claim: 'the package\'s `test:gate-image` task builds the gate image and runs the check that starts it',
-  holds: THE_GATE_IMAGE_TASK_CHAIN.reachesGateImageBuild
-    && THE_GATE_IMAGE_TASK_CHAIN.checks.includes('e2e/the-gate-image-serves-an-offline-check.check.ts',),
+  holds: GATE_IMAGE_CHAIN_RUNS_ITS_CHECK,
   subject: 'the package\'s BUILD task chain',
 },);
 hold({
   claim: 'the package\'s `test:tooling` task runs no check of its `test:gate-image` task',
-  holds: THE_GATE_IMAGE_TASK_CHAIN.checks
-    .every(function isNotAlsoInTooling(check: string,): boolean {
-      return !THE_TOOLING_TASK_CHAIN.checks.includes(check,);
-    },),
+  holds: GATE_IMAGE_CHECKS_STAY_OUT_OF_TOOLING,
   subject: 'the package\'s BUILD task chain',
 },);
 
