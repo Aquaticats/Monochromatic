@@ -119,33 +119,26 @@ fn recorded_rerere_paths(
     let private: PrivateRerereTree = PrivateRerereTree {
         path: tree.clone(),
     };
-    let private_git: PathBuf = tree.join("git");
+    let discovery_git: PathBuf = tree.join("git-discovery");
+    let resolving_git: PathBuf = tree.join("git-resolving");
     let private_worktree: PathBuf = tree.join("worktree");
-    create_private_directory(private_git.as_path()).ok()?;
+    write_private_git(discovery_git.as_path(), git_dir.join("index").as_path())?;
+    write_private_git(resolving_git.as_path(), git_dir.join("index").as_path())?;
     create_private_directory(private_worktree.as_path()).ok()?;
-    create_private_directory_all(private_git.join("objects").as_path()).ok()?;
-    create_private_directory_all(private_git.join("refs/heads").as_path()).ok()?;
-    write_plain_file(
-        private_git.join("HEAD").as_path(),
-        b"ref: refs/heads/main\n",
-    )
-    .ok()?;
-    write_private_config(common_dir, private_git.as_path())?;
-    copy_file_bytes_by_reading_and_writing(
-        git_dir.join("index").as_path(),
-        private_git.join("index").as_path(),
-    )
-    .ok()?;
     let conflicts: Vec<(Vec<u8>, Vec<u8>)> = conflict_contents(facts, unmerged.as_slice())?;
     for (path, bytes) in &conflicts {
         write_private_worktree_file(private_worktree.as_path(), path.as_slice(), bytes)?;
     }
-    let first: MetadataOutput =
-        run_private_rerere(facts, private_git.as_path(), private_worktree.as_path())?;
-    if !first.success {
+    // One private run with an empty cache records the conflict id of every path,
+    //  so the recorded entries can be copied into a fresh private Git directory under their own ids.
+    //  A second run with those entries present resolves exactly what a recorded resolution resolves,
+    //  and a run, not this program's own reading of the cache, applies it.
+    let discovery: MetadataOutput =
+        run_private_rerere(facts, discovery_git.as_path(), private_worktree.as_path())?;
+    if !discovery.success {
         return None;
     }
-    let mapping: Vec<(String, Vec<u8>)> = merge_rr_mapping(private_git.as_path())?;
+    let mapping: Vec<(String, Vec<u8>)> = merge_rr_mapping(discovery_git.as_path())?;
     for (id, path) in &mapping {
         if !candidates
             .iter()
@@ -159,12 +152,12 @@ fn recorded_rerere_paths(
         let Some(base) = id.split('.').next() else {
             continue;
         };
-        let private_entry: PathBuf = private_git.join("rr-cache").join(base);
+        let private_entry: PathBuf = resolving_git.join("rr-cache").join(base);
         create_private_directory_all(private_entry.as_path()).ok()?;
         copy_cache_entry(real_entry.as_path(), private_entry.as_path())?;
     }
     let second: MetadataOutput =
-        run_private_rerere(facts, private_git.as_path(), private_worktree.as_path())?;
+        run_private_rerere(facts, resolving_git.as_path(), private_worktree.as_path())?;
     if !second.success {
         return None;
     }
@@ -223,16 +216,26 @@ fn unmerged_paths(facts: &mut GitFacts) -> Option<Vec<Vec<u8>>> {
     return Some(paths);
 }
 
-/// Write the private Git configuration with the repository's own settings and rerere enabled.
-fn write_private_config(
-    common_dir: &Path,
+/// Write a private Git directory holding its config,
+/// HEAD and a copy of the index.
+fn write_private_git(
     private_git: &Path,
+    index: &Path,
 ) -> Option<()> {
-    let real_config: PathBuf = common_dir.join("config");
-    let mut bytes: Vec<u8> =
-        read_plain_file(real_config.as_path(), SMALL_FILE_LIMIT).unwrap_or_default();
-    bytes.extend_from_slice(b"\n[rerere]\n\tenabled = true\n");
-    write_plain_file(private_git.join("config").as_path(), bytes.as_slice()).ok()?;
+    create_private_directory(private_git).ok()?;
+    create_private_directory_all(private_git.join("objects").as_path()).ok()?;
+    create_private_directory_all(private_git.join("refs/heads").as_path()).ok()?;
+    write_plain_file(
+        private_git.join("HEAD").as_path(),
+        b"ref: refs/heads/main\n",
+    )
+    .ok()?;
+    write_plain_file(
+        private_git.join("config").as_path(),
+        b"[core]\n\trepositoryformatversion = 0\n\tbare = false\n[rerere]\n\tenabled = true\n",
+    )
+    .ok()?;
+    copy_file_bytes_by_reading_and_writing(index, private_git.join("index").as_path()).ok()?;
     return Some(());
 }
 

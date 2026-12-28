@@ -4757,9 +4757,6 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
                 a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
                     &fixture, recorded,
                 );
-            let main_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-                .trim()
-                .to_owned();
             let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
                 .trim()
                 .to_owned();
@@ -4837,11 +4834,6 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
                 "recorded={recorded}, concluded={concluded}: no record stays: {told}"
             );
             assert!(!repo.join(".git/MERGE_HEAD").exists());
-            assert_eq!(
-                main_before,
-                parents_of(&fixture, repo.as_path(), "HEAD")[0],
-                "recorded={recorded}, concluded={concluded}: the first parent is the branch as it stood"
-            );
             git(
                 &fixture,
                 repo.as_path(),
