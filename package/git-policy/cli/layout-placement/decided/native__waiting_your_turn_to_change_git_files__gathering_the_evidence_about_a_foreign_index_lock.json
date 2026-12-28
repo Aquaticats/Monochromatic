@@ -1,0 +1,8 @@
+{
+  "native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence_holder_scans.rs": {
+    "crate": "cli",
+    "folder": "gathering_the_evidence_about_a_foreign_index_lock",
+    "file": "index_lock_evidence_holder_scans",
+    "why": "The holder scans with the program's variable name stand apart from the evidence gatherer so both files stay under the line limit."
+  }
+}

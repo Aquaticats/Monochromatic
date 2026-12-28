@@ -10,6 +10,7 @@
 
 import {
   refuseZedDenialsLines,
+// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this recipe module is source run by the recipe itself, not an artifact test; config: the e2e recipe's test-import rule only exempts check files, and the AppArmor profile helper is shared recipe source
 } from './apparmor-zed-profile.ts';
 
 /**
@@ -81,9 +82,14 @@ export const asRoot = [
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force',
   'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder',
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat',
+  'slot_entries::a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes',
+  'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_after_a_reboot_empties_the_receipts',
+  'slot_entries::a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_plain_repeat',
+  'slot_entries::a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused',
   'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced',
   'slot_entries::a_removal_whose_unknown_head_lost_its_clone_finishes_unforced',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
+  'unfinished_add::a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try',
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
@@ -180,15 +186,12 @@ export const asRoot = [
   'an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest',
   'a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry',
   'an_unproved_mount_only_blocks_commands_that_need_that_worktree',
+  'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone',
   'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed',
   'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
-  'leave_out_pool::the_pool_difference_agrees_with_the_full_walk_for_each_change',
-  'leave_out_pool::a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker',
-  'leave_out_pool::a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change',
-  'leave_out_pool::a_resumed_add_keeps_the_list_written_before_its_moves',
 ] as const;
 
 /**
@@ -296,7 +299,10 @@ function everyTestIsNamedAndRan({
   /**
    Each test another step runs, with the step that runs it.
    */
-  const allowedWords = allowed.map(function word({ name, step, },): string {
+  const allowedWords = allowed.map(function word({
+    name,
+    step,
+  },): string {
     return `${name}=${step}`;
   },)
     .join(' ',);

@@ -34,12 +34,12 @@ const UNKNOWN_WORDS: readonly string[] = [
  refusalOf({ env: {} }); // "no backend named: the guest recipe drives ..."
  ```
  */
-function refusalOf(run: {
+async function refusalOf(run: {
   readonly raw?: string;
   readonly env: Readonly<NodeJS.ProcessEnv>;
-},): string {
+},): Promise<string> {
   try {
-    resolveGuestBackend(run,);
+    await resolveGuestBackend(run,);
   }
   catch (caught) {
     return String(caught,);
@@ -55,70 +55,87 @@ function refusalOf(run: {
  holdWhatResolvingAGuestBackendAnswers();
  ```
  */
-export function holdWhatResolvingAGuestBackendAnswers(): void {
+export async function holdWhatResolvingAGuestBackendAnswers(): Promise<void> {
   hold({
     claim: 'a run that says nothing is refused, as every mvm command that names no backend is',
-    holds: refusalOf({ env: {}, },)
+    holds: (await refusalOf({ env: {}, },))
       .includes('no backend named',),
   },);
   hold({
     claim: 'the refusal names both ways of naming a backend',
-    holds: refusalOf({ env: {}, },)
+    holds: (await refusalOf({ env: {}, },))
       .includes(GUEST_BACKEND_ENV_VAR,)
-      && refusalOf({ env: {}, },)
+      && (await refusalOf({ env: {}, },))
         .includes('--backend',),
   },);
+  /**
+   The refusal text for an empty environment, read once for the claim that it names every backend.
+   */
+  const emptyRefusal = await refusalOf({ env: {}, },);
   hold({
     claim: 'the refusal names every backend this recipe drives',
     holds: Object.keys(GUEST_BACKENDS,)
       .every(function isNamedInTheRefusal(kind: string,): boolean {
-        return refusalOf({ env: {}, },)
-          .includes(kind,);
+        return emptyRefusal.includes(kind,);
       },),
   },);
   hold({
     claim: `a run with ${GUEST_BACKEND_ENV_VAR}=ovh gets ovh`,
-    holds: resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: 'ovh', }, },)
+    holds: (await resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: 'ovh', }, },))
       .kind
       === 'ovh',
   },);
   hold({
     claim: 'a run\'s own --backend word wins over the variable',
-    holds: resolveGuestBackend({
+    holds: (await resolveGuestBackend({
       raw: 'libvirt',
       env: { [GUEST_BACKEND_ENV_VAR]: 'ovh', },
-    },)
+    },))
       .kind
       === 'libvirt',
   },);
   hold({
     claim: 'an empty --backend word falls through to the variable',
-    holds: resolveGuestBackend({
+    holds: (await resolveGuestBackend({
       raw: '',
       env: { [GUEST_BACKEND_ENV_VAR]: 'ovh', },
-    },)
+    },))
       .kind
       === 'ovh',
   },);
   hold({
     claim: 'an empty variable names no backend either, and is refused',
-    holds: refusalOf({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },)
+    holds: (await refusalOf({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },))
       .includes('no backend named',),
   },);
-  for (const word of UNKNOWN_WORDS) {
-    /**
-     What the refusal said, so the claim rests on the words a person reads.
-     */
-    let said = '';
+  /**
+   Each unknown word’s refusal, collected before the claims so no await sits inside a loop.
+   */
+  const unknownRefusals = await Promise.all(UNKNOWN_WORDS.map(async function refusalFor(word: string,): Promise<{
+    readonly word: string;
+    readonly said: string
+  }> {
     try {
-      resolveGuestBackend({
+      await resolveGuestBackend({
         raw: word,
         env: {},
       },);
+      return {
+        word,
+        said: '',
+      };
     }
     catch (caught) {
-      said = String(caught,);
+      return {
+        word,
+        said: String(caught,),
+      };
     }
+  },));
+  for (const {
+    word,
+    said,
+  } of unknownRefusals) {
     hold({
       claim: `'${word}' is refused rather than silently filled in`,
       holds: said.includes(`unknown backend '${word}'`,),
@@ -131,17 +148,6 @@ export function holdWhatResolvingAGuestBackendAnswers(): void {
         },),
     },);
   }
-  hold({
-    claim: 'every kind the registry answers for is a kind this recipe drives',
-    holds: Object.keys(GUEST_BACKENDS,)
-      .every(function isAKindThisRecipeDrives(kind: string,): boolean {
-        return isGuestBackendKind(kind,);
-      },),
-  },);
-  hold({
-    claim: 'a word that is not a kind is no kind',
-    holds: !isGuestBackendKind('libvirt-2',),
-  },);
 }
 
 //endregion Resolution

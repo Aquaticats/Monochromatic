@@ -20,15 +20,16 @@ use super::{
 };
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
-    Held,
     Holding,
     hold,
     path_of,
 };
+
 use crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
@@ -158,6 +159,7 @@ fn held_batch(
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
@@ -180,6 +182,7 @@ fn held_batch(
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     let held: Held = hold(holding).expect("the held record");
     let _context = context;
@@ -239,6 +242,15 @@ fn a_held_commit_lands_once_the_lock_is_gone() {
         Settled::Landed {
             commit: held.new.clone()
         }
+    );
+    let said: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
+        &held,
+        held.new.as_str(),
+        false,
+    );
+    assert!(
+        said.contains("its push goes out now") && !said.contains("not released"),
+        "the settlement releases the push, so the line does not say it stays: {said}"
     );
     assert_eq!(
         head_of(repo.as_path()),
@@ -534,6 +546,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
@@ -554,6 +567,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         intent: &intent,
         locks: vec![],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     };
     let held: Held = hold(holding).expect("the held record");
     // No global option names the repository here, exactly as a plain command in that work tree carries none.
@@ -945,6 +959,133 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
         "the held change landed"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A service ended after a replayed held commit moved the branch
+///  and before its record went leaves one commit in the history when the next settlement runs,
+///  not two.
+/// Why:
+///  The replayed commit has another id than the prepared one,
+///  so only the id written in the record before the move tells the next settlement it already landed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killAt('held-after-the-branch-move'); const settled = one(held); expect(subjects()).toEqual(['the held edit', 'another session', 'base'])
+/// ```
+#[test]
+fn a_replayed_held_commit_killed_after_the_move_lands_once() {
+    let (root, repo, context) = repository("held-settle-killed-after-move");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    std::fs::write(repo.join(OTHER), b"the other edit\n").expect("the other edit");
+    git(repo.as_path(), &["add", "--", OTHER]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=another session"],
+    );
+    let moved_before: String = head_of(repo.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "held-after-the-branch-move",
+        std::rc::Rc::new(|| panic!("the service ended after the branch moved")),
+    );
+    let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        return one(&context, &held, Clearing::Never);
+    }));
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    assert!(killed.is_err(), "the service ended after the branch moved");
+    let moved_to: String = head_of(repo.as_path());
+    assert_ne!(
+        moved_to, moved_before,
+        "the branch moved to the replayed commit"
+    );
+    assert!(
+        path_of(held.git_dir.as_path(), held.seq).exists(),
+        "the record still stands when the service ends"
+    );
+    let _settled: Settled = one(&context, &held, Clearing::Never);
+    assert_eq!(
+        subjects(repo.as_path(), 4),
+        format!("the held edit\nanother session\nbase"),
+        "the replayed commit is in the history once"
+    );
+    assert_eq!(
+        head_of(repo.as_path()),
+        moved_to,
+        "the next settlement does not move the branch again"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A held commit whose change another hand already put on the branch
+///  lands as an empty commit with its own message and author,
+///  instead of being dropped as already there.
+/// Why:
+///  The same tree on the branch does not mean the same commit:
+///  dropping the held commit here takes its message and author out of the history,
+///  which a person loses even though the bytes are there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// otherHandAppliesSameChange(); const settled = one(held); expect(settled).toMatchObject({ kind: 'landed' }); expect(subjects()).toContain('the held edit')
+/// ```
+#[test]
+fn a_held_commit_whose_change_is_already_on_the_branch_keeps_its_message_and_author() {
+    let (root, repo, context) = repository("held-settle-same-change-keeps-commit");
+    let held: Held = held_batch(root.as_path(), repo.as_path(), &context);
+    std::fs::write(repo.join(EDITED), b"the edit\n").expect("the other hand's edit");
+    git(repo.as_path(), &["add", "--", EDITED]);
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--author=Other <other@example.invalid>",
+            "--message=another hand",
+        ],
+    );
+    let other: String = head_of(repo.as_path());
+    let author_before: String = git_text(
+        repo.as_path(),
+        &["show", "-s", "--format=%an", held.new.as_str()],
+    );
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    assert!(
+        matches!(
+            settled,
+            Settled::Landed { .. } | Settled::LandedTheIndexWaits { .. }
+        ),
+        "the held commit lands as its own commit: {settled:?}"
+    );
+    assert_eq!(
+        subjects(repo.as_path(), 3),
+        format!("{}\nanother hand\nbase", HELD_SUBJECT),
+        "the held commit's own message is in the history"
+    );
+    assert_eq!(
+        parents_of(repo.as_path(), "HEAD")[0],
+        other,
+        "the held commit sits on the branch as it moved"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", "-s", "--format=%an", "HEAD"]),
+        author_before,
+        "the held commit keeps its own author"
+    );
+    remove(root.as_path());
+}
+
+/// The parents of one commit,
+/// as object names.
+fn parents_of(
+    repo: &Path,
+    commit: &str,
+) -> Vec<String> {
+    return git_text(repo, &["rev-list", "--parents", "-n", "1", commit])
+        .split_whitespace()
+        .skip(1)
+        .map(String::from)
+        .collect();
 }
 
 /// The pushed records a batch still holds,

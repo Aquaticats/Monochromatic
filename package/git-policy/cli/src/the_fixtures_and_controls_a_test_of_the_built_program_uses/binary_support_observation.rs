@@ -74,6 +74,7 @@ use std::process::{
     Output,
     Stdio,
 };
+use std::time::Duration;
 
 /// The signal `timeout --signal=KILL` re-raises on itself when the bound it was given was hit:
 ///  it kills the command,
@@ -262,14 +263,20 @@ pub enum SharedBoundMisuse {
 ///  `binary_support_native_git_command.rs`),
 /// while a wrapped command names the fixture's link to the wrapper.
 pub fn shared_bound_misuse(command: &Command) -> Option<SharedBoundMisuse> {
-    let arguments: Vec<OsString> = command.get_args().map(OsStr::to_os_string).collect();
-    let [signal, bound, program, wrapped @ ..] = arguments.as_slice() else {
-        return None;
-    };
-    if signal != "--signal=KILL" || bound != TIME_BOUND_SECONDS {
+    let bound: Duration = line_bound_of(command).kept;
+    if bound
+        != Duration::from_secs(
+            TIME_BOUND_SECONDS
+                .parse::<u64>()
+                .expect("the shared bound is whole seconds"),
+        )
+    {
         return None;
     }
-    if program.as_os_str() == REAL_GIT {
+    let program: &OsStr = command.get_program();
+    let arguments: Vec<OsString> = command.get_args().map(OsStr::to_os_string).collect();
+    let wrapped: &[OsString] = arguments.as_slice();
+    if program == REAL_GIT {
         // What: a line that starts real Git itself, and never the wrapper.
         // Why: its work is its own tree, which is what the guard reads, so no commit of it is a
         //      landed transaction running outside the command.
@@ -456,7 +463,10 @@ fn observe_with(
     waiting_for_the_after_commit_work: bool,
     limits: Option<Limits>,
 ) -> Observed {
-    match shared_bound_misuse(command) {
+    let line: LineBound = line_bound_of(command);
+    let misuse: Option<SharedBoundMisuse> = shared_bound_misuse(command);
+    command.env_remove(crate::support_program_names_and_time_bound::COMMAND_BOUND_VARIABLE);
+    match misuse {
         Some(SharedBoundMisuse::CommitTransaction) => panic!(
             "a commit under the shared bound: the work of a landed commit happens in the commit service, outside the command's \
              process tree, so the supervisor would see a tree that waits and end it; run it with `run_commit` (the {}-second \
@@ -487,7 +497,10 @@ fn observe_with(
     }
     let group: libc::pid_t =
         libc::pid_t::try_from(child_id).expect("a process ID fits the pid type");
-    let answer: Answer = wait_under_bound(child, Some(group), line_bound_of(command), input);
+    if limits.is_none() && line.kept == crate::supervisor_limits::SHARED.backstop {
+        let _watched: bool = watch_while_running(child_id, crate::supervisor_limits::SHARED);
+    }
+    let answer: Answer = wait_under_bound(child, Some(group), line, input);
     // The supervisor ended it: a loop or a deadlock, and its message names the reason and the tasks of the tree.
     //  The wait claimed that message before it reaped the command,
     //  and the cleanup runs after it here, because the cleanup can take longer than the grace in which an

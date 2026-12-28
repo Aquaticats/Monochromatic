@@ -49,7 +49,7 @@ holdWhatMvmSaysAboutTheGuestBackend({
   registry: texts.registry,
   packageBuild: texts.packageBuild,
 });
-holdWhatResolvingAGuestBackendAnswers();
+await holdWhatResolvingAGuestBackendAnswers();
 holdWhatEachGuestBackendAnswers();
 await holdWhoseFolderThePushedFolderIs();
 holdTheStepsAGuestBackendRefusesByName({ recipeText: texts.recipeText, });

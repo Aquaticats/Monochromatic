@@ -272,7 +272,8 @@
         "keeping_the_git_directories_the_service_was_woken_for",
         "pushing_what_the_commit_service_saved",
         "the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names",
-        "working_out_what_a_typed_push_would_send"
+        "working_out_what_a_typed_push_would_send",
+        "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes"
       ]
     },
     "extra_working_folders_for_one_project": {
@@ -310,8 +311,7 @@
         "finishing_or_saving_a_merge_another_command_left",
         "keeping_every_byte_of_the_persons_own_work_while_the_merge_lands",
         "making_the_merge_and_putting_it_in_the_checkout",
-        "reading_the_checkout_where_a_merge_or_pull_would_write",
-        "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes"
+        "reading_the_checkout_where_a_merge_or_pull_would_write"
       ]
     },
     "the_background_commit_helper": {
@@ -482,6 +482,20 @@
       "purpose": "Keeps what a landed commit still owes the Git index and worktree, and the repair that pays it before a later command reads the checkout.",
       "children": [
         "what_a_landed_commit_owes_the_index"
+      ]
+    },
+    "the_fields_of_a_commit_kept_off_its_branch": {
+      "kind": "entry",
+      "purpose": "Keeps the fields of a commit the service made and could not put on its branch yet, for every folder that reads, settles or reports such a commit.",
+      "children": [
+        "the_fields_of_a_commit_kept_off_its_branch"
+      ]
+    },
+    "whether_a_settlement_may_clear_a_reference_lock": {
+      "kind": "entry",
+      "purpose": "Keeps the choice of whether settling a held commit may clear a reference lock proven to be left over, for every folder that starts a settlement.",
+      "children": [
+        "whether_a_settlement_may_clear_a_reference_lock"
       ]
     }
   },
@@ -1938,7 +1952,7 @@
     "cli/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes": {
       "crate": "cli",
       "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
-      "stands_under": "merging_without_touching_your_files",
+      "stands_under": "pushing_after_a_commit_and_pushing_by_hand",
       "why": "It splits from cli/pushing_what_the_commit_service_saved, standing above it, because lock/index_writer_forward_after_the_run.rs uses push/push_trigger_log.rs; its shelf is merging_without_touching_your_files. The name is forced: The seven files do two jobs and stand together only for where they must stand: five are the automatic push as work of the commit service's runtime and the reconcile of a push the remote already moved, and two are what a service that lost its transport settings says and what a restart reads back from its journal. They stand at level 264 because two uses must run down from the pushing folder at 236 into files above it (src/push/auto_push_reconcile_branch_advance.rs:171 names settle_failed_merge_awaiting, src/merge/merge_isolation_recovery.rs:111 at level 263, and src/service/service_journal_restored_at_start.rs:30 names ClaimWatch, src/landing/service_claim_watch.rs at level 238), and the four remaining reconcile files follow them because one folder stands at one level. No small move of an item ends that: settle_failed_merge_awaiting is built out of the settle machinery of its own new folder at 263, and ClaimWatch out of the claim-watch files of its own new folder at 238, so either move is a round of code in the folder that owns it and not an item.",
       "what_it_holds": "Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal."
     },
@@ -2277,6 +2291,20 @@
       "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
       "why": "It holds the walk of the process table that tells whether any process is working inside a folder, which both the removal of a linked worktree and the cancelling of a clone removal ask before they move anything, so it stands below both shelves.",
       "what_it_holds": "Tells whether any process is working inside a folder, the answers one read of a process gives, the words a person reads about the process that keeps a worktree, the suffix a deleted descriptor target carries, and the parents and children of this command."
+    },
+    "cli/the_fields_of_a_commit_kept_off_its_branch": {
+      "crate": "cli",
+      "folder": "the_fields_of_a_commit_kept_off_its_branch",
+      "stands_under": "the_fields_of_a_commit_kept_off_its_branch",
+      "why": "It holds the Held type that the record, the settlement, the service, the notices, the merge and the worktree removal name, so each names one folder below it and no pair of folders uses each other.",
+      "what_it_holds": "Holds the fields one commit kept off its branch is recorded with: its repository, branch, old and new commit, the journal, the index and locks it waits for, and the paths the person named."
+    },
+    "cli/whether_a_settlement_may_clear_a_reference_lock": {
+      "crate": "cli",
+      "folder": "whether_a_settlement_may_clear_a_reference_lock",
+      "stands_under": "whether_a_settlement_may_clear_a_reference_lock",
+      "why": "It holds the Clearing word that the settlement, the entry points of a landing, the waits of the service and the merge in isolation name, so each names one folder below it and no pair of folders uses each other.",
+      "what_it_holds": "Holds the choice whether a settlement may clear a reference lock proven to be left over, or must leave every lock where it is."
     }
   },
   "libraries": {

@@ -298,7 +298,7 @@ class SliderSpeechWiringTest {
         assertEquals("the slider stays one node", 1, talkBackNodes(view).seekBars().size)
     }
 
-    /** While a song plays, the slider's spoken name stays put as its time advances. */
+    /** Without TalkBack's focus, a playing position slider follows the song and keeps its spoken name. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aPlayingPositionSliderKeepsItsSpokenNameWhileItsTimeAdvances() {
         /** Seek requests made by the deck. */

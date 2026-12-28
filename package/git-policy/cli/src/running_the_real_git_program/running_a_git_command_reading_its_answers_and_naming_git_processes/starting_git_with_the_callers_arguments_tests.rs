@@ -223,7 +223,7 @@ fn the_start_remedy_lists_a_single_operand_even_when_the_path_starts_with_a_dash
     let cause = std::io::Error::from_raw_os_error(libc::ENOENT);
     let message = GitRunFailure::BeforeStart(cause).explanation(Path::new("-git's tool;run"));
     assert!(
-        message.contains(r"`ls -l -- '-git'\''s tool;run'`"),
+        message.contains(r#"`ls -l -- "-git's tool;run"`"#),
         "{message}"
     );
 }

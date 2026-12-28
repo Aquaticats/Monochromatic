@@ -243,6 +243,15 @@ pub(super) fn commit_the_merge(
             report.push('\n');
         }
     }
+    if let Some(existing) = merge_already_in_upstream(
+        session,
+        intent.target_ref.as_deref(),
+        head,
+        tip,
+        checks.raised_tree.as_str(),
+    ) {
+        return Ok((existing, report));
+    }
     let config: MergeConfig = read_config(session).map_err(AgainStop::from_git_answer)?;
     let merged: String = commit_merge(
         session,
@@ -253,6 +262,48 @@ pub(super) fn commit_the_merge(
     )
     .map_err(AgainStop::from_git_answer)?;
     return Ok((merged, report));
+}
+
+/// What:
+///  A merge already on the target branch's upstream whose parents and tree are the one this merge would make.
+/// Why:
+///  The service or another finisher can publish a merge of the same work first under another commit id;
+///  making the saved merge again beside it leaves the branch and its upstream diverged.
+fn merge_already_in_upstream(
+    session: &Session,
+    target_ref: Option<&str>,
+    head: &str,
+    tip: &str,
+    tree: &str,
+) -> Option<String> {
+    let branch: &str = target_ref?.strip_prefix("refs/heads/")?;
+    let upstream: String = session
+        .text(&[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            format!("{branch}@{{upstream}}").as_str(),
+        ])
+        .ok()?;
+    if upstream.is_empty() || upstream == head {
+        return None;
+    }
+    let upstream_tree: String = session
+        .text(&["rev-parse", format!("{upstream}^{{tree}}").as_str()])
+        .ok()?;
+    if upstream_tree != tree {
+        return None;
+    }
+    let first: String = session
+        .text(&["rev-parse", format!("{upstream}^1").as_str()])
+        .ok()?;
+    let second: String = session
+        .text(&["rev-parse", format!("{upstream}^2").as_str()])
+        .ok()?;
+    if (first == head && second == tip) || (first == tip && second == head) {
+        return Some(upstream);
+    }
+    return None;
 }
 
 /// What:

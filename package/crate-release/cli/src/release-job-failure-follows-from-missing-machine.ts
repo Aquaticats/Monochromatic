@@ -48,7 +48,8 @@ const jobNameClosingParenthesis = ')';
  */
 const releaseJobNamePrefixes: readonly string[] = [
   'create-release (',
-  'create-release-alpha ('
+  'create-release-alpha (',
+  'create-release-alpha-tested ('
 ];
 
 /**
@@ -64,7 +65,7 @@ type BuildJobFacts = {
 
  @param jobName - job name as GitHub reports it
 
- @returns true for `create-release (<crate>)` and `create-release-alpha (<crate>)`
+ @returns true for `create-release (<crate>)`, `create-release-alpha (<crate>)` and `create-release-alpha-tested (<crate>)`
 
  @example
  ```ts

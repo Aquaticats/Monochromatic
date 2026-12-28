@@ -293,6 +293,10 @@ pub fn run(arguments: &[String]) -> i32 {
     // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
     //  are. A budget that is already made is not resized, so the call comes before the service's first job.
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(SERVICE_WORKER_CAP);
+    // What: the service takes the hard limit of open files as its own soft one, and keeps the old pair for its children.
+    // Why:  several fillings, commits and background syncs hold files together, and a child program keeps the old limit.
+    // In TS: `takeTheHardOpenFileLimit();`
+    crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_open_file_limit::take_the_hard_open_file_limit();
     // A signal that ends the service (the manager stops a unit with `SIGTERM`) leaves one line with the signal and the uptime.
     crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::last_words_when_a_signal_ends_the_service::install();
     // The push messages this process writes name the remedies that reach the service, not a terminal's variable.

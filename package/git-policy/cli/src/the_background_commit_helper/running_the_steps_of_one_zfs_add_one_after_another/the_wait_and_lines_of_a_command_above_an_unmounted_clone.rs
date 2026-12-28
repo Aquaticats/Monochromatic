@@ -12,10 +12,12 @@
 //! ```
 
 use super::unfinished_add_recovery_slots::Standing;
-use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
+use super::confirming_the_mount_of_a_command_above_an_unmounted_clone::{
     MountBack,
+    MountPresence,
     MountWaitClock,
     UnmountedCloneSeams,
+    confirmed_mount_presence,
 };
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_folder_contents::listed_slot_entries_text;
@@ -115,6 +117,34 @@ pub(super) fn not_mounted_line(
 }
 
 /// What:
+///  The one line for a worktree whose mount state could not be read.
+/// Why:
+///  A failed reading is never the answer "not mounted",
+///  and the person still needs to know that the command did not run,
+///  that no file is lost,
+///  and what to type next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = mountUnreadableLine(record, slot, slotPath, main, reason);
+/// ```
+pub(super) fn mount_unreadable_line(
+    record: &BindingRecord,
+    slot: &str,
+    slot_path: &Path,
+    main: &Path,
+    reason: &str,
+) -> String {
+    let operand: String = operand_after_the_end_of_options(slot.as_bytes());
+    return format!(
+        "whether the worktree {} is mounted at its slot could not be read ({reason}), and no file is lost: the worktree's files stay on dataset {}. This command did not run there. Type the same command again; from {} run `git monochromatic-git-policy-cli doctor` to inspect the slot, and `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` if a removal stands.",
+        slot_path.display(),
+        record.clone_dataset,
+        main.display()
+    );
+}
+
+/// What:
 ///  The one line for a worktree whose binding record is gone or names another clone once the claim is held.
 /// Why:
 ///  A removal that finished while the command waited destroyed the clone;
@@ -149,33 +179,45 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
     let mut told: bool = false;
     let mut removal_holder: Option<(BusyOwner, Duration)> = None;
     loop {
-        match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-            Ok(Some(device)) => {
+        match confirmed_mount_presence(seams, slot_path, record.clone_dataset.as_str()) {
+            MountPresence::Mounted(device) => {
                 return after_the_mount(slot_path, process_start, device, seams);
             }
-            Ok(None) => {}
-            Err(reason) => {
-                return Standing::Refused(not_mounted_line(
+            MountPresence::ConfirmedAbsent => {}
+            MountPresence::Unreadable(reason) => {
+                return Standing::Refused(mount_unreadable_line(
                     record,
                     slot,
                     slot_path,
                     main,
-                    None,
-                    Some(reason.as_str()),
+                    reason.as_str(),
                 ));
             }
         }
         match seams.request_mount_back(common_dir, slot, record, slot_path) {
             Ok(MountBack::Mounted) => {
-                return match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-                    Ok(Some(device)) => after_the_mount(slot_path, process_start, device, seams),
-                    Ok(None) | Err(_) => Standing::Refused(not_mounted_line(
+                return match confirmed_mount_presence(
+                    seams,
+                    slot_path,
+                    record.clone_dataset.as_str(),
+                ) {
+                    MountPresence::Mounted(device) => {
+                        after_the_mount(slot_path, process_start, device, seams)
+                    }
+                    MountPresence::ConfirmedAbsent => Standing::Refused(not_mounted_line(
                         record,
                         slot,
                         slot_path,
                         main,
                         None,
                         Some("the slot shows no mount after the request answered"),
+                    )),
+                    MountPresence::Unreadable(reason) => Standing::Refused(mount_unreadable_line(
+                        record,
+                        slot,
+                        slot_path,
+                        main,
+                        reason.as_str(),
                     )),
                 };
             }
@@ -190,6 +232,15 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                     main,
                     None,
                     Some(reason.as_str()),
+                ));
+            }
+            Ok(MountBack::Unreadable(reason)) => {
+                return Standing::Refused(mount_unreadable_line(
+                    record,
+                    slot,
+                    slot_path,
+                    main,
+                    reason.as_str(),
                 ));
             }
             Ok(MountBack::ClaimHeldByAnother(now_owner)) => {

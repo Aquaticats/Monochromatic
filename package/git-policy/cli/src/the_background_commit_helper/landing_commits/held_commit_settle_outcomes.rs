@@ -25,7 +25,7 @@
 //! const line = settledWords(seq, held, settled); // one sentence per state, each naming the repository
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use std::path::PathBuf;
 
 /// What became of one held commit.

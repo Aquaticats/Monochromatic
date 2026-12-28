@@ -208,6 +208,53 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 }
 
 /// What:
+///  The line for a merge saved on a side ref because an earlier held commit of this branch waits for a lock.
+/// Why:
+///  The command exits 0 and the branch has not moved,
+///  so the person must be told the merge waits behind that held commit,
+///  where the merge is kept,
+///  and what finishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: the held commit ... waits ...`
+/// ```
+/// What:
+///  The path of a lock in backticks,
+///  as the sentences that name what stood in the checkout print it.
+/// Why:
+///  A lock's path is a file the person acts on,
+///  so it stands in code style.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aLockInBackticks = (lock) => `\`${lock}\``;
+/// ```
+pub(crate) fn a_lock_in_backticks(lock: &std::path::Path) -> String {
+    return format!("`{}`", lock.display());
+}
+
+pub(crate) fn a_save_behind_a_held_commit(
+    reference: &str,
+    side_ref: &str,
+    held: &crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
+    bytes: &BytesAfterAFailedMerge<'_>,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: the earlier held commit {} on {} waits for {}, so this merge waits behind it and is saved on {side_ref} and this command exits 0. The branch has not moved and nothing of this merge is in the checkout. {where} The next git command in this worktree lands that held commit first and then this merge on the head it makes; where that merge cannot be made again it keeps this merge on {side_ref} and names that reference.\n",
+        held.new,
+        held.reference.spoken(),
+        held.locks
+            .iter()
+            .map(std::path::PathBuf::as_path)
+            .map(a_lock_in_backticks)
+            .collect::<Vec<String>>()
+            .join(", "),
+        where = bytes.where_your_bytes_are()
+    );
+}
+
+/// What:
 ///  The line for a merge that is saved on a side ref because a merge another command left open in this checkout has not
 ///  concluded.
 /// Why:

@@ -62,9 +62,10 @@ the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
 the yank of the older version ("Older versions are yanked"),
 and `PUBLISHED example-tool-v0.2.1` when every check passed.
-It exits 0 only when both runs concluded with success,
+It exits 0 only when every named release job of both runs passed,
 crates.io holds the version,
 the release holds the expected archives and the older version is yanked.
+A run that is red only because the two Git wrapper checks beside its release failed still counts as passed.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -245,19 +246,26 @@ and both matter to whoever waits for it:
   `publish-crate-alpha`,
   `build-binary`,
   `attest-binary`,
-  `create-release` and `create-release-alpha`.
+  `git-wrapper-release-check`,
+  `git-wrapper-zfs-worktree-tests`,
+  `create-release`,
+  `create-release-alpha` and `create-release-alpha-tested`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
-  and a run is a pass only when the run itself concluded with success.
+  and the wait judges a release by its named release jobs,
+  not by the run's conclusion:
+  the two Git wrapper checks beside a release do not hold it back,
+  and a run that is red because they failed still counts as published.
 
 Every archive is compiled with the nightly toolchain `chromapm.lock.json` names,
 on the runner its registry entry names.
 A crate's publish job runs the steps of `.github/actions/cargo-publish-crate`.
 A release job waits for that job only where the entry's `githubRelease.waitsForPublish` is true,
 which is every crate but `forbidden-strings` and `monochromatic-lint`.
-Every release job but an alpha's waits for the crate's tests,
-those two included
+Every release job waits for the crate's tests,
+those two included,
+except the release of an alpha whose registry entry does not set `alphasNeedTests`
 ("A crate's tests come before its upload and release").
 
 For the Git wrapper and the Cargo,
@@ -424,24 +432,32 @@ so release runs restore what a push-triggered publish saved.
 No crate is attested,
 uploaded to crates.io or released on GitHub unless its own tests passed in the publish run,
 on the commit that run publishes.
-An alpha is the one exception;
+An alpha is the exception unless its registry entry holds `alphasNeedTests`;
 a beta,
 which goes to GitHub alone like an alpha,
 is tested.
 
-An alpha waits for no extra work
+An alpha whose entry does not hold `alphasNeedTests` waits for no extra work
 ("What an alpha release leaves out"),
 so it has no `test-crate` job:
 
 - The `detect` job plans its publish and release jobs apart,
   as `publish-crate-alpha` and `create-release-alpha`,
   which need no test job.
-  So an alpha does not wait for the tests of another crate of the same push.
+  So such an alpha does not wait for the tests of another crate of the same push.
+- An alpha whose entry holds `alphasNeedTests`
+  has its tests in the test matrix too,
+  and its release is planned as `create-release-alpha-tested`,
+  a job of its own that needs `test-crate` and refuses without the record `tested.<crate>`.
+  Its publish job still waits for no test job,
+  because it uploads nothing to crates.io.
+  The release of another alpha of the same push needs none of those tests.
 - It decides what is an alpha with `releaseRunsCargoCheck`,
   the function that decides whether the release command runs `cargo check`,
   and writes the answer into each matrix entry.
   The step programs read that entry and never the version.
-- Each of its publish and release jobs says in one line of the log that the crate is not tested there.
+- Each of its publish and release jobs says in one line of the log that the crate is not tested there,
+  which is true of every alpha without `alphasNeedTests`.
 - The push checks test a crate on `main` when its version changes.
   The release's own bump commit starts no workflow
   (`doc/decision/releases-run-in-ci.md`,
@@ -458,7 +474,20 @@ For every other version:
 - The job holds no publishing credential:
   a crate's tests and everything they compile run as code,
   and the publish jobs hold the token crates.io trusts.
-  It saves no cache.
+  Tests run on GitHub's `ubuntu-latest`,
+  unless the crate's registry entry sets `testsOnNamespaceMachine`.
+  That switch gives the crate's release tests the Namespace machine with the kept build cache that the push checks'
+  Rust tests use:
+  16 processors and a cache volume holding the Cargo build folder,
+  the crates registry and the
+  file-time list.
+  Only that leg runs `namespace-machine-setup`;
+  every other crate's test job stays on `ubuntu-latest`.
+  The step adds no time limit of its own
+  (`crate-publish-test-step.ts` passes `null` to `runStreamed`,
+  meaning no limit of the step);
+  the task's Pants `timeout` is the bound,
+  and the job's `timeout-minutes` stays the outer bound.
 - It prepares the runner and runs the crate's `test` target through the programs of the Rust tests check
   of the push checks,
   from that check's tables
@@ -490,7 +519,8 @@ and each step that publishes one that is no alpha says `NOT TESTED` as a warning
   which only a crate without a `test` target may hold;
   none holds it now.
 
-The tests of the Git wrapper that run here are its library tests.
+The tests of the Git wrapper that run here are its `test` target,
+which runs its library tests and the tests that start the finished program.
 Its container gate,
 which its writer runs after a release,
 and its `dispatchGate`,
@@ -655,7 +685,8 @@ A release of an alpha runs
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
   which every version that never goes to crates.io leaves out.
-- no test job in the publish run
+- no test job in the publish run,
+  except where the crate's registry entry holds `alphasNeedTests`
   ("A crate's tests come before its upload and release").
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
@@ -757,6 +788,15 @@ all optional:
   crates whose required version the publish job waits to see in the crates.io index.
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
+- `alphasNeedTests`:
+  whether an alpha of the crate waits for its tests in the publish run,
+  as every other version does;
+  `monochromatic-git-policy-cli` sets it true.
+- `testsOnNamespaceMachine`:
+  whether the crate's release tests run on the Namespace machine with the kept build cache
+  (the labels live in `src/test-runner-labels.ts`),
+  instead of GitHub's `ubuntu-latest`;
+  `monochromatic-git-policy-cli` sets it true.
 
 The wait commands read `keepsOlderVersions`,
 optional:
@@ -1337,7 +1377,7 @@ release monochromatic-git-policy-cli-v0.4.3 assets: ...x86_64-unknown-linux-gnu.
 PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
-and exits 0 only when the run ended with success,
+and exits 0 only when every named release job of the run passed,
 crates.io has the version,
 the release holds every expected asset
 and no older version is left to yank
@@ -1357,7 +1397,11 @@ The steps of the publish action are one step of its job to GitHub,
 so the run's log says which of them failed.
 Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
-A failed or unfinished run does not skip the checks,
+A run that is red only because a check job beside the release failed still passes this check and prints `PUBLISHED`;
+its failed check jobs are named in the report.
+A run with a failed named release job,
+or an unfinished run,
+does not skip the checks,
 so the report shows everything that is and is not in place.
 A crates.io check that did not happen (a failed `curl`,
 or an answer that is neither the version shape nor the API's error answer)
@@ -1385,7 +1429,7 @@ the hash is never placed in a `gh --jq` program.
 
 Both wait commands do it,
 as their last step:
-once the publish run passed,
+once the named release jobs of the publish run passed,
 crates.io has the version and the release holds its files,
 every older version of the crate that crates.io still offers is yanked,
 one after another,

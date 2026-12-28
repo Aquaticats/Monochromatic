@@ -25,6 +25,7 @@
 use super::commit::remove_settled;
 use super::support::{
     bounded_for,
+    bounded_for_that_makes_its_own_session,
     wrapper_first_path,
 };
 /// The harness's own reading of the bound one command's line states,
@@ -200,7 +201,7 @@ fn run_at(
     let stderr_path: PathBuf = fixture.root.join("terminal-stderr.txt");
     let stderr_file: std::fs::File =
         std::fs::File::create(stderr_path.as_path()).expect("the standard error file");
-    let mut command: Command = bounded_for(
+    let mut command: Command = bounded_for_that_makes_its_own_session(
         fixture,
         program,
         wrapper_first_path(fixture).as_os_str(),

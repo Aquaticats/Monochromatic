@@ -304,6 +304,84 @@ pub trait RetryStart {
     fn status_retrying(&mut self) -> Result<ExitStatus>;
 }
 
+/// What:
+///  The open-file limit this process had before its service raised its soft limit to the hard one,
+///  as the pair a child program gets back.
+/// Why:
+///   A child program that finds a huge soft limit may loop over every possible descriptor;
+///  so every child started after the raise gets the limit this process had when it started.
+///  The pair is stored once,
+///  by the service's start,
+///  and read at each start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let oldOpenFileLimit: [number, number] | undefined;
+/// ```
+static CHILD_OPEN_FILE_LIMIT: std::sync::OnceLock<(u64, u64)> = std::sync::OnceLock::new();
+
+/// What:
+///  Remember the open-file limit every child program of this process gets instead of the raised one.
+/// Why:
+///   The service raises its own soft limit to the hard one,
+///  and a child that inherited that raise could loop over every descriptor it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepTheOldOpenFileLimitForChildPrograms(soft, hard) { oldOpenFileLimit = [soft, hard]; }
+/// ```
+pub fn keep_the_old_open_file_limit_for_child_programs(
+    soft: u64,
+    hard: u64,
+) {
+    let _stored = CHILD_OPEN_FILE_LIMIT.set((soft, hard));
+}
+
+/// What:
+///  Put the remembered old open-file limit on a command about to start a child.
+/// Why:
+///   A soft limit raised for the service belongs to the service alone;
+///  a child program keeps the limit the service started with,
+///  and a process that remembered none leaves the command as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putTheOldOpenFileLimitOn(command) { const old = oldOpenFileLimit; if (old) command.pre_exec(() => setrlimit(RLIMIT_NOFILE, old)); }
+/// ```
+#[cfg(unix)]
+fn put_the_old_open_file_limit_on(command: &mut Command) {
+    let Some(&(soft, hard)) = CHILD_OPEN_FILE_LIMIT.get() else {
+        return;
+    };
+    use std::os::unix::process::CommandExt as _;
+    // SAFETY: between fork and exec only `setrlimit`, an async-signal-safe call, runs.
+    unsafe {
+        let _added = command.pre_exec(move || {
+            let limit: libc::rlimit = libc::rlimit {
+                rlim_cur: soft,
+                rlim_max: hard,
+            };
+            if libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit) != 0 {
+                return Err(Error::last_os_error());
+            }
+            return Ok(());
+        });
+    }
+}
+
+/// What:
+///  A command on a platform where no open-file limit is put back.
+/// Why:
+///   Every other file of this crate builds for Linux;
+///  this keeps the call sites the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putTheOldOpenFileLimitOn(command) {}
+/// ```
+#[cfg(not(unix))]
+fn put_the_old_open_file_limit_on(_command: &mut Command) {}
+
 /// `Command::spawn` as a start the retry can run again.
 struct SpawnStart<'a> {
     /// The command to start.
@@ -312,6 +390,7 @@ struct SpawnStart<'a> {
 
 impl RefusableStart<Child> for SpawnStart<'_> {
     fn start(&mut self) -> Result<Child> {
+        put_the_old_open_file_limit_on(self.command);
         return self.command.spawn();
     }
 }
@@ -347,6 +426,7 @@ struct OutputStart<'a> {
 
 impl RefusableStart<Output> for OutputStart<'_> {
     fn start(&mut self) -> Result<Output> {
+        put_the_old_open_file_limit_on(self.command);
         return self.command.output();
     }
 }
@@ -359,6 +439,7 @@ struct StatusStart<'a> {
 
 impl RefusableStart<ExitStatus> for StatusStart<'_> {
     fn start(&mut self) -> Result<ExitStatus> {
+        put_the_old_open_file_limit_on(self.command);
         return self.command.status();
     }
 }

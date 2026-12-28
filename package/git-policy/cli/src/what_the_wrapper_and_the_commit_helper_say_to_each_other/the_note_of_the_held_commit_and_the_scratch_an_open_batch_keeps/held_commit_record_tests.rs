@@ -65,6 +65,7 @@ fn intent_of(
         git_dir: PathBuf::from("/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
 }
@@ -95,7 +96,12 @@ fn held_of(
         // Bytes no text form could carry, so the hexadecimal field is what the reader has to decode.
         reflog: b"commit: caf\xc3\xa9 \xff\n".to_vec(),
         locks: vec![git_dir.join("refs/heads/main.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-11-09T18:30:54-05:00"),
+        named_paths: Vec::new(),
     };
 }
 
@@ -169,6 +175,115 @@ fn a_record_that_cannot_be_read_is_kept_and_named() {
 }
 
 /// What:
+///  A record carries the exact paths each commit asked to record,
+///  byte for byte.
+/// Why:
+///  A path that is not text and a commit that named none beside one that named paths must keep their places.
+#[test]
+fn a_record_with_named_paths_reads_them_back() {
+    let (root, git_dir) = fixture("held-record-named-paths");
+    let mut held: Held = held_of(git_dir.as_path(), 7);
+    held.named_paths = vec![vec![b"f.txt".to_vec(), b"a\xff.txt".to_vec()], Vec::new()];
+    write(git_dir.as_path(), &held).expect("the record is published");
+    let (found, damaged) = list(git_dir.as_path());
+    assert!(damaged.is_empty(), "nothing is damaged: {damaged:?}");
+    assert_eq!(found, vec![held]);
+    remove(root.as_path());
+}
+
+/// What:
+///  A record written before the named paths field existed reads no named paths.
+/// Why:
+///  An earlier release may read or write such a record,
+///  and a missing field means its behaviour,
+///  never a damaged record.
+#[test]
+fn a_record_without_named_paths_reads_none() {
+    let (root, git_dir) = fixture("held-record-old-named-paths");
+    let held: Held = held_of(git_dir.as_path(), 7);
+    write(git_dir.as_path(), &held).expect("the record is published");
+    let path: PathBuf = path_of(git_dir.as_path(), 7);
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record text");
+    let mut older: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if !line.starts_with("namedPathsHex=") {
+            older.push(line);
+        }
+    }
+    std::fs::write(path.as_path(), format!("{}\n", older.join("\n"))).expect("the older text");
+    let (found, damaged) = list(git_dir.as_path());
+    assert!(damaged.is_empty(), "{damaged:?}");
+    assert_eq!(found.len(), 1);
+    assert!(found[0].named_paths.is_empty());
+    remove(root.as_path());
+}
+
+/// What:
+///  A record of an earlier release without read times still parses,
+///  and its missing read time is zero.
+/// Why:
+///  Records of 0.6.1-alpha.148 and of this branch's earlier state must stay readable,
+///  and a missing read time means the old tip is the base.
+#[test]
+fn a_record_without_read_times_still_parses_and_has_zero_captures() {
+    let (root, git_dir) = fixture("held-record-old-captures");
+    let held: Held = held_of(git_dir.as_path(), 7);
+    write(git_dir.as_path(), &held).expect("the record is published");
+    let path: PathBuf = path_of(git_dir.as_path(), 7);
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record text");
+    let mut older: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with("behindSeqs=")
+            || line.starts_with("behindCaptures=")
+            || line.starts_with("captures=")
+        {
+            continue;
+        }
+        older.push(line.to_string());
+    }
+    std::fs::write(path.as_path(), format!("{}\n", older.join("\n"))).expect("the older text");
+    let (found, damaged) = list(git_dir.as_path());
+    assert!(damaged.is_empty(), "{damaged:?}");
+    assert_eq!(found.len(), 1);
+    assert!(found[0].behind_captures.is_empty());
+    assert!(found[0].captures.is_empty());
+    remove(root.as_path());
+}
+
+/// What:
+///  An item of `captures` or `behindCaptures` that is no number is zero at its place,
+///  not dropped.
+/// Why:
+///  Dropping it would move every later read time to the wrong commit.
+#[test]
+fn a_non_numeric_capture_takes_zero_at_its_place() {
+    let (root, git_dir) = fixture("held-record-bad-capture");
+    let held: Held = held_of(git_dir.as_path(), 7);
+    write(git_dir.as_path(), &held).expect("the record is published");
+    let path: PathBuf = path_of(git_dir.as_path(), 7);
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the record text");
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with("captures=") {
+            lines.push(String::from("captures=10\tnot-a-number\t30"));
+            continue;
+        }
+        if line.starts_with("behindCaptures=") {
+            lines.push(String::from("behindCaptures=20\tbad\t40"));
+            continue;
+        }
+        lines.push(line.to_string());
+    }
+    std::fs::write(path.as_path(), format!("{}\n", lines.join("\n"))).expect("the changed text");
+    let (found, damaged) = list(git_dir.as_path());
+    assert!(damaged.is_empty(), "{damaged:?}");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].captures, vec![10, 0, 30]);
+    assert_eq!(found[0].behind_captures, vec![20, 0, 40]);
+    remove(root.as_path());
+}
+
+/// What:
 ///  A landing records a held batch from its own intent,
 ///  and the record names the branch values the intent carries.
 /// Why:
@@ -195,6 +310,7 @@ fn holding_writes_the_record_the_intent_describes() {
         intent: &intent,
         locks: vec![lock.clone()],
         reflog: b"commit: the edit\n",
+        named_paths: Vec::new(),
     };
     let held: Held = hold(holding).expect("the record is published");
     assert_eq!(held.old, intent.old);

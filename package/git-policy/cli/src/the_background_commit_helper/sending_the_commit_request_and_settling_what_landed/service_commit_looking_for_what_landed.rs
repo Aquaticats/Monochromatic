@@ -21,7 +21,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::state_directory;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::the_background_commit_helper::landing_commits::service_branch_shows::what_the_branch_shows;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
@@ -214,11 +214,30 @@ pub(crate) fn a_held_batch_of(
     git_dir: &Path,
     id: &str,
 ) -> Option<Held> {
-    let (intent, _commit): (Intent, String) = an_open_batch_making(journal, id)?;
+    return a_held_record_of(journal, git_dir, id).map(|(held, _commit)| return held);
+}
+
+/// What:
+///  The held record of the open batch of the request with this identity and the commit that request became,
+///  nothing when no record of the worktree names that batch.
+/// Why:
+///  A request sent again while its held record stands must be answered with that record's commit
+///  instead of being held a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const intent = openBatchMaking(journal, id); const held = heldRecords(gitDir).find((record) => record.seq === intent.seq && record.journal === journal); return held && { held, commit: theCommitOf(intent, id) }
+/// ```
+pub(crate) fn a_held_record_of(
+    journal: &Path,
+    git_dir: &Path,
+    id: &str,
+) -> Option<(Held, String)> {
+    let (intent, commit): (Intent, String) = an_open_batch_making(journal, id)?;
     let (records, _damaged) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(git_dir);
     for held in records {
         if held.seq == intent.seq && held.journal == journal {
-            return Some(held);
+            return Some((held, commit));
         }
     }
     return None;

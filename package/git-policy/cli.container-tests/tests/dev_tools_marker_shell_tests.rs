@@ -86,8 +86,20 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
     assert!(!calls.contains("apt-get "), "no apt-get ran: {calls}");
-    assert!(!calls.contains("curl "), "no download ran: {calls}");
-    assert!(!calls.contains("tar "), "no archive extract ran: {calls}");
+    assert!(
+        !calls.lines().any(|line| {
+            return line.starts_with("curl ")
+                && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
+                && !line.contains("podman-shadow");
+        }),
+        "no download ran but the podman-shadow release: {calls}"
+    );
+    assert!(
+        !calls
+            .lines()
+            .any(|line| return line.starts_with("tar ") && !line.contains("podman-shadow")),
+        "no archive extract ran but the podman-shadow archive: {calls}"
+    );
     assert!(!calls.contains("make "), "no build ran: {calls}");
     assert!(
         !calls.contains("rustup-init"),
@@ -152,7 +164,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     );
     assert!(
         stdout.contains(
-            "used from image: packages git git-lfs pnpm pants openssh rust cargo-nextest"
+            "used from image: packages git git-lfs pnpm pants pwsh openssh rust cargo-nextest"
         ),
         "{stdout}"
     );
@@ -192,7 +204,7 @@ fn prepare_script_installs_only_missing_packages() {
     );
     assert!(!calls.contains("curl "), "no tool download ran: {calls}");
     assert!(
-        stdout.contains("used from image: git git-lfs pnpm pants openssh rust cargo-nextest"),
+        stdout.contains("used from image: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
         "{stdout}"
     );
     assert!(
@@ -257,7 +269,7 @@ fn prepare_script_without_marker_installs_every_tool() {
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(stdout.contains("used from image: packages"), "{stdout}");
     assert!(
-        stdout.contains("installed: git git-lfs pnpm pants openssh rust cargo-nextest"),
+        stdout.contains("installed: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
         "{stdout}"
     );
 }
@@ -332,8 +344,20 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
     let (status, stdout, stderr) = run_script(&world, script.as_str());
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
-    assert!(!calls.contains("curl "), "no download ran: {calls}");
-    assert!(!calls.contains("tar "), "no archive extract ran: {calls}");
+    assert!(
+        !calls.lines().any(|line| {
+            return line.starts_with("curl ")
+                && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
+                && !line.contains("podman-shadow");
+        }),
+        "no download ran but the podman-shadow release: {calls}"
+    );
+    assert!(
+        !calls
+            .lines()
+            .any(|line| return line.starts_with("tar ") && !line.contains("podman-shadow")),
+        "no archive extract ran but the podman-shadow archive: {calls}"
+    );
     let image = world.root.join("opt/mvm-dev-tools");
     for (link, target) in [
         (
@@ -358,7 +382,7 @@ fn gate_preparation_with_matching_marker_uses_image_and_installs_nothing() {
         image_before,
         "the image folder changed"
     );
-    assert!(stdout.contains("used from image: podman node pnpm monochromatic-lint"));
+    assert!(stdout.contains("used from image: podman node pwsh pnpm monochromatic-lint"));
     assert!(
         !calls.contains("pants "),
         "the gate preparation starts no second Pants: {calls}"
@@ -386,7 +410,7 @@ fn gate_preparation_without_marker_installs_every_tool() {
     }
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(
-        stdout.contains("installed: podman node pnpm monochromatic-lint"),
+        stdout.contains("installed: podman node pwsh pnpm monochromatic-lint"),
         "{stdout}"
     );
 }

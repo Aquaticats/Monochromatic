@@ -501,6 +501,89 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
 }
 
 /// What:
+///  A command that ends before it reads its first byte answers with its own status and words,
+///  never with a broken pipe.
+/// Why:
+///  A refusal such as Git's `fatal: cannot lock ref` arrives before any input is read;
+///  the words and status of the ended command are the answer a caller reads.
+#[cfg(unix)]
+#[test]
+fn a_command_that_ends_before_the_first_byte_answers_with_its_own_words() {
+    let root: std::path::PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-never-read");
+    let shim: std::path::PathBuf = root.join("command-that-never-reads");
+    std::fs::write(
+        shim.as_path(),
+        "#!/bin/sh\nexec 0<&-\nprintf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2\nexit 1\n",
+    )
+    .expect("stand-in");
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(shim.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("executable");
+    }
+    let output: QueryOutput = run_bounded_git(
+        Command::new(shim.as_path()),
+        "update-ref --stdin",
+        Duration::from_secs(30),
+        None,
+        Duration::from_millis(500),
+        scratch_environment().as_slice(),
+        Some(vec![b'x'; 1 << 20]),
+        MAX_PUSH_OUTPUT,
+    )
+    .expect("the command's own status and words are the answer, not the broken pipe");
+    assert_eq!(output.code, Some(1), "the command's own status");
+    assert!(
+        String::from_utf8_lossy(output.stderr.as_slice()).contains("cannot lock ref"),
+        "the command's own words are kept: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A command that closes its input at once and waits before it ends is still answered by its own status and words.
+/// Why:
+///  The writer sees the broken pipe at once and stops;
+///  the command ends later with the refusal a person must read.
+#[cfg(unix)]
+#[test]
+fn a_command_that_closes_its_input_then_waits_answers_with_its_own_words() {
+    let root: std::path::PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-then-waits");
+    let shim: std::path::PathBuf = root.join("command-that-closes-then-waits");
+    std::fs::write(
+        shim.as_path(),
+        "#!/bin/sh\nexec 0<&-\nsleep 0.2\nprintf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2\nexit 1\n",
+    )
+    .expect("stand-in");
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(shim.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("executable");
+    }
+    let output: QueryOutput = run_bounded_git(
+        Command::new(shim.as_path()),
+        "update-ref --stdin",
+        Duration::from_secs(30),
+        None,
+        Duration::from_millis(500),
+        scratch_environment().as_slice(),
+        Some(vec![b'x'; 1 << 20]),
+        MAX_PUSH_OUTPUT,
+    )
+    .expect("the command's own status and words are the answer, not the broken pipe");
+    assert_eq!(output.code, Some(1), "the command's own status");
+    assert!(
+        String::from_utf8_lossy(output.stderr.as_slice()).contains("cannot lock ref"),
+        "the command's own words are kept: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
 ///  A request that was written whole is not reported as cut when the writer publishes its count after the command has
 ///  ended.
 /// Why:

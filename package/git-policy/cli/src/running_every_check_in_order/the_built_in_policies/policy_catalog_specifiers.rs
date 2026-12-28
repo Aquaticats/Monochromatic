@@ -165,9 +165,12 @@ fn check_policy<F: RepositoryFacts>(
     let Some(version) = content.version(lifecycle, facts)? else {
         return Ok(Vec::new());
     };
-    let is_push: bool = matches!(
+    // A `git add` stages one part of a commit that is not whole yet: the version list can be staged next,
+    // or be named by the commit. The commit judges the whole, so the entry is looked up there and not here.
+    // Before a push each commit was judged with its own list already.
+    let judges_spelling_only: bool = matches!(
         lifecycle,
-        LifecycleContent::Requested(CandidateRequest::Pushed(_))
+        LifecycleContent::Requested(CandidateRequest::Pushed(_) | CandidateRequest::Add(_))
     );
     let workspace_changed: bool = matches!(
         version.candidate_at_path(WORKSPACE_FILE_NAME),
@@ -180,7 +183,7 @@ fn check_policy<F: RepositoryFacts>(
             break;
         }
     }
-    let workspace: Option<WorkspaceCatalog> = if !is_push
+    let workspace: Option<WorkspaceCatalog> = if !judges_spelling_only
         && (workspace_changed || has_manifest_candidate)
     {
         match load_workspace_bytes(content, lifecycle, &version)? {
@@ -201,7 +204,7 @@ fn check_policy<F: RepositoryFacts>(
     } else {
         None
     };
-    let full_scan: Option<Vec<Candidate>> = if !is_push && workspace_changed {
+    let full_scan: Option<Vec<Candidate>> = if !judges_spelling_only && workspace_changed {
         Some(snapshot_candidates(content, lifecycle, None, true)?)
     } else {
         None

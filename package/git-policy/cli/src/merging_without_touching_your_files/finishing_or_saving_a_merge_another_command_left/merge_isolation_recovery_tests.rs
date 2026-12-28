@@ -137,3 +137,13 @@ mod capture_refs;
 /// every read of that folder answers at once.
 #[path = "merge_isolation_recovery_named_pipe_tests.rs"]
 mod named_pipe;
+
+/// A merge whose work the branch already holds,
+/// and the records that must stay.
+#[path = "merge_isolation_landed_and_claim_tests.rs"]
+mod landed_and_claim;
+
+/// The landed and record-drop questions,
+/// and the orphan claim sweep.
+#[path = "merge_isolation_questions_and_claim_sweep_tests.rs"]
+mod questions_and_claim_sweep;

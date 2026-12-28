@@ -71,8 +71,11 @@ fn only_a_lock_holding_the_token_is_accepted_and_released() {
             "{refused}"
         );
     }
-    std::fs::write(tree.join(".git/worktrees/a/index.lock"), b"a Git command\n")
-        .expect("a foreign lock replaces one");
+    std::fs::write(
+        tree.join(".git/worktrees/a/index.lock"),
+        whole_index_bytes(),
+    )
+    .expect("a foreign lock replaces one");
     assert_eq!(release_all(tree.as_path(), mine).expect("released"), 2);
     assert!(
         tree.join(".git/worktrees/a/index.lock").exists() && !tree.join(".git/index.lock").exists()
@@ -100,4 +103,14 @@ fn a_lock_that_cannot_be_created_names_the_path() {
         "{error}"
     );
     remove(parent.as_path());
+}
+
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
 }

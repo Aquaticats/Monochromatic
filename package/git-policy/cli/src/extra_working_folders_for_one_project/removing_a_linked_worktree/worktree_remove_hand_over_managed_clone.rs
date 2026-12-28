@@ -105,6 +105,7 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         // Why:  the look borrows both texts.
         landed_on: state.landed_on.as_ref().map(OwnedLanding::borrowed),
         source: state.source.as_deref(),
+        file_comparison: None,
     };
     let item = &state.item;
     let target = state.target.as_path();

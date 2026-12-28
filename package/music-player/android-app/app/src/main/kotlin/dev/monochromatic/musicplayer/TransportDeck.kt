@@ -106,9 +106,14 @@ import androidx.compose.runtime.compositionLocalOf
 // ```
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 // What:     Imports from `androidx.compose.ui` bring in modifiers, colors, vectors, text
 //           measurement, density, layout direction, focus handles, and semantics.
@@ -146,6 +151,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -155,6 +161,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 // What:     `private val DECK_VERTICAL_PADDING: Dp = 16.dp` names the deck's outer vertical inset.
@@ -192,6 +200,87 @@ private val DECK_VERTICAL_PADDING: Dp = 16.dp
 // ```
 /** Test tag of the transport deck's outer column, which is the box the overlay floats above. */
 internal const val TRANSPORT_DECK_TAG: String = "transport-deck"
+
+// What:     `internal const val POSITION_SLIDER_TAG: String = "track-position-slider"` names the position slider for
+//           the shared screen-reader focus reader.
+// Why:      the delegate reports the focused node's resource id, which Compose fills from this test tag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const POSITION_SLIDER_TAG = "track-position-slider";
+// ```
+/** Test tag and screen-reader focus name of the deck's position slider. */
+internal const val POSITION_SLIDER_TAG: String = "track-position-slider"
+
+// What:     `private const val POSITION_JUMP_SECONDS: Double = 2.0` is the least change in position that counts as a
+//           jump while the screen reader rests on the slider.
+// Why:      Android polls the position every 200 ms (5 Hz, PlaybackProgress.kt), so a playing song moves about 0.2 s
+//           per report; 2 s is ten reports, above normal playback and below media-control seeks of 10 s.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const POSITION_JUMP_SECONDS = 2.0;
+// ```
+/** Least position change while TalkBack rests on the slider that counts as a jump, in seconds. */
+private const val POSITION_JUMP_SECONDS: Double = 2.0
+
+// What:     `private const val POSITION_RANGE_EDGE_MARGIN: Float = 0.001f` keeps the exposed range current just
+//           inside both ends.
+// Why:      Compose offers scroll forward only while current is below the end and scroll backward only above the
+//           start, and keeping both available while the range is frozen lets TalkBack step from any actual place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const POSITION_RANGE_EDGE_MARGIN = 0.001;
+// ```
+/** Margin in fraction from both slider ends that keeps both screen-reader scroll actions offered. */
+private const val POSITION_RANGE_EDGE_MARGIN: Float = 0.001f
+
+// What:     `private const val PROGRESS_ACTION_STEPS: Float = 20f` is the number of steps Compose UI's progress
+//           action divides a zero-step range into.
+// Why:      the delegate adds range / 20 to current for each screen-reader step, and the slider maps that delta onto
+//           the song's actual position when its exposed range is frozen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PROGRESS_ACTION_STEPS = 20;
+// ```
+/** Steps Compose UI divides a zero-step progress range into for each screen-reader step. */
+private const val PROGRESS_ACTION_STEPS: Float = 20f
+
+// What:     `private const val SCROLL_STEP_TOLERANCE: Float = 0.001f` tells a screen-reader step from an absolute
+//           progress request.
+// Why:      floating point arithmetic on the range leaves a little slack around range / 20.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCROLL_STEP_TOLERANCE = 0.001;
+// ```
+/** Tolerance in fraction that recognizes one screen-reader progress step. */
+private const val SCROLL_STEP_TOLERANCE: Float = 0.001f
+
+// What:     `private const val MILLISECONDS_PER_SECOND: Double = 1_000.0` converts a seek target to milliseconds.
+// Why:      walking a range in float leaves a target like 9.999999 instead of 10, and the deck's clock truncates,
+//           so rounding to milliseconds keeps the new time exact.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MILLISECONDS_PER_SECOND = 1000;
+// ```
+/** Milliseconds in one second, used to round seek targets. */
+private const val MILLISECONDS_PER_SECOND: Double = 1_000.0
+
+// What:     `private fun millisecondsRounded(seconds)` rounds a position to the nearest millisecond.
+// Why:      the deck clock truncates fractional seconds, so a float seek must land on the second it asked for.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const millisecondsRounded = (seconds: number): number =>
+//   Math.round(seconds * MILLISECONDS_PER_SECOND) / MILLISECONDS_PER_SECOND;
+// ```
+/** Returns [seconds] rounded to the nearest millisecond. */
+private fun millisecondsRounded(seconds: Double): Double =
+    round(seconds * MILLISECONDS_PER_SECOND) / MILLISECONDS_PER_SECOND
 
 // What:     `private val DECK_GROUP_SPACING: Dp = 8.dp` names the gap between deck groups.
 // Why:      The accepted cover deck uses 8dp between heading, seek, transport, and mode groups.
@@ -781,6 +870,19 @@ internal fun progressFractionFor(positionSec: Double, durationSec: Double): Floa
 internal fun seekStateDescription(positionSec: Double, durationSec: Double): String =
     "${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}"
 
+// What:     `private fun clampedProgressFraction(fraction)` keeps a slider fraction just inside both ends.
+// Why:      Compose offers scroll forward only while current is below the end and scroll backward only above the
+//           start, so a frozen exposed range keeps both available while TalkBack rests on the slider.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const clampedProgressFraction = (fraction: number): number =>
+//   Math.min(1 - POSITION_RANGE_EDGE_MARGIN, Math.max(POSITION_RANGE_EDGE_MARGIN, fraction));
+// ```
+/** Returns [fraction] inside the range, clear of both ends by [POSITION_RANGE_EDGE_MARGIN]. */
+private fun clampedProgressFraction(fraction: Float): Float =
+    fraction.coerceIn(POSITION_RANGE_EDGE_MARGIN, 1f - POSITION_RANGE_EDGE_MARGIN)
+
 // What:     `private fun deckIcon(...)` builds one 24dp glyph from a single path string.
 // Why:      The check, play, pause, and skip glyphs need no extended icon artifact in production.
 //
@@ -871,12 +973,18 @@ private fun deckContainerColor(): Color = deckContainerColorOf(LocalThemeRoles.c
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function seekRow(props: { positionSec: number; durationSec: number;
+// function seekRow(props: { positionSec: number; durationSec: number; enabled: boolean; trackKey: string;
 //   onSeek(sec: number): void }): UIElement;
 // ```
 /** Draws the seek row with the slider converting its fraction into seconds. */
 @Composable
-private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, onSeek: (Double) -> Unit) {
+private fun seekRow(
+    positionSec: Double,
+    durationSec: Double,
+    enabled: Boolean,
+    onSeek: (Double) -> Unit,
+    trackKey: String,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -905,6 +1013,84 @@ private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, 
         // ```
         /** Fraction of the track the playhead stands at. */
         val fraction: Float = progressFractionFor(positionSec, durationSec)
+        /** Name of what the screen reader is on, shared with the feedback overlay's reader. */
+        val readerFocusName: String? = rememberScreenReaderFocusName(changesWith = trackKey)
+        /** Whether the screen reader rests on this slider. */
+        val readerOnSlider: Boolean = readerFocusName == POSITION_SLIDER_TAG
+        // What:     `seenTrackKey`, `spokenPositionSec`, `frozenRangeFraction`, `wasReaderOnSlider` and
+        //           `earlierPositionSec` hold what the slider last told TalkBack and the position before this report.
+        // Why:      while TalkBack rests on the slider and the song plays on, the time and range stay still; a
+        //           seek, another song or a jump updates them once, and without focus the time follows the song.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [seenTrackKey, setSeenTrackKey] = useState(trackKey);
+        // const [spokenPositionSec, setSpokenPositionSec] = useState(positionSec);
+        // const [frozenRangeFraction, setFrozenRangeFraction] = useState(clampedProgressFraction(fraction));
+        // const [wasReaderOnSlider, setWasReaderOnSlider] = useState(false);
+        // const [earlierPositionSec, setEarlierPositionSec] = useState(positionSec);
+        // ```
+        /** Track key of the last report. */
+        var seenTrackKey: String by remember { mutableStateOf(trackKey) }
+        /** Time the slider last spoke, kept still while TalkBack rests on it and the song plays on. */
+        var spokenPositionSec: Double by remember { mutableDoubleStateOf(positionSec) }
+        /** Range current exposed while TalkBack rests on the slider, held clear of both ends. */
+        var frozenRangeFraction: Float by remember { mutableFloatStateOf(clampedProgressFraction(fraction)) }
+        /** Whether the last report had TalkBack on the slider. */
+        var wasReaderOnSlider: Boolean by remember { mutableStateOf(false) }
+        /** Position of the report before this one, to tell a jump from a playing song. */
+        var earlierPositionSec: Double by remember { mutableDoubleStateOf(positionSec) }
+        /** Whether a finger or key is moving the slider now. */
+        var dragging: Boolean by remember { mutableStateOf(false) }
+        /** Last place a finger or key asked for, spoken once when the move ends. */
+        var draggedTargetSec: Double by remember { mutableDoubleStateOf(positionSec) }
+        /** Whether this report is a new song. */
+        val trackChanged: Boolean = trackKey != seenTrackKey
+        /** Whether this report shows the frozen spoken time. */
+        val showingSpokenTime: Boolean = readerOnSlider && wasReaderOnSlider && !trackChanged
+        /** Time the slider says now. */
+        val displayedPositionSec: Double = if (showingSpokenTime) spokenPositionSec else positionSec
+        /** Progress fraction the slider exposes now. */
+        val displayedFraction: Float = if (readerOnSlider && wasReaderOnSlider) {
+            frozenRangeFraction
+        } else {
+            clampedProgressFraction(fraction)
+        }
+        /** Clamps and rounds a target position in seconds. */
+        val positionSeconds: (Double) -> Double = { targetSeconds ->
+            if (durationSec > 0.0) {
+                millisecondsRounded(targetSeconds).coerceIn(0.0, durationSec)
+            } else {
+                0.0
+            }
+        }
+        /** Seeks the song to [targetSeconds] and makes the slider say the new time once. */
+        val requestSeek: (Double) -> Unit = { targetSeconds ->
+            /** Clamped target position in seconds. */
+            val targetSec: Double = positionSeconds(targetSeconds)
+            spokenPositionSec = targetSec
+            onSeek(targetSec)
+        }
+        SideEffect {
+            /** Whether this report jumped by at least [POSITION_JUMP_SECONDS] while nobody moved the slider. */
+            val jumped: Boolean = !dragging && abs(positionSec - earlierPositionSec) >= POSITION_JUMP_SECONDS
+            if (readerOnSlider) {
+                if (!wasReaderOnSlider || trackChanged || jumped) {
+                    spokenPositionSec = positionSec
+                }
+                if (!wasReaderOnSlider) {
+                    frozenRangeFraction = clampedProgressFraction(fraction)
+                }
+                wasReaderOnSlider = true
+            } else {
+                spokenPositionSec = positionSec
+                frozenRangeFraction = clampedProgressFraction(fraction)
+                wasReaderOnSlider = false
+                dragging = false
+            }
+            seenTrackKey = trackKey
+            earlierPositionSec = positionSec
+        }
         /** Slider state whose thumb is re-pinned to the playback fraction on every recomposition. */
         val sliderState = rememberSliderState()
         sliderState.value = fraction
@@ -924,21 +1110,59 @@ private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, 
         Slider(
             enabled = enabled,
             state = sliderState,
-            onValueChange = { value -> onSeek(value.toDouble() * durationSec) },
+            onValueChange = { value ->
+                /** Target time of this slider move. */
+                val targetSec: Double = positionSeconds(value.toDouble() * durationSec)
+                if (readerOnSlider) {
+                    dragging = true
+                    draggedTargetSec = targetSec
+                    onSeek(targetSec)
+                } else {
+                    requestSeek(targetSec)
+                }
+            },
+            onValueChangeFinished = {
+                if (dragging) {
+                    dragging = false
+                    spokenPositionSec = draggedTargetSec
+                }
+            },
             modifier = Modifier
                 .weight(1f)
+                .testTag(POSITION_SLIDER_TAG)
                 .focusRequester(sliderFocusRequester)
                 .clearAndSetSemantics {
                     contentDescription = "Track position"
-                    stateDescription = seekStateDescription(positionSec, durationSec)
-                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f, 0)
+                    stateDescription = seekStateDescription(displayedPositionSec, durationSec)
+                    progressBarRangeInfo = ProgressBarRangeInfo(displayedFraction, 0f..1f, 0)
+                    testTagsAsResourceId = true
                     setProgress { requested ->
-                        /** Fraction a screen reader asked for, inside the slider's range. */
-                        val target: Float = requested.coerceIn(0f, 1f)
-                        if (target != fraction) {
-                            onSeek(target.toDouble() * durationSec)
+                        /** Clamped value the accessibility service asked for. */
+                        val asked: Float = requested.coerceIn(0f, 1f)
+                        /** Change from the exposed range current. */
+                        val difference: Float = asked - displayedFraction
+                        /** Whether the request is one Compose progress-action step. */
+                        val isScreenReaderStep: Boolean =
+                            abs(abs(difference) - 1f / PROGRESS_ACTION_STEPS) <= SCROLL_STEP_TOLERANCE
+                        /** Time to seek to, from the actual place for a step or the asked place for an
+                         * absolute request. */
+                        val targetSec: Double = if (isScreenReaderStep) {
+                            positionSec + difference.toDouble() * durationSec
+                        } else {
+                            asked.toDouble() * durationSec
                         }
-                        true
+                        /** Clamped target time. */
+                        val clampedTargetSec: Double = if (durationSec > 0.0) {
+                            targetSec.coerceIn(0.0, durationSec)
+                        } else {
+                            0.0
+                        }
+                        if (clampedTargetSec != positionSec) {
+                            requestSeek(clampedTargetSec)
+                            true
+                        } else {
+                            false
+                        }
                     }
                     if (enabled) {
                         // What: republishes whether the slider holds keyboard focus.
@@ -1956,6 +2180,8 @@ fun transportDeck(
                     durationSec = model.durationSec,
                     enabled = model.enabled,
                     onSeek = actions.onSeek,
+                    // The title, folder, subtitle and length together tell another song from this one playing on.
+                    trackKey = "${model.title} ${model.folderLabel} ${model.subtitle} ${model.durationSec}",
                 )
             }
         }

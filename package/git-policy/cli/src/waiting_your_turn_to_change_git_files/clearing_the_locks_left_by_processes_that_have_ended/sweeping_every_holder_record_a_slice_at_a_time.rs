@@ -39,7 +39,7 @@
 /// ```ts
 /// import { RecordedHolders, type Swept } from './lock-holder-record-reads';
 /// ```
-use super::lock_holder_record_reads::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     RecordedHolders,
     Swept,
 };
@@ -53,7 +53,7 @@ use super::lock_holder_record_reads::{
 /// ```ts
 /// import { nextGroup } from './next-holder-records-for-cleanup';
 /// ```
-use super::next_holder_records_for_cleanup::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{
     Group,
     next_group,
 };

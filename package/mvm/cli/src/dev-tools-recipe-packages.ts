@@ -47,6 +47,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libcurl4-openssl-dev',
   'libelf-dev',
   'libexpat1-dev',
+  'libicu-dev',
   'libssl-dev',
   'libtirpc-dev',
   'libtool',
@@ -74,7 +75,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
  `apparmor-utils` stays out: only the Ubuntu guest of the ZFS suite loads AppArmor rules.
  `build-essential` is `base-devel`, `g++` is part of `gcc`, `libc6-dev` is
  part of `glibc`, `git-man` is part of `git`, `libcurl4-openssl-dev` is part
- of `curl`, `libelf-dev` is `libelf`, `openssh-server` is part of `openssh`,
+ of `curl`, `libelf-dev` is `libelf`, `libicu-dev` is `icu`, `openssh-server` is part of `openssh`,
  `libblkid-dev` and `uuid-dev` are `util-linux-libs`, `dwarves` is
  `pahole`, `pkg-config` is `pkgconf`, `python3` is `python`, `uidmap` is
  `shadow`, `xz-utils` is `xz`, and `zlib` stays out because CachyOS ships
@@ -101,6 +102,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'gcc',
   'git',
   'glibc',
+  'icu',
   'kmod',
   'ksh',
   'libaio',

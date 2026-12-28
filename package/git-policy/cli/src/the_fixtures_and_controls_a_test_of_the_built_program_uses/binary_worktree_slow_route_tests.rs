@@ -178,7 +178,8 @@ fn a_running_git_command_in_the_source_keeps_the_snapshot() {
         return;
     }
     let repo: PathBuf = subvolume_repository(&fixture);
-    std::fs::write(repo.join(".git/index.lock"), b"held").expect("a lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(repo.join(".git/index.lock"), whole.as_slice()).expect("a lock");
     let created: Observed = add(&fixture, repo.as_path(), "topic", &[]);
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert_eq!(
@@ -194,7 +195,7 @@ fn a_running_git_command_in_the_source_keeps_the_snapshot() {
     );
     assert_eq!(
         std::fs::read(repo.join(".git/index.lock")).expect("the lock stands"),
-        b"held",
+        whole,
         "the running command keeps its lock"
     );
     // Git takes the new worktree's own index lock for this,

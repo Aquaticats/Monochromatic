@@ -416,6 +416,38 @@ fn the_unmounts_stop_says_no_force_count_ends_the_holder_that_stopped_it() {
 }
 
 /// What:
+///  A `slot-identity` refusal names both ways that work:
+///  run the removal again,
+///  or `cancel-worktree-removal` to put the clone back.
+/// Why:
+///  An old root handler answers `slot-identity` when the slot record is gone after a reboot,
+///  and a sentence that named only an unidentified holder left no way forward.
+#[test]
+fn the_slot_identity_stop_names_running_the_removal_again_and_the_cancel_command() {
+    let stop: RemovalStop = RemovalStop::UnmountFailed {
+        step: String::from("slot-identity"),
+        said: String::from("no slot identity record stands for `one`"),
+    };
+    let said: String = stop.message();
+    assert!(
+        said.contains("did not prove the clone absent"),
+        "the stop names the step that refused: {said}"
+    );
+    assert!(
+        said.contains("run the removal again"),
+        "the stop names typing the removal again: {said}"
+    );
+    assert!(
+        said.contains("cancel-worktree-removal"),
+        "the stop names the command that puts the clone back: {said}"
+    );
+    assert!(
+        !said.contains("find what holds the clone"),
+        "the stop does not send the person to look for a holder instead: {said}"
+    );
+}
+
+/// What:
 ///  A missing receipt leaves the outcome of an unmount open.
 /// Why:
 ///  ZED can deliver the request after the command has stopped waiting.

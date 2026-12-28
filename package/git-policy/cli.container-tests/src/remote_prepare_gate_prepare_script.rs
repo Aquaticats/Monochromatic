@@ -35,6 +35,8 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
+/// Import the line builder that unpacks the locked PowerShell 7 archive.
+use crate::remote_prepare_downloaded_release_lines::pwsh_lines_of;
 /// What:
 /// imports RENTED_LINTER_PREFIX,
 /// RENTED_NODE_PREFIX,
@@ -48,6 +50,11 @@ use crate::remote_prepare_machine_constants::{
     RENTED_PODMAN_RELEASE,
     RENTED_PODMAN_TARBALL_SHA256,
     RENTED_PODMAN_TARBALL_URL,
+};
+/// Import the lines that install the newest podman-shadow release from its release.
+use crate::remote_prepare_podman_shadow_lines::{
+    RENTED_PODMAN_SHADOW_LOCAL_BIN,
+    podman_shadow_preparation_lines_of,
 };
 /// What:
 /// imports DownloadedRelease,
@@ -410,10 +417,16 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export DEBIAN_FRONTEND=noninteractive"),
+        format!("export PATH={RENTED_PODMAN_SHADOW_LOCAL_BIN}:$PATH"),
     ];
     lines.extend(dev_tools_marker_lines_of());
     lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
     lines.extend(step_function_lines_of("the-gate-preparation"));
+    // The newest released shadow stands in front of every podman this gate calls, including the checks below.
+    lines.extend(step_here_lines_of(
+        "podman-shadow-check",
+        podman_shadow_preparation_lines_of(),
+    ));
     // Pants is not asked for again: the shared preparation has just installed it,
     // and a second `pants --version` as root downloads a second copy of Pants below /root.
     lines.extend(step_here_lines_of(
@@ -421,6 +434,7 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
         container_engine_lines(),
     ));
     lines.extend(step_here_lines_of("node-check", node_lines(&pins.node)));
+    lines.extend(step_here_lines_of("pwsh-check", pwsh_lines_of(&pins.pwsh)));
     lines.extend(step_here_lines_of(
         "gate-pnpm",
         workspace_pnpm_lines(&pins.pnpm),

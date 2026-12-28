@@ -2,6 +2,7 @@
 
 import {
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -15,6 +16,7 @@ import {
 } from './host-commands.ts';
 import {
   guest,
+  guestCapture,
 } from './running-a-command-on-the-guest.ts';
 import {
   shellQuote,
@@ -94,6 +96,21 @@ export async function runSuiteShare({
    */
   const run = step10TestRunOf(guestOptions,);
   /**
+   How many times this guest runs its assigned tests.
+   */
+  const repeats: number = guestOptions.suiteRepeats ?? 1;
+  /**
+   The round numbers the guest shell loop walks.
+   */
+  const rounds: string = Array.from({ length: repeats, },)
+    .map(function roundOf(
+      _unused: unknown,
+      index: number,
+    ): string {
+      return String(index + 1,);
+    },)
+    .join(' ',);
+  /**
    When this guest's suite share started.
    */
   const suiteStart = Date.now();
@@ -109,7 +126,7 @@ export async function runSuiteShare({
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',
       'rm --force "$marker" "$log"',
-      `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+      `setsid sh -c ${shellQuote(repeats === 1 ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > /root/step10-suite.log 2>&1` : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> /root/step10-suite.log 2>&1 || exit $?; done`,)} &`,
       'pid=$!',
       'last=""',
       'stalled=0',
@@ -127,9 +144,9 @@ export async function runSuiteShare({
       'done',
       'if wait "$pid"; then status=0; else status=$?; fi',
       'if test -f "$marker"; then cat "$marker" >> "$log"; fi',
-      'if dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | grep --quiet .; then',
-      '  printf "FAIL the zed AppArmor profile refused access during the suite:\\n" >> "$log"',
-      '  dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | tail --lines=40 | sed -E \'s/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/\' >> "$log"',
+      String.raw`if dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | grep --quiet .; then`,
+      String.raw`  printf "FAIL the zed AppArmor profile refused access during the suite:\n" >> "$log"`,
+      String.raw`  dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | tail --lines=40 | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \1 on \3 for \2: \4/' >> "$log"`,
       'fi',
       'tail --lines=100 "$log"',
       'exit 0',
@@ -145,29 +162,51 @@ export async function runSuiteShare({
     guestOptions.logDir,
     'step10-suite.log',
   );
-  host({
-    options: guestOptions,
-    command: 'mvm',
-    args: [
-      ...guestOptions.backend
-        .mvmArgumentWords,
-      'pull',
-      guestOptions.name,
-      '/root/step10-suite.log',
+  if (guestOptions.backend
+    .local
+    === true) {
+    await writeFile(
       localSuiteLog,
-    ],
-    log: 'step10-host-pull-step10-suite.log',
-    timeoutMs: LOG_PULL_TIMEOUT_MS,
-  },);
+      await guestCapture({
+        options: guestOptions,
+        script: 'cat /root/step10-suite.log',
+        log: 'step10-host-pull-step10-suite.log',
+        timeout: LOG_PULL_TIMEOUT_MS,
+      },),
+      { mode: 0o600, },
+    );
+  }
+  else {
+    host({
+      options: guestOptions,
+      command: 'mvm',
+      args: [
+        ...guestOptions.backend
+          .mvmArgumentWords,
+        'pull',
+        guestOptions.name,
+        '/root/step10-suite.log',
+        localSuiteLog,
+      ],
+      log: 'step10-host-pull-step10-suite.log',
+      timeoutMs: LOG_PULL_TIMEOUT_MS,
+    },);
+  }
   /**
    The guest's own nextest log, read before teardown and destroy.
    */
   const suiteText = await readPulledLog(localSuiteLog,);
+  /**
+   The refused-name rows appended when the zed AppArmor profile refused access.
+   */
+  const refusedRows: string = assignedNames
+    .map(function refusedName(name: string,): string {
+      return `        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (the zed AppArmor profile refused access during the suite)`;
+    },)
+    .join('\n',);
   return {
     text: suiteText.includes('FAIL the zed AppArmor profile refused access during the suite:')
-      ? `${suiteText}\n${assignedNames.map(function refusedName(name: string,): string {
-        return `        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (the zed AppArmor profile refused access during the suite)`;
-      },).join('\n',)}\n`
+      ? `${suiteText}\n${refusedRows}\n`
       : suiteText,
     cutOff: suiteText.includes('CUT OFF BY THE LIMIT',),
   };
@@ -214,9 +253,9 @@ export async function runAccountArm({
       'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
       'log=/root/step10-account.log',
       `if ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(`test(=zfs_add_guest::${asAccount})`,)} > "$log" 2>&1; then status=0; else status=$?; fi`,
-      'if dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | grep --quiet .; then',
-      '  printf "FAIL the zed AppArmor profile refused access during the suite:\\n" >> "$log"',
-      '  dmesg --time-format=iso | grep \'apparmor="DENIED".*profile="zed"\' | tail --lines=40 | sed -E \'s/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \\1 on \\3 for \\2: \\4/\' >> "$log"',
+      String.raw`if dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | grep --quiet .; then`,
+      String.raw`  printf "FAIL the zed AppArmor profile refused access during the suite:\n" >> "$log"`,
+      String.raw`  dmesg --time-format=iso | grep 'apparmor="DENIED".*profile="zed"' | tail --lines=40 | sed -E 's/.*operation="([^"]*)".*profile="([^"]*)".*name="([^"]*)".*denied_mask="([^"]*)".*/AppArmor refused \1 on \3 for \2: \4/' >> "$log"`,
       'fi',
       'tail --lines=100 "$log"',
       'exit 0',
@@ -232,20 +271,36 @@ export async function runAccountArm({
     guestOptions.logDir,
     'step10-account.log',
   );
-  host({
-    options: guestOptions,
-    command: 'mvm',
-    args: [
-      ...guestOptions.backend
-        .mvmArgumentWords,
-      'pull',
-      guestOptions.name,
-      '/root/step10-account.log',
+  if (guestOptions.backend
+    .local
+    === true) {
+    await writeFile(
       localAccountLog,
-    ],
-    log: 'step10-host-pull-step10-account.log',
-    timeoutMs: LOG_PULL_TIMEOUT_MS,
-  },);
+      await guestCapture({
+        options: guestOptions,
+        script: 'cat /root/step10-account.log',
+        log: 'step10-host-pull-step10-account.log',
+        timeout: LOG_PULL_TIMEOUT_MS,
+      },),
+      { mode: 0o600, },
+    );
+  }
+  else {
+    host({
+      options: guestOptions,
+      command: 'mvm',
+      args: [
+        ...guestOptions.backend
+          .mvmArgumentWords,
+        'pull',
+        guestOptions.name,
+        '/root/step10-account.log',
+        localAccountLog,
+      ],
+      log: 'step10-host-pull-step10-account.log',
+      timeoutMs: LOG_PULL_TIMEOUT_MS,
+    },);
+  }
   return await readPulledLog(localAccountLog,);
 }
 

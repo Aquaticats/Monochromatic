@@ -36,6 +36,20 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
+/// A small whole Git index:
+/// an empty version 2 index with its SHA-1 checksum.
+/// A lock standing for another program's hold holds this,
+/// since a cut lock is removed when nothing holds it.
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
+}
+
 /// Take the snapshot with the administrative directory opened as the ladder holds it,
 /// and report what the index step settled.
 fn take(
@@ -481,7 +495,7 @@ fn btrfs_a_held_index_lock_leaves_the_index_alone() {
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
         .expect("a source");
-    std::fs::write(admin.join("index.lock"), b"held by another Git").expect("a lock");
+    std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("a lock");
     let stage: PathBuf = root.join(".cli-git-worktree-copy-test");
     let reason: String = take(
         &source,
@@ -498,7 +512,7 @@ fn btrfs_a_held_index_lock_leaves_the_index_alone() {
     );
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"held by another Git",
+        whole_index_bytes(),
         "the other's lock stays"
     );
     // The same with an index already there: it keeps its bytes.
@@ -833,7 +847,7 @@ fn btrfs_the_stage_a_snapshot_made_is_identified_even_when_the_snapshot_fails() 
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
         .expect("a source");
-    std::fs::write(admin.join("index.lock"), b"held by another Git").expect("a lock");
+    std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("a lock");
     let stage: PathBuf = root.join(".cli-git-worktree-copy-test");
     let held: File = open_root(admin.as_path()).expect("administrative directory");
     let failure: SnapshotFailure = take_snapshot(

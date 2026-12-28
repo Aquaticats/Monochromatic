@@ -179,6 +179,7 @@ fn prepare_pins_of(pins: &crate::remote_machine_pins::RentedMachinePins) -> Rent
         node: downloaded_release_of(&pins.node),
         lint: downloaded_release_of(&pins.lint),
         pants: downloaded_release_of(&pins.pants),
+        pwsh: downloaded_release_of(&pins.pwsh),
     };
 }
 

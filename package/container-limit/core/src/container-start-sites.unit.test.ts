@@ -633,6 +633,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/gate_live_wrapper_tests.rs',
     'package/git-policy/cli.container-tests/src/gate_manifest.rs',
     'package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs',
+    'package/git-policy/cli.container-tests/src/gate_podman_shadow_record.rs',
+    'package/git-policy/cli.container-tests/src/gate_podman_shadow_record_tests.rs',
     'package/git-policy/cli.container-tests/src/gate_profile_constants.rs',
     'package/git-policy/cli.container-tests/src/gate_profile_podman_command.rs',
     'package/git-policy/cli.container-tests/src/gate_profile_podman_report.rs',
@@ -645,10 +647,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_context.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_failed_build.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_pull.rs',
+    'package/git-policy/cli.container-tests/src/remote_prepare_podman_shadow_lines.rs',
     // Reads the command lines the program's build records; it starts nothing.
     'package/git-policy/cli.container-tests/src/remote_ready_program_build_tests.rs',
     // Removes the build container of a gate that ended early.
     'package/git-policy/cli.container-tests/src/remote_ready_program_thread.rs',
+    'package/git-policy/cli.container-tests/src/remote_verdict_production_program.rs',
     'package/git-policy/cli.container-tests/src/remote_verdict_program_operations.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_command_runner.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_constants.rs',
