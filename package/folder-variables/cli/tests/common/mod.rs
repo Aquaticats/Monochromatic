@@ -57,6 +57,9 @@ use portable_pty::{
 /// Import the disposable folder maker.
 use tempfile::TempDir;
 
+/// The control of the bash hook's speed tests.
+pub mod starting_the_smallest_program;
+
 /// What:
 /// The line that loads the hook in one shell.
 /// Why:
