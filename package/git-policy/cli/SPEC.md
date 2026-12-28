@@ -15437,8 +15437,9 @@ in `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_te
 A key whose passphrase no agent holds therefore fails at once,
 at a terminal or without one,
 and the words a person reads say how to start an agent and load the key
-(`eval "$(ssh-agent)"`,
-or `eval (ssh-agent -c)` in fish,
+(`eval "$(ssh-agent)"` in bash and zsh,
+`eval (ssh-agent -c)` in fish,
+or `ssh-agent -s | ForEach-Object { if ($_ -match '^(\w+)=([^;]*)') { Set-Item "Env:$($Matches[1])" $Matches[2] } }` in pwsh,
 whose own syntax the Bourne form is not,
 then `ssh-add`,
 or `ssh-add <key file>` for a key outside the agent's default list),
@@ -25372,10 +25373,10 @@ since a placed claim is whole.
 Limits:
 a claimer killed after the unlink and before its cleanup leaves inert `<lock>.cli-reclaim-*` files,
 which the next reclaim of
-a file with that key removes and which a person may remove with `rm -- "$(git rev-parse --absolute-git-dir)"/cli-reclaim-*`
+a file with that key removes and which a person may remove with `find "$(git rev-parse --absolute-git-dir)" -maxdepth 1 -name 'cli-reclaim-*' -delete`
 once no commit of the service runs (an alternate index:
 the directory of that index;
-`rm -- "$(git rev-parse --absolute-git-dir)"/cli-reclaim-*`);
+`find "$(git rev-parse --absolute-git-dir)" -maxdepth 1 -name 'cli-reclaim-*' -delete`);
 a claim cannot be placed on a full disk,
 where the landing's own lock cannot be either;
 and two machines with the same machine ID (cloned images) are judged as one machine.
@@ -25431,7 +25432,7 @@ and nothing removes the ones already there:
 a scan of the visible processes does not prove that no process holds one,
 and the file may hold a native Git's pending index.
 Once no git command and no commit of this service is running,
-list them with `ls -l -- "$(git rev-parse --absolute-git-dir)"/index.lock.aside-*`
+list them with `find "$(git rev-parse --absolute-git-dir)" -maxdepth 1 -name 'index.lock.aside-*' -ls`
 (an alternate index:
 the directory of that index),
 keep any whose first line is not `cli-git-service `,
@@ -33595,7 +33596,7 @@ Before release readiness:
   and fails naming the path and Cargo's directories when the program at
   `target/release/monochromatic-git-policy-cli` is not the one that build compiled;
 - the `git` that `PATH` resolves first leads to `monochromatic-git-policy-cli`
-  (`readlink --canonicalize "$(command -v git)"`);
+  (`readlink --canonicalize "$(which git)"`);
 - the wrapper and all management commands run through the installed executable;
 - direct fix proves index preservation;
 - the container end-to-end suite
