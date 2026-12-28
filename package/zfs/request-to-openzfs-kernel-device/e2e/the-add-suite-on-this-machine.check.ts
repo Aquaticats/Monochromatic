@@ -15,6 +15,9 @@ import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
 import {
+  holdTheJoinedPlanClaims,
+} from './holding-the-add-suite-joined-plan-claims.ts';
+import {
   holdTheAddSuiteSelectedModulesClaims,
 } from './holding-the-add-suite-selected-modules-claims.ts';
 import {
@@ -270,6 +273,7 @@ hold({
         === 0);
   })(),
 },);
+await holdTheJoinedPlanClaims();
 hold({
   claim: 'an empty SUITE_ONLY input runs the whole suite while a word narrows it',
   holds: (suiteOnlyWordOf({ env: { SUITE_ONLY: '', }, },) === '')

@@ -17,6 +17,7 @@
 
 use super::{
     TheSelfCancellingAnswer,
+    another_clone_has_the_name,
     where_it_stopped,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -56,6 +57,33 @@ fn a_slot_with_no_binding_answers_its_own_sentence_and_writes_nothing() {
         !crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common.as_path())
             .exists(),
         "a refusal writes no plan folder"
+    );
+}
+
+/// Only another GUID under the clone's name says that nobody can bring the recorded clone back.
+/// A pool that could not be read says nothing about the clone,
+/// so the way back must still be asked for.
+#[test]
+fn only_another_clone_under_the_name_stops_the_way_back() {
+    let name: &str = "pool/clones/a-slot";
+    let recorded: &str = "11";
+    let another: &str = "12";
+    let stopped: String = another_clone_has_the_name(name, recorded, &Ok(String::from(another)))
+        .expect("another clone has the name");
+    for word in [name, recorded, another] {
+        assert!(stopped.contains(word), "{stopped}");
+    }
+    assert_eq!(
+        another_clone_has_the_name(name, recorded, &Ok(String::from(recorded))),
+        None
+    );
+    assert_eq!(
+        another_clone_has_the_name(
+            name,
+            recorded,
+            &Err(String::from("the pool could not be read"))
+        ),
+        None
     );
 }
 

@@ -1696,7 +1696,8 @@ ignored build folders are copied
 (owner's decision of 2026-11-02,
 "Builds must be copied",
 `doc/planning/cli-git-main-worktree-ignored-copy.md`),
-without caches and run records when the source is the main checkout.
+without caches and run records,
+whichever worktree the source is.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
 `-c`,
@@ -6011,8 +6012,13 @@ The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
 builds and local files are copied.
-A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except an ignored entry that stands on another file system than its own root does.
+A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
+it leaves out caches,
+run records,
+another checkout,
+the Cargo build folders the commit service fills later,
+its nested registered worktrees,
+and an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
 and one stderr line names the count and the first three paths:
 `monochromatic-git-policy-cli: left out <n> unreadable ignored entries from <source>: <paths>`.
@@ -6993,6 +6999,17 @@ and every step reads the state a kill at the step before it leaves:
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
   with the entries' recorded stat fields kept and the untracked-cache and fsmonitor extensions dropped.
+- Before the restore writes anything,
+  every path whose facts differ from the capture,
+  and every untracked path the clean's one listing names,
+  is moved by one rename into a new entry of the clone's trash,
+  keeping bytes,
+  mode,
+  times and a link as they are,
+  and the add prints one line at the move naming the path and where its bytes are;
+  the restore then writes the commit's version there.
+  The untracked list is taken once before that step and serves the clean too;
+  a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 - The clone is then restored,
   through the same restore the snapshot rung runs against a stage:
   the ignored paths are listed,
@@ -9074,8 +9091,16 @@ and the removal's command path asks the same reversal at its stop points through
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.
-  A `mount` request already on a `filled` clone with no plan and no staged record is an unfinished cancellation,
-  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel.
+  A `mount` request under a nonce other than the add binding's own nonce,
+  already on a `filled` clone with no plan and no staged record,
+  is an unfinished cancellation,
+  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel;
+  a `mount` request under the add binding's own nonce on a `filled` clone is a worktree no removal has touched,
+  so where the mount table reads the clone mounted at its slot it refuses with exit `2`,
+  where the clone is not mounted there the command moves the bare folder's entries aside,
+  mounts the clone and says it mounted it,
+  and a mount table that cannot be read goes on as before,
+  never refusing a repair it cannot rule out.
   The check for permission to remove the staging folder and record runs after that.
   A retained folder can therefore return exit 1 after the clone is back.
   The report identifies the failed cleanup and leaves the mount and the folder in place.
@@ -11587,8 +11612,7 @@ the last hop keeps `RESOLVE_BENEATH`,
 `RESOLVE_NO_SYMLINKS` and `RESOLVE_NO_MAGICLINKS` and omits `RESOLVE_NO_XDEV`,
 while every folder above the slot still refuses a crossing.
 The unmount route's own final hop is built in `src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/slot_walk_calls.rs`
-and described under "Unmount,
-staging and reattach of a ZFS worktree clone";
+and described under "Unmount and staging of a ZFS worktree clone";
 this section owns only the hop the post-attach check reads.
 
 A slot is opened twice:
@@ -12367,8 +12391,7 @@ The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the
 for both sides and `per_slot_root_claim.rs` in
 `src/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/, src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/` for the root claim.
 The sweep that reads the intent and publishes a result is step 8's,
-the unmount is built by step 9 and described under "Unmount,
-staging and reattach of a ZFS worktree clone",
+the unmount is built by step 9 and described under "Unmount and staging of a ZFS worktree clone",
 the add route that writes the intent is step 10's,
 and the removal intent is step 14's.
 
@@ -12723,10 +12746,8 @@ and a caller learns of it at its deadline.
 The one exception is an unavailable key,
 which files a `refused` receipt naming `key-unavailable`,
 because it is the one refusal a waiting command can act on.
-A local `unmount` intent is answered by the unmount turn described under "Unmount,
-staging and reattach of a ZFS worktree clone":
+A local `unmount` intent is answered by the unmount turn described under "Unmount and staging of a ZFS worktree clone":
 a `done` receipt when it worked,
-a `refused` receipt naming `misplaced-rolled-back` after a successful rollback,
 and a `cancelled` receipt when it stopped short,
 and the durable intent stays on the clone unchanged.
 
@@ -13424,7 +13445,7 @@ the ZFS route merge with its finding unrecorded
 So the package's lint reports that one finding,
 and no line was added to `layout-allow-list/folder-rule.txt`.
 
-### Unmount, staging and reattach of a ZFS worktree clone
+### Unmount and staging of a ZFS worktree clone
 
 This section states what plan step 9 builds for the unmount half of the ZFS worktree route,
 as changed by the slot-unmount proposal of 2026-12-16
@@ -13475,7 +13496,7 @@ never in `done` for another mount:
 It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
-the clone stays at its slot and the turn answers the checked busy reattach outcome,
+the clone stays at its slot and the turn answers the busy outcome,
 which files a `cancelled` receipt and cancels the removal.
 After a busy unmount the turn files a fresh scan under the request's nonce that names every
 holder of another mount namespace,
@@ -13484,7 +13505,7 @@ root,
 program,
 open file,
 mapping or thread working directory lies under the clone.
-The wrapper's rollback report reads that scan and names every holder with its program,
+The wrapper's holder report reads that scan and names every holder with its program,
 process number and start time;
 a program or start time the profile refuses is said unknown,
 rather than leaving the holder unnamed.
@@ -13513,8 +13534,7 @@ A namespace whose copy is private,
 detached or holds a file open still stops or refuses as
 before.
 
-The staging folder,
-its record and its private bind no longer take part in a removal's unmount turn.
+The staging folder and its record no longer take part in a removal's unmount turn.
 They remain for the wrapper's claims,
 notices and cleanup and for recovering a staged clone an earlier release left under `~/.cache`:
 the sections below state that retained surface and the recovery calls it owns.
@@ -13553,12 +13573,7 @@ for the retained staging recovery an earlier release left,
 `staging-folder`,
 `user-cache-pin`,
 `staged-record`,
-`bind`,
-`make-private`,
-`move-mount`,
-`post-move-check`,
-`post-call-check`
-and `misplaced-rolled-back`.
+`post-call-check`.
 The wrapper's own sentence over a refused receipt prints that word and the outcome,
 and the handler's own sentence when the receipt carries one,
 so a person learns which reader refused and why without a guest
@@ -13710,12 +13725,9 @@ After confirming the replacement mount,
 it checks that saved answer against the claim and the root record.
 On the current boot the request,
 namespace and boot must agree.
-A successful unmount or a verified reattachment can justify cleanup.
-A refusal before binding proves no such outcome.
+A successful unmount receipt can justify cleanup.
 Where no root record stands and none is being written,
-the handler never bound anything onto the folder,
-because it writes the record before the bind,
-so no answer of its is asked for:
+no answer of the handler is asked for:
 the claim's owner,
 the folder's identity,
 the mount table and an empty folder decide.
@@ -13777,10 +13789,8 @@ then the unknown roots in the same order.
 One readable table ends that namespace's search.
 An unreadable link or live table still refuses the probe.
 The removal scan still reads every thread root to report incomplete views.
-The unmount,
-the staging folder and the reattach are the same plan step's other half,
-and "Unmount,
-staging and reattach of a ZFS worktree clone" describes them.
+The unmount and the staging folder are the same plan step's other half,
+and "Unmount and staging of a ZFS worktree clone" describes them.
 
 #### What the scan reads
 
@@ -18355,10 +18365,11 @@ now inside these bounds:
   and it names that same pause,
   because no claim of it exists whose lease would bring the loop back
   (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_storage_awaited.rs`).
-  An item a round has started is never interrupted,
+  An item a round has started is never interrupted and the bound cannot cut an item that has begun,
   because a removal stopped halfway would need a resume the trash does not keep;
   the bound decides what a round starts,
-  and the first housekeeping item a round finds starts whatever its slice has spent,
+  and the line a round logs when it leaves housekeeping for later says that the bound cannot cut an item that has begun.
+  The first housekeeping item a round finds starts whatever its slice has spent,
   so a round cannot leave every item to a later round that would spend its slice the same way.
   The place the removals leave free and the beat are what serve a client while a started item lasts.
   The connection that carries the beats is accepted before the recovery of the batch an earlier service left open,
@@ -25210,19 +25221,20 @@ and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
 the round that answers a wake claims `PUSH_KINDS` alone (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
-The slow lane runs two tasks:
+The slow lane runs three tasks:
 the prewarm lane claims `PREWARM_KINDS` (`[prewarm]`),
+the relink lane claims `RELINK_KINDS` (`[relink]`)
+and starts one look per wake so no housekeeping item and no other relink stands in front of its claim,
 and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
-`relink`,
 `subvolume delete`,
 `trash`,
 `snapshot ahead`,
 `review`,
 `landed sweep`).
-Together the two lists are exactly `SLOW_KINDS`,
+Together the three lists are exactly `SLOW_KINDS`,
 which a control checks
-(`the_two_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
-The two tasks share one turn per worktree
+(`the_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
+The three tasks share one turn per worktree
 (`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/worktree_turn.rs`):
 a prewarm,
 relink,

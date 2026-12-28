@@ -52,7 +52,6 @@ use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::provi
     LiveRemovalStagingFolder,
     RemovalStagingFolder,
 };
-use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -127,12 +126,11 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
         boot,
     };
     write_record(&cache, &record).expect("the staged-folder record is written");
-    let bind: std::fs::File = LiveStagingCalls
-        .bind_the_folder(&staging_file, &cache, OsStr::new(name.as_str()))
-        .expect("the staging folder is bound onto the cache");
-    LiveStagingCalls
-        .make_private(&bind)
-        .expect("the bind is made private");
+    command_ok(
+        "mount",
+        &["--bind", shown(staging.as_path()), shown(staging.as_path())],
+    );
+    command_ok("mount", &["--make-private", shown(staging.as_path())]);
     // What: the checkout's mount is private while the clone is mounted and moved,
     //  and shared again afterwards.
     // Why:  only a release from before the checkout had to be shared leaves a clone on its staging folder,
@@ -140,23 +138,24 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // mountTheCloneWhereNoServiceHasACopy(checkout, slot, clone); moveClone(slot, bind); run('mount', ['--make-shared', checkout]);
+    // mountTheCloneWhereNoServiceHasACopy(checkout, slot, clone); run('mount', ['--move', slot, staging]); run('mount', ['--make-shared', checkout]);
     // ```
     mount_the_clone_where_no_service_has_a_copy(
         arm.checkout.as_path(),
         arm.place.slot.as_path(),
         arm.clone.as_str(),
     );
-    let slot_file: std::fs::File =
-        std::fs::File::open(arm.place.slot.as_path()).expect("the slot opens");
-    LiveStagingCalls
-        .move_clone(&slot_file, &bind)
-        .expect("the clone's mount is moved onto the staging folder");
+    command_ok(
+        "mount",
+        &[
+            "--move",
+            shown(arm.place.slot.as_path()),
+            shown(staging.as_path()),
+        ],
+    );
     command_ok("mount", &["--make-shared", shown(arm.checkout.as_path())]);
     // Every descriptor this arm holds is released, because a descriptor on a mount holds that mount busy and the
     // handler's own unmount is what this arm is about.
-    drop(slot_file);
-    drop(bind);
     drop(staging_file);
     drop(cache);
     let rows: Vec<String> = arm.mounts_of_the_clone();

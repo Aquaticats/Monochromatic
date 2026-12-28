@@ -310,7 +310,7 @@ fn two_worktrees_trash_records_run_beside_each_other() {
         .build()
         .expect("a runtime of this thread");
     runtime.block_on(
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
             world.common.as_path(),
             &both,
             crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
@@ -372,7 +372,7 @@ fn one_worktrees_two_trash_records_run_one_after_the_other() {
         .build()
         .expect("a runtime of this thread");
     runtime.block_on(
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
             world.common.as_path(),
             &both,
             crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
@@ -724,7 +724,7 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                 let running: tokio::task::JoinHandle<Option<Duration>> =
                     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                         let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
-                        return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+                        return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
                             lane_dir.as_path(),
                             &handlers,
                             crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
@@ -1317,7 +1317,7 @@ fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
     let stand_ins: Arc<StandIns> = Arc::new(StandIns::new());
     let lane_handlers: Arc<StandIns> = Arc::clone(&stand_ins);
     let lane = async move {
-        return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+        return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
             git_dir.as_path(),
             lane_handlers.as_ref(),
             crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
@@ -1488,7 +1488,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             let machine_read_world: World = a_world_holding_two_batches("where-the-host-is-read");
             let machine_read: SideBySide = SideBySide::of();
             runtime.block_on(
-                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
                     machine_read_world.common.as_path(),
                     &machine_read,
                     crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
@@ -1521,7 +1521,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
             let stated_world: World = a_world_holding_two_batches("where-the-stated-host-is-read");
             let stated: SideBySide = SideBySide::of();
             runtime.block_on(
-                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
+                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane_waited::drain_the_slow_work_awaiting(
                     stated_world.common.as_path(),
                     &stated,
                     crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,

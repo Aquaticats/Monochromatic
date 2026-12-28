@@ -94,7 +94,7 @@ pub fn prove_the_slot_is_a_removals(
 ) -> Result<DatasetGuid, CancelRefusal> {
     let recorded: RecordedBinding = read_the_records(input)?;
     let plan: Option<DestructionPlan> = read_the_plan(input, &recorded)?;
-    let _intent: MountIntent = read_the_request(input, &recorded, plan.is_some())?;
+    let _intent: (MountIntent, bool) = read_the_request(input, &recorded, plan.is_some())?;
     return Ok(recorded.clone_guid);
 }
 
@@ -123,7 +123,8 @@ pub fn prove_the_slots_records(
 ) -> Result<WhatTheRecordsProve, CancelRefusal> {
     let recorded: RecordedBinding = read_the_records(input)?;
     let plan: Option<DestructionPlan> = read_the_plan(input, &recorded)?;
-    let intent: MountIntent = read_the_request(input, &recorded, plan.is_some())?;
+    let (intent, never_removed): (MountIntent, bool) =
+        read_the_request(input, &recorded, plan.is_some())?;
     let identity = live_identity(input, &recorded)?;
     let live_origin: Option<String> = match identity.stats.origin() {
         origin if origin.is_empty() => None,
@@ -163,6 +164,7 @@ pub fn prove_the_slots_records(
         plan,
         intent,
         destroyed,
+        never_removed,
     });
 }
 

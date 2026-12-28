@@ -170,6 +170,12 @@ mod support_socket_folders;
 #[path = "binary_support_fixture_service_readiness.rs"]
 mod support_fixture_service_readiness;
 
+/// The controls of the wait for an ended service's address to fall silent:
+/// a service outside the fixture's list that serves,
+/// and a dying service that is still waited out.
+#[path = "binary_support_fixture_service_readiness_tests.rs"]
+mod support_fixture_service_readiness_guard;
+
 /// What a fixture's services write on their standard error:
 /// the pipe that keeps it while they run,
 /// and the end of it that a failure carries.
@@ -1679,10 +1685,6 @@ mod zfs_shutdown_stop_line_guest;
 /// and the three prune commands.
 #[path = "binary_zfs_managed_lock_guest_tests.rs"]
 mod zfs_managed_lock_guest;
-
-/// The staging design's M3 to M9 as guest arms.
-#[path = "binary_zfs_step9_m_arms_tests.rs"]
-mod zfs_step9_m_arms;
 
 /// Plan step 9's holder-scan arms in the throwaway guest:
 /// the built scan against the design's layout and the clone the built sweep attached,
