@@ -76,7 +76,23 @@ export async function layOutRepository({
         root,
         '.gitignore',
       ),
-      content: '.cache/\n',
+      content: '.cache/\n.chromapm/\n',
+    },),
+    put({
+      path: join(
+        root,
+        '.chromapm',
+        'environment.list',
+      ),
+      content: `${[
+        '.cache/search-shadow-bin',
+        '.cache/pnpm-shadow-bin',
+        '.cache/cargo-shadow-bin',
+        'package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants',
+        '.cache/chromapm-bin',
+        '.cache/monochromatic-git-policy-cli-bin',
+        'node_modules/.bin',
+      ].join('\n',)}\n`,
     },),
     put({
       path: join(

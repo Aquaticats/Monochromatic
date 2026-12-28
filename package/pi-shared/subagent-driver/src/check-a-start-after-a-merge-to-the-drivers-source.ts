@@ -44,7 +44,6 @@ import {
   sessionPathOfAStart,
 } from './the-stand-ins-of-a-check-of-a-start.ts';
 import {
-  writeLauncher,
   writePi,
   writeSystemctl,
   writeSystemdRun,
@@ -439,10 +438,6 @@ await writeFile(
 // The throwaway repository's `main` names the commit a start's base is read against: a repository with no commit is a start refused
 // before its unit, which is no arm of this check.
 await makeAThrowawayRepository(repository,);
-await writeLauncher({
-  folder: programFolder,
-  sessionPath: sessionPathOfAStart({ programFolder, },),
-},);
 await writeSystemctl(programFolder,);
 await writeSystemdRun(programFolder,);
 await writePi({

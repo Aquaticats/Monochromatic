@@ -6,6 +6,12 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+GBN:
+Name branches `<type>/<scope>-<subject>`,
+like `feat/git-policy-cli-btrfs-worktree-add`,
+and integration branches for what they bundle.
+Never use a bare counter or review-round suffix.
+
 GCB:
 Multi-package commit bodies have one section per package,
 in package order:

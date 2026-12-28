@@ -156,7 +156,9 @@ async function makeFixture(): Promise<Fixture> {
     mkdir(runs,),
     mkdir(state,),
     mkdir(join(checkout, '.git',), { recursive: true, },),
+    mkdir(join(checkout, '.chromapm',), { recursive: true, },),
   ],);
+  await writeFile(join(checkout, '.chromapm', 'environment.list',), '',);
   /**
    The file the stand-in `systemd-run` logs its words into.
    */
@@ -244,11 +246,6 @@ async function makeFixture(): Promise<Fixture> {
       'fi',
       'exit 1',
     ].join('\n',),
-  },);
-  await writeProgram({
-    folder: bins,
-    name: 'launcher',
-    body: 'if [ "$1" = "exec" ]; then printf "/usr/bin:/bin\\n"; exit 0; fi\nexit 1\n',
   },);
   await writeProgram({
     folder: bins,

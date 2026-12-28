@@ -6658,6 +6658,20 @@ The volume is left at 0 afterwards,
 and the owner turns it up
 (how it is checked and that it stays at 0 are **Written by Claude**).
 
+Changed 2026-12-28T03:50:00-05:00:
+the installs of 0.2.1-alpha.5 and 0.2.1-alpha.6 still used the phone's own volume,
+although the slider of D194 was there.
+The owner:
+"I introduced the volume slider just for this?"
+So a trial silences the player itself with that slider and leaves the phone's own volume alone.
+The row in Settings must read "0%,
+silent" before anything plays;
+otherwise nothing plays.
+The slider goes back to what it said before once playback is paused
+(that it goes back is **Written by Claude**:
+the owner uses this player,
+and it would be silent for no visible reason).
+
 ### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
 
 The owner asked whether File details shows too little,
@@ -7043,6 +7057,10 @@ after a trial had played loudly from the phone at night:
 setting the volume of the app itself,
 defaults to 100%,
 and can be set to 0% easily."
+It is there so that a trial can silence the player and leave the device's own volume alone
+(the owner,
+2026-12-28:
+"I introduced the volume slider just for this?").
 
 It is in both apps,
 below "Auto-play on select".

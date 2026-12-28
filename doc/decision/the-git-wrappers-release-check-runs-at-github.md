@@ -30,8 +30,25 @@ and at about 01:50:
 > And "could be waiting on it" is loose,
 > so release jobs probably should get namespace.
 
-So the check beside a release runs on Namespace machines,
-although an alpha does not wait for it.
+and shortly after 01:52,
+on a summary that had made a fixed rule of it:
+
+> I didn't say "release jobs run on namespace".
+> I only said most of them probably should be.
+
+So a release counts as a run somebody may wait for,
+also where an alpha does not wait for the job itself,
+and each of its jobs is still judged by the twelve minutes of the entire run.
+
+At about 01:52,
+on the plan to run every test and GitHub's check first and to publish afterwards,
+the owner asked:
+
+> shouldn't this be all in one publishing workflow at gh ci?
+
+It is the rule the other products follow already
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md)).
+So one dispatch starts everything a wrapper release needs.
 
 Asked whether `0.6.1-alpha.150` waits for the release check and the ZFS run,
 the owner chose "Don't wait (Recommended)".
@@ -58,16 +75,41 @@ what the check finds is fix work for the next alpha.
 ## What has to be built
 
 - The tests of the target `native_binary` run in `push-checks.yml` when the wrapper changed.
-- The stages of the release check run as part of publishing a wrapper release,
+- `cargo-publish.yml` runs the tests of the wrapper beside its builds,
+  the tests of `native_binary` among them.
+  An alpha is published only when they are green.
+  The builds of `0.6.1-alpha.149` took 11 minutes,
+  so tests that take no longer do not delay it.
+- The stages of the release check and the ZFS suite run in the same workflow,
   and once a night.
   An alpha is published without waiting for them.
+- This workflow comes before `0.6.1-alpha.150`,
+  which is the first release published through it.
+  A plan to publish that alpha the old way once more got the owner's answer
+  "no,
+  fix the workflow first" at about 01:54.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
-  The run beside a release takes Namespace machines,
-  and its first run is timed from start to end,
-  so the record says what they save.
-- The ZFS suite is tried first:
-  whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.
+  For the jobs beside a release both kinds of machine are timed once,
+  from the start of the entire run to its end.
+  A job takes a Namespace machine where that ends the run at least twelve minutes sooner,
+  which the owner expects of most of them.
+- The ZFS suite runs in guests that QEMU starts on the machine of the job,
+  on Namespace and on GitHub machines alike.
+  Tried on 2026-12-28 (runs 52243395191,
+  52244041093 and 52244153422):
+  an Ubuntu 26.04 guest with its own kernel loaded ZFS,
+  made a pool and a clone,
+  started `zed` and enforced an AppArmor profile,
+  35 seconds after the job began on Namespace and 42 at GitHub.
+  Every Ubuntu image of Namespace (22.04,
+  24.04,
+  26.04) has `/dev/kvm`,
+  with and without `container.privileged`,
+  and none has a ZFS module for its own kernel 7.1.4.
+  GitHub's machines can also load ZFS without a guest.
+  OpenZFS tests itself in QEMU guests on GitHub machines too
+  ([its workflow](https://github.com/openzfs/zfs/blob/master/.github/workflows/zfs-qemu.yml)).
   At Beam the guests stop in `apparmor_parser` on that provider's kernel.
 - A red run names its tests where the next release is prepared,
   since no release waits for it.

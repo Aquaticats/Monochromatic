@@ -948,6 +948,11 @@ pub(crate) mod folder_listing;
 /// ```
 pub(crate) mod drive_answer;
 
+/// The pictures in the icon file for macOS (`src/mac_icon_file_tests.rs`).
+#[cfg(test)]
+#[path = "mac_icon_file_tests.rs"]
+mod mac_icon_file_tests;
+
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.
 #[cfg(test)]

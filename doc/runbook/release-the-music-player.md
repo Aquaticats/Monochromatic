@@ -435,17 +435,16 @@ and fails loudly on:
       that would delete its library and settings.
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
-      Before the app is started,
-      bring the phone's media volume down with `cmd audio set-volume 3 0`,
-      and with `input keyevent 25` when that is not enough,
-      until both `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC`
-      in `dumpsys audio` read 0,
-      and read both again right before it plays.
-      When they do not read 0,
-      or nothing can be read,
-      play nothing.
-      `cmd media_session volume --stream 3 --set 0` does nothing and
-      [says nothing](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md).
+      Leave the phone's own volume alone.
+      Before anything plays,
+      silence the player itself with its slider in Settings:
+      [`node set-the-players-own-volume-on-a-phone.ts <serial> 0`](set-the-players-own-volume-on-a-phone.ts).
+      It prints what the slider said before,
+      and ends with an error unless the row then reads "0%,
+      silent":
+      in that case play nothing.
+      When playback is paused again,
+      put the slider back to what it said before with the same program.
     - The computer:
       the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
       Leave a running player alone and tell the owner to quit it and start it again:

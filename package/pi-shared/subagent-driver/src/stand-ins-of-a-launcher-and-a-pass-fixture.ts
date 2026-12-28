@@ -227,6 +227,21 @@ export async function makeLauncherFolder(): Promise<LauncherFolder> {
     ),
     { recursive: true, },
   );
+  await mkdir(
+    join(
+      path,
+      '.chromapm',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      path,
+      '.chromapm',
+      'environment.list',
+    ),
+    '',
+  );
   /**
    The log the stand-in `systemd-run` writes.
    */
@@ -271,11 +286,6 @@ exit 0`,
       'done',
       `printf '%s\\n' 'pi-a-round-that-was-running.service loaded active running a round'`,
     ].join('\n',),
-  },);
-  await writeProgram({
-    folder: bins,
-    name: 'launcher',
-    body: `printf '%s\\n' '/bin:/usr/bin'`,
   },);
   /**
    The gate a pass asks, which is a stand-in for the pools' own answer and never the gate of this package.
