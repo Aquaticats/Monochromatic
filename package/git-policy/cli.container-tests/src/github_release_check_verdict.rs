@@ -133,13 +133,13 @@ pub fn prepare_answers_of(
             )));
         }
     }
-    let Some(checks_text) = checks_text else {
+    let Some(checks) = checks_text else {
         return Ok(());
     };
-    if checks_text.is_empty() {
+    if checks.is_empty() {
         return Ok(());
     }
-    if checks_commit_of(checks_text).as_deref() != Some(expected_commit) {
+    if checks_commit_of(checks).as_deref() != Some(expected_commit) {
         return Ok(());
     }
     let mut tasks: Vec<String> = Vec::new();
@@ -155,8 +155,8 @@ pub fn prepare_answers_of(
         "github-runner",
         named.as_slice(),
     )?;
-    let statuses = check_statuses_of(checks_text);
-    let answered = checks_answer_lines_of(checks_text, checks_deadline_seconds);
+    let statuses = check_statuses_of(checks);
+    let answered = checks_answer_lines_of(checks, checks_deadline_seconds);
     let mut every_passed: bool = true;
     for (index, check) in named.iter().enumerate() {
         let source_name: String = check_source_name_of(check.task.as_str());
@@ -235,10 +235,10 @@ pub fn append_gate_exit_status_to(
         text.push('\n');
     }
     text.push_str(format!("{GATE_EXIT_STATUS_MARKER}{status}\n").as_str());
-    if let Some(parent) = std::path::Path::new(path).parent() {
-        if let Err(error) = std::fs::create_dir_all(parent) {
-            return Err(error.to_string());
-        }
+    if let Some(parent) = std::path::Path::new(path).parent()
+        && let Err(error) = std::fs::create_dir_all(parent)
+    {
+        return Err(error.to_string());
     }
     return std::fs::write(path, text).map_err(|error| return error.to_string());
 }
