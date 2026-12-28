@@ -11,10 +11,12 @@ import { posix, } from 'node:path';
 
 import {
   EXCUSE_LIST,
-  excuseListOf,
   type Excuse,
-  type ExcuseList,
 } from './package-test-kinds-excuses.ts';
+import {
+  excuseListOfTree,
+  speedTestEntryListOfTree,
+} from './package-test-kinds-lists.ts';
 import { hasCode, } from './package-test-kinds-needs.ts';
 import {
   exampleTestFile,
@@ -40,9 +42,7 @@ import {
 import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
   SPEED_TEST_ENTRIES,
-  speedTestEntryListOf,
   type SpeedTestEntry,
-  type SpeedTestEntryList,
 } from './package-test-kinds-speed-entries.ts';
 import {
   suppliedTo,
@@ -88,48 +88,6 @@ function coversTheCrate(): boolean {
 }
 
 /**
- Reads the excuse list of a tree, empty when the tree holds none.
-
- @param tree - the checkout
-
- @returns the list
-
- @example
- ```ts
- await excusesOf(tree);
- ```
- */
-async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
-  if (!tree.paths
-    .includes(EXCUSE_LIST,)) return {
-      excuses: [],
-      problems: [],
-    };
-  return excuseListOf({ text: await tree.textOf(EXCUSE_LIST,), },);
-}
-
-/**
- Reads the speed-test entries of a tree, empty when the tree holds none.
-
- @param tree - the checkout
-
- @returns the list
-
- @example
- ```ts
- await speedEntriesOf(tree);
- ```
- */
-async function speedEntriesOf(tree: CheckoutTree,): Promise<SpeedTestEntryList> {
-  if (!tree.paths
-    .includes(SPEED_TEST_ENTRIES,)) return {
-      entries: [],
-      problems: [],
-    };
-  return speedTestEntryListOf({ text: await tree.textOf(SPEED_TEST_ENTRIES,), },);
-}
-
-/**
  Runs the check on a tree.
 
  @param tree - the checkout
@@ -153,11 +111,11 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
   /**
    The list of excuses.
    */
-  const list = await excusesOf(tree,);
+  const list = await excuseListOfTree(tree,);
   /**
    The list of speed-test entries.
    */
-  const speedList = await speedEntriesOf(tree,);
+  const speedList = await speedTestEntryListOfTree(tree,);
   /**
    The packages judged: every one but sidecars and fixtures.
    */

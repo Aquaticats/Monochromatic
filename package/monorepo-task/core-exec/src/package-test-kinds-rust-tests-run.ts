@@ -21,7 +21,7 @@ import {
   isTestTaskName,
 } from './ci-push-checks-test-tasks.ts';
 import { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
-import { isListedTestTask, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import { WINDOWS_CRATE_TEST_GROUPS, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
 import {
   crateFolderOf,
@@ -140,22 +140,25 @@ function workdirOf({
   /**
    Where its value begins.
    */
-  const at = target.text.indexOf(opening,);
+  const at = target.text
+    .indexOf(opening,);
   if (at === (-1)) return folder;
   /**
    Where its value ends.
    */
-  const end = target.text.indexOf(
-    '"',
-    at + opening.length,
-  );
+  const end = target.text
+    .indexOf(
+      '"',
+      at + opening.length,
+    );
   /**
    The folder the target names.
    */
-  const raw = target.text.slice(
-    at + opening.length,
-    end === (-1) ? undefined : end,
-  );
+  const raw = target.text
+    .slice(
+      at + opening.length,
+      end === (-1) ? undefined : end,
+    );
   if (raw.startsWith('/',)) return raw.slice(1,);
   if ((raw === '.') || (raw === '')) return folder;
   return posix.normalize(posix.join(
@@ -178,6 +181,11 @@ function workdirOf({
  */
 function runsCargoTestsInGroups({ groups, }: { readonly groups: readonly (readonly string[])[]; },): boolean {
   for (const [index, group,] of groups.entries()) {
+    /**
+     The last word of the group before it.
+     */
+    const previousLast = groups[index - 1]
+      ?.at(-1,);
     for (let at = 0; at < group.length; at += 1) {
       /**
        The word at the cursor.
@@ -186,7 +194,7 @@ function runsCargoTestsInGroups({ groups, }: { readonly groups: readonly (readon
       if ((word === 'nextest') && (group[at + 1] === 'run')) return true;
       if ((word === 'test')
         && ((group[at - 1] === 'cargo')
-          || ((at === 0) && (groups[index - 1]?.at(-1,) === 'cargo')))) return true;
+          || ((at === 0) && (previousLast === 'cargo')))) return true;
     }
   }
   return false;
@@ -305,12 +313,18 @@ export async function rustCratesWithoutRunTestsOf({
   /**
    Every crate asked: a package with a name, outside fixtures and tests.
    */
-  const crateFolders = new Set([...repository.crates.keys(),].filter(function isAsked(folder: string,): boolean {
+  const crateFolders = new Set([...repository.crates
+    .keys(),].filter(function isAsked(folder: string,): boolean {
     /**
      The crate's manifest.
      */
-    const manifest = repository.crates.get(folder,);
-    return (manifest?.name ?? '') !== ''
+    const manifest = repository.crates
+      .get(folder,);
+    /**
+     Whether its manifest names a package.
+     */
+    const named = (manifest?.name ?? '') !== '';
+    return named
       && isRustCrateFolder(folder,)
       && (!folder.startsWith(`package/${FIXTURE_CATEGORY}/`,));
   },),);
@@ -331,7 +345,10 @@ export async function rustCratesWithoutRunTestsOf({
     if (!crateFolders.has(crate,)) continue;
     testsByCrate.set(
       crate,
-      [...testsByCrate.get(crate,) ?? [], path,],
+      [
+        ...(testsByCrate.get(crate,) ?? []),
+        path,
+      ],
     );
   }
   if (testsByCrate.size === 0) return [];
@@ -385,9 +402,7 @@ export async function rustCratesWithoutRunTestsOf({
     buildTexts,
     workflowTexts,
     cargoFolders,
-    isListed: function isOnTheList(address: string,): boolean {
-      return isListedTestTask({ address, },);
-    },
+    isListed: isOnTheList,
   },);
   /**
    Each folder's targets, read once.
@@ -443,7 +458,8 @@ export async function rustCratesWithoutRunTestsOf({
      */
     const held = scriptVerdicts.get(path,);
     if (held !== undefined) return held;
-    if (!tree.paths.includes(path,)) {
+    if (!tree.paths
+      .includes(path,)) {
       scriptVerdicts.set(
         path,
         false,
@@ -455,11 +471,19 @@ export async function rustCratesWithoutRunTestsOf({
      */
     const facts = typeScriptFactsOf({ sourceText: await tree.textOf(path,), },);
     /**
+     Its identifiers.
+     */
+    const identifiers = facts.identifiers;
+    /**
+     Its literals.
+     */
+    const literals = facts.literals;
+    /**
      Whether the script names Cargo tests.
      */
-    const answer = facts.identifiers.has('nextest',)
-      || facts.literals.includes('nextest',)
-      || (facts.literals.includes('cargo',) && facts.literals.includes('test',));
+    const answer = identifiers.has('nextest',)
+      || literals.includes('nextest',)
+      || (literals.includes('cargo',) && literals.includes('test',));
     scriptVerdicts.set(
       path,
       answer,
@@ -472,66 +496,80 @@ export async function rustCratesWithoutRunTestsOf({
   const covered = new Set<string>(WINDOWS_CRATE_TEST_GROUPS.flatMap(function cratesOfGroup(group,): readonly string[] {
     return group.crates;
   },),);
-  for (const address of jobsRun) {
-    /**
-     The folder and name the address names.
-     */
-    const {
-      folder,
-      name,
-    } = addressOf({
-      from: '',
-      address,
-    },);
-    /**
-     The target, when the folder's file declares one of that name.
-     */
-    const target = targetsOf(folder,)
-      .get(name,);
-    if (target === undefined) continue;
-    /**
-     The folder the target's program runs in.
-     */
-    const workdir = workdirOf({
-      folder,
-      target,
-    },);
-    /**
-     Every crate asked at or below that folder.
-     */
-    const below = cratesBelow({
-      folder: workdir,
-      crates: crateFolders,
-    },)
-      .filter(function hasTests(crate: string,): boolean {
-        return testsByCrate.has(crate,);
+  /**
+   The crates each task a push check runs covers.
+   */
+  const coveredByJobs = await Promise.all([...jobsRun,]
+    .map(async function cratesCoveredBy(address: string,): Promise<readonly string[]> {
+      /**
+       The folder and name the address names.
+       */
+      const {
+        folder,
+        name,
+      } = addressOf({
+        from: '',
+        address,
       },);
-    if (below.length === 0) continue;
-    /**
-     What the target's programs are given.
-     */
-    const given = givenByBlock({ block: target.text, },);
-    /**
-     Whether the target's own work says it runs Cargo tests.
-     */
-    let tests = runsCargoTestsInGroups({ groups: given.groups, },);
-    if ((!tests) && isTestTaskName(name,)) {
-      for (const word of given.groups
-        .flat()) {
-        /**
-         The script path the word names, when it names one.
-         */
-        const scriptPath = scriptPathOf({
-          folder: workdir,
-          word,
+      /**
+       The target, when the folder's file declares one of that name.
+       */
+      const target = targetsOf(folder,)
+        .get(name,);
+      if (target === undefined) return [];
+      /**
+       The folder the target's program runs in.
+       */
+      const workdir = workdirOf({
+        folder,
+        target,
+      },);
+      /**
+       Every crate asked at or below that folder.
+       */
+      const below = cratesBelow({
+        folder: workdir,
+        crates: crateFolders,
+      },)
+        .filter(function hasTests(crate: string,): boolean {
+          return testsByCrate.has(crate,);
         },);
-        if ((scriptPath === '') || (!(await scriptRunsCargoTests(scriptPath,)))) continue;
-        tests = true;
-        break;
+      if (below.length === 0) return [];
+      /**
+       What the target's programs are given.
+       */
+      const given = givenByBlock({ block: target.text, },);
+      /**
+       Whether the target's own work says it runs Cargo tests.
+       */
+      let tests = runsCargoTestsInGroups({ groups: given.groups, },);
+      if ((!tests) && isTestTaskName(name,)) {
+        /**
+         The script paths the target's words name.
+         */
+        const scriptPaths = given.groups
+          .flat()
+          .map(function pathOfWord(word: string,): string {
+            return scriptPathOf({
+              folder: workdir,
+              word,
+            },);
+          },)
+          .filter(function isScript(path: string,): boolean {
+            return path !== '';
+          },);
+        /**
+         Whether any of those scripts starts Cargo tests.
+         */
+        const scriptVerdictsOfTarget = await Promise.all(scriptPaths
+          .map(scriptRunsCargoTests,),);
+        tests = scriptVerdictsOfTarget
+          .some(Boolean,);
       }
-    }
-    if (!tests) continue;
-    for (const crate of below) covered.add(crate,);
+      return tests ? below : [];
+    },),);
+  for (const crates of coveredByJobs) {
+    for (const crate of crates) covered.add(crate,);
   }
   return [...testsByCrate.keys(),]
     .filter(function isUncovered(crate: string,): boolean {

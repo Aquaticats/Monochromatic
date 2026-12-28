@@ -825,14 +825,18 @@ await describe({
         it({
           name: 'names a crate whose Rust tests no push check runs',
           fn: async () => {
-            expect(await refusedIn(inPackage({
+            /**
+             The crate that holds tests and no task a push check runs.
+             */
+            const planted = inPackage({
               'Cargo.toml': '[package]\nname = "a"\n',
               BUILD: buildFileOf([
                 { name: 'rust.test', runnable: 'cargo', args: ['nextest', 'run',], },
                 FORMAT_CHECK,
               ],),
               'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
-            },),),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
+            },);
+            expect(await refusedIn(planted,),).toEqual([`no-run-rust-tests ${FOLDER}`,],);
           },
         },),
         it({
@@ -854,14 +858,18 @@ await describe({
         it({
           name: 'does not name one whose test target of another name the Rust tests job runs',
           fn: async () => {
-            expect(await refusedIn(inPackage({
+            /**
+             The crate whose `test.unit` target runs Cargo.
+             */
+            const planted = inPackage({
               'Cargo.toml': '[package]\nname = "a"\n',
               BUILD: buildFileOf([
                 { name: 'test.unit', runnable: 'cargo', args: ['nextest', 'run',], },
                 FORMAT_CHECK,
               ],),
               'src/lib.rs': '#[cfg(test)]\nmod tests { #[test] fn a() {} }\n',
-            },),),).toEqual([],);
+            },);
+            expect(await refusedIn(planted,),).toEqual([],);
           },
         }),
         it({
