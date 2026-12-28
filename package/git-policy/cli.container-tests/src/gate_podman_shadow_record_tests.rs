@@ -208,8 +208,8 @@ fn run_preparation_with_tags(
         let mut lines: Vec<String> = vec![String::from("set -eu")];
         for line in podman_shadow_preparation_lines_of() {
             lines.push(
-                line.replace("/home/ubuntu", format!("{root_text}/home/ubuntu").as_str())
-                    .replace("/root/", format!("{root_text}/root/").as_str()),
+                line.replace("/root/", format!("{root_text}/root/").as_str())
+                    .replace("/home/ubuntu", format!("{root_text}/home/ubuntu").as_str()),
             );
         }
         lines.join("\n")
