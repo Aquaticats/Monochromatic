@@ -93,6 +93,24 @@ fn a_malformed_shell_line_is_refused() {
     assert!(lines[0].contains("cannot be read"));
 }
 
+/// The programs the generated lines start beside the shells they ask.
+const TOOLS_OF_THE_LINES: &[&str] = &["sh", "awk", "date", "tee"];
+
+/// Link the machine's own tools into `bin`,
+/// each found on the search path of this test.
+/// The folder is the whole search path of the lines,
+/// so a shell nobody put there stays absent whatever the machine has.
+fn link_the_tools(bin: &Path) {
+    let search = std::env::var_os("PATH").expect("a search path");
+    for tool in TOOLS_OF_THE_LINES {
+        let found = std::env::split_paths(&search)
+            .map(|folder| return folder.join(tool))
+            .find(|candidate| return candidate.is_file())
+            .unwrap_or_else(|| panic!("{tool} stands in no folder of the search path"));
+        std::os::unix::fs::symlink(found, bin.join(tool)).expect("the tool is linked");
+    }
+}
+
 fn run_generator(
     prefix: &str,
     shells: &[&str],
@@ -111,17 +129,7 @@ fn run_generator(
         let text: String = format!("#!/bin/sh\nprintf '%s 7.7.1\\n' '{shell}'\n");
         write_program(&bin.join(shell), text.as_str());
     }
-    for program in ["awk", "date", "sh"] {
-        std::os::unix::fs::symlink(
-            if program == "sh" {
-                Path::new("/bin/sh").to_path_buf()
-            } else {
-                Path::new("/usr/bin").join(program)
-            },
-            bin.join(program),
-        )
-        .expect("own folder program link");
-    }
+    link_the_tools(bin.as_path());
     let log_path = scratch.path().join("gate.log");
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];

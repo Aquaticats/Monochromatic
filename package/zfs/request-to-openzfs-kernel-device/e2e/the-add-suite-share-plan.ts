@@ -64,23 +64,52 @@ export type AddSuitePlan = {
 export function addSuiteShareCountOf(testNames: readonly string[],): number {
   if (testNames.length === 0)
     return 0;
-  let total = 0;
-  let longest = 0;
-  for (const name of testNames) {
-    const seconds = weightOfTest(name,);
-    total += seconds;
-    if (seconds > longest)
-      longest = seconds;
-  }
+  /**
+   Every selected test’s measured weight and the slowest one, so the count needs no running totals.
+   */
+  const weights = testNames.map(function weightOf(name: string,): number {
+    return weightOfTest(name,);
+  },);
+  /**
+   Summed measured seconds, the numerator of the share count.
+   */
+  const total = weights.reduce(
+    function add(
+      left: number,
+      right: number,
+    ): number {
+      return left + right;
+    },
+    0
+  );
+  /**
+   The slowest measured test, the denominator that caps one share at one test.
+   */
+  const longest = weights.reduce(
+    function slowest(
+      left: number,
+      right: number,
+    ): number {
+      return Math.max(
+        left,
+        right,
+      );
+    },
+    0
+  );
   if (longest <= 0)
     return 1;
-  return Math.max(1, Math.ceil((total / longest) - RATIO_EPSILON,),);
+  return Math.max(
+    1,
+    Math.ceil((total / longest) - RATIO_EPSILON,),
+  );
 }
 
 /**
  Read the archive's list and make this run's plan.
 
  @param listJson - the `cargo nextest list --message-format json` text
+ 
  @param suiteOnly - an optional word narrowing the selected test names
 
  @returns the selected names, whole names, share count and job matrix
@@ -97,19 +126,40 @@ export function addSuitePlanOf({
   readonly listJson: string;
   readonly suiteOnly?: string;
 },): AddSuitePlan {
+  /**
+   Every add-suite name the archive lists, before narrowing, so the run can report how much it selected.
+   */
   const wholeNames = addSuiteTestNamesFromListJson(listJson,);
+  /**
+   The names left after the suite-only word narrows them, the tests this run must account for.
+   */
   const names = narrowAddSuiteTests({
     allNames: wholeNames,
     ...((suiteOnly === undefined) ? {} : { only: suiteOnly, }),
   },);
+  /**
+   Whether the delegated-account test is among the selected names and therefore needs its own share.
+   */
   const accountSelected = names.includes(ACCOUNT_TEST_NAME,);
+  /**
+   The selected names without the delegated-account test, which runs alone because its arm differs.
+   */
   const testNames = names.filter(function notAccount(name: string,): boolean {
     return name !== ACCOUNT_TEST_NAME;
   },);
+  /**
+   How many shares the measured times imply, recomputed from the names rather than trusted from the plan.
+   */
   const shareCount = addSuiteShareCountOf(testNames,);
+  /**
+   One entry per share job, in index order, so the workflow matrix and the checker agree on the count.
+   */
   const matrix: AddSuiteShareEntry[] = Array.from(
     { length: shareCount, },
-    function oneShare(_unused: unknown, index: number,): AddSuiteShareEntry {
+    function oneShare(
+      _unused: unknown,
+      index: number,
+    ): AddSuiteShareEntry {
       return { index, };
     },
   );
@@ -129,12 +179,19 @@ export function addSuitePlanOf({
  The tests assigned to one matrix share index.
 
  @param testNames - non-account tests
+ 
  @param shareIndex - the matrix index; the account share has index equal to the share count
+ 
  @param accountSelected - whether the account share exists in this plan
 
  @returns the assigned test names, or none for the account share
 
  @throws Error when the index names no share of this plan
+
+ @example
+ ```ts
+ addSuiteShareAssignedNamesOf({ testNames, shareIndex: 0, accountSelected: false });
+ ```
  */
 export function addSuiteShareAssignedNamesOf({
   testNames,
@@ -145,10 +202,14 @@ export function addSuiteShareAssignedNamesOf({
   readonly shareIndex: number;
   readonly accountSelected: boolean;
 },): readonly string[] {
+  /**
+   How many shares the measured times imply, recomputed from the names rather than trusted from the plan.
+   */
   const shareCount = addSuiteShareCountOf(testNames,);
   if (accountSelected && (shareIndex === shareCount))
     return [];
-  if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0) || (shareIndex >= shareCount))
+  if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0)
+    || (shareIndex >= shareCount))
     throw new Error(`share index ${String(shareIndex,)} names no share of this plan (${String(shareCount,)} test shares${accountSelected ? ' and one account share' : ''})`,);
   // Each GitHub share is its own fresh job, not an mvm guest, so the rented-guest bound
   // (MAX_ADD_SUITE_GUESTS) does not cap this split: the measured share count is the bound.
@@ -163,9 +224,10 @@ export function addSuiteShareAssignedNamesOf({
  The suite-only word for a local run, read from the explicit option or the `SUITE_ONLY` environment input.
 
  @param explicit - the option `--suite-only` named, when any
+ 
  @param env - the environment the workflow step gives
 
- @returns the word, or `undefined` for the whole suite
+ @returns the word, or empty text for the whole suite
 
  @example
  ```ts
@@ -177,13 +239,16 @@ export function suiteOnlyWordOf({
   env = process.env,
 }: {
   readonly explicit?: string;
-  readonly env?: Readonly<Record<string, string | undefined>>;
-},): string | undefined {
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+},): string {
   if (explicit !== undefined)
     return explicit;
-  const fromEnvironment = env['SUITE_ONLY'];
+  /**
+   The run’s own suite-only word when the workflow set one, empty meaning the whole suite.
+   */
+  const fromEnvironment = env.SUITE_ONLY;
   if ((fromEnvironment === undefined) || (fromEnvironment === ''))
-    return undefined;
+    return '';
   return fromEnvironment;
 }
 

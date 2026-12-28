@@ -358,6 +358,123 @@ export async function removeLocalRunCommitBackingLinks({
 }
 
 /**
+ One hidden backing link of a worktree template and the machine whose overlay
+ names it.
+ */
+export type LocalRunCommitBackingLink = {
+  /**
+   Machine name without mvm's prefix.
+   */
+  readonly machineName: string;
+  /**
+   Absolute path of the hidden hard link.
+   */
+  readonly path: string;
+};
+
+/**
+ Every hidden backing link of one template, with the machine each names.
+
+ @param dir - folder holding templates
+
+ @param templateName - worktree template name
+
+ @returns backing links, sorted by machine name
+
+ @example
+ ```ts
+ await localRunCommitBackingLinks({ dir: '/data/run-commit', templateName: 'wt-a' });
+ ```
+ */
+export async function localRunCommitBackingLinks({
+  dir,
+  templateName,
+}: {
+  readonly dir: string;
+  readonly templateName: string;
+},): Promise<readonly LocalRunCommitBackingLink[]> {
+  validateName(templateName,);
+  /**
+   Prefix every backing link of this template begins with.
+   */
+  const prefix = `.${templateName}.`;
+  /**
+   Suffix every backing link ends with.
+   */
+  const suffix = `.backing${LOCAL_RUN_COMMIT_TEMPLATE_SUFFIX}`;
+  try {
+    /**
+     Entries of the templates folder.
+     */
+    const entries = await readdir(dir,);
+    return entries
+      .filter(function isBackingLinkOfTemplate(entry,) {
+        return entry.startsWith(prefix,) && entry.endsWith(suffix,)
+          && (entry.length > (prefix.length + suffix.length));
+      },)
+      .map(function linkOf(entry,): LocalRunCommitBackingLink {
+        return {
+          machineName: entry.slice(
+            prefix.length,
+            -suffix.length,
+          ),
+          path: join(
+            dir,
+            entry,
+          ),
+        };
+      },)
+      .toSorted(function byMachineName(
+        first,
+        second,
+      ) {
+        return first.machineName
+          .localeCompare(second.machineName,);
+      },);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}
+
+/**
+ Removes one hidden backing link of one template, leaving its template and every
+ other link alone.
+
+ @param dir - folder holding templates
+
+ @param templateName - worktree template name
+
+ @param machineName - machine name without mvm's prefix
+
+ @example
+ ```ts
+ await removeLocalRunCommitBackingLink({ dir: '/data/run-commit', machineName: 'wt-e1a2b3c4', templateName: 'wt-a' });
+ ```
+ */
+export async function removeLocalRunCommitBackingLink({
+  dir,
+  machineName,
+  templateName,
+}: {
+  readonly dir: string;
+  readonly machineName: string;
+  readonly templateName: string;
+},): Promise<void> {
+  await rm(
+    localRunCommitBackingLinkPath({
+      dir,
+      machineName,
+      templateName,
+    },),
+    { force: true, },
+  );
+}
+
+/**
  The names of the machines whose hidden backing links still point at one
  template, read from the hidden link names in the templates folder.
 
@@ -379,39 +496,12 @@ export async function localRunCommitBackingMachineNames({
   readonly dir: string;
   readonly templateName: string;
 },): Promise<readonly string[]> {
-  validateName(templateName,);
-  /**
-   Prefix every backing link of this template begins with.
-   */
-  const prefix = `.${templateName}.`;
-  /**
-   Suffix every backing link ends with.
-   */
-  const suffix = `.backing${LOCAL_RUN_COMMIT_TEMPLATE_SUFFIX}`;
-  try {
-    /**
-     Entries of the templates folder.
-     */
-    const entries = await readdir(dir,);
-    return entries
-      .filter(function isBackingLinkOfTemplate(entry,) {
-        return entry.startsWith(prefix,) && entry.endsWith(suffix,)
-          && (entry.length > (prefix.length + suffix.length));
-      },)
-      .map(function machineOf(entry,) {
-        return entry.slice(
-          prefix.length,
-          -suffix.length,
-        );
-      },)
-      .toSorted();
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return [];
-    throw error;
-  }
+  return (await localRunCommitBackingLinks({
+    dir,
+    templateName,
+  },)).map(function machineOf(machineLink,) {
+    return machineLink.machineName;
+  },);
 }
 
 /**

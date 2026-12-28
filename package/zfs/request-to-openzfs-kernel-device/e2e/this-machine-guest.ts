@@ -1,8 +1,20 @@
 // Saying that the machine this recipe runs on is the throwaway guest of the ZFS add suite.
 
 import {
-  spawnSync,
+  execFile,
 } from 'node:child_process';
+import {
+  promisify,
+} from 'node:util';
+
+/**
+ Specialised promisified execFile typed through Node's own adapter, because the generic promisify form trips strict-void-return.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+/**
+ The awaited execFile used for the pool listing on this runner.
+ */
+const execFileAsync = promisifyExecFile(execFile,);
 
 //region The GitHub runner guard
 
@@ -25,6 +37,7 @@ export const GITHUB_HOSTED_RUNNER_ENVIRONMENT: string = 'github-hosted';
  Why this machine must not be used as the suite's guest, or empty text when it may.
 
  @param env - the environment the run reads
+ 
  @param existingPools - every pool imported on this machine
 
  @returns the refusal in words, or empty text when this is a throwaway GitHub runner with no pool yet
@@ -38,7 +51,7 @@ export function refusalOfThisMachine({
   env,
   existingPools,
 }: {
-  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly env: Readonly<NodeJS.ProcessEnv>;
   readonly existingPools: readonly string[];
 },): string {
   if (env[GITHUB_ACTIONS_VARIABLE] !== 'true')
@@ -51,29 +64,48 @@ export function refusalOfThisMachine({
 }
 
 /**
+ Read the zpool listing, or empty text when the program is missing or names no pool.
+
+ @returns the pool listing text
+ */
+async function zpoolListingOrEmpty(): Promise<string> {
+  try {
+    /**
+     The pool listing the kernel reader answered, kept whole because its exit status decides emptiness.
+     */
+    const result = await execFileAsync(
+      'zpool',
+      [
+        'list',
+        '-H',
+        '-o',
+        'name',
+      ],
+    );
+    return result.stdout;
+  }
+  catch (error) {
+    console.log(`zfs add suite: zpool list could not answer, so this machine names no pools: ${String(error,)}`);
+    return '';
+  }
+}
+
+/**
  Every pool imported on this machine, or none when `zpool` is missing or names none.
 
  @returns the pool names, one per imported pool
 
  @example
  ```ts
- existingPoolsOnThisMachine();
+ await existingPoolsOnThisMachine();
  ```
  */
-export function existingPoolsOnThisMachine(): readonly string[] {
-  const result = spawnSync(
-    'zpool',
-    [
-      'list',
-      '-H',
-      '-o',
-      'name',
-    ],
-    { encoding: 'utf8', },
-  );
-  if ((result.error) || (result.status !== 0))
-    return [];
-  return result.stdout
+export async function existingPoolsOnThisMachine(): Promise<readonly string[]> {
+  /**
+   The pool listing, empty when `zpool` is absent so a machine without ZFS reads as having no pool.
+   */
+  const listing = await zpoolListingOrEmpty();
+  return listing
     .split('\n',)
     .map(function trimmed(line: string,): string {
       return line.trim();
@@ -87,6 +119,7 @@ export function existingPoolsOnThisMachine(): readonly string[] {
  Refuse to use this machine as the suite's guest unless it is a throwaway GitHub runner with no pool yet.
 
  @param env - the environment the run reads
+ 
  @param existingPools - every pool imported on this machine
 
  @throws Error naming the fact that refused
@@ -96,16 +129,23 @@ export function existingPoolsOnThisMachine(): readonly string[] {
  assertThisMachineIsAThrowawayGitHubRunner({ env: process.env });
  ```
  */
-export function assertThisMachineIsAThrowawayGitHubRunner({
+export async function assertThisMachineIsAThrowawayGitHubRunner({
   env = process.env,
-  existingPools = existingPoolsOnThisMachine(),
+  existingPools,
 }: {
-  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
   readonly existingPools?: readonly string[];
-} = {},): void {
+} = {},): Promise<void> {
+  /**
+   The pools imported now when the caller named none, because the real listing decides whether the machine is fresh.
+   */
+  const pools = existingPools ?? await existingPoolsOnThisMachine();
+  /**
+   The guard answer in words, empty only when this machine may be the guest.
+   */
   const refusal = refusalOfThisMachine({
     env,
-    existingPools,
+    existingPools: pools,
   },);
   if (refusal !== '')
     throw new Error(refusal,);

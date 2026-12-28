@@ -112,7 +112,9 @@ export async function answerToAGuestCommand({
   /**
    The command's process, its two output streams read as they arrive.
    */
-  const child = (options.backend.local === true)
+  const child = (options.backend
+    .local
+    === true)
     ? spawn(
       'sh',
       [
@@ -223,7 +225,9 @@ export async function guest({
   /**
    The `mvm exec` process, or this machine's own shell, its whole output written into the log.
    */
-  const child = (options.backend.local === true)
+  const child = (options.backend
+    .local
+    === true)
     ? spawn(
       'sh',
       [
@@ -301,7 +305,9 @@ export async function guestCapture({
    */
   const answer = await answerToAGuestCommand({
     options,
-    command: (options.backend.local === true)
+    command: (options.backend
+      .local
+      === true)
       ? guestCommandOf({
         options,
         script,

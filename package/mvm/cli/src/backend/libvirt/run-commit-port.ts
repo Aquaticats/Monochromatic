@@ -53,10 +53,12 @@ import {
   localRunCommitBackingLinkPath,
   localRunCommitTemplatePath,
   localRunCommitTemplatesDir,
+  removeLocalRunCommitBackingLink,
   removeLocalRunCommitBackingLinks,
   removeLocalRunCommitTemplate,
   removeLocalRunCommitTemplateParts,
 } from './run-commit-templates.ts';
+import { localRunCommitTemplateUse, } from './run-commit-template-use.ts';
 
 //region Constants
 
@@ -276,6 +278,22 @@ export function createLibvirtRunCommitPort({
   return {
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating local run-commit machine ${request.name}`,);
+      /**
+       Backing links this template kept from machines that no longer stand and
+       that no live run is making, removed before this run makes its own.
+       */
+      const templateUse = await localRunCommitTemplateUse({
+        dir: templatesDirectory,
+        templateName: request.templateName,
+      },);
+      for (const link of templateUse.staleLinks) {
+        // oxlint-disable-next-line no-await-in-loop -- one stale backing link at a time
+        await removeLocalRunCommitBackingLink({
+          dir: templatesDirectory,
+          machineName: link.machineName,
+          templateName: request.templateName,
+        },);
+      }
       /**
        Backing link prepared for a run whose template already exists.
        */

@@ -1901,9 +1901,17 @@ and `mvm --backend libvirt destroy --all` reports them as kept templates rather 
 `mvm --backend libvirt remove-template <template name>` removes one kept local
 template from `~/.local/share/mvm/run-commit/`;
 it refuses a name that is not a file in that store or that names a machine,
-it refuses a template whose backing file or hidden backing links a machine still uses,
-says what it removed,
+it removes the hidden backing links of machines that do not exist and that no live run is making,
+and refuses a template whose backing file a standing machine names or whose lock a live run holds,
+naming `mvm --backend libvirt destroy <machine>` for each standing machine and
+`mvm --backend libvirt remove-template <template name>` once a live run ends;
+it says what it removed,
 and exits nonzero when it removed nothing.
+A run-owned provider record whose process still lives keeps the link and template of a machine being made,
+while a name or an age alone keeps neither.
+`mvm --backend libvirt leftovers` names only templates `remove-template` can remove.
+The background sweep after a cut-off run and the next `run-commit` of the template
+remove a backing link a run killed between linking it and defining its machine left.
 A `destroy` given a template's name says it is a template and names that command.
 [What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
 records the template file,
@@ -1999,6 +2007,27 @@ It keeps no worktree template,
 disk,
 schedule or checkout between runs:
 every run rents a fresh machine and ends it.
+An `ssh` connection that breaks with status 255 does not become the command's own status:
+mvm asks Amazon,
+within a bound and a few tries,
+whether the machine still runs.
+When Amazon gives no answer,
+the run says the connection broke and Amazon could not be asked,
+and ends with status 123.
+When the machine no longer runs,
+the run ends with status 121 and a sentence naming it,
+with the reason from Amazon's `StateReason.Code` and spot request `Status.Code`:
+it says Amazon took the spot machine back only when Amazon says so,
+names other reasons in plain words such as a shutdown from inside the machine,
+and says no reason is known when Amazon gives none.
+When the machine still runs,
+a short second connection reads the command's own status file:
+a command that ended with 255 ends the run with 255,
+its results pulled and its template rule as for any other status,
+while a connection that fails again or leaves no status ends with status 123 and says the connection broke off.
+Both lost statuses keep no template.
+[When Amazon took back a spot machine during a run](../../../doc/troubleshooting/amazon-spot-machine-taken-back-during-a-run-commit.md)
+records one such failure.
 In a region with a stored dev-tools image under 24 hours old,
 the run boots the newest one;
 the image carries `mvm=true`,

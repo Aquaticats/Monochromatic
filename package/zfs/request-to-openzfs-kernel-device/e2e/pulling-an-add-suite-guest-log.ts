@@ -162,7 +162,9 @@ export async function runSuiteShare({
     guestOptions.logDir,
     'step10-suite.log',
   );
-  if (guestOptions.backend.local === true) {
+  if (guestOptions.backend
+    .local
+    === true) {
     await writeFile(
       localSuiteLog,
       await guestCapture({
@@ -269,7 +271,9 @@ export async function runAccountArm({
     guestOptions.logDir,
     'step10-account.log',
   );
-  if (guestOptions.backend.local === true) {
+  if (guestOptions.backend
+    .local
+    === true) {
     await writeFile(
       localAccountLog,
       await guestCapture({

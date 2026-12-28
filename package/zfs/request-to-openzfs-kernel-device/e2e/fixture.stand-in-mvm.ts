@@ -426,7 +426,7 @@ function lockOwnerRuns(owner: number,): boolean {
  Whether a store lock folder has stood without an owner's number for longer than a living process needs to write it.
 
  @param lockPath - the lock folder path to judge
- *
+ 
  @returns whether the folder is older than that; a folder that is gone is not
  */
 async function storeLockHasNoOwnerForLong({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
