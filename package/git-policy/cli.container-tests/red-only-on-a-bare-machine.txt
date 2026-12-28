@@ -22,3 +22,5 @@ the_same_trickle_without_a_floor_is_progress	a shell whose /dev/tcp opens a TCP 
 the_status_needs_the_real_git_to_name_the_worktree	a working directory outside the rented checkout's own Git repository
 uninterpretable_answers_are_failures	a working directory outside the rented checkout's own Git repository
 uninterpretable_identity_output_stops	a working directory outside the rented checkout's own Git repository
+every_documented_hook_event_is_listed	Git's manual pages, which a minimized image leaves out
+a_help_request_beside_an_open_merge_answers_at_once_and_does_not_wait	Git's manual pages, which a minimized image leaves out
