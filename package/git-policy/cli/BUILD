@@ -14735,7 +14735,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir=\"{cargo-cache-home}/build/{workspace-path-hash}/library-tests\"', '--locked', '--offline', '--lib', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
+        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir=\"{cargo-cache-home}/build/{workspace-path-hash}/library-tests\"', '--locked', '--offline', '--lib', '--test', 'native_binary', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
     ],
     execution_dependencies=[
         ":sources",

@@ -1,0 +1,46 @@
+name: probe which machines can run the ZFS suite
+# A trial on one branch. It goes before this branch lands.
+on:
+  push:
+    branches:
+      - feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: github-latest
+            runner: '["ubuntu-latest"]'
+          - machine: github-24
+            runner: '["ubuntu-24.04"]'
+          - machine: namespace-24
+            runner: '["nscloud-ubuntu-24.04-amd64-8x16-with-features", "namespace-features:container.privileged=true"]'
+    name: probe (${{ matrix.machine }})
+    runs-on: ${{ fromJSON(matrix.runner) }}
+    timeout-minutes: 12
+    steps:
+      - name: Say what the machine is
+        run: |
+          uname -r; nproc; free -g | sed -n 2p; . /etc/os-release; echo "FACT os $PRETTY_NAME"
+          echo "FACT kvm $(ls -l /dev/kvm 2>&1)"
+          echo "FACT apparmor $(cat /sys/module/apparmor/parameters/enabled 2>&1)"
+          echo "FACT systemd $(systemctl is-system-running 2>&1)"
+          echo "FACT disk $(df -h --output=avail / | tail -1)"
+      - name: Load ZFS and make a pool
+        continue-on-error: true
+        run: |
+          sudo apt-get update --quiet > /tmp/a.log 2>&1; sudo apt-get install --yes --quiet zfsutils-linux zfs-zed apparmor-utils > /tmp/i.log 2>&1; echo "FACT install $?"
+          sudo modprobe zfs 2>&1 || sudo apt-get install --yes --quiet "linux-modules-extra-$(uname -r)" 2>&1 | tail -2
+          sudo modprobe zfs; echo "FACT modprobe $?"; zfs version
+          truncate --size=4G /var/tmp/pool.img; sudo zpool create probepool /var/tmp/pool.img; echo "FACT pool $?"
+          sudo zfs create probepool/a && sudo zfs snapshot probepool/a@one && sudo zfs clone probepool/a@one probepool/b; echo "FACT clone $?"
+          mount | grep probepool; sudo zfs allow -d -u "$USER" diff probepool; echo "FACT allow $?"
+          systemctl is-active zfs-zed 2>&1; sudo systemctl start zfs-zed; echo "FACT zed $?"
+      - name: Load an AppArmor profile
+        continue-on-error: true
+        run: |
+          printf 'profile probe-one /usr/bin/true {\n  /usr/bin/true mr,\n  /{,usr/}lib/** mr,\n  /etc/ld.so.cache r,\n}\n' > /tmp/probe-one
+          sudo apparmor_parser --replace /tmp/probe-one; echo "FACT parser $?"
+          sudo aa-status 2>/dev/null | grep -c probe-one; aa-exec -p probe-one -- /usr/bin/true; echo "FACT exec $?"
