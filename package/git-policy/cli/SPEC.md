@@ -14476,6 +14476,17 @@ its unmerged entries and the files someone is resolving by hand stay byte for by
 and the paths it holds unmerged are never carried,
 so a second merge whose own paths those are is refused with them named,
 which is that path's content conflict no resolver settles.
+Unmerged entries at paths the second merge does not carry are left out of the captured index,
+so the open merge's conflict stages do not stop the save:
+the second merge is saved on its side reference and the next git command lands it
+after the open merge is concluded or aborted,
+with or without a recorded `rerere` resolution in the open merge's worktree.
+An index can hold unmerged entries with no `MERGE_HEAD`,
+as after a conflicted `git stash pop`:
+the capture itself refuses any path whose index entry is unmerged before it records that path,
+and a merge beside such a conflict that changes only other paths follows Git and is refused with Git's own unmerged-files answer,
+leaving the conflict stages,
+the worktree bytes and the stash entry as they were.
 The one other ending this path keeps is a merge that cannot create a commit (a fast-forward,
 or nothing to merge):
 it has no result a side reference can keep,
@@ -32234,6 +32245,9 @@ the worktree against it
 whose unmerged entries are the operation's own state and are left out).
 A path that still holds the recorded result was never touched by the person,
 so an untouched conflicted path is not named;
+a path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there is Git's own work,
+compared by running Git's own `rerere` over the recorded resolution and this conflict in a private Git directory,
+and anything different or uncomparable stays the person's;
 a resolution written over it is,
 and a resolution staged over it is named as content only the index holds,
 because the worktree still holds the recorded result.

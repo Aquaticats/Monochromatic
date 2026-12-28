@@ -213,11 +213,50 @@ pub(crate) struct Entry {
 }
 
 /// What:
+///  The paths whose index entry is unmerged,
+///  each once.
+/// Why:
+///   Such a path holds conflict stages left by another command,
+///  not one staged entry the capture may record as the person's staged work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function unmergedPathsAwaiting(context, root): Promise<Uint8Array[]>;
+/// ```
+pub(crate) async fn unmerged_paths_awaiting(
+    context: &GitContext,
+    root: &Path,
+) -> Result<Vec<Vec<u8>>, String> {
+    let arguments: Vec<OsString> = vec![
+        OsString::from("ls-files"),
+        OsString::from("--unmerged"),
+        OsString::from("-z"),
+    ];
+    let output: GitOutput = run_bytes_awaiting(context, root, arguments.as_slice(), None).await?;
+    if !output.succeeded() {
+        return Err(format!("git ls-files failed: {}", output.error_text()));
+    }
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for field in output.stdout.split(is_nul_byte) {
+        let Some(split) = field.iter().position(is_a_tab) else {
+            continue;
+        };
+        let path: Vec<u8> = field[split + 1..].to_vec();
+        if !paths.contains(&path) {
+            paths.push(path);
+        }
+    }
+    return Ok(paths);
+}
+
+/// What:
 ///  Every stage-0 index entry,
 /// which is what the person's staged work is.
 /// Why:
 ///   One read serves every path,
-/// and an entry of another stage is a conflict the merge must not be run over.
+/// and a record of another stage belongs to a conflict another command left open in this checkout,
+/// so it is not the person's staged entry and is left out here.
+///   The merge's own paths are refused before they are written when another merge holds them unmerged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,9 +286,7 @@ pub(crate) async fn staged_entries_awaiting(
             continue;
         };
         if *stage != "0" {
-            return Err(String::from(
-                "the index holds unmerged entries, which native Git reports itself",
-            ));
+            continue;
         }
         found.push(Entry {
             mode: String::from(*mode),

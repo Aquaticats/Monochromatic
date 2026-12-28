@@ -232,6 +232,22 @@ pub(crate) fn abort_discard(
     )?;
     let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
     let mut index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
+    // A path whose file is exactly the postimage a recorded rerere resolution put there is Git's own work,
+    //  not the person's: anything else, or anything that cannot be compared, stays counted as theirs.
+    if baseline == DiscardBaseline::RecordedResult && !worktree_paths.is_empty() {
+        let excused: Vec<Vec<u8>> =
+            crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere::paths_a_recorded_rerere_resolution_put_there(
+                facts,
+                worktree_paths.as_slice(),
+            );
+        let mut kept_paths: Vec<Vec<u8>> = Vec::with_capacity(worktree_paths.len());
+        for path in worktree_paths {
+            if !excused.contains(&path) {
+                kept_paths.push(path);
+            }
+        }
+        worktree_paths = kept_paths;
+    }
     // A merge abort asks the ignored- and untracked-file questions only about the paths it can write back.
     let mut written_paths: Option<Vec<Vec<u8>>> = None;
     // A path the merge did not change, whose index entry is the restored commit's, is one the abort leaves alone:

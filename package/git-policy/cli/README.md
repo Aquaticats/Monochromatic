@@ -6327,6 +6327,15 @@ in the worktree or in the index,
 and that ref is there for a rebase,
 a cherry-pick and an `am` as well as for a merge:
 a path that still holds the recorded result was never touched by you.
+A path whose worktree file holds exactly the postimage a recorded `rerere` resolution put there is Git's own work too:
+Git prints `Resolved '<path>' using previous resolution.` and leaves the postimage in the worktree
+while the index entry stays unmerged,
+so the wrapper compares the file with what Git's own `rerere` writes when the recorded resolution
+is applied to this conflict in a private Git directory,
+never touching the checkout.
+A file you changed after that resolution,
+a resolution you wrote with no record,
+or a file that cannot be compared stays your work and the abort is refused.
 For a merge,
 an unstaged edit on a path the merge never changed survives `git merge --abort`,
 so it is kept and not refused;
@@ -7237,14 +7246,12 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   or nothing to merge):
   when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed
   ([Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md` gives the reason).
-- A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
-  status 128,
-  with its `error: Merging is not possible because you have unmerged files.`,
-  its `fatal: Exiting because of an unresolved conflict.`,
-  and no line of the wrapper's naming a side reference;
-  the branch does not move,
-  and although the wait's last line has said the merge is finished beside the checkout,
-  the lines after it say that nothing was saved and no side reference names it.
+- A merge beside an open merge whose index holds an unmerged path and has staged a path the second merge changes
+  is saved on a side reference as the wait line says:
+  the capture leaves out the open merge's unmerged entries and keeps the stage-0 entries and the worktree files,
+  so the next git command lands the saved merge after the open merge is concluded or aborted.
+  With a recorded `rerere` resolution of the open merge's conflict the same holds,
+  because the postimage stands in the worktree while the index entry stays unmerged.
 - A merge typed with an option the wrapper passes to Git unchanged waits for the open merge first,
   under the same bound as a merge the wrapper completes,
   and then passes the whole command to native Git unchanged with nothing saved.
