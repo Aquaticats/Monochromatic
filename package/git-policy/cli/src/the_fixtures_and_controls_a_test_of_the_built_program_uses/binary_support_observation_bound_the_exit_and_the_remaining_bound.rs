@@ -15,11 +15,11 @@
 //! const ending = endingOfAnExitReadFirst(line, started, status);
 //! ```
 
+use crate::supervisor_proc::tick;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Ending,
     LineBound,
 };
-use crate::supervisor_proc::tick;
 use std::os::unix::process::ExitStatusExt as _;
 
 /// What:
@@ -40,7 +40,7 @@ use std::os::unix::process::ExitStatusExt as _;
 /// ```ts
 /// const left = birthTicks * tick + bound - bootNow(); // never longer than the bound
 /// ```
-fn remaining_of(
+pub(crate) fn remaining_of(
     started: u64,
     bound: std::time::Duration,
 ) -> std::time::Duration {
@@ -97,7 +97,7 @@ fn boot_now_ns() -> u128 {
 /// if (remainingOf(started, line.stated) > 0) return Ending.Itself; // the line's bound was not reached yet
 /// return Ending.AtTheBound;
 /// ```
-fn ending_of_an_exit_read_first(
+pub(crate) fn ending_of_an_exit_read_first(
     line: LineBound,
     started: u64,
     status: std::process::ExitStatus,
@@ -127,7 +127,7 @@ fn ending_of_an_exit_read_first(
 ///  and another process of the account can be given it at once;
 ///  `WNOWAIT` leaves the child a zombie,
 ///  so its number and its group's number still name it while this wait may still have to signal them.
-fn wait_for_the_exit(pid: libc::pid_t) -> std::io::Result<()> {
+pub(crate) fn wait_for_the_exit(pid: libc::pid_t) -> std::io::Result<()> {
     let mut ended: libc::siginfo_t = unsafe { std::mem::zeroed() };
     loop {
         // SAFETY: `waitid` writes the one `siginfo_t` it is given and reads no memory of ours;
