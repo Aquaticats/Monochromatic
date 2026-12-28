@@ -159,7 +159,16 @@ fn opus_songs_end_where_the_file_says() {
     let reference = crate::test_fixture::fixture("tone.wav");
     let (reference_spec, reference_samples) =
         decode_all(&reference).expect("the reference tone decodes");
-    for name in ["tone.opus", "tone.mka", "tone.mkv", "tone.webm"] {
+    for name in [
+        "tone.opus",
+        "tone.mka",
+        "tone.mkv",
+        "tone.webm",
+        "tone-opus.mp4",
+        "tone-short-2.5.opus",
+        "tone-short-2.5.mka",
+        "tone-short-2.5.mp4",
+    ] {
         let path = crate::test_fixture::fixture(name);
         let (spec, samples) = decode_all(&path).expect("the Opus fixture decodes");
         assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
@@ -248,7 +257,10 @@ fn m4a_songs_end_where_the_file_says() {
         let (reference_spec, reference_samples) =
             decode_all(&reference_path).expect("the reference fixture decodes");
         assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
-        assert_eq!(spec.channels, reference_spec.channels, "{name}: channel count");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
         assert_eq!(
             samples.len(),
             reference_samples.len(),

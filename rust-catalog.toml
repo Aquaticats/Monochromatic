@@ -156,7 +156,7 @@ swash = ">=0.2.11"
 # A daily run in the fork (.github/workflows/take-in-the-makers-newest-commits.yml there) merges the makers' newest
 # commits when every test passes.
 # package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts moves `rev` to the newest commit of `main`.
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "9815cae602ddfc91f6226ec374b0faff877b86d2" }
+symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "14652b5a2993c41cedbbd3d87eb5fad8d1f20995" }
 sysinfo = ">=0.40.5"
 tar = ">=0.4.47"
 tempfile = ">=3.27.0"

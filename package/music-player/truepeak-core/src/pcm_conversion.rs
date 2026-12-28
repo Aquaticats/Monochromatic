@@ -10,10 +10,9 @@
 ///      `pub fn opus_audible_samples<'a>(scratch: &'a [f32], frames: usize, channels: usize,
 ///           pre_skip: &mut usize, trim_start: usize, trim_end: usize) -> (&'a [f32], usize)`.
 ///  Slices one decoded Opus packet from the interleaved scratch buffer after dropping
-///  the remaining encoder pre-skip frames,
-///  the packet's start trim,
-///  and its end trim,
-///  and reduces `pre_skip` by the dropped count.
+///  the larger of the remaining encoder pre-skip frames and the packet's start trim,
+///  then its end trim,
+///  and reduces `pre_skip` by the frames cut from the front.
 ///  The second answer is how many frames were dropped from the front of the decoded packet,
 ///  so the caller puts the first kept frame at the right timestamp.
 ///  `&'a [f32]` borrows the scratch buffer read-only (sibling `Vec<f32>` would copy);
@@ -22,18 +21,20 @@
 ///       Changing trim handling changes the first and last PCM samples and can change the measured true peak;
 ///       keeping it in shared,
 ///      source-hashed code makes both apps measure identically and makes edits update the identity automatically.
+///     The pre-skip and a packet's start trim can describe the same frames (an MP4 edit list sets both),
+///     so the larger of what is left of the pre-skip and the start trim is cut once,
+///     and the pre-skip goes down by the frames actually cut.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function opusAudibleSamples(scratch: Float32Array, frames: number, channels: number, preSkip: { value: number }, trimStart: number, trimEnd: number): [Float32Array, number] {
-///   const preSkipFrames = Math.min(preSkip.value, frames);
-///   preSkip.value -= preSkipFrames;
-///   const startTrimFrames = Math.min(trimStart, frames - preSkipFrames);
-///   const endTrimFrames = Math.min(trimEnd, frames - preSkipFrames - startTrimFrames);
-///   const skipped = preSkipFrames + startTrimFrames;
-///   const kept = frames - skipped - endTrimFrames;
-///   const start = skipped * channels;
-///   return [scratch.subarray(start, start + kept * channels), skipped];
+///   const startFrames = Math.min(frames, Math.max(preSkip.value, trimStart));
+///   preSkip.value = Math.max(0, preSkip.value - startFrames);
+///   const afterStart = frames - startFrames;
+///   const endTrimFrames = Math.min(trimEnd, afterStart);
+///   const kept = afterStart - endTrimFrames;
+///   const start = startFrames * channels;
+///   return [scratch.subarray(start, start + kept * channels), startFrames];
 /// }
 /// ```
 pub fn opus_audible_samples<'stream>(
@@ -44,23 +45,19 @@ pub fn opus_audible_samples<'stream>(
     trim_start: usize,
     trim_end: usize,
 ) -> (&'stream [f32], usize) {
-    // Never drop more priming frames than this packet actually contains.
-    let pre_skip_frames = (*pre_skip).min(frames);
-    // Track how much priming remains for later packets.
-    *pre_skip -= pre_skip_frames;
-    // The packet's own start trim applies after the stream's priming frames are gone.
-    let after_pre_skip = frames - pre_skip_frames;
-    let start_trim_frames = trim_start.min(after_pre_skip);
+    // The pre-skip and the packet's start trim can cover the same frames, so cut the larger once.
+    let start_frames = frames.min((*pre_skip).max(trim_start));
+    // Count the pre-skip down by the frames actually cut.
+    *pre_skip = pre_skip.saturating_sub(start_frames);
     // The end trim takes what remains from the back and never borrows from the front.
-    let after_start = after_pre_skip - start_trim_frames;
+    let after_start = frames - start_frames;
     let end_trim_frames = trim_end.min(after_start);
     // Convert the kept frame counts into interleaved slice bounds.
-    let skipped = pre_skip_frames + start_trim_frames;
     let kept = after_start - end_trim_frames;
-    let start = skipped * channels;
+    let start = start_frames * channels;
     let end = start + kept * channels;
     // Hand back only the audible interleaved range and the frames skipped at the front.
-    return (&scratch[start..end], skipped);
+    return (&scratch[start..end], start_frames);
 }
 
 /// What:

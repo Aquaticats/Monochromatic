@@ -199,7 +199,6 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         time_base: None,
         origin: None,
         place: None,
-        ended: false,
         last: Default::default(),
     };
 
@@ -255,7 +254,16 @@ fn all_samples(name: &str) -> (AudioSpec, Vec<f32>) {
 #[test]
 fn opus_songs_end_where_the_file_says() {
     let (reference_spec, reference_samples) = all_samples("tone.wav");
-    for name in ["tone.opus", "tone.mka", "tone.mkv", "tone.webm"] {
+    for name in [
+        "tone.opus",
+        "tone.mka",
+        "tone.mkv",
+        "tone.webm",
+        "tone-opus.mp4",
+        "tone-short-2.5.opus",
+        "tone-short-2.5.mka",
+        "tone-short-2.5.mp4",
+    ] {
         let (spec, samples) = all_samples(name);
         assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
         assert_eq!(

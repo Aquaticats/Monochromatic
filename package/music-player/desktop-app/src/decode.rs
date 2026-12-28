@@ -217,11 +217,8 @@ use truepeak_core::seek_to_the_place::{
 #[path = "decode_seek.rs"]
 mod seeking;
 
-/// The test counter of reopened readers.
-#[cfg(test)]
-pub(crate) use seeking::reopens;
 /// What:
-///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
+///     `pub(crate) use` hands these on to the rest of this crate under the name of this module.
 /// Why:
 ///     `opus.rs` seeks the same way.
 ///
@@ -232,7 +229,6 @@ pub(crate) use seeking::reopens;
 pub(crate) use seeking::{
     format_of,
     place_of,
-    reopen_after_the_end,
     seek_format,
 };
 /// The shared container helpers used by the decoder and Opus source.
@@ -528,16 +524,6 @@ struct SymphoniaSource {
     /// ```
     place: Option<i64>,
     /// What:
-    ///     `ended: bool` says that the reader has answered that there are no more packets.
-    /// Why:
-    ///     An MP4 reader in that state cannot read again after a seek.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// ended: boolean;
-    /// ```
-    ended: bool,
-    /// What:
     ///     `last: LastSound` is the sound handed out last.
     /// Why:
     ///     A seek into it or just past it needs no move of the reader.
@@ -697,7 +683,6 @@ impl SymphoniaSource {
             time_base,
             origin: None,
             place: None,
-            ended: false,
             last: LastSound::default(),
             largest_packet: packet_size::largest_packet_bytes(audio_params),
         };
@@ -851,11 +836,7 @@ impl SymphoniaSource {
                     // ```ts
                     // return [];
                     // ```
-                    Ok(None) => {
-                        // Remembered, because a seek from here may need the reader opened again.
-                        self.ended = true;
-                        return Ok(Vec::new());
-                    }
+                    Ok(None) => return Ok(Vec::new()),
                     // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
                     //           reset-required (e.g. chained Ogg) as end-of-track.
                     // Why:      End cleanly instead of resetting.
@@ -1198,17 +1179,6 @@ impl Source for SymphoniaSource {
             return Ok(());
         }
         self.last.forget();
-        // What:     `if self.ended { self.reopen()?; }`: `?` hands an error on to our caller.
-        // Why:      See `reopen`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.ended) this.reopen();
-        // ```
-        if self.ended {
-            reopen_after_the_end(&mut self.format)?;
-            self.ended = false;
-        }
         // What:     `let Some(format) = ... else { ... }` as in the decode loop; `Err` is the failure answer.
         // Why:      Without a reader there is nothing to seek in.
         //

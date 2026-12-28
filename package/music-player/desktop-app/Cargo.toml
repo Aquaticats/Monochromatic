@@ -368,7 +368,7 @@ serde_json = ">=1.0.157"
 slint = ">=1.19.1"
 slint-build = ">=1.19.1"
 swash = ">=0.2.11"
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "9815cae602ddfc91f6226ec374b0faff877b86d2" }
+symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "14652b5a2993c41cedbbd3d87eb5fad8d1f20995" }
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 wayland-backend = ">=0.3.17"

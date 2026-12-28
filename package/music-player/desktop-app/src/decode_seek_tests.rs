@@ -130,6 +130,41 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
     }
 }
 
+// A song resumed before any sound was played seeks from the right second 0:
+// Ogg Opus, Opus in WebM and an M4A with a lead-in.
+#[test]
+fn a_song_resumed_before_a_sound_was_played_keeps_the_place() {
+    for (name, tolerance) in [
+        ("seek.opus", 0.1),
+        ("seek.webm", 0.1),
+        ("seek.aac.m4a", 0.001),
+    ] {
+        let mut whole_source = track(name);
+        let spec = whole_source.spec();
+        let channels = usize::from(spec.channels);
+        let whole = rest(whole_source.as_mut());
+        let mut source = track(name);
+        source
+            .seek(0.3)
+            .expect("a seek to the middle right after opening");
+        let _ = source.next_chunk().expect("a chunk after the middle seek");
+        source.seek(1.0).expect("a seek to one second");
+        let heard = rest(source.as_mut());
+        let skipped = ((1.0 * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
+        let expected = &whole[skipped.min(whole.len())..];
+        assert_eq!(heard.len(), expected.len(), "{name}: resumed length");
+        let worst = heard
+            .iter()
+            .zip(expected)
+            .map(|(one, other)| return (one - other).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            worst <= tolerance,
+            "{name}: a resumed sample at one second differs by {worst}"
+        );
+    }
+}
+
 // A WAV file at 8000 Hz mono with the given 16-bit samples.
 fn wav(samples: &[i16]) -> Vec<u8> {
     let data = u32::try_from(samples.len() * 2).expect("a short test file");
@@ -280,10 +315,9 @@ fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
     );
 }
 
-/// No track is opened again after its end:
-/// the fork's Symphonia seeks again after its end in every container.
+/// Every container seeks again after its end.
 #[test]
-fn no_reader_is_opened_again_after_its_end() {
+fn a_track_seeks_again_after_its_end() {
     for name in [
         "seek.flac",
         "seek.opus",
@@ -294,9 +328,7 @@ fn no_reader_is_opened_again_after_its_end() {
     ] {
         let mut source = track(name);
         let _ = rest(source.as_mut());
-        let before = crate::decode::reopens();
         source.seek(0.0).expect("the track seeks after its end");
-        assert_eq!(crate::decode::reopens(), before, "{name} was opened again");
         assert!(
             !source.next_chunk().expect("the track decodes").is_empty(),
             "{name} plays again from its start"

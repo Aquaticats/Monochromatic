@@ -75,7 +75,6 @@ use crate::decode::{
     format_of,
     frames_from_ticks,
     place_of,
-    reopen_after_the_end,
     seek_format,
 };
 
@@ -297,8 +296,6 @@ pub struct OpusSource {
     /// pending?: number[];
     /// ```
     pending: Option<Vec<f32>>,
-    /// Whether the reader has answered that there are no more packets.
-    ended: bool,
     /// What:
     ///     `last: LastSound` is the sound handed out last.
     /// Why:
@@ -375,10 +372,7 @@ impl OpusSource {
                     // ```ts
                     // return [];
                     // ```
-                    Ok(None) => {
-                        self.ended = true;
-                        return Ok(Vec::new());
-                    }
+                    Ok(None) => return Ok(Vec::new()),
                     // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
                     //           reset-required as end-of-track.
                     // Why:      Simple player: end instead of resetting.
@@ -740,7 +734,6 @@ impl OpusSource {
             pre_skip,
             time_base,
             origin: None,
-            ended: false,
             place: None,
             pending: None,
             last: LastSound::default(),
@@ -868,10 +861,6 @@ impl Source for OpusSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        if self.ended {
-            reopen_after_the_end(&mut self.format)?;
-            self.ended = false;
-        }
         let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
         if let Some(tail) = self.last.from(place, rate) {
             self.place = tail.is_empty().then_some(place);
