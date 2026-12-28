@@ -575,4 +575,34 @@ export async function packageArchiveFilesOf({ folder, }: { readonly folder: stri
   return files.toSorted();
 }
 
+/**
+ Removes APT's root-only working files from the cache folder, so the job's cache tar can read the folder.
+
+ @param folder - Cache folder
+
+ @example
+ ```ts
+ await removeAptCacheWorkingFiles({ folder });
+ ```
+ */
+export async function removeAptCacheWorkingFiles({ folder, }: { readonly folder: string; },): Promise<void> {
+  await rm(
+    join(
+      folder,
+      'partial',
+    ),
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  await rm(
+    join(
+      folder,
+      'lock',
+    ),
+    { force: true, },
+  );
+}
+
 //endregion The cache folder
