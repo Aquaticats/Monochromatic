@@ -442,11 +442,20 @@ async function main(): Promise<void> {
           .write('us-east-1a',);
       }
     }
-    else if ((machines.guest === 'spot-taken-back') || (machines.guest === 'connection-breaks')) {
+    else if ((machines.guest === 'spot-taken-back') || (machines.guest === 'ended-by-timer') || (machines.guest === 'connection-breaks')) {
       if (machines.guest === 'spot-taken-back') {
+        await setStandInMachinesState({
+          spotStatus: 'instance-terminated-no-capacity',
+          state: 'shutting-down',
+          stateDirectory,
+          stateReason: 'Server.SpotInstanceTermination',
+        },);
+      }
+      else if (machines.guest === 'ended-by-timer') {
         await setStandInMachinesState({
           state: 'shutting-down',
           stateDirectory,
+          stateReason: 'Client.InstanceInitiatedShutdown',
         },);
       }
       process.stderr

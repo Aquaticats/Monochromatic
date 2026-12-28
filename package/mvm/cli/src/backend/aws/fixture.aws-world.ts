@@ -113,6 +113,7 @@ export type MachineWorld = {
   readonly guest?:
     | 'held-by-a-firewall'
       | 'connection-breaks'
+      | 'ended-by-timer'
       | 'never-answers'
       | 'no-end-timer'
       | 'spot-taken-back';

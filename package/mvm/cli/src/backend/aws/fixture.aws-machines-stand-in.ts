@@ -78,6 +78,8 @@ export type StandInMachine = {
   readonly type: string;
   readonly market: string;
   readonly state: string;
+  readonly stateReason?: string;
+  readonly spotStatus?: string;
   readonly tags: readonly {
     readonly Key: string;
     readonly Value: string;
@@ -270,6 +272,8 @@ function machineFrom(value: unknown,): StandInMachine {
     market: value.market,
     region: value.region,
     state: value.state,
+    ...((typeof value.stateReason) === 'string' ? { stateReason: value.stateReason, } : {}),
+    ...((typeof value.spotStatus) === 'string' ? { spotStatus: value.spotStatus, } : {}),
     tags: tagsFrom(value.tags,),
     type: value.type,
   };
@@ -342,9 +346,12 @@ export async function filesIn(folder: string,): Promise<readonly string[]> {
 export async function setStandInMachinesState({
   state,
   stateDirectory,
+  ...reasons
 }: {
   readonly state: string;
   readonly stateDirectory: string;
+  readonly spotStatus?: string;
+  readonly stateReason?: string;
 },): Promise<void> {
   await Promise.all((await standInMachines(stateDirectory,)).map(function change(machine,) {
     return keep({
@@ -355,6 +362,7 @@ export async function setStandInMachinesState({
       ),
       value: {
         ...machine,
+        ...reasons,
         state,
       },
     },);
@@ -1108,8 +1116,46 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
               InstanceType: machine.type,
               Placement: { AvailabilityZone: `${region}a`, },
               State: { Name: machine.state, },
+              ...(machine.stateReason === undefined ? {} : { StateReason: { Code: machine.stateReason, }, }),
               Tags: machine.tags,
             },],
+          };
+        },),
+      },
+    };
+  }
+  if (operation === 'ec2 describe-spot-instance-requests') {
+    /**
+     Filter words.
+     */
+    const filters = wordsAfter({
+      argv,
+      option: '--filters',
+    },);
+    /**
+     Machines of the region matching every filter.
+     */
+    const listed = (await standInMachines(stateDirectory,)).filter(function wanted(machine,) {
+      return (machine.region === region)
+        && filters.every(function passed(filter,) {
+          return passes({
+            filter,
+            machine,
+          },);
+        },);
+    },);
+    return {
+      json: {
+        SpotInstanceRequests: listed.map(function request(machine,) {
+          return {
+            InstanceId: machine.id,
+            Status: machine.spotStatus === undefined
+              ? {}
+              : {
+                Code: machine.spotStatus,
+                Message: 'the stand-in records this status',
+                UpdateTime: '2026-12-28T09:14:23Z',
+              },
           };
         },),
       },
