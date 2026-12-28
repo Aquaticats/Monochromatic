@@ -525,7 +525,12 @@ fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
     let work: PathBuf = work_directory(common_dir(&setup).as_path());
     enqueue(work.as_path(), &item).expect("the push is recorded for the service");
     // The killed service had claimed it, and last renewed its claim a lease minus a few seconds ago.
-    let last_renewal: ClaimTime = ClaimTime::read().rewound(CLAIM_LEASE - Duration::from_secs(4));
+    // Why the wall clock alone: `rewound` moves the monotonic clock too, which sits at a host's uptime
+    // and saturates at zero on a host younger than the age, leaving the claim younger by that uptime.
+    // A reading with no boot ID is judged by the wall clock, which works on a host of any uptime.
+    let last_renewal: ClaimTime = ClaimTime::read()
+        .wall_stepped_back(CLAIM_LEASE - Duration::from_secs(4))
+        .in_boot("");
     let claimed: PathBuf = work.join("claimed").join(claim_file_name(
         item.id().as_str(),
         "0123456789abcdef0123456789abcdef",
@@ -534,7 +539,30 @@ fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
     std::fs::rename(work.join("pending").join(item.id()), claimed.as_path())
         .expect("claimed by the dead service");
     wake_service(&setup);
-    wait_until_settled(&setup, commit.as_str());
+    let settled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        wait_until_settled(&setup, commit.as_str());
+    }));
+    if settled.is_err() {
+        let states: Vec<String> = ["pending", "claimed", "done", "failed"]
+            .iter()
+            .map(|state| {
+                let names: Vec<String> = std::fs::read_dir(work.join(state))
+                    .map(|entries| {
+                        return entries
+                            .flatten()
+                            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                            .collect();
+                    })
+                    .unwrap_or_default();
+                return format!("{state}={names:?}");
+            })
+            .collect();
+        panic!(
+            "the service never settled the push of {} in {work:?}: {states:?}; the services said: {}",
+            item.id(),
+            crate::support_fixture_service_log::service_log(setup.fixture.root.as_path())
+        );
+    }
     assert!(
         work.join("done").join(item.id()).exists(),
         "the push was made and settled as done"
