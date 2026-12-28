@@ -37,6 +37,7 @@ const OPENS_PER_READABLE_UNIT: usize = 2;
 const OPENS_PER_UNREADABLE_UNIT: usize = 1;
 const PROFILE_ENV: &str = "CARGO_SHADOW_READ_COST_PROFILE";
 const STATE_ENV: &str = "CARGO_SHADOW_READ_COST_STATE";
+const EXPECT_READ_ENV: &str = "CARGO_SHADOW_READ_COST_EXPECT_READ";
 
 fn at(now: i64) {
     crate::lean_clock::install(Some(Judgement {
@@ -68,8 +69,12 @@ fn read_cost_fixture() {
     };
     let profile: PathBuf = PathBuf::from(profile_text);
     let state: PathBuf = PathBuf::from(std::env::var(STATE_ENV).expect("the state folder"));
+    let expected: usize = std::env::var(EXPECT_READ_ENV)
+        .expect("the expected read count")
+        .parse()
+        .expect("a number");
     let pass: UnitsPass = one_pass(&profile, &state);
-    assert_eq!(pass.read, 1, "{:?}", pass.lines);
+    assert_eq!(pass.read, expected, "{:?}", pass.lines);
 }
 
 #[test]
@@ -78,7 +83,12 @@ fn read_cost_fixture_entry() {
     read_cost_fixture();
 }
 
-fn opens_in_profile(profile: &Path, state: &Path, scenario: &str) -> usize {
+fn opens_in_profile(
+    profile: &Path,
+    state: &Path,
+    scenario: &str,
+    expect_read: usize,
+) -> usize {
     let log_directory = scratch();
     let log: PathBuf = log_directory.path().join(format!("strace-{scenario}.log"));
     let status = std::process::Command::new("strace")
@@ -98,6 +108,7 @@ fn opens_in_profile(profile: &Path, state: &Path, scenario: &str) -> usize {
         ])
         .env(PROFILE_ENV, profile)
         .env(STATE_ENV, state)
+        .env(EXPECT_READ_ENV, expect_read.to_string())
         .status()
         .expect("strace runs the helper");
     assert!(status.success(), "{status:?}");
@@ -132,7 +143,7 @@ fn unchanged_and_one_rebuilt_unit_open_the_profile_once_or_not_at_all() {
     fs::create_dir_all(&state).expect("state");
     let first: UnitsPass = one_pass(&profile, &state);
     assert_eq!(first.read, 1, "{:?}", first.lines);
-    let unchanged: usize = opens_in_profile(&profile, &state, "unchanged");
+    let unchanged: usize = opens_in_profile(&profile, &state, "unchanged", 0);
     assert_eq!(
         unchanged, 0,
         "the unchanged profile with an unreadable fingerprint directory was opened"
@@ -144,10 +155,14 @@ fn unchanged_and_one_rebuilt_unit_open_the_profile_once_or_not_at_all() {
         NEW_COMPILER,
         NOW - HOUR,
     );
-    let rebuilt: usize = opens_in_profile(&profile, &state, "rebuilt");
+    let rebuilt: usize = opens_in_profile(&profile, &state, "rebuilt", 1);
     let one_read_bound: usize = PROFILE_AND_DEPS_DIRECTORY_OPENS
         + OPENS_PER_READABLE_UNIT * READABLE_UNITS_AFTER_REBUILD
         + OPENS_PER_UNREADABLE_UNIT * UNREADABLE_DIRECTORIES;
+    assert!(
+        rebuilt > 0,
+        "the rebuilt profile was not read"
+    );
     assert!(
         rebuilt <= one_read_bound,
         "the changed profile was opened {rebuilt} times, over the {one_read_bound} opens of one read"
