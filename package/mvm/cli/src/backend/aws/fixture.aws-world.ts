@@ -86,6 +86,11 @@ export type MachineWorld = {
     readonly times?: number;
   }>>;
   /**
+   How many `ec2 describe-instances` calls Amazon fails after the guest
+   connection breaks, before answering again.
+   */
+  readonly describeFailsAfterCommand?: number;
+  /**
    Operation whose answer is cut off after it acted.
    */
   readonly loses?: string;
@@ -106,10 +111,17 @@ export type MachineWorld = {
    */
   readonly neverTerminates?: boolean;
   /**
-   What goes wrong inside a machine: it never answers, or its end timer does
-   not run.
+   What goes wrong inside a machine: it never answers, its end timer does not
+   run, its connection breaks while it still runs, or Amazon takes a spot
+   machine back while its command runs.
    */
-  readonly guest?: 'held-by-a-firewall' | 'never-answers' | 'no-end-timer';
+  readonly guest?:
+    | 'held-by-a-firewall'
+      | 'connection-breaks'
+      | 'ended-by-timer'
+      | 'never-answers'
+      | 'no-end-timer'
+      | 'spot-taken-back';
   /**
    Whether `ssh` leaves a process behind that holds its error stream, as the
    Session Manager plugin can.

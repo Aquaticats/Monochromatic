@@ -360,7 +360,7 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
     );
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     git(
@@ -369,7 +369,7 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
             "add",
             "--",
             "pnpm-workspace.yaml",
-            "package/mvm/cli/package.json",
+            "package/example/cli/package.json",
         ],
     );
     git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
@@ -387,18 +387,18 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
     );
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "type": "module"}"#,
     );
     let found: Vec<PolicyFinding> = findings_of(add_outcome(
         repo.as_path(),
-        &os(&["package/mvm/cli/package.json"]),
+        &os(&["package/example/cli/package.json"]),
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
         vec![(
             "missing-catalog-entry",
-            event("package/mvm/cli/package.json")
+            event("package/example/cli/package.json")
         )]
     );
     assert!(
@@ -420,12 +420,12 @@ fn a_manifest_uses_the_snapshot_workspace_not_the_worktree_one() {
     );
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}, "sideEffects": false}"#,
     );
     let passed: Vec<PolicyFinding> = findings_of(add_outcome(
         repo.as_path(),
-        &os(&["package/mvm/cli/package.json"]),
+        &os(&["package/example/cli/package.json"]),
     ));
     assert_eq!(passed, Vec::<PolicyFinding>::new());
     remove(root.as_path());
@@ -443,7 +443,7 @@ fn removing_an_entry_still_in_use_is_refused() {
     );
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     git(
@@ -452,7 +452,7 @@ fn removing_an_entry_still_in_use_is_refused() {
             "add",
             "--",
             "pnpm-workspace.yaml",
-            "package/mvm/cli/package.json",
+            "package/example/cli/package.json",
         ],
     );
     git(repo.as_path(), &["commit", "--quiet", "--message=initial"]);
@@ -467,11 +467,13 @@ fn removing_an_entry_still_in_use_is_refused() {
         code_and_path(found.as_slice()),
         vec![(
             "missing-catalog-entry",
-            event("package/mvm/cli/package.json")
+            event("package/example/cli/package.json")
         )]
     );
     assert!(
-        found[0].message.contains("package/mvm/cli/package.json"),
+        found[0]
+            .message
+            .contains("package/example/cli/package.json"),
         "{}",
         found[0].message
     );
@@ -516,18 +518,18 @@ fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
     assert_eq!(paused, Vec::<PolicyFinding>::new());
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     let found: Vec<PolicyFinding> = findings_of(add_outcome(
         repo.as_path(),
-        &os(&["package/mvm/cli/package.json"]),
+        &os(&["package/example/cli/package.json"]),
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
         vec![(
             "missing-catalog-entry",
-            event("package/mvm/cli/package.json")
+            event("package/example/cli/package.json")
         )]
     );
     assert!(
@@ -555,7 +557,7 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
     );
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     let mut facts: ScriptedFacts = scripted_facts();
@@ -570,7 +572,7 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
         code_and_path(found.as_slice()),
         vec![(
             "missing-catalog-entry",
-            event("package/mvm/cli/package.json")
+            event("package/example/cli/package.json")
         )]
     );
     remove(root.as_path());
@@ -593,17 +595,17 @@ fn a_push_judges_spelling_only_with_the_two_commits() {
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     git(
         repo.as_path(),
-        &["add", "--", "package/mvm/cli/package.json"],
+        &["add", "--", "package/example/cli/package.json"],
     );
     git(repo.as_path(), &["commit", "--quiet", "--message=older"]);
     let older_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let older: ObjectId = parse_object_id(older_text.trim().as_bytes()).expect("older commit");
-    std::fs::remove_file(repo.join("package/mvm/cli/package.json")).expect("remove manifest");
+    std::fs::remove_file(repo.join("package/example/cli/package.json")).expect("remove manifest");
     write(
         repo.as_path(),
         "pnpm-workspace.yaml",
@@ -636,12 +638,12 @@ fn an_unreadable_workspace_file_fails_the_policy() {
     write(repo.as_path(), "pnpm-workspace.yaml", b"catalog: []\n");
     write(
         repo.as_path(),
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
     let outcome: PolicyOutcome = add_outcome(
         repo.as_path(),
-        &os(&["pnpm-workspace.yaml", "package/mvm/cli/package.json"]),
+        &os(&["pnpm-workspace.yaml", "package/example/cli/package.json"]),
     );
     match outcome {
         PolicyOutcome::Failed {

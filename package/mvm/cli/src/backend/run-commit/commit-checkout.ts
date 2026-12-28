@@ -115,6 +115,14 @@ export function runCommitScriptOf({
     osFamily: 'linux',
     words,
   },);
+  /**
+   Folder holding the command status file beside the marker folder.
+   */
+  const markerDirectory = posixQuotedWord(`${home}/.mvm`,);
+  /**
+   Path the command's own exit status is left at for a short second connection.
+   */
+  const statusPath = posixQuotedWord(`${home}/.mvm/command-status`,);
   return [
     'set -eu',
     'command_started=0',
@@ -169,9 +177,16 @@ export function runCommitScriptOf({
     'fi',
     `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
     'command_started=1',
+    `mkdir --parents ${markerDirectory}`,
+    `rm --force ${statusPath}`,
     // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
     'set +eu',
+    '(',
     commandLine,
+    ')',
+    'run_commit_status=$?',
+    `printf '%s\\n' "$run_commit_status" > ${statusPath}`,
+    'exit "$run_commit_status"',
     '',
   ].join('\n',);
 }

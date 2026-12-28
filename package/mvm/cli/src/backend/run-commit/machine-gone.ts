@@ -30,12 +30,29 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 //region Sentence
 
 /**
+ Why a provider's machine is gone, in the words the gone sentence uses.
+ */
+export type RunCommitMachineGoneReason =
+  | {
+    readonly kind: 'because';
+    readonly words: string;
+  }
+    | {
+      readonly kind: 'spot-taken-back';
+    }
+    | {
+      readonly kind: 'unknown';
+    };
+
+/**
  The line printed on standard error when a run gives up because its machine is
  gone.
 
  @param fullName - the machine's name as the provider knows it
 
  @param provider - provider word the run named
+
+ @param reason - provider's reason for the end, or omitted when the provider gives none
 
  @returns one sentence naming the machine and why the run stopped
 
@@ -47,11 +64,26 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 export function runCommitMachineGoneSentence({
   fullName,
   provider,
+  reason,
 }: {
   readonly fullName: string;
   readonly provider: string;
+  readonly reason?: RunCommitMachineGoneReason;
 },): string {
-  return `mvm: the machine ${fullName} on ${provider} is gone, so the run cannot read the command's output or exit status any more; the command is lost with the machine`;
+  /**
+   Tail every sentence ends with.
+   */
+  const tail = 'so the run cannot read the command\'s output or exit status any more; the command is lost with the machine';
+  if (reason?.kind === 'spot-taken-back') {
+    return `mvm: the spot machine ${fullName} on ${provider} was taken back by Amazon, ${tail}`;
+  }
+  if (reason?.kind === 'because') {
+    return `mvm: the machine ${fullName} on ${provider} is gone because ${reason.words}, ${tail}`;
+  }
+  if (reason?.kind === 'unknown') {
+    return `mvm: the machine ${fullName} on ${provider} is gone and no reason is known, ${tail}`;
+  }
+  return `mvm: the machine ${fullName} on ${provider} is gone, ${tail}`;
 }
 
 //endregion Sentence
