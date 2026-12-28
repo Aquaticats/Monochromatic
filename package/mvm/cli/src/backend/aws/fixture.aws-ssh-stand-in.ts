@@ -442,11 +442,13 @@ async function main(): Promise<void> {
           .write('us-east-1a',);
       }
     }
-    else if (machines.guest === 'spot-taken-back') {
-      await setStandInMachinesState({
-        state: 'shutting-down',
-        stateDirectory,
-      },);
+    else if ((machines.guest === 'spot-taken-back') || (machines.guest === 'connection-breaks')) {
+      if (machines.guest === 'spot-taken-back') {
+        await setStandInMachinesState({
+          state: 'shutting-down',
+          stateDirectory,
+        },);
+      }
       process.stderr
         .write('client_loop: send disconnect: Broken pipe\n',);
       process.exitCode = 255;

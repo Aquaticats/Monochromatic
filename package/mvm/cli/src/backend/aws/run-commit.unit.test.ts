@@ -30,6 +30,7 @@ import {
 import {
   AWS_DEFAULT_DELETE_AFTER,
   durationSeconds,
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -716,6 +717,34 @@ await describe({
         expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
         expect(result.stderr,).toContain('the spot machine mvm-aws-255-spot',);
         expect(result.stderr,).toContain('on aws was taken back by Amazon',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'says when the connection breaks while the machine still runs and ends 123',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'connection-breaks', }, },),
+        },);
+        /**
+         Run whose connection breaks while its machine still runs.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
+        expect(result.stderr,).toContain('broke off while its machine still runs',);
         expect(await runningMachinesOf(made,),).toEqual([],);
       },
     },),
