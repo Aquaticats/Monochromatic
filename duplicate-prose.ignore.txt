@@ -504,3 +504,5 @@ b07195dfb47a # the README says what a person meets and types there and the speci
 639734c99a51 # reworked on 2026-12-27: the README keeps what a person sees and types and the specification the mechanism, and each says the main thing and links to the other (git-policy README, git-policy SPEC)
 78bdceb7ca87 # the README passage is a dated owner answer kept as a record, the specification states the living rule, and its window passage is a different point (git-policy README, git-policy SPEC)
 4e54615f16bf # reworked on 2026-12-27: the README keeps what a person sees and types and the specification the mechanism, and each says the main thing and links to the other (git-policy README, git-policy SPEC)
+86d2c516ce84 # the README keeps the warning not to cancel while the removal may still run, the specification gives the rule, and the test's page describes its scene (git-policy README, git-policy SPEC, e2e/the-typed-command-against-a-shell-standing-in-the-clone)
+7982d257266a # the README says how a locked holder is ended and what the person reads, and the specification gives the reads and refusals behind it (git-policy README, git-policy SPEC)
