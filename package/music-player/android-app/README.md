@@ -75,6 +75,11 @@ Seeking in a WebM or Matroska file retries from further back when a reader lands
 as the shared seek step does for every format;
 our fork's Symphonia handles Matroska cues and seeks without reopening the reader
 (see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
+Opus and M4A songs end where the file says:
+the encoder pre-skip and each Opus packet's start and end trims are applied,
+and the lead-in and padding an M4A file cuts are not played.
+Opus ends to the sample in Ogg and MP4,
+and to the millisecond in WebM and Matroska.
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),

@@ -1,7 +1,7 @@
 //! Container helpers shared by both music players for files held in memory:
-//! length and timebase conversions,
+//! length conversions,
 //! the room a picture-bearing file gets,
-//! and reopening a Matroska reader before another seek try.
+//! and frame and tick conversion.
 
 /// Import the held file type.
 use monochromatic_file_read_ahead::{
@@ -190,12 +190,4 @@ pub fn ticks_from_frames(
     let denom = i128::from(base.denom.get());
     let value = i128::from(frames) * denom / (numer * i128::from(sample_rate));
     return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
-}
-
-/// Reopens a reader that reached its end when its container cannot seek from there.
-/// No container needs this since the fork's main seeks again after its end,
-/// so this answers `false` and keeps every reader.
-/// Answers whether it was reopened.
-pub fn reopen_after_the_end(_holder: &mut Option<Box<dyn FormatReader>>) -> Result<bool, Error> {
-    return Ok(false);
 }

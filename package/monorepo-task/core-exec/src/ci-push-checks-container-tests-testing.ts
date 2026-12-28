@@ -32,6 +32,7 @@ export {
   containerTestsShardTasksOf,
 } from './ci-push-checks-container-tests-shards.ts';
 export {
+  containerTestTaskNamesOf,
   isContainerTaskAddress,
   isContainerTestCandidateName,
   testableContainerTasksOf,

@@ -69,7 +69,7 @@ use truepeak_core::seek_to_the_place::{
 ///     or fails when there is none.
 ///     `as_deref` looks through the `Box` (an owned pointer to the demuxer).
 /// Why:
-///     There is none only after reopening failed.
+///     There is none only when no reader is open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,18 +84,6 @@ pub(crate) fn format_of(
             "seek: the file is not open".to_string(),
         )),
     };
-}
-
-/// Counts readers opened again after the end,
-/// for tests.
-#[cfg(test)]
-static REOPENS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-/// Number of readers opened again after the end,
-/// for tests.
-#[cfg(test)]
-pub(crate) fn reopens() -> usize {
-    return REOPENS.load(std::sync::atomic::Ordering::Relaxed);
 }
 
 /// [`format_of`] for a reader that is moved.
@@ -264,30 +252,5 @@ pub(crate) fn seek_format(
             time_base,
         },
     )?;
-    return Ok(());
-}
-
-/// What:
-///     `reopen_after_the_end` asks the shared helper whether this reader needs a new one after its end.
-///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder.
-/// Why:
-///     No container needs this since the fork's Symphonia seeks again after its end,
-///     so the shared helper answers false and keeps the reader.
-///     The call stays because `opus.rs` still calls it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
-/// ```
-pub(crate) fn reopen_after_the_end(
-    holder: &mut Option<Box<dyn FormatReader>>
-) -> Result<(), PlayerError> {
-    // The helper both apps share says whether this container needed a new reader; none does today.
-    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
-    tracing::debug!(reopened, "a seek after the end of the file");
-    #[cfg(test)]
-    if reopened {
-        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
     return Ok(());
 }

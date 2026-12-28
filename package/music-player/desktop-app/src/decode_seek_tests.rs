@@ -130,6 +130,92 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
     }
 }
 
+// One tick of a Matroska track in frames at `rate`, from its own time base.
+fn frames_per_tick(
+    name: &str,
+    rate: u32,
+) -> usize {
+    let path = crate::test_fixture::fixture(name);
+    let file = std::fs::File::open(&path).expect("the fixture opens for its time base");
+    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = symphonia::core::formats::probe::Hint::new();
+    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
+        hint.with_extension(extension);
+    }
+    let format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            stream,
+            symphonia::core::formats::FormatOptions::default(),
+            symphonia::core::meta::MetadataOptions::default(),
+        )
+        .expect("the fixture probes for its time base");
+    let track = format
+        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
+        .expect("the fixture has an audio track");
+    let time_base = track.time_base.expect("Matroska has a time base");
+    let frames =
+        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
+    return usize::try_from(frames.max(1)).expect("a tick covers frames");
+}
+
+// A song resumed before any sound was played seeks from the right second 0:
+// Ogg Opus and an M4A with a lead-in are exact to the sample; WebM is known to its tick.
+#[test]
+fn a_song_resumed_before_a_sound_was_played_keeps_the_place() {
+    for (name, tolerance, ticked) in [
+        ("seek.opus", 0.1, false),
+        ("seek.webm", 0.2, true),
+        ("seek.aac.m4a", 0.001, false),
+    ] {
+        let mut whole_source = track(name);
+        let spec = whole_source.spec();
+        let channels = usize::from(spec.channels);
+        let whole = rest(whole_source.as_mut());
+        let mut source = track(name);
+        source
+            .seek(0.3)
+            .expect("a seek to the middle right after opening");
+        let _ = source.next_chunk().expect("a chunk after the middle seek");
+        source.seek(1.0).expect("a seek to one second");
+        let heard = rest(source.as_mut());
+        let skipped = ((1.0 * f64::from(spec.rate)).round() as usize).saturating_mul(channels);
+        let expected = &whole[skipped.min(whole.len())..];
+        if ticked {
+            let tick_samples = frames_per_tick(name, spec.rate) * channels;
+            assert!(
+                heard.len().abs_diff(expected.len()) <= tick_samples,
+                "{name}: resumed length {} against {}, a tick is {tick_samples} samples",
+                heard.len(),
+                expected.len()
+            );
+            let overlap = heard.len().min(expected.len());
+            let heard_tail = &heard[heard.len() - overlap..];
+            let expected_tail = &expected[expected.len() - overlap..];
+            let worst = heard_tail
+                .iter()
+                .zip(expected_tail)
+                .map(|(one, other)| return (one - other).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(
+                worst <= tolerance,
+                "{name}: a resumed sample at one second differs by {worst}"
+            );
+        } else {
+            assert_eq!(heard.len(), expected.len(), "{name}: resumed length");
+            let worst = heard
+                .iter()
+                .zip(expected)
+                .map(|(one, other)| return (one - other).abs())
+                .fold(0.0_f32, f32::max);
+            assert!(
+                worst <= tolerance,
+                "{name}: a resumed sample at one second differs by {worst}"
+            );
+        }
+    }
+}
+
 // A WAV file at 8000 Hz mono with the given 16-bit samples.
 fn wav(samples: &[i16]) -> Vec<u8> {
     let data = u32::try_from(samples.len() * 2).expect("a short test file");
@@ -280,10 +366,9 @@ fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
     );
 }
 
-/// No track is opened again after its end:
-/// the fork's Symphonia seeks again after its end in every container.
+/// Every container seeks again after its end.
 #[test]
-fn no_reader_is_opened_again_after_its_end() {
+fn a_track_seeks_again_after_its_end() {
     for name in [
         "seek.flac",
         "seek.opus",
@@ -294,9 +379,7 @@ fn no_reader_is_opened_again_after_its_end() {
     ] {
         let mut source = track(name);
         let _ = rest(source.as_mut());
-        let before = crate::decode::reopens();
         source.seek(0.0).expect("the track seeks after its end");
-        assert_eq!(crate::decode::reopens(), before, "{name} was opened again");
         assert!(
             !source.next_chunk().expect("the track decodes").is_empty(),
             "{name} plays again from its start"

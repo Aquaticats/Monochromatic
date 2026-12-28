@@ -807,6 +807,7 @@ await describe({
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('mvm cannot tell which command runs libvirt\'s session daemon',);
         expect(result.stderr,).toContain('MVM_VIRTQEMUD_COMMAND',);
+        expect(result.stderr,).toContain(`in bash, zsh and fish, or $env:MVM_VIRTQEMUD_COMMAND = '["virtqemud"]' in pwsh`,);
       },
     },),
 

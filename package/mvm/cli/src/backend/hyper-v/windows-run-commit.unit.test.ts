@@ -684,6 +684,7 @@ await describe({
           const refused = await runOnce();
           const text = String(refused,);
           expect(text,).toContain('bake-dev-tools-template',);
+          expect(text,).toContain(`env MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=${HOST_ALIAS} mvm --backend hyper-v bake-dev-tools-template`,);
           expect(text,).toContain('mvm-hyper-v-windows-base-bake',);
           expect(text,).toContain('no Windows dev-tools base bake runs',);
           expect(text,).toContain(`no Windows dev-tools base bake runs on host ${HOST_ALIAS} now; start the bake by hand with '`,);

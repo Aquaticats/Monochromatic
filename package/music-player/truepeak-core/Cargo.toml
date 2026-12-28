@@ -110,7 +110,7 @@ aes-gcm = ">=0.11.1"
 arc-swap = ">=1.9.5"
 getrandom = ">=0.4.4"
 sha2 = ">=0.11.3"
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "9815cae602ddfc91f6226ec374b0faff877b86d2" }
+symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "14652b5a2993c41cedbbd3d87eb5fad8d1f20995" }
 sysinfo = { version = ">=0.40.5", default-features = false }
 tracing = ">=0.1.45"
 twox-hash = { version = ">=2.1.5", default-features = false }
