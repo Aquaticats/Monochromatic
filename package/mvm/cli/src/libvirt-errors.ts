@@ -254,7 +254,7 @@ export class SessionDaemonCommandError extends Error {
     super(
       [
         `mvm cannot tell which command runs libvirt's session daemon, because nothing in the command it runs virsh with (${JSON.stringify(virsh.argv,)}) says \`virsh\`.`,
-        `Set ${variable} to a JSON array holding the executable that runs \`virtqemud\` and its leading arguments, for example ${variable}='["virtqemud"]'.`,
+        `Set ${variable} to a JSON array holding the executable that runs \`virtqemud\` and its leading arguments, for example ${variable}='["virtqemud"]' in bash, zsh and fish, or $env:${variable} = '["virtqemud"]' in pwsh.`,
       ].join('\n',),
     );
     this.name = 'SessionDaemonCommandError';
