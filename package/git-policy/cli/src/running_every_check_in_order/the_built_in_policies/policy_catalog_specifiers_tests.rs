@@ -16,7 +16,15 @@
 
 /// Import the module under test.
 use super::check_catalog_specifiers;
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::{
+    CandidateRequest,
+    PushedScope,
+};
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
+    ObjectId,
+    parse_object_id,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
@@ -565,6 +573,58 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
             event("package/mvm/cli/package.json")
         )]
     );
+    remove(root.as_path());
+}
+
+/// A push judges spelling only:
+/// an older commit's manifest that used a catalog entry passes
+/// even when a newer push removes both that manifest and the entry,
+/// because each commit was judged with its own list when it was made.
+#[test]
+fn a_push_judges_spelling_only_with_the_two_commits() {
+    let root: PathBuf = fixture("catalog-push-two-commits");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n  'fast-xml-parser': '>=5.7.0'\n",
+    );
+    git(repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    write(
+        repo.as_path(),
+        "package/mvm/cli/package.json",
+        br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
+    );
+    git(
+        repo.as_path(),
+        &["add", "--", "package/mvm/cli/package.json"],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=older"]);
+    let older_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let older: ObjectId = parse_object_id(older_text.trim().as_bytes()).expect("older commit");
+    std::fs::remove_file(repo.join("package/mvm/cli/package.json")).expect("remove manifest");
+    write(
+        repo.as_path(),
+        "pnpm-workspace.yaml",
+        b"packages:\n  - 'package/*/*'\ncatalog:\n",
+    );
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=newer"]);
+    let newer_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let newer: ObjectId = parse_object_id(newer_text.trim().as_bytes()).expect("newer commit");
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.clone());
+    let outcome: PolicyOutcome = check_catalog_specifiers(
+        &mut ContentState::new(),
+        &LifecycleContent::Requested(CandidateRequest::Pushed(PushedScope {
+            commits: vec![older, newer],
+            trees: Vec::new(),
+        })),
+        &mut facts,
+    );
+    let found: Vec<PolicyFinding> = findings_of(outcome);
+    assert_eq!(found, Vec::<PolicyFinding>::new());
     remove(root.as_path());
 }
 

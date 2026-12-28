@@ -8496,8 +8496,11 @@ and a configuration that does not name a policy behaves exactly as it did before
    when `git add` stages,
    after a landed commit,
    before a push,
-   and for `check`;
-   it proposes no correction,
+   and for `check`.
+  Before a push it judges the spelling only and looks up no catalog entry:
+   each commit was judged with the list of its own commit when it was made,
+   and the push checks judge the whole tree again.
+  It proposes no correction,
    so `fix` skips it.
   The finding codes are `unsupported-manifest-format`,
    `invalid-manifest`,

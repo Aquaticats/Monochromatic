@@ -165,6 +165,10 @@ fn check_policy<F: RepositoryFacts>(
     let Some(version) = content.version(lifecycle, facts)? else {
         return Ok(Vec::new());
     };
+    let is_push: bool = matches!(
+        lifecycle,
+        LifecycleContent::Requested(CandidateRequest::Pushed(_))
+    );
     let workspace_changed: bool = matches!(
         version.candidate_at_path(WORKSPACE_FILE_NAME),
         Some(candidate) if candidate.change != CandidateChange::Deleted
@@ -176,7 +180,9 @@ fn check_policy<F: RepositoryFacts>(
             break;
         }
     }
-    let workspace: Option<WorkspaceCatalog> = if workspace_changed || has_manifest_candidate {
+    let workspace: Option<WorkspaceCatalog> = if !is_push
+        && (workspace_changed || has_manifest_candidate)
+    {
         match load_workspace_bytes(content, lifecycle, &version)? {
             None => None,
             Some(read) => match WorkspaceCatalog::from_yaml(read.as_ref()) {
@@ -195,11 +201,7 @@ fn check_policy<F: RepositoryFacts>(
     } else {
         None
     };
-    let full_scan: Option<Vec<Candidate>> = if workspace_changed
-        && !matches!(
-            lifecycle,
-            LifecycleContent::Requested(CandidateRequest::Pushed(_))
-        ) {
+    let full_scan: Option<Vec<Candidate>> = if !is_push && workspace_changed {
         Some(snapshot_candidates(content, lifecycle, None, true)?)
     } else {
         None

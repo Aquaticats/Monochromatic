@@ -50,6 +50,7 @@ and a consumer must not re-implement any step of it.
   the working-tree file for an advisory scan).
 - `workspace`:
   `None` when that snapshot has no `pnpm-workspace.yaml`,
+  or when the caller judges spelling only (a manual push does),
   otherwise a `WorkspaceCatalog` parsed from that snapshot's bytes with `WorkspaceCatalog::from_yaml`.
   A caller never passes the working folder's workspace file when it checks a commit snapshot.
   `from_yaml` returns an error naming what it could not read;

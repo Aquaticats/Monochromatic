@@ -155,7 +155,7 @@ fn record_candidate(
 
 /// The candidate records a commit tree holds for the wanted paths.
 /// Why:
-/// Landed commits and pushed commits both read their tree entries through this filter.
+/// A landed commit reads its tree entries through this filter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,30 +238,7 @@ pub(crate) fn snapshot_candidates(
                 let entries = store.commit_tree_records(commit).map_err(content_error)?;
                 tree_records_of(entries, only_path, manifest_only)
             }
-            CandidateRequest::Pushed(scope) => {
-                if let Some(tree) = scope.trees.first() {
-                    match store.tree_records(tree) {
-                        Ok(listed) => {
-                            let mut kept: Vec<CandidateRecord> = Vec::new();
-                            for record in listed {
-                                if record.mode == CandidateMode::Gitlink
-                                    || !is_wanted(record.path.as_slice(), only_path, manifest_only)
-                                {
-                                    continue;
-                                }
-                                kept.push(record);
-                            }
-                            kept
-                        }
-                        Err(error) => return Err(content_error(error)),
-                    }
-                } else if let Some(commit) = scope.commits.first() {
-                    let entries = store.commit_tree_records(commit).map_err(content_error)?;
-                    tree_records_of(entries, only_path, manifest_only)
-                } else {
-                    Vec::new()
-                }
-            }
+            CandidateRequest::Pushed(_) => Vec::new(),
         }
     };
     if records.is_empty() {
