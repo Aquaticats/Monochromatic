@@ -9,6 +9,16 @@
 import {
   MEASURED_ADD_SUITE_SECONDS,
 } from './measured-add-suite-times.ts';
+import {
+  ADD_TEST_PREFIX,
+} from './reading-the-add-suite-test-names-from-a-list.ts';
+import {
+  narrowedWordsOf,
+} from './the-add-suite-narrowing.ts';
+import {
+  isSummaryLine,
+  isSummarySeparator,
+} from './the-add-suite-summary-lines.ts';
 
 //region Constants
 
@@ -73,11 +83,6 @@ const SUMMARY_SEPARATOR = '────────────';
 const NATIVE_BINARY_MARKER = '::native_binary ';
 
 /**
- The prefix of a test module name in the add suite.
- */
-const ADD_TEST_PREFIX = 'zfs_add_guest::';
-
-/**
  The index `indexOf` answers when it finds nothing.
  */
 const NOT_FOUND_INDEX = -1;
@@ -112,6 +117,8 @@ export function weightOfTest(name: string,): number {
  @param names - every test name the archive lists in the add suite
 
  @param guestCount - how many guests the tests are shared over
+ 
+ @param guestBound - the most guests this caller's backend allows, defaulting to the rented guest bound {@link MAX_ADD_SUITE_GUESTS}
 
  @returns one list of test names per guest, in the order the guests are named
 
@@ -125,12 +132,14 @@ export function weightOfTest(name: string,): number {
 export function partitionAddSuiteTests({
   names,
   guestCount,
+  guestBound = MAX_ADD_SUITE_GUESTS,
 }: {
   readonly names: readonly string[];
   readonly guestCount: number;
+  readonly guestBound?: number;
 },): readonly (readonly string[])[] {
-  if ((guestCount < 1) || (guestCount > MAX_ADD_SUITE_GUESTS))
-    throw new Error(`the add suite runs over 1 to ${MAX_ADD_SUITE_GUESTS} guests, and ${guestCount} was named`,);
+  if ((guestCount < 1) || (guestCount > guestBound))
+    throw new Error(`the add suite runs over 1 to ${guestBound} guests, and ${guestCount} was named`,);
   /**
    The load each guest has so far, in measured seconds.
    */
@@ -250,35 +259,6 @@ export type MergedAddSuiteLog = {
   readonly passedNames: readonly string[];
   readonly neverRanNames: readonly string[];
 };
-
-/**
- Whether one line is nextest's separator before the summary.
-
- @param line - one line of a nextest log
-
- @returns whether the line holds only the separator character
- */
-function isSummarySeparator(line: string,): boolean {
-  if (line.length === 0)
-    return false;
-  for (const character of line) {
-    if (character !== SUMMARY_SEPARATOR.charAt(0,))
-      return false;
-  }
-  return true;
-}
-
-/**
- Whether one line is nextest's summary line.
-
- @param line - one line of a nextest log
-
- @returns whether the line starts with nextest's summary marker
- */
-function isSummaryLine(line: string,): boolean {
-  return line.trimStart()
-    .startsWith('Summary [',);
-}
 
 /**
  Read the test name out of one nextest PASS or FAIL row.
@@ -449,6 +429,8 @@ export function logHasPass({
 
  @param accountName - the full nextest name of the delegated account test
 
+ @param noTestRan - whether the archive could not come, so no test ran
+
  @returns the combined log text, failed names, passed names and never-ran names
 
  @example
@@ -463,6 +445,8 @@ export function mergeAddSuiteLogs({
   elapsedSeconds,
   accountFailure,
   accountName,
+  wholeTestCount,
+  noTestRan,
 }: {
   readonly parts: readonly AddSuitePartLog[];
   readonly expectedNames: readonly string[];
@@ -470,11 +454,29 @@ export function mergeAddSuiteLogs({
   readonly elapsedSeconds: number;
   readonly accountFailure?: string;
   readonly accountName?: string;
+  readonly wholeTestCount?: number;
+  readonly noTestRan?: boolean;
 }): MergedAddSuiteLog {
   /**
    Every line of the combined log.
    */
   const lines: string[] = [];
+  if (noTestRan === true) {
+    /**
+     The elapsed seconds formatted for nextest's summary.
+     */
+    const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+    lines.push(
+      SUMMARY_SEPARATOR,
+      `     Summary [ ${elapsedText}s] 0 tests run: 0 passed (0 slow), 0 failed, 0 skipped, no test ran`,
+    );
+    return {
+      text: `${lines.join('\n',)}\n`,
+      failedNames: [],
+      passedNames: [],
+      neverRanNames: [],
+    };
+  }
   /**
    The highest measured duration seen for each passing test.
    */
@@ -625,9 +627,16 @@ export function mergeAddSuiteLogs({
    The elapsed seconds formatted for nextest's summary.
    */
   const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+  /**
+   The words a narrowed run adds so it cannot read like a whole one.
+   */
+  const narrowedWords = narrowedWordsOf({
+    expectedCount: expectedNames.length,
+    ...((wholeTestCount === undefined) ? {} : { wholeTestCount, }),
+  },);
   lines.push(
     SUMMARY_SEPARATOR,
-    `     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,
+    `     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped${narrowedWords}`,
   );
   return {
     text: `${lines.join('\n',)}\n`,
@@ -635,67 +644,6 @@ export function mergeAddSuiteLogs({
     passedNames,
     neverRanNames,
   };
-}
-
-/**
- Whether a parsed JSON value is a plain record.
-
- @param value - value from JSON.parse
-
- @returns whether it is a non-null object
- */
-function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null);
-}
-
-/**
- Read the full nextest test names of `zfs_add_guest` from a `cargo nextest list --message-format json` answer.
-
- @param jsonText - the JSON the archive build step wrote
-
- @returns the full test names, sorted
-
- @throws Error when the JSON names no test of the add suite
-
- @example
- ```ts
- addSuiteTestNamesFromListJson('{"rust-suites":{}}');
- ```
- */
-export function addSuiteTestNamesFromListJson(jsonText: string,): readonly string[] {
-  /**
-   The parsed list document, checked before any field is read.
-   */
-  const parsed: unknown = JSON.parse(jsonText,);
-  if (!isRecord(parsed,))
-    throw new Error('the add tests list is not a JSON object',);
-  /**
-   The suites object the list document holds.
-   */
-  const suites = parsed['rust-suites'];
-  if (!isRecord(suites,))
-    throw new Error('the add tests list holds no rust-suites object',);
-  /**
-   Every test name listed under a suite.
-   */
-  const names: string[] = [];
-  for (const suite of Object.values(suites,)) {
-    if (!isRecord(suite,))
-      continue;
-    /**
-     The test cases object one suite holds.
-     */
-    const { testcases } = suite;
-    if (!isRecord(testcases,))
-      continue;
-    for (const testName of Object.keys(testcases,)) {
-      if (testName.startsWith(ADD_TEST_PREFIX,))
-        names.push(testName,);
-    }
-  }
-  if (names.length === 0)
-    throw new Error('the add tests archive listed no zfs_add_guest test',);
-  return names.toSorted();
 }
 
 //endregion Gathering logs and summary

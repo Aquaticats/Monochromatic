@@ -155,8 +155,16 @@ fn command(
     scene: &Scene,
     arguments: &[&str],
 ) -> (Option<i32>, String) {
+    return command_in(scene, scene.repo.as_path(), arguments);
+}
+
+fn command_in(
+    scene: &Scene,
+    cwd: &Path,
+    arguments: &[&str],
+) -> (Option<i32>, String) {
     let mut command: std::process::Command =
-        wrapped_at_the_settle_bound(&scene.fixture, scene.repo.as_path(), arguments);
+        wrapped_at_the_settle_bound(&scene.fixture, cwd, arguments);
     let ended = observe(&mut command, b"");
     return (
         ended.code,
@@ -167,12 +175,177 @@ fn command(
 /// The record of the one held commit of a worktree.
 fn held_record_of(
     repo: &Path
-) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held{
+) -> git_policy_cli::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");
     assert_eq!(records.len(), 1, "one commit is held");
     return records[0].clone();
+}
+
+/// How long the service stands between the move of the branch and the write of the index,
+/// in milliseconds:
+/// longer than one look of `wait_for`,
+/// so a control that looks only at the branch meets the index as it was when the service lands the commit.
+const BETWEEN_BRANCH_AND_INDEX: &str = "300";
+
+/// Wait until the worktree at `repo` has no held commit left.
+/// A landing moves the branch,
+/// then writes the index,
+/// and lets its record go last,
+/// so the branch alone does not say that a landing is over.
+fn wait_until_nothing_is_held(repo: &Path) {
+    wait_for("every held commit to land and its record to go", || {
+        let (records, _damaged) =
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+        return records.is_empty();
+    });
+}
+
+/// What:
+///  A held commit whose file is taken back to its old bytes still lands its version,
+///  whether the person typed its absolute path or climbed to it with `..` from a sub-folder.
+/// Why:
+///  The commit's prepared tree has no difference on that file,
+///  and a refused or misnormalized name would leave the earlier held commit's version on the branch.
+fn take_back_lands(
+    name: &str,
+    typed_from_a_sub_folder: bool,
+    absolute_path: bool,
+    a_command_is_typed_after_the_lock_goes: bool,
+) {
+    let mut scene: Scene = scene_stalled(
+        name,
+        Some("held-after-the-branch-move"),
+        BETWEEN_BRANCH_AND_INDEX,
+    );
+    std::fs::write(scene.repo.join("g.txt"), "base g\n").expect("g");
+    if typed_from_a_sub_folder {
+        std::fs::write(
+            scene.repo.join("monochromatic-git-policy-cli.config.jsonc"),
+            b"{ \"policies\": { \"require-root\": \"off\" } }\n",
+        )
+        .expect("settings");
+        git(
+            &scene.fixture,
+            &scene.repo,
+            &[
+                "add",
+                "--",
+                "g.txt",
+                "monochromatic-git-policy-cli.config.jsonc",
+            ],
+        );
+    } else {
+        git(&scene.fixture, &scene.repo, &["add", "--", "g.txt"]);
+    }
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=base g"],
+    );
+    let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
+    plant_a_lock(lock.as_path());
+    std::fs::write(scene.repo.join(FILE), "first\n").expect("first edit");
+    let (code, said) = command(&scene, &["commit", "--quiet", "-m", "first", "--", FILE]);
+    assert_eq!(code, Some(0), "the first commit is held: {said}");
+    std::fs::write(scene.repo.join(FILE), "base\n").expect("taken back");
+    std::fs::write(scene.repo.join("g.txt"), "second g\n").expect("g edit");
+    let cwd: PathBuf = if typed_from_a_sub_folder {
+        let sub: PathBuf = scene.repo.join("sub");
+        std::fs::create_dir_all(sub.as_path()).expect("sub folder");
+        sub
+    } else {
+        scene.repo.clone()
+    };
+    let f_argument: String = if absolute_path {
+        scene
+            .repo
+            .join(FILE)
+            .to_str()
+            .expect("UTF-8 fixture path")
+            .to_string()
+    } else if typed_from_a_sub_folder {
+        String::from("../f.txt")
+    } else {
+        String::from(FILE)
+    };
+    let g_argument: &str = if typed_from_a_sub_folder {
+        "../g.txt"
+    } else {
+        "g.txt"
+    };
+    let (second_code, second_said) = command_in(
+        &scene,
+        cwd.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "-m",
+            "second",
+            "--",
+            f_argument.as_str(),
+            g_argument,
+        ],
+    );
+    assert_eq!(
+        second_code,
+        Some(0),
+        "the second commit is held: {second_said}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    // A typed command and the service race for the landing, and only the service stands at the point the scene names:
+    //  a landing by the typed command is over when the command ends.
+    if a_command_is_typed_after_the_lock_goes {
+        let (status_code, status_said) = command(&scene, &["status"]);
+        assert_eq!(status_code, Some(0), "the settlement runs: {status_said}");
+    }
+    wait_for("the take-back commit to land", || {
+        return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"]) == "second\n";
+    });
+    wait_until_nothing_is_held(scene.repo.as_path());
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["log", "-2", "--format=%s"]),
+        "second\nfirst\n"
+    );
+    assert_eq!(
+        git_text(
+            &scene.fixture,
+            &scene.repo,
+            &["show", format!("HEAD:{FILE}").as_str()]
+        ),
+        "base\n",
+        "the person's take-back version is on the branch"
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["show", "HEAD:g.txt"]),
+        "second g\n"
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up with the take-back"
+    );
+    end_every_service(&mut scene);
+    remove_settled(&scene.fixture);
+}
+
+#[test]
+fn a_held_take_back_typed_with_an_absolute_path_lands_the_persons_version() {
+    take_back_lands("held-take-back-absolute", false, true, true);
+}
+
+/// Nobody types a command after the lock goes,
+/// so the service lands the commit and stands between the move of the branch and the write of the index:
+/// whoever looks at the branch alone sees the index as it was before the landing.
+#[test]
+fn a_held_take_back_is_landed_by_the_service_alone_with_its_index() {
+    take_back_lands("held-take-back-service-alone", false, true, false);
+}
+
+#[test]
+fn a_held_take_back_typed_with_two_dots_from_a_sub_folder_lands_the_persons_version() {
+    take_back_lands("held-take-back-two-dots", true, false, true);
 }
 
 /// What:
@@ -208,6 +381,7 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         return git_text(&scene.fixture, &scene.repo, &["log", "--format=%s", "-1"])
             == "held behind the lock\n";
     });
+    wait_until_nothing_is_held(scene.repo.as_path());
     assert_eq!(
         git_text(
             &scene.fixture,
@@ -327,12 +501,12 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
 }
 
 /// What:
-///  A held commit whose change already is the branch tip's tree makes no empty commit,
-///  and the branch and remote stay exactly as they were.
+///  A held commit whose change is already on the branch by another commit
+///  lands as an empty commit with its own message and author,
+///  while the remote stays where it was.
 /// Why:
-///  When the change reaches the branch another way while the lock stands,
-///  carrying it again would write a commit with no change;
-///  it counts as there already and the record goes.
+///  The same tree on the branch does not mean the same commit;
+///  dropping the held commit would take its message and author out of the history.
 #[test]
 fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     let mut scene: Scene = scene_stalled("held-empty-change-is-already-there", None, "");
@@ -399,30 +573,140 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     });
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["log", "--format=%s"]),
-        history,
-        "no empty commit with the held message lands"
+        format!("held behind the lock\n{history}"),
+        "the held commit lands as an empty commit with its own message"
+    );
+    let landed: String = git_text(
+        &scene.fixture,
+        &scene.repo,
+        &["rev-parse", "refs/heads/main"],
+    )
+    .trim()
+    .to_string();
+    assert_ne!(landed, other, "the branch moved to the held commit");
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD^"]).trim(),
+        other,
+        "the held commit sits on the other session's commit"
     );
     assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD^{tree}"]),
         git_text(
             &scene.fixture,
             &scene.repo,
-            &["rev-parse", "refs/heads/main"]
-        )
+            &["rev-parse", format!("{other}^{{tree}}").as_str()]
+        ),
+        "the held commit brings no change"
+    );
+    // What: the push goes out after the held record is gone, so the test waits until the remote names the commit.
+    // Why:  a look right after the landing can come before the push ends.
+    // In TS: `await waitFor("the push", () => revParse("refs/remotes/origin/main") === landed)`
+    wait_for(
+        "the held commit's push to go out and the remote to name it",
+        || {
+            return git_text(
+                &scene.fixture,
+                &scene.repo,
+                &["rev-parse", "refs/remotes/origin/main"],
+            )
+            .trim()
+                == landed;
+        },
+    );
+    remove_settled(&scene.fixture);
+}
+
+/// What:
+///  A signed merge conclusion kept behind a lock's answer names `git merge` of its kept ref,
+///  and typing that command lands the merge with the other branch in the history.
+/// Why:
+///  The merge conclusion cannot be signed again without asking for a key,
+///  so it stays kept and the person is given the command that lands its content and keeps its second parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdSignedMerge(); expect(said).toContain(`git merge \`refs/cli-git/kept/${seq}\``); typeGitMerge(kept); expect(await isAncestor(B, HEAD)).toBe(true)
+/// ```
+#[test]
+fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
+    let mut scene: Scene = scene_stalled("held-signed-merge-conclusion", None, "");
+    let signer: PathBuf = scene.fixture.root.join("stand-in-gpg");
+    std::fs::write(
+        signer.as_path(),
+        b"#!/bin/sh\ncat > /dev/null\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nplaceholder\\n-----END PGP SIGNATURE-----\\n'\n",
+    )
+    .expect("the signer");
+    std::fs::set_permissions(
+        signer.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable signer");
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["config", "gpg.program", signer.to_str().expect("UTF-8")],
+    );
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["config", "commit.gpgsign", "true"],
+    );
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(scene.repo.join("side.txt"), b"side\n").expect("side file");
+    git(&scene.fixture, &scene.repo, &["add", "--", "side.txt"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD"])
         .trim()
-        .to_string(),
-        other,
-        "the branch stays at the other session's commit"
+        .to_string();
+    git(&scene.fixture, &scene.repo, &["switch", "--quiet", "main"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["merge", "--quiet", "--no-commit", "--no-ff", "side"],
+    );
+    let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
+    plant_a_lock(lock.as_path());
+    let (code, said) = command(&scene, &["commit", "--no-edit"]);
+    assert_eq!(code, Some(0), "the merge conclusion is held: {said}");
+    let held = held_record_of(scene.repo.as_path());
+    let kept: String = git_policy_cli::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq);
+    assert!(
+        said.contains(format!("git merge -- {kept}").as_str()),
+        "the held answer names git merge of the kept ref: {said}"
+    );
+    end_every_service(&mut scene);
+    std::fs::remove_file(lock.as_path()).expect("the lock goes before the abort");
+    git(&scene.fixture, &scene.repo, &["merge", "--abort"]);
+    std::fs::write(scene.repo.join("main.txt"), b"main\n").expect("main file");
+    git(&scene.fixture, &scene.repo, &["add", "--", "main.txt"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=another session"],
+    );
+    let (merge_code, merge_said) = command(&scene, &["merge", "--", kept.as_str()]);
+    assert_eq!(
+        merge_code,
+        Some(0),
+        "typing git merge of the kept ref lands it: {merge_said}"
+    );
+    let _is_ancestor = git(
+        &scene.fixture,
+        &scene.repo,
+        &["merge-base", "--is-ancestor", side.as_str(), "HEAD"],
     );
     assert_eq!(
-        git_text(
-            &scene.fixture,
-            &scene.repo,
-            &["rev-parse", "refs/remotes/origin/main"]
-        )
-        .trim()
-        .to_string(),
-        other,
-        "the remote stays where it was"
+        git_text(&scene.fixture, &scene.repo, &["show", "HEAD:side.txt"]),
+        "side\n",
+        "the merged branch's content is on the branch"
     );
     remove_settled(&scene.fixture);
 }

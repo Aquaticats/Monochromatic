@@ -114,7 +114,10 @@ pub fn diagnostic_line(
     // `mut` allows building the neutralized message one character at a time.
     let mut single: String = String::with_capacity(masked.len());
     for character in masked.chars() {
-        if character.is_control() {
+        // A tab stays a tab so a printed command whose name holds one keeps the byte the shell reads.
+        if character == '\t' {
+            single.push('\t');
+        } else if character.is_control() {
             single.push(' ');
         } else {
             single.push(character);

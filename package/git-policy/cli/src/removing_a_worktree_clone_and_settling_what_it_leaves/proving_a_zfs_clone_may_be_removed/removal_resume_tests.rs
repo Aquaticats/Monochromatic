@@ -67,8 +67,16 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     RemovalEntry,
+    ThePreparedInputs,
     enter_the_removal,
+    prepare_the_removal_over_a_plan,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_types::WhatTheEntryDoesWithAPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_unmount_and_plan::{
+    TheUnmountAndThePlan,
+    the_plan_a_resumed_removal_writes,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
@@ -1455,6 +1463,154 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
     assert_eq!(arm.times_asked_before_the_unmount(), 0);
 }
 
+/// One unmount answer that reads the standing plan's nonce at the moment its request is asked.
+///
+/// What:
+///  The receipt answer the resume's order needs and the plan nonce the file held when the request reached it.
+/// Why:
+///  Whether the plan was published before or after the request is the state a kill in the wait leaves,
+///  so the control reads the plan file at the request call and compares it afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmount = { nonceInTheFileAtRequest: undefined, requestTheUnmount(intent) { this.nonceInTheFileAtRequest = readPlan().unmountNonce; return done(intent); } };
+/// ```
+struct AnAnswerThatReadsThePlanAtItsRequest<'a> {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+    /// The common directory the plan file stands under.
+    common_dir: &'a Path,
+    /// The plan's nonce the file held when the request was made.
+    nonce_in_the_file: std::cell::RefCell<Option<RequestNonce>>,
+    /// The request's own nonce,
+    /// kept so the rewritten plan can be compared with it.
+    intent_nonce: std::cell::RefCell<Option<RequestNonce>>,
+}
+
+impl RemovalUnmount for AnAnswerThatReadsThePlanAtItsRequest<'_> {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_values: &NvList,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        let plan: DestructionPlan = read_the_plan(self.common_dir, self.clone_guid)
+            .expect("the standing plan reads while the request waits");
+        *self.nonce_in_the_file.borrow_mut() = Some(plan.facts.unmount_nonce.clone());
+        *self.intent_nonce.borrow_mut() = Some(intent.nonce.clone());
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+            said: None,
+        });
+    }
+}
+
+/// What:
+///  A resumed removal publishes the plan under its new nonce before the request only while the clone is mounted nowhere.
+/// Why:
+///  A clone mounted at its slot can gain work while the command waits,
+///  so a kill there must leave the old plan nonce beside the new request for the next unforced removal to refuse;
+///  a clone mounted nowhere cannot gain work,
+///  so its plan takes the new nonce first and a kill after the request finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const mountedNowhere of [false, true]) {
+///   const during = resumeAndReadPlanNonceAtRequest(mountedNowhere);
+///   expect(during.atRequest === (mountedNowhere ? during.intent : standing.facts.unmountNonce)).toBe(true);
+/// }
+/// ```
+#[test]
+fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounted_nowhere() {
+    for clone_mounted_nowhere in [false, true] {
+        let name: String = format!(
+            "resume-mounted-plan-late-{}",
+            if clone_mounted_nowhere {
+                "nowhere"
+            } else {
+                "mounted"
+            }
+        );
+        let (fixture, pool) = a_written_plan(name.as_str());
+        let recorded = fixture.recorded();
+        let standing: DestructionPlan =
+            read_the_plan(fixture.common(), recorded.clone_guid).expect("the planted plan reads");
+        let at: RemovalEntry<'_> = RemovalEntry {
+            common_dir: fixture.common(),
+            slot: SLOT,
+        };
+        let (prepared, plan) = prepare_the_removal_over_a_plan(
+            &ThePreparedInputs {
+                entry: &at,
+                reads: &pool,
+                force: RemovalForce::none(),
+                forced_before: ForcedActs::nothing(),
+            },
+            WhatTheEntryDoesWithAPlan::AdoptsOneThatStands,
+        )
+        .expect("the standing plan prepares for adoption");
+        let adopted_plan: DestructionPlan = plan.expect("an adopted plan stands");
+        let unmount: AnAnswerThatReadsThePlanAtItsRequest<'_> =
+            AnAnswerThatReadsThePlanAtItsRequest {
+                clone_guid: recorded.clone_guid,
+                common_dir: fixture.common(),
+                nonce_in_the_file: std::cell::RefCell::new(None),
+                intent_nonce: std::cell::RefCell::new(None),
+            };
+        let staging: AStagingFolderAControlAnswers =
+            AStagingFolderAControlAnswers::making_nothing();
+        let (rewritten, _path): (DestructionPlan, PathBuf) = the_plan_a_resumed_removal_writes(
+            &TheUnmountAndThePlan {
+                common_dir: fixture.common(),
+                slot: SLOT,
+                staging: &staging,
+                unmount: &unmount,
+                clock: &ScriptedClock,
+                prepared: &prepared,
+                force: RemovalForce::none(),
+                values: None,
+            },
+            adopted_plan,
+            clone_mounted_nowhere,
+        )
+        .expect("the resumed plan rewrites under its request");
+        let at_request: RequestNonce = unmount
+            .nonce_in_the_file
+            .borrow()
+            .clone()
+            .expect("the request read the plan file");
+        let intent_nonce: RequestNonce = unmount
+            .intent_nonce
+            .borrow()
+            .clone()
+            .expect("the request carried its own nonce");
+        let expected_at_request: &RequestNonce = if clone_mounted_nowhere {
+            &intent_nonce
+        } else {
+            &standing.facts.unmount_nonce
+        };
+        assert_eq!(
+            &at_request, expected_at_request,
+            "mounted nowhere: {clone_mounted_nowhere}, the plan at the request carries the expected nonce"
+        );
+        assert_eq!(
+            rewritten.facts.unmount_nonce, intent_nonce,
+            "the rewritten plan names the request's own nonce"
+        );
+        assert_eq!(
+            read_the_plan(fixture.common(), recorded.clone_guid).expect("the rewritten plan reads"),
+            rewritten,
+            "the plan file ends as the rewritten plan"
+        );
+    }
+}
+
 /// What:
 ///  A full disk between a publish's staging file and its published name,
 ///  made to meet the next publish this thread makes.
@@ -1495,23 +1651,18 @@ fn no_publish_is_refused() {
 }
 
 /// What:
-///  A resumed removal whose plan cannot be published says what this run did to the clone:
-///  it unmounted the clone from its slot,
-///  the destruction plan an earlier run left stands,
-///  and the way back is the cancellation command,
-///  and it never says the clone stands at its slot.
+///  A resumed removal publishes the standing plan under its new unmount nonce before it asks,
+///  so a publish the filesystem refuses stops it before any unmount request,
+///  says this run unmounted nothing and the plan an earlier run left stands,
+///  and names the cancellation command.
 /// Why:
-///  The publish is the last step of the half that unmounted the clone for the second time,
-///  so a stop here is reached with the clone out of its slot,
-///  while the sentence it printed named an answer no snapshot request was sent for,
-///  and told a person the clone stands.
-///  That sends a person to work in an underlay the next mount covers,
-///  which is the loss the second-pass read of `0.6.1-alpha.65` names in its L1;
-///  the sibling stop of the folder step is at `removal_force_refusal_sentences.rs`.
+///  The publish now stands before the request that writes the nonce into the clone,
+///  so a stop here leaves the clone as the earlier run left it,
+///  and the sentence names the state and both ways on.
 ///  The seam is armed after the plan this entry adopts was written,
 ///  so the only publish it meets is this run's own.
 #[test]
-fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_on() {
+fn a_resumed_removals_refused_publish_stops_before_the_request_and_names_the_way_on() {
     let (fixture, pool) = a_written_plan("resume-publish-stop");
     let holders: ScriptedHolders = ScriptedHolders::in_order(vec![a_clear_scan()]);
     let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
@@ -1531,8 +1682,8 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
     );
     assert_eq!(
         unmount.asked.get(),
-        1,
-        "the clone was unmounted, and its answer verified, before the plan was published"
+        0,
+        "no unmount request is asked while the plan under its nonce could not be published"
     );
     assert!(
         matches!(
@@ -1540,19 +1691,19 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
             RemovalStop::PlanUnreadable {
                 what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
                 what_this_run_did_to_the_clone:
-                    WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+                    WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
                 ..
             }
         ),
-        "the stop is the plan's own publish, after this run unmounted the clone: {stop:?}"
+        "the stop is the plan's own publish, before this run asked for an unmount: {stop:?}"
     );
     let said: String = stop.message();
     assert!(
-        said.contains("unmounted the clone from its slot"),
-        "the sentence says this removal unmounted the clone: {said}"
+        said.contains("unmounted nothing"),
+        "the sentence says this removal unmounted nothing: {said}"
     );
     assert!(
-        said.contains("destruction plan stands"),
+        said.contains("destruction plan that stands"),
         "the sentence says the plan an earlier run left stands: {said}"
     );
     assert!(
@@ -1561,7 +1712,7 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
     );
     assert!(
         !said.contains("the clone stands"),
-        "a stop after a verified unmount never says the clone stands: {said}"
+        "a stop before the unmount never says the clone stands: {said}"
     );
     assert!(
         read_the_plan(fixture.common(), fixture.recorded().clone_guid).is_ok(),

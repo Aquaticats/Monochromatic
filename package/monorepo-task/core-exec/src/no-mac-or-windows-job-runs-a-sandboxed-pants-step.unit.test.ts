@@ -175,7 +175,30 @@ type Job = {
 };
 
 /**
- The values a job's matrix writes out for one key, none when a program makes the matrix.
+ The machines a crate's test job in `cargo-publish.yml` can get, read from the one file its plan takes them from without
+ adding a workspace dependency for one check.
+ */
+const { githubTestRunner, namespaceTestRunnerLabels, } = await import(
+  new URL('../../../crate-release/cli/src/test-runner-labels.ts', import.meta.url,).href
+) as {
+  readonly githubTestRunner: string;
+  readonly namespaceTestRunnerLabels: readonly string[];
+};
+
+/**
+ The matrix rows a program makes whose machines are known here, by the expression that takes them in.
+ */
+const RUNNERS_A_PROGRAM_CHOOSES: ReadonlyMap<string, readonly unknown[]> = new Map([[
+  `\${{ fromJSON(needs.detect.outputs.crate_tests) }}`,
+  [
+    githubTestRunner,
+    namespaceTestRunnerLabels,
+  ],
+],],);
+
+/**
+ The values a job's matrix writes out for one key, or the machines a program is known to choose from; none when a
+ program makes the matrix and nothing here says from what.
 
  @param job - the job
 
@@ -198,6 +221,8 @@ function writtenMatrixValues({
     include,
     [key]: listed,
   } = matrix as Readonly<Record<string, unknown>>;
+  if (((typeof include) === 'string') && (key === 'runner'))
+    return RUNNERS_A_PROGRAM_CHOOSES.get(include,) ?? [];
   return [
     ...(Array.isArray(listed,) ? listed as readonly unknown[] : []),
     ...(Array.isArray(include,)

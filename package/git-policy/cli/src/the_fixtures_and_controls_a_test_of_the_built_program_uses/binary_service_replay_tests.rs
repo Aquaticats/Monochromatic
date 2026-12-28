@@ -306,7 +306,8 @@ fn run(
         .expect("release of a later arrival");
     }
     // The lock is the control's, so the service waits for it exactly as it waits for a foreign Git.
-    std::fs::write(&lock, "a foreign program's lock\n").expect("the index lock");
+    let whole: Vec<u8> = std::fs::read(scene.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("the index lock");
     std::fs::write(&file, lines_with(first)).expect("first edit");
     let one: Started = start(scene, "one", false);
     one.waiting
@@ -729,7 +730,8 @@ fn run_one_batch(
             .expect("release of a later arrival");
         }
     }
-    std::fs::write(&lock, "a foreign program's lock\n").expect("the index lock");
+    let whole: Vec<u8> = std::fs::read(scene.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("the index lock");
     std::fs::write(scene.repo.join(OTHER), "other edit\n").expect("edit of the other file");
     let holder: Started = start_on(scene, "holder", OTHER, None);
     holder
@@ -898,7 +900,8 @@ fn a_commit_the_service_sent_back_still_has_the_private_index_of_the_attempt_it_
     // The holder keeps the service busy on the index, so the commit under control is prepared on the tip before the holder
     //  lands and reaches the service behind it.
     let lock: PathBuf = scene.repo.join(".git/index.lock");
-    std::fs::write(&lock, "a foreign program's lock\n").expect("the index lock");
+    let whole: Vec<u8> = std::fs::read(scene.repo.join(".git/index")).expect("the whole index");
+    std::fs::write(&lock, whole).expect("the index lock");
     let holder: Started = start_on(&scene, "holder", OTHER, None);
     holder
         .waiting

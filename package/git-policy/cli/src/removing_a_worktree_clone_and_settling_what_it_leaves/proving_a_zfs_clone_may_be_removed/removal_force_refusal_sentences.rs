@@ -28,6 +28,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_slot_identity_stop_sentence::the_slot_identity_stop_sentence;
 
 /// What:
 ///  The sentence one refusal prints when a force count decided it.
@@ -42,6 +43,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// ```
 pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
     return match stop {
+        RemovalStop::UnmountFailed {
+            step,
+            said,
+        } if step == "slot-identity" => Some(the_slot_identity_stop_sentence(
+            step.as_str(),
+            said.as_str(),
+        )),
         // What: a plan whose own bytes refuse offers one force, and a folder this run could not make or a plan it could not publish offers none.
         // Why: one force goes past a plan it cannot read, and no force count passes this route's own write of one, so a sentence that
         //  offered a force there would send a person to the command they just ran (issue 6671).
@@ -242,7 +250,7 @@ fn the_ways_forward_after_the_plan_could_not_be_written(
             "an earlier run took the clone away and its destruction plan stands, so this removal unmounted nothing because there was nothing left to unmount, and nothing was destroyed."
         }
         WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands => {
-            "this removal unmounted nothing and destroyed nothing, because the plan's own read refused before the unmount was asked, and the destruction plan that stands is the one an earlier run left."
+            "this removal unmounted nothing and destroyed nothing, and the destruction plan that stands is the one an earlier run left."
         }
     };
     // What: the command or the two commands a slot in this state allows, as one clause.

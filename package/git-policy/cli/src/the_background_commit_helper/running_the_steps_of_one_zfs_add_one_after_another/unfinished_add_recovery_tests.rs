@@ -44,9 +44,22 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claim_every_pending_record_for_controls::claim_all_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claiming_a_batch_of_pending_records::pause_before_the_next_look;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
+use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;
+use crate::converting_the_main_checkout::single_owner_claim::{
+    ClaimOutcome,
+    take_claim,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix;
+use std::time::Instant;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
+    ask_to_give_way,
     read_attempt,
     write_attempt,
 };
@@ -71,6 +84,213 @@ fn each_ending_says_which_and_names_the_slot() {
     assert!(rolled.contains("rolled back"), "{rolled}");
     assert!(rolled.contains("`topic`"), "{rolled}");
     assert!(rolled.contains("no worktree stands there"), "{rolled}");
+}
+
+/// How many records stand in the queue's pending,
+/// claimed and recovering state directories.
+fn standing_records(common: &Path) -> usize {
+    let work: PathBuf = work_directory(common);
+    let mut total: usize = 0;
+    for state in ["pending", "claimed", "recovering"] {
+        if let Ok(listing) = std::fs::read_dir(work.join(state)) {
+            total += listing.count();
+        }
+    }
+    return total;
+}
+
+/// A live slot claim leaves the one unfinished-add upkeep record pending for the drain to look at again
+/// after its wait,
+/// without running maintenance or writing another record.
+/// It counts the looks,
+/// the maintenance runs and the standing records over two look intervals.
+#[test]
+fn a_work_drain_leaves_one_unfinished_add_record_waiting_while_its_slot_claim_lives() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-waits-for-slot-claim");
+    let _said: String = what_a_command_says(root.as_path(), false);
+    let work: PathBuf = work_directory(common.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+        Ok(ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    let started: Instant = Instant::now();
+    let deadline: Instant = started + LOOK_AGAIN_AFTER_DEFERRING * 2;
+    let mut looks: usize = 0;
+    let mut maintenance_runs: usize = 0;
+    let mut most_standing: usize = 0;
+    while Instant::now() < deadline {
+        let claims = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+            .expect("the look lists the queue");
+        looks += 1;
+        most_standing = most_standing.max(standing_records(common.as_path()));
+        if claims.claimed.is_empty() {
+            assert_eq!(
+                claims.waiting_for_slot.len(),
+                1,
+                "one record waits for the live slot claim"
+            );
+            let left = deadline.saturating_duration_since(Instant::now());
+            std::thread::sleep(left.min(LOOK_AGAIN_AFTER_DEFERRING));
+            continue;
+        }
+        for item in &claims.claimed {
+            maintenance_runs += 1;
+            let _lines = settle_the_unfinished_adds_no_command_waits_for(
+                common.as_path(),
+                Path::new("/nonexistent-real-git"),
+            );
+            let _settled = settle(work.as_path(), item, DONE);
+            if maintenance_runs > 20 {
+                panic!(
+                    "the live slot claim circled: {maintenance_runs} maintenance runs in {looks} looks and {most_standing} records standing"
+                );
+            }
+        }
+    }
+    claim.release().expect("the test gives the slot claim back");
+    assert_eq!(
+        maintenance_runs, 0,
+        "no maintenance while the slot claim lives"
+    );
+    assert!(
+        looks >= 2,
+        "the drain looked again after its wait: {looks} looks"
+    );
+    assert!(looks <= 4, "one look per wait at most: {looks} looks");
+    assert_eq!(most_standing, 1, "one record stood throughout");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "one record is written"
+    );
+    let after = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+        .expect("the look lists the queue after release");
+    assert_eq!(
+        after.claimed.len(),
+        1,
+        "the pending record is claimed once the claim ends"
+    );
+    let _settled = settle(work.as_path(), &after.claimed[0], DONE);
+    remove(root.as_path());
+}
+
+/// A look that meets a live slot claim queues one pending record for the owed try,
+/// queues no second one when it meets the same claim again,
+/// and the queue leaves that record pending while the claim lives.
+#[test]
+fn a_look_that_meets_a_live_slot_claim_queues_the_owed_try_again() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-look-queues-again");
+    let home: PathBuf = home_folder(common.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+        Ok(ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    let mut nudges: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(nudges.is_empty(), "the live add is not nudged: {nudges:?}");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "a skipped try queues one pending record"
+    );
+    let _again: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "the same slot keeps one pending record"
+    );
+    let after =
+        claim_all_of(work.as_path(), &[WorkKind::Maintenance]).expect("the look lists the queue");
+    assert!(
+        after.claimed.is_empty(),
+        "the record waits while the claim lives"
+    );
+    assert_eq!(
+        after.waiting_for_slot.len(),
+        1,
+        "one record waits for the live slot claim"
+    );
+    claim.release().expect("the test gives the slot claim back");
+    remove(root.as_path());
+}
+
+/// A give-way word whose number was given again is no live ask,
+/// while a fresh word of this process holds the record until it is withdrawn.
+#[test]
+fn a_waiting_record_rests_no_longer_than_it_has_waited() {
+    let first = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    let bound = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
+    let mut waited: std::time::Duration = first;
+    while waited < bound {
+        assert_eq!(
+            pause_before_the_next_look(waited),
+            waited,
+            "a record that waited {waited:?} rests as long again"
+        );
+        waited = waited.saturating_mul(2);
+    }
+    assert_eq!(
+        pause_before_the_next_look(waited),
+        bound,
+        "a long wait rests at most the bound"
+    );
+    assert_eq!(
+        pause_before_the_next_look(std::time::Duration::ZERO),
+        first,
+        "a new record is not looked at without a pause"
+    );
+}
+
+#[test]
+fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-give-way-reused");
+    let home: PathBuf = home_folder(common.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let _said: String = what_a_command_says(root.as_path(), false);
+    ask_to_give_way(home.as_path(), "topic").expect("the fresh word writes");
+    let held = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+        .expect("the look lists the queue with a fresh word");
+    assert!(held.claimed.is_empty(), "the fresh word holds the record");
+    assert_eq!(held.waiting_for_slot.len(), 1);
+    let word: PathBuf = home.join("topic.give-way");
+    std::fs::write(word.as_path(), format!("pid={}\n", std::process::id()))
+        .expect("the old word is written");
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(word.as_path())
+        .expect("the word opens");
+    file.set_modified(old)
+        .expect("the word is older than the process");
+    drop(file);
+    let after = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+        .expect("the look lists the queue after the reused number");
+    assert_eq!(
+        after.claimed.len(),
+        1,
+        "a number given again does not hold the record"
+    );
+    assert!(after.waiting_for_slot.is_empty());
+    remove(root.as_path());
 }
 
 /// A repository beside an unfinished add that needs no pool to refuse:

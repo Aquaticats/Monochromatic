@@ -1,5 +1,5 @@
 //! What:
-//!  The removal of an empty `index.lock` that no living record names and no live Git using this index stands behind,
+//!  The removal of an `index.lock` that holds no whole index and that no living record names and no live Git using this index stands behind,
 //! by the service that is waiting for it or by a forwarded command it stands in the way of
 //!  (`removing_a_dead_lock_before_a_command_begins.rs`),
 //! with the proof it acted on written to the journal and told to the person.
@@ -17,45 +17,36 @@
 //! or in the same one but not readable,
 //! cannot be seen,
 //! so the removal can take a lock that is in fact held.
-//! This release removes only an empty lock,
-//! which is narrower than the answer and open to the owner's widening.
-//! Measured on 2026-11-07 with Git 2.56.0 in a throwaway repository:
+//!  Measured on 2026-11-07 with Git 2.56.0 in a throwaway repository:
 //! `git commit --all`,
 //! `git commit --only <path>` and `git commit <path>` keep `index.lock` through their editor with the whole index written into it
 //! (193 bytes there) and no process holding it open (`/proc/<pid>/fd` of every process named it in none),
 //! and write no PID file unless `core.lockfilePid` is on;
 //! a plain `git commit` of the staged index holds no lock then.
-//! So a non-empty lock with no holder is what a person's editor-phase commit looks like,
+//! So a lock that holds a whole index with no holder is what a person's editor-phase commit looks like,
 //! and removing it would make that commit fail when the editor closes
 //! (the end-to-end scenario `foreign-index-lock-unproven` is exactly that holder).
-//! A Git holds the lock's descriptor from its creation until it has written the index into it,
-//! so an empty lock that no readable process has open for writing is one a Git left when it was killed between creating and writing.
-//! A descriptor without write access is no holder:
-//! whoever makes a lock opens it for writing,
-//!  while a judge opens it read-only.
-//! A non-empty lock stays as before:
-//! waited for to the ceiling,
-//! then refused with the way to clear it.
-//! The removal is one action:
-//! the file is opened first and judged through that descriptor (its device,
-//! inode and size are the identity the proof names),
-//! the scan is of that identity,
-//! the name is looked at once more just before the rename,
-//! the file moved aside is compared with the opened one,
-//! and a file that differs is linked back at its name when that name is free.
-//! When a third Git's lock took the name while the wrong file was aside,
-//! the moved lock stays at the set-aside path and its Git's rename onto the index fails,
-//! so the third Git's lock and nobody's index are overwritten.
-//!  A merge whose wait met a Git lock PID file naming a number this process table does not have removes that
-//!  very lock here too,
-//!  on the same proof and asking the one function `remove_if_unowned`,
-//!  so a merge repairs what a commit repairs
-//!  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
-//!  finding 3).
-//!  Only an empty lock is removed,
-//!  so a live Git's editor-phase lock (the whole index written into it) is out of reach of both.
-//! A lock that carries a marker of the service is not judged here:
-//! `service_index_reclaim.rs` removes a dead service's lock and waits for a live one's.
+//! A Git holds the lock's descriptor from its creation until it has written the index into it and closed it,
+//! so an empty lock,
+//! or one whose content is not a whole index,
+//! that no readable process has open for writing is one a Git left when it was killed before the last byte.
+//! A whole index stays as before,
+//! waited for to the ceiling and then refused with the way to clear it,
+//! and so does content whose index cannot be judged (unknown version,
+//!  read error,
+//!  split index).
+//! An empty lock keeps its own rule from 2026-11-07,
+//! including one whose PID file names a number this table does not have,
+//! and is cleared in any namespace release 0.6.1-alpha.149 allowed.
+//! A lock with content that is not a whole index is cleared only where this process stands in the computer's first
+//! process namespace and first user namespace,
+//! with no PID file and no live Git using this index,
+//! or where a record of the wrapper's own commands proves that very process ended;
+//! outside those namespaces it is kept,
+//! and the person or command is told why it stays and how to remove it by hand.
+//! where its PID file names a number this table does not have and no record of the wrapper's commands names it,
+//! the lock stays,
+//! because a Git in another PID namespace or container may be writing at that moment.
 //!  The judgement and removal after the proof of disuse live beside this file in
 //!  `service_index_unheld_removal_after_the_proof.rs`.
 //!

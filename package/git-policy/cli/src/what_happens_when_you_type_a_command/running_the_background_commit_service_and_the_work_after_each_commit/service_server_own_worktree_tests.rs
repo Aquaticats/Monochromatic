@@ -279,8 +279,8 @@ fn a_service_whose_worktree_is_deleted_leaving_its_folder_empty_ends() {
 #[test]
 fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
     let world: World = world("held-idle");
-    let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
+    let held: crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held =
+        crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
             seq: 1,
             journal: world.journal.join("other-journal"),
             repository: world.root.join("checkout"),
@@ -293,7 +293,12 @@ fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
             index: world.git_dir.join("index"),
             reflog: Vec::new(),
             locks: Vec::new(),
+            behind: Vec::new(),
+            behind_seqs: Vec::new(),
+            behind_captures: Vec::new(),
+            captures: Vec::new(),
             created: String::from("2026-01-01T00:00:00.000Z"),
+            named_paths: Vec::new(),
         };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(
         world.git_dir.as_path(),

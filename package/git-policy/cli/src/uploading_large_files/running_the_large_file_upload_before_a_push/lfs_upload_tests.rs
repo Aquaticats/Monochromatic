@@ -1376,7 +1376,7 @@ fn an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(diagnostics).toContain('eval "$(ssh-agent)"'); expect(diagnostics).toContain('a key without a passphrase')
+/// expect(diagnostics).toContain('eval "$(ssh-agent)"'); expect(diagnostics).toContain('in pwsh'); expect(diagnostics).toContain('a key without a passphrase')
 /// ```
 #[test]
 fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_key_without_a_passphrase()
@@ -1431,6 +1431,10 @@ fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_ke
     assert!(
         diagnostics.contains("`eval (ssh-agent -c)` in fish"),
         "the words name the form fish accepts, which the Bourne one is not: {diagnostics}"
+    );
+    assert!(
+        diagnostics.contains("`ssh-agent -s | ForEach-Object { if ($_ -match '^(\\w+)=([^;]*)') { Set-Item \"Env:$($Matches[1])\" $Matches[2] } }` in pwsh"),
+        "the words name the form pwsh accepts, which has no eval: {diagnostics}"
     );
     assert!(
         diagnostics.contains("a key without a passphrase"),

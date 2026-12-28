@@ -130,7 +130,7 @@ pub fn read_the_plan_at(
 /// ```ts
 /// const plan = readPlanFromAnOpenFile(file, fileName);
 /// ```
-fn read_the_plan_from_an_open_file(
+pub(crate) fn read_the_plan_from_an_open_file(
     mut file: std::fs::File,
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {

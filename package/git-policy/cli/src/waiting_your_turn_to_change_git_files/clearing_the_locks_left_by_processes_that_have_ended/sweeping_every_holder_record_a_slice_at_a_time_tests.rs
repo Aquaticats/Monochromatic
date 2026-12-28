@@ -27,7 +27,7 @@ use super::super::abandoned_locks::{
     clear_abandoned_locks,
     walked,
 };
-use super::super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     open_entry_for_reading,

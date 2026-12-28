@@ -64,6 +64,7 @@ pub fn pins_from_value(value: &Value) -> RentedMachinePins {
         node: release_from("node"),
         lint: release_from("lint"),
         pants: release_from("pants"),
+        pwsh: release_from("pwsh"),
     };
 }
 

@@ -371,7 +371,8 @@ fn a_held_index_lock_is_a_dirty_source_and_not_a_clean_one() {
     let head: String = String::from_utf8_lossy(&git(repo.as_path(), &["rev-parse", "HEAD"]).stdout)
         .trim()
         .to_string();
-    std::fs::write(repo.join(".git/index.lock"), b"held\n").expect("the held lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(repo.join(".git/index.lock"), whole).expect("the held lock");
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let source: SnapshotSource = source_or_dirty(&git_context(), &identity)
         .expect("a held index.lock is a source the dirty route serves");

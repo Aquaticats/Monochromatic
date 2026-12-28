@@ -39,6 +39,22 @@ export type Options = {
    */
   readonly suiteGuests?: number;
   /**
+   The word only tests whose full name holds it run, or `undefined` when every add test runs.
+   */
+  readonly suiteOnly?: string;
+  /**
+   How many times each guest runs its assigned tests, or `undefined` for once.
+   */
+  readonly suiteRepeats?: number;
+  /**
+   Which share of a `this-machine` suite run this process is, or `undefined` for a rented suite.
+   */
+  readonly suiteShareIndex?: number;
+  /**
+   The folder holding every share's downloaded log for the final check, or `undefined` for another step.
+   */
+  readonly suiteLogsDir?: string;
+  /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
    */
@@ -120,6 +136,54 @@ export function parseSuiteGuestCount(value: string,): number {
 }
 
 /**
+ Read the repeat count `--suite-repeat` names, refusing a word that is no positive whole number.
+
+ @param value - the option's text
+
+ @returns the positive whole repeat count
+
+ @throws Error when the text is not a positive whole number
+
+ @example
+ ```ts
+ parseSuiteRepeatCount('10'); // 10
+ ```
+ */
+export function parseSuiteRepeatCount(value: string,): number {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
+  const count = Number(value,);
+  if ((!Number.isInteger(count,)) || (count < 1))
+    throw new Error(`--suite-repeat must be a positive whole number, and '${value}' was named`,);
+  return count;
+}
+
+/**
+ Read the share index `--suite-share-index` names, refusing a word that is no whole number below zero.
+
+ @param value - the option's text
+
+ @returns the share index
+
+ @throws Error when the text is not a whole number at least zero
+
+ @example
+ ```ts
+ parseSuiteShareIndex('0'); // 0
+ ```
+ */
+export function parseSuiteShareIndex(value: string,): number {
+  /**
+   A suite-guest count the operator typed, read as a number before it is compared with the bound.
+   */
+  const index = Number(value,);
+  if ((!Number.isInteger(index,)) || (index < 0))
+    throw new Error(`--suite-share-index must be a whole number at least zero, and '${value}' was named`,);
+  return index;
+}
+
+/**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
 
  An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
@@ -134,7 +198,7 @@ export function parseSuiteGuestCount(value: string,): number {
  node e2e/run-fixture.ts create
  ```
  */
-export function parseFixtureOptions(): Options {
+export async function parseFixtureOptions(): Promise<Options> {
   /**
    The step word this run named and the options after it.
    */
@@ -162,6 +226,10 @@ export function parseFixtureOptions(): Options {
         multiple: true,
       },
       'suite-guests': { type: 'string', },
+      'suite-logs-dir': { type: 'string', },
+      'suite-only': { type: 'string', },
+      'suite-repeat': { type: 'string', },
+      'suite-share-index': { type: 'string', },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -200,6 +268,14 @@ export function parseFixtureOptions(): Options {
     ...((values['suite-guests'] === undefined) ? {} : {
       suiteGuests: parseSuiteGuestCount(values['suite-guests'],),
     }),
+    ...((values['suite-only'] === undefined) ? {} : { suiteOnly: values['suite-only'], }),
+    ...((values['suite-repeat'] === undefined) ? {} : {
+      suiteRepeats: parseSuiteRepeatCount(values['suite-repeat'],),
+    }),
+    ...((values['suite-share-index'] === undefined) ? {} : {
+      suiteShareIndex: parseSuiteShareIndex(values['suite-share-index'],),
+    }),
+    ...((values['suite-logs-dir'] === undefined) ? {} : { suiteLogsDir: resolve(values['suite-logs-dir'],), }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),
     ...((values.vcpus === undefined) ? {} : { vcpus: values.vcpus, }),
@@ -209,7 +285,7 @@ export function parseFixtureOptions(): Options {
     ...((values['kernel-release'] === undefined) ? {} : { kernelRelease: values['kernel-release'], }),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
-    backend: resolveGuestBackend({
+    backend: await resolveGuestBackend({
       ...((backendWord === undefined) ? {} : { raw: backendWord, }),
       env: process.env,
     },),

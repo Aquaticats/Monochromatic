@@ -20,6 +20,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
+    LiveMountedDatasets,
     MountedDatasetInstance,
     MountedDatasets,
 };
@@ -268,6 +269,47 @@ pub fn slot_mount_of(
             facts.filesystem_type
         ),
     };
+}
+
+/// What:
+///  Whether this process's mount table proves the clone dataset is mounted nowhere and its slot has no mount.
+/// Why:
+///  A resumed removal may publish its plan under its new unmount nonce before asking only while the clone is mounted nowhere,
+///  because no work can be written into an unmounted clone while the command waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nowhere = cloneMountOf(readMountRows(liveMounts), slotMountOf(liveMounts, slot), cloneDataset, slot) === 'nowhere';
+/// ```
+pub(crate) fn the_clone_is_mounted_nowhere(
+    clone_dataset: &str,
+    slot: &Path,
+) -> bool {
+    let mounts: LiveMountedDatasets = LiveMountedDatasets;
+    return the_table_proves_the_clone_is_mounted_nowhere(&mounts, clone_dataset, slot);
+}
+
+/// What:
+///  Whether one caller's mount table proves the clone dataset is mounted nowhere.
+/// Why:
+///  The live reader and a scripted control fill one value,
+///  so the condition the resumed removal decides on is read from the same comparison in both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nowhere = cloneMountOf(readMountRows(mounts), slotMountOf(mounts, slot), cloneDataset, slot) === 'nowhere';
+/// ```
+pub(crate) fn the_table_proves_the_clone_is_mounted_nowhere(
+    mounts: &dyn MountedDatasets,
+    clone_dataset: &str,
+    slot: &Path,
+) -> bool {
+    let rows: MountRows = read_mount_rows(mounts);
+    let slot_mount: SlotMount = slot_mount_of(mounts, slot);
+    return matches!(
+        clone_mount_of(&rows, &slot_mount, clone_dataset, slot),
+        CloneMount::Nowhere
+    );
 }
 
 /// Controls stay out of the release executable.

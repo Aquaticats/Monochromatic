@@ -10,5 +10,11 @@
     "folder": "preparing_a_commit_and_running_the_git_it_needs",
     "file": "commit_objects_pack_deflate",
     "why": "It deflates one pack's blobs across the machine's threads, one bounded window at a time, beside the pack writer it fills."
+  },
+  "native/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/named_paths_of_selection.rs": {
+    "crate": "cli",
+    "folder": "preparing_a_commit_and_running_the_git_it_needs",
+    "file": "named_paths_of_selection",
+    "why": "It resolves the exact paths an explicit-path commit named to the paths Git records, dropping a name it cannot normalize."
   }
 }

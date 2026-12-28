@@ -507,10 +507,11 @@ pub fn reads_as_a_key_failure(text: &str) -> bool {
 ///  or a key without a passphrase,
 ///  which needs no agent.
 ///  The first form is Bourne shell syntax,
-/// which fish rejects,
-///  so the sentence names fish's own form beside it:
+/// which fish rejects and pwsh has no `eval` for,
+///  so the sentence names each shell's own form:
 ///  `ssh-agent -c` prints `setenv` commands,
-/// which `eval (ssh-agent -c)` reads
+/// which `eval (ssh-agent -c)` reads in fish,
+///  and the pwsh form reads the Bourne output and sets the two variables in its own session
 ///  (`ssh-agent`'s manual,
 ///  "The agent prints the commands to set the environment variables ... `-c` Generate C-shell commands on stdout").
 ///
@@ -526,8 +527,9 @@ pub fn login_needed_message(
         format!(
             " The key that server asked for was refused or could not be unlocked: with no program to ask a passphrase and \
              no terminal read, a key that no agent holds cannot be used, and a key the server does not accept answers \
-             the same way. Start an SSH agent with `eval \"$(ssh-agent)\"` (`eval (ssh-agent -c)` in fish), then load the key \
-             with `{SSH_ADD_COMMAND}` \
+             the same way. Start an SSH agent with `eval \"$(ssh-agent)\"` in bash and zsh, `eval (ssh-agent -c)` in fish, \
+             or `ssh-agent -s | ForEach-Object {{ if ($_ -match '^(\\w+)=([^;]*)') {{ Set-Item \"Env:$($Matches[1])\" $Matches[2] }} }}` in pwsh, \
+             then load the key with `{SSH_ADD_COMMAND}` \
              (`{SSH_ADD_COMMAND} <key file>` for a key outside the agent's default list; `{SSH_ADD_COMMAND} -l` lists \
              what the agent holds), or use a key without a passphrase, and push again; a key the server still refuses \
              needs the server's account to accept it."

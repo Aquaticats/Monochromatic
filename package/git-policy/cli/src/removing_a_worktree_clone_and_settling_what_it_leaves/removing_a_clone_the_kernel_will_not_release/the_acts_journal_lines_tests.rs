@@ -29,6 +29,7 @@ use super::{
     as_a_block,
     dataset_word,
     quoted,
+    shell_word,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::EndResult;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::Stage;
@@ -52,6 +53,9 @@ fn a_journal<'a>(nonce: &'a RequestNonce) -> TheActsJournal<'a> {
 fn a_value_with_a_space_or_a_quote_stays_one_field() {
     assert_eq!(quoted("a b"), "'a b'");
     assert_eq!(quoted("a'b"), "'a'\\''b'");
+    // A sentence for a person: always in quotes, and in a spelling every shell of the five reads.
+    assert_eq!(shell_word("/work/topic"), "'/work/topic'");
+    assert_eq!(shell_word("a'b"), "\"a'b\"");
     assert_eq!(quoted(""), "''");
     let nonce: RequestNonce = a_nonce();
     let line: String = a_journal(&nonce).a_holder_not_ended(&AHolderNotEnded {

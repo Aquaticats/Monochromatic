@@ -42,6 +42,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_program_names_and_time_bound::REAL_GIT;
 use std::path::{
     Path,
     PathBuf,
@@ -242,18 +243,19 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         let repo: PathBuf = diverged(&fixture, "repo");
         std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
         let lock: PathBuf = repo.join(".git/index.lock");
-        let content: &[u8] = if kind == "content" { b"an index" } else { b"" };
+        let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+        let content: &[u8] = if kind == "content" {
+            whole.as_slice()
+        } else {
+            b""
+        };
         std::fs::write(&lock, content).expect("the lock");
         let older_git: Option<std::process::Child> = (kind == "pid-file").then(|| {
-            let root: PathBuf = repo.parent().expect("fixture root").join("older-git");
-            std::fs::create_dir_all(root.as_path()).expect("older Git folder");
-            let program: PathBuf = root.join("git");
-            std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
             let child = spawn_owned(
-                std::process::Command::new(program.as_path())
-                    .arg("30")
+                std::process::Command::new(REAL_GIT)
+                    .args(["hash-object", "--stdin"])
                     .current_dir(repo.as_path())
-                    .stdin(std::process::Stdio::null())
+                    .stdin(std::process::Stdio::piped())
                     .stdout(std::process::Stdio::null())
                     .stderr(std::process::Stdio::null()),
             )
@@ -294,6 +296,37 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         );
         remove_settled(&fixture);
     }
+}
+
+/// A cut real index in the lock is not a whole index,
+/// so a forwarded `git add` removes it on the same proof and stages its path.
+#[test]
+fn an_add_removes_a_dead_cut_index_lock_and_stages() {
+    let fixture: Fixture = fixture("dead-lock-add-cut");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("the cut lock a killed Git left");
+    let added =
+        run_in_the_first_process_namespace(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+    let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+    assert_eq!(added.code, Some(0), "{said}");
+    assert!(
+        said.contains("removed the index lock") && said.contains("not a whole index"),
+        "the removal is told: {said}"
+    );
+    assert!(!lock.exists(), "the cut lock is gone");
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["diff", "--cached", "--name-only"]
+        ),
+        "added.txt\n"
+    );
+    remove_settled(&fixture);
 }
 
 /// The state of 2026-12-25:
@@ -360,6 +393,59 @@ fn an_add_outside_the_first_namespaces_leaves_the_lock() {
         assert_eq!(added.code, Some(128), "{name}: {said}");
         assert!(!said.contains(REMOVED), "{name}: {said}");
         assert!(lock.exists(), "{name}: the lock stays");
+        remove_settled(&fixture);
+    }
+}
+
+/// A cut index lock met outside the first namespaces is kept,
+/// because a Git outside them may be writing it,
+/// and the command says why it stays and what to do.
+#[test]
+fn an_add_outside_the_first_namespaces_keeps_a_cut_index_lock_and_says_why() {
+    for (name, processes, users) in [
+        (
+            "another-process-namespace",
+            Some("pid:[4026532000]"),
+            Some(THE_FIRST_USER_NAMESPACE),
+        ),
+        (
+            "another-user-namespace",
+            Some(THE_FIRST_PROCESS_NAMESPACE),
+            Some("user:[4026532001]"),
+        ),
+        ("unreadable", None, None),
+    ] {
+        let fixture: Fixture = fixture(format!("kept-cut-lock-namespace-{name}").as_str());
+        let repo: PathBuf = diverged(&fixture, "repo");
+        std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+        let lock: PathBuf = repo.join(".git/index.lock");
+        let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+        let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+        std::fs::write(&lock, cut.as_slice())
+            .expect("the cut lock a live Git outside may be writing");
+        let added = run_standing_in(
+            &fixture,
+            repo.as_path(),
+            processes,
+            users,
+            &["add", "--", "added.txt"],
+        );
+        let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+        assert_eq!(added.code, Some(128), "{name}: {said}");
+        assert!(!said.contains("removed the index lock"), "{name}: {said}");
+        for part in [
+            "kept the index lock",
+            "not a whole index",
+            "cannot see every process",
+            "remove it by hand",
+        ] {
+            assert!(said.contains(part), "{name}: {part}: {said}");
+        }
+        assert_eq!(
+            std::fs::read(&lock).expect("the lock still stands"),
+            cut,
+            "{name}"
+        );
         remove_settled(&fixture);
     }
 }

@@ -612,7 +612,7 @@ fn start_the_loop(
 ) {
     let plans: PathBuf = staged.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let (control, taken): (
         tokio::sync::mpsc::UnboundedSender<Wake>,
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
@@ -842,7 +842,7 @@ fn a_look_that_ran_out_of_its_slice_is_looked_at_again() {
         .expect("the left trash is written");
     let held: HeldTrash = hold_inside_a_trash(&held_trash);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,
@@ -1663,7 +1663,7 @@ fn a_wake_that_arrives_while_the_lane_waits_for_a_claim_is_served_at_once() {
         "slow-lane-a-wake-during-a-wait-second",
         &[(WorkKind::Maintenance, THE_UPKEEP_THE_WAKE_NAMES)],
     );
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
@@ -1730,7 +1730,7 @@ fn a_filling_starts_while_other_work_stands_in_the_queue() {
     enqueue(work.as_path(), &trash).expect("the trash is written");
     let held: HeldTrash = hold_inside_a_trash(&trash);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
         return SlowLane::start_with_slice_and_lease(
             &handlers,

@@ -218,6 +218,7 @@ for url in \"$@\"; do :; done
 case \"$url\" in
   *git-manpages*) step=git-manual-pages ;;
   */pants.*) step=pants ;;
+  *powershell*) step=pwsh ;;
   *openssh-*) step=openssh ;;
   *rustup-init*) step=rust-toolchain ;;
   *podman-linux*) step=container-engine ;;

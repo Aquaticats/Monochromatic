@@ -36,6 +36,7 @@ use crate::remote_verdict_program_bounds::{
     fixture_root_arguments,
     gate_container_arguments_of,
     gate_run_id_of,
+    suite_pwsh_arguments,
 };
 /// Import the program operations trait and its answer records that every step runs through.
 use crate::remote_verdict_program_operations::{
@@ -203,6 +204,7 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     suite_words.extend(gate_container_arguments_of(run_id.as_str(), SUITE_STAGE));
     suite_words.extend(prepared.bounds.suite.iter().cloned());
     suite_words.extend(fixture_root_arguments());
+    suite_words.extend(suite_pwsh_arguments());
     suite_words.push(String::from(image));
     stages.start(
         SUITE_STAGE,
@@ -239,6 +241,22 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
             console.stdout_line(clippy_toolchain_line_of(toolchain).as_str());
         }
         passed &= print_ended_stage(&ended, console);
+    }
+    let image_kept: bool = operations.image_still_exists(image).map_err(|error| {
+        return RemoteVerdictError::verification(format!(
+            "the gate could not ask whether its test image outlived its stages: {}",
+            error.message()
+        ));
+    })?;
+    if image_kept {
+        console.stdout_line(
+            "the test image was still there after every stage that used it, so the automatic cleaning removed none of it",
+        );
+    } else {
+        console.stdout_line(
+            "the test image was gone after its container stages ran, so this gate is not green",
+        );
+        passed = false;
     }
     return Ok(if passed { 0 } else { 1 });
 }

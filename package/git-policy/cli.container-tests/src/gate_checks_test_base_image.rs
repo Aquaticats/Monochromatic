@@ -304,6 +304,15 @@ pub fn pull_cachyos_latest<L: TestBaseLayers + ?Sized>(
     }
 }
 
+/// The `--network=host` word the base image build takes when the environment asks for it.
+/// Runs on a runner whose container bridge cannot reach the package mirrors ask for it.
+pub fn build_host_network_argument_from_environment() -> Vec<String> {
+    if std::env::var("GATE_BUILD_NETWORK_HOST").as_deref() == Ok("1") {
+        return vec![String::from("--network=host")];
+    }
+    return Vec::new();
+}
+
 /// Build one derived base image on the pulled CachyOS image.
 ///
 /// What:
@@ -332,12 +341,12 @@ pub fn build_derived_image<L: TestBaseLayers + ?Sized>(
     // The empty build context removed when this function returns.
     let context: BuildContext = layers.create_build_context(BUILD_CONTEXT_PREFIX)?;
     // The complete podman build argument array.
-    let mut argument_words: Vec<String> = vec![
-        String::from("build"),
-        String::from("--pull=never"),
+    let mut argument_words: Vec<String> = vec![String::from("build"), String::from("--pull=never")];
+    argument_words.extend(build_host_network_argument_from_environment());
+    argument_words.extend([
         String::from("--build-arg"),
         format!("CACHYOS_IMAGE={cachyos_image}"),
-    ];
+    ]);
     for argument in build_arguments {
         argument_words.push(String::from("--build-arg"));
         argument_words.push(argument.clone());

@@ -145,6 +145,13 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
         // The command that will run each commit's post-commit gate, recorded with the batch so a restart's hold of that
         //  commit's push names the command that will decide it (`transaction_owner.rs`).
         commits: commits.to_vec(),
+        captures: {
+            let mut read: Vec<u64> = Vec::new();
+            for request in batch {
+                read.push(request.captured);
+            }
+            read
+        },
         holders: holders_of(batch),
         // Whether each commit's command chose the transport its push speaks through; the values themselves live only in this
         //  service's memory (`push_record_waiting_for_its_programs`).
@@ -186,17 +193,18 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
 }
 
 /// What:
-///  The paths the batch's own commits change,
+///  The paths the batch's own commits change or were asked to record,
 ///  as bytes,
 ///  in the order they are named.
 /// Why:
 ///  A name is bytes,
 ///  and this list is what a commit prepared meanwhile leaves out of itself
-///  (`owed_index_repair.rs`).
+///  (`owed_index_repair.rs`);
+///  an exact named path whose bytes equal the old branch still needs its index entry updated after a take-back lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// batch.flatMap((request) => request.changes.map((change) => pathBytes(change.path)))
+/// batch.flatMap((request) => [...request.changes.map((change) => pathBytes(change.path)), ...request.named_paths.map(pathBytes)])
 /// ```
 fn changed_paths(batch: &[&CommitRequest]) -> Vec<Vec<u8>> {
     let mut named: Vec<Vec<u8>> = Vec::new();

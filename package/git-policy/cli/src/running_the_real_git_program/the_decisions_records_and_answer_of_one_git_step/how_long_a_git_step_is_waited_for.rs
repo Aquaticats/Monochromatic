@@ -120,6 +120,30 @@ fn not_ended_bound(
     return leave_running_bound(class_ceiling);
 }
 
+/// What:
+///  How long a landing waits for a reference lock after its branch write was refused,
+///  which a control may shorten for its own thread.
+/// Why:
+///  The shipped wait is unchanged;
+///  a control that only needs the refusal answered keeps its test off the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// referenceLockWait(): REFERENCE_LOCK_WAIT;
+/// ```
+pub(crate) fn reference_lock_wait() -> Duration {
+    #[cfg(test)]
+    {
+        return REFERENCE_LOCK_WAIT_FOR_THIS_THREAD
+            .with(std::cell::Cell::get)
+            .unwrap_or(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT);
+    }
+    #[cfg(not(test))]
+    {
+        return crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
+    }
+}
+
 #[cfg(test)]
 thread_local! {
     /// A shortened ceiling for the steps the current thread starts,
@@ -127,4 +151,6 @@ thread_local! {
     pub(crate) static STEP_CEILING_FOR_THIS_THREAD: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
     /// A shortened extra wait for the steps the current thread leaves running.
     pub(crate) static EXTRA_WAIT_FOR_THIS_THREAD: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
+    /// A shortened reference lock wait for a control that only needs the refusal answered.
+    pub(crate) static REFERENCE_LOCK_WAIT_FOR_THIS_THREAD: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
 }

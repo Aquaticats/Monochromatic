@@ -438,6 +438,7 @@ fn a_drive_that_comes_back_after_its_folder_went_takes_a_commit() {
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
     let context: LandContext = LandContext {
         git: git_context(),

@@ -523,7 +523,13 @@ fn a_repository_with_no_index_file_is_prepared_without_taking_the_real_index() {
     std::fs::remove_file(&real).expect("remove the real index");
     // Another command of the same repository, staging something at this instant.
     let held: PathBuf = repo.join(".git").join("index.lock");
-    std::fs::write(&held, "held by another command\n").expect("hold the index lock");
+    let mut whole: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            whole.as_slice(),
+        );
+    whole.extend_from_slice(&checksum);
+    std::fs::write(&held, whole).expect("hold the index lock");
     let pathspecs: Vec<OsString> = Vec::new();
     initialize(
         &repo,

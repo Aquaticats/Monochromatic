@@ -26,6 +26,9 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::LockWait;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+/// Where the record of one merge stands.
+/// A refusal names it.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_path;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     MergeRefusal,
@@ -97,9 +100,18 @@ pub(crate) async fn carry_the_capture_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
-                error: RecoveryError(the_work_could_not_be_carried(&other)),
-                began: false,
+                error: RecoveryError(the_work_could_not_be_carried(
+                    &other,
+                    intent,
+                    record.as_path(),
+                    true,
+                )),
+                began: true,
             });
         }
     }
@@ -185,9 +197,18 @@ pub(crate) async fn carry_onto_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
-                error: RecoveryError(the_work_could_not_be_carried(&other)),
-                began: false,
+                error: RecoveryError(the_work_could_not_be_carried(
+                    &other,
+                    intent,
+                    record.as_path(),
+                    true,
+                )),
+                began: true,
             });
         }
     }
@@ -239,22 +260,38 @@ pub(crate) async fn restore_the_capture_awaiting<W: std::io::Write + ?Sized>(
             return Ok(false);
         }
         Err(other) => {
+            let record = intent_path(
+                place.git_dir.as_path(),
+                intent.owner.transaction_id.as_str(),
+            );
             return Err(MergeRefusal {
-                error: RecoveryError(the_work_could_not_be_carried(&other)),
-                began: false,
+                error: RecoveryError(the_work_could_not_be_carried(
+                    &other,
+                    intent,
+                    record.as_path(),
+                    false,
+                )),
+                began: true,
             });
         }
     }
 }
 
 /// The refusal for work of the person's that could not be put back,
-/// naming what stopped it and where the bytes are.
+/// naming what stopped it,
+/// whether the branch already holds the merge,
+/// and where the bytes are kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWorkCouldNotBeCarried = (failure: CarryFailure) => `... ${failure.detail} ...`;
+/// const theWorkCouldNotBeCarried = (failure: CarryFailure, intent: MergeIntent, record: string, mergeLanded: boolean) => `... ${failure.detail} ...`;
 /// ```
-pub(crate) fn the_work_could_not_be_carried(failure: &CarryFailure) -> String {
+pub(crate) fn the_work_could_not_be_carried(
+    failure: &CarryFailure,
+    intent: &MergeIntent,
+    record: &Path,
+    merge_landed: bool,
+) -> String {
     let detail: String = match failure {
         CarryFailure::IndexHeld(text) | CarryFailure::Failed(text) => String::from(text.as_str()),
         CarryFailure::Foreign(path) | CarryFailure::Changed(path) => {
@@ -264,11 +301,33 @@ pub(crate) fn the_work_could_not_be_carried(failure: &CarryFailure) -> String {
             )
         }
     };
-    return format!(
-        "A merge in this worktree keeps the work its paths held, and that work could not be carried into them yet: {detail}. The bytes are \
-         in the objects the merge's record names, and the record was kept; the next git command in this worktree tries again. Nothing of \
-         the person's was removed."
-    );
+    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    let capture_reference: Option<&str> = intent
+        .carried
+        .as_ref()
+        .and_then(|capture| return capture.reference.as_deref());
+    let kept: String = match capture_reference {
+        Some(found_ref) => format!(
+            "The edits are kept in the record {} and the capture ref {found_ref}, whose objects hold their bytes",
+            record.display()
+        ),
+        None => format!(
+            "The edits are kept in the record {}, whose objects hold their bytes",
+            record.display()
+        ),
+    };
+    return match merge_landed {
+        true => format!(
+            "The branch {target} holds the merge {}, and the work its paths held could not be put back into them yet: {detail}. \
+             {kept}. The record was kept, and the next git command in this worktree tries again. Nothing of the person's was removed.",
+            intent.new_oid
+        ),
+        false => format!(
+            "A merge of {target} in this worktree was not applied, and the work its paths held could not be put back into them yet: \
+             {detail}. {kept}. The record was kept, and the next git command in this worktree tries again. Nothing of the person's was \
+             removed."
+        ),
+    };
 }
 
 /// The one change of a list that names this path,

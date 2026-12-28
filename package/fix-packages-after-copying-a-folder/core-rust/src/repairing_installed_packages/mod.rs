@@ -71,10 +71,18 @@
 //!   the person's switches,
 //!   what the process offers,
 //!   and the request that holds both.
+//! - `package_repair_tree_clone_open_files.rs`:
+//!   the share of the process open-file limit every tree clone holds together.
 //! - `package_repair_tree_clone_entries_and_places.rs`:
 //!   what a walk of the source finds,
 //!   what a clone made,
 //!   and which places its steps take.
+//! - `package_repair_prewarm_job_lock_packages.rs`:
+//!   the package names and name-version pairs a worktree's `Cargo.lock` lists.
+//! - `package_repair_prewarm_job_unit_fingerprint.rs`:
+//!   the fingerprint fields that identify a unit and those that make an older result unusable.
+//! - `package_repair_prewarm_job_newest_unit_folders.rs`:
+//!   the choice of the unit folders a filling leaves out for every profile and package.
 //! - `package_repair_prewarm_job_what_the_clone_leaves_out.rs`:
 //!   which folders of a source build directory a filling does not clone.
 //! - `package_repair_tree_clone_walk.rs`:
@@ -113,12 +121,18 @@
 //! - `package_repair_toolchain.rs`:
 //!   the toolchain repair of a new worktree:
 //!   rebuild the links and launchers that name another checkout's lock.
+//! - `what_pwsh_reads_differently_and_the_note_about_it.rs`:
+//!   which characters pwsh takes for quotes,
+//!   and the sentence a printed command gets that is not for pwsh.
 //! - `quoting_bytes_for_a_shell_command.rs`:
 //!   the one spelling of a path or a word inside a command a person reads,
 //!   which every file of this folder that prints a command asks for.
 //! - `package_repair_cargo_clean_arguments.rs`:
 //!   the arguments of the clean,
 //!   and the command a person can run instead.
+//! - `package_repair_prewarm_job_what_a_filling_answers.rs`:
+//!   what the filling of a build directory answers,
+//!   and the words about a clean that stopped.
 //! - `package_repair_prewarm_job_filling.rs`:
 //!   the answers package repair prewarm job filling holds.
 //! - `package_repair_toolchain_launcher_records.rs`:
@@ -249,11 +263,26 @@ pub mod package_repair_report;
 /// and the request that holds both.
 pub mod package_repair_request;
 
+/// The share of the process open-file limit every tree clone holds together.
+pub mod package_repair_tree_clone_open_files;
+
 /// What a walk of the source finds,
 /// what a clone made,
 /// and which places its steps take.
 #[cfg(target_os = "linux")]
 pub mod package_repair_tree_clone_entries_and_places;
+
+/// The package names and name-version pairs a worktree's `Cargo.lock` lists.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_lock_packages;
+
+/// The fingerprint fields that identify a unit and those that make an older result unusable.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_unit_fingerprint;
+
+/// The choice of the unit folders a filling leaves out for every profile and package.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_newest_unit_folders;
 
 /// Which folders of a source build directory a filling does not clone,
 /// because no build in the new worktree could use them.
@@ -305,6 +334,11 @@ pub mod package_repair_the_programs_own_part;
 #[cfg(target_os = "linux")]
 pub mod package_repair_toolchain;
 
+/// What pwsh reads differently in a printed command,
+/// and the sentence about it.
+#[cfg(target_os = "linux")]
+pub mod what_pwsh_reads_differently_and_the_note_about_it;
+
 /// Quoting of bytes printed inside a shell command for a person to run.
 #[cfg(target_os = "linux")]
 pub mod quoting_bytes_for_a_shell_command;
@@ -313,6 +347,10 @@ pub mod quoting_bytes_for_a_shell_command;
 /// and the command a person can run instead of one that failed.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_clean_arguments;
+
+/// What the filling of one new worktree's build directory answers.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_what_a_filling_answers;
 
 /// The clone,
 /// the clean and the publish of one workspace's build directory.

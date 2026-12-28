@@ -1106,7 +1106,8 @@ fn a_record_no_writer_has_written_a_holder_into_yet_survives_a_pass() {
 fn a_fifo_at_a_pid_file_name_does_not_hold_the_command() {
     let (fixture, repo): (Fixture, PathBuf) = staged_fixture("fifo-pid-file");
     let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"a half-written index\n").expect("the lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("the lock");
     let fifo: PathBuf = pid_file_of(lock.as_path());
     let mut mkfifo: Command = Command::new("mkfifo");
     mkfifo.arg(fifo.as_path());
@@ -1719,11 +1720,8 @@ fn a_lock_whose_pid_file_is_another_programs_is_kept() {
     )
     .expect("the other program's PID file");
     std::thread::sleep(Duration::from_millis(50));
-    std::fs::write(
-        lock.as_path(),
-        b"a half-written index the holder never renamed\n",
-    )
-    .expect("the lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(lock.as_path(), whole).expect("the lock");
     let (after, _elapsed) = after_running(
         &fixture,
         repo.as_path(),
@@ -1878,6 +1876,68 @@ fn unreadable_holder(
         std::thread::sleep(Duration::from_millis(10));
     }
     return false;
+}
+
+/// A process table fixture whose namespace links say a command stands in the computer's first process and user namespaces.
+fn process_table_in_first_namespaces(
+    fixture: &Fixture,
+    name: &str,
+) -> PathBuf {
+    let table: PathBuf = fixture.root.join(format!("process-table-{name}"));
+    let links: PathBuf = table.join("self").join("ns");
+    std::fs::create_dir_all(links.as_path()).expect("the namespace folder");
+    std::os::unix::fs::symlink("pid:[4026531836]", links.join("pid"))
+        .expect("the process namespace link");
+    std::os::unix::fs::symlink("user:[4026531837]", links.join("user"))
+        .expect("the user namespace link");
+    return table;
+}
+
+/// A cut index lock left by a command of the wrapper's own that was killed half way is cleared by the next command,
+/// as the incident of 2026-12-27 01:59 left it:
+/// a `git status` started by our command and killed while Git wrote the index lock.
+#[test]
+fn a_cut_index_lock_left_by_a_killed_command_of_ours_is_cleared() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("killed-command-cut-lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(lock.as_path(), cut.as_slice()).expect("the cut lock");
+    let (pid, identity) = a_dead_holder();
+    write_after_the_lock(lock.as_path(), format!("pid {pid}\n").as_str());
+    plant_record(
+        repo.as_path(),
+        &[("child", pid, identity)],
+        "record-killed-status",
+    );
+    let table: PathBuf = process_table_in_first_namespaces(&fixture, "killed-command");
+    let table_text: String = table.to_string_lossy().into_owned();
+    let (after, elapsed) = after_running_with(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+        &[(
+            "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE",
+            table_text.as_str(),
+        )],
+    );
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the next command goes on: {}",
+        after.said
+    );
+    assert!(
+        !after.lock_stands,
+        "the cut lock of our killed command is cleared: {}",
+        after.said
+    );
+    assert!(
+        elapsed < GOES_ON_WITHIN,
+        "the lock is cleared at once: {elapsed:?}"
+    );
+    super::commit::remove_settled(&fixture);
 }
 
 /// What:

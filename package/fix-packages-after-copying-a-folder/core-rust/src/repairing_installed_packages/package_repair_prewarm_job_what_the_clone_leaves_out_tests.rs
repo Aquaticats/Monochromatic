@@ -29,6 +29,7 @@ fn folders_are_left_out_only_inside_a_folder_cargo_marked_as_a_profile() {
     // A package named like the folder of incremental state: its package folder is judged as a package's.
     let left_out: WhatTheCloneLeavesOut = WhatTheCloneLeavesOut {
         local_packages: BTreeSet::from([String::from("own")]),
+        ..WhatTheCloneLeavesOut::default()
     };
     let asked = |relative: String| {
         return left_out.leaves_out(source.as_path(), Path::new(relative.as_str()));

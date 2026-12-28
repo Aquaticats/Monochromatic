@@ -150,6 +150,7 @@ fn write_finished(
         git_dir: repository.join(".git"),
         cleanup: None,
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     // A record of this boot a moment old, or one of an earlier boot that far back, which are the two ways time passes.
@@ -250,6 +251,7 @@ fn empty_request(
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
 }
 

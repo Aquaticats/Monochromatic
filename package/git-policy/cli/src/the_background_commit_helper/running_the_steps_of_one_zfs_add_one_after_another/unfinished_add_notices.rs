@@ -42,6 +42,7 @@ use super::unfinished_add_recovery_slots::{
 /// import { askTheCommitService } from './add_ask_the_commit_service';
 /// ```
 use super::add_ask_the_commit_service::ask_the_commit_service;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
 /// Import the question whether a recorded proof got no answer.
 /// What:
 ///  `unanswered_proof_shortcut` answers while the root handler has not answered since.
@@ -171,9 +172,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The reference a queue record of a try names.
-const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
-
 /// What:
 ///  The short line that names an add the service found it cannot settle:
 ///  the slot,
@@ -269,7 +267,8 @@ pub(super) fn what_a_command_elsewhere_says(
     // if (attempt !== undefined) { ... }
     // ```
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
-        if attempt.state == AttemptState::Asked {
+        // An asking command that has ended asked for a try that nothing made: the next command asks again.
+        if attempt.state == AttemptState::Asked && a_process_runs(attempt.pid) {
             return None;
         }
         if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {

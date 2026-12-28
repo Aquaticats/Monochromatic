@@ -16,12 +16,12 @@ use super::{
     standing_at_an_unmounted_clone,
     standing_at_an_unmounted_clone_with_clock,
 };
-use super::super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
-    LiveTheUnmountedClone,
+use super::super::confirming_the_mount_of_a_command_above_an_unmounted_clone::{
     MountBack,
     MountWaitClock,
     UnmountedCloneSeams,
 };
+use super::super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::LiveTheUnmountedClone;
 use super::super::unfinished_add_recovery_slots::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -69,7 +69,8 @@ struct StandIn {
     owner_is_removal: bool,
     files: Option<(Vec<OsString>, bool)>,
     enter_fails: bool,
-    mount_script: RefCell<VecDeque<Option<u64>>>,
+    mount_script: RefCell<VecDeque<Result<Option<u64>, String>>>,
+    confirm_script: RefCell<VecDeque<Result<Option<u64>, String>>>,
     request_script: RefCell<VecDeque<MountBack>>,
     waiting_notes: Rc<RefCell<Vec<String>>>,
     requested: Rc<RefCell<bool>>,
@@ -84,7 +85,22 @@ impl UnmountedCloneSeams for StandIn {
         _clone_dataset: &str,
     ) -> Result<Option<u64>, String> {
         if let Some(next) = self.mount_script.borrow_mut().pop_front() {
-            return Ok(next);
+            return next;
+        }
+        return Ok(if *self.requested.borrow() {
+            self.device_after
+        } else {
+            self.device_before
+        });
+    }
+
+    fn confirm_mount_device(
+        &self,
+        _slot_path: &Path,
+        _clone_dataset: &str,
+    ) -> Result<Option<u64>, String> {
+        if let Some(next) = self.confirm_script.borrow_mut().pop_front() {
+            return next;
         }
         return Ok(if *self.requested.borrow() {
             self.device_after
@@ -117,6 +133,7 @@ impl UnmountedCloneSeams for StandIn {
                     *self.waited.borrow_mut() = true;
                 }
                 MountBack::RemovedWhileWaiting => {}
+                MountBack::Unreadable(_) => {}
             }
             return Ok(next);
         }
@@ -207,6 +224,7 @@ fn a_stand_in(
             files: None,
             enter_fails: false,
             mount_script: RefCell::new(VecDeque::new()),
+            confirm_script: RefCell::new(VecDeque::new()),
             request_script: RefCell::new(VecDeque::new()),
             waiting_notes: Rc::new(RefCell::new(Vec::new())),
             requested: Rc::clone(&requested),
@@ -378,7 +396,7 @@ fn a_command_beside_another_command_asking_for_the_mount_waits_and_goes_on() {
         path: common.join("topic.claim.1"),
         forced_act_since: None,
     });
-    seams.mount_script = RefCell::new(VecDeque::from([None, None, Some(7)]));
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None), Ok(None), Ok(Some(7))]));
     let clock = FakeClock::stepping(Duration::from_secs(1));
     let standing: Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
@@ -580,7 +598,7 @@ fn a_claim_holder_that_ends_hands_the_slot_over() {
         MountBack::ClaimHeldByAnother(owner),
         MountBack::Mounted,
     ]));
-    seams.mount_script = RefCell::new(VecDeque::from([None, None, Some(7)]));
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None), Ok(None), Ok(Some(7))]));
     let clock = FakeClock::stepping(Duration::from_secs(1));
     let standing: Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
@@ -621,14 +639,14 @@ fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
         forced_act_since: None,
     });
     seams.mount_script = RefCell::new(VecDeque::from([
-        None,
-        None,
-        None,
-        None,
-        None,
-        None,
-        None,
-        Some(7),
+        Ok(None),
+        Ok(None),
+        Ok(None),
+        Ok(None),
+        Ok(None),
+        Ok(None),
+        Ok(None),
+        Ok(Some(7)),
     ]));
     let clock = FakeClock::stepping(Duration::from_secs(1));
     let standing: Standing = standing_at_an_unmounted_clone_with_clock(
@@ -660,7 +678,7 @@ fn a_mount_landing_between_the_look_and_the_listing_runs_as_usual() {
     let (mut seams, requested, waited, entered) = a_stand_in(None, Some(7));
     seams.cwd_on_mounted_device = false;
     seams.files = Some((vec![OsString::from("plain.txt")], false));
-    seams.mount_script = RefCell::new(VecDeque::from([None, Some(7)]));
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None), Ok(Some(7))]));
     let standing: Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -802,5 +820,122 @@ fn the_live_mount_request_reports_a_held_claim_without_writing() {
         }
         other => panic!("a held claim must not be overwritten: {other:?}"),
     }
+    remove(root.as_path());
+}
+
+/// A first reading that says not mounted is confirmed by the independent reading,
+/// which finds the clone mounted,
+/// so the command runs without asking for a mount.
+#[test]
+fn a_not_mounted_reading_is_confirmed_by_a_mounted_independent_reading() {
+    let (common, slot, root, record) = a_case("confirm-mounted");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.cwd_on_mounted_device = false;
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None)]));
+    seams.confirm_script = RefCell::new(VecDeque::from([Ok(Some(7))]));
+    let standing: Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(!*requested.borrow(), "the mounted clone asks for no mount");
+    assert!(!*waited.borrow(), "the mounted clone waits for nothing");
+    assert_eq!(entered.borrow().as_deref(), Some(slot.as_path()));
+    remove(root.as_path());
+}
+
+/// A failed first reading is never the answer not mounted:
+/// the independent reading finds the clone mounted and the command runs.
+#[test]
+fn a_failed_reading_is_confirmed_mounted_by_the_independent_reading() {
+    let (common, slot, root, record) = a_case("failed-then-mounted");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.cwd_on_mounted_device = false;
+    seams.mount_script = RefCell::new(VecDeque::from([Err(String::from(
+        "the mount table omitted the clone's mount",
+    ))]));
+    seams.confirm_script = RefCell::new(VecDeque::from([Ok(Some(7))]));
+    let standing: Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(!*requested.borrow(), "a failed reading asks for no mount");
+    assert!(!*waited.borrow());
+    assert_eq!(entered.borrow().as_deref(), Some(slot.as_path()));
+    remove(root.as_path());
+}
+
+/// A failed reading whose independent reading says absent is refused as unreadable,
+/// never with the words that say the worktree is not mounted.
+#[test]
+fn a_failed_reading_with_no_confirmation_is_refused_as_unreadable() {
+    let (common, slot, root, record) = a_case("failed-unreadable");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.mount_script = RefCell::new(VecDeque::from([Err(String::from(
+        "the mount table omitted the clone's mount",
+    ))]));
+    seams.confirm_script = RefCell::new(VecDeque::from([Ok(None)]));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    ) else {
+        panic!("a failed reading must not run the command");
+    };
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(!line.contains("is not mounted"), "{line}");
+    assert!(line.contains("could not be read"), "{line}");
+    assert!(line.contains("no file is lost"), "{line}");
+    assert!(line.contains("Type the same command again"), "{line}");
+    assert!(
+        !*requested.borrow(),
+        "an unreadable mount asks for no mount"
+    );
+    assert!(!*waited.borrow());
+    assert!(entered.borrow().is_none());
+    remove(root.as_path());
+}
+
+/// One reading saying not mounted whose independent reading fails is not confirmed,
+/// so the command is refused as unreadable and asks for no mount.
+#[test]
+fn a_not_mounted_reading_with_a_failed_confirmation_is_refused_as_unreadable() {
+    let (common, slot, root, record) = a_case("absent-then-failed");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None)]));
+    seams.confirm_script = RefCell::new(VecDeque::from([Err(String::from(
+        "the independent reading failed",
+    ))]));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    ) else {
+        panic!("an unconfirmed absent reading must not run the command");
+    };
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(!line.contains("is not mounted"), "{line}");
+    assert!(line.contains("could not be read"), "{line}");
+    assert!(
+        !*requested.borrow(),
+        "an unconfirmed reading asks for no mount"
+    );
+    assert!(!*waited.borrow());
+    assert!(entered.borrow().is_none());
     remove(root.as_path());
 }

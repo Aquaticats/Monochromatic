@@ -34,6 +34,18 @@ pub fn built_wrapper() -> &'static str {
 /// The real Git 2.56.0 executable installed in the verification image.
 pub const REAL_GIT: &str = "/usr/bin/git";
 
+/// The environment variable a bounded command of the harness carries its bound in,
+/// in whole seconds.
+/// Why:
+/// A bound that needs no outside program is kept by the harness's own wait
+/// (`binary_support_observation_bound.rs`),
+/// so the command itself carries the figure the wait reads,
+/// and the wait removes the variable before the command runs,
+/// or the variable is one the command's own environment never holds.
+/// A wait through the shared bound finds a child by this variable in `/proc/<pid>/environ`
+/// when a control starts the command itself (`binary_supervisor_monitor.rs`).
+pub const COMMAND_BOUND_VARIABLE: &str = "MONOCHROMATIC_TEST_COMMAND_BOUND_SECONDS";
+
 /// What:
 ///  the global configuration file every fixture Git of these binary tests reads,
 ///  one file with the unit tests'.

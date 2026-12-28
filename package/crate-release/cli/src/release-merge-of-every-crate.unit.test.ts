@@ -165,6 +165,8 @@ async function needsOfPassedRun({
       .length,
     'create-release-alpha': plan.alphaReleases
       .length,
+    'create-release-alpha-tested': plan.testedAlphaReleases
+      .length,
   };
   /**
    How each planned job ended.

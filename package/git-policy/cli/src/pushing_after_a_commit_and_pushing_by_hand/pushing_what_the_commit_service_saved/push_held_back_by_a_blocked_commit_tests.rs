@@ -22,7 +22,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     AutoPushOutcome,
     AutoPushResult,
 };
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::blocked_commit_lines::{
     held_back_line,
@@ -283,7 +283,7 @@ fn push(
         blocked,
         &[],
         &mut err,
-    )
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     return (result, String::from_utf8_lossy(err.as_slice()).into_owned());
 }
@@ -302,14 +302,15 @@ fn await_push(
         AutoPushResult,
         crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError,
     > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting(
             &queue_git(world.repo.as_path()),
             BRANCH,
             landed,
             blocked,
             undecided,
             &mut err,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("the runtime runs the push");
     return result.expect("the push runs");
@@ -766,7 +767,7 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
     .expect("the push is held while its checks run");
 
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(git_context());
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(git_context());
     let verdict: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&item));
 
@@ -845,7 +846,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
     );
 
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(git_context());
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(git_context());
     let verdict: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&older_item));
 
@@ -956,7 +957,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     //  process otherwise). It hooks that reading and not `@{upstream}`, because the plan reads the upstream from
     //  `branch.<name>.remote` and `branch.<name>.merge` and asks Git nothing else.
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(context).with_push_environment(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(context).with_push_environment(
             &[(
                 crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
                 "off",
@@ -1061,7 +1062,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     let later_item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         push_item_of(&world, later.as_str());
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(git_context());
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(git_context());
     let verdict: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&later_item));
 
@@ -1184,7 +1185,7 @@ fn a_held_back_first_push_makes_no_branch_of_what_the_remote_holds() {
         verdicts.as_slice(),
         &[],
         &mut err,
-    )
+    crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the push runs");
     let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
     assert_eq!(

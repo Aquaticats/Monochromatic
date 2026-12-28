@@ -414,6 +414,14 @@ fn say_the_reader_stopped(
 /// const writeBytes = (line: Uint8Array) => { const ticket = hand(line); return ticket === undefined ? 'Unwritten' : waitUntilWritten(ticket, theWords()?.longestWaitMs ?? 0) }
 /// ```
 pub fn write_bytes(line: &[u8]) -> HandedOver {
+    // What: the line's bytes with the pwsh sentence added when the line holds a fallback word.
+    // Why:  a person at pwsh reads which shell the printed command is not for and what to type instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = withPwshNote(line);
+    // ```
+    let line_bytes: Vec<u8> = with_pwsh_note(line);
     let queue: SharedQueue = queue();
     // What:     `hand(...)` queues the line's own bytes and answers its number, or nothing when the queue had no room.
     // Why:      A line the queue could not take is counted there, and the next line states the gap;
@@ -423,7 +431,7 @@ pub fn write_bytes(line: &[u8]) -> HandedOver {
     // ```ts
     // const ticket = hand(queue, line.slice(), QUEUED_LINES);
     // ```
-    let Some(ticket) = hand(queue, line.to_vec(), QUEUED_LINES) else {
+    let Some(ticket) = hand(queue, line_bytes, QUEUED_LINES) else {
         return HandedOver::Unwritten;
     };
     // What:     `wait_until_written(...)` waits, bounded, for exactly this line and answers whether it is in the stream;
@@ -446,6 +454,63 @@ pub fn write_bytes(line: &[u8]) -> HandedOver {
         None => std::time::Duration::ZERO,
     };
     return wait_until_written(queue, ticket, within);
+}
+
+/// What:
+///  A line's bytes with the one short sentence appended when a word of the line has no spelling all five shells read.
+/// Why:
+///  The printed command is for bash,
+///  zsh,
+///  ksh and fish;
+///  the sentence says it is not for pwsh and names the word to type there.
+///  A line that is not UTF-8 or holds no such word is left as it came.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withPwshNote = (line: Uint8Array): Uint8Array => {
+///   const text = decodeUtf8(line); if (text === undefined) return line;
+///   const note = pwshNoteForLine(text); if (note === undefined) return line;
+///   return new TextEncoder().encode(text.endsWith('\n') ? `${text.slice(0, -1)} ${note}\n` : `${text} ${note}`);
+/// };
+/// ```
+fn with_pwsh_note(line: &[u8]) -> Vec<u8> {
+    // What: the line as UTF-8 text, or its own bytes when it is not UTF-8.
+    // Why:  a line a shell cannot print as text is another program's bytes, and this file changes only text it prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let text: string; try { text = new TextDecoder('utf-8', { fatal: true }).decode(line); } catch { return line; }
+    // ```
+    let text: &str = match std::str::from_utf8(line) {
+        Ok(decoded) => decoded,
+        Err(_) => return line.to_vec(),
+    };
+    // What: the sentence a fallback word in the line asks for, or nothing when the line holds none.
+    // Why:  a line with only common spellings reads the same in pwsh and needs no sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = pwshNoteForLine(text); if (note === undefined) return line;
+    // ```
+    let note: String = match monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line(text) {
+        Some(note) => note,
+        None => return line.to_vec(),
+    };
+    // What: the line without its final newline, so the sentence stands on the same line before it.
+    // Why:  a diagnostic sentence keeps the newline that ends it and does not split into two lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const body = text.endsWith('\n') ? text.slice(0, -1) : text;
+    // ```
+    let body: &str = match text.strip_suffix('\n') {
+        Some(body) => body,
+        None => text,
+    };
+    if text.ends_with('\n') {
+        return format!("{body} {note}\n").into_bytes();
+    }
+    return format!("{body} {note}").into_bytes();
 }
 
 /// What:

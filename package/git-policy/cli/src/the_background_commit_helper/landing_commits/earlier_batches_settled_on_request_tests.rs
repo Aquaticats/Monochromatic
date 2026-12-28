@@ -35,6 +35,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     Holding,
     hold,
 };
+
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::Handled;
 use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
@@ -963,6 +964,7 @@ fn a_held_batch_the_request_finishes_is_in_the_settled_list() {
         intent: &intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
+        named_paths: Vec::new(),
     })
     .expect("the held record");
     let RequestedSettlement::Settled {

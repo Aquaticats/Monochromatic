@@ -255,6 +255,11 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
             );
         }
     }
+    let profiles: [String; 3] = [
+        String::from("debug"),
+        String::from(OTHER_PROFILE),
+        format!("{triple}/{OTHER_PROFILE}"),
+    ];
     let new: PathBuf = a_checkout(root.join("new").as_path(), vendor.as_path());
     std::fs::copy(main.join("Cargo.lock"), new.join("Cargo.lock")).expect("the checked-out lock");
     let destination: PathBuf = root.join("new-build");
@@ -269,11 +274,6 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
         fill_one_in_a_control(&counting_fill(cargo.clone()), &entry).expect("the copy is filled");
     assert_eq!(filled, Filled::Published);
 
-    let profiles: [String; 3] = [
-        String::from("debug"),
-        String::from(OTHER_PROFILE),
-        format!("{triple}/{OTHER_PROFILE}"),
-    ];
     let mut unusable: Vec<PathBuf> = Vec::new();
     for profile in &profiles {
         for folder in [
@@ -382,5 +382,251 @@ fn a_question_cargo_refuses_still_leaves_the_members_out() {
         fill_one_in_a_control(&counting_fill(program), &entry).expect("the copy is filled");
     assert_eq!(filled, Filled::Published);
     assert_eq!(asked_below(source), BTreeSet::from([other_unit, lock]));
+    remove(root.as_path());
+}
+
+/// What:
+///  Building the source again after a changed source file adds no entries to a filling,
+///  however many times it happens.
+/// Why:
+///  A filling copies only the newest usable unit of each package,
+///  and none of the local package or incremental state that a changed source file rewrites;
+///  this bound keeps a future filter from copying that state again.
+#[test]
+fn a_filling_stays_the_same_size_when_the_source_is_built_ten_times_after_a_changed_source_file() {
+    let root: PathBuf = fixture("prewarm-stays-small");
+    let vendor: PathBuf = root.join(VENDOR_FOLDER);
+    a_registry(vendor.as_path());
+    let main: PathBuf = a_checkout(root.join("main").as_path(), vendor.as_path());
+    let cargo: PathBuf = cargo_on_the_search_path();
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
+    let source: PathBuf = root.join("source-build");
+    a_build(
+        cargo.as_path(),
+        main.as_path(),
+        cargo_home.as_path(),
+        source.as_path(),
+        root.join("source-target").as_path(),
+        &[],
+    );
+    let first_new: PathBuf = a_checkout(root.join("new-one").as_path(), vendor.as_path());
+    std::fs::copy(main.join("Cargo.lock"), first_new.join("Cargo.lock"))
+        .expect("the checked-out lock");
+    let first_entry: PrewarmEntry = PrewarmEntry {
+        root: first_new.clone(),
+        from: Some(source.clone()),
+        to: root.join("new-one-build"),
+        members: vec![String::from(MEMBER)],
+        staged_in: None,
+    };
+    let _first: Filled = fill_one_in_a_control(&counting_fill(cargo.clone()), &first_entry)
+        .expect("the first copy is filled");
+    let first_entries: usize = files_below(first_entry.to.as_path()).len();
+    let source_before: usize = files_below(source.as_path()).len();
+    for step in 0..10 {
+        std::fs::write(
+            main.join("src/lib.rs"),
+            format!(
+                "{PROC_MACRO}::nothing!();\npub fn {MEMBER}() -> u8 {{ {BESIDE}::beside(); {LIBRARY}::one() + {WITH_A_BUILD_SCRIPT}::two() + {step} }}\n"
+            ),
+        )
+        .expect("a changed source file");
+        a_build(
+            cargo.as_path(),
+            main.as_path(),
+            cargo_home.as_path(),
+            source.as_path(),
+            root.join("source-target").as_path(),
+            &[],
+        );
+    }
+    let _source_before: usize = source_before;
+    let second_new: PathBuf = a_checkout(root.join("new-ten").as_path(), vendor.as_path());
+    std::fs::copy(main.join("Cargo.lock"), second_new.join("Cargo.lock"))
+        .expect("the checked-out lock");
+    let second_entry: PrewarmEntry = PrewarmEntry {
+        root: second_new.clone(),
+        from: Some(source.clone()),
+        to: root.join("new-ten-build"),
+        members: vec![String::from(MEMBER)],
+        staged_in: None,
+    };
+    let _second: Filled = fill_one_in_a_control(&counting_fill(cargo.clone()), &second_entry)
+        .expect("the later copy is filled");
+    let second_entries: usize = files_below(second_entry.to.as_path()).len();
+    assert_eq!(
+        second_entries, first_entries,
+        "a filling's entries stay the same after ten rebuilt source files"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Create the workspace of the mode,
+///  feature and build-script control.
+/// Why:
+///  The same workspace is built in the source and copied into the new worktree.
+fn a_modes_control_workspace(
+    checkout: &Path,
+    vendor: &Path,
+) {
+    let workspace: PathBuf = checkout.join("ws");
+    std::fs::create_dir_all(workspace.join("src")).expect("the workspace source");
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nresolver = \"2\"\nmembers = [\".\"]\n\n[package]\nname = \"own\"\nversion = \"0.1.0\"\nedition = \"2024\"\nbuild = \"build.rs\"\n\n[dependencies]\nfeatured = { version = \"0.1.0\", features = [\"one\"] }\nplain = \"0.1.0\"\n\n[build-dependencies]\nfeatured = { version = \"0.1.0\", features = [\"two\"] }\nscript_used = \"0.1.0\"\n",
+    )
+    .expect("the workspace manifest");
+    std::fs::write(
+        workspace.join("src/lib.rs"),
+        "pub fn own() -> u8 { featured::value() + plain::value() }\n",
+    )
+    .expect("the workspace source");
+    std::fs::write(
+        workspace.join("build.rs"),
+        "fn main() { let _ = featured::value() + script_used::value(); }\n",
+    )
+    .expect("the build script");
+    read_the_registry_from(workspace.as_path(), vendor);
+}
+
+/// Run one Cargo command in a fixture workspace with optional RUSTFLAGS,
+/// and return its output.
+fn a_cargo_control_run(
+    cargo: &Path,
+    workspace: &Path,
+    cargo_home: &Path,
+    build: &Path,
+    target: &Path,
+    arguments: &[&str],
+    rustflags: Option<&str>,
+) -> String {
+    let mut command: std::process::Command = std::process::Command::new(cargo);
+    command
+        .args(arguments)
+        .current_dir(workspace)
+        .env("CARGO_HOME", cargo_home.as_os_str())
+        .env(BUILD_DIRECTORY_VARIABLE, build.as_os_str())
+        .env(TARGET_DIRECTORY_VARIABLE, target.as_os_str())
+        .env("CARGO_INCREMENTAL", "1");
+    if let Some(flags) = rustflags {
+        command.env("RUSTFLAGS", flags);
+    }
+    let built: std::process::Output =
+        output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+            .expect("cargo answers within the bound");
+    let said: String = String::from_utf8_lossy(built.stderr.as_slice()).into_owned();
+    assert!(built.status.success(), "the control command builds: {said}");
+    return said;
+}
+
+/// How many lines of Cargo's output compile or check a registry package.
+fn registry_compile_or_check_lines(said: &str) -> usize {
+    return said
+        .lines()
+        .filter(|line| {
+            let trimmed: &str = line.trim_start();
+            let starts: bool =
+                trimmed.starts_with("Compiling ") || trimmed.starts_with("Checking ");
+            if !starts {
+                return false;
+            }
+            return ["featured", "plain", "script_used"]
+                .iter()
+                .any(|name| return trimmed.contains(format!(" {name} v").as_str()));
+        })
+        .count();
+}
+
+/// What:
+///  A filled worktree compiles or checks no registry package again for check,
+///  clippy,
+///  build and test,
+///  across two feature sets,
+///  a build-script dependency and two sets of RUSTFLAGS.
+/// Why:
+///  Cargo gives the same role names to units of different mode,
+///  features and kind,
+///  and the owner filled the build directory so no agent has to rebuild them.
+#[test]
+fn a_filled_copy_compiles_no_registry_package_for_check_clippy_build_and_test() {
+    let root: PathBuf = fixture("prewarm-modes-features");
+    let vendor: PathBuf = root.join(VENDOR_FOLDER);
+    a_vendored_library(
+        vendor.as_path(),
+        "featured",
+        "[features]\none = []\ntwo = []\n",
+        "pub fn value() -> u8 { 1 }\n",
+    );
+    a_vendored_library(
+        vendor.as_path(),
+        "plain",
+        "",
+        "pub fn value() -> u8 { 2 }\n",
+    );
+    a_vendored_library(
+        vendor.as_path(),
+        "script_used",
+        "",
+        "pub fn value() -> u8 { 3 }\n",
+    );
+    let cargo: PathBuf = cargo_on_the_search_path();
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
+    let source: PathBuf = root.join("source-build");
+    let main_checkout: PathBuf = root.join("main");
+    a_modes_control_workspace(main_checkout.as_path(), vendor.as_path());
+    let main: PathBuf = main_checkout.join("ws");
+    let commands: [&[&str]; 4] = [
+        &["check", "--offline", "-v"],
+        &["clippy", "--offline", "-v", "--", "-D", "warnings"],
+        &["build", "--offline", "-v"],
+        &["test", "--offline", "-v"],
+    ];
+    for rustflags in [None, Some("--cfg=second_round")] {
+        for arguments in commands {
+            let _said: String = a_cargo_control_run(
+                cargo.as_path(),
+                main.as_path(),
+                cargo_home.as_path(),
+                source.as_path(),
+                root.join("source-target").as_path(),
+                arguments,
+                rustflags,
+            );
+        }
+    }
+    let new_checkout: PathBuf = root.join("new");
+    a_modes_control_workspace(new_checkout.as_path(), vendor.as_path());
+    let new: PathBuf = new_checkout.join("ws");
+    std::fs::copy(main.join("Cargo.lock"), new.join("Cargo.lock")).expect("the checked-out lock");
+    let destination: PathBuf = root.join("new-build");
+    let entry: PrewarmEntry = PrewarmEntry {
+        root: new.clone(),
+        from: Some(source.clone()),
+        to: destination.clone(),
+        members: vec![String::from("own")],
+        staged_in: None,
+    };
+    let filled: Filled =
+        fill_one_in_a_control(&counting_fill(cargo.clone()), &entry).expect("the copy is filled");
+    assert_eq!(filled, Filled::Published);
+    let mut registry_lines: usize = 0;
+    for arguments in commands {
+        let said: String = a_cargo_control_run(
+            cargo.as_path(),
+            new.as_path(),
+            cargo_home.as_path(),
+            destination.as_path(),
+            root.join("new-target").as_path(),
+            arguments,
+            Some("--cfg=second_round"),
+        );
+        registry_lines += registry_compile_or_check_lines(said.as_str());
+    }
+    println!("REGISTRY_COMPILE_LINES={registry_lines}");
+    assert_eq!(
+        registry_lines, 0,
+        "a filled copy compiles or checks no registry package again"
+    );
     remove(root.as_path());
 }

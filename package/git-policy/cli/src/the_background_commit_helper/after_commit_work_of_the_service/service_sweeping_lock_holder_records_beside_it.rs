@@ -71,7 +71,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
 /// Import the one read of a test-only switch.
 /// What:
 ///  `test_only_switches` reads a variable only in a build made for tests.

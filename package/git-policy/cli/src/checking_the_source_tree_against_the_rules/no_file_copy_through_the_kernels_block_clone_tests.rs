@@ -50,7 +50,7 @@ const MAY_HOLD: &[MayHold] = &[
     MayHold {
         file: "extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs",
         text: "io::copy",
-        line: "let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);",
+        line: "let copied: std::io::Result<u64> = std::io::copy(&mut reader, &mut writer);",
         why: "Fallback after the filesystem refused the clone of an ignored file into a new worktree; that copy wants a block clone and is not on a commit or landing path.",
     },
     MayHold {
