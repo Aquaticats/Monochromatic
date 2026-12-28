@@ -65,14 +65,6 @@ use std::time::Instant;
 /// each reading a few directory entries and the process table.
 pub(crate) const REFERENCE_LOCK_POLL: Duration = Duration::from_millis(20);
 
-/// Pauses one look between two looks at the reference locks.
-/// Why here:
-///  The scan that keeps a blocking pause off the runtime allows this file's pause and no other's.
-///
-pub(crate) fn pause_between_reference_lock_looks() {
-    std::thread::sleep(REFERENCE_LOCK_POLL);
-}
-
 /// What waiting out the reference locks came to.
 pub(crate) enum Waiting {
     /// Nothing stands in the way any more:

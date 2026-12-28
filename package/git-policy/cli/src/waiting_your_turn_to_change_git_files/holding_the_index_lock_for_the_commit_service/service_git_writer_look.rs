@@ -279,6 +279,183 @@ fn live_git_writer_within(
     return None;
 }
 
+/// What:
+///  Whether a command line is `git update-ref ... --stdin`.
+/// Why:
+///  Only that child can move the branch of an open batch after the service that started it died.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isUpdateRefStdin(['git', 'update-ref', '-m', 'message', '--stdin'])
+/// ```
+fn is_update_ref_stdin(arguments: &[u8]) -> bool {
+    let parts: Vec<&[u8]> = arguments
+        .split(|byte| return *byte == 0)
+        .filter(|part| return !part.is_empty())
+        .collect();
+    let mut index: usize = 1;
+    while index < parts.len() {
+        let argument: &[u8] = parts[index];
+        if argument == b"-C"
+            || argument == b"-c"
+            || argument == b"--git-dir"
+            || argument == b"--work-tree"
+            || argument == b"--namespace"
+            || argument == b"--config-env"
+            || argument == b"--super-prefix"
+        {
+            index += 2;
+            continue;
+        }
+        if argument.starts_with(b"-") {
+            index += 1;
+            continue;
+        }
+        break;
+    }
+    if parts.get(index).copied() != Some(b"update-ref".as_slice()) {
+        return false;
+    }
+    return parts[index + 1..]
+        .iter()
+        .any(|part| return *part == b"--stdin");
+}
+
+/// What:
+///  The live `git update-ref ... --stdin` process working in this Git directory,
+///  when there is one.
+/// Why:
+///  A killed service does not stop the Git child that moves its branch.
+///  Its recovery waits for that child rather than dropping the intent of a commit it is about to land.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchMoveChildInRepository(gitDir, deadline) // pid | undefined
+/// ```
+fn branch_move_child_within(
+    proc_root: &Path,
+    git_dir: &Path,
+    deadline: std::time::Instant,
+) -> Option<i64> {
+    let git_dir: PathBuf = canonical_or_self(git_dir);
+    let worktree_root: Option<PathBuf> = worktree_root_of_git_dir(git_dir.as_path());
+    let Ok(entries) = std::fs::read_dir(proc_root) else {
+        return None;
+    };
+    for entry in entries.flatten() {
+        if std::time::Instant::now() >= deadline {
+            return None;
+        }
+        let name: std::ffi::OsString = entry.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        if !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+            continue;
+        }
+        let Ok(pid) = text.parse::<i64>() else {
+            continue;
+        };
+        if pid == i64::from(std::process::id()) {
+            continue;
+        }
+        let process: PathBuf = proc_root.join(text);
+        let comm: String = match read_plain_text_at(process.join("comm").as_path(), GIT_FILE_LIMIT)
+        {
+            Ok(found) => found.trim().to_owned(),
+            Err(_) => continue,
+        };
+        if !names_git_command(comm.as_str()) {
+            continue;
+        }
+        let Ok(arguments) = read_plain_file(process.join("cmdline").as_path(), GIT_FILE_LIMIT)
+        else {
+            continue;
+        };
+        if !is_update_ref_stdin(arguments.as_slice()) {
+            continue;
+        }
+        let cwd: Option<PathBuf> = std::fs::read_link(process.join("cwd")).ok();
+        if works_in_this_git_dir(
+            cwd.as_deref(),
+            arguments.as_slice(),
+            worktree_root.as_deref(),
+            git_dir.as_path(),
+        ) {
+            return Some(pid);
+        }
+    }
+    return None;
+}
+
+/// What:
+///  The live branch-moving Git child of this repository,
+///  looked for within `deadline`.
+/// Why:
+///  A call with the host's process table is the one the recovery makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchMoveChildInRepository(gitDir, deadline) // pid | undefined
+/// ```
+pub(crate) fn branch_move_child_in_repository(
+    git_dir: &Path,
+    deadline: std::time::Instant,
+) -> Option<i64> {
+    return branch_move_child_within(Path::new("/proc"), git_dir, deadline);
+}
+
+/// What:
+///  Whether the process ended within the remaining time before `deadline`.
+/// Why:
+///  A pidfd says when the process ends without polling its process entry or pausing a thread;
+///  the recovery waits on it while the service's landing thread is between batches and the runtime's workers stay free.
+///  A process already gone before its pidfd opens ended;
+///  a pidfd that cannot be opened leaves the caller holding the intent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// waitForProcessToEnd(pid, deadline) // poll(pidfd, remaining) > 0
+/// ```
+pub(crate) fn wait_for_process_to_end(
+    pid: i64,
+    deadline: std::time::Instant,
+) -> bool {
+    let Ok(raw) = i32::try_from(pid) else {
+        return true;
+    };
+    let Some(pid) = rustix::process::Pid::from_raw(raw) else {
+        return true;
+    };
+    let descriptor = match rustix::process::pidfd_open(pid, rustix::process::PidfdFlags::empty()) {
+        Ok(opened) => opened,
+        Err(error) if error == rustix::io::Errno::SRCH => return true,
+        Err(_) => return false,
+    };
+    loop {
+        let remaining: std::time::Duration =
+            deadline.saturating_duration_since(std::time::Instant::now());
+        let milliseconds: libc::c_int =
+            libc::c_int::try_from(remaining.as_millis().min(i32::MAX as u128)).unwrap_or(i32::MAX);
+        let mut asked: libc::pollfd = libc::pollfd {
+            fd: std::os::fd::AsRawFd::as_raw_fd(&descriptor),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `asked` is one pollfd owned here, and the descriptor stays open until this function returns.
+        let ready: libc::c_int = unsafe { libc::poll(&raw mut asked, 1, milliseconds) };
+        if ready > 0 {
+            return true;
+        }
+        if ready == 0 {
+            return false;
+        }
+        if std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted {
+            return false;
+        }
+    }
+}
+
 /// Controls of this look stay out of the release executable.
 #[cfg(test)]
 #[path = "service_git_writer_look_tests.rs"]

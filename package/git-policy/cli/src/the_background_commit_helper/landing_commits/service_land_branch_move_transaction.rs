@@ -71,23 +71,6 @@ pub(crate) fn reference_move_transaction(
     return text;
 }
 
-/// What:
-///  The file a landing writes before it starts the Git child that moves its branch and removes when that child ends.
-/// Why:
-///  A service killed while that child runs leaves the file.
-///  The next service's recovery waits for the child's branch move before deciding the batch never landed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// gitDir.join(`.monochromatic-git-policy-cli-branch-move-${seq}`)
-/// ```
-pub(crate) fn branch_move_marker_path(
-    git_dir: &std::path::Path,
-    seq: u64,
-) -> std::path::PathBuf {
-    return git_dir.join(format!(".monochromatic-git-policy-cli-branch-move-{seq}"));
-}
-
 /// Transaction controls stay out of the release executable.
 #[cfg(test)]
 #[path = "service_land_branch_move_transaction_tests.rs"]

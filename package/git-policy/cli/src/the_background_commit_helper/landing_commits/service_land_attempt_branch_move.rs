@@ -97,19 +97,12 @@ pub(crate) fn move_the_branch(
             )
         };
         let _described = crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::detail(described);
-        let marker: std::path::PathBuf =
-            crate::the_background_commit_helper::landing_commits::service_land_branch_move_transaction::branch_move_marker_path(
-                the.first.git_dir.as_path(),
-                the.seq,
-            );
-        let _marked = std::fs::write(marker.as_path(), b"");
         let moved: Result<GitOutput, FailureCode> = run_words(
             &the.git,
             the.repository,
             moving.as_slice(),
             Some(transaction),
         );
-        let _unmarked = std::fs::remove_file(marker.as_path());
         match moved {
             Ok(output) => output,
             // Git never started, so the branch did not move and nothing of this batch lands: what the batch took is given

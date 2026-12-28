@@ -225,29 +225,19 @@ pub(crate) fn decision_for(
     intent: &Intent,
 ) -> Option<Recovery> {
     let mut current: String = current_value(git, intent)?;
-    // What: A branch that still names the old commit while the landing's branch-move marker stands is being moved by the
-    //       killed service's Git child; wait, bounded, for that branch move before deciding the batch never landed.
+    // What: A branch that still names the old commit while a Git child using this repository runs
+    //       `update-ref ... --stdin` waits, bounded, for that child to end before deciding the batch never landed.
     // Why:  A kill of the service does not stop its Git child at once, and a Drop decided here would remove the intent of
     //       a commit that the child then moves onto the branch, leaving its index update unrecorded and moving no more.
-    let marker: std::path::PathBuf =
-        crate::the_background_commit_helper::landing_commits::service_land_branch_move_transaction::branch_move_marker_path(
-            intent.git_dir.as_path(),
-            intent.seq,
-        );
-    if current == intent.old && marker.symlink_metadata().is_ok() {
+    //       The wait is on the process itself by its pidfd: an ordinary commit finds no such child and decides at once.
+    if current == intent.old {
         let until: std::time::Instant =
             std::time::Instant::now()
                 + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
-        while std::time::Instant::now() < until {
-            crate::the_background_commit_helper::landing_commits::service_land_reference_lock::pause_between_reference_lock_looks();
-            let now: String = current_value(git, intent)?;
-            if now != intent.old {
-                current = now;
-                break;
+        if let Some(pid) = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), until) {
+            if !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, until) {
+                return Some(Recovery::Hold);
             }
-        }
-        let _removed = std::fs::remove_file(marker.as_path());
-        if current == intent.old {
             current = current_value(git, intent)?;
         }
     }
