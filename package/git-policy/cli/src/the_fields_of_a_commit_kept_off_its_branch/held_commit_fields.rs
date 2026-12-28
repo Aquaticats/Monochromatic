@@ -44,7 +44,7 @@ pub struct Held {
     /// The exact path names each request asked its commit to record,
     /// in the same order as `commits`;
     /// empty for a record written before this field existed.
-    pub(crate) named_paths: Vec<Vec<Vec<u8>>>,
+    pub named_paths: Vec<Vec<Vec<u8>>>,
     /// The real index whose entries the batch updates.
     pub index: PathBuf,
     /// The message the branch move writes in the reflog,

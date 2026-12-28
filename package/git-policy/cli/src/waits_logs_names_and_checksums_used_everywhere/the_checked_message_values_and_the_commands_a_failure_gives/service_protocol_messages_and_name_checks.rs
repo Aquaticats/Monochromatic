@@ -213,7 +213,7 @@ pub struct CommitRequest {
     ///  so the settled replay would otherwise keep the earlier commit's version instead of applying the take-back.
     ///  A release before this field names none,
     ///  and then the replay behaves as it did before.
-    pub(crate) named_paths: Vec<PathBuf>,
+    pub named_paths: Vec<PathBuf>,
     /// The commit message,
     /// exact bytes.
     pub message: String,
