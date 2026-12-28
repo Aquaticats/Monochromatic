@@ -102,12 +102,21 @@ gh repo view --json name
   `gh` then knows nothing about the branch of the worktree,
   so commands that guess it need it as an argument.
 
-## Not verified yet
-
-- The wrapper's repair on `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`:
+- The wrapper's repair,
+  in the release after `0.6.1-alpha.149`,
+  for computers without the rule:
   after a failed reading it asks the kernel a second way (`statmount`),
   and it no longer calls a failed reading "not mounted".
-  It has not been run under the profile.
+  The ZFS guest test
+  `an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone`
+  loads a profile that denies `/proc/*/fdinfo`,
+  shows that the denial is real,
+  and runs `git status` and a commit in a worktree clone under it.
+  On 2026-12-28 it was green with the repair and red without it,
+  with the message of the symptom.
+  Tradeoff:
+  none known;
+  the refused read still leaves its line in the audit log.
 
 ## What does not work
 

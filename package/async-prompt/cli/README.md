@@ -694,6 +694,11 @@ so its kept value stays dimmed.
   nor while `before-enter`'s check or question is up;
   a result that arrives then is shown when it returns,
   or not at all if the command starts first.
+- In zsh with Powerlevel10k and its instant prompt,
+  Powerlevel10k prints an error about `prompt_cr` at every start,
+  because `async-prompt` draws the prompt in its place.
+  Take the lines of Powerlevel10k out of `~/.zshrc`,
+  or put `typeset -g POWERLEVEL9K_INSTANT_PROMPT=off` behind the line that reads `~/.p10k.zsh`.
 - In fish,
   a result that arrives while `before-enter`'s check or question is up is shown when it returns.
 - In fish,

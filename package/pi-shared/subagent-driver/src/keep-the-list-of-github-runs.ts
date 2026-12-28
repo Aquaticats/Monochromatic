@@ -21,17 +21,19 @@ import {
   MAX_FOLLOWED_GITHUB_RUNS,
   MAX_KEPT_GITHUB_RUNS,
   NO_GITHUB_RUNS_LIST,
-  askGithubFor,
   defaultGithubRunsListFile,
-  githubRunFromAnswer,
   githubRunLineOf,
   githubRunLineWithState,
   githubRunStateOfLine,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
   writeGithubRunsList,
-  type GithubRun,
 } from './github-runs-list.ts';
+import {
+  askGithubFor,
+  githubRunFromAnswer,
+  type GithubRun,
+} from './github-run-answer.ts';
 import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import { isRecord, } from './read-pi-fields.ts';

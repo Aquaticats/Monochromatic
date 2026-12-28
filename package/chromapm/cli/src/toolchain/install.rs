@@ -34,9 +34,11 @@ use super::install_managers::{
 };
 /// Imports what this module uses from `super::install_rust_android`.
 use super::install_rust_android::{
+    check_the_default_scope,
     install_android_sdk,
     install_rust_components,
     install_rust_toolchain,
+    reconcile_rustup_default,
 };
 /// Imports what this module uses from `super::model`.
 use super::model::{
@@ -65,6 +67,7 @@ pub fn install_tool(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<Vec<String>, ToolchainError> {
+    check_the_default_scope(ctx, tool)?;
     let mut warnings: Vec<String> = Vec::new();
     match tool.declaration.route {
         Route::BinSourced => install_bin_sourced(ctx, tool)?,
@@ -83,6 +86,14 @@ pub fn install_tool(
     if options.rust_components.is_some() || options.rust_targets.is_some() {
         install_rust_components(ctx, tool)?;
     }
+    // What: the account's default is settled only after the toolchain and its components are complete.
+    // Why: a default naming a toolchain whose parts are not all installed would be read by every terminal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reconcileRustupDefault(ctx, tool);  // throws on a refusal
+    // ```
+    reconcile_rustup_default(ctx, tool)?;
     // What: the `current` link is settled only after the route's install finished,
     //  so a new version becomes the link target only once its copy is complete.
     // Why: an account's environment names this link at every moment,

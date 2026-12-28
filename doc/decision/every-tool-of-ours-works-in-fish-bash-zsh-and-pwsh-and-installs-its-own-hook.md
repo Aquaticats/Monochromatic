@@ -41,6 +41,22 @@ in this order:
   The bash 3.2 that macOS brings and Windows PowerShell 5.1 are not among them.
 - A tool that lacks one of the four gets it.
 
+## The prompt in fish and zsh
+
+`async-prompt` takes the place of a prompt that somebody has set up,
+so the owner was asked on 2026-12-28 whether it goes into fish,
+where Pure was,
+and into zsh,
+where Powerlevel10k was.
+Claude recommended to look at it in one window first.
+The owner chose "Put it into both now",
+and a few minutes later wrote "Remove powerlevel10k".
+In zsh that also ended an error message:
+with its instant prompt,
+Powerlevel10k complains at every start when another prompt is drawn.
+The package `cachyos-zsh-config` cannot be installed without it and went with it;
+what else that package had set up stands in `~/.config/zsh` since then.
+
 ## What was decided before and fits
 
 - For `secret` the owner had asked for a list in which a person ticks the shells

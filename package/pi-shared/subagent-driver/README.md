@@ -6615,10 +6615,30 @@ systemd-run --user --unit=keep-the-list-of-github-runs --slice=agent-work.slice 
 It never asks GitHub.
 When the list says the run is completed it prints the run's line on standard output,
 and ends `0` when the run succeeded and `1` when it completed with another conclusion.
-When the list's first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
+When the list is absent,
+or its first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
 three asks by default,
-it ends `2` and says on standard error since when nobody has written the list and how to start the writer.
-When the deadline passes before the run is over it ends `3` and says so.
+it starts `keep-the-list-of-github-runs` once as the `keep-the-list-of-github-runs` user unit through `systemd-run`,
+with the command it prints on standard error in one line.
+That command is built once beside the list's own module from the caller's `HOME`,
+the writer entry,
+the list file,
+and a `PATH` of the checkout's `.cache/chromapm-bin` then `/usr/bin`,
+so the unit finds `node` and `gh`.
+The unit name is the owner:
+a refused start counts as the start that succeeded when `systemctl --user is-active` answers `active` or `activating` for the unit,
+so several waits that find the list stale together lead to one writer,
+and a refusal whose unit is not active ends as refused.
+A started writer gets the same time a stale list has today,
+`STALE_ASKS_IN_A_ROW` asks,
+before the list counts as stale again;
+only after that grace does it end `2` and say since when nobody has written the list and how to start the writer.
+A fresh list starts nothing.
+A refusal of `systemd-run` is shown with its words and the command to type;
+a run inside a guarded Pi subagent whose stand-in refuses `systemd-run` ends `2` as before,
+with what was refused.
+The deadline counts on while the writer is started,
+and when it passes before the run is over the command ends `3` and says so.
 
 ```sh
 # run from anywhere
@@ -6626,14 +6646,21 @@ node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-githu
 ```
 
 The two commands' unit tests are `src/github-runs-list.unit.test.ts`,
-which runs both with a stand-in `gh` on `PATH`,
+which runs both with a stand-in `gh` and a stand-in `systemd-run` on `PATH`,
 covering a new run,
 a run that ends,
 a run pushed off the first page,
 an ask that fails,
 a list that stands still,
+the writer started for an absent or stale list,
+two waits leading to one writer,
+a refused start,
+a stale list still stale after the start,
+a fresh list that starts nothing,
 and the deadline.
-No test reaches GitHub and no test waits longer than the options make it wait.
+No test reaches GitHub,
+no test reaches a real user manager,
+and no test waits longer than the options make it wait.
 
 
 ## Files a run writes

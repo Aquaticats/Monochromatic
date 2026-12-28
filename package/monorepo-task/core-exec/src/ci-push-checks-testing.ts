@@ -98,9 +98,9 @@ export {
 } from './known-red-oxlint-packages.ts';
 export {
   planOf,
-  runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
+export { runKindOf, } from './ci-push-checks-run-kind.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
