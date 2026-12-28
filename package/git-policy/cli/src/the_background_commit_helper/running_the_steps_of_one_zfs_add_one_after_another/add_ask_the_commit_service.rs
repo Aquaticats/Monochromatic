@@ -228,10 +228,7 @@ pub(crate) fn queue_a_try_again(
             crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
         );
         let pending = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(work.as_path(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING).join(item.id());
-        if let Ok(file) = std::fs::OpenOptions::new()
-            .write(true)
-            .open(pending.as_path())
-        {
+        if let Ok(file) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(pending.as_path()) {
             let _stamped: std::io::Result<()> =
                 file.set_modified(std::time::SystemTime::now() + pause);
         }

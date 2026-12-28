@@ -10,20 +10,7 @@
 //! const said = settleTheUnfinishedAddsNoCommandWaitsFor(commonDir, realGit);
 //! ```
 
-/// Import the settle of one add under its slot's claim.
-/// What:
-///  `settle_one` finishes or rolls back one add.
-/// Why:
-///  The service's try is the same settle a command inside the worktree makes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { settleOne } from './unfinished_add_settling_one_slot';
-/// ```
-pub(crate) use super::add_ask_the_commit_service::{
-    note_the_try_count,
-    queue_a_try_again,
-};
+use super::add_ask_the_commit_service::queue_a_try_again;
 /// Import the settle of one add under its slot's claim.
 /// What:
 ///  `settle_one` finishes or rolls back one add.

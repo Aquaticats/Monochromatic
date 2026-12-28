@@ -7763,9 +7763,9 @@ const FDINFO_DENYING_PROFILE_TEXT: &str = "#include <tunables/global>\n\nprofile
 
 /// The guest program that enters an AppArmor profile before starting a command.
 fn aa_exec_program() -> PathBuf {
-    let search_path: Option<std::ffi::OsString> = std::env::var_os("PATH");
-    if let Some(path) = search_path {
-        for folder in std::env::split_paths(&path) {
+    let path: Option<std::ffi::OsString> = std::env::var_os("PATH");
+    if let Some(search_path) = path {
+        for folder in std::env::split_paths(&search_path) {
             let candidate: PathBuf = folder.join("aa-exec");
             if candidate.is_file() {
                 return candidate;
@@ -7873,20 +7873,20 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
         !denied.status.success() && denied_said.contains("Permission denied"),
         "the loaded profile really denies reading fdinfo: {denied_said}"
     );
-    let mut status: Command = fixture.wrapper_under_profile_at(
+    let mut status_command: Command = fixture.wrapper_under_profile_at(
         slot.as_path(),
         FDINFO_DENYING_PROFILE_NAME,
         &["status", "--porcelain"],
     );
-    let status_output: Output = output_of_within_bound(&mut status, COMMAND_CEILING)
+    let status: Output = output_of_within_bound(&mut status_command, COMMAND_CEILING)
         .expect("the status under the profile answers within the arm's ceiling");
-    let status_said: String = String::from_utf8_lossy(status_output.stderr.as_slice()).into_owned();
+    let status_said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
     assert!(
-        status_output.status.success(),
+        status.status.success(),
         "status in the mounted clone under the profile succeeds: {status_said}"
     );
     assert_eq!(
-        String::from_utf8_lossy(status_output.stdout.as_slice()).trim(),
+        String::from_utf8_lossy(status.stdout.as_slice()).trim(),
         "",
         "the clone is clean before the commit"
     );
