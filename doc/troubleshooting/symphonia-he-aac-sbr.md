@@ -1,5 +1,12 @@
 # Symphonia 0.6.0 rejects MP4 HE-AAC/SBR during true-peak measurement with `aac too complex`
 
+Note added 2026-12-27 (**Written by Claude**):
+not mended in our fork:
+its `main` still refuses HE-AAC/SBR,
+so the installed-FFmpeg fallback stays,
+as the owner decided;
+the makers' version still has it too.
+
 > Scratch-path note:
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.

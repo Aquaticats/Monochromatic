@@ -1494,7 +1494,9 @@ fn long_text_rows_are_regular_and_short_values_stay_bold() {
 /// File details of the invented Matroska fixture shows the cells its facts give.
 #[test]
 fn invented_matroska_file_details_shows_the_cells_its_facts_give() {
-    let path = crate::test_fixture::fixture("invented-matroska.mka");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixture")
+        .join("invented-matroska.mka");
     let (app, host) = fresh_window_at(1200.0, 800.0);
     show_details(&app, host.as_ref(), "invented-matroska.mka", &path);
     deliver_until_shown(&app);

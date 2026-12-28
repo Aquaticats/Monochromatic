@@ -360,8 +360,12 @@ fn each_mended_matroska_element_opens_and_plays_without_ffmpeg() {
     let base_current = crate::truepeak::resolve_current(&base_path).expect("control current peak");
     for (index, case) in CASES.iter().enumerate() {
         let broken = bytes_without(&base_bytes, case.element);
-        probe_symphonia_bytes(broken.clone(), "mkv")
-            .unwrap_or_else(|error| panic!("Symphonia reads the file without its {}: {error}", case.name));
+        probe_symphonia_bytes(broken.clone(), "mkv").unwrap_or_else(|error| {
+            panic!(
+                "Symphonia reads the file without its {}: {error}",
+                case.name
+            )
+        });
         let path = written_file(&format!("mended-{index}.mka"), &broken);
         let mut source = open(&path)
             .unwrap_or_else(|error| panic!("the file without its {} opens: {error}", case.name));
@@ -524,10 +528,7 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
         .expect_err("the truncated IMA WAV is refused");
     assert!(matches!(&truncated_error, Error::DecodeError(_)));
     let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
-    assert!(
-        open(&damaged).is_err(),
-        "a truncated IMA WAV stays refused"
-    );
+    assert!(open(&damaged).is_err(), "a truncated IMA WAV stays refused");
 }
 
 /// The committed loud 32-bit mid-side stereo FLAC fixture.

@@ -66,8 +66,7 @@ fn mended_invented_files_read_their_facts_from_symphonia() {
         ),
     ];
     for (path, name, format, rate) in cases {
-        let facts = read_from_file(&path)
-            .unwrap_or_else(|| panic!("{name} reads its facts"));
+        let facts = read_from_file(&path).unwrap_or_else(|| panic!("{name} reads its facts"));
         let groups = ordered_groups(Some(&facts), &known());
         assert_eq!(
             find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),

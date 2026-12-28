@@ -114,15 +114,12 @@ pub(super) fn open_from(
     // ```ts
     // const format = getProbe().probe(hint, mss, {}, {});
     // ```
-    let format = match symphonia::default::get_probe().probe(
+    let format = symphonia::default::get_probe().probe(
         &hint,
         mss,
         FormatOptions::default(),
         MetadataOptions::default(),
-    ) {
-        Ok(format) => format,
-        Err(error) => return Err(error.into()),
-    };
+    )?;
 
     // What:     a BLOCK expression `{ ... }` that produces a `(u32, bool, Track)` tuple and
     //           binds it to `(track_id, is_opus, track)`. The block scopes the immutable
