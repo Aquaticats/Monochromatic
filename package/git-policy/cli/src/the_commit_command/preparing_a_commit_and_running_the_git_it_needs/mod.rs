@@ -206,6 +206,9 @@
 //!   which end of a commit's scratch tree a submitted request leaves it to.
 //! - `service_commit_waiting_notices.rs`:
 //!   the submission of a prepared commit whose waiting notices are written away from the thread that waits.
+//! - `named_paths_of_selection.rs`:
+//!   the exact path names an explicit-path selection asked this commit to record,
+//!   relative to the repository top whatever the person typed.
 //! - `service_prepare_changes_config_and_pathspec_steps.rs`:
 //!   the smaller steps of a service preparation.
 //! - `native_commit_waiting_notice_signing.rs`:
@@ -558,6 +561,9 @@ pub mod service_prepare_own_git_steps;
 
 /// The smaller steps of a service preparation.
 pub mod service_prepare_changes_config_and_pathspec_steps;
+
+/// The exact path names an explicit-path selection asked this commit to record.
+pub mod named_paths_of_selection;
 
 /// The arguments of a commit Git built,
 /// rewritten so that the message the person already typed is used as it is and no editor opens.

@@ -245,7 +245,7 @@ pub struct Ready {
     /// The exact path names the command asked this commit to record,
     /// at repository-relative paths;
     /// empty when it named none or only a pattern.
-    pub named_paths: Vec<Vec<u8>>,
+    pub(crate) named_paths: Vec<Vec<u8>>,
     /// The policies' events,
     /// with the fix summary when a correction changed a file.
     pub events: Vec<PolicyEvent>,

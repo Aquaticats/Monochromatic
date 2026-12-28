@@ -205,7 +205,7 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
     if changes.len() > MAX_CHANGES {
         return Err(String::from("number of changes is not acceptable"));
     }
-    let named_paths: Vec<PathBuf> = named_paths_of_request(&value)?;
+    let named_paths: Vec<PathBuf> = named_paths_of_request(&value);
     let request = CommitRequest {
         id: field(&value, "id")?.to_string(),
         repository: path_bytes::read_field(&value, "repository")?,

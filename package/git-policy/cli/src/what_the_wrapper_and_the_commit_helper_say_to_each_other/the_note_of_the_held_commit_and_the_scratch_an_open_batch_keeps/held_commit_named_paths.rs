@@ -78,6 +78,9 @@ pub(crate) fn named_paths_of(text: &str) -> Option<Vec<Vec<Vec<u8>>>> {
     let Some(line) = found else {
         return Some(Vec::new());
     };
+    if line.is_empty() {
+        return Some(Vec::new());
+    }
     let mut commits: Vec<Vec<Vec<u8>>> = Vec::new();
     for item in line.split(ITEM) {
         if item == "-" {

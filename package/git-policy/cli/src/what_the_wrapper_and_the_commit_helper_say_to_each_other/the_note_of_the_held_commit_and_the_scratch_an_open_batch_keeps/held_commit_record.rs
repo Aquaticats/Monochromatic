@@ -107,7 +107,7 @@ pub struct Holding<'a> {
     pub locks: Vec<PathBuf>,
     /// The exact path names each commit of the batch asked to record,
     /// in the same order as the batch's commits.
-    pub named_paths: Vec<Vec<Vec<u8>>>,
+    pub(crate) named_paths: Vec<Vec<Vec<u8>>>,
     /// The message the branch move writes in the reflog,
     /// byte for byte.
     pub reflog: &'a [u8],

@@ -46,9 +46,9 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     TransactionStop,
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_worktree_records::selected_worktree_records_after_a_retry;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::named_paths_of_selection::named_paths_of_selection;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
-    named_paths_of_selection,
     normalized,
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_own_git_steps::{

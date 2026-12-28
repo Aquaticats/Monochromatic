@@ -68,6 +68,37 @@ pub(crate) fn carry(
             written.old = current.to_string();
             written.new = last.clone();
             written.commits = commits;
+            let mut wanted: Vec<Vec<u8>> = Vec::new();
+            for paths in &held.named_paths {
+                for path in paths {
+                    if !written.paths.contains(path) && !wanted.contains(path) {
+                        wanted.push(path.clone());
+                    }
+                }
+            }
+            if !wanted.is_empty() {
+                let before =
+                    crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries(
+                        git,
+                        held.repository.as_path(),
+                        current,
+                        wanted.as_slice(),
+                    );
+                let after =
+                    crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries(
+                        git,
+                        held.repository.as_path(),
+                        last.as_str(),
+                        wanted.as_slice(),
+                    );
+                if let (Ok(before), Ok(after)) = (before, after) {
+                    for path in wanted {
+                        if before.get(&path) != after.get(&path) && !written.paths.contains(&path) {
+                            written.paths.push(path);
+                        }
+                    }
+                }
+            }
             match write_intent(held.journal.as_path(), &written) {
                 Ok(()) => Ok((written, last)),
                 // The commits exist and no reference holds them: the side reference still names the commit the batch made,
