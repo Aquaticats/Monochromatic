@@ -294,6 +294,118 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
 }
 
 /// What:
+///  A pull whose merge the branch already holds under another commit id succeeds and says the merge is in the branch.
+/// Why:
+///  The commit service's reconcile merge can land a merge of the same two commits under its own commit id
+///  between this pull computing its merge and its fast-forward;
+///  a merge never fails for a reason that passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dirtyTouchedPath(); const pull = pausedPullAt('merge-intent'); landAnotherMergeOfTheSameParents(); release(pull); expect(pull.code).toBe(0); expect(pull.stderr).toContain('the merge is in the branch'); expect(merges()).toBe('1')
+/// ```
+#[test]
+fn a_pull_whose_merge_another_command_lands_succeeds() {
+    let fixture: Fixture = fixture("pull-merge-landed-another-way");
+    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    let repo: PathBuf = diverged_with_remote(&fixture);
+    let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let target: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
+    // A touched path the person's edit stands on, so the pull captures carried work and takes the moved-branch path with it.
+    std::fs::write(repo.join("g.txt"), b"g.txt feature\n").expect("dirty touched file");
+    let markers: PathBuf = fixture.root.join("markers-landed-another-way");
+    std::fs::create_dir(&markers).expect("marker directory");
+    let mut pull = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["pull", "--no-rebase", "--no-edit"],
+    );
+    pull.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-intent:pause:{}", markers.display()),
+    );
+    pull.env("MONOCHROMATIC_VERBOSE", "true")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut pull)
+        .expect("the pull starts");
+    let began = std::time::Instant::now();
+    while !markers.join("merge-intent.reached").exists() {
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(60),
+            "the pull reaches merge-intent"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    // Another command lands a merge of the same two commits under its own commit id, moving branch, index and checkout.
+    let tree: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &[
+            "merge-tree",
+            "--write-tree",
+            old.as_str(),
+            target.as_str(),
+        ],
+    )
+    .trim()
+    .to_owned();
+    let other: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            target.as_str(),
+            "-m",
+            "another merge of the same work",
+        ],
+    )
+    .trim()
+    .to_owned();
+    git(&fixture, repo.as_path(), &["reset", "--hard", other.as_str()]);
+    std::fs::write(markers.join("merge-intent.release"), b"").expect("release the pull");
+    let output = crate::support_observation::supervised_wait(child, &[], || {});
+    let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the pull accepts the merge the branch already holds: {said}\n{}",
+        evidence(&fixture, repo.as_path())
+    );
+    assert!(
+        said.contains("the merge is in the branch"),
+        "the pull says the merge is in the branch: {said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+            .trim()
+            .to_owned(),
+        other,
+        "the branch keeps the merge another command landed"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--merges", "--count", "HEAD"]
+        )
+        .trim(),
+        "1",
+        "the branch holds one merge"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
 ///  A record whose owner still runs and which nobody works on any more does not keep another saved merge from landing:
 ///  a command settles the dead owner's saved merge,
 ///  lands it,
