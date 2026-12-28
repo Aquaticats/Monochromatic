@@ -381,9 +381,10 @@ pub use crate::source::{
 /// Re-exports the fallible-source error type.
 pub use crate::error::TruePeakError;
 
-/// Re-exports the ceiling constant and the gain and dB functions.
+/// Re-exports the ceiling and unmeasured-start constants and the gain and dB functions.
 pub use crate::gain::{
     CEILING,
+    UNMEASURED_START_GAIN,
     normalization_gain,
     peak_dbtp,
     probe_estimated_peak,

@@ -3,7 +3,7 @@
 //! A track start reads its saved gain from the cache's in-memory table on the controller's thread and never
 //! waits for the cache actor.
 //! A table hit starts at that gain and asks for nothing more.
-//! A table miss starts at the safe -1 dBTP ceiling gain at once and starts a dedicated measurement thread for
+//! A table miss starts at once at the -3 dB unknown-level start gain and starts a dedicated measurement thread for
 //! the current track.
 //! That thread asks the cache first and measures only when the cache has nothing;
 //! a gain that arrives later moves the playing level through `LateGainChange` by at most 1 dB per second,
@@ -80,21 +80,16 @@ use crate::sweep_report::{
     MeasureNotify,
 };
 /// What:
-///      `use crate::truepeak::{normalization_gain, resolve_current};`.
-///  The shared foreground resolver (probe-or-full) and the peak-to-gain conversion used only
-///           for the cold-start fallback.
+///      `use crate::truepeak::resolve_current;`.
+///  The shared foreground resolver (probe-or-full) used when the cache holds no decision and a measurement must run.
 /// Why:
-///       Cache misses resolve the current track's decision;
-///  `normalization_gain` builds the -1 dBTP fallback while measurement runs.
+///       Cache misses resolve the current track's decision.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { normalizationGain, resolveCurrent } from "./truepeak";
+/// import { resolveCurrent } from "./truepeak";
 /// ```
-use crate::truepeak::{
-    normalization_gain,
-    resolve_current,
-};
+use crate::truepeak::resolve_current;
 /// Import the shared flag that says whether the private cache holds levels for this folder.
 use std::sync::{
     Arc,
@@ -103,8 +98,21 @@ use std::sync::{
         Ordering,
     },
 };
-/// Imports the cached decision that selects the swap strategy.
-use truepeak_core::Decision;
+/// Import the cached decision that selects the swap strategy and the unknown-level start gain.
+/// What:
+///     `Decision` is the cached measurement choosing between a saved gain and a fresh lookup;
+///     `UNMEASURED_START_GAIN` is the -3 dB linear gain a track whose level is not known starts at.
+/// Why:
+///     A table miss needs one safe starting level while the worker measures the track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Decision, UNMEASURED_START_GAIN } from "truepeak-core";
+/// ```
+use truepeak_core::{
+    Decision,
+    UNMEASURED_START_GAIN,
+};
 
 // What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
 //           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
@@ -363,25 +371,25 @@ impl PendingPeakMeasurement {
 
 /// What:
 ///      `pub(crate) fn fallback_track_gain() -> f32`.
-///  Return the temporary gain used while an uncached true peak is still measuring.
+///  Return the gain a track whose level is not known plays at while its measurement runs.
 /// Why:
-///       `normalization_gain(1.0)` is exactly the existing -1 dBTP ceiling value,
-///           so fallback keeps a clipping-safety bias without waiting forever.
+///      `UNMEASURED_START_GAIN` is the shared -3 dB start level,
+///      below the -1 dBTP ceiling the measured gain still targets,
+///      so fallback keeps a clipping-safety bias without waiting forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fallbackTrackGain(): number { return normalizationGain(1); }
+/// function fallbackTrackGain(): number { return UNMEASURED_START_GAIN; }
 /// ```
 pub(crate) fn fallback_track_gain() -> f32 {
-    // What:     `normalization_gain(1.0)`. Convert a full-scale peak into its
-    //           attenuate-only gain, which is the -1 dBTP ceiling.
-    // Why:      Reuse the true-peak module's canonical constant without duplicating it.
+    // What:     `UNMEASURED_START_GAIN`. Read the shared linear gain of -3 dB.
+    // Why:      Reuse the true-peak crate's canonical unknown-level constant without duplicating it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return normalizationGain(1);
+    // return UNMEASURED_START_GAIN;
     // ```
-    return normalization_gain(1.0);
+    return UNMEASURED_START_GAIN;
 }
 
 /// What:

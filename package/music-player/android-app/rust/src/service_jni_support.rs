@@ -72,14 +72,25 @@ use jni::sys::{
     jlong,
 };
 /// Import shared policy,
-///  content ID and decision types.
+///  content ID,
+///  decision and unknown-level start gain types.
+/// What:
+///     `UNMEASURED_START_GAIN` is the -3 dB gain a song whose level is not known starts at;
+///     its sibling `CEILING` is the measured target this file no longer answers on failure.
+/// Why:
+///     A failed lookup or measurement must leave the song at its unknown-level start level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UNMEASURED_START_GAIN, ContentFormat, DecisionKind } from "truepeak-core";
+/// ```
 use truepeak_core::{
-    CEILING,
     ContentFormat,
     DecisionKind,
     PrivacyCacheListed,
     ReadAt,
     TrackProvenance,
+    UNMEASURED_START_GAIN,
     content_id,
     default_policy,
 };
@@ -335,21 +346,25 @@ pub(crate) fn resolve_and_cache(
         return decision.gain;
     }
     if fd < 0 {
-        tracing::debug!(fd, "negative fd; using ceiling gain");
-        return CEILING;
+        tracing::debug!(fd, "negative fd; using unknown-level start gain");
+        return UNMEASURED_START_GAIN;
     }
     let Some(cid) = content_id_from_fd(fd, &listed.name, listed.size) else {
         tracing::warn!(
             fd,
-            "could not compute content id for fd; using ceiling gain"
+            "could not compute content id for fd; using unknown-level start gain"
         );
-        return CEILING;
+        return UNMEASURED_START_GAIN;
     };
     let source = match decode::open_borrowed_fd(fd as RawFd) {
         Ok(source) => source,
         Err(error) => {
-            tracing::warn!(fd, cause = %error, "could not open fd for decode; using ceiling gain");
-            return CEILING;
+            tracing::warn!(
+                fd,
+                cause = %error,
+                "could not open fd for decode; using unknown-level start gain"
+            );
+            return UNMEASURED_START_GAIN;
         }
     };
     let resolved = if full {
@@ -361,8 +376,8 @@ pub(crate) fn resolve_and_cache(
     let decision = match resolved {
         Ok(decision) => decision,
         Err(error) => {
-            tracing::warn!(cause = %error, "resolve failed; using ceiling gain");
-            return CEILING;
+            tracing::warn!(cause = %error, "resolve failed; using unknown-level start gain");
+            return UNMEASURED_START_GAIN;
         }
     };
     service.put(unit, listed, cid, decision, full);

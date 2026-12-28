@@ -16,6 +16,15 @@ fn quiet_track_is_not_amplified() {
     assert_eq!(normalization_gain(CEILING - 0.01), 1.0);
 }
 
+// An unmeasured song starts below the ceiling, while a measured full-scale peak still
+// comes down to the ceiling.
+#[test]
+fn unmeasured_start_is_below_the_ceiling() {
+    // A const block checks the two constants once, when the test binary is compiled.
+    const { assert!(UNMEASURED_START_GAIN < CEILING) };
+    assert!((normalization_gain(1.0) - CEILING).abs() < 1e-6);
+}
+
 // A peak above the ceiling is attenuated to exactly the ceiling.
 #[test]
 fn loud_track_is_attenuated_to_ceiling() {

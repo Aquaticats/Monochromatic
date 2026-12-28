@@ -80,7 +80,7 @@ data class Session(
     //           null when the session knew none. `Double` is its 64-bit sibling; the native attenuation path carries
     //           gains as 32-bit `f32`, so `Float` matches it bit for bit.
     // Why:      A resume by media key and the launch restore start at this gain before the cache answers, and null
-    //           keeps an unmeasured track's ceiling start from being saved as a measurement.
+    //           keeps an unmeasured track's unknown-level start from being saved as a measurement.
     // Gotcha:   `selectedGain` is only filled when the sealed selection is opened; a plain read has no gain yet.
     //
     // In TS you'd write (pseudocode):
