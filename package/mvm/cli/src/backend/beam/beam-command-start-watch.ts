@@ -1,0 +1,454 @@
+/**
+ Watches one Beam guest phase for output or its exclusive start claim, asks the
+ machine whether the claim exists after each wait, sends a phase that never
+ started once more, and decides which sending's stream end is the command's own
+ answer.
+
+ A question that reaches its own bound without an answer decides nothing: mvm
+ says once that the machine did not answer and goes on waiting for the sending
+ until that sending's own one-hour bound ends. Only an answer that the claim is
+ absent after the last sending refuses the run. After a resend a sending's end
+ counts only when the claim file names its sending token, or when every sending
+ has ended.
+
+ @module
+ */
+
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import {
+  millisecondsFromEnv,
+  wholeSecondsOf,
+} from './beam-command-timing.ts';
+import {
+  askBeamMachine,
+  claimTokenOf,
+} from './beam-machine-question.ts';
+import {
+  createBeamStreams,
+  spawnBeamSending,
+  type BeamSending,
+  type BeamStreams,
+} from './beam-command-sending.ts';
+import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
+
+//region Constants
+
+/**
+ Milliseconds to wait after sending a guest phase for output or its start
+ claim before asking the machine whether the claim exists.
+
+ Five real Beam `run-commit` starts measured on 2026-12-28 from the host send
+ to the first question confirming the claim took 3539, 4010, 4256, 4938 and
+ 5048 ms for the command mark, and 4226, 4262, 4648, 6057 and 7245 ms for the
+ setup mark. Twenty seconds is about four times the slowest command start and
+ under three times the slowest setup start.
+ */
+export const COMMAND_START_WAIT_MS = 20_000;
+
+/**
+ Environment variable overriding {@link COMMAND_START_WAIT_MS} for tests whose
+ stand-in decides the wait's outcome without a real machine.
+ */
+export const COMMAND_START_WAIT_ENV: string = 'MVM_BEAM_COMMAND_START_WAIT_MS';
+
+/**
+ How many sendings one guest phase may take: the first and one sent again.
+ */
+const PHASE_SENDING_LIMIT = 2;
+
+/**
+ Text the watch logs once when a start question got no answer.
+ */
+const NO_ANSWER_SENTENCE = 'the machine did not answer the question whether the command started; mvm goes on waiting for it';
+
+//endregion Constants
+
+//region Shapes
+
+/**
+ Logger surface the watch reports its two lines through.
+ */
+export type StartWatchReporter = {
+  readonly info: (message: string) => void;
+};
+
+/**
+ The watch's handle: start it, then await the command's answer.
+ */
+export type BeamStartWatch = {
+  readonly result: Promise<number>;
+  readonly start: () => void;
+  readonly streams: BeamStreams;
+};
+
+//endregion Shapes
+
+//region Watch
+
+/**
+ Kills a sending that has not exited yet.
+
+ @param sending - sending to stop
+ */
+function stopSending(sending: BeamSending,): void {
+  if (sending.exited)
+    return;
+  sending.child
+    .kill('SIGKILL',);
+}
+
+/**
+ Starts one guest phase with the start claim and builds the watch that follows
+ its sendings, answers whether it started, and resolves with the exit status of
+ the sending that owns the claim.
+
+ @param executable - beam command executable
+
+ @param fullName - full machine name Beam knows the machine by
+
+ @param leading - arguments before the executable's own words
+
+ @param name - machine name without mvm's prefix
+
+ @param questionTimeoutMs - bound of one short question to the machine
+
+ @param report - logger the resend and no-answer lines go through
+
+ @param signal - abort signal that stops the sendings when the run is interrupted
+
+ @param startClaimPath - guest file the phase claims exclusively, omitted when there is no claim
+
+ @param startWaitMs - wait for output or the claim before asking the machine
+
+ @param words - phase words the port built
+
+ @returns the watch handle
+
+ @example
+ ```ts
+ const watch = createBeamStartWatch({ executable: 'beam', fullName: 'mvm-dev', leading: [], name: 'dev', questionTimeoutMs: 15_000, report: rl, startClaimPath: '/root/.claim', startWaitMs: 20_000, words: ['sh', '-c', 'true'] });
+ ```
+ */
+export function createBeamStartWatch({
+  executable,
+  fullName,
+  leading,
+  name,
+  questionTimeoutMs,
+  report,
+  signal,
+  startClaimPath,
+  startWaitMs,
+  words,
+}: {
+  readonly executable: string;
+  readonly fullName: string;
+  readonly leading: readonly string[];
+  readonly name: string;
+  readonly questionTimeoutMs: number;
+  readonly report: StartWatchReporter;
+  readonly signal?: AbortSignal;
+  readonly startClaimPath?: string;
+  readonly startWaitMs: number;
+  readonly words: readonly string[];
+},): BeamStartWatch {
+  /**
+   Sendings begun so far, oldest first.
+   */
+  const sendings: BeamSending[] = [];
+  /**
+   Waiters sleeping for any change or for their own bound.
+   */
+  const waiters = new Set<(outcome: 'changed' | 'elapsed',) => void>();
+  /**
+   Watched state of the phase and its sendings.
+   */
+  const state = {
+    noAnswerReported: false,
+    sendingCount: 0,
+    settled: false,
+    started: false,
+  };
+  /**
+   The phase's final exit answer.
+   */
+  const result = Promise.withResolvers<number>();
+  /**
+   Stream record shared by every sending of this phase.
+   */
+  const streams: BeamStreams = createBeamStreams();
+  /**
+   Wakes every wait for a change.
+   */
+  function wakeWaiters(): void {
+    for (const finish of Array.from(waiters,))
+      finish('changed',);
+  }
+  /**
+   Waits for any change or for the given bound.
+
+   @param milliseconds - bound of this wait
+
+   @returns which ended the wait
+   */
+  function waitForChange(milliseconds: number,): Promise<'changed' | 'elapsed'> {
+    if (state.settled)
+      return Promise.resolve('changed',);
+    /**
+     Promise of this wait.
+     */
+    const waiting = Promise.withResolvers<'changed' | 'elapsed'>();
+    /**
+     Abort controller that cancels the delay when a change wakes this wait.
+     */
+    const controller = new AbortController();
+    /**
+     Ends this wait once and clears its timer.
+
+     @param outcome - which event ended the wait
+     */
+    function finish(outcome: 'changed' | 'elapsed',): void {
+      if (!waiters.delete(finish,))
+        return;
+      controller.abort();
+      waiting.resolve(outcome,);
+    }
+    waiters.add(finish,);
+    void (async function awaitBound(): Promise<void> {
+      try {
+        await delay(
+          milliseconds,
+          'bound-reached',
+          { signal: controller.signal, },
+        );
+      }
+      catch (error: unknown) {
+        if (!controller.signal
+          .aborted)
+          throw error;
+      }
+      finish('elapsed',);
+    })();
+    return waiting.promise;
+  }
+  /**
+   Resolves the phase with one exit status and stops the other sendings.
+
+   @param code - exit status the phase answers with
+   */
+  function resolveResult(code: number,): void {
+    if (state.settled)
+      return;
+    state.settled = true;
+    wakeWaiters();
+    for (const sending of sendings)
+      stopSending(sending,);
+    result.resolve(code,);
+  }
+  /**
+   Rejects the phase with one error and stops every sending.
+
+   @param error - failure the phase ends with
+   */
+  function failResult(error: unknown,): void {
+    if (state.settled)
+      return;
+    state.settled = true;
+    wakeWaiters();
+    for (const sending of sendings)
+      stopSending(sending,);
+    result.reject(error,);
+  }
+  /**
+   Whether every sending begun has ended.
+
+   @returns whether all sendings have ended
+   */
+  function allSendingsEnded(): boolean {
+    return sendings.every(function hasEnded(sending: BeamSending,): boolean {
+      return sending.exited;
+    },);
+  }
+  /**
+   Interprets one sending's end: with more than one sending, its end counts
+   only when the claim file names its token or when every sending has ended.
+
+   @param sending - sending whose stream end is reported
+   */
+  async function interpretSendingExit(sending: BeamSending,): Promise<void> {
+    if (state.settled)
+      return;
+    /**
+     Exit status the sending reported.
+     */
+    const code = sending.code ?? 1;
+    if ((startClaimPath === undefined) || (sendings.length === 1)) {
+      resolveResult(code,);
+      return;
+    }
+    if (allSendingsEnded()) {
+      resolveResult(code,);
+      return;
+    }
+    /**
+     Who holds the claim, read from the claim file with one bounded question.
+     */
+    const claim = await claimTokenOf({
+      deadlineMs: questionTimeoutMs,
+      name,
+      path: startClaimPath,
+    },);
+    if (state.settled)
+      return;
+    if ((claim.kind === 'token') && (claim.token === sending.token)) {
+      resolveResult(code,);
+      return;
+    }
+    if (allSendingsEnded())
+      resolveResult(code,);
+  }
+  /**
+   Spawns one sending of the phase and records it for the watch.
+
+   @returns the sending just started
+   */
+  function spawnSending(): BeamSending {
+    /**
+     Zero-based index of this sending.
+     */
+    const sendingNumber = state.sendingCount;
+    state.sendingCount += 1;
+    /**
+     Sending just started.
+     */
+    const sending = spawnBeamSending({
+      executable,
+      fail: failResult,
+      fullName,
+      leading,
+      onExit: interpretSendingExit,
+      sendingNumber,
+      ...((signal === undefined) ? {} : { signal, }),
+      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
+      streams,
+      wake: wakeWaiters,
+      words,
+    },);
+    sendings.push(sending,);
+    return sending;
+  }
+  /**
+   Watches for output or the start claim, asks the machine when neither came,
+   sends the phase again when the claim is absent, and keeps waiting when the
+   question got no answer.
+
+   @param claimPath - guest file the phase claims exclusively
+   */
+  async function watchStart(claimPath: string,): Promise<void> {
+    while ((!state.settled) && (!state.started)) {
+      if (!sendings.some(function stillRunning(sending: BeamSending,): boolean {
+        return !sending.exited;
+      },)) {
+        return;
+      }
+      /**
+       Whether a change or the wait's bound ended this look.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one wait at a time decides when to ask the machine next
+      const wait = await waitForChange(startWaitMs,);
+      if (state.settled || state.started)
+        return;
+      if (streams.sawOutput) {
+        state.started = true;
+        return;
+      }
+      if (wait === 'changed')
+        continue;
+      /**
+       The machine's answer whether the start claim file exists.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one bounded question to the machine at a time
+      const mark = await askBeamMachine({
+        deadlineMs: questionTimeoutMs,
+        name,
+        words: [`test -e ${posixQuotedWord(claimPath,)}`,],
+      },);
+      if (state.settled || state.started)
+        return;
+      if (streams.sawOutput) {
+        state.started = true;
+        return;
+      }
+      if ((mark.kind === 'answered') && (mark.result
+        .exitCode
+        === 0)) {
+        state.started = true;
+        return;
+      }
+      if ((mark.kind === 'answered') && (mark.result
+        .exitCode
+        === 1)) {
+        if (sendings.length >= PHASE_SENDING_LIMIT) {
+          failResult(new Error(
+            `the command did not start in the beam machine after ${String(PHASE_SENDING_LIMIT,)} sendings: `
+              + `the machine answered that its start mark was absent after each ${wholeSecondsOf(startWaitMs,)} seconds without output or the mark`,
+          ),);
+          return;
+        }
+        report.info(`the command did not start within ${wholeSecondsOf(startWaitMs,)} seconds, so it is sent again`,);
+        spawnSending();
+        continue;
+      }
+      if (!state.noAnswerReported) {
+        state.noAnswerReported = true;
+        report.info(NO_ANSWER_SENTENCE,);
+      }
+    }
+  }
+  /**
+   Starts the first sending and the watch over it.
+   */
+  function start(): void {
+    spawnSending();
+    if (startClaimPath !== undefined) {
+      /**
+       Claim file this phase watches.
+       */
+      const claimPath = startClaimPath;
+      void (async function watchPhase(): Promise<void> {
+        try {
+          await watchStart(claimPath,);
+        }
+        catch (error: unknown) {
+          failResult(error,);
+        }
+      })();
+    }
+  }
+  return {
+    result: result.promise,
+    start,
+    streams,
+  };
+}
+
+/**
+ Reads the start wait bound from its environment variable, keeping the measured
+ default on unset or unusable values.
+
+ @returns the start wait bound in milliseconds
+
+ @example
+ ```ts
+ const waitMs = commandStartWaitMs();
+ ```
+ */
+export function commandStartWaitMs(): number {
+  return millisecondsFromEnv({
+    fallback: COMMAND_START_WAIT_MS,
+    name: COMMAND_START_WAIT_ENV,
+  },);
+}
+
+//endregion Watch

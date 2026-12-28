@@ -1364,9 +1364,13 @@ so two arrived sendings run the command once and the other ends quietly.
 A phase whose mark exists is left alone however long it prints nothing,
 output of a first sending that arrives late still reaches the caller,
 and the sending that holds the claim supplies the exit status.
+After a resend a sending's end counts only when the claim file names that sending,
+or when every sending has ended,
+so a failed second connection never stops the sending that is running the command.
 If the last sending still has no mark mvm refuses with the reason,
-and a question that reaches its own 15-second bound is no answer,
-so mvm asks once more and then refuses rather than send the phase again.
+while a question that reaches its own 15-second bound without an answer proves neither a start nor its absence:
+mvm says once on standard error that the machine did not answer the question whether the command started and goes on waiting for it,
+asking again after each wait until the sending ends.
 A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,

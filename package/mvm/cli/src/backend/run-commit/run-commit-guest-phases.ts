@@ -6,16 +6,11 @@
  @module
  */
 
-/* oxlint-disable eslint/max-lines -- the two guest phases and their claim paths stay in one flow */
-import { randomUUID, } from 'node:crypto';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { commandStartClaimLines, } from './command-start-claim.ts';
+import { claimedPhaseScriptsOf, } from './claim-phase-scripts.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
-import { RUN_COMMIT_MARK_PATH, } from '../run-report/guest-metrics.ts';
-import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import type { RunCommitPort, } from './port.ts';
 
 //region Shapes
@@ -438,60 +433,14 @@ export async function runChosenPortCommand({
     },);
   }
   /**
-   Claim files this port's setup and command phases create exclusively, or none
-   when the port does not claim its phase starts.
+   Scripts and start claim paths for this port's two guest phases.
    */
-  const claimPaths = (port.claimsGuestPhaseStart === true)
-    ? {
-      command: `${RUN_COMMIT_MARK_PATH}.command-claim.${randomUUID()}`,
-      setup: `${RUN_COMMIT_MARK_PATH}.setup-claim.${randomUUID()}`,
-    }
-    : undefined;
-  /**
-   Plain scripts with each port claim prepended before anything else, or the
-   scripts themselves when the port claims nothing.
-   */
-  const claimed = (claimPaths === undefined)
-    ? {
-      commandScript,
-      setupScript,
-    }
-    : {
-      commandScript: [
-        ...commandStartClaimLines({ claimPath: claimPaths.command, }),
-        commandScript,
-      ].join('\n',),
-      setupScript: [
-        ...commandStartClaimLines({ claimPath: claimPaths.setup, }),
-        setupScript,
-      ].join('\n',),
-    };
-  /**
-   Measured scripts for a two-phase provider, spanning both guest phases.
-   */
-  const measured = (quietReport || (port.writesGuestMetrics === false))
-    ? {
-      commandScript: claimed.commandScript,
-      setupScript: claimed.setupScript,
-      ...((claimPaths === undefined) ? {} : {
-        commandClaimPath: claimPaths.command,
-        setupClaimPath: claimPaths.setup,
-      }),
-    }
-    : {
-      ...runCommitTwoPhaseGuestScripts({
-        ...((claimPaths === undefined) ? {} : {
-          commandClaimPath: claimPaths.command,
-          setupClaimPath: claimPaths.setup,
-        }),
-        commandScript,
-        setupScript,
-      },),
-      ...((claimPaths === undefined) ? {} : {
-        commandClaimPath: claimPaths.command,
-        setupClaimPath: claimPaths.setup,
-      }),
-    };
+  const measured = claimedPhaseScriptsOf({
+    claimsGuestPhaseStart: port.claimsGuestPhaseStart === true,
+    commandScript,
+    measured: !(quietReport || (port.writesGuestMetrics === false)),
+    setupScript,
+  },);
   return (await runRunCommitGuestPhases({
     ...((measured.commandClaimPath === undefined) ? {} : { commandClaimPath: measured.commandClaimPath, }),
     commandScript: measured.commandScript,

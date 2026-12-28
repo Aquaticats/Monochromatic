@@ -175,20 +175,24 @@ async function phaseRunLines({ state, }: { readonly state: string; },): Promise<
 
  @param state - stand-in state directory
 
+ @param atLeast - fewest matching calls that must stand, defaulting to one
+
  @param includes - words the recorded call must include
 
  @param child - CLI child whose early end fails the wait
 
  @param what - text naming what never came
 
- @returns a promise that settles once the call stands
+ @returns a promise that settles once the calls stand
  */
 async function waitForCall({
+  atLeast = 1,
   child,
   includes,
   state,
   what,
 }: {
+  readonly atLeast?: number;
   readonly child: ReturnType<typeof startProcess>;
   readonly includes: readonly string[];
   readonly state: string;
@@ -198,24 +202,28 @@ async function waitForCall({
    When this bounded wait gives up.
    */
   const deadline = Date.now() + LAST_RESORT_MS;
-  let childEnded = false;
+  const ended = { value: false, };
   child.once(
     'close',
     function noteEnd(): void {
-      childEnded = true;
+      ended.value = true;
     },
   );
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one look at a time
     const calls = await beamCalls({ state, },);
-    if (calls.some(function hasWords(call,) {
+    /**
+     Calls recorded so far whose words include every given word.
+     */
+    const matching = calls.filter(function hasWords(call,) {
       const joined = call.join(' ',);
       return includes.every(function hasWord(word,) {
         return joined.includes(word,);
       },);
-    },))
+    },);
+    if (matching.length >= atLeast)
       return;
-    if (childEnded)
+    if (ended.value)
       throw new Error(what,);
     // oxlint-disable-next-line no-await-in-loop -- one pause between looks
     await delay(POLL_MS,);
@@ -238,11 +246,13 @@ async function waitForCall({
  */
 async function startCommand({
   command,
+  env = {},
   sandbox,
   state,
   work,
 }: {
   readonly command: string;
+  readonly env?: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
   readonly state: string;
   readonly work: string;
@@ -260,7 +270,10 @@ async function startCommand({
     {
       cwd: work,
       env: checkedSandboxEnvironment({
-        env: cliEnvironment({ state, },),
+        env: {
+          ...cliEnvironment({ state, },),
+          ...env,
+        },
         home: sandbox.home,
       },),
       stdio: [
@@ -374,6 +387,58 @@ await describe({
             expect(result.exitCode,).toBe(7,);
             expect(result.stdout,).toBe('the late first sending ran',);
             expect(result.stderr.split('sent again',).length - 1,).toBe(1,);
+            expect(await phaseRunLines({ state, },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'ignores a failed second sending while the first holds the claim and keeps its whole output',
+          timeout: 30_000,
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                phaseSends: [{
+                  behavior: 'first-holds-second-fails',
+                  contains: 'echo mvm-second-fails',
+                  reply: {
+                    exit_code: 7,
+                    stderr: '',
+                    stdout: 'the whole output\n',
+                  },
+                },],
+              },
+            },);
+            const { child, ended, } = await startCommand({
+              command: 'echo mvm-second-fails',
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForCall({
+              atLeast: 2,
+              child,
+              includes: ['vm', 'exec', 'echo mvm-second-fails',],
+              state,
+              what: 'mvm never sent the phase twice',
+            },);
+            await waitForCall({
+              child,
+              includes: ['vm', 'exec', 'cat --',],
+              state,
+              what: 'mvm never asked which sending holds the claim after the second ended',
+            },);
+            await releaseStandIns(state,);
+            const result = await ended;
+            expect(result.code,).toBe(7,);
+            expect(result.stdout,).toBe('the whole output\n',);
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isPhaseSending(call,) {
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-second-fails',) && joined.includes('vm exec',);
+            },),).toHaveLength(2,);
             expect(await phaseRunLines({ state, },),).toHaveLength(1,);
           },
         },),
@@ -504,7 +569,7 @@ await describe({
           },
         },),
         it({
-          name: 'does not send a command again when the start question reaches its own bound without an answer',
+          name: 'keeps waiting when start questions hang several times and keeps the command status and all output',
           timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -516,19 +581,35 @@ await describe({
                 phaseSends: [{
                   behavior: 'silent-started',
                   contains: 'echo mvm-question-hangs',
+                  reply: {
+                    exit_code: 7,
+                    stderr: 'command error line\n',
+                    stdout: 'the first output line\nthe second output line\n',
+                  },
                 },],
-                questionHangs: true,
+                questionHangsTimes: 3,
               },
             },);
-            const result = await runCommand({
+            const { child, ended, } = await startCommand({
               command: 'echo mvm-question-hangs',
               env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: '200', },
               sandbox,
               state,
               work: fixture.work,
             },);
-            expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('could not tell whether the command started',);
+            await waitForCall({
+              atLeast: 4,
+              child,
+              includes: ['vm', 'exec', 'test -e',],
+              state,
+              what: 'mvm never asked the start question four times',
+            },);
+            await releaseStandIns(state,);
+            const result = await ended;
+            expect(result.code,).toBe(7,);
+            expect(result.stdout,).toBe('the first output line\nthe second output line\n',);
+            expect(result.stderr,).toContain('command error line\n',);
+            expect(result.stderr.split('did not answer the question whether the command started',).length - 1,).toBe(1,);
             expect(result.stderr,).not.toContain('sent again',);
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isPhaseSending(call,) {

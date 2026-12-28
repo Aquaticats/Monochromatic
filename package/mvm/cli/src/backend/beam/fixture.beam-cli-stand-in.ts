@@ -14,8 +14,6 @@
  @module
  */
 
-/* oxlint-disable no-restricted-syntax/no-nullish-union, no-restricted-syntax/no-regex -- the stand-in parses generated shell text */
-/* oxlint-disable eslint/require-unicode-regexp, eslint/prefer-named-capture-group, eslint/no-await-in-loop, unicorn/no-lonely-if -- the stand-in waits for one bounded event at a time */
 import {
   createHash,
 } from 'node:crypto';
@@ -100,6 +98,11 @@ const PHASE_CLAIM_WAIT_MS = 5_000;
  scenario's file contents.
  */
 const NO_SAVED_FILE = Symbol('NO_SAVED_FILE: guest file absent from the stand-in',);
+
+/**
+ Sentinel saying a phase script carries no start claim file path.
+ */
+const NO_CLAIM_PATH = Symbol('NO_CLAIM_PATH: phase script carries no start claim',);
 
 /**
  Bytes one `mvm pull` chunk command returns, matching `PULL_CHUNK_BYTES`.
@@ -313,7 +316,12 @@ type StandInWorld = {
    starts, starts late after a second sending, or starts silently until released.
    */
   readonly phaseSends?: readonly {
-    readonly behavior: 'never-starts' | 'never-starts-always' | 'silent-started' | 'starts-late';
+    readonly behavior:
+      | 'first-holds-second-fails'
+        | 'never-starts'
+        | 'never-starts-always'
+        | 'silent-started'
+        | 'starts-late';
     readonly contains: string;
     readonly reply?: {
       readonly exit_code: number;
@@ -326,10 +334,14 @@ type StandInWorld = {
    */
   readonly phaseSendCounts?: Readonly<Record<string, number>>;
   /**
-   Whether the stand-in holds every `test -e` question without answering, so a
-   case can show a question that reaches its own bound.
+   How many `test -e` questions the stand-in holds without answering before it
+   answers normally.
    */
-  readonly questionHangs?: boolean;
+  readonly questionHangsTimes?: number;
+  /**
+   Counts of `test -e` questions already asked, used by the stand-in itself.
+   */
+  readonly questionCount?: number;
   /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
@@ -1283,10 +1295,36 @@ function setupReplyScripted({
 
  @param script - guest phase script body
 
- @returns the claim path, or undefined for a script without one
+ @returns the claim path, or {@link NO_CLAIM_PATH} for a script without one
  */
-function claimPathFromScript(script: string,): string | undefined {
-  return /mvm_run_commit_claim_file='([^']+)'/.exec(script,)?.[1];
+function claimPathFromScript(script: string,): string | typeof NO_CLAIM_PATH {
+  /**
+   Prefix before the claim path inside a phase script.
+   */
+  const prefix = "mvm_run_commit_claim_file='";
+  /**
+   Where the prefix stands in the script.
+   */
+  const start = script.indexOf(prefix,);
+  if (start === (-1))
+    return NO_CLAIM_PATH;
+  /**
+   Where the claim path starts.
+   */
+  const pathStart = start + prefix.length;
+  /**
+   Where the closing quote of the claim path stands.
+   */
+  const end = script.indexOf(
+    "'",
+    pathStart,
+  );
+  if (end === (-1))
+    return NO_CLAIM_PATH;
+  return script.slice(
+    pathStart,
+    end,
+  );
 }
 
 /**
@@ -1297,7 +1335,54 @@ function claimPathFromScript(script: string,): string | undefined {
  @returns the token text
  */
 function claimTokenFromScript(script: string,): string {
-  return /export MVM_RUN_COMMIT_CLAIM_TOKEN='([^']*)'/.exec(script,)?.[1] ?? 'claimed';
+  /**
+   Prefix before the exported token inside a phase script.
+   */
+  const prefix = "export MVM_RUN_COMMIT_CLAIM_TOKEN='";
+  /**
+   Where the prefix stands in the script.
+   */
+  const start = script.indexOf(prefix,);
+  if (start === (-1))
+    return 'claimed';
+  /**
+   Where the token starts.
+   */
+  const tokenStart = start + prefix.length;
+  /**
+   Where the closing quote of the token stands.
+   */
+  const end = script.indexOf(
+    "'",
+    tokenStart,
+  );
+  if (end === (-1))
+    return 'claimed';
+  return script.slice(
+    tokenStart,
+    end,
+  );
+}
+
+/**
+ Counts one `test -e` question and answers the count before it.
+
+ @returns zero-based index of this question among those asked
+ */
+async function nextQuestionIndex(): Promise<number> {
+  return await changeWorld(function countQuestion(current,) {
+    /**
+     Questions already asked.
+     */
+    const count = current.questionCount ?? 0;
+    return [
+      {
+        ...current,
+        questionCount: count + 1,
+      },
+      count,
+    ] as const;
+  },);
 }
 
 /**
@@ -1343,11 +1428,11 @@ async function claimPhaseStart({
   name,
   token,
 }: {
-  readonly claimPath?: string;
+  readonly claimPath: string | typeof NO_CLAIM_PATH;
   readonly name: string;
   readonly token: string;
 },): Promise<'claimed' | 'no-claim' | 'taken'> {
-  if (claimPath === undefined)
+  if ((typeof claimPath) === 'symbol')
     return 'no-claim';
   /**
    Host-side path of the guest claim file.
@@ -1429,6 +1514,7 @@ async function waitForPhaseSends({
     /**
      World as it stands now.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
     const world = await readWorld();
     if ((world.phaseSendCounts?.[contains] ?? 0) >= atLeast)
       return;
@@ -1469,13 +1555,13 @@ async function waitForClaimFile({
       return;
     }
     catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error)
-        && (error.code === 'ENOENT'))) {
-        if (!(Error.isError(error,) && ('code' in error)
-          && (error.code === 'ENOTDIR'))) {
-          throw error;
-        }
-      }
+      /**
+       Whether this look failed only because the claim file is absent yet.
+       */
+      const absent = Error.isError(error,) && ('code' in error)
+        && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'));
+      if (!absent)
+        throw error;
     }
     // oxlint-disable-next-line no-await-in-loop -- one pause between looks
     await delay(PHASE_LOOK_MS,);
@@ -1687,7 +1773,12 @@ async function vmExec({
     && (option === '-c')
     && shellLine.startsWith(testPrefix,)
     && shellLine.endsWith("'",)) {
-    if (world.questionHangs === true) {
+    /**
+     Zero-based index of this start question.
+     */
+    const questionIndex = await nextQuestionIndex();
+    if ((world.questionHangsTimes !== undefined)
+      && (questionIndex < world.questionHangsTimes)) {
       await heldUntilReleased(stateDirectory,);
       return;
     }
@@ -2081,7 +2172,7 @@ async function vmExec({
        Result of this sending's claim.
        */
       const claim = await claimPhaseStart({
-        ...((claimPath === undefined) ? {} : { claimPath, }),
+        claimPath,
         name,
         token,
       },);
@@ -2100,6 +2191,54 @@ async function vmExec({
       },);
       return;
     }
+    if (phaseEntry.behavior === 'first-holds-second-fails') {
+      if (sendIndex === 0) {
+        await waitForPhaseSends({
+          atLeast: 2,
+          contains: phaseEntry.contains,
+        },);
+        /**
+         Result of the long first sending's claim.
+         */
+        const claim = await claimPhaseStart({
+          claimPath,
+          name,
+          token,
+        },);
+        if (claim === 'taken') {
+          answerClaimTaken(asJson,);
+          return;
+        }
+        await heldUntilReleased(stateDirectory,);
+        await recordPhaseRun({
+          contains: phaseEntry.contains,
+          token,
+        },);
+        answerPhaseReply({
+          asJson,
+          reply,
+        },);
+        return;
+      }
+      if ((typeof claimPath) === 'string')
+        await waitForClaimFile({
+          claimPath,
+          name,
+        },);
+      if (asJson) {
+        answerJson({
+          status: 1,
+          value: {
+            exit_code: 1,
+            stderr: '',
+            stdout: '',
+          },
+        },);
+        return;
+      }
+      process.exitCode = 1;
+      return;
+    }
     if (phaseEntry.behavior === 'starts-late') {
       if (sendIndex === 0) {
         await waitForPhaseSends({
@@ -2110,7 +2249,7 @@ async function vmExec({
          Result of the late first sending's claim.
          */
         const claim = await claimPhaseStart({
-          ...((claimPath === undefined) ? {} : { claimPath, }),
+          claimPath,
           name,
           token,
         },);
@@ -2128,7 +2267,7 @@ async function vmExec({
         },);
         return;
       }
-      if (claimPath !== undefined)
+      if ((typeof claimPath) === 'string')
         await waitForClaimFile({
           claimPath,
           name,
@@ -2137,7 +2276,7 @@ async function vmExec({
        Result of the second sending's claim after the first started.
        */
       const claim = await claimPhaseStart({
-        ...((claimPath === undefined) ? {} : { claimPath, }),
+        claimPath,
         name,
         token,
       },);
@@ -2159,7 +2298,7 @@ async function vmExec({
      Result of a later or ordinary sending's claim.
      */
     const claim = await claimPhaseStart({
-      ...((claimPath === undefined) ? {} : { claimPath, }),
+      claimPath,
       name,
       token,
     },);
