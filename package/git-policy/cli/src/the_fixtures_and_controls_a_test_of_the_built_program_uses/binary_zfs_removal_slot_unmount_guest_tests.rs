@@ -37,6 +37,9 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     observe_the_clone_slot_under_root_control,
     publish_slot_identity_under_root_control,
 };
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::StagingClaim;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_file::write_claim;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -457,6 +460,10 @@ fn cut_after_unmount_scenario() {
     let owner_token: String = copy_owner_of_process(owner.id())
         .expect("the owner process has an owner token")
         .token();
+    let staging_folder: std::fs::File =
+        std::fs::File::open(staging.as_path()).expect("the staging folder opens");
+    let identity: StagedFolderIdentity =
+        StagedFolderIdentity::of(&staging_folder).expect("the staging folder identity reads");
     let first: std::path::PathBuf = arm
         .place
         .common
@@ -467,17 +474,17 @@ fn cut_after_unmount_scenario() {
         std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
             .expect("the claims folder is private");
     }
-    let claim_text: String = format!(
-        "{{\"version\":\"v1\",\"kind\":\"staging-claim\",\"guid\":\"{guid}\",\"nonce\":\"{nonce}\",\"owner\":\"{owner}\",\"attempt\":\"00112233445566778899aabbccddeeff\",\"attempt-ended\":\"false\",\"device\":\"1\",\"inode\":\"1\",\"birth\":\"none\",\"owner-uid\":\"0\",\"mode\":\"0700\"}}\n",
-        guid = arm.clone_guid.file_name(),
-        nonce = NONCE,
-        owner = owner_token,
-    );
-    std::fs::write(
-        claims.join(format!("{}.staged", arm.clone_guid.file_name())),
-        claim_text,
-    )
-    .expect("the staging claim is written");
+    let claim: StagingClaim = StagingClaim {
+        guid: arm.clone_guid,
+        nonce: String::from(NONCE),
+        owner: owner_token,
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
+        identity,
+    };
+    let claims_folder: std::fs::File =
+        std::fs::File::open(claims.as_path()).expect("the claims folder opens");
+    write_claim(&claims_folder, &claim).expect("the staging claim is written");
     let unmounted: Run = sweep();
     assert_eq!(
         unmounted.status,
@@ -485,7 +492,6 @@ fn cut_after_unmount_scenario() {
         "the handler's unmount turn answers the request: {}",
         unmounted.said
     );
-    let _left: std::io::Result<()> = std::fs::remove_dir(staging.as_path());
     assert!(
         !arm.mounts_of_the_clone()
             .iter()
