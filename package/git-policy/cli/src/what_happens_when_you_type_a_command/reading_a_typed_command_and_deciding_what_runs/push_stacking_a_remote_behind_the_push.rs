@@ -107,8 +107,8 @@ fn refspecs_of_updates_behind_the_push(
     if refspecs.is_empty() {
         return None;
     }
-    let remote: String = remote?;
-    return Some((remote, refspecs));
+    let remote_name: String = remote?;
+    return Some((remote_name, refspecs));
 }
 
 /// What:
