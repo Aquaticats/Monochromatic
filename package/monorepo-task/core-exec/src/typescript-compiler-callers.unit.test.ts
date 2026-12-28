@@ -50,6 +50,7 @@ const realConsumers: Readonly<Record<string, string>> = {
   'package.json': 'Root installs the catalog typescript only to satisfy the optional peer dependency of rolldown-plugin-dts; this package uses its Oxc generator.',
   'pnpm-workspace.yaml': 'Catalog pins typescript for the root manifest that satisfies the optional peer dependency of rolldown-plugin-dts.',
   'package/upstream-fork/deepmerge-ts.fuzz/': 'Compares pinned TypeScript releases (including the tsc 6 and 7 releases) on purpose; its mutation image installs its own pinned typescript.',
+  'package/ide/app/bin/typescript-in-store.ts': 'Reads the root-installed TypeScript compiler from the shared store so the confinement check can observe automatic type acquisition, which tsrs 7.1.0 does not implement.',
 };
 
 /**
