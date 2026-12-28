@@ -1,11 +1,14 @@
 //! What:
 //!  The properties and answer check every unmount request shares,
 //!  and the resumed removal's unmount proof,
-//!  which publishes the standing plan under the request's fresh nonce before it asks.
+//!  which publishes the standing plan under the request's fresh nonce before it asks
+//!  only while the clone is already mounted nowhere.
 //! Why:
-//!  A kill before or after the request write leaves a plan that describes the clone's standing unmount,
-//!  so the next removal does not refuse as an unmounted clone whose request belongs to another run;
-//!  a holder that blocks one try makes the next try publish its own nonce before asking again.
+//!  A clone mounted at its slot may be written into again if the command is killed while it waits,
+//!  so its plan keeps the earlier nonce until the new unmount request is answered;
+//!  a clone already mounted nowhere cannot gain work while the command waits,
+//!  so publishing first lets a kill after the request finish by the plain repeat.
+//!  A holder that blocks one try makes the next try take its own nonce and publish where that rule allows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -201,7 +204,7 @@ fn the_values_the_unmount_carries(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheResumedUnmount = { commonDir; slot; staging; unmount; clock; force; values; prepared; cloneGuid; folder };
+/// type TheResumedUnmount = { commonDir; slot; staging; unmount; clock; force; values; prepared; cloneGuid; folder; cloneMountedNowhere };
 /// ```
 pub(super) struct TheResumedUnmount<'a> {
     /// The common Git directory of the repository whose clone this is.
@@ -225,18 +228,29 @@ pub(super) struct TheResumedUnmount<'a> {
     pub(super) clone_guid: DatasetGuid,
     /// The plan folder the resumed removal publishes into.
     pub(super) folder: &'a PlanFolder,
+    /// Whether this command's mount table proves the clone is mounted nowhere.
+    pub(super) clone_mounted_nowhere: bool,
 }
 
 /// What:
-///  Ask for a resumed removal's unmount after publishing the standing plan under that request's nonce.
+///  Ask for a resumed removal's unmount,
+///  publishing the standing plan under that request's nonce before it asks only while the clone is mounted nowhere.
 /// Why:
-///  A kill before or after the request write leaves a plan that describes the clone's standing unmount,
-///  so the next removal does not refuse as an unmounted clone whose request belongs to another run;
-///  a holder that blocks one try makes the next try publish its own nonce before asking again.
+///  A clone mounted nowhere cannot gain work while the command waits,
+///  so a kill after the request write leaves a plan and request of one nonce that the next repeat finishes;
+///  a clone mounted at its slot keeps the earlier plan nonce until the answer is verified,
+///  so a kill while the request waits leaves a mismatch the next unforced removal refuses over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (;;) { plan.facts.unmountNonce = freshNonce(); publish(plan); const answer = askUnmount(); if (holderBlocked) continue; return verify(answer); }
+/// for (;;) {
+///   const intent = freshIntent();
+///   plan.facts = factsWith(intent.nonce);
+///   if (cloneMountedNowhere) publish(plan);
+///   const answer = askUnmount(intent);
+///   if (holderBlocked) continue;
+///   return verify(answer);
+/// }
 /// ```
 pub(super) fn the_resumed_unmount_proof(
     request: &TheResumedUnmount<'_>,
@@ -249,13 +263,23 @@ pub(super) fn the_resumed_unmount_proof(
         plan.facts.started = request.clock.started();
         plan.facts.unmount_nonce = intent.nonce.clone();
         plan.facts.unmount_mount_id = None;
-        let _published: PathBuf = a_published_plan_or_its_stop(
-            request.folder.publish(plan),
-            request.slot,
-            request.folder.path().join(request.clone_guid.file_name()),
-            WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
-        )?;
-        the_removal_dies_at("after-resumed-plan-published");
+        // What: whether the plan is published before the request, which only a clone mounted nowhere allows.
+        // Why:  a kill while a mounted clone waits leaves the old plan nonce beside the new request, so the next
+        //  unforced removal refuses rather than destroying work written after the kill.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (request.cloneMountedNowhere) { publish(plan); theRemovalDiesAt('after-resumed-plan-published'); }
+        // ```
+        if request.clone_mounted_nowhere {
+            let _published: PathBuf = a_published_plan_or_its_stop(
+                request.folder.publish(plan),
+                request.slot,
+                request.folder.path().join(request.clone_guid.file_name()),
+                WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+            )?;
+            the_removal_dies_at("after-resumed-plan-published");
+        }
         let answered: Result<UnmountProof, RemovalStop> = AStagedUnmount {
             common_dir: request.common_dir,
             clone_guid: request.clone_guid,

@@ -338,14 +338,15 @@ fn the_steps_of_the_unmount(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [plan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan);
+/// const [plan, planPath] = thePlanAResumedRemovalWrites({ commonDir, slot, staging, unmount, clock, prepared }, plan, cloneMountedNowhere);
 /// ```
 pub(super) fn the_plan_a_resumed_removal_writes(
     request: &TheUnmountAndThePlan<'_>,
     plan: DestructionPlan,
+    clone_mounted_nowhere: bool,
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     return a_stop_naming_what_force_did_for(
-        the_steps_of_a_resumed_plan(request, plan),
+        the_steps_of_a_resumed_plan(request, plan, clone_mounted_nowhere),
         &request.prepared.forced,
     );
 }
@@ -363,11 +364,12 @@ pub(super) fn the_plan_a_resumed_removal_writes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [plan, planPath] = theStepsOfAResumedPlan(request, plan);   // throws RemovalStop
+/// const [plan, planPath] = theStepsOfAResumedPlan(request, plan, cloneMountedNowhere);   // throws RemovalStop
 /// ```
 fn the_steps_of_a_resumed_plan(
     request: &TheUnmountAndThePlan<'_>,
     mut plan: DestructionPlan,
+    clone_mounted_nowhere: bool,
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
@@ -389,6 +391,7 @@ fn the_steps_of_a_resumed_plan(
             prepared: request.prepared,
             clone_guid,
             folder: &folder,
+            clone_mounted_nowhere,
         },
         &mut plan,
     )?;

@@ -67,8 +67,16 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     RemovalEntry,
+    ThePreparedInputs,
     enter_the_removal,
+    prepare_the_removal_over_a_plan,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_types::WhatTheEntryDoesWithAPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_unmount_and_plan::{
+    TheUnmountAndThePlan,
+    the_plan_a_resumed_removal_writes,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
@@ -1453,6 +1461,154 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
         "a read that found nothing to refuse reaches the folder the handler opens"
     );
     assert_eq!(arm.times_asked_before_the_unmount(), 0);
+}
+
+/// One unmount answer that reads the standing plan's nonce at the moment its request is asked.
+///
+/// What:
+///  The receipt answer the resume's order needs and the plan nonce the file held when the request reached it.
+/// Why:
+///  Whether the plan was published before or after the request is the state a kill in the wait leaves,
+///  so the control reads the plan file at the request call and compares it afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmount = { nonceInTheFileAtRequest: undefined, requestTheUnmount(intent) { this.nonceInTheFileAtRequest = readPlan().unmountNonce; return done(intent); } };
+/// ```
+struct AnAnswerThatReadsThePlanAtItsRequest<'a> {
+    /// The GUID the answer is filed for.
+    clone_guid: DatasetGuid,
+    /// The common directory the plan file stands under.
+    common_dir: &'a Path,
+    /// The plan's nonce the file held when the request was made.
+    nonce_in_the_file: std::cell::RefCell<Option<RequestNonce>>,
+    /// The request's own nonce,
+    /// kept so the rewritten plan can be compared with it.
+    intent_nonce: std::cell::RefCell<Option<RequestNonce>>,
+}
+
+impl RemovalUnmount for AnAnswerThatReadsThePlanAtItsRequest<'_> {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _the_values: &NvList,
+        _the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        let plan: DestructionPlan = read_the_plan(self.common_dir, self.clone_guid)
+            .expect("the standing plan reads while the request waits");
+        *self.nonce_in_the_file.borrow_mut() = Some(plan.facts.unmount_nonce.clone());
+        *self.intent_nonce.borrow_mut() = Some(intent.nonce.clone());
+        return Ok(UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+            said: None,
+        });
+    }
+}
+
+/// What:
+///  A resumed removal publishes the plan under its new nonce before the request only while the clone is mounted nowhere.
+/// Why:
+///  A clone mounted at its slot can gain work while the command waits,
+///  so a kill there must leave the old plan nonce beside the new request for the next unforced removal to refuse;
+///  a clone mounted nowhere cannot gain work,
+///  so its plan takes the new nonce first and a kill after the request finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const mountedNowhere of [false, true]) {
+///   const during = resumeAndReadPlanNonceAtRequest(mountedNowhere);
+///   expect(during.atRequest === (mountedNowhere ? during.intent : standing.facts.unmountNonce)).toBe(true);
+/// }
+/// ```
+#[test]
+fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounted_nowhere() {
+    for clone_mounted_nowhere in [false, true] {
+        let name: String = format!(
+            "resume-mounted-plan-late-{}",
+            if clone_mounted_nowhere {
+                "nowhere"
+            } else {
+                "mounted"
+            }
+        );
+        let (fixture, pool) = a_written_plan(name.as_str());
+        let recorded = fixture.recorded();
+        let standing: DestructionPlan =
+            read_the_plan(fixture.common(), recorded.clone_guid).expect("the planted plan reads");
+        let at: RemovalEntry<'_> = RemovalEntry {
+            common_dir: fixture.common(),
+            slot: SLOT,
+        };
+        let (prepared, plan) = prepare_the_removal_over_a_plan(
+            &ThePreparedInputs {
+                entry: &at,
+                reads: &pool,
+                force: RemovalForce::none(),
+                forced_before: ForcedActs::nothing(),
+            },
+            WhatTheEntryDoesWithAPlan::AdoptsOneThatStands,
+        )
+        .expect("the standing plan prepares for adoption");
+        let adopted_plan: DestructionPlan = plan.expect("an adopted plan stands");
+        let unmount: AnAnswerThatReadsThePlanAtItsRequest<'_> =
+            AnAnswerThatReadsThePlanAtItsRequest {
+                clone_guid: recorded.clone_guid,
+                common_dir: fixture.common(),
+                nonce_in_the_file: std::cell::RefCell::new(None),
+                intent_nonce: std::cell::RefCell::new(None),
+            };
+        let staging: AStagingFolderAControlAnswers =
+            AStagingFolderAControlAnswers::making_nothing();
+        let (rewritten, _path): (DestructionPlan, PathBuf) = the_plan_a_resumed_removal_writes(
+            &TheUnmountAndThePlan {
+                common_dir: fixture.common(),
+                slot: SLOT,
+                staging: &staging,
+                unmount: &unmount,
+                clock: &ScriptedClock,
+                prepared: &prepared,
+                force: RemovalForce::none(),
+                values: None,
+            },
+            adopted_plan,
+            clone_mounted_nowhere,
+        )
+        .expect("the resumed plan rewrites under its request");
+        let at_request: RequestNonce = unmount
+            .nonce_in_the_file
+            .borrow()
+            .clone()
+            .expect("the request read the plan file");
+        let intent_nonce: RequestNonce = unmount
+            .intent_nonce
+            .borrow()
+            .clone()
+            .expect("the request carried its own nonce");
+        let expected_at_request: &RequestNonce = if clone_mounted_nowhere {
+            &intent_nonce
+        } else {
+            &standing.facts.unmount_nonce
+        };
+        assert_eq!(
+            &at_request, expected_at_request,
+            "mounted nowhere: {clone_mounted_nowhere}, the plan at the request carries the expected nonce"
+        );
+        assert_eq!(
+            rewritten.facts.unmount_nonce, intent_nonce,
+            "the rewritten plan names the request's own nonce"
+        );
+        assert_eq!(
+            read_the_plan(fixture.common(), recorded.clone_guid).expect("the rewritten plan reads"),
+            rewritten,
+            "the plan file ends as the rewritten plan"
+        );
+    }
 }
 
 /// What:

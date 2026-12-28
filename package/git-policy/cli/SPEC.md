@@ -8433,11 +8433,12 @@ and `README.md`'s passage says the same in a person's words):
   A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
   plan or no plan,
   because a Git command can mount a clone back after an earlier removal was killed.
-  An unmounted resume goes on when the clone's standing desired-state request is an unmount request,
-  loss or no loss:
-  any unmount request proves no mount request asked for the clone back while the standing plan still records the removal's unmount,
-  so a kill on either side of the plan and request writes leaves the next repeat able to finish;
+  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
+  matched by nonce,
+  loss or no loss;
   when the standing request is a mount,
+  cannot be read,
+  or belongs to another run,
   the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone;
   when the standing request cannot be read,
   the removal refuses the same way unless the pool proves the clone gone,
@@ -9540,9 +9541,11 @@ the adopter asks the handler for the unmount a second time,
 the read and its refusals come before that preparation,
 and the endings come after the last refusal the entry can make from a read and before that request.
 A resumed removal publishes the standing plan under its new unmount request nonce
-before it asks for that request,
-so a kill between the plan write and the request write leaves the plan naming that nonce,
-and a kill after either write still leaves the next repeat able to finish.
+before it asks for that request only while the clone is mounted nowhere,
+so a kill after the request of such a clone leaves matching plan and request for the next repeat to finish;
+a clone mounted at its slot keeps the earlier plan nonce until its answer is verified,
+so a kill while the request waits leaves the old plan nonce beside the new request,
+and the next unforced removal refuses over any work written in the clone meanwhile.
 `before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
 and it ends the holders the table ends.
 The unmount comes after the refusals and before the plan:

@@ -182,7 +182,8 @@ pub(super) fn with_set_aside_line(
 ///  The refusal an unforced removal gives when a pending removal's clone is not proved gone.
 /// Why:
 ///  A removal that resumes its own plan goes on,
-///  and one whose standing plan's unmount is not the request,
+///  and one whose standing plan's unmount is not the request
+///  (either another operation or another run's nonce),
 ///  or whose head may be gone,
 ///  refuses with the sentence of an unmounted clone.
 ///
@@ -215,22 +216,26 @@ pub(super) fn pending_removal_refusal(
         _other => None,
     };
     let standing_is_an_unmount_request: bool = match (binding, standing_plan.as_ref()) {
-        (BindingReading::Record(record), Some(_plan)) => match readings
+        (BindingReading::Record(record), Some(plan)) => match readings
             .sources
             .intents
             .intent_of(record.clone_dataset.as_str())
         {
-            Ok(IntentReading::Request(intent)) => intent.operation == MountOperation::Unmount,
+            Ok(IntentReading::Request(intent)) => {
+                intent.operation == MountOperation::Unmount
+                    && intent.nonce == plan.facts.unmount_nonce
+            }
             _ => false,
         },
         _other => false,
     };
-    let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
-        return matches!(
+    let plan_names_a_head_that_may_be_gone: bool = match &standing_plan {
+        Some(plan) => matches!(
             plan.head,
             HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
-        );
-    });
+        ),
+        None => false,
+    };
     if standing_is_an_unmount_request && !plan_names_a_head_that_may_be_gone {
         return None;
     }
@@ -241,9 +246,10 @@ pub(super) fn pending_removal_refusal(
                 ..
             },
             BindingReading::Record(record),
-        ) => record
-            .clone_guid
-            .map(|guid| return (clone_dataset.as_str(), guid)),
+        ) => match record.clone_guid {
+            Some(guid) => Some((clone_dataset.as_str(), guid)),
+            None => None,
+        },
         _other => None,
     };
     let absence: ProvedCloneAbsence = match pending {
