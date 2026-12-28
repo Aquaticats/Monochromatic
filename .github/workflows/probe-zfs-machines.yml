@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper
+    paths:
+      - .github/workflows/probe-zfs-machines.yml
 permissions: {}
 jobs:
   guest:
@@ -31,7 +33,7 @@ jobs:
           curl --fail --silent --show-error --location --output /tmp/guest.img https://cloud-images.ubuntu.com/minimal/releases/resolute/release/ubuntu-26.04-minimal-cloudimg-amd64.img; echo "FACT image $? after $(( $(date +%s) - b )) s"
           qemu-img resize /tmp/guest.img 20G
           cat > /tmp/guest.sh <<'GUEST'
-          exec > /dev/ttyS0 2>&1
+          systemctl stop serial-getty@ttyS0; exec > /root/out 2>&1
           echo "GUEST kernel $(uname -r) processors $(nproc) up $(cut -d' ' -f1 /proc/uptime) s"
           apt-get update -q > /dev/null; apt-get install -y -q zfsutils-linux zfs-zed apparmor-utils > /dev/null; echo "GUEST install $?"
           modprobe zfs || apt-get install -y -q "linux-modules-extra-$(uname -r)" > /dev/null; modprobe zfs; echo "GUEST modprobe $?"; zfs version | tail -1 | sed 's/^/GUEST /'
@@ -40,7 +42,7 @@ jobs:
           systemctl start zfs-zed; echo "GUEST zed $?"
           printf 'profile probe-one /usr/bin/true {\n  /usr/bin/true mr,\n  /{,usr/}lib/** mr,\n  /etc/ld.so.cache r,\n}\n' > /tmp/probe-one
           apparmor_parser --replace /tmp/probe-one; echo "GUEST parser $?"; aa-exec -p probe-one -- /usr/bin/true; echo "GUEST exec $?"
-          echo "GUEST end up $(cut -d' ' -f1 /proc/uptime) s"; poweroff
+          echo "GUEST end up $(cut -d' ' -f1 /proc/uptime) s"; cat /root/out > /dev/ttyS0; sync; sleep 2; poweroff
           GUEST
           { echo '#cloud-config'; echo 'write_files:'; echo '- path: /root/guest.sh'; echo '  encoding: b64'; echo "  content: $(base64 --wrap=0 /tmp/guest.sh)"; echo 'runcmd:'; echo '- [bash, /root/guest.sh]'; } > /tmp/user-data
           cloud-localds /tmp/seed.img /tmp/user-data; echo "FACT seed $?"
