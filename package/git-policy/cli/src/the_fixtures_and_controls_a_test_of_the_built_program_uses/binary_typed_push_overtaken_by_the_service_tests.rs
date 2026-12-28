@@ -553,6 +553,33 @@ fn install_moving_refusal_hooks(
     write_executable(&hooks.join("update"), &update);
 }
 
+/// Install a pre-receive that records each push and an update hook that moves the
+/// branch to `moved_to` on the first push and declines every later push without moving it.
+fn install_move_once_then_decline_hooks(
+    origin: &Path,
+    state: &Path,
+    moved_to: &str,
+) {
+    assert!(std::fs::create_dir_all(state).is_ok());
+    let hooks: PathBuf = origin.join("hooks");
+    assert!(std::fs::create_dir_all(&hooks).is_ok());
+    let record: PathBuf = state.join("record");
+    write_executable(
+        &hooks.join("pre-receive"),
+        &format!(
+            "#!/bin/sh\nprintf 'push\\n' >> '{}'\nexit 0\n",
+            record.display()
+        ),
+    );
+    let update: String = format!(
+        "#!/bin/sh\nref=\"$1\"\nold=\"$2\"\nprintf 'ref=%s\\n' \"$ref\" >> '{record}'\ncountfile='{state}/count-'\"${{ref##*/}}\"\ncount=0\nif [ -e \"$countfile\" ]; then read -r count < \"$countfile\"; fi\ncount=$((count + 1))\nprintf '%s\\n' \"$count\" > \"$countfile\"\nif [ \"$count\" = \"1\" ]; then\n  /usr/bin/git update-ref \"$ref\" '{moved_to}'\n  printf \"error: cannot lock ref '%%s': is at %%s but expected %%s\\n\" \"$ref\" '{moved_to}' \"$old\" >&2\nfi\nexit 1\n",
+        record = record.display(),
+        state = state.display(),
+        moved_to = moved_to,
+    );
+    write_executable(&hooks.join("update"), &update);
+}
+
 /// Ref updates recorded by the hook,
 /// grouped by push.
 fn pushes_in_record(record: &Path) -> Vec<Vec<String>> {
@@ -638,6 +665,33 @@ fn a_branch_refused_twice_for_a_locked_ref_whose_remote_value_moved_each_time_is
     );
     let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
     assert_eq!(pushes.len(), 3, "pushes: {pushes:?}");
+    remove(&fixture);
+}
+
+/// What:
+/// a branch refused once for a locked ref and then declined without a move is repeated once and stays refused.
+/// Why:
+///  each further repeat needs a move since the look before it,
+///  not merely a move since the first note.
+#[test]
+fn a_branch_refused_once_for_a_locked_ref_then_declined_is_repeated_once_and_then_stays_refused() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("locked-ref-moved-once-then-declined");
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    install_move_once_then_decline_hooks(&origin, &state, first.as_str());
+    let observed = run_wrapped(&fixture, &repo, &["push", "--quiet", "origin", "topic"]);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 2, "pushes: {pushes:?}");
+    assert_eq!(value_at(&fixture, &origin, "refs/heads/topic"), first);
     remove(&fixture);
 }
 
