@@ -108,6 +108,55 @@ function runEndOf({
 }
 
 /**
+ The checks ending at the run's current end.
+
+ @param checks - every selected check
+
+ @param moved - the checks moved to Namespace machines so far
+
+ @param endMilliseconds - the run's current end
+
+ @returns the checks ending there
+ */
+function lastChecksOf({
+  checks,
+  moved,
+  endMilliseconds,
+}: {
+  readonly checks: readonly CheckEndOnMachines[];
+  readonly moved: ReadonlySet<string>;
+  readonly endMilliseconds: number;
+},): readonly CheckEndOnMachines[] {
+  return checks.filter(function endsLast(check: CheckEndOnMachines,): boolean {
+    return endOfCheck({
+      check,
+      moved,
+    },) === endMilliseconds;
+  },);
+}
+
+/**
+ Whether every check ending last can still move to a Namespace machine.
+
+ @param last - the checks ending last
+
+ @param moved - the checks moved to Namespace machines so far
+
+ @returns whether each one can move
+ */
+function allCanMoveOf({
+  last,
+  moved,
+}: {
+  readonly last: readonly CheckEndOnMachines[];
+  readonly moved: ReadonlySet<string>;
+},): boolean {
+  return last.every(function canMove(check: CheckEndOnMachines,): boolean {
+    return (!moved.has(check.id,)) && (check.namespaceEndMilliseconds !== undefined);
+  },);
+}
+
+/**
  Which checks take Namespace machines so the whole run ends at least the saving sooner.
 
  The checks ending last are asked about first. Moving none of them, or moving one that a fixed check or another check
@@ -146,55 +195,52 @@ export function whichChecksTakeNamespace({
     moved: new Set<string>(),
   },);
   /**
-   The checks moved so far.
+   The checks moved so far and the run's end under them.
    */
-  const moved = new Set<string>();
-  /**
-   When the run ends under the move set so far.
-   */
-  let namespaceEndMilliseconds = githubEndMilliseconds;
-  while ((githubEndMilliseconds - namespaceEndMilliseconds) < savingMilliseconds) {
+  const state = {
+    moved: new Set<string>(),
+    endMilliseconds: githubEndMilliseconds,
+  };
+  while ((githubEndMilliseconds - state.endMilliseconds) < savingMilliseconds) {
     /**
      The checks ending at the run's current end.
      */
-    const last = checks.filter(function endsLast(check: CheckEndOnMachines,): boolean {
-      return endOfCheck({
-        check,
-        moved,
-      },) === namespaceEndMilliseconds;
+    const last = lastChecksOf({
+      checks,
+      moved: state.moved,
+      endMilliseconds: state.endMilliseconds,
     },);
-    if (last.length === 0) break;
-    /**
-     Whether every check ending last can still move to a Namespace machine.
-     */
-    const allCanMove = last.every(function canMove(check: CheckEndOnMachines,): boolean {
-      return (!moved.has(check.id,)) && (check.namespaceEndMilliseconds !== undefined);
-    },);
-    if (!allCanMove) break;
-    for (const check of last) moved.add(check.id,);
+    if ((last.length === 0)
+      || (!allCanMoveOf({
+        last,
+        moved: state.moved,
+      },))) break;
+    for (const check of last) state.moved
+      .add(check.id,);
     /**
      When the run ends after this round of moves.
      */
     const nextEnd = runEndOf({
       checks,
-      moved,
+      moved: state.moved,
     },);
-    if (nextEnd >= namespaceEndMilliseconds) break;
-    namespaceEndMilliseconds = nextEnd;
+    if (nextEnd >= state.endMilliseconds) break;
+    state.endMilliseconds = nextEnd;
   }
-  if ((githubEndMilliseconds - namespaceEndMilliseconds) < savingMilliseconds) return {
+  if ((githubEndMilliseconds - state.endMilliseconds) < savingMilliseconds) return {
     moved: [],
     githubEndMilliseconds,
     namespaceEndMilliseconds: githubEndMilliseconds,
   };
   return {
     moved: checks.filter(function isMoved(check: CheckEndOnMachines,): boolean {
-      return moved.has(check.id,);
+      return state.moved
+        .has(check.id,);
     },)
       .map(function idOf(check: CheckEndOnMachines,): string {
         return check.id;
       },),
     githubEndMilliseconds,
-    namespaceEndMilliseconds,
+    namespaceEndMilliseconds: state.endMilliseconds,
   };
 }

@@ -24,6 +24,7 @@ import {
   legCountOf,
   longestShardEndOf,
   selectedFoldersOf,
+  sumOf,
   unmeasuredAssumptionOf,
   type CheckEnds,
 } from './ci-push-checks-check-ends-shared.ts';
@@ -53,6 +54,39 @@ import {
 import { namespaceMachineCountOf, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 /**
+ One crate's measured tests time.
+
+ @param folder - the crate folder
+
+ @returns the time in milliseconds
+ */
+function crateMillisecondsOf(folder: string,): number {
+  return crateTestMillisecondsOf(folder,);
+}
+
+/**
+ One crate's measured lint time.
+
+ @param folder - the crate folder
+
+ @returns the time in milliseconds
+ */
+function lintMillisecondsOf(folder: string,): number {
+  return rustLintMillisecondsOf({ folder, },);
+}
+
+/**
+ One package's measured closure time.
+
+ @param folder - the package folder
+
+ @returns the time in milliseconds
+ */
+function closureMillisecondsOf(folder: string,): number {
+  return closurePackageMillisecondsOf({ folder, },);
+}
+
+/**
  When the Rust tests check ends on both machines.
 
  @param packages - the plan's crate list
@@ -80,15 +114,10 @@ export function rustTestsEndsOf({
   /**
    What the crates are estimated to take one after another on GitHub.
    */
-  const estimated = folders.reduce(
-    function addCrate(
-      total: number,
-      folder: string,
-    ): number {
-      return total + crateTestMillisecondsOf(folder,);
-    },
-    0,
-  );
+  const estimated = sumOf({
+    items: folders,
+    millisecondsOf: crateMillisecondsOf,
+  },);
   /**
    The GitHub matrix's shard count.
    */
@@ -101,19 +130,13 @@ export function rustTestsEndsOf({
       shards: githubShards,
       setupMilliseconds: RUST_TESTS_SETUP_MILLISECONDS,
       workOfShard: function workOf(shard: PackageShard,): number {
-        return rustTestsShardFoldersOf({
-          packages,
-          shard,
-        },)
-          .reduce(
-            function addFolder(
-              total: number,
-              folder: string,
-            ): number {
-              return total + crateTestMillisecondsOf(folder,);
-            },
-            0,
-          );
+        return sumOf({
+          items: rustTestsShardFoldersOf({
+            packages,
+            shard,
+          },),
+          millisecondsOf: crateMillisecondsOf,
+        },);
       },
     },),
     ...(canTakeNamespace
@@ -127,19 +150,13 @@ export function rustTestsEndsOf({
           },),
           setupMilliseconds: RUST_TESTS_SETUP_MILLISECONDS,
           workOfShard: function namespaceWorkOf(shard: PackageShard,): number {
-            return rustTestsShardFoldersOf({
-              packages,
-              shard,
-            },)
-              .reduce(
-                function addFolder(
-                  total: number,
-                  folder: string,
-                ): number {
-                  return total + crateTestMillisecondsOf(folder,);
-                },
-                0,
-              ) / RUST_TESTS_TIMES_FASTER_ON_NAMESPACE;
+            return sumOf({
+              items: rustTestsShardFoldersOf({
+                packages,
+                shard,
+              },),
+              millisecondsOf: crateMillisecondsOf,
+            },) / RUST_TESTS_TIMES_FASTER_ON_NAMESPACE;
           },
         },),
       }
@@ -181,15 +198,10 @@ export function rustLintEndsOf({
   /**
    What the crates are estimated to take one after another on a part run.
    */
-  const estimated = folders.reduce(
-    function addCrate(
-      total: number,
-      folder: string,
-    ): number {
-      return total + rustLintMillisecondsOf({ folder, },);
-    },
-    0,
-  ) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN;
+  const estimated = sumOf({
+    items: folders,
+    millisecondsOf: lintMillisecondsOf,
+  },) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN;
   /**
    The GitHub matrix's shard count.
    */
@@ -202,19 +214,13 @@ export function rustLintEndsOf({
       shards: githubShards,
       setupMilliseconds: RUST_LINT_SETUP_MILLISECONDS,
       workOfShard: function workOf(shard: PackageShard,): number {
-        return rustLintShardFoldersOf({
-          packages,
-          shard,
-        },)
-          .reduce(
-            function addFolder(
-              total: number,
-              folder: string,
-            ): number {
-              return total + rustLintMillisecondsOf({ folder, },);
-            },
-            0,
-          ) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN;
+        return sumOf({
+          items: rustLintShardFoldersOf({
+            packages,
+            shard,
+          },),
+          millisecondsOf: lintMillisecondsOf,
+        },) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN;
       },
     },),
     ...(canTakeNamespace
@@ -228,19 +234,13 @@ export function rustLintEndsOf({
           },),
           setupMilliseconds: RUST_LINT_SETUP_MILLISECONDS,
           workOfShard: function namespaceWorkOf(shard: PackageShard,): number {
-            return rustLintShardFoldersOf({
-              packages,
-              shard,
-            },)
-              .reduce(
-                function addFolder(
-                  total: number,
-                  folder: string,
-                ): number {
-                  return total + rustLintMillisecondsOf({ folder, },);
-                },
-                0,
-              ) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN / RUST_LINT_TIMES_FASTER_ON_NAMESPACE;
+            return (sumOf({
+              items: rustLintShardFoldersOf({
+                packages,
+                shard,
+              },),
+              millisecondsOf: lintMillisecondsOf,
+            },) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN) / RUST_LINT_TIMES_FASTER_ON_NAMESPACE;
           },
         },),
       }
@@ -282,15 +282,10 @@ export function closureRustEndsOf({
   /**
    What the packages are estimated to take one after another.
    */
-  const estimated = folders.reduce(
-    function addPackage(
-      total: number,
-      folder: string,
-    ): number {
-      return total + closurePackageMillisecondsOf({ folder, },);
-    },
-    0,
-  );
+  const estimated = sumOf({
+    items: folders,
+    millisecondsOf: closureMillisecondsOf,
+  },);
   /**
    The GitHub matrix's shard count.
    */
@@ -303,19 +298,13 @@ export function closureRustEndsOf({
       shards: githubShards,
       setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
       workOfShard: function workOf(shard: PackageShard,): number {
-        return closureShardFoldersOf({
-          packages,
-          shard,
-        },)
-          .reduce(
-            function addFolder(
-              total: number,
-              folder: string,
-            ): number {
-              return total + closurePackageMillisecondsOf({ folder, },);
-            },
-            0,
-          );
+        return sumOf({
+          items: closureShardFoldersOf({
+            packages,
+            shard,
+          },),
+          millisecondsOf: closureMillisecondsOf,
+        },);
       },
     },),
     ...(canTakeNamespace

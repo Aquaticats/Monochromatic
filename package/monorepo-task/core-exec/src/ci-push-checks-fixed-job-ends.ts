@@ -8,8 +8,8 @@
  */
 
 import {
-  ANDROID_APP_SETUP_MILLISECONDS,
   ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
+  ANDROID_APP_SETUP_MILLISECONDS,
   androidAppMillisecondsOf,
   androidAppShardCountOf,
   androidAppShardTasksOf,
@@ -18,8 +18,8 @@ import { ANDROID_APP_LINTER_KOTLIN_MILLISECONDS, } from './ci-push-checks-androi
 import {
   BROWSER_TESTS_SETUP_MILLISECONDS,
   browserSuiteMillisecondsOf,
-  browserTestsShardFoldersOf,
   browserTestsShardCountOf,
+  browserTestsShardFoldersOf,
 } from './ci-push-checks-browser-tests-shards.ts';
 import {
   BROWSER_SUITE_MILLISECONDS,
@@ -93,22 +93,6 @@ export type FixedJobEnd = {
 };
 
 /**
- How many legs a matrix's JSON names.
-
- @param matrix - the matrix text
-
- @returns the number of legs
-
- @example
- ```ts
- legCountOf('[{"shard":1,"shards":1}]'); // 1
- ```
- */
-function legCountOf(matrix: string,): number {
-  return (JSON.parse(matrix,) as readonly unknown[]).length;
-}
-
-/**
  The assumption line of a check or job with no measured time.
 
  @param id - the check's id or the job's id
@@ -130,6 +114,68 @@ function unmeasuredLineOf({
   readonly assumedMilliseconds: number;
 },): string {
   return `${id}: no measured time, assumed ${String(assumedMilliseconds,)} ms`;
+}
+
+/**
+ One Android task's measured time.
+
+ @param task - the Pants task
+
+ @returns the time in milliseconds
+ */
+function androidTaskMillisecondsOf(task: { readonly task: string; },): number {
+  return androidAppMillisecondsOf({ task: task.task, },);
+}
+
+/**
+ One Android job leg's end beside its setup.
+
+ @param shard - the leg
+
+ @param runs - whether the app's tasks run
+
+ @param linterKotlinRuns - whether the linter's test runs beside them
+
+ @returns the leg's end in milliseconds
+ */
+function androidLegEndOf({
+  shard,
+  runs,
+  linterKotlinRuns,
+}: {
+  readonly shard: PackageShard;
+  readonly runs: boolean;
+  readonly linterKotlinRuns: boolean;
+},): number {
+  /**
+   The app tasks this leg runs.
+   */
+  const tasks = runs ? androidAppShardTasksOf({ shard, },) : [];
+  /**
+   What the leg's tasks take.
+   */
+  const work = tasks.reduce(
+    function addTask(
+      total: number,
+      task,
+    ): number {
+      return total + androidTaskMillisecondsOf(task,);
+    },
+    0,
+  );
+  /**
+   Whether the linter's test runs on this leg.
+   */
+  const linterKotlin = linterKotlinRuns
+    && tasks.some(function isDetekt(task,): boolean {
+      return task.task === ANDROID_APP_LINTER_KOTLIN_SHARD_TASK;
+    },);
+  /**
+   Whether the linter's time belongs to this leg.
+   */
+  const hasLinter = linterKotlin || ((!runs) && linterKotlinRuns);
+  return ANDROID_APP_SETUP_MILLISECONDS + work
+    + (hasLinter ? ANDROID_APP_LINTER_KOTLIN_MILLISECONDS : 0);
 }
 
 /**
@@ -165,51 +211,63 @@ function androidJobEndOf({ entries, }: { readonly entries: readonly FixedJobChec
     linterKotlinRuns,
   },);
   /**
-   The latest leg end seen so far.
+   Each leg's end.
    */
-  let latest = 0;
-  for (let index = 1; index <= shards; index += 1) {
-    /**
-     The leg's shard number.
-     */
-    const shard: PackageShard = {
-      index,
-      total: shards,
-    };
-    /**
-     The app tasks this leg runs.
-     */
-    const tasks = runs ? androidAppShardTasksOf({ shard, },) : [];
-    /**
-     What the leg's tasks take.
-     */
-    let work = tasks.reduce(
-      function addTask(
-        total: number,
-        task,
-      ): number {
-        return total + androidAppMillisecondsOf({ task: task.task, },);
-      },
-      0,
-    );
-    /**
-     Whether the linter's test runs on this leg.
-     */
-    const linterKotlin = linterKotlinRuns
-      && tasks.some(function isDetekt(task,): boolean {
-        return task.task === ANDROID_APP_LINTER_KOTLIN_SHARD_TASK;
+  const ends = Array.from(
+    { length: shards, },
+    function legEndAt(
+      _value: unknown,
+      at: number,
+    ): number {
+      return androidLegEndOf({
+        shard: {
+          index: at + 1,
+          total: shards,
+        },
+        runs,
+        linterKotlinRuns,
       },);
-    if (linterKotlin || ((!runs) && linterKotlinRuns)) work += ANDROID_APP_LINTER_KOTLIN_MILLISECONDS;
-    /**
-     This leg's end beside its setup.
-     */
-    const end = ANDROID_APP_SETUP_MILLISECONDS + work;
-    if (end > latest) latest = end;
-  }
+    },
+  );
   return {
-    endMilliseconds: latest,
+    endMilliseconds: Math.max(
+      0,
+      ...ends
+    ),
     assumptions: [],
   };
+}
+
+/**
+ One browser tests shard's end beside its setup.
+
+ @param packages - the plan's package list
+
+ @param shard - the shard
+
+ @returns the shard's end in milliseconds
+ */
+function browserShardEndOf({
+  packages,
+  shard,
+}: {
+  readonly packages: string;
+  readonly shard: PackageShard;
+},): number {
+  return BROWSER_TESTS_SETUP_MILLISECONDS
+    + browserTestsShardFoldersOf({
+      packages,
+      shard,
+    },)
+      .reduce(
+      function addSuite(
+        total: number,
+        folder: string,
+      ): number {
+        return total + browserSuiteMillisecondsOf(folder,);
+      },
+      0,
+      );
 }
 
 /**
@@ -234,34 +292,23 @@ function browserTestsJobEndOf({ packages, }: { readonly packages: string; },): F
    */
   const shards = browserTestsShardCountOf({ packages, },);
   /**
-   The latest shard end seen so far.
+   Each shard's end.
    */
-  let latest = 0;
-  for (let index = 1; index <= shards; index += 1) {
-    /**
-     This shard's suites.
-     */
-     const shardFolders = browserTestsShardFoldersOf({
-      packages,
-      shard: {
-        index,
-        total: shards,
-      },
-    },);
-    /**
-     This shard's end beside its setup.
-     */
-    const end = BROWSER_TESTS_SETUP_MILLISECONDS + shardFolders.reduce(
-      function addSuite(
-        total: number,
-        folder: string,
-      ): number {
-        return total + browserSuiteMillisecondsOf(folder,);
-      },
-      0,
-    );
-    if (end > latest) latest = end;
-  }
+  const ends = Array.from(
+    { length: shards, },
+    function shardEndAt(
+      _value: unknown,
+      at: number,
+    ): number {
+      return browserShardEndOf({
+        packages,
+        shard: {
+          index: at + 1,
+          total: shards,
+        },
+      },);
+    },
+  );
   /**
    The selected suites with no measured time.
    */
@@ -269,7 +316,10 @@ function browserTestsJobEndOf({ packages, }: { readonly packages: string; },): F
     return !BROWSER_SUITE_MILLISECONDS.has(folder,);
   },);
   return {
-    endMilliseconds: latest,
+    endMilliseconds: Math.max(
+      0,
+      ...ends
+    ),
     assumptions: missing.length === 0
       ? []
       : [`browser-tests: ${String(missing.length,)} of ${String(folders.length,)} selected suites have no measured time, assumed ${String(DEFAULT_BROWSER_SUITE_MILLISECONDS,)} ms each`],
@@ -314,9 +364,17 @@ export function fixedJobEndsOf({
       return entry.id;
     },);
     if (job === 'browser-tests') {
+      /**
+       The first selected check of the job, whose package list it carries.
+       */
+      const [first] = selected;
+      /**
+       The plan's package list for the browser tests check.
+       */
+      const packages = first === undefined ? '' : first.packages;
       ends.set(
         job,
-        browserTestsJobEndOf({ packages: selected[0]?.packages ?? '', },),
+        browserTestsJobEndOf({ packages, },),
       );
       continue;
     }
@@ -324,32 +382,6 @@ export function fixedJobEndsOf({
       ends.set(
         job,
         androidJobEndOf({ entries: selected, },),
-      );
-      continue;
-    }
-    if (job === 'windows-firewall-tests') {
-      ends.set(
-        job,
-        {
-          endMilliseconds: WINDOWS_FIREWALL_ASSUMED_MILLISECONDS,
-          assumptions: [unmeasuredLineOf({
-            id: ids.join(' ',),
-            assumedMilliseconds: WINDOWS_FIREWALL_ASSUMED_MILLISECONDS,
-          },),],
-        },
-      );
-      continue;
-    }
-    if (job === 'windows-crate-tests') {
-      ends.set(
-        job,
-        {
-          endMilliseconds: WINDOWS_CRATE_TESTS_ASSUMED_MILLISECONDS,
-          assumptions: [unmeasuredLineOf({
-            id: ids.join(' ',),
-            assumedMilliseconds: WINDOWS_CRATE_TESTS_ASSUMED_MILLISECONDS,
-          },),],
-        },
       );
       continue;
     }
@@ -387,6 +419,32 @@ export function fixedJobEndsOf({
           assumptions: [unmeasuredLineOf({
             id: ids.join(' ',),
             assumedMilliseconds: GUARD_INSPECTIONS_ASSUMED_MILLISECONDS,
+          },),],
+        },
+      );
+      continue;
+    }
+    if (job === 'windows-firewall-tests') {
+      ends.set(
+        job,
+        {
+          endMilliseconds: WINDOWS_FIREWALL_ASSUMED_MILLISECONDS,
+          assumptions: [unmeasuredLineOf({
+            id: ids.join(' ',),
+            assumedMilliseconds: WINDOWS_FIREWALL_ASSUMED_MILLISECONDS,
+          },),],
+        },
+      );
+      continue;
+    }
+    if (job === 'windows-crate-tests') {
+      ends.set(
+        job,
+        {
+          endMilliseconds: WINDOWS_CRATE_TESTS_ASSUMED_MILLISECONDS,
+          assumptions: [unmeasuredLineOf({
+            id: ids.join(' ',),
+            assumedMilliseconds: WINDOWS_CRATE_TESTS_ASSUMED_MILLISECONDS,
           },),],
         },
       );

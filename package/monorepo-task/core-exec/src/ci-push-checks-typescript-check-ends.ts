@@ -8,6 +8,7 @@ import {
   legCountOf,
   longestShardEndOf,
   selectedFoldersOf,
+  sumOf,
   unmeasuredAssumptionOf,
   type CheckEnds,
 } from './ci-push-checks-check-ends-shared.ts';
@@ -27,7 +28,21 @@ import {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
-import { listedFoldersOf, type PackageShard, } from './ci-push-checks-per-package-shards.ts';
+import {
+  listedFoldersOf,
+  type PackageShard,
+} from './ci-push-checks-per-package-shards.ts';
+
+/**
+ One work item's estimated time.
+
+ @param work - the work item
+
+ @returns its time in milliseconds
+ */
+function workMillisecondsOf(work: { readonly milliseconds: number; },): number {
+  return work.milliseconds;
+}
 
 /**
  When the package tests check ends on GitHub's machines.
@@ -61,20 +76,14 @@ export function packageTestsEndsOf({ packages, }: { readonly packages: string; }
       },),
       setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
       workOfShard: function workOf(shard: PackageShard,): number {
-        return packageTestsShardWorksOf({
-          packages,
-          works,
-          shard,
-        },)
-          .reduce(
-            function addWork(
-              total: number,
-              work,
-            ): number {
-              return total + work.milliseconds;
-            },
-            0,
-          );
+        return sumOf({
+          items: packageTestsShardWorksOf({
+            packages,
+            works,
+            shard,
+          },),
+          millisecondsOf: workMillisecondsOf,
+        },);
       },
     },),
     assumptions: unmeasuredAssumptionOf({
@@ -108,11 +117,17 @@ export function oxlintPackagesEndsOf({ packages, }: { readonly packages: string;
    */
   const shards = oxlintShardCountOf({ packages, },);
   /**
+   How many packages a shard takes.
+   */
+  const perShard = Math.ceil(listedFoldersOf({ packages: trimmed, },)
+    .length
+    / shards);
+  /**
    The most work one shard takes.
    */
   const maxWork = trimmed === '*'
     ? OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS / shards
-    : Math.ceil(listedFoldersOf({ packages: trimmed, },).length / shards) * OXLINT_MEASURED_PACKAGE_MILLISECONDS;
+    : perShard * OXLINT_MEASURED_PACKAGE_MILLISECONDS;
   return {
     githubEndMilliseconds: OXLINT_MEASURED_SETUP_MILLISECONDS + maxWork,
     assumptions: [],

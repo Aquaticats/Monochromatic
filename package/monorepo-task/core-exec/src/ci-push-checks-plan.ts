@@ -55,70 +55,24 @@ import {
   namedPackagesDecisionOf,
   requireNameablePackages,
 } from './ci-push-checks-plan-named-packages.ts';
-import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
+import { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
 import {
   planMachinesOf,
   type PendingMatrix,
 } from './ci-push-checks-plan-machines.ts';
-import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
+import { runKindOf, } from './ci-push-checks-run-kind.ts';
 import {
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
   type RecordState,
   WHOLE_TREE_START,
-  type WorkflowEventName,
 } from './ci-push-checks-types.ts';
 
+export { runKindOf, } from './ci-push-checks-run-kind.ts';
+export { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
+
 //region The words unnamed checks share
-
-/**
- The decision of a check a manual run did not name, which starts nothing and records nothing.
-
- A check that runs packages in shards still gets one placeholder shard, because GitHub refuses an empty matrix before the
- job's condition can skip it.
-
- @param check - the check the run did not name
-
- @returns its decision
-
- @example
- ```ts
- unnamedDecisionOf(check);
- ```
- */
-export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
-  /**
-   Whether the check runs its packages in shards.
-   */
-  const sharded = STATE_MERGE_OF_CHECK.has(check.id,);
-  return {
-    id: check.id,
-    run: false,
-    start: WHOLE_TREE_START,
-    reason: 'the manual run names other checks',
-    record: 'never',
-    fail: false,
-    ...(sharded
-      ? {
-        packages: '',
-        matrix: oneShardMatrix(),
-      }
-      : {}),
-  };
-}
-
-//endregion The words unnamed checks share
-
-//region The kind of run
-
-/**
- The ref a push to `main` names.
-
- Only this ref writes a record: a pull-request head can sit in `main`'s ancestry after a merge while having been validated
- for its own diff alone (the watermark decision's own reading of the same hazard).
- */
-export const MAIN_BRANCH_REF = 'refs/heads/main';
 
 /**
  A comparison this run has no base for, which is how a request with no base is told from a request with an empty range.
@@ -128,34 +82,7 @@ const NO_RANGE: ChangedPaths = {
   paths: new Set<string>(),
 };
 
-/**
- The kind of run one event and one ref name.
-
- @param event - the event that started the run
-
- @param ref - the ref the run was started for
-
- @returns the kind of run the plan decides in
-
- @example
- ```ts
- runKindOf({ event: 'push', ref: 'refs/heads/main' }); // 'push-main'
- ```
- */
-export function runKindOf({
-  event,
-  ref,
-}: {
-  readonly event: WorkflowEventName;
-  readonly ref: string;
-},): RunKind {
-  if (event === 'push') return ref === MAIN_BRANCH_REF ? 'push-main' : 'push-other';
-  if ((event === 'pull_request') || (event === 'merge_group')) return 'request';
-  if (event === 'schedule') return 'schedule';
-  return 'dispatch';
-}
-
-//endregion The kind of run
+//endregion The words unnamed checks share
 
 //region Assembling the plan
 
@@ -518,7 +445,8 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
       pendingMatrices.push({
         decisionIndex: decisions.length,
         checkId: check.id,
-        matrixOf: planner.value.matrixOf,
+        matrixOf: planner.value
+          .matrixOf,
       },);
       decisions.push({
         ...recorded,

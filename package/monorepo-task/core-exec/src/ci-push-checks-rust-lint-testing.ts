@@ -70,6 +70,7 @@ export {
   SAVING_THAT_PAYS_MILLISECONDS,
   SECOND_MACHINE_MILLISECONDS,
 } from './ci-push-checks-where-the-rust-jobs-run.ts';
+export { whichChecksTakeNamespace, } from './ci-push-checks-which-checks-take-namespace.ts';
 export { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   RUST_LINT_SETUP_MILLISECONDS,

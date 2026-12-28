@@ -5,7 +5,7 @@
  @module
  */
 
-import { type CheckEnds, } from './ci-push-checks-check-ends-shared.ts';
+import type { CheckEnds, } from './ci-push-checks-check-ends-shared.ts';
 import {
   closureRustEndsOf,
   rustLintEndsOf,
@@ -71,6 +71,14 @@ export type PlannedMachines = {
    The plan's log line naming the run's end on GitHub's machines, with the moved checks, and what moved.
    */
   readonly log: string;
+};
+
+/**
+ A selected check with its decision.
+ */
+type SelectedCheck = {
+  readonly decision: CheckDecision;
+  readonly check: PushCheck;
 };
 
 /**
@@ -141,6 +149,40 @@ function movableEndsOf({
 }
 
 /**
+ The selected checks that run, in the order the plan lists them.
+
+ @param decisions - every check's decision
+
+ @param checkById - every check by id
+
+ @returns each running check with its decision
+ */
+function selectedChecksOf({
+  decisions,
+  checkById,
+}: {
+  readonly decisions: readonly CheckDecision[];
+  readonly checkById: ReadonlyMap<string, PushCheck>;
+},): readonly SelectedCheck[] {
+  /**
+   The running checks so far.
+   */
+  const selected: SelectedCheck[] = [];
+  for (const decision of decisions) {
+    /**
+     The check this decision answers for, when the catalogue holds it.
+     */
+    const check = checkById.get(decision.id,);
+    if ((!decision.run) || (check === undefined)) continue;
+    selected.push({
+      decision,
+      check,
+    },);
+  }
+  return selected;
+}
+
+/**
  Fill every pending shard matrix from the plan's one answer and write the line its log says about the run's end.
 
  @param decisions - each check's decision before its matrix is filled
@@ -180,21 +222,22 @@ export async function planMachinesOf({
   /**
    Every check by id.
    */
-  const checkById = new Map(checks.map(function entryOf(check: PushCheck,): readonly [string, PushCheck] {
-    return [check.id, check,];
+  const checkById = new Map(checks.map(function entryOf(check: PushCheck,): readonly [
+    string,
+    PushCheck
+  ] {
+    return [
+      check.id,
+      check,
+    ];
   },),);
   /**
    The checks that run, in the order the plan lists them.
    */
-  const selected = decisions.map(function selectedAt(decision: CheckDecision,) {
-    return {
-      decision,
-      check: checkById.get(decision.id,),
-    };
-  },)
-    .filter(function runs(entry,): boolean {
-      return entry.decision.run && (entry.check !== undefined);
-    },);
+  const selected = selectedChecksOf({
+    decisions,
+    checkById,
+  },);
   /**
    When each movable check ends, by id.
    */
@@ -204,22 +247,29 @@ export async function planMachinesOf({
    */
   const fixedEntries: FixedJobCheck[] = [];
   for (const entry of selected) {
-    if ((entry.check === undefined) || (!entry.decision.run)) continue;
-    if (MOVABLE_CHECK_IDS.has(entry.decision.id,)) {
+    /**
+     The check's decision.
+     */
+    const { decision, } = entry;
+    /**
+     The check itself.
+     */
+    const { check, } = entry;
+    if (MOVABLE_CHECK_IDS.has(decision.id,)) {
       movableEnds.set(
-        entry.decision.id,
+        decision.id,
         movableEndsOf({
-          id: entry.decision.id,
-          packages: entry.decision.packages ?? '',
+          id: decision.id,
+          packages: decision.packages ?? '',
           runnerName,
         },),
       );
       continue;
     }
     fixedEntries.push({
-      id: entry.check.id,
-      job: entry.check.job,
-      packages: entry.decision.packages ?? '',
+      id: check.id,
+      job: check.job,
+      packages: decision.packages ?? '',
     },);
   }
   /**
@@ -235,15 +285,22 @@ export async function planMachinesOf({
    */
   const assumptions = new Set<string>();
   for (const entry of selected) {
-    if ((entry.check === undefined) || (!entry.decision.run)) continue;
-    if (MOVABLE_CHECK_IDS.has(entry.decision.id,)) {
+    /**
+     The check's decision.
+     */
+    const { decision, } = entry;
+    /**
+     The check itself.
+     */
+    const { check, } = entry;
+    if (MOVABLE_CHECK_IDS.has(decision.id,)) {
       /**
        The movable check's ends.
        */
-      const ends = movableEnds.get(entry.decision.id,);
+      const ends = movableEnds.get(decision.id,);
       if (ends === undefined) continue;
       endings.push({
-        id: entry.decision.id,
+        id: decision.id,
         githubEndMilliseconds: ends.githubEndMilliseconds,
         ...(ends.namespaceEndMilliseconds === undefined ? {} : { namespaceEndMilliseconds: ends.namespaceEndMilliseconds, }),
       },);
@@ -253,10 +310,10 @@ export async function planMachinesOf({
     /**
      The fixed job's end.
      */
-    const jobEnd = fixedJobEnds.get(entry.check.job,);
+    const jobEnd = fixedJobEnds.get(check.job,);
     if (jobEnd === undefined) continue;
     endings.push({
-      id: entry.decision.id,
+      id: decision.id,
       githubEndMilliseconds: jobEnd.endMilliseconds,
     },);
   }
@@ -275,12 +332,15 @@ export async function planMachinesOf({
    The decisions with each pending matrix filled in.
    */
   const next = [...decisions,];
-  for (const entry of pending) {
+  /**
+   Each pending matrix filled from the one answer.
+   */
+  const filled = await Promise.all(pending.map(async function filledMatrix(entry: PendingMatrix,) {
     /**
      The decision whose matrix this fills.
      */
     const decision = next[entry.decisionIndex];
-    if (decision === undefined) continue;
+    if (decision === undefined) throw new Error(`no decision stands at ${String(entry.decisionIndex,)}`,);
     /**
      Whether this hand-started run asks the TypeScript checks for Namespace machines.
      */
@@ -293,19 +353,42 @@ export async function planMachinesOf({
      Whether this check takes Namespace machines.
      */
     const takesNamespaceMachine = moved.has(entry.checkId,) || forcedTypeScript;
-    next[entry.decisionIndex] = {
-      ...decision,
+    return {
+      decisionIndex: entry.decisionIndex,
       matrix: await entry.matrixOf({
         packages: decision.packages ?? '',
         takesNamespaceMachine,
         ...(lintedFolders === undefined ? {} : { lintedFolders, }),
       },),
     };
+  },),);
+  for (const fill of filled) {
+    /**
+     The decision whose matrix this fills.
+     */
+    const decision = next[fill.decisionIndex];
+    if (decision === undefined) continue;
+    next[fill.decisionIndex] = {
+      ...decision,
+      matrix: fill.matrix,
+    };
   }
+  /**
+   The checks that moved, as ids.
+   */
+  const movedIds = choice.moved;
+  /**
+   The checks that moved, as words in the plan's log line.
+   */
+  const movedText = movedIds.length === 0 ? 'none' : movedIds.join(' ',);
+  /**
+   The assumed times, as words in the plan's log line.
+   */
+  const assumedText = assumptions.size === 0 ? '' : `; assumed: ${[...assumptions,].join('; ',)}`;
   /**
    The plan's log line about the run's end and what moved.
    */
-  const log = `run end: ${durationTextOf(choice.githubEndMilliseconds,)} on GitHub's machines, ${durationTextOf(choice.namespaceEndMilliseconds,)} with the moved checks; moved: ${choice.moved.length === 0 ? 'none' : choice.moved.join(' ',)}${assumptions.size === 0 ? '' : `; assumed: ${[...assumptions,].join('; ',)}`}`;
+  const log = `run end: ${durationTextOf(choice.githubEndMilliseconds,)} on GitHub's machines, ${durationTextOf(choice.namespaceEndMilliseconds,)} with the moved checks; moved: ${movedText}${assumedText}`;
   return {
     decisions: next,
     log,

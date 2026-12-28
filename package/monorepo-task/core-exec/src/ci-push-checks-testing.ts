@@ -97,16 +97,10 @@ export {
   type KnownRedOxlintPackage,
 } from './known-red-oxlint-packages.ts';
 export {
-  planDetailsOf,
   planOf,
-  runKindOf,
   type PlanInput,
 } from './ci-push-checks-plan.ts';
-export {
-  whichChecksTakeNamespace,
-  type CheckEndOnMachines,
-  type NamespaceChoice,
-} from './ci-push-checks-which-checks-take-namespace.ts';
+export { runKindOf, } from './ci-push-checks-run-kind.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';

@@ -11,8 +11,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { SAVING_THAT_PAYS_MILLISECONDS, } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
-import { whichChecksTakeNamespace, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  SAVING_THAT_PAYS_MILLISECONDS,
+  whichChecksTakeNamespace,
+} from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 
 /**
  One second in milliseconds.
@@ -77,9 +79,17 @@ await describe({
           namespaceEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS,
         };
         /**
-         The plan's answer.
+         The other long check with its machine fixed, which a move of one alone cannot pass.
+         */
+        const fixedTwin = {
+          id: 'long-b',
+          githubEndMilliseconds: SAVING_THAT_PAYS_MILLISECONDS * 2,
+        };
+        /**
+         The plan's answer for both movable checks.
          */
         const choice = whichChecksTakeNamespace({ checks: [longA, longB,], },);
+        expect(whichChecksTakeNamespace({ checks: [longA, fixedTwin,], },).moved,).toStrictEqual([],);
         expect(choice.moved,).toStrictEqual(['long-a', 'long-b',],);
         expect(choice.githubEndMilliseconds - choice.namespaceEndMilliseconds,).toBe(SAVING_THAT_PAYS_MILLISECONDS,);
       },

@@ -533,7 +533,7 @@ export async function decideRun({
   /**
    Every check's answer for this run.
    */
-  const decisions = planned.decisions;
+  const { decisions, } = planned;
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
    */

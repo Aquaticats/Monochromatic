@@ -84,6 +84,38 @@ export function unmeasuredAssumptionOf({
 }
 
 /**
+ The sum of the times of some items.
+
+ @param items - the items
+
+ @param millisecondsOf - the time of one item
+
+ @returns the total in milliseconds
+
+ @example
+ ```ts
+ sumOf({ items: ['a', 'b'], millisecondsOf: () => 5 }); // 10
+ ```
+ */
+export function sumOf<Item>({
+  items,
+  millisecondsOf,
+}: {
+  readonly items: readonly Item[];
+  readonly millisecondsOf: (item: Item,) => number;
+},): number {
+  return items.reduce(
+    function addItem(
+      total: number,
+      item: Item,
+    ): number {
+      return total + millisecondsOf(item,);
+    },
+    0,
+  );
+}
+
+/**
  How many legs a matrix's JSON names.
 
  @param matrix - the matrix text the plan writes
@@ -96,7 +128,12 @@ export function unmeasuredAssumptionOf({
  ```
  */
 export function legCountOf(matrix: string,): number {
-  return (JSON.parse(matrix,) as readonly unknown[]).length;
+  /**
+   The parsed JSON value, which a shard matrix writes as an array.
+   */
+  const parsed: unknown = JSON.parse(matrix,);
+  if (!Array.isArray(parsed,)) throw new Error('a shard matrix is not an array',);
+  return parsed.length;
 }
 
 /**
