@@ -752,7 +752,7 @@ await describe({
                       steps: [],
                     },
                     {
-                      name: 'release check verdict',
+                      name: 'git-wrapper-release-check / release check verdict',
                       status: 'completed',
                       conclusion: 'failure',
                       steps: [{
@@ -761,6 +761,12 @@ await describe({
                         status: 'completed',
                         conclusion: 'failure',
                       }],
+                    },
+                    {
+                      name: 'git-wrapper-zfs-worktree-tests / check every share and test',
+                      status: 'completed',
+                      conclusion: 'failure',
+                      steps: [],
                     },
                   ],
                 })),
@@ -771,7 +777,7 @@ await describe({
             expect(result.status).toBe(0);
             expect(result.printed).toContain('cargo-publish.yml run 902: completed with failure');
             expect(result.printed).toContain(
-              'job release check verdict concluded failure at step "Print and judge the verdict"',
+              'job git-wrapper-release-check / release check verdict concluded failure at step "Print and judge the verdict"',
             );
             expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
           },

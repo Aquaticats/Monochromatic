@@ -431,7 +431,7 @@ await describe({
                   steps: [],
                 },
                 {
-                  name: 'release gate stages',
+                  name: 'git-wrapper-release-check / release gate stages',
                   status: 'completed',
                   conclusion: 'failure',
                   steps: [{
@@ -446,7 +446,7 @@ await describe({
             const result = await record({ script: { views: [redCheckRun] } });
             expect(result.status).toBe(0);
             expect(result.printed).toContain('cargo-publish.yml run 42: completed with failure');
-            expect(result.printed).toContain('job release gate stages concluded failure at step "Run the gate stages"');
+            expect(result.printed).toContain('job git-wrapper-release-check / release gate stages concluded failure at step "Run the gate stages"');
             expect(result.printed.at(-1)).toBe('PUBLISHED c-v0.4.10');
           },
         }),

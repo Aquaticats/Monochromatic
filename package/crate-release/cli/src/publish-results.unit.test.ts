@@ -100,7 +100,7 @@ const redChecksRun: RunOutcome = {
       steps: [],
     },
     {
-      name: 'release gate stages',
+      name: 'git-wrapper-release-check / release gate stages',
       status: 'completed',
       conclusion: 'failure',
       steps: [{
@@ -111,12 +111,28 @@ const redChecksRun: RunOutcome = {
       }],
     },
     {
-      name: 'share (0)',
+      name: 'git-wrapper-zfs-worktree-tests / share (0)',
       status: 'completed',
       conclusion: 'failure',
       steps: [],
     },
   ],
+};
+
+/**
+ The publish run in which a job nobody listed failed, which still decides that the release is not out.
+ */
+const unknownFailedRun: RunOutcome = {
+  workflowName: 'cargo-publish',
+  createdAt: '2026-11-11T01:00:30Z',
+  status: 'completed',
+  conclusion: 'failure',
+  jobs: [{
+    name: 'a-new-job (forbidden-strings)',
+    status: 'completed',
+    conclusion: 'failure',
+    steps: [],
+  }],
 };
 
 /**
@@ -449,9 +465,28 @@ await describe({
             });
             expect(result.ok).toBe(true);
             expect(result.lines).toContain('cargo-publish.yml run 42: completed with failure');
-            expect(result.lines).toContain('job release gate stages concluded failure at step "Run the gate stages"');
-            expect(result.lines).toContain('job share (0) concluded failure');
+            expect(result.lines).toContain('job git-wrapper-release-check / release gate stages concluded failure at step "Run the gate stages"');
+            expect(result.lines).toContain('job git-wrapper-zfs-worktree-tests / share (0) concluded failure');
             expect(result.lines.at(-1)).toBe('PUBLISHED c-v0.4.10');
+          },
+        }),
+        it({
+          name: 'fails a run when an unknown job failed, because every job but the two checks counts',
+          fn: async () => {
+            const result = formatPublishResult({
+              shipsReleaseArchives: true,
+              workflow: 'cargo-publish.yml',
+              runId: '42',
+              outcome: foundValue(unknownFailedRun),
+              version: '0.4.10',
+              cratesIo: { state: 'published', createdAt: '2026-10-29T12:00:00+00:00' },
+              tag: 'c-v0.4.10',
+              expectedAssets,
+              release: foundValue([...expectedAssets]),
+            });
+            expect(result.ok).toBe(false);
+            expect(result.lines.at(-1)).toContain('job a-new-job (forbidden-strings) concluded failure');
+            expect(result.lines.at(-1)).not.toContain('PUBLISHED');
           },
         }),
         it({

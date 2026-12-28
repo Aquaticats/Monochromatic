@@ -224,22 +224,12 @@ export const publishJobNames: readonly string[] = [
 ];
 
 /**
- The jobs whose result decides whether a release is out: the workflow's own jobs that decide, test, publish, build,
-  sign, release and merge, plus the release workflow's two jobs. The two long checks beside a wrapper release are
-  deliberately not among them, so a red run with the release already out still counts as published.
+ The calling jobs of the two long checks beside a wrapper release, whose jobs are named `<calling job> / <job>`.
+ Every other job of a run decides whether a release is out, so a job added later counts without being listed here.
  */
-export const releaseJobNames: readonly string[] = [
-  'detect',
-  'detection-result',
-  'test-crate',
-  'publish',
-  'publish-crate',
-  'build-binary',
-  'attest-binary',
-  'async-prompt-speed',
-  'create-release',
-  'merge-release',
-  'release',
+export const jobsNotDecidingRelease: readonly string[] = [
+  'git-wrapper-release-check',
+  'git-wrapper-zfs-worktree-tests',
 ];
 
 //endregion Release branches

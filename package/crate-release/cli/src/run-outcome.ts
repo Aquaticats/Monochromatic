@@ -1,4 +1,4 @@
-import { releaseJobNames, } from './constants.ts';
+import { jobsNotDecidingRelease, } from './constants.ts';
 import {
   isRecord,
   parseJson,
@@ -361,35 +361,32 @@ export function jobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
 }
 
 /**
- Whether a job name is one of the named jobs whose result decides whether a release is out.
+ Whether a job's result decides whether a release is out.
 
- A matrix job carries its entry after its id, and an older recorded name contains the id after a package prefix.
+ The jobs of a called workflow are named `<calling job> / <job>`, so the two long checks beside a wrapper release are
+ recognized by their calling job and every other job counts, including one added later that nothing lists yet.
 
  @param name - the job name GitHub reports
 
- @returns true for a named release job, false for the checks beside a release and every other job
+ @returns false for a job of either long check, true for every other job
 
  @example
  ```ts
- isReleaseJobName('publish-crate (forbidden-strings)');
+ isReleaseDecidingJobName('publish-crate (forbidden-strings)');
  ```
  */
-export function isReleaseJobName(name: string): boolean {
-  return releaseJobNames.some(function matches(id) {
-    return (name === id)
-      || name.startsWith(`${id} (`)
-      || name.startsWith(`${id}-`)
-      || name.endsWith(`-${id}`)
-      || name.includes(`-${id} (`);
+export function isReleaseDecidingJobName(name: string): boolean {
+  return !jobsNotDecidingRelease.some(function isCheckJob(callingJob) {
+    return (name === callingJob) || name.startsWith(`${callingJob} / `);
   });
 }
 
 /**
- List the named release jobs of a run that ended without passing.
+ List the jobs of a run that decide whether a release is out and ended without passing.
 
  @param outcome - what the run says about itself
 
- @returns the release jobs whose conclusion is not a passing one; empty when every release job passed
+ @returns the deciding jobs whose conclusion is not a passing one; empty when every deciding job passed
 
  @example
  ```ts
@@ -398,8 +395,8 @@ export function isReleaseJobName(name: string): boolean {
  */
 export function releaseJobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
   return jobsThatDidNotPass(outcome)
-    .filter(function isReleaseJob(job) {
-      return isReleaseJobName(job.name);
+    .filter(function decidesRelease(job) {
+      return isReleaseDecidingJobName(job.name);
     });
 }
 
