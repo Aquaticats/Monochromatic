@@ -25,6 +25,8 @@ use crate::lean_test_support::{
     add_old_unit,
     make_profile,
     real_environment,
+    state_the_times,
+    the_same_three_times,
 };
 use crate::test_scratch::scratch;
 use crate::test_scratch::stated_state_directory::own;
@@ -173,5 +175,42 @@ fn unchanged_and_one_rebuilt_unit_open_the_profile_once_or_not_at_all() {
     assert!(
         rebuilt <= one_pass_bound,
         "the changed profile was opened {rebuilt} times, over the {one_pass_bound} opens of one read and the lock probe (one read opened {one_read})"
+    );
+}
+
+#[test]
+fn a_recent_unreadable_folder_is_read_again_until_it_is_quiet() {
+    let _own_state = own();
+    let root = scratch();
+    let profile: PathBuf = make_profile(root.path(), "debug");
+    add_old_unit(
+        &profile,
+        "beta",
+        "00000000000000bb",
+        NEW_COMPILER,
+        NOW - HOUR,
+    );
+    let unreadable: PathBuf = profile.join(".fingerprint/gamma-00000000000000cc");
+    fs::create_dir_all(&unreadable).expect("unreadable fingerprint directory");
+    fs::write(unreadable.join("lib-gamma.timestamp"), "1").expect("a file the reader cannot use");
+    let state: PathBuf = root.path().join("state");
+    fs::create_dir_all(&state).expect("state");
+    state_the_times(&unreadable, the_same_three_times(NOW - 10));
+    let first: UnitsPass = one_pass(&profile, &state);
+    assert_eq!(first.read, 1, "{:?}", first.lines);
+    let recent: UnitsPass = one_pass(&profile, &state);
+    assert_eq!(
+        recent.read, 1,
+        "a refusal whose folder changed moments ago was trusted: {:?}",
+        recent.lines
+    );
+    state_the_times(&unreadable, the_same_three_times(NOW - HOUR));
+    let quiet: UnitsPass = one_pass(&profile, &state);
+    assert_eq!(quiet.read, 1, "{:?}", quiet.lines);
+    let skipped: UnitsPass = one_pass(&profile, &state);
+    assert_eq!(
+        skipped.read, 0,
+        "a quiet refusal was read again: {:?}",
+        skipped.lines
     );
 }

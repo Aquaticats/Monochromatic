@@ -65,6 +65,8 @@ use crate::lean_lock_probe::LOCK_FILE_NAMES;
 /// import { nameOf } from '../lean_text.ts'
 /// ```
 use crate::lean_text::name_of;
+/// The metadata key taken before a directory is read.
+use crate::lean_units_listings::dir_key;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
@@ -172,13 +174,13 @@ pub fn profile_dirs_of(
 pub fn profile_dirs_of_keyed(
     tree: &Path,
     deadline: &Deadline,
-) -> Result<(Vec<PathBuf>, Vec<PathBuf>), WalkUnknown> {
+) -> Result<(Vec<PathBuf>, Vec<(PathBuf, String)>), WalkUnknown> {
     let mut found: Vec<PathBuf> = Vec::new();
-    let mut visited: Vec<PathBuf> = Vec::new();
+    let mut visited: Vec<(PathBuf, String)> = Vec::new();
     let mut at_the_bound: Vec<PathBuf> = Vec::new();
     let mut stack: Vec<(PathBuf, usize)> = vec![(tree.to_path_buf(), 0)];
     while let Some((directory, depth)) = stack.pop() {
-        visited.push(directory.clone());
+        visited.push((directory.clone(), dir_key(&directory)));
         // What: `deadline.passed()` answers the tree as one the next pass judges first, rather than as one with fewer profile
         // directories.
         // Why: the locks of a profile directory this walk never found are locks nothing took, and a removal needs every one of them
@@ -228,7 +230,7 @@ pub fn profile_dirs_of_keyed(
             return Err(WalkUnknown::DeadlinePassed);
         }
         for child in directories_read(&directory).map_err(WalkUnknown::FolderNotRead)? {
-            visited.push(child.clone());
+            visited.push((child.clone(), dir_key(&child)));
             if has_a_lock_file(&child) || holds_a_profile_marker(&child) {
                 return Err(WalkUnknown::FolderNotRead(NotRead {
                     folder: child.clone(),

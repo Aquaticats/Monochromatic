@@ -151,6 +151,8 @@ pub struct ProfileOutcome {
     pub refusals: Vec<String>,
     /// The unreadable fingerprint directories with the metadata key each had.
     pub unreadable_dirs: Vec<(PathBuf, String)>,
+    /// How many of the refusals are the unreadable fingerprint directories' own names.
+    pub unreadable_refusals: usize,
 }
 
 /// What:
@@ -202,6 +204,7 @@ fn note_unreadable(
         outcome.refusals.push(format!(
             "{label} is a fingerprint directory this reader could not read, so its unit is left untouched"
         ));
+        outcome.unreadable_refusals += 1;
     }
 }
 
@@ -449,7 +452,6 @@ pub fn apply_removals_all(
         }
         outcomes.push(outcome);
     }
-    let _ = std::fs::remove_dir(&trash);
     return Some(outcomes);
 }
 

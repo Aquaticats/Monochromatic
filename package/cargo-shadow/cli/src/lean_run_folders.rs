@@ -65,6 +65,12 @@ use crate::lean_run_report::{
     gib,
     total_bytes,
 };
+/// The listings memory read once and written only when a walk changed it.
+use crate::lean_units_listings::{
+    ListingsMemory,
+    read_listings,
+    save_listings,
+};
 /// The base path type.
 /// The base path type.
 use std::path::Path;
@@ -324,16 +330,18 @@ pub(crate) fn folder_report(
     deleter: Option<FolderClaimDeleter>,
 ) -> MechanismReport {
     let state_for_listing: Option<std::path::PathBuf> = crate::lean_progress::state_directory();
-    let mut listing_memory = match state_for_listing.as_deref() {
-        Some(directory) => crate::lean_units_memory::read_memory(directory).0,
-        None => crate::lean_units_memory::UnitsMemory::default(),
+    let mut listing_memory: ListingsMemory = match state_for_listing.as_deref() {
+        Some(directory) => read_listings(directory).0,
+        None => ListingsMemory::default(),
     };
+    let listings_before = listing_memory.clone();
     let listing = match list_trees_with_memory(base, deadline, &mut listing_memory) {
         Some(found) => {
             if !options.dry_run
+                && listing_memory != listings_before
                 && let Some(directory) = state_for_listing.as_deref()
             {
-                let _ = crate::lean_units_memory::save_memory(directory, &listing_memory);
+                let _ = save_listings(directory, &listing_memory);
             }
             found
         }

@@ -48,6 +48,7 @@ pub use self::list_trees::{
     TreeListing,
     list_trees,
     list_trees_with_memory,
+    list_trees_with_memory_and_roots,
     list_trees_with_the_folders_not_listed,
 };
 /// Re-exports the profile directories of a tree.

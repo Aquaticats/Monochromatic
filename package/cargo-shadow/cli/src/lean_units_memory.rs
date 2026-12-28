@@ -64,22 +64,6 @@ pub struct Remembered {
     pub next_due: i64,
 }
 
-/// What:
-/// `pub struct Listing` is the directories one walk of a tree or target visited,
-/// with their metadata keys,
-/// and the profile directories it found.
-/// Why:
-/// A later pass stats those directories only;
-/// when every key matches,
-/// the profile list is the same and no directory is read.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Listing {
-    /// The visited directories with the metadata key each had.
-    pub dirs: Vec<(PathBuf, String)>,
-    /// The profile directories found below the root.
-    pub profiles: Vec<PathBuf>,
-}
-
 /// What a read of the record found.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct UnitsMemory {
@@ -90,8 +74,6 @@ pub struct UnitsMemory {
     pub pins_digest: Option<String>,
     /// What was remembered of each profile directory.
     pub entries: HashMap<PathBuf, Remembered>,
-    /// What was remembered of each walked tree or target directory.
-    pub listings: HashMap<PathBuf, Listing>,
     /// The unreadable fingerprint directories remembered for each profile directory.
     pub unreadable: HashMap<PathBuf, Vec<(PathBuf, String)>>,
 }
@@ -107,7 +89,7 @@ pub struct UnitsMemory {
 /// ```ts
 /// const escape = (text: string): string => text.replaceAll('\\', '\\\\').replaceAll(' ', '\\s').replaceAll('\n', '\\n');
 /// ```
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     return text
         .replace('\\', "\\\\")
         .replace(' ', "\\s")
@@ -123,7 +105,7 @@ fn escape(text: &str) -> String {
 /// ```ts
 /// const unescape = (text: string): string => text.replaceAll(/\\(\\|s|n)/g, (_all, one: string) => one === 's' ? ' ' : one === 'n' ? '\n' : '\\');
 /// ```
-fn unescape(text: &str) -> String {
+pub(crate) fn unescape(text: &str) -> String {
     let mut out: String = String::with_capacity(text.len());
     let mut characters = text.chars();
     while let Some(character) = characters.next() {
@@ -217,70 +199,7 @@ pub fn unreadable_holds(
     directory: &Path,
     key: &str,
 ) -> bool {
-    return crate::lean_unit_reader::unreadable_key(directory) == key;
-}
-
-/// What:
-/// `pub fn dir_key(path: &Path) -> String` is the metadata key of one visited directory.
-/// Why:
-/// A directory's inode and status-change time move when its entries change,
-/// so an equal key says the walk below it is unchanged.
-pub fn dir_key(path: &Path) -> String {
-    return match fs::symlink_metadata(path) {
-        Ok(metadata) => format!(
-            "{}:{}:{}:{}:{}:{}",
-            metadata.dev(),
-            metadata.ino(),
-            metadata.mtime(),
-            metadata.mtime_nsec(),
-            metadata.ctime(),
-            metadata.ctime_nsec(),
-        ),
-        Err(_) => String::from("-"),
-    };
-}
-
-/// What:
-/// `pub fn listing_still_holds(memory: &UnitsMemory, root: &Path) -> Option<Vec<PathBuf>>` answers the remembered profile list when every visited directory kept its key.
-/// Why:
-/// An unchanged target then needs only one stat per visited directory and no directory read.
-pub fn listing_still_holds(
-    memory: &UnitsMemory,
-    root: &Path,
-) -> Option<Vec<PathBuf>> {
-    let listing: &Listing = memory.listings.get(root)?;
-    for (directory, key) in &listing.dirs {
-        if &dir_key(directory) != key {
-            return None;
-        }
-    }
-    return Some(listing.profiles.clone());
-}
-
-/// What:
-/// `pub fn remember_listing(memory: &mut UnitsMemory, root: &Path, profiles: Vec<PathBuf>, visited: &[PathBuf])` stores a walk's answer with the keys its visited directories had.
-/// Why:
-/// The next pass can trust the profile list while all those keys still hold.
-pub fn remember_listing(
-    memory: &mut UnitsMemory,
-    root: &Path,
-    profiles: Vec<PathBuf>,
-    visited: &[PathBuf],
-) {
-    let mut dirs: Vec<(PathBuf, String)> = Vec::new();
-    let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
-    for directory in visited {
-        if seen.insert(directory.clone()) {
-            dirs.push((directory.clone(), dir_key(directory)));
-        }
-    }
-    memory.listings.insert(
-        root.to_path_buf(),
-        Listing {
-            dirs,
-            profiles,
-        },
-    );
+    return crate::lean_units_listings::unreadable_key(directory) == key;
 }
 
 /// What:
@@ -362,39 +281,6 @@ pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>) {
                     .or_default()
                     .push((PathBuf::from(unescape(parts[2])), parts[3].to_string()));
             }
-            Some("listing") if parts.len() >= 6 => {
-                let profile_count: usize = match parts[1].parse() {
-                    Ok(found) => found,
-                    Err(_) => return damaged(&path),
-                };
-                let dir_count: usize = match parts[2].parse() {
-                    Ok(found) => found,
-                    Err(_) => return damaged(&path),
-                };
-                if parts.len() != 4 + profile_count + dir_count * 2 {
-                    return damaged(&path);
-                }
-                let root: PathBuf = PathBuf::from(unescape(parts[3]));
-                let mut profiles: Vec<PathBuf> = Vec::new();
-                for index in 0..profile_count {
-                    profiles.push(PathBuf::from(unescape(parts[4 + index])));
-                }
-                let mut dirs: Vec<(PathBuf, String)> = Vec::new();
-                let base: usize = 4 + profile_count;
-                for index in 0..dir_count {
-                    dirs.push((
-                        PathBuf::from(unescape(parts[base + index * 2])),
-                        parts[base + index * 2 + 1].to_string(),
-                    ));
-                }
-                memory.listings.insert(
-                    root,
-                    Listing {
-                        dirs,
-                        profiles,
-                    },
-                );
-            }
             _ => return damaged(&path),
         }
     }
@@ -464,24 +350,6 @@ pub fn save_memory(
                 key
             ));
         }
-    }
-    let mut listings: Vec<(&PathBuf, &Listing)> = memory.listings.iter().collect();
-    listings.sort_by(|left, right| return left.0.cmp(right.0));
-    for (root, listing) in listings {
-        let mut fields: Vec<String> = vec![
-            String::from("listing"),
-            listing.profiles.len().to_string(),
-            listing.dirs.len().to_string(),
-            escape(&root.to_string_lossy()),
-        ];
-        for profile in &listing.profiles {
-            fields.push(escape(&profile.to_string_lossy()));
-        }
-        for (visited_directory, key) in &listing.dirs {
-            fields.push(escape(&visited_directory.to_string_lossy()));
-            fields.push(key.clone());
-        }
-        lines.push(fields.join(" "));
     }
     return save_staged(
         directory,

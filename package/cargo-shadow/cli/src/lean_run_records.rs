@@ -46,7 +46,6 @@ use crate::lean_identity::{
 use crate::lean_proc_scan::{
     ScanReport,
     UnreadTable,
-    scan_processes,
 };
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
@@ -58,6 +57,8 @@ use crate::lean_removal::{
     item_of,
     modes_named,
 };
+/// The process scan shared by every verification directory of a pass.
+pub use crate::lean_run_records_scan::RecordScan;
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::{
     ByteCount,
@@ -303,40 +304,41 @@ pub fn sweep_run_records(
     count_bytes: ByteCount,
     log: &mut Vec<String>,
 ) -> RecordsOutcome {
+    let mut scan: RecordScan = RecordScan::new(vec![directory], environment, deadline);
+    return sweep_run_records_with_scan(
+        directory,
+        policy,
+        environment,
+        now,
+        dry_run,
+        deadline,
+        count_bytes,
+        log,
+        &mut scan,
+    );
+}
+
+/// What:
+/// `pub fn sweep_run_records_with_scan(...) -> RecordsOutcome` applies the retention using a process scan shared across the pass.
+/// Why:
+/// The run-record step scans once for all its verification directories and only when a record is due.
+pub fn sweep_run_records_with_scan(
+    directory: &Path,
+    policy: &RetentionPolicy,
+    environment: &GuardEnvironment,
+    now: i64,
+    dry_run: bool,
+    deadline: &Deadline,
+    count_bytes: ByteCount,
+    log: &mut Vec<String>,
+    scan: &mut RecordScan,
+) -> RecordsOutcome {
     let mut outcome: RecordsOutcome = RecordsOutcome::default();
     let records: Vec<Record> = records_of(directory, deadline, count_bytes);
     let mut total: u64 = 0;
     for record in &records {
         total += record.bytes;
     }
-    // What: `scan` is the proof every removal below rests on:
-    // nothing in a dry run, which removes nothing,
-    // and nothing when the deadline stopped the scan.
-    // Why: a scan that reported the processes it reached would read as "no process uses this record" about records whose holders it
-    // never looked for, and a dry run asks no scan at all because it removes nothing (Medium 2 of the alpha.22 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const scan = dryRun ? undefined : scanProcesses(env.procRoot, [directory], [], env.ownPid, deadline);
-    // ```
-    let scan: Option<Result<ScanReport, UnreadTable>> = match dry_run {
-        true => None,
-        false => scan_processes(
-            &environment.proc_root,
-            &[directory],
-            &[],
-            environment.own_pid,
-            deadline,
-        ),
-    };
-    // What: `cut` says the scan the removals rest on did not finish, so this directory's records are all left.
-    // Why: the summary has to say why nothing went, and a pass that removed nothing in silence reads as a pass with nothing to do.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const cut = !dryRun && scan === undefined; outcome.cut = cut;
-    // ```
-    outcome.cut = !dry_run && scan.is_none();
     let trash: PathBuf = directory.join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash, deadline);
@@ -382,7 +384,8 @@ pub fn sweep_run_records(
         // ```ts
         // if (scan === undefined) break; if (scan instanceof UnreadTable) { outcome.tableUnread = scan; break; }
         // ```
-        let proof: &ScanReport = match scan.as_ref() {
+        outcome.cut = scan.proof().is_none();
+        let proof: &ScanReport = match scan.proof() {
             Some(Ok(report)) => report,
             Some(Err(unread)) => {
                 outcome.table_unread = Some(unread.clone());

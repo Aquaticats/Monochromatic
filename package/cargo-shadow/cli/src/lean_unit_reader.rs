@@ -40,6 +40,8 @@ use crate::lean_text::{
     extension_is,
     read_small_bytes,
 };
+/// The key taken before an unreadable fingerprint directory is read.
+use crate::lean_units_listings::unreadable_key;
 /// Directory reading and metadata.
 use std::{
     collections::HashMap,
@@ -243,26 +245,6 @@ fn last_use_beside(fingerprint_json: &Path) -> Option<LastUse> {
 }
 
 /// What:
-/// `pub fn unreadable_key(directory: &Path) -> String` is the metadata key of one unreadable fingerprint directory.
-/// Why:
-/// A build that fills in a missing fingerprint file moves this directory's status-change time,
-/// and a pass can then retry it.
-pub fn unreadable_key(directory: &Path) -> String {
-    return match fs::symlink_metadata(directory) {
-        Ok(metadata) => format!(
-            "{}:{}:{}:{}:{}:{}",
-            metadata.dev(),
-            metadata.ino(),
-            metadata.mtime(),
-            metadata.mtime_nsec(),
-            metadata.ctime(),
-            metadata.ctime_nsec(),
-        ),
-        Err(_) => String::from("-"),
-    };
-}
-
-/// What:
 /// `fn compiler_in(fingerprint_directory: &Path) -> Option<FingerprintRead>` is the compiler,
 /// the last invocation time and the file a reuse reads,
 /// of one fingerprint directory.
@@ -414,17 +396,14 @@ fn read_old_layout(
         let Some((_, hash)) = label.rsplit_once('-') else {
             continue;
         };
+        let fingerprint_key: String = unreadable_key(&entry.path());
         if hash.len() != HASH_LENGTH {
-            found
-                .unreadable_dirs
-                .push((entry.path(), unreadable_key(&entry.path())));
+            found.unreadable_dirs.push((entry.path(), fingerprint_key));
             found.unreadable.push(label);
             continue;
         }
         let Some(read) = compiler_in(&entry.path()) else {
-            found
-                .unreadable_dirs
-                .push((entry.path(), unreadable_key(&entry.path())));
+            found.unreadable_dirs.push((entry.path(), fingerprint_key));
             found.unreadable.push(label);
             continue;
         };
@@ -495,6 +474,7 @@ fn read_new_layout(
                 package.file_name().to_string_lossy(),
                 unit.file_name().to_string_lossy()
             );
+            let fingerprint_key: String = unreadable_key(&fingerprint);
             match compiler_in(&fingerprint) {
                 Some(read) => found.units.push(Unit {
                     label,
@@ -506,7 +486,7 @@ fn read_new_layout(
                 None => {
                     found
                         .unreadable_dirs
-                        .push((fingerprint.clone(), unreadable_key(&fingerprint)));
+                        .push((fingerprint.clone(), fingerprint_key));
                     found.unreadable.push(label);
                 }
             }

@@ -77,8 +77,8 @@ use crate::lean_text::{
     name_of,
 };
 /// The listing memory that saves a second walk of an unchanged tree.
-use crate::lean_units_memory::{
-    UnitsMemory,
+use crate::lean_units_listings::{
+    ListingsMemory,
     listing_still_holds,
     remember_listing,
 };
@@ -185,7 +185,7 @@ pub fn list_trees_with_the_folders_not_listed(
     base: &Path,
     deadline: &Deadline,
 ) -> Option<TreeListing> {
-    let mut memory: UnitsMemory = UnitsMemory::default();
+    let mut memory: ListingsMemory = ListingsMemory::default();
     return list_trees_with_memory(base, deadline, &mut memory);
 }
 
@@ -196,12 +196,27 @@ pub fn list_trees_with_the_folders_not_listed(
 pub fn list_trees_with_memory(
     base: &Path,
     deadline: &Deadline,
-    memory: &mut UnitsMemory,
+    memory: &mut ListingsMemory,
 ) -> Option<TreeListing> {
+    return list_trees_with_memory_and_roots(base, deadline, memory).map(|(listing, _roots)| {
+        return listing;
+    });
+}
+
+/// What:
+/// `pub fn list_trees_with_memory_and_roots(base, deadline, memory) -> Option<(TreeListing, Vec<PathBuf>)>` is the remembered base listing and the roots it kept.
+/// Why:
+/// A complete units pass drops listings whose roots the base no longer names.
+pub fn list_trees_with_memory_and_roots(
+    base: &Path,
+    deadline: &Deadline,
+    memory: &mut ListingsMemory,
+) -> Option<(TreeListing, Vec<PathBuf>)> {
     let mut trees: Vec<Tree> = Vec::new();
     let mut tree_profiles: Vec<(PathBuf, Vec<PathBuf>)> = Vec::new();
     let mut folders_not_listed: Vec<NotRead> = Vec::new();
     let mut directories_left_alone: Vec<NotABuildTree> = Vec::new();
+    let mut roots: Vec<PathBuf> = Vec::new();
     // What: `listed(base, &mut folders_not_listed, deadline)` is the base's own children, and every level below reads through it the
     // same way, so a folder that could not be listed is kept in one place and a cut leaves the whole listing.
     // Why: the four levels of the two layouts fail for the same reason and are answered the same way.
@@ -224,6 +239,7 @@ pub fn list_trees_with_memory(
                             &mut tree_profiles,
                             &mut directories_left_alone,
                             memory,
+                            &mut roots,
                             deadline,
                         )?;
                     }
@@ -238,17 +254,21 @@ pub fn list_trees_with_memory(
                     &mut tree_profiles,
                     &mut directories_left_alone,
                     memory,
+                    &mut roots,
                     deadline,
                 )?;
             }
         }
     }
-    return Some(TreeListing {
-        trees,
-        tree_profiles,
-        folders_not_listed,
-        directories_left_alone,
-    });
+    return Some((
+        TreeListing {
+            trees,
+            tree_profiles,
+            folders_not_listed,
+            directories_left_alone,
+        },
+        roots,
+    ));
 }
 
 /// What:
@@ -271,7 +291,8 @@ fn tree_or_a_directory_left_alone(
     trees: &mut Vec<Tree>,
     tree_profiles: &mut Vec<(PathBuf, Vec<PathBuf>)>,
     directories_left_alone: &mut Vec<NotABuildTree>,
-    memory: &mut UnitsMemory,
+    memory: &mut ListingsMemory,
+    roots: &mut Vec<PathBuf>,
     deadline: &Deadline,
 ) -> Option<()> {
     // What: `profile_dirs_of(&path, deadline)` is every profile directory of the tree, asked once so both the tree question and the
@@ -285,12 +306,16 @@ fn tree_or_a_directory_left_alone(
     let cached: Option<Vec<PathBuf>> = listing_still_holds(memory, &path).filter(|profiles| {
         return !profiles.is_empty();
     });
+    if cached.is_some() {
+        roots.push(path.clone());
+    }
     let walked: Result<Vec<PathBuf>, WalkUnknown> = match cached {
         Some(profiles) => Ok(profiles),
         None => match profile_dirs_of_keyed(&path, deadline) {
             Ok((profiles, visited)) => {
                 if !profiles.is_empty() {
-                    remember_listing(memory, &path, profiles.clone(), &visited);
+                    remember_listing(memory, &path, profiles.clone(), visited);
+                    roots.push(path.clone());
                 }
                 Ok(profiles)
             }

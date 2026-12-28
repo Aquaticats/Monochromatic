@@ -48,7 +48,6 @@ use crate::lean_run_steps::{
     UnitsTriggers,
     run_records,
     run_toolchains,
-    sweep_and_cap_with,
 };
 /// Imports the borrowed and owned path types the recorded positions and the room question use.
 use std::path::{
@@ -149,9 +148,10 @@ pub(crate) fn run_mechanism(
             // ```
             let state_before_listing: Option<PathBuf> = crate::lean_progress::state_directory();
             let mut listing_memory = match &state_before_listing {
-                Some(directory) => crate::lean_units_memory::read_memory(directory).0,
-                None => crate::lean_units_memory::UnitsMemory::default(),
+                Some(directory) => crate::lean_units_listings::read_listings(directory).0,
+                None => crate::lean_units_listings::ListingsMemory::default(),
             };
+            let listings_before = listing_memory.clone();
             let listing = match unit_profiles_with_memory(
                 context.base,
                 context.checkouts,
@@ -160,9 +160,11 @@ pub(crate) fn run_mechanism(
             ) {
                 Some(found) => {
                     if !context.options.dry_run
+                        && listing_memory != listings_before
                         && let Some(directory) = &state_before_listing
                     {
-                        let _ = crate::lean_units_memory::save_memory(directory, &listing_memory);
+                        let _ =
+                            crate::lean_units_listings::save_listings(directory, &listing_memory);
                     }
                     found
                 }
@@ -183,7 +185,11 @@ pub(crate) fn run_mechanism(
             }
             let start: usize = resume_index(&keys, context.progress.after(LongPass::Units));
             let chosen: &[ListedProfile] = &profiles[start..];
-            let state: Option<PathBuf> = crate::lean_progress::state_directory();
+            let state: Option<PathBuf> = state_before_listing;
+            let (memory, memory_notes) = match &state {
+                Some(directory) => crate::lean_units_memory::read_memory(directory),
+                None => (crate::lean_units_memory::UnitsMemory::default(), Vec::new()),
+            };
             let pins_digest: String =
                 crate::lean_units_memory::judge_pins_digest(&context.pinned.names);
             let fallback: &Path = context
@@ -199,7 +205,7 @@ pub(crate) fn run_mechanism(
                 mut lines,
                 judged,
                 ..
-            } = sweep_and_cap_with(
+            } = crate::lean_units_pass::sweep_and_cap_loaded(
                 chosen,
                 context.base,
                 state.as_deref(),
@@ -207,6 +213,9 @@ pub(crate) fn run_mechanism(
                 &context.deadline,
                 context.environment,
                 &triggers,
+                memory,
+                memory_notes,
+                Some(profiles),
             );
             let last_judged: Option<&ListedProfile> = if judged > 0 {
                 Some(&chosen[judged - 1])
