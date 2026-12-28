@@ -854,7 +854,7 @@ export async function streamBeamCommand({
         // oxlint-disable-next-line no-await-in-loop -- one pause between measurement questions
         await delay(50,);
       }
-    },)();
+    })();
   }
   if (startClaimPath !== undefined) {
     void watchStart(startClaimPath,)
