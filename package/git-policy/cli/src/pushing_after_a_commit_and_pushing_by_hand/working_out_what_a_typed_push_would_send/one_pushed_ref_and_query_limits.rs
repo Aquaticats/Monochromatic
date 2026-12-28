@@ -285,6 +285,8 @@ fn run_git_bytes_starting_with(
             }
         }
         None => {
+            // No thread writes a request here, so the sender goes: while it lives, the wait for its report runs to its end.
+            drop(wrote);
             drop(writer);
             drop(reader);
             command.stdin(Stdio::null());

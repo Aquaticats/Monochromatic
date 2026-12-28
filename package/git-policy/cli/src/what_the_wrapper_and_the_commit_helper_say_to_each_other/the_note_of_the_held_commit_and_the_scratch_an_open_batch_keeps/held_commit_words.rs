@@ -315,7 +315,8 @@ pub fn cannot(
 ///  The branch moved,
 ///  so the record is done;
 ///  the person is told which commit it is,
-///  and that no gate released its push,
+///  that the settlement released its push where automatic push is on,
+///  and that no gate ran before that,
 ///  because the command that made the commit had already ended.
 ///
 /// In TS you'd write (pseudocode):
@@ -334,9 +335,9 @@ pub fn landed(
         ""
     };
     return format!(
-        "the held commit {commit} landed on {branch}: the lock that held its branch write is gone, so the branch has moved. {index}Its push \
-was not released, because the command that made the commit had already ended and ran no post-commit gate; the next commit or push from \
-{branch} carries it."
+        "the held commit {commit} landed on {branch}: the lock that held its branch write is gone, so the branch has moved. {index}Where \
+automatic push is on, its push goes out now like that of any landed commit. No post-commit gate ran for it, because the command that made \
+the commit had already ended."
     );
 }
 

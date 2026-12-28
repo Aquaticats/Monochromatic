@@ -164,6 +164,37 @@ fn escaped_byte(byte: u8) -> String {
 }
 
 /// What:
+///  Whether pwsh takes a word of only bare bytes for a parameter with a value or for a list.
+/// Why:
+///  pwsh 7.7.1 splits a word that begins with a dash at its first `.` or `:`,
+///  also after `--`:
+///  measured,
+///  `rm -- -x.env` passes `-x` and `.env`,
+///  so the command removes another file.
+///  A comma joins the word to the next one or starts a list:
+///  measured over every word of up to three of the bare bytes,
+///  a comma at the end or before `,` or `@` is a parse error,
+///  and `a,-b.c` splits after the comma as a word with a dash does.
+///  Inside quotes all of them arrive whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (value[0] === 0x2d && /[.:]/.test(value)) || /,($|[,@-])/.test(value)
+/// ```
+fn pwsh_reads_a_bare_parameter_or_list_differently(value: &[u8]) -> bool {
+    if value.first() == Some(&b'-') && value.iter().any(|byte| return matches!(byte, b'.' | b':')) {
+        return true;
+    }
+    return value.iter().enumerate().any(|(at, byte)| {
+        return *byte == b','
+            && matches!(
+                value.get(at.saturating_add(1)),
+                None | Some(b',' | b'@' | b'-')
+            );
+    });
+}
+
+/// What:
 ///  Whether every byte of a value is one a shell reads back unquoted,
 ///  and the value does not begin with `=`,
 ///  `@` or `,`,
@@ -183,6 +214,7 @@ fn escaped_byte(byte: u8) -> String {
 ///  a bare word beginning with `,` is read there as a list holding the quoted text,
 ///  measured `,ab` passing `272c61620027`,
 ///  so the three are not printed bare.
+///  Two more shapes pwsh reads differently stand in `pwsh_reads_a_bare_parameter_or_list_differently`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,6 +222,9 @@ fn escaped_byte(byte: u8) -> String {
 /// ```
 fn reads_as_bare(value: &[u8]) -> bool {
     if matches!(value.first(), Some(b'=' | b'@' | b',')) || value == b"--%" {
+        return false;
+    }
+    if pwsh_reads_a_bare_parameter_or_list_differently(value) {
         return false;
     }
     for byte in value {

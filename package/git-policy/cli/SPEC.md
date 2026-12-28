@@ -3885,6 +3885,11 @@ pwsh reads U+2018 to U+201B as single quotes and U+201C to U+201E as double quot
 so a name holding only typographic double quotes takes the single-quoted spelling,
 one holding only typographic single quotes takes the double-quoted spelling,
 and one holding both kinds takes the fallback.
+pwsh splits an unquoted word that begins with a dash at its first `.` or `:`,
+also after `--`,
+and reads a comma at the end of a word or before `,`,
+`@` or `-` as a list,
+so such a word is printed in single quotes.
 A word with no spelling all five read takes the bash,
 zsh,
 ksh and fish form,
@@ -24181,6 +24186,10 @@ and recovery holds them for a batch it finds landed;
 every path on which a batch does not land forgets them.
 Nothing drains a held item,
 so no round can publish a commit whose post-commit gate has not decided.
+The one exception is a commit a lock kept off its branch:
+its command had ended before any gate ran,
+so the settlement that lands it writes the passed verdict and releases its push,
+and the line a command prints about the landing says so.
 Nothing releases a held record by judging a process:
 a push whose command died before its checks ran stays held,
 and whether it should ever be pushed is open with the owner

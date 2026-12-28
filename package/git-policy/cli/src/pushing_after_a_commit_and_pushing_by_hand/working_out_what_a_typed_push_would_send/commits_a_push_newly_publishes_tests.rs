@@ -30,6 +30,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// How long a query waits for what its writer reports.
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_input::WRITER_SETTLE_CEILING;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -683,5 +685,37 @@ fn a_write_no_one_reads_ends_at_its_deadline() {
     assert!(
         waited < Duration::from_secs(3),
         "the write outlasted its deadline by {waited:?}"
+    );
+}
+
+/// What:
+///  A query with no request list does not wait for the report of a writer it never started.
+/// Why:
+///  A typed push asks several such queries,
+///  and each one waited the whole settling time of a writer.
+///  The fastest of a few runs is judged:
+///  the wait would lengthen every run,
+///  while a busy machine lengthens only some.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Math.min(...durations)).toBeLessThan(WRITER_SETTLE_CEILING);
+/// ```
+#[test]
+fn a_query_without_a_request_list_waits_for_no_writer() {
+    let root: PathBuf = fixture("manual-push-no-input-no-wait");
+    git(root.as_path(), &["init", "--quiet"]);
+    let context: PushGit = git_for(root.as_path());
+    let arguments: Vec<OsString> = vec![OsString::from("rev-parse"), OsString::from("--git-dir")];
+    let mut fastest: Duration = Duration::MAX;
+    for _run in 0..5 {
+        let began: Instant = Instant::now();
+        run_git_bytes(&context, arguments.as_slice(), None).expect("Git names its directory");
+        fastest = fastest.min(began.elapsed());
+    }
+    remove(root.as_path());
+    assert!(
+        fastest < WRITER_SETTLE_CEILING,
+        "the fastest of the runs still took {fastest:?}"
     );
 }

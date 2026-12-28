@@ -43,6 +43,14 @@ fn each_kind_of_value_gets_its_form() {
         "/mnt/work-1_a.b,c=d:e@f%g+h"
     );
     assert_eq!(shell_quote(b"=ab"), "'=ab'");
+    for split_by_pwsh in ["-x.env", "-a:b", "ab,", "a,,b", "a,@b", "a,-b.c"] {
+        assert_eq!(
+            shell_quote(split_by_pwsh.as_bytes()),
+            format!("'{split_by_pwsh}'"),
+            "pwsh reads the bare word as more than one word, or not at all"
+        );
+    }
+    assert_eq!(shell_quote(b"-rf"), "-rf");
     assert_eq!(
         shell_quote(b"/mnt/work; sudo reboot"),
         "'/mnt/work; sudo reboot'"

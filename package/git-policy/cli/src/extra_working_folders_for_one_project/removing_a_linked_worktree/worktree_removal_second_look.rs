@@ -274,17 +274,6 @@ pub(crate) fn why_the_worktree_stays(
             return Some(reason);
         }
     }
-    // The unshown push failures and the unfinished pushes of this worktree live in its own Git directory, which the
-    // removal deletes, so they are copied into a removal snapshot before anything is deleted. A record that cannot be
-    // copied keeps the worktree, because the copy is the only thing left of it after the removal.
-    let unsaved: Vec<String> = snapshot_one(look.common_dir, admin);
-    if !unsaved.is_empty() {
-        return Some(format!(
-            "the unshown push failures and the unfinished pushes its own Git directory holds could not all be copied into a removal snapshot, so nothing is removed and they stay in {}: {}",
-            admin.display(),
-            unsaved.join(" ")
-        ));
-    }
     // A commit only this worktree's own state names dies with it, and an edit a mark hides goes with it unseen: both are
     // Git work no removal destroys, and one question asks about both.
     if let Some(why) = git_work_it_would_destroy(
@@ -296,7 +285,7 @@ pub(crate) fn why_the_worktree_stays(
     ) {
         return Some(why);
     }
-    return ignored_files_reason(
+    let kept_by_its_files: Option<String> = ignored_files_reason(
         &TheIgnoredFileCheck {
             context: look.context,
             common_dir: look.common_dir,
@@ -308,6 +297,22 @@ pub(crate) fn why_the_worktree_stays(
         admin,
         creation,
     );
+    if kept_by_its_files.is_some() {
+        return kept_by_its_files;
+    }
+    // The unshown push failures and the unfinished pushes of this worktree live in its own Git directory, which the
+    // removal deletes, so they are copied into a removal snapshot before anything is deleted. A record that cannot be
+    // copied keeps the worktree, because the copy is the only thing left of it after the removal. This comes last: a copy
+    // of a worktree that then stays is told later as pushes that failed, though they had been shown or had finished.
+    let unsaved: Vec<String> = snapshot_one(look.common_dir, admin);
+    if !unsaved.is_empty() {
+        return Some(format!(
+            "the unshown push failures and the unfinished pushes its own Git directory holds could not all be copied into a removal snapshot, so nothing is removed and they stay in {}: {}",
+            admin.display(),
+            unsaved.join(" ")
+        ));
+    }
+    return None;
 }
 
 /// What:

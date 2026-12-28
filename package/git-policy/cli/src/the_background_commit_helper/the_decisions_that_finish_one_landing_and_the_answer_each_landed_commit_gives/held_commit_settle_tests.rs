@@ -242,6 +242,15 @@ fn a_held_commit_lands_once_the_lock_is_gone() {
             commit: held.new.clone()
         }
     );
+    let said: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::landed(
+        &held,
+        held.new.as_str(),
+        false,
+    );
+    assert!(
+        said.contains("its push goes out now") && !said.contains("not released"),
+        "the settlement releases the push, so the line does not say it stays: {said}"
+    );
     assert_eq!(
         head_of(repo.as_path()),
         held.new,

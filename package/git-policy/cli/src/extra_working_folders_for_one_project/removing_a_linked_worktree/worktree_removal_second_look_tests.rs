@@ -20,6 +20,12 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     OpensRegularFiles,
 };
 use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_comparisons::ComparisonMemory;
+/// Where the records of a worktree about to go are copied.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
+/// How a push ended.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
+/// The record of a failed push nobody has seen.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_push_failure;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
@@ -535,6 +541,42 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
         said.contains("person.log"),
         "the reason names the file: {said}"
     );
+}
+
+/// What:
+///  A worktree its own files keep leaves no removal snapshot of its failed push,
+///  and the look that lets it go takes one.
+/// Why:
+///  The snapshot is told to the next command as pushes that failed,
+///  once the worktree is gone;
+///  one of a worktree that stayed would tell a notice the person had read there long before.
+#[test]
+fn a_worktree_its_files_keep_leaves_no_removal_snapshot() {
+    let fixture: Fixture = a_repository_with_a_worktree("second-look-no-snapshot", "*.log\n");
+    record_push_failure(
+        fixture.admin().as_path(),
+        "refs/heads/topic",
+        "0123456789abcdef0123456789abcdef01234567",
+        PushOutcome::Refused,
+        "refused by test policy",
+    )
+    .expect("a push failure nobody has seen");
+    let own_file: PathBuf = fixture.worktree.join("person.log");
+    std::fs::write(own_file.as_path(), b"what the person wrote\n").expect("an ignored file");
+    let snapshots: PathBuf = fixture.common.join(SNAPSHOT_DIRECTORY);
+    let kept: String = the_second_look_names(&fixture).expect("the ignored file keeps it");
+    assert!(kept.contains("person.log"), "{kept}");
+    assert!(
+        !snapshots.exists(),
+        "a worktree that stays has nothing to tell after it is gone"
+    );
+    std::fs::remove_file(own_file.as_path()).expect("the person takes the file away");
+    assert_eq!(the_second_look_names(&fixture), None);
+    assert!(
+        snapshots.exists(),
+        "the failure is copied before the worktree goes"
+    );
+    remove(fixture.root.as_path());
 }
 
 /// What:
