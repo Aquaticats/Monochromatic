@@ -111,17 +111,21 @@ fn run_generator(
         let text: String = format!("#!/bin/sh\nprintf '%s 7.7.1\\n' '{shell}'\n");
         write_program(&bin.join(shell), text.as_str());
     }
-    for program in ["awk", "date", "sh"] {
-        std::os::unix::fs::symlink(
-            if program == "sh" {
-                Path::new("/bin/sh").to_path_buf()
-            } else {
-                Path::new("/usr/bin").join(program)
-            },
-            bin.join(program),
-        )
-        .expect("own folder program link");
-    }
+    fs::copy("/bin/sh", bin.join("sh")).expect("own shell copy");
+    write_program(
+        &bin.join("awk"),
+        r#"#!/bin/sh
+while IFS= read -r line; do
+  case "$line" in *[![:space:]]*) printf '%s\n' "$line"; exit 0;; esac
+done
+exit 0
+"#,
+    );
+    write_program(&bin.join("date"), "#!/bin/sh\necho 1798363021\n");
+    write_program(
+        &bin.join("tee"),
+        "#!/bin/sh\nappend=0\nif [ \"$1\" = \"--append\" ]; then append=1; shift; fi\nif [ \"$append\" = 1 ]; then cat >> \"$1\"; else cat > \"$1\"; fi\ncat \"$1\"\n",
+    );
     let log_path = scratch.path().join("gate.log");
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];

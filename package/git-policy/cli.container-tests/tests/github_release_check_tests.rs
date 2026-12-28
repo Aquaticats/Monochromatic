@@ -152,22 +152,38 @@ fn gate_final_status_requires_every_proof_and_stage() {
     assert_eq!(gate_final_status_of(green.as_str(), 0), 0);
     assert_eq!(gate_final_status_of(green.as_str(), 1), 1);
     let no_controls: String = green.replace("PID NAMESPACE CONTROLS RAN: 4 of 4\n", "");
-    assert_eq!(gate_final_status_of(no_controls.as_str(), 0), 1);
+    assert_eq!(
+        gate_final_status_of(no_controls.as_str(), 0),
+        1,
+        "missing process controls"
+    );
     let no_shadow: String = green
         .lines()
         .filter(|line| return !line.contains("GATE-PODMAN-SHADOW="))
         .collect::<Vec<_>>()
         .join("\n");
-    assert_eq!(gate_final_status_of(no_shadow.as_str(), 0), 1);
+    assert_eq!(
+        gate_final_status_of(no_shadow.as_str(), 0),
+        1,
+        "missing podman proof"
+    );
     let no_pwsh: String = green
         .lines()
         .filter(|line| return !line.contains("GATE-SHELL=pwsh"))
         .collect::<Vec<_>>()
         .join("\n");
-    assert_eq!(gate_final_status_of(no_pwsh.as_str(), 0), 1);
+    assert_eq!(
+        gate_final_status_of(no_pwsh.as_str(), 0),
+        1,
+        "missing shell version"
+    );
     let unacknowledged: String =
         format!("{green}1798363005     BTRFS CONTROL NOT RUN: some_control\n");
-    assert_eq!(gate_final_status_of(unacknowledged.as_str(), 0), 1);
+    assert_eq!(
+        gate_final_status_of(unacknowledged.as_str(), 0),
+        1,
+        "Btrfs skip nobody acknowledged"
+    );
     let acknowledged: String = format!(
         "{green}1798363005     BTRFS CONTROL NOT RUN: some_control (fixture root /b is on Tmpfs; this control needs a filesystem that is not btrfs)\n"
     );
@@ -258,7 +274,7 @@ fn another_commit_or_a_missing_check_makes_the_verdict_red() {
         checks_result_ok: true,
         checks_deadline_seconds: 900.0,
     });
-    assert_eq!(status_red_check, 2);
+    assert_eq!(status_red_check, 2, "missing check");
     let wrong_commit: String = checks_log_for("other", one_missing.as_slice());
     fs::write(checks_log_path.as_path(), wrong_commit.as_str()).expect("checks log");
     prepare_answers_of(
@@ -271,7 +287,8 @@ fn another_commit_or_a_missing_check_makes_the_verdict_red() {
     assert!(
         !Path::new(&answers_directory_of(gate_log_text.as_str()))
             .join("started.json")
-            .exists()
+            .exists(),
+        "another commit"
     );
     let status_wrong_commit: i32 = run_github_verdict(&GithubVerdictInput {
         gate_log: gate_log_text.as_str(),
@@ -281,7 +298,7 @@ fn another_commit_or_a_missing_check_makes_the_verdict_red() {
         checks_result_ok: true,
         checks_deadline_seconds: 900.0,
     });
-    assert_eq!(status_wrong_commit, 2);
+    assert_eq!(status_wrong_commit, 2, "another commit");
 }
 
 #[test]
@@ -307,7 +324,7 @@ fn a_red_gate_result_or_missing_verdict_makes_the_final_status_red() {
         checks_result_ok: true,
         checks_deadline_seconds: 900.0,
     });
-    assert_eq!(status_red_gate, 1);
+    assert_eq!(status_red_gate, 1, "red gate result");
     fs::write(gate_log_path.as_path(), "").expect("empty gate log");
     let status_no_verdict: i32 = run_github_verdict(&GithubVerdictInput {
         gate_log: gate_log_text.as_str(),
@@ -317,7 +334,7 @@ fn a_red_gate_result_or_missing_verdict_makes_the_final_status_red() {
         checks_result_ok: true,
         checks_deadline_seconds: 900.0,
     });
-    assert_eq!(status_no_verdict, 1);
+    assert_eq!(status_no_verdict, 1, "missing verdict");
     append_gate_exit_status_to(gate_log_text.as_str(), 1).expect("status appended");
     let appended: String = fs::read_to_string(gate_log_path.as_path()).expect("log reads");
     assert!(appended.ends_with("gate-exit-status=1\n"));
