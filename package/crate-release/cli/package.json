@@ -8,6 +8,7 @@
     "crate-release": "bin/release.ts",
     "crate-release-push": "bin/push-release.ts",
     "crate-release-prepare": "bin/prepare-release.ts",
+    "crate-release-report-last-checks": "bin/report-last-checks.ts",
     "crate-release-merge": "bin/merge-release.ts",
     "crate-release-dispatch": "bin/dispatch-release.ts",
     "crate-release-await": "bin/await-release.ts",

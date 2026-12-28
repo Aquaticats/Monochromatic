@@ -10725,8 +10725,17 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and the `cargo-publish.yml` run that its `publish` job dispatches on that branch publishes the crate,
   builds the tarballs of the GitHub release
   and merges the bump into `main`.
-  Both are followed to their own end,
-  reading what each run says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
+  The release run is followed to its own end,
+  and the publish run until every job that decides the release passed or one such job failed;
+  once the deciding jobs passed and the release has its files,
+  `native.release.wait` exits 0 without waiting for the two long Git wrapper checks beside the release.
+  It prints the release and one line naming the checks still running with their link
+  and the command with `--wait-for-checks` that waits for them,
+  and names plainly a long check already red without failing for it.
+  A deciding job that failed ends it red at once,
+  also while checks run;
+  `--wait-for-checks` waits for the long checks too.
+  Each run is read from what it says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,
   a run that failed names the job and the step that did not pass,
   and a run that is still building says which jobs it waits for

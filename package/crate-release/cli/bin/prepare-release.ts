@@ -18,7 +18,11 @@ import {
   releaseBranchOutput,
   releaseGenerationFile,
 } from '../src/constants.ts';
-import { loadCrateRegistry } from '../src/crate-registry.ts';
+import {
+  findCrate,
+  loadCrateRegistry,
+} from '../src/crate-registry.ts';
+import { reportLastChecksForCrate } from '../src/last-checks-runtime.ts';
 import { parsePrepareArguments } from '../src/prepare-options.ts';
 import {
   assertTagCanBeMade,
@@ -106,6 +110,24 @@ async function execute(argv: readonly string[]): Promise<number> {
     registry: function knownRegistry() {
       return registry;
     },
+  });
+  /**
+   The crate's release checks, whose last finished GitHub runs print before anything is refused or changed.
+   */
+  const entry = findCrate({
+    registry,
+    name: options.subject
+      .crate,
+  });
+  await reportLastChecksForCrate({
+    root: options.subject
+      .root,
+    repo: options.subject
+      .repo,
+    targetCommit: options.commit,
+    crateDirectory: entry.crateDirectory,
+    checks: entry.releaseChecks ?? [],
+    print: console.log,
   });
   /**
    The file that says which generation of the release steps the dispatched ref holds.

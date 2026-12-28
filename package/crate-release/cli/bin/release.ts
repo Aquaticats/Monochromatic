@@ -17,6 +17,8 @@ import {
   loadCrateRegistry,
 } from '../src/crate-registry.ts';
 import { assertDependenciesReachCratesIo } from '../src/crates-io-dependency-check.ts';
+import { repositoryVariable, } from '../src/constants.ts';
+import { reportLastChecksForCrate } from '../src/last-checks-runtime.ts';
 import { parseReleaseArguments } from '../src/release-options.ts';
 import { runRelease } from '../src/release-run.ts';
 import type { ReleaseStep } from '../src/release-steps.ts';
@@ -126,6 +128,25 @@ async function execute(argv: readonly string[]): Promise<number> {
       return registry;
     },
   });
+  /**
+   The crate's registry entry, when its name is one this package lists, with any release checks it names.
+   */
+  const entry = registry.get(options.crateName);
+  if ((entry?.releaseChecks !== undefined) && (entry.releaseChecks
+    .length
+    > 0)) {
+    /**
+     Repository as the runner names it, absent on a machine where gh reads it from the checkout.
+     */
+    const repo = process.env[repositoryVariable];
+    await reportLastChecksForCrate({
+      root: options.root,
+      ...((repo === undefined) || (repo === '') ? {} : { repo }),
+      crateDirectory: entry.crateDirectory,
+      checks: entry.releaseChecks,
+      print: console.log,
+    });
+  }
   // A release that goes to crates.io needs every dependency in the repository to be there too, so it is refused here,
   // before a file is edited.
   await assertDependenciesReachCratesIo({

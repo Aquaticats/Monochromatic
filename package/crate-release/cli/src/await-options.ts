@@ -14,6 +14,7 @@ import {
   requiredValue,
   rootOf,
   splitArguments,
+  switchGiven,
 } from './option-parsing.ts';
 import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { parseRunReference } from './run-results.ts';
@@ -51,6 +52,10 @@ export type AwaitOptions = PublishCheckSettings & {
    */
   readonly version: string;
   /**
+   Whether to wait for the long checks beside the release to end too.
+   */
+  readonly waitForChecks: boolean;
+  /**
    What becomes of the crate's older versions on crates.io once this one is out.
    */
   readonly olderVersions: OlderVersionsRule;
@@ -62,6 +67,7 @@ export type AwaitOptions = PublishCheckSettings & {
 const awaitOptionDefinitions = {
   'root': { type: 'string' },
   'crate': { type: 'string' },
+  'wait-for-checks': { type: 'boolean' },
   ...publishCheckOptionDefinitions,
 } as const;
 
@@ -156,6 +162,10 @@ export async function parseAwaitArguments({
     version: assertReleaseVersion({
       option: '<version>',
       value: version
+    }),
+    waitForChecks: switchGiven({
+      raw,
+      name: 'wait-for-checks'
     }),
     ...parsePublishCheckSettings({
       raw,

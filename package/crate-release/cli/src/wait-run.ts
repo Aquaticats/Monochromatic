@@ -27,6 +27,12 @@ import {
   type WaitRunner,
 } from './follow-run.ts';
 import type { ProgramResult, } from './run-program.ts';
+import {
+  decidingJobsPassedAndOnlyChecksOpen,
+  releaseJobsThatDidNotPass,
+  type RunOutcome,
+} from './run-outcome.ts';
+import { describeReleaseCheckStatus } from './release-check-status-line.ts';
 import { buildRunListArguments } from './run-request-arguments.ts';
 import {
   buildCratesIoArguments,
@@ -143,6 +149,67 @@ export type PublishCheckInput = Pick<
   >;
 
 /**
+ Whether a publish run can stop being followed before the run itself ends: a deciding job failed, or every deciding job
+ passed and only the long checks remain.
+
+ @param value - what the publish run says about itself
+
+ @returns true when the release is decided or failed
+
+ @example
+ ```ts
+ decidingReleaseSettled(outcome);
+ ```
+ */
+function decidingReleaseSettled(value: RunOutcome): boolean {
+  /**
+   Deciding jobs that ended without passing.
+   */
+  const failed = releaseJobsThatDidNotPass(value);
+  if (failed.length > 0)
+    return true;
+  return decidingJobsPassedAndOnlyChecksOpen(value);
+}
+
+/**
+ Link of a run, from its answer or the named repository.
+
+ @param outcome - what the run says about itself
+
+ @param repo - repository named on the command line, when one was
+
+ @param runId - numeric run identifier
+
+ @returns the link, or an empty text when neither names one
+
+ @example
+ ```ts
+ runLinkOf({ outcome, repo: 'o/r', runId: '77' });
+ ```
+ */
+function runLinkOf({
+  outcome,
+  repo,
+  runId,
+}: {
+  readonly outcome: Lookup<RunOutcome>;
+  readonly repo?: string;
+  readonly runId: string;
+}): string {
+  if (!outcome.found)
+    return '';
+  /**
+   What the run says about itself.
+   */
+  const { value } = outcome;
+  if (value.link !== undefined)
+    return value.link;
+  if (repo === undefined)
+    return '';
+  return `https://github.com/${repo}/actions/runs/${runId}`;
+}
+
+/**
  Follow a publish workflow run to its own end, then check crates.io and the GitHub release.
 
  The run is the one that publishes the crate and the one whose jobs build and upload the archives, so the archives the
@@ -176,6 +243,10 @@ export type PublishCheckInput = Pick<
 
  @returns zero when the publish is complete and no older version is left to yank, the failure status otherwise
 
+ @param waitForChecks - true to follow the run until it ends; false to stop once the deciding jobs passed or failed
+
+ @param checksWaitCommand - command printed for waiting on the long checks too
+
  @example
  ```ts
  await checkPublishedRun({ options, run, sleep, runId: '77', print: console.log });
@@ -188,6 +259,8 @@ export async function checkPublishedRun({
   runId,
   print,
   startAgain = false,
+  waitForChecks = true,
+  checksWaitCommand = '',
 }: {
   readonly options: PublishCheckInput;
   readonly run: WaitRunner;
@@ -195,6 +268,8 @@ export async function checkPublishedRun({
   readonly runId: string;
   readonly print: (line: string) => void;
   readonly startAgain?: boolean;
+  readonly waitForChecks?: boolean;
+  readonly checksWaitCommand?: string;
 }): Promise<number> {
   /**
    What the run said about itself when it ended, or why it never did.
@@ -206,7 +281,8 @@ export async function checkPublishedRun({
     print,
     workflow: options.workflow,
     runId,
-    startAgain
+    startAgain,
+    ...(waitForChecks ? {} : { stopWhen: decidingReleaseSettled }),
   });
   /**
    Whether the label rule sends the version to crates.io, and why not when it does not.
@@ -272,18 +348,48 @@ export async function checkPublishedRun({
     release,
     shipsReleaseArchives: options.shipsReleaseArchives,
   });
+  /**
+   Link of the run, from its answer or the named repository.
+   */
+  const runLink = runLinkOf({
+    outcome,
+    ...(options.repo === undefined ? {} : { repo: options.repo }),
+    runId,
+  });
+  /**
+   Line about the long checks beside the release, when any still run or ended red.
+   */
+  const checksLine = outcome.found
+    ? describeReleaseCheckStatus({
+      outcome: outcome.value,
+      runLink,
+      waitCommand: checksWaitCommand,
+    })
+    : missingValue('The run gave no outcome.');
+  /**
+   What was found, with the check line before the verdict.
+   */
+  const lines = [...report.lines];
+  if (checksLine.found) {
+    /**
+     Verdict, which stays the last line.
+     */
+    const verdict = lines.pop();
+    if (verdict !== undefined) {
+      lines.push(
+        checksLine.value,
+        verdict,
+      );
+    }
+  }
   if ((!report.ok) || (!route.goes)) {
-    for (const line of report.lines)
+    for (const line of lines)
       print(line);
     return report.ok ? 0 : failureExitCode;
   }
   /**
    What was found, and the verdict, which is the last line of a wait: whoever stops reading at it has not cut off the
-   yanks.
-   */
-  const { lines } = report;
-  /**
-   How many lines come before the verdict.
+   yanks; how many lines come before it.
    */
   const findings = lines.length - 1;
   for (const line of lines.slice(

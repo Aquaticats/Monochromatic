@@ -56,16 +56,17 @@ and makes the two trial branches,
 so that run publishes nothing and changes nothing on `main`;
 the second dispatch starts the real release,
 whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publish run on it.
-`crate-release-await` follows that publish run to its end and prints what the release produced:
+`crate-release-await` follows that publish run until every job that decides its release passed and prints what the release produced:
 the commit the publish run was built from,
 the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
 the yank of the older version ("Older versions are yanked"),
-and `PUBLISHED example-tool-v0.2.1` when every check passed.
+and `PUBLISHED example-tool-v0.2.1` when every deciding job passed.
 It exits 0 only when every named release job of both runs passed,
 crates.io holds the version,
-the release holds the expected archives and the older version is yanked.
-A run that is red only because the two Git wrapper checks beside its release failed still counts as passed.
+the release holds the expected archives and the older version is yanked;
+it ends without waiting for the two long Git wrapper checks beside the release unless `--wait-for-checks` is given.
+A run that is red only because those checks failed still counts as passed.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -257,6 +258,11 @@ and both matter to whoever waits for it:
   not by the run's conclusion:
   the two Git wrapper checks beside a release do not hold it back,
   and a run that is red because they failed still counts as published.
+  Such a run is red on GitHub because a check job failed,
+  while its publish,
+  release and merge jobs ended on their own;
+  no job needs the two checks,
+  so a release goes out beside them and when they are red.
 
 Every archive is compiled with the nightly toolchain `chromapm.lock.json` names,
 on the runner its registry entry names.
@@ -464,9 +470,27 @@ so it has no `test-crate` job:
   "Consequences"),
   so they see it at a later push or scheduled run,
   after the alpha is out.
-- The publish runs of different pushes still wait in one queue,
-  so an alpha pushed while an earlier run is publishing waits for that whole run,
-  its tests included.
+- The publish runs of different crates wait in one queue per crate,
+  rehearsal and real alike,
+  so one crate's long Git wrapper checks hold no other crate's release.
+  A newer run of the same crate waits in its crate's group until the earlier run ends;
+  before starting it,
+  the publish step of `crate-release.yml` looks for an unfinished `cargo-publish.yml` run of the same crate and kind.
+  Only when `merge-release`,
+  the last deciding job that needs every other deciding job,
+  ended and passed,
+  and only a Git wrapper check of an older commit remains,
+  does it reread that run and cancel it,
+  print one line with its link,
+  and go on;
+  the checks run again for the newer commit.
+  The gap left between that reread and the cancel cannot stop a release,
+  because `merge-release` had already passed.
+  When `merge-release` or any other deciding job is open or failed,
+  it leaves the earlier run alone and the new one waits in the queue.
+  A real release never counts a rehearsal run and a rehearsal never counts a real one;
+  it never cancels another crate's run,
+  and a failed question or cancellation stops nothing.
 
 For every other version:
 
@@ -541,6 +565,55 @@ What the record does not say:
   for a commit whose tests failed.
   It stays a workflow artifact,
   and no release holds it.
+
+## What a release preparation prints about the last checks
+
+A crate whose registry entry names `releaseChecks` gets one line per check when its release is prepared,
+from `bin/report-last-checks.ts`,
+from `bin/prepare-release.ts`,
+and from the release command.
+Each line names the newest run that counts for the release:
+its commit is contained in the release's commit,
+as GitHub's compare endpoint answers `ahead` or `identical`.
+Runs on other branches do not count;
+when none counts,
+the line says so and names the newest other run as the newest run that looked at another branch,
+without its red tests.
+A cancelled run,
+a run whose verdict job was skipped,
+and a red run whose log is gone are stepped over and counted in the same line.
+The line gives the commit and time,
+how many commits of the package came after it,
+and either `nothing red` or the red test and stage names with the run's link.
+
+Names come from what each run keeps:
+the release check's two log artifacts,
+because the verdict job's log names only Pants tasks while those logs hold nextest's `FAIL` and `Summary` lines
+and the gate's stage and PID-namespace control failure lines;
+and the ZFS run's `check every share and test` job log,
+because no check artifact holds it,
+whose nextest `FAIL` and `Summary` lines name the red tests.
+
+Containment and the commit count use GitHub's REST API,
+because the release job checks out with `fetch-depth: 1`.
+The compare endpoint answers `ahead`,
+`identical`,
+`behind` or `diverged` and is limited to 250 commits without paging,
+which does not matter for its status.
+The commits endpoint lists commits touching the crate directory with `sha` and `since` the checked run's creation time,
+pages of 100 until a short page.
+What cannot be known is said,
+never replaced with a wrong count.
+The report never stops a preparation:
+no finished run,
+no run that counts,
+GitHub not answering,
+or a gone log is each said in one plain line,
+bounded by one 30 second GitHub time bound and the package's rate-limit waiter.
+Run it alone,
+read-only,
+with
+`node package/crate-release/cli/bin/report-last-checks.ts --crate <name> [--commit <sha>]`.
 
 ## Labels and crates.io
 
@@ -797,6 +870,15 @@ all optional:
   (the labels live in `src/test-runner-labels.ts`),
   instead of GitHub's `ubuntu-latest`;
   `monochromatic-git-policy-cli` sets it true.
+
+`releaseChecks` is optional:
+the GitHub checks whose last finished run a release preparation reports.
+Each entry names the check,
+its workflow file,
+the job names it has when called from `cargo-publish.yml`,
+and where a red run keeps its test and stage names.
+Only `monochromatic-git-policy-cli` names it,
+so every other crate asks GitHub nothing for this report.
 
 The wait commands read `keepsOlderVersions`,
 optional:
@@ -1232,12 +1314,21 @@ The command
     oldest first.
     When no run matches,
     the last result lists every run seen and why it was passed over;
-3.  follows the `cargo-publish.yml` run to its own end the same way,
+3.  follows the `cargo-publish.yml` run until every job that decides its release passed or one such job failed,
     then checks crates.io (unless the version never goes there) and the GitHub release for the expected assets,
     as the wait command does.
-    A run that is still building keeps the wait going,
+    As soon as every deciding job passed and the release has its files it exits 0,
+    without waiting for the long checks beside the release:
+    it prints the release and one line naming the checks still running with their link
+    and the `crate-release-await --crate <name> --wait-for-checks <run> <version>` command that waits for them.
+    A deciding job that failed ends the wait red at once,
+    also while checks run.
+    A long check that already ended red is named plainly in that line and does not fail the release.
+    A run with no long check jobs is followed to its own end as before.
+    While a deciding job is still building the wait keeps going,
     with a line per look naming the jobs it is still running,
     until the look limit.
+    The flag `--wait-for-checks` waits for the long checks to end too.
 
 ### A job GitHub had no machine for
 
@@ -1319,7 +1410,8 @@ Its publish check options (`--workflow`,
 `--tag-template`,
 `--asset-template`,
 `--user-agent`,
-`--max-time`) are those of the wait command.
+`--max-time`) are those of the wait command,
+and `--wait-for-checks` makes it wait for the long checks beside the release as well.
 
 ## Push command
 

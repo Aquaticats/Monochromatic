@@ -1,4 +1,7 @@
-import { jobsNotDecidingRelease, } from './constants.ts';
+import {
+  jobsNotDecidingRelease,
+  mergeJobName,
+} from './constants.ts';
 import {
   isRecord,
   parseJson,
@@ -50,6 +53,10 @@ export type RunJob = {
    answer held none.
    */
   readonly databaseId?: number;
+  /**
+   Address of the job at GitHub, when the answer gave one.
+   */
+  readonly link?: string;
   readonly name: string;
   readonly status: string;
   readonly conclusion: string;
@@ -74,6 +81,10 @@ export type RunOutcome = {
    one. Absent when the answer held none.
    */
   readonly attempt?: number;
+  /**
+   Address of the run at GitHub, when the answer gave one.
+   */
+  readonly link?: string;
   readonly jobs: readonly RunJob[];
 };
 
@@ -91,6 +102,34 @@ export type RunOutcome = {
  */
 function conclusionOf(value: unknown): string {
   return ((typeof value) === 'string') ? value : '';
+}
+
+/**
+ Read the link an answer gave for a run or a job.
+
+ @param value - the answer record
+
+ @returns the first non-empty link of the forms GitHub uses, or nothing when it gave none
+
+ @example
+ ```ts
+ linkOf({ html_url: 'https://github.com/o/r/actions/runs/1' });
+ ```
+ */
+function linkOf(value: Readonly<Record<string, unknown>>): Lookup<string> {
+  /**
+   Address under the field GitHub's REST API uses.
+   */
+  const html = value.html_url;
+  if (((typeof html) === 'string') && (html !== ''))
+    return foundValue(html);
+  /**
+   Address under the field `gh run view` uses.
+   */
+  const recorded = value.url;
+  if (((typeof recorded) === 'string') && (recorded !== ''))
+    return foundValue(recorded);
+  return missingValue('The answer holds no link.');
 }
 
 /**
@@ -135,20 +174,25 @@ function parseSteps(job: Readonly<Record<string, unknown>>): readonly RunStep[] 
  parseJobs([]);
  ```
  */
-function parseJobs(jobs: readonly unknown[]): readonly RunJob[] {
+export function parseRunJobs(jobs: readonly unknown[]): readonly RunJob[] {
   return jobs
     .flatMap(function toJob(job) {
-      return isRecord(job)
+      if (!(isRecord(job)
         && ((typeof job.name) === 'string')
-        && ((typeof job.status) === 'string')
-        ? [{
-          ...(((typeof job.id) === 'number') ? { databaseId: job.id as number } : {}),
-          name: job.name as string,
-          status: job.status as string,
-          conclusion: conclusionOf(job.conclusion),
-          steps: parseSteps(job),
-        }]
-        : [];
+        && ((typeof job.status) === 'string')))
+        return [];
+      /**
+       Link GitHub gave the job, when it gave one.
+       */
+      const link = linkOf(job);
+      return [{
+        ...(((typeof job.id) === 'number') ? { databaseId: job.id as number } : {}),
+        ...(link.found ? { link: link.value } : {}),
+        name: job.name as string,
+        status: job.status as string,
+        conclusion: conclusionOf(job.conclusion),
+        steps: parseSteps(job),
+      }];
     });
 }
 
@@ -241,13 +285,18 @@ export function parseRunOutcome({
     return missingValue('The run answer holds no workflow name.');
   if ((typeof status) !== 'string')
     return missingValue('The run answer holds no status.');
+  /**
+   Link GitHub gave the run, when it gave one.
+   */
+  const link = linkOf(answer.value);
   return foundValue({
     workflowName,
     createdAt: createdAt.value,
     status,
     conclusion: conclusionOf(conclusion),
     ...(((typeof attempt) === 'number') ? { attempt: attempt as number } : {}),
-    jobs: parseJobs(jobs),
+    ...(link.found ? { link: link.value } : {}),
+    jobs: parseRunJobs(jobs),
   });
 }
 
@@ -382,6 +431,150 @@ export function isReleaseDecidingJobName(name: string): boolean {
 }
 
 /**
+ The jobs of a run split by whether they decide its release or are long checks beside it.
+ */
+export type ReleaseJobGroups = {
+  readonly deciding: readonly RunJob[];
+  readonly checks: readonly RunJob[];
+};
+
+/**
+ Split a run's jobs into those that decide whether its release is out and the long checks beside it.
+
+ @param outcome - what the run says about itself
+
+ @returns the deciding jobs and the checks
+
+ @example
+ ```ts
+ releaseJobGroups(outcome);
+ ```
+ */
+export function releaseJobGroups(outcome: RunOutcome): ReleaseJobGroups {
+  return {
+    deciding: outcome.jobs
+      .filter(function decidesRelease(job) {
+        return isReleaseDecidingJobName(job.name);
+      }),
+    checks: outcome.jobs
+      .filter(function isCheck(job) {
+        return !isReleaseDecidingJobName(job.name);
+      }),
+  };
+}
+
+/**
+ Whether every job of a run that decides its release ended and passed, leaving only a check still open.
+
+ @param outcome - what the run says about itself
+
+ @returns true when the run may be cancelled for the next release of its crate
+
+ @example
+ ```ts
+ decidingJobsPassedAndOnlyChecksOpen(outcome);
+ ```
+ */
+export function decidingJobsPassedAndOnlyChecksOpen(outcome: RunOutcome): boolean {
+  /**
+   The run's deciding jobs and long checks.
+   */
+  const groups = releaseJobGroups(outcome);
+  /**
+   The last deciding job, which needs every other deciding job.
+   */
+  const last = outcome.jobs
+    .find(function isMerge(job) {
+      return job.name === mergeJobName;
+    });
+  if ((last === undefined)
+    || (last.status !== completedStatus)
+    || (!passingConclusions.includes(last.conclusion)))
+    return false;
+  /**
+   The run's deciding jobs and long checks.
+   */
+  const {
+    deciding,
+    checks,
+  } = groups;
+  /**
+   Whether every deciding job ended and passed.
+   */
+  const decidingPassed = (deciding.length > 0)
+    && deciding.every(function endedPassed(job) {
+      return (job.status === completedStatus) && passingConclusions.includes(job.conclusion);
+    });
+  /**
+   Whether a check is still open.
+   */
+  const checkOpen = checks.some(function isOpen(job) {
+    return job.status !== completedStatus;
+  });
+  return decidingPassed && checkOpen;
+}
+
+/**
+ Whether a job finished without passing.
+
+ @param job - one job of the run
+
+ @returns true when the job has a conclusion that is not a passing one
+
+ @example
+ ```ts
+ jobDidNotPass({ name: 'merge-release', status: 'completed', conclusion: 'failure', steps: [] });
+ ```
+ */
+function jobDidNotPass(job: RunJob): boolean {
+  return (job.conclusion !== '') && (!passingConclusions.includes(job.conclusion));
+}
+
+/**
+ List the long checks beside a release that have not ended.
+
+ @param outcome - what the run says about itself
+
+ @returns the check jobs still open, in answer order
+
+ @example
+ ```ts
+ releaseChecksStillGoing(outcome);
+ ```
+ */
+export function releaseChecksStillGoing(outcome: RunOutcome): readonly RunJob[] {
+  /**
+   The run's deciding jobs and long checks.
+   */
+  const groups = releaseJobGroups(outcome);
+  return groups.checks
+    .filter(function isOpen(job) {
+      return job.status !== completedStatus;
+    });
+}
+
+/**
+ List the long checks beside a release that ended without passing.
+
+ @param outcome - what the run says about itself
+
+ @returns the check jobs that did not pass, in answer order
+
+ @example
+ ```ts
+ releaseChecksThatDidNotPass(outcome);
+ ```
+ */
+export function releaseChecksThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
+  /**
+   The run's deciding jobs and long checks.
+   */
+  const groups = releaseJobGroups(outcome);
+  return groups.checks
+    .filter(jobDidNotPass);
+}
+
+/**
  List the jobs of a run that decide whether a release is out and ended without passing.
 
  @param outcome - what the run says about itself
@@ -394,10 +587,12 @@ export function isReleaseDecidingJobName(name: string): boolean {
  ```
  */
 export function releaseJobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
-  return jobsThatDidNotPass(outcome)
-    .filter(function decidesRelease(job) {
-      return isReleaseDecidingJobName(job.name);
-    });
+  /**
+   The run's deciding jobs and long checks.
+   */
+  const groups = releaseJobGroups(outcome);
+  return groups.deciding
+    .filter(jobDidNotPass);
 }
 
 /**

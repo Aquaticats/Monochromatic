@@ -333,6 +333,21 @@ export async function awaitRelease({
   }
   print(`publish run built from ${publishRun.value
     .headSha}`);
+  /**
+   Command that waits for the long checks beside the release too.
+   */
+  const checksWaitCommand = [
+    'crate-release-await',
+    '--crate',
+    options.crateName,
+    ...(options.repo === undefined ? [] : [
+      '--repo',
+      options.repo
+    ]),
+    '--wait-for-checks',
+    options.releaseRunId,
+    options.version
+  ].join(' ');
   return await checkPublishedRun({
     options,
     run: sparing,
@@ -341,6 +356,8 @@ export async function awaitRelease({
       .runId,
     print,
     // The publish run too: the jobs started again never ran, and they are what the missing crate or archives wait on.
-    startAgain: true
+    startAgain: true,
+    waitForChecks: options.waitForChecks,
+    checksWaitCommand
   });
 }

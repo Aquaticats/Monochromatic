@@ -481,6 +481,20 @@ export const yankWaitLimitSeconds = 7_200;
 
 //endregion Yanking the older versions of a released crate
 
+//region Release checks printed when a release is prepared
+
+/**
+ Seconds a release preparation may spend asking GitHub about the last finished runs of the crate's release checks.
+
+ A preparation must never wait on GitHub: the report is information for whoever prepares the next release, not a gate.
+ Measured on 2026-12-28 against this repository: the two checks together needed the workflow runs and jobs listings, the
+ two artifacts of the last red release check, and the check job log of the last red ZFS run, and finished in a few
+ seconds; 30 seconds leaves room for a slow answer while keeping a stuck GitHub call short.
+ */
+export const defaultLastChecksGithubSeconds = 30;
+
+//endregion Release checks printed when a release is prepared
+
 //region Publish workflow detection
 
 /**
