@@ -22,10 +22,11 @@ use crate::support_fixture_service::{
 };
 use crate::support_fixture_service_readiness::{
     SERVICE_QUIET_WINDOW,
+    SOCKET_RELEASE_PATIENCE,
     SignsOfWork,
     end_what_answers,
     service_is_serving,
-    wait_until_nothing_listens,
+    wait_until_nothing_listens_or_a_service_serves,
 };
 use crate::support_fixture_service_start::{
     service_executable,
@@ -62,6 +63,7 @@ pub fn start_fixture_service_in(runtime: PathBuf) -> FixtureService {
         children: std::sync::Mutex::new(std::collections::HashMap::new()),
         log_copies: std::sync::Mutex::new(Vec::new()),
         started_by_the_command: std::sync::Mutex::new(Vec::new()),
+        patience_for_silence: SOCKET_RELEASE_PATIENCE,
         runtime,
     };
 }
@@ -142,7 +144,8 @@ impl FixtureService {
             );
         // A service ended a moment ago may still hold the socket; the new one would end with its address in use while the poll below
         //  connected to the old one and called the new one ready.
-        wait_until_nothing_listens(&address);
+        let _serving: bool =
+            wait_until_nothing_listens_or_a_service_serves(&address, self.patience_for_silence);
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
             git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::EARLIER_SERVICE_WORDS

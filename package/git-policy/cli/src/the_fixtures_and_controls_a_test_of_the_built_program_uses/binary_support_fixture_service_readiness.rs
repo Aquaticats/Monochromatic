@@ -148,6 +148,13 @@ pub fn service_is_serving(address: &Bind) -> bool {
 /// not by a longer read.
 const GREETING_READ: std::time::Duration = std::time::Duration::from_secs(1);
 
+/// How long a greeting must go on before the service answering is taken as serving the worktree.
+/// Why `GREETING_READ`:
+///  a traced service dies a moment after its tracer and its address answers in between,
+///  so a first greeting is not yet a service that stays;
+///  a service that is serving greets again after the time one greeting read may spend.
+pub const A_SERVING_SERVICE_IS_TAKEN_AFTER: std::time::Duration = GREETING_READ;
+
 /// How long a fixture waits for an ended service's socket to stop answering before it says the service is still there.
 pub const SOCKET_RELEASE_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -181,17 +188,20 @@ const RETIRE_ASK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 ///  the name is not in the table of unix sockets once its listener is dropped).
 ///
 /// # Panics
-/// When something still answers after `SOCKET_RELEASE_PATIENCE`,
+/// When something still answers after `patience`,
 /// which is a service the fixture did not end.
-pub fn wait_until_nothing_listens(address: &Bind) {
+pub fn wait_until_nothing_listens_or_a_service_serves(
+    address: &Bind,
+    patience: std::time::Duration,
+) -> bool {
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         match reach(address) {
-            Reached::Nothing => return,
+            Reached::Nothing => return false,
             Reached::Ours(_) | Reached::OtherAccount => {}
         }
         assert!(
-            began.elapsed() < SOCKET_RELEASE_PATIENCE,
+            began.elapsed() < patience,
             "something still answers at {} although the fixture ended its service",
             git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(address)
         );
