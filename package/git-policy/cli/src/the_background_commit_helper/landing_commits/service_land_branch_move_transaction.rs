@@ -74,9 +74,8 @@ pub(crate) fn reference_move_transaction(
 /// What:
 ///  The file a landing writes before it starts the Git child that moves its branch and removes when that child ends.
 /// Why:
-///  A service killed while that child runs leaves the file;
-///  the next service's recovery waits for the child's branch
-///  move before deciding the batch never landed.
+///  A service killed while that child runs leaves the file.
+///  The next service's recovery waits for the child's branch move before deciding the batch never landed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
