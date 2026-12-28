@@ -1,6 +1,9 @@
 // Running the ZFS add suite on this throwaway GitHub runner, one matrix share per job.
 
 import {
+  spawnSync,
+} from 'node:child_process';
+import {
   appendFile,
   mkdir,
   readFile,
@@ -14,9 +17,30 @@ import {
   ubuntuGuestZfsDeviceLines,
 } from './expose-the-zfs-device-to-the-delegated-account.ts';
 import {
+  loadTheBuiltModuleStep,
+} from './load-the-built-module-step.ts';
+import {
+  DOWNLOAD_RETRIES,
+  DOWNLOAD_TIMEOUT_SECONDS,
+  FIXTURE_ROOT,
+  KERNEL_BTF,
+  MODULE_BTF,
+  OPENZFS_PREFIX,
+  OPENZFS_RELEASE,
+  OPENZFS_SOURCE,
+  OPENZFS_TARBALL_SHA256,
+  PREPARE_BUILD_TIMEOUT_MS,
   PREPARE_PACKAGES_TIMEOUT_MS,
   RECORD_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
+import {
+  UBUNTU_GUEST_PACKAGES,
+  ubuntuGuestInstallLines,
+} from './prepare-the-ubuntu-guest-install.ts';
+import {
+  ubuntuGuestBtfLines,
+  ubuntuGuestBuildLines,
+} from './prepare-the-ubuntu-guest-build.ts';
 import {
   asAccount,
   splitArms,
@@ -138,15 +162,28 @@ function buildDirectoryOf(options: Options,): string {
  @param options - run options
  */
 export async function prepareThisMachineAsGuest(options: Options,): Promise<void> {
+  const release = spawnSync('uname', ['--kernel-release'], { encoding: 'utf8', },);
+  if ((release.error) || (release.status !== 0) || (release.stdout.trim() === ''))
+    throw new Error(`this machine's kernel release could not be read: ${String(release.error ?? release.stderr,)}`,);
+  const kernelRelease = release.stdout.trim();
+  const install = ubuntuGuestInstallLines({
+    packages: UBUNTU_GUEST_PACKAGES,
+    openZfsTarballUrl: 'https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.tar.gz',
+    openZfsTarballSha256: OPENZFS_TARBALL_SHA256,
+    openZfsTarballPath: '/root/zfs-2.4.4.tar.gz',
+    expectedKernelRelease: kernelRelease,
+    fixtureRoot: FIXTURE_ROOT,
+    prepareLog: '/root/zfs-prepare.log',
+    rootDirectory: '/root',
+    modulesDirectory: '/lib/modules',
+    sysDirectory: '/sys',
+    downloadRetries: DOWNLOAD_RETRIES,
+    downloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+  },);
   await guest({
     options,
     script: [
-      'set -eu',
-      'export DEBIAN_FRONTEND=noninteractive',
-      'apt-get update --quiet',
-      'apt-get install --yes --quiet --no-install-recommends zfsutils-linux zfs-zed apparmor-utils kmod',
-      'modprobe zfs',
-      ...ubuntuGuestZfsDeviceLines({},),
+      ...install,
       'if ! id ubuntu >/dev/null 2>&1; then',
       '  if getent passwd 1000 >/dev/null 2>&1; then',
       '    useradd --non-unique --uid 1000 --create-home --shell /bin/bash ubuntu',
@@ -155,13 +192,44 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
       '  fi',
       'fi',
       'test "$(id -u ubuntu)" = 1000',
-      'systemctl start zfs-zed || true',
-      'echo "zfs probe: btf=$(ls /sys/kernel/btf 2>&1 | tr \"\\n\" \" \") headers=$(ls -d /lib/modules/$(uname -r)/build 2>&1)"',
-      'echo "zfs probe: modules=$(find /lib/modules/$(uname -r) -name \"zfs.ko*\" -o -name \"spl.ko*\" 2>&1)"',
-      'echo "zfs probe: modinfo=$(modinfo -F filename zfs 2>&1) version=$(cat /sys/module/zfs/version 2>&1)"',
     ].join('\n',),
     log: 'this-machine-prepare.log',
     timeout: PREPARE_PACKAGES_TIMEOUT_MS,
+  },);
+  const build = [
+    ...ubuntuGuestBuildLines({
+      openZfsPrefix: OPENZFS_PREFIX,
+      openZfsSource: OPENZFS_SOURCE,
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      procDirectory: '/proc',
+      bootDirectory: '/boot',
+      modulesDirectory: '/lib/modules',
+      sourceDirectory: '/usr/src/linux-zfs-headers',
+      kernelDownloadRetries: DOWNLOAD_RETRIES,
+      kernelDownloadTimeoutSeconds: DOWNLOAD_TIMEOUT_SECONDS,
+      buildLog: '/root/zfs-build.log',
+    },),
+    ...loadTheBuiltModuleStep({ label: 'prepare', },),
+    ...ubuntuGuestZfsDeviceLines({},),
+    ...ubuntuGuestBtfLines({
+      rootDirectory: '/root',
+      sysDirectory: '/sys',
+      modulesDirectory: '/lib/modules',
+      buildLog: '/root/zfs-build.log',
+    },),
+    `test -f ${MODULE_BTF}`,
+    `test -f ${KERNEL_BTF}`,
+    `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib zfs version >> /root/zfs-build.log 2>&1`,
+    `test "$(cat /sys/module/zfs/version)" = ${OPENZFS_RELEASE}`,
+    'tail --lines=20 /root/zfs-build.log',
+    'systemctl start zfs-zed || true',
+  ].join('\n',);
+  await guest({
+    options,
+    script: build,
+    log: 'this-machine-module.log',
+    timeout: PREPARE_BUILD_TIMEOUT_MS,
   },);
 }
 
