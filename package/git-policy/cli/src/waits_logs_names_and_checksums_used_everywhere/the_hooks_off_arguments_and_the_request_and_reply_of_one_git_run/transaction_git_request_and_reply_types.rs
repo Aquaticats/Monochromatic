@@ -148,8 +148,9 @@ pub struct GitRequest {
     ///  A read the ladder leaves unjoined when the add ends has no owner left to wait for it,
     ///  and a landing's Git child,
     ///  the branch move above all,
-    ///  must not outlive a killed service and move a branch after
-    ///  another service's recovery already read the old one.
+    ///  must not outlive a killed service.
+    ///  A child could move the branch after another service's recovery read the old one.
+    ///  The client would then be answered `Moved` although the amend landed.
     ///  Its child must not outlive the command that started it,
     /// so the kernel is asked to end it
     ///  (`PR_SET_PDEATHSIG`),
