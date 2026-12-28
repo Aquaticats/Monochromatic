@@ -3,6 +3,9 @@
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 A Git wrapper that enforces repository-owned policies.
+Its push-check test task has a 1,200 s limit;
+a task stopped at that limit takes a Namespace machine
+(`doc/decision/ci-provider.md`).
 It is installed as `git` ahead of the real Git on `PATH`,
 forwards every command to the real Git,
 and checks the commands and the commits that pass through it against policies the repository configures as data.
