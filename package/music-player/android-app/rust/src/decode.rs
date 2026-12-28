@@ -840,7 +840,7 @@ pub fn open_borrowed_fd_for_measuring(fd: RawFd) -> Result<Box<dyn Source>, Play
 struct SymphoniaSource {
     /// What:
     ///      `format: Option<Box<dyn FormatReader>>`.
-    ///  `Option` (a value or nothing) because reopening takes the reader out before a new one is put in.
+    ///  `Option` holds the reader once it is opened.
     ///  An owning,
     ///  heap,
     ///  type-erased demuxer.
@@ -1234,7 +1234,7 @@ impl SymphoniaSource {
             // ```
             // What:     `let Some(format) = self.format.as_mut() else { ... }` borrows the reader when there is one,
             //           and otherwise runs the block.
-            // Why:      There is none only after reopening failed, and then no sound can come.
+            // Why:      There is none only when no reader is open, and then no sound can come.
             //
             // In TS you'd write (pseudocode):
             // ```ts

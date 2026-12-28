@@ -250,7 +250,8 @@ fn all_samples(name: &str) -> (AudioSpec, Vec<f32>) {
     }
 }
 
-// Opus songs end at the tone's length in Ogg and Matroska.
+// Opus songs end at the tone's length in Ogg, Matroska and MP4.
+// FFmpeg decodes every one of these fixtures to the same frames as tone.wav.
 #[test]
 fn opus_songs_end_where_the_file_says() {
     let (reference_spec, reference_samples) = all_samples("tone.wav");

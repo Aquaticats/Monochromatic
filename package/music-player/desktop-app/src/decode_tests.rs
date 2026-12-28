@@ -151,9 +151,10 @@ fn decodes_opus() {
     check_fixture("tone.opus");
 }
 
-// What:     `#[test]` Opus songs end at the tone's length in Ogg and Matroska.
+// What:     `#[test]` Opus songs end at the tone's length in Ogg, Matroska and MP4.
 // Why:      Pre-skip and each container's padding are dropped, so the decoded
 //           sound stops where the file says instead of at the decoder's padded end.
+//           FFmpeg decodes every one of these fixtures to the same frames as tone.wav.
 #[test]
 fn opus_songs_end_where_the_file_says() {
     let reference = crate::test_fixture::fixture("tone.wav");

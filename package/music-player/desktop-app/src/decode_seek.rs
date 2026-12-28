@@ -69,7 +69,7 @@ use truepeak_core::seek_to_the_place::{
 ///     or fails when there is none.
 ///     `as_deref` looks through the `Box` (an owned pointer to the demuxer).
 /// Why:
-///     There is none only after reopening failed.
+///     There is none only when no reader is open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

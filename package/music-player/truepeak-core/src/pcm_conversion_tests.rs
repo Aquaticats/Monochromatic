@@ -44,23 +44,24 @@ fn overlapping_pre_skip_and_start_trim_are_cut_once_and_pre_skip_counts_down() {
 
 #[test]
 fn pre_skip_spans_several_packets() {
+    let packet = [1.0_f32, 2.0, 3.0];
     let channels = 1_usize;
-    let frames = 3_usize;
+    let frames = packet.len() / channels;
     let mut pre_skip = 5_usize;
     let (first, skipped) =
-        opus_audible_samples(&[1.0_f32, 2.0, 3.0], frames, channels, &mut pre_skip, 0, 0);
+        opus_audible_samples(&packet, frames, channels, &mut pre_skip, 0, 0);
     assert_eq!(pre_skip, 2);
     assert_eq!(skipped, 3);
     assert!(first.is_empty());
 
     let (second, skipped) =
-        opus_audible_samples(&[1.0_f32, 2.0, 3.0], frames, channels, &mut pre_skip, 0, 0);
+        opus_audible_samples(&packet, frames, channels, &mut pre_skip, 0, 0);
     assert_eq!(pre_skip, 0);
     assert_eq!(skipped, 2);
     assert_eq!(second, &[3.0_f32]);
 
     let (third, skipped) =
-        opus_audible_samples(&[1.0_f32, 2.0, 3.0], frames, channels, &mut pre_skip, 0, 0);
+        opus_audible_samples(&packet, frames, channels, &mut pre_skip, 0, 0);
     assert_eq!(pre_skip, 0);
     assert_eq!(skipped, 0);
     assert_eq!(third, &[1.0_f32, 2.0, 3.0]);
