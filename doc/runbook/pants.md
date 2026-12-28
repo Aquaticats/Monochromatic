@@ -107,28 +107,35 @@ Only that run's `RunTracker.retrieve_logs()` reads its `logs` file (`run_tracker
 nothing reads an older run's folder.
 The default workdir inside every checkout accumulated 5,434 of them in the main checkout on 2026-12-28.
 
-`pants.toml` sets `pants_physical_workdir_base = "%(env.HOME)s/.cache/pants/workdirs"`.
-Pants makes the physical workdir `~/.cache/pants/workdirs/<safe name of the workdir path>`
-and makes `.pants.d/workdir` a symlink to it
-(`src/python/pants/init/util.py:14-45`).
-The name includes the checkout's absolute path,
-so the main checkout and each linked worktree get separate work directories;
-runs in one checkout share its work directory as before.
-`pants_subprocessdir` keeps the daemon pid files in the checkout's `.pants.d/pids`.
+Pants also writes `exceptions.<number>.log` files directly in `.pants.d/workdir`
+and keeps its daemon pid files in `.pants.d/pids`.
+The `pants_physical_workdir_base` setting is not used:
+a new worktree is cloned from the main checkout,
+so its `.pants.d/workdir` link would point at the main checkout's workdir and the first run would unlink and recreate it,
+where two first runs at once can unlink each other's link or empty the folder the other writes to
+(`src/python/pants/init/util.py:14-45`),
+and a cache base would gain one folder for every worktree that ever ran Pants.
 
-### Removing the run folders that stood before the setting
+The daily update removes old Pants leftovers from the main checkout's `.pants.d/workdir`
+(`package/monorepo-task/core-exec/src/daily-update-pants-leftovers.ts`):
+folders `run-tracker/pants_run_*` and files `exceptions.<number>.log` whose last change is older than one day.
+It never follows a link,
+never touches `.pants.d/pids`,
+keeps other names,
+and keeps an old run folder that a running process holds a file inside.
+A removal that fails is one journal line and stops nothing.
+The update's report counts what it removed and says which old run folders it kept in use.
+To do this step alone,
+without running the daily update,
+run:
 
-No Pants process may be running in that checkout while its work directory is replaced.
-Check the processes whose working folder is the checkout,
-then let one Pants invocation start:
-when `.pants.d/workdir` is still a real directory,
-`init_workdir` removes it and creates the symlink
-(`src/python/pants/init/util.py:41`).
-Alternatively,
-after the same check,
-delete only the checkout's `.pants.d/workdir` folder by its literal path.
-Nothing outside that ignored folder is touched,
-and the old run folders are not read again.
+```sh
+# doc/runbook/pants.md: dry-run or remove old Pants leftovers in the main checkout
+node package/monorepo-task/core-exec/src/daily-update-pants-leftovers-cli.ts --repository /home/user/Monochromatic --dry-run
+```
+
+Omit `--dry-run` to remove them.
+Nothing reads an old run folder.
 
 ## When Pants does not start
 
