@@ -263,3 +263,9 @@ and not more rules in `AGENTS.md`.
 A permanent fix is meant broadly:
 
 > Sometimes it's just a scheduled task or something that cleans up after the fact.
+
+## Nothing twice, in the entire repository
+
+> Duplicate code/prose is also waste.
+
+> that applies to also the entire repo.
