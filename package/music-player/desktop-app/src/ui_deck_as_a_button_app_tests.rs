@@ -13,7 +13,10 @@
 /// ```ts
 /// import { screen } from '@testing-library/dom';
 /// ```
-use i_slint_backend_testing::{ElementHandle, ElementQuery};
+use i_slint_backend_testing::{
+    ElementHandle,
+    ElementQuery,
+};
 /// What:
 ///     `ComponentHandle` gives a window its `window` and `global` methods.
 /// Why:
@@ -525,10 +528,25 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
     // The mode control is higher than this card, so it shows the segment that is selected, which the arrows move.
     for (stop, mode, control, segment) in [
         ("next", 1, "Next", None),
-        ("mode-group", 3, "Shuffle all folders", Some("TransportDeck::seg-3")),
-        ("mode-group", 0, "Repeat track", Some("TransportDeck::seg-0")),
+        (
+            "mode-group",
+            3,
+            "Shuffle all folders",
+            Some("TransportDeck::seg-3"),
+        ),
+        (
+            "mode-group",
+            0,
+            "Repeat track",
+            Some("TransportDeck::seg-0"),
+        ),
         ("mode-group", 2, "Shuffle ", Some("TransportDeck::seg-2")),
-        ("mode-group", 1, "Play in order", Some("TransportDeck::seg-1")),
+        (
+            "mode-group",
+            1,
+            "Play in order",
+            Some("TransportDeck::seg-1"),
+        ),
         ("previous", 1, "Previous", None),
         ("play", 1, "Play", None),
     ] {
@@ -573,7 +591,11 @@ fn the_open_deck_leaves_the_top_row_uncovered_where_it_would_fill_the_window() {
     for (stop, control, segment) in [
         ("next", "Next", None),
         ("mode-group", "Repeat track", Some("TransportDeck::seg-0")),
-        ("mode-group", "Shuffle all folders", Some("TransportDeck::seg-3")),
+        (
+            "mode-group",
+            "Shuffle all folders",
+            Some("TransportDeck::seg-3"),
+        ),
         ("seek", "Track position", None),
         ("previous", "Previous", None),
         ("play", "Play", None),

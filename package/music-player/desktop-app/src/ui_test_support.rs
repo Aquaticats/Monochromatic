@@ -39,10 +39,6 @@ use slint::{
 use crate::AppWindow;
 /// Imports the host trait that the recording host implements.
 use crate::ui_host::Host;
-/// Imports the accessibility string property that the focused item reports.
-use i_slint_core::accessibility::AccessibleStringProperty;
-/// Imports the accessibility role that the focused item reports.
-use i_slint_core::items::AccessibleRole;
 /// Imports the projection and the state updater of the screen.
 use crate::ui_screen::{
     project,
@@ -50,6 +46,10 @@ use crate::ui_screen::{
 };
 /// Imports the screen state that tests fill.
 use crate::ui_screen_view::ScreenState;
+/// Imports the accessibility string property that the focused item reports.
+use i_slint_core::accessibility::AccessibleStringProperty;
+/// Imports the accessibility role that the focused item reports.
+use i_slint_core::items::AccessibleRole;
 /// File details model helpers (`src/ui_test_file_details.rs`).
 #[path = "ui_test_file_details.rs"]
 mod file_details;

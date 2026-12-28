@@ -39,10 +39,7 @@ fn assert_every_control_named(app: &AppWindow) {
         .match_descendants()
         .match_inherits("FocusStop")
         .find_all();
-    assert!(
-        !stops.is_empty(),
-        "the window has at least one focus stop"
-    );
+    assert!(!stops.is_empty(), "the window has at least one focus stop");
     for stop in stops {
         let Some(role) = stop.accessible_role() else {
             continue;
@@ -207,14 +204,7 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
                 }
                 "play" => {
                     assert_eq!(role, AccessibleRole::Button);
-                    assert_eq!(
-                        name,
-                        if app.get_playing() {
-                            "Pause"
-                        } else {
-                            "Play"
-                        }
-                    );
+                    assert_eq!(name, if app.get_playing() { "Pause" } else { "Play" });
                     let before = app.get_playing();
                     app.set_playing(!before);
                     settle();
@@ -222,11 +212,7 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
                         &app,
                         "play",
                         AccessibleRole::Button,
-                        if before {
-                            "Play"
-                        } else {
-                            "Pause"
-                        },
+                        if before { "Play" } else { "Pause" },
                     );
                     app.set_playing(before);
                     settle();
@@ -250,7 +236,8 @@ fn the_player_controls_are_named_when_the_keyboard_reaches_them() {
                         assert_eq!(still_role, AccessibleRole::RadioButton);
                         if mode == 2 {
                             assert!(
-                                still_name.starts_with(expected) && still_name.len() > expected.len(),
+                                still_name.starts_with(expected)
+                                    && still_name.len() > expected.len(),
                                 "shuffle folder says {still_name}"
                             );
                         } else {
@@ -344,7 +331,12 @@ fn the_search_controls_are_named_when_the_keyboard_reaches_them() {
     press(&app, ShortcutAction::Search);
     settle();
     assert_eq!(app.get_route(), 1, "Search opened");
-    assert_focused_name(&app, "search-field", AccessibleRole::TextInput, "Search music");
+    assert_focused_name(
+        &app,
+        "search-field",
+        AccessibleRole::TextInput,
+        "Search music",
+    );
     assert_every_control_named(&app);
     app.set_search_query("abc".into());
     settle();
@@ -353,7 +345,12 @@ fn the_search_controls_are_named_when_the_keyboard_reaches_them() {
     tab_controls_until(&app, "search-clear");
     assert_focused_name(&app, "search-clear", AccessibleRole::Button, "Clear");
     tab_controls_until(&app, "search-field");
-    assert_focused_name(&app, "search-field", AccessibleRole::TextInput, "Search music");
+    assert_focused_name(
+        &app,
+        "search-field",
+        AccessibleRole::TextInput,
+        "Search music",
+    );
 }
 
 /// What:
@@ -512,8 +509,17 @@ fn the_memory_page_controls_are_named_when_focused() {
             other => panic!("unexpected focused control {other}"),
         }
     }
-    for wanted in ["memory-back", "reset-memory", "memory-minus", "memory-plus", "memory-field"] {
-        assert!(seen.contains(&wanted.to_owned()), "{wanted} was not reached: {seen:?}");
+    for wanted in [
+        "memory-back",
+        "reset-memory",
+        "memory-minus",
+        "memory-plus",
+        "memory-field",
+    ] {
+        assert!(
+            seen.contains(&wanted.to_owned()),
+            "{wanted} was not reached: {seen:?}"
+        );
     }
 }
 
@@ -550,7 +556,11 @@ fn the_settings_and_editor_controls_are_named_when_focused() {
                 seen.push(label.clone());
                 match label.as_str() {
                     "settings-list" => {
-                        assert_eq!(role, AccessibleRole::None, "the Settings list is another task");
+                        assert_eq!(
+                            role,
+                            AccessibleRole::None,
+                            "the Settings list is another task"
+                        );
                     }
                     "settings-back" => {
                         assert_eq!(role, AccessibleRole::Button);
@@ -622,7 +632,10 @@ fn the_settings_and_editor_controls_are_named_when_focused() {
         }
     }
     for wanted in ["editor-back", "template-field", "reset"] {
-        assert!(seen.contains(&wanted.to_owned()), "{wanted} was not reached: {seen:?}");
+        assert!(
+            seen.contains(&wanted.to_owned()),
+            "{wanted} was not reached: {seen:?}"
+        );
     }
     assert!(
         seen.iter()
@@ -661,5 +674,10 @@ fn the_first_run_button_is_named_when_focused() {
             break;
         }
     }
-    assert_focused_name(&app, "first-run-primary", AccessibleRole::Button, "Choose folder");
+    assert_focused_name(
+        &app,
+        "first-run-primary",
+        AccessibleRole::Button,
+        "Choose folder",
+    );
 }

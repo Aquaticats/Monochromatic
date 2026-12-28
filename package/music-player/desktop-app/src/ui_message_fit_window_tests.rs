@@ -20,7 +20,10 @@ use std::path::{
     PathBuf,
 };
 
-use i_slint_backend_testing::{ElementHandle, ElementQuery};
+use i_slint_backend_testing::{
+    ElementHandle,
+    ElementQuery,
+};
 use music_player::folder_chooser::{
     ChooserFailure,
     failure_message,
