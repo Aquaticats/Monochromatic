@@ -828,10 +828,31 @@ The old Mise hold ended with the reboot of 2026-12-19.
   (2026-12-27:
   "Take all the time to finish what you can.
   I'm not gonna reboot until all live sessions say it's fine to.").
-  This session says it when its runs have ended and are pushed,
-  no landing,
-  gate or release is under way,
-  and the next wrapper release is installed for the account and for root (task 337).
+  On 2026-12-28 at about 01:58 the owner chose to restart at about 02:30,
+  before `0.6.1-alpha.150`.
+  At 02:15 every run of this session had ended,
+  every branch was pushed and no rented machine was left.
+- After that restart,
+  in this order:
+  - See that `/mnt/encrypted` is mounted:
+    the run logs are there.
+  - Read run 52243477859 at GitHub,
+    the first try of the tests of the finished wrapper there
+    (branch `feat/git-policy-cli-one-workflow-tests-and-publishes-the-wrapper`).
+  - Join three finished repairs into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
+    the collecting branch of the release:
+    `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first` (its diff is not read yet),
+    `test/git-policy-cli-the-held-try-always-comes`
+    (its longest pause between two looks grows too fast and is to be the time already waited),
+    and `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`
+    (to be tried under `aa-exec -p git` first).
+  - Build [the one publishing workflow][one-workflow],
+    and take the two `probe-*.yml` workflows out of its branch before it lands.
+    It comes before `0.6.1-alpha.150`,
+    which is published through it.
+  - With the owner's next touch of the key:
+    the root half of that release,
+    and [the `fdinfo` rule of the `git` profile][fdinfo-rule].
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -955,6 +976,8 @@ Each is the owner's and stays in force until the owner changes it.
 [sudo-touch]: ../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md
 [kept-branches]: ../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
+[one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
+[fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
 [macos-cancel]: ../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md
