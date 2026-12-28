@@ -166,6 +166,11 @@ use std::time::{
     Instant,
 };
 
+/// How long a stand-in hangs that a deadline is to stop:
+/// so long that no machine is slow enough to see it end by itself,
+/// and an end all the same when nobody stops it.
+const HANGS_UNTIL_STOPPED: Duration = Duration::from_secs(600);
+
 /// Set the C library's SIGTERM disposition to ignore it.
 ///
 /// What:
@@ -300,10 +305,10 @@ pub fn pants(arguments: &[String]) -> ExitCode {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (process.env.CHECK_TEST_HANG_TASK === task) { Atomics.wait(..., 4000); ... }
+    // if (process.env.CHECK_TEST_HANG_TASK === task) { Atomics.wait(..., HANGS_UNTIL_STOPPED); ... }
     // ```
     if environment_text("CHECK_TEST_HANG_TASK") == task {
-        std::thread::sleep(Duration::from_millis(4_000));
+        std::thread::sleep(HANGS_UNTIL_STOPPED);
         write_quietly(std::io::stdout(), b"the hanging check ended by itself\n");
         return ExitCode::SUCCESS;
     }
@@ -492,8 +497,8 @@ pub fn command(
             write_quietly(std::io::stderr(), b"and said why\n");
             return ExitCode::from(3);
         }
-        "sleep-4000" => {
-            std::thread::sleep(Duration::from_millis(4_000));
+        "hang" => {
+            std::thread::sleep(HANGS_UNTIL_STOPPED);
             return ExitCode::SUCCESS;
         }
         "write-cgroup-remove" => {
