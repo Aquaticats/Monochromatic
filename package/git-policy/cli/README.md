@@ -8194,11 +8194,11 @@ and a command in that worktree settles it otherwise.
 The batch's index entries are installed only where the index still holds what the commit was made from,
 so nothing another program staged is overwritten,
 and one line names the paths left as the person staged them.
+A detached HEAD's commit lands only at its own detached HEAD,
+and a change already in the tip's tree makes no empty commit.
 [A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
 gives the compare-and-swap the move uses,
-the index lock it takes,
-where a detached HEAD or a lost race lands the commit,
-and why an unchanged tree makes no empty commit.
+the index lock it takes and what a lost race leaves alone.
 If the index lock is another program's at that instant,
 the entries are left to the record of what the batch owes,
 which the next commit in the worktree settles first (`SPEC.md`,
@@ -8232,10 +8232,10 @@ because a command that resumes a commit cannot do what a command that makes one 
 
 When the held commit lands,
 the push it owes goes out as after any landing,
-and no post-commit gate runs for it.
+and no post-commit gate runs for it,
+because the command that made it had already ended.
 [A landing whose branch write a lock refuses](SPEC.md#a-landing-whose-branch-write-a-lock-refuses) in `SPEC.md`
-gives how the service's settlement wakes that push
-and why no post-commit gate ran.
+gives how the service's settlement wakes that push.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,
@@ -8381,16 +8381,17 @@ none is waited out or retried on the moved head yet:
   which says whether this worktree's service answers and names the address it serves at;
   `git monochromatic-git-policy-cli service stop`,
   which asks this worktree's service to leave and ends one that does not;
-  and the same commit again.
+  and the same commit again,
+  which is safe because the request of the failed one is dropped rather than landed.
   The step names this worktree's own service,
-  never every service of the account.
+  never every service of the account,
+  because stopping them all stops the commits of every other worktree.
   A service that wakes after the command ended makes no commit.
   [Stopping this worktree's service](SPEC.md#stopping-this-worktrees-service) in `SPEC.md`
   gives what `service stop` ends
   and why a service that answers nothing is taken as stopped inside itself,
   and [Windows that need another process](SPEC.md#windows-that-need-another-process) in `SPEC.md`
-  gives why the same commit is safe to run again,
-  why a waking service makes no commit,
+  gives how a waking service drops that request
   and what a fresh service that answers nothing gives.
 - The branch keeps changing:
   `LANDING_ATTEMPTS` (3,

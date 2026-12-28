@@ -17719,7 +17719,7 @@ on the commit path:
   (`ClientFailure::NothingAnswered`).
   "The commit service did not start" is said only where nothing listened at all,
   because the two states have different next steps.
-  A fresh service that answers nothing too gives the same failure.
+  A fresh service that also answers nothing gives the same failure.
   A service at another address than the one this command waits at is no cause any more:
   the address is computed from the runtime directory the command itself has,
   so the service this command starts binds the address this command waits at.
