@@ -6924,6 +6924,19 @@ The test of the list's entry fails once Symphonia decodes them,
 and tells us that this is over.
 This is **written by Claude**.
 
+Note added 2026-12-27 (**Written by Claude**):
+the list is empty now.
+The fork's Symphonia reads every file it once listed
+(32-bit FLAC,
+Matroska without a listed element,
+Matroska with junk after an unknown-size Segment,
+WAV IMA ADPCM declaring 3 bits),
+so `decode_refusals.rs`,
+its FFmpeg fallback and the list's tests are gone;
+the fixtures stay as tests that Symphonia reads those files.
+The owner's decision for FFmpeg stands for everything Symphonia cannot decode,
+such as HE-AAC.
+
 This is **written by Claude**:
 File details asks an installed `ffprobe` about a file Symphonia cannot read,
 also when the player does not play it:
@@ -7092,3 +7105,22 @@ What this means (**Written by Claude**):
 - Our fix goes from the fork when the makers have one of their own.
 - Nothing is sent to the makers from the fork.
   The owner's own reports go on as before.
+
+### D196. Levels are always re-measured when the decoder changes (2026-12-27T21:35:53-05:00)
+
+Whenever Symphonia or opus changes,
+even only to another revision of the same version number,
+every cached peak level is measured anew rather than kept.
+The owner:
+"I suggest to always re-measure.
+In the sense of after upgrades which change the logic."
+
+This is **written by Claude**:
+
+- `decoder_stack_id` hashes each decoder package's name,
+  version,
+  source line (including a git repository and its revision),
+  and checksum,
+  so the Symphonia fork's move to the makers' newer main changes it with no further change.
+- The cache keeps levels only under the current identity and deletes the others on open,
+  so the first open after an upgrade measures them again.

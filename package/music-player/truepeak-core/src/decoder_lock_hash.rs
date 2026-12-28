@@ -1,8 +1,11 @@
 //! Decoder-stack identity read from a Cargo.lock file at build time.
 //!
 //! The decoder crates a level depends on are symphonia's crates and the Opus crates.
-//! Their exact versions and source revisions come from the app's own Cargo.lock,
+//! Their exact versions and source lines,
+//! which include each git repository and its revision,
+//! come from the app's own Cargo.lock,
 //! so updating a decoder changes the identity without anyone editing a sentence,
+//! and every cached level is measured anew (D196),
 //! and two apps with the same relevant packages hash identically regardless of unrelated packages in their lock files.
 
 /// The package-name prefixes that name decoding crates.
