@@ -8,8 +8,9 @@ and the mend is branch `fix/music-player-desktop-app-windows-draws-every-install
 merged into this branch as commit `54977325f22`.
 The trial changed nothing in the player beyond the README correction named in the Changes section.
 
-**Result:**
-the Windows program built from the branch with the mend draws every character of `牙医预约` and `这里说话`
+## Result
+
+The Windows program built from the branch with the mend draws every character of `牙医预约` and `这里说话`
 with both renderers on the same English Windows guest setup as the trial without the mend.
 The control U+31350 is still missing:
 a blank gap on the software renderer and a thin empty box on FemtoVG.
@@ -91,8 +92,9 @@ the mend removes every thin empty box from the five simplified characters:
 
 ## The guest, the player and the fonts
 
-**Windows:**
-one fresh local `libvirt` guest made on 2026-12-28 from the `windows-desktop` image,
+### Windows
+
+One fresh local `libvirt` guest made on 2026-12-28 from the `windows-desktop` image,
 with 4 vCPUs,
 8 GiB of memory and a 64G disk.
 It is `Microsoft Windows Server 2025 Standard Evaluation` with Desktop Experience,
@@ -136,8 +138,9 @@ Dotum and DotumChe.
   ([player-hashes.txt](music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28/player-hashes.txt)).
   The product and file version stayed `0.2.1-alpha.6`.
 
-**The added font families:**
-the mend logs one line on every Windows start
+### The added font families
+
+The mend logs one line on every Windows start
 ([font-log-line.txt](music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28/font-log-line.txt)):
 
 ```text
@@ -188,8 +191,7 @@ and its pictures are kept beside the mend pictures:
 A pixel comparison of the title boxes of the rows `聽話的龍`,
 `日本語の歌`,
 `한국어노래`,
-`CONTROL 牙 OK` and `CONTROL 𱍐 BOX` between the released and mend pictures found no differing pixel
-in either renderer.
+`CONTROL 牙 OK` and `CONTROL 𱍐 BOX` between the released and mend pictures found no differing pixel in either renderer.
 The released software and FemtoVG pictures show the same blank gaps and thin boxes as the trial without the mend.
 
 Mesa llvmpipe `26.3.3` (`opengl32.dll` and `libgallium_wgl.dll`) sat in `C:\Trial\` beside both programs,
