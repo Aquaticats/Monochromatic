@@ -247,3 +247,21 @@ fn a_quiet_second_pass_opens_no_folder_of_the_checkout() {
         "the quiet second pass opened a folder of the checkout"
     );
 }
+
+#[test]
+fn a_quiet_pass_of_known_owners_opens_no_folder_of_the_checkout() {
+    let fixture: Fixture = fixture();
+    let manifest: PathBuf = fixture.repository.join("package/group/kept/Cargo.toml");
+    let _known: PathBuf = cargo_tree(&fixture, &manifest);
+    let now: i64 = 1_800_000_000;
+    let first: usize = opens_in_checkout(&fixture, now, "known-first");
+    assert!(
+        first > 0,
+        "the first pass did not open any checkout folder, so the counter sees no open"
+    );
+    let second: usize = opens_in_checkout(&fixture, now, "known-second");
+    assert_eq!(
+        second, 0,
+        "a pass whose build folders all have known owners opened a folder of the checkout"
+    );
+}
