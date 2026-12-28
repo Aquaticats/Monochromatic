@@ -32,8 +32,7 @@ fn stop_and_reap(mut child: std::process::Child) {
 ///  and it blocks reading a pipe this control keeps open,
 /// so it stays alive until the control ends it.
 ///  A copy of `/usr/bin/sleep` named `git` would not run on Ubuntu 26.04,
-/// where `sleep` is a multicall uutils
-///  binary that refuses a program name it does not know.
+///  where `sleep` is a multicall uutils binary that refuses a program name it does not know.
 fn start_git_named_sleeper(cwd: &Path) -> std::process::Child {
     let executable: PathBuf = cwd.join("git");
     std::fs::copy("/bin/sh", &executable).expect("a copy named git");
