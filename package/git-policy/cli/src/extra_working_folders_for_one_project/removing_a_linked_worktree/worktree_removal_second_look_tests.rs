@@ -658,6 +658,9 @@ fn an_ordinary_add_ignored_file_without_a_good_record_stays() {
             b"as the add gave it\n",
         )
         .expect("the add's copied file");
+        // The record's modification time must stand strictly after the file's change time,
+        // or a missing path check alone keeps the worktree through the clock tick.
+        std::thread::sleep(Duration::from_millis(20));
         if let Some(bytes) = record {
             std::fs::write(
                 fixture.admin().join(ADDED_RECORD_NAME).as_path(),
