@@ -142,7 +142,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'old_roots_and_kills::a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_its_own': 0.741,
   'old_roots_and_kills::a_root_half_without_the_request_ends_in_todays_order_and_says_so': 0.658,
   'old_roots_and_kills::a_worktree_removed_after_the_add_destroys_its_origin_snapshot_with_no_mount_holding_it_busy': 3.019,
-  'old_roots_and_kills::giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so': 0.693,
+  'old_roots_and_kills::giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so': 0.7,
   'old_roots_and_kills::the_capture_records_the_origin_snapshots_private_path_as_its_source': 2.643,
   'old_roots_and_kills::the_same_add_after_leaving_clone_set_aside_keeps_a_person_file_and_completes_the_folder': 30.849,
   'old_roots_and_kills::the_same_add_after_the_leaving_clone_checkout_keeps_person_work': 31.467,
