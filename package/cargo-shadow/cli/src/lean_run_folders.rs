@@ -370,6 +370,7 @@ pub(crate) fn folder_report(
         start: &options.start,
         dry_run: options.dry_run,
         deadline,
+        now,
     });
     // What: `missed` is what could not be written down of the workspaces the listed folders' ledgers name. The list is
     // lent with `&`, so it stays whole. A dry run takes nothing, so it writes nothing: `default()` is the empty answer.

@@ -2951,6 +2951,25 @@ The mechanisms
     which finds a package that is new on a branch;
   - every workspace a ledger or the list of remembered workspaces names.
 
+  The places of the main checkout are walked once and offered to every checkout,
+  and the folders beside them are listed again in each checkout to find a package that is new on a branch.
+  A search that leaves a folder unnamed is remembered in `lean-folder-owner-search` in the state directory
+  (`src/lean_folder_owners/search_in_vain.rs`),
+  with the unnamed build folders and the checkouts that stood then.
+  The next pass opens no folder of any checkout while every unnamed folder is one it remembered,
+  no new checkout was added,
+  and the remembered time has not run out
+  (`RETRY_SECONDS`,
+  six hours,
+  because a workspace can come back to its old place and an unnamed folder waits its day).
+  A new unnamed folder or a new checkout starts a search in that same pass,
+  and a search the deadline cut is not remembered.
+  The record is pruned to the unnamed folders and checkouts of the pass,
+  written only when it changed,
+  and one that is unreadable or cut means a new search and no error.
+  A remembered search never names a folder ownerless:
+  an unnamed folder still waits its day.
+
   Most builds need this:
   on 2026-12-24 `cargo` on an agent's `PATH` was rustup's `/usr/bin/cargo` and not the shadow.
   What a pass finds it writes into `lean-cargo-folder-workspaces` in the state directory,

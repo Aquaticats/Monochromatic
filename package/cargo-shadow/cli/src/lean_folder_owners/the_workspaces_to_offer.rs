@@ -88,18 +88,20 @@ const NOT_WALKED: [&str; 2] = ["node_modules", "target"];
 const WALK_DEPTH: usize = 14;
 
 /// What:
-/// `pub(super) fn offer_the_workspaces(search, ledger_roots)` offers every workspace the pass can think of.
+/// `pub(super) fn offer_the_workspaces(search, ledger_roots) -> bool` offers every workspace the pass can think of,
+/// and answers whether it finished before the deadline.
 /// Why:
 /// See the top of this file.
+/// A search the deadline cut must not be remembered as one that found nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function offerTheWorkspaces(search: Search, ledgerRoots: string[]): void
+/// function offerTheWorkspaces(search: Search, ledgerRoots: string[]): boolean
 /// ```
 pub(super) fn offer_the_workspaces(
     search: &mut Search<'_>,
     ledger_roots: &[PathBuf],
-) {
+) -> bool {
     let request: &LearnRequest<'_> = search.request;
     for root in ledger_roots {
         offer_root(search, root);
@@ -122,8 +124,9 @@ pub(super) fn offer_the_workspaces(
     // ```ts
     // const main = search.checkouts.main; if (main === undefined) return
     // ```
-    let Some(main) = search.checkouts.main.clone() else {
-        return;
+    let checkouts_list: &Checkouts = search.checkouts_mut();
+    let Some(main) = checkouts_list.main.clone() else {
+        return !request.deadline.passed();
     };
     let places: BTreeSet<PathBuf> = manifest_folders(&main, request.deadline);
     // What: `parent()` answers the folder above a place, when there is one; a set keeps each once.
@@ -139,10 +142,10 @@ pub(super) fn offer_the_workspaces(
             parents.insert(parent);
         }
     }
-    let checkouts: BTreeSet<PathBuf> = search.checkouts.all.clone();
+    let checkouts: BTreeSet<PathBuf> = search.checkouts_mut().all.clone();
     for checkout in &checkouts {
         if request.deadline.passed() {
-            return;
+            return false;
         }
         for place in &places {
             search.offer(&checkout.join(place).join(MANIFEST), Some(checkout));
@@ -167,6 +170,7 @@ pub(super) fn offer_the_workspaces(
             }
         }
     }
+    return !request.deadline.passed();
 }
 
 /// What:
@@ -183,7 +187,7 @@ fn offer_root(
     search: &mut Search<'_>,
     root: &Path,
 ) {
-    let checkout: Option<PathBuf> = search.checkouts.holding(root);
+    let checkout: Option<PathBuf> = search.checkouts_mut().holding(root);
     // `as_deref()` lends the path inside the `Option`.
     search.offer(&root.join(MANIFEST), checkout.as_deref());
 }
