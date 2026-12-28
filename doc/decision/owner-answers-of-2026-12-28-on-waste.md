@@ -76,3 +76,26 @@ So no repair of this plan starts from its title.
 Each one first gets its cause,
 with proof,
 and a proposal for the permanent fix that the owner agrees to.
+
+## The failing backup: its cause and the agreed fix
+
+The cause is proven in a throwaway repository.
+Kopia ends with an error when it may not read a file,
+and the secret store keeps two key files in `~/.config/secret/master-keys` that only root may read.
+From 2026-12-26T03:01 on every backup was complete except for those files and still counted as failed.
+The unit had no alert,
+so nobody was told.
+
+Asked which permanent fix for the key files,
+the owner chose the second and the third option ("2+3"):
+the secret store writes an ignore file beside its keys,
+and Kopia leaves the folder out on the owner's computer.
+Moving the keys out of the home folder,
+which Claude had recommended,
+is not taken.
+
+Asked about the missing alert,
+the owner chose "Alert,
+and slower retries".
+The slower retries existed already since 2026-11-10,
+which Claude had overlooked in the question.
