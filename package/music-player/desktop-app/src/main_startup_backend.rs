@@ -40,6 +40,68 @@ use music_player::launcher;
 /// Import the startup step the backend build reports a failure under.
 use music_player::startup_failure::StartupStep;
 
+/// What:
+/// `add_installed_chinese_fonts_to_han_fallback` adds the installed Chinese font families to Slint's
+/// shared font collection after its existing fallback families for the Han script.
+/// Why:
+/// Windows gives Slint a Japanese fallback family for every Han character,
+/// which lacks simplified Chinese glyphs (slint-ui/slint#14829);
+/// adding the installed Chinese families after Slint's own keeps Japanese,
+/// Korean and traditional Chinese on their current font,
+/// and logs which families were added.
+#[cfg_attr(
+    not(windows),
+    expect(dead_code, reason = "only the Windows startup calls it")
+)]
+fn add_installed_chinese_fonts_to_han_fallback() {
+    // What:
+    // `collection` is a clone sharing storage with the collection Slint draws through;
+    // `slint::fontique_012::shared_collection()` returns that clone after the platform exists.
+    // Why:
+    // the fallback change made through the clone is visible to Slint's text drawing and measuring.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collection = slint.fontique012.sharedCollection();
+    // ```
+    let mut collection = slint::fontique_012::shared_collection();
+    // What:
+    // `added` is the list of family names appended to the Han fallback list.
+    // Why:
+    // the log reports exactly which installed families were added,
+    // while an absent family is left out without a message to the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const added = appendInstalledChineseFallbacks(collection, CHINESE_FONT_FAMILIES);
+    // ```
+    let added = music_player::slint_han_fallback_fonts::append_installed_chinese_fallbacks(
+        &mut collection,
+        &music_player::slint_han_fallback_fonts::CHINESE_FONT_FAMILIES,
+    );
+    // What:
+    // `if added.is_empty()` logs that no installed Chinese font was added;
+    // otherwise `families = %added.join(", ")` logs the added family names.
+    // Why:
+    // the log says what was added on every Windows start without showing a message to the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (added.length === 0) log.info("no installed Chinese font was added");
+    // else log.info(`added ${added.join(", ")}`);
+    // ```
+    if added.is_empty() {
+        tracing::info!(
+            "no installed Chinese font was added to Slint's fallback for Han characters"
+        );
+    } else {
+        tracing::info!(
+            families = %added.join(", "),
+            "added the installed Chinese fonts to Slint's fallback for Han characters"
+        );
+    }
+}
+
 /// Install Slint's winit backend explicitly,
 /// with a window-attributes hook that stamps the Wayland app id,
 /// unless `SLINT_MCP_PORT` lets Slint choose the backend itself.
@@ -151,6 +213,13 @@ pub(super) fn install_explicit_backend() -> Result<()> {
         // ```
         slint::platform::set_platform(Box::new(backend))
             .expect("no Slint platform should already be set");
+        // Slint 1.19.1 asks Windows for one fallback family for every Han character and gets a
+        // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
+        // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-012`
+        // feature once a parley release after 0.14.0, or the Slint release carrying it, includes
+        // parley PR #689.
+        #[cfg(windows)]
+        add_installed_chinese_fonts_to_han_fallback();
     }
     return Ok(());
 }

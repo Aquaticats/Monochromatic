@@ -3083,6 +3083,13 @@ and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
 Inter has no CJK glyphs,
 so Japanese and other scripts still fall back to a system font.
+On Windows,
+the player adds the installed Chinese families Microsoft YaHei UI,
+Microsoft YaHei,
+Microsoft JhengHei UI and SimSun after Slint's own fallback families for Han characters,
+so simplified Chinese names render with them while Japanese,
+Korean and traditional Chinese names keep the fallback they already had (Written by Claude;
+the addition is tested against a font collection on every system and has not yet been seen on a real Windows).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
