@@ -9,6 +9,7 @@ import { LIMITS, type RecordingEnvironment, } from './host.ts';
 import { namedKeyOf, typeKeyOf, } from './keys.ts';
 import { pointerEventsAt, pointerPath, } from './pointer.ts';
 import { frameShownAt, recordScenarioToVideo, } from './recording.ts';
+import { WRITE_TERMINAL_SETTINGS, } from './terminal-settings.ts';
 
 const SENTENCE = 'Firewall is on for this profile';
 const SCENARIO = 'package/demo/cli/asset/readme/videos/demo.scenario.ts';
@@ -48,6 +49,23 @@ await describe({
         expect(frameShownAt({ atMs: third.timeMs - start - 1, frames, },),).toBe(second,);
         expect(frameShownAt({ atMs: third.timeMs, frames, },),).toBe(third,);
         expect(() => frameShownAt({ atMs: 0, frames: [], },),).toThrow('no screen picture was captured',);
+      },
+    },),
+    it({
+      name: 'opens every tab with PowerShell 7 and refuses a guest without it before it stores the settings',
+      fn: async () => {
+        const [, stored,] = WRITE_TERMINAL_SETTINGS.split("-Value '",);
+        const settings = JSON.parse(String(stored,).slice(0, -1,),) as {
+          readonly defaultProfile: string;
+          readonly profiles: { readonly list: readonly { readonly guid: string; readonly commandline: string }[] };
+        };
+        const programs = settings.profiles.list
+          .filter((profile,) => profile.guid === settings.defaultProfile,)
+          .map((profile,) => profile.commandline.split(' ',)[0],);
+        expect(programs,).toEqual(['pwsh.exe',],);
+        const refusal = WRITE_TERMINAL_SETTINGS.indexOf('This guest has no PowerShell 7.',);
+        expect(refusal,).toBeGreaterThan(0,);
+        expect(WRITE_TERMINAL_SETTINGS.indexOf('New-Item -ItemType Directory',),).toBeGreaterThan(refusal,);
       },
     },),
     it({

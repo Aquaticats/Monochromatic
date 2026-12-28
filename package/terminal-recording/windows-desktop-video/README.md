@@ -43,8 +43,10 @@ An empty `sentences` list is refused.
 Files are pushed with `mvm push` and commands run with `mvm exec` before the first picture;
 a command that fails ends the recording with its output.
 Before recording,
-Windows Terminal opens maximized,
-with large text in every tab and without the start banner of PowerShell.
+Windows Terminal opens maximized with PowerShell 7,
+with large text in every tab and without a start banner.
+PowerShell 7 comes with the dev tools of the `windows-desktop` image;
+a guest without it is refused with what to do.
 `sourceFolder` is the tool folder that prints the sentences;
 tests,
 fixtures and build output are left out of the check.
