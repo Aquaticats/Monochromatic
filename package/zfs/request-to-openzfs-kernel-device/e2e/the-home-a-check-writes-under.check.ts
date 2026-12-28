@@ -72,17 +72,36 @@ const THE_MACHINE_NAME = 'guest-a';
  */
 const CHECK_BOUND_MILLISECONDS = 700_000;
 
+/**
+ How many trailing lines of a check's output its failure claim repeats.
+ */
+const CHECK_TAIL_LINES = 20;
+
 //endregion The machine this check watches a subject make
 
 //region Starting another check
 
 /**
+ What one child check answered: whether it ended 0, and how it ended with its last lines.
+
+ */
+type ChildCheckEnd = {
+  /**
+   Whether the child ended with status 0.
+   */
+  readonly ended: boolean;
+  /**
+   How the child ended and the last lines it printed, for a claim that fails.
+   */
+  readonly detail: string;
+};
+
+/**
  Run one check the task runs, with the two folders this file gives it, and answer whether it ended 0.
 
- The check's own two streams are this check's, so a failing run shows the words the check itself printed beside the
- claim that no longer holds. `once` turns the child's own `close` event into the promise this waits on (`AGENTS.md`,
- rule `PP1`: no `new Promise`), and a child that could not be started at all says so here rather than reading as a
- check that passed.
+ The child's two streams are kept so a failure claim repeats how it ended and its last lines. `once` turns the child's
+ own `close` event into the promise this waits on (`AGENTS.md`, rule `PP1`: no `new Promise`), and a child that could
+ not be started at all says so here rather than reading as a check that passed.
 
  @param check - the check's path, as the task names it
 
@@ -90,7 +109,7 @@ const CHECK_BOUND_MILLISECONDS = 700_000;
 
  @param startedWith - the home this file starts it with
 
- @returns whether the check ended 0
+ @returns whether the check ended 0, and how it ended with its last lines
 
  @example
  ```ts
@@ -105,9 +124,9 @@ async function endedWithoutThrowing({
   readonly check: string;
   readonly handed: string;
   readonly startedWith: string;
-},): Promise<boolean> {
+},): Promise<ChildCheckEnd> {
   /**
-   The check as this file starts it, in this package with its two homes named and no output of its own kept.
+   The check as this file starts it, in this package with its two homes named and its output kept here.
    */
   const child = spawn(
     process.execPath,
@@ -122,10 +141,32 @@ async function endedWithoutThrowing({
         CHECK_HOME: handed,
         HOME: startedWith,
       },
-      stdio: 'inherit',
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
       timeout: CHECK_BOUND_MILLISECONDS,
     },
   );
+  /**
+   What the child printed on its two streams, kept for a failure claim.
+   */
+  const said: string[] = [];
+  child.stdout
+    ?.on(
+    'data',
+    function collectOut(chunk: unknown,): void {
+      said.push(String(chunk,),);
+    },
+    );
+  child.stderr
+    ?.on(
+    'data',
+    function collectErr(chunk: unknown,): void {
+      said.push(String(chunk,),);
+    },
+    );
   try {
     /**
      What that child's own `close` event carried: its status first, which is nothing when a signal ended it.
@@ -134,11 +175,36 @@ async function endedWithoutThrowing({
       child,
       'close',
     );
-    return closed[0] === 0;
+    /**
+     The words naming how the child ended: its status or its signal.
+     */
+    const how = (typeof closed[0]) === 'number'
+      ? `status ${String(closed[0],)}`
+      : `signal ${String(closed[1],)}`;
+    /**
+     The last non-empty lines the child printed.
+     */
+    const lastLines = said.join('',)
+      .split('\n',)
+      .map(function trimmed(line: string,): string {
+        return line.trimEnd();
+      },)
+      .filter(function hasText(line: string,): boolean {
+        return line.length > 0;
+      },)
+      .slice(-CHECK_TAIL_LINES,)
+      .join('\n',);
+    return {
+      ended: closed[0] === 0,
+      detail: `ended with ${how}; last lines:\n${lastLines}`,
+    };
   }
   catch (caught) {
     console.error(`the check ${check} failed: ${String(caught,)}`,);
-    return false;
+    return {
+      ended: false,
+      detail: `could not be started or did not close: ${String(caught,)}`,
+    };
   }
 }
 
@@ -510,6 +576,10 @@ type CheckRun = {
    */
   readonly ended: boolean;
   /**
+   How the check ended and its last lines, for a claim that fails.
+   */
+  readonly detail: string;
+  /**
    Whether the folder this file handed it holds what the check made before its subject, or nothing when it made none.
    */
   readonly adopted: boolean;
@@ -577,13 +647,18 @@ async function runOneCheck({ check, }: { readonly check: string },): Promise<Che
     check,
     beside: 'started-with',
   },);
+  /**
+   What the check answered.
+   */
+  const answer = await endedWithoutThrowing({
+    check,
+    handed,
+    startedWith,
+  },);
   return {
     check,
-    ended: await endedWithoutThrowing({
-      check,
-      handed,
-      startedWith,
-    },),
+    ended: answer.ended,
+    detail: answer.detail,
     adopted: (await pathsUnder({ folder: handed, },)).length > 0,
     machines: await machineNamesUnder({ home: startedWith, },),
   };
@@ -606,7 +681,9 @@ const THE_CHECKS_THE_TASK_RUNS_ANSWERED: readonly CheckRun[] = await Promise.all
 
 for (const run of THE_CHECKS_THE_TASK_RUNS_ANSWERED) {
   hold({
-    claim: `${run.check} ends 0 with a home of its own`,
+    claim: run.ended
+      ? `${run.check} ends 0 with a home of its own`
+      : `${run.check} ends 0 with a home of its own: ${run.detail}`,
     holds: run.ended,
   },);
   hold({

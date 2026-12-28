@@ -32,6 +32,9 @@ import {
   holdTheAddSuiteSignalAndCreateClaims,
 } from './holding-the-add-suite-signal-and-create-claims.ts';
 import {
+  holdTheStandInStoreClaims,
+} from './holding-the-stand-in-store-claims.ts';
+import {
   holdTheAddSuiteStopSignalClaims,
 } from './holding-the-add-suite-stop-signal-claims.ts';
 import {
@@ -242,6 +245,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   await holdTheAddSuiteArchiveClaims({ folder, },);
   await holdTheAddSuiteFailedArchiveClaims({ folder, },);
   await holdTheAddSuiteSignalAndCreateClaims({ folder, },);
+  await holdTheStandInStoreClaims({ folder, },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }
 
