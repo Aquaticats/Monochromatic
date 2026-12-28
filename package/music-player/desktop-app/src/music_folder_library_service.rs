@@ -188,6 +188,9 @@ pub struct MusicFolderLibrary {
     /// so a test can see the old worker was not dropped on its own caller's thread.
     #[cfg(test)]
     closed_on: Arc<Mutex<Option<thread::ThreadId>>>,
+    /// How long dropping this handle waits for the worker in a test.
+    #[cfg(test)]
+    drop_wait: Duration,
 }
 
 /// Methods of the desktop library handle.
@@ -219,6 +222,15 @@ impl MusicFolderLibrary {
         previous: Option<MusicFolderLibrary>,
         #[cfg(test)] hooks: Option<Arc<DesktopTestHooks>>,
     ) -> MusicFolderLibrary {
+        // A test on the plain disk waits until the worker has ended: on a busy machine that can take longer than the
+        // app waits, and the next opening would then find the writer number taken and read nothing of the first one.
+        // A test with a drive of its own waits as long as the app does, because that drive may never answer.
+        #[cfg(test)]
+        let drop_wait: Duration = if hooks.is_some() {
+            SHUTDOWN_WAIT
+        } else {
+            monochromatic_waiting_in_tests::A_HANG
+        };
         let (sender, receiver) = mpsc::channel::<Request>();
         let (events_tx, events_rx) = mpsc::channel::<MusicFolderEvent>();
         let current_work: Arc<Mutex<&'static str>> = Arc::new(Mutex::new("opening"));
@@ -388,6 +400,8 @@ impl MusicFolderLibrary {
             served,
             #[cfg(test)]
             closed_on: Arc::new(Mutex::new(None)),
+            #[cfg(test)]
+            drop_wait,
         };
     }
 

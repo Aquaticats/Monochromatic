@@ -1,10 +1,13 @@
 //! How the handle is closed and how long its worker is waited for
 
+/// Import the wait of the app,
+/// which a test replaces by its own.
+#[cfg(not(test))]
+use super::SHUTDOWN_WAIT;
 /// Import the handle and the waits of its module.
 use super::{
     MusicFolderLibrary,
     SHUTDOWN_POLL,
-    SHUTDOWN_WAIT,
 };
 /// Import threads for the rest between two looks.
 use std::thread;
@@ -109,6 +112,10 @@ impl Drop for MusicFolderLibrary {
         if let Ok(mut closed_on) = self.closed_on.lock() {
             *closed_on = Some(thread::current().id());
         }
-        self.stop_within(SHUTDOWN_WAIT);
+        #[cfg(not(test))]
+        let wait: Duration = SHUTDOWN_WAIT;
+        #[cfg(test)]
+        let wait: Duration = self.drop_wait;
+        self.stop_within(wait);
     }
 }
