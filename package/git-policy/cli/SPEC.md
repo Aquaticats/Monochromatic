@@ -7237,15 +7237,18 @@ each slot is claimed on its own,
 so two services both finish their rounds and the repository's relink,
 prewarm,
 sweep and trash go on while they run.
-A try whose look meets a live slot claim or a live ask to give way queues one pending upkeep record of unfinished-add work and returns without sleeping,
-and the claim step leaves that record pending while the slot claim or the asking command lives,
-so the work queue brings the try back after that command ends.
-A look that does not run because another pass or look of the service runs,
-or that stops with the service,
-queues the same pending record for every add it met,
-and an add is queued at most once for one slot;
-a try that moves on without settling the add or lets go queues it too,
-so no unfinished add waits without a try until another command.
+A try whose look meets a live slot claim,
+a live ask to give way or a pass claim another service holds queues one pending upkeep record of unfinished-add work and returns without sleeping,
+and the claim step leaves that record pending while that reason stands,
+so the work queue brings the try back after it ends without running maintenance or making a new record meanwhile.
+The give-way word is judged by its process number and start,
+not by the number alone.
+A look asked for while one of its kind runs marks the running look to look once more when it ends;
+a stopping service starts no look and leaves its record pending.
+A try that fails to record or claim counts its tries with the queue's growing pauses and bound,
+and a try that lets go queues the record it owes;
+no unfinished add waits without a try until another command.
+A service with only such a pending record is not kept busy by it and can still end idle.
 An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
 whose Git registration stands not,

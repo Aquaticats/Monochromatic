@@ -1238,12 +1238,15 @@ run the real Git unchanged.
   open no folder of it and wait for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
-  A try the service's look cannot make because a live command holds the slot or asked it to let go,
-  because another look runs,
-  because the service stops,
-  or because the add moved on without settling,
+  A try the service's look cannot make because a live command holds the slot,
+  asked it to let go or another service holds the pass claim,
   leaves one pending upkeep record for that slot,
-  which waits while the claim lives and brings the try back after the command ends,
+  which waits without maintenance or a new record while that reason stands and brings the try back after it ends;
+  a look asked for while another runs looks once more when it ends,
+  and a stopping service starts no look and leaves its record pending.
+  Give-way words are judged by process number and start,
+  errors count tries with growing pauses and the queue's bound,
+  and a service with only such a record can still end idle,
   so the add never waits without a try until another command.
   Only a `git worktree` command (`list`,
   `add`,
