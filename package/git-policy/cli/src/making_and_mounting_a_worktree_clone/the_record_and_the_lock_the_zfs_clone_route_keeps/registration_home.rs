@@ -240,6 +240,77 @@ pub fn claim_prefix(slot: &str) -> OsString {
     return OsString::from(format!("{slot}{CLAIM_PREFIX_SEPARATOR}{CLAIM_WORD}"));
 }
 
+/// The name of the pass claim shared by every service that tries unfinished adds of one repository.
+pub(crate) const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
+
+/// What:
+///  Whether a give-way word at `path` names a process that still runs with the identity the word recorded.
+/// Why:
+///  A process number is given again after its asker dies,
+///  so a word of a number alone would hold a try as long as a stranger lives;
+///  a word written before identities were recorded is judged by its time against that process's start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWordAsksALiveProcess(path: string): boolean;
+/// ```
+pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
+    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
+        return false;
+    };
+    let mut pid: Option<i64> = None;
+    let mut birth: Option<String> = None;
+    for line in text.lines() {
+        if let Some(number) = line.strip_prefix("pid=") {
+            pid = number.parse().ok();
+        }
+        if let Some(identity) = line.strip_prefix("birth=") {
+            birth = Some(String::from(identity));
+        }
+    }
+    let Some(pid) = pid else {
+        return false;
+    };
+    let current = monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(pid);
+    let Ok(current) = current else {
+        return false;
+    };
+    let Some(current) = current else {
+        return false;
+    };
+    if let Some(recorded) = birth {
+        return current == recorded;
+    }
+    let Some(ticks) = current
+        .strip_prefix("linux:")
+        .and_then(|tick| tick.parse::<u64>().ok())
+    else {
+        return false;
+    };
+    let Ok(stat) = std::fs::read_to_string("/proc/stat") else {
+        return false;
+    };
+    let Some(btime) = stat.lines().find_map(|line| {
+        line.strip_prefix("btime ")
+            .and_then(|seconds| seconds.trim().parse::<u64>().ok())
+    }) else {
+        return false;
+    };
+    // SAFETY: `sysconf` with `_SC_CLK_TCK` reads a constant of the C library and changes nothing.
+    let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) };
+    if hz <= 0 {
+        return false;
+    }
+    let started = btime as f64 + (ticks as f64 / hz as f64);
+    let Ok(modified) = std::fs::metadata(path).and_then(|facts| facts.modified()) else {
+        return false;
+    };
+    let Ok(since_epoch) = modified.duration_since(std::time::UNIX_EPOCH) else {
+        return false;
+    };
+    return started <= since_epoch.as_secs_f64();
+}
+
 /// What:
 ///  Which record a file in the home folder is,
 ///  read from its name.

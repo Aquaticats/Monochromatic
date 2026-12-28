@@ -58,6 +58,7 @@ use std::time::Instant;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
+    ask_to_give_way,
     read_attempt,
     write_attempt,
 };
@@ -227,6 +228,42 @@ fn a_look_that_meets_a_live_slot_claim_queues_the_owed_try_again() {
         "one record waits for the live slot claim"
     );
     claim.release().expect("the test gives the slot claim back");
+    remove(root.as_path());
+}
+
+/// A give-way word whose number was given again is no live ask,
+/// while a fresh word of this process holds the record until it is withdrawn.
+#[test]
+fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-give-way-reused");
+    let home: PathBuf = home_folder(common.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let _said: String = what_a_command_says(root.as_path(), false);
+    ask_to_give_way(home.as_path(), "topic").expect("the fresh word writes");
+    let held = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+        .expect("the look lists the queue with a fresh word");
+    assert!(held.claimed.is_empty(), "the fresh word holds the record");
+    assert_eq!(held.waiting_for_slot.len(), 1);
+    let word: PathBuf = home.join("topic.give-way");
+    std::fs::write(word.as_path(), format!("pid={}\n", std::process::id()))
+        .expect("the old word is written");
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(word.as_path())
+        .expect("the word opens");
+    file.set_modified(old)
+        .expect("the word is older than the process");
+    drop(file);
+    let after = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
+        .expect("the look lists the queue after the reused number");
+    assert_eq!(
+        after.claimed.len(),
+        1,
+        "a number given again does not hold the record"
+    );
+    assert!(after.waiting_for_slot.is_empty());
     remove(root.as_path());
 }
 

@@ -73,12 +73,6 @@ pub(crate) fn note_claims_left_waiting(
             None => LOOK_AGAIN_AFTER_DEFERRING,
         });
     }
-    if !claims.waiting_for_slot.is_empty() {
-        *look_again = Some(match *look_again {
-            Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
-            None => LOOK_AGAIN_AFTER_DEFERRING,
-        });
-    }
 }
 
 /// Names the housekeeping a spent slice left pending and sets a later look for it.

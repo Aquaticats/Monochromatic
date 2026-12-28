@@ -44,9 +44,13 @@ use std::time::SystemTime;
 pub(crate) fn unfinished_add_waits_for_slot_claim(
     work_dir: &Path,
     id: &str,
+    queued: SystemTime,
 ) -> bool {
     if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
         return false;
+    }
+    if queued > SystemTime::now() {
+        return true;
     }
     let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) else {
         return false;
@@ -73,13 +77,17 @@ pub(crate) fn unfinished_add_waits_for_slot_claim(
         return true;
     }
     let give_way: PathBuf = home.join(format!("{}.give-way", item.parent));
-    if let Ok(mark) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(give_way.as_path())
-        && let Some(number) = mark.trim().strip_prefix("pid=")
-        && let Ok(found) = number.parse::<u32>()
-    {
-        return Path::new("/proc").join(found.to_string()).exists();
+    if crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(give_way.as_path()) {
+        return true;
     }
-    return false;
+    let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(item.git_dir.as_path());
+    return matches!(
+        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            pass_folder.as_path(),
+            std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
+        ),
+        Ok(Some(_))
+    );
 }
 
 /// What:
@@ -171,7 +179,7 @@ pub(crate) fn claim_batch_of(
                 waiting_for_relink.push(String::from(id));
                 continue;
             }
-            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str()) {
+            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), *queued) {
                 waiting_for_slot.push(String::from(id));
                 continue;
             }

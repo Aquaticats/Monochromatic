@@ -209,6 +209,10 @@ impl LookKind {
 /// ```
 static RUNNING_LOOKS: Mutex<Vec<(LookKind, PathBuf)>> = Mutex::new(Vec::new());
 
+/// The looks asked for while one of the same kind and repository runs:
+/// each runs once more when the running look ends.
+static LOOKS_WANTED: Mutex<Vec<(LookKind, PathBuf)>> = Mutex::new(Vec::new());
+
 /// What:
 ///  The right of one look of one kind for one repository to run.
 /// Why:
@@ -224,23 +228,67 @@ struct LookIsRunning {
     kind: LookKind,
     /// The repository the look belongs to.
     repository: PathBuf,
+    /// Whether the right is still held.
+    holding: bool,
+}
+
+impl LookIsRunning {
+    fn finish_or_run_again(
+        &mut self,
+        stopping: bool,
+    ) -> bool {
+        let mut running: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+            RUNNING_LOOKS.lock().expect("the look registry");
+        let mut wanted: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+            LOOKS_WANTED.lock().expect("the wanted looks");
+        if !stopping
+            && let Some(index) = wanted.iter().position(|(kind, path)| {
+                return *kind == self.kind && path.as_path() == self.repository.as_path();
+            })
+        {
+            wanted.remove(index);
+            return true;
+        }
+        running.retain(|(kind, path)| {
+            return *kind != self.kind || path.as_path() != self.repository.as_path();
+        });
+        wanted.retain(|(kind, path)| {
+            return *kind != self.kind || path.as_path() != self.repository.as_path();
+        });
+        self.holding = false;
+        return false;
+    }
+
+    fn end_now(&mut self) {
+        let mut running: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+            RUNNING_LOOKS.lock().expect("the look registry");
+        let mut wanted: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+            LOOKS_WANTED.lock().expect("the wanted looks");
+        running.retain(|(kind, path)| {
+            return *kind != self.kind || path.as_path() != self.repository.as_path();
+        });
+        wanted.retain(|(kind, path)| {
+            return *kind != self.kind || path.as_path() != self.repository.as_path();
+        });
+        self.holding = false;
+    }
 }
 
 impl Drop for LookIsRunning {
     fn drop(&mut self) {
-        let mut running: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
-            RUNNING_LOOKS.lock().expect("the look registry");
-        running.retain(|(kind, path)| {
-            return *kind != self.kind || path.as_path() != self.repository.as_path();
-        });
+        if self.holding {
+            self.end_now();
+        }
     }
 }
 
 /// What:
 ///  Take the right to run one look of one kind for one repository,
-///  or nothing when one already runs.
+///  or nothing when one already runs;
+///  an ask while one runs makes it look once more.
 /// Why:
-///  A second look of the same kind for the same repository never starts beside the first.
+///  A second look of the same kind for the same repository never starts beside the first,
+///  and the running look does not miss work asked for while it ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -256,12 +304,24 @@ fn begin_a_look(
         return *known == kind && path.as_path() == repository;
     });
     if already {
+        let mut wanted: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+            LOOKS_WANTED.lock().expect("the wanted looks");
+        if !wanted
+            .iter()
+            .any(|(known, path)| return *known == kind && path.as_path() == repository)
+        {
+            wanted.push((kind, repository.to_path_buf()));
+        }
         return None;
     }
+    let mut wanted: std::sync::MutexGuard<'_, Vec<(LookKind, PathBuf)>> =
+        LOOKS_WANTED.lock().expect("the wanted looks");
+    wanted.retain(|(known, path)| return *known != kind || path.as_path() != repository);
     running.push((kind, repository.to_path_buf()));
     return Some(LookIsRunning {
         kind,
         repository: repository.to_path_buf(),
+        holding: true,
     });
 }
 
@@ -350,6 +410,9 @@ fn start_one_look(
     real_git: &Path,
     busy: Option<&Arc<AtomicUsize>>,
 ) -> bool {
+    if is_stopping() {
+        return false;
+    }
     // What: the right to be the only look of this kind for this repository, or nothing when one runs.
     // Why: two looks would ask twice as much of the disk.
     //
@@ -357,7 +420,11 @@ fn start_one_look(
     // ```ts
     // const running = beginALook(kind, commonDir); if (!running) return false;
     // ```
-    let Some(running) = begin_a_look(kind, common_dir) else {
+    let Some(mut running) = begin_a_look(kind, common_dir) else {
+        return false;
+    };
+    let Ok(work) = begin_unfinished_work(false, kind.work_description()) else {
+        running.end_now();
         return false;
     };
     let kept_alive: TheLookKeepsTheServiceAlive = TheLookKeepsTheServiceAlive::raising(busy);
@@ -366,29 +433,29 @@ fn start_one_look(
     let started = std::thread::Builder::new()
         .name(String::from(kind.thread_name()))
         .spawn(move || {
-            let _running: LookIsRunning = running;
+            let mut running: LookIsRunning = running;
             let _kept_alive: TheLookKeepsTheServiceAlive = kept_alive;
-            // Its count keeps the shutdown waiting for this look, and a start after a stop is refused.
-            let Ok(_work) = begin_unfinished_work(false, kind.work_description()) else {
-                if kind == LookKind::UnfinishedAdds {
-                    let _lines = kind.run(common.as_path(), git.as_path());
+            let _work = work;
+            loop {
+                // Nobody waits for this look, so it yields the processor to everybody else.
+                // SAFETY: `setpriority` takes plain numbers and changes only the calling thread's scheduling.
+                let _lowered: libc::c_int =
+                    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, UPKEEP_NICENESS) };
+                #[cfg(test)]
+                tests::note_a_look_reached(kind, common.as_path());
+                #[cfg(test)]
+                tests::wait_while_a_control_holds(kind.hold_point(common.as_path()).as_str());
+                if is_stopping() {
+                    running.end_now();
+                    return;
                 }
-                return;
-            };
-            // Nobody waits for this look, so it yields the processor to everybody else.
-            // SAFETY: `setpriority` takes plain numbers and changes only the calling thread's scheduling.
-            let _lowered: libc::c_int =
-                unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, UPKEEP_NICENESS) };
-            #[cfg(test)]
-            tests::note_a_look_reached(kind, common.as_path());
-            #[cfg(test)]
-            tests::wait_while_a_control_holds(kind.hold_point(common.as_path()).as_str());
-            if is_stopping() && kind != LookKind::UnfinishedAdds {
-                return;
-            }
-            let lines: Vec<String> = kind.run(common.as_path(), git.as_path());
-            for line in lines {
-                log(format!("{}: {line}", kind.what()).as_str());
+                let lines: Vec<String> = kind.run(common.as_path(), git.as_path());
+                for line in lines {
+                    log(format!("{}: {line}", kind.what()).as_str());
+                }
+                if !running.finish_or_run_again(is_stopping()) {
+                    break;
+                }
             }
         });
     if started.is_err() {

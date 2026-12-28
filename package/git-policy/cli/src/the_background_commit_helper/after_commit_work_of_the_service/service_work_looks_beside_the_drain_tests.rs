@@ -204,12 +204,17 @@ fn work_item(
     };
 }
 
+/// How many maintenance runs one second of repeated drains may make for one waiting unfinished add.
+const MOST_MAINTENANCES_IN_A_SECOND: usize = 2;
+
 /// Handlers that run the production upkeep,
 /// starting the two looks,
 /// and mark each other kind done.
 struct UpkeepStartingLooks {
     /// The real handlers whose upkeep starts the looks.
     real: GitHandlers,
+    /// How many maintenance runs were asked of this handler.
+    maintenances: Arc<AtomicUsize>,
     /// Whether the relink finished.
     relinked: Arc<AtomicBool>,
     /// Whether the prewarm finished.
@@ -253,6 +258,7 @@ impl WorkHandlers for UpkeepStartingLooks {
         &'a self,
         item: &'a WorkItem,
     ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        self.maintenances.fetch_add(1, Ordering::SeqCst);
         return self.real.maintenance_awaiting(item);
     }
 
@@ -340,6 +346,7 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let pushed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let handler: UpkeepStartingLooks = UpkeepStartingLooks {
         real: GitHandlers::new_for_a_test(git_context()),
+        maintenances: Arc::new(AtomicUsize::new(0)),
         relinked: Arc::clone(&relinked),
         prewarmed: Arc::clone(&prewarmed),
         swept: Arc::clone(&swept),
@@ -591,13 +598,13 @@ fn two_looks_at_once_do_not_happen() {
     });
     assert_eq!(
         looks_reached(LookKind::GivenUpClones, common.as_path()),
-        1,
-        "one given-up clone look ran for the repository"
+        2,
+        "the asked look looked once more for the given-up clones"
     );
     assert_eq!(
         looks_reached(LookKind::UnfinishedAdds, common.as_path()),
-        1,
-        "one unfinished-add look ran for the repository"
+        2,
+        "the asked look looked once more for the unfinished adds"
     );
     assert!(
         settle_the_unfinished_adds_no_command_waits_for(
@@ -608,6 +615,230 @@ fn two_looks_at_once_do_not_happen() {
         "the fixture holds no unfinished add to settle"
     );
     remove(root.as_path());
+}
+
+/// One unfinished-add upkeep record for `slot` in `repository_path`'s queue.
+fn unfinished_add_item(
+    repository_path: &Path,
+    common: &Path,
+) -> WorkItem {
+    let mut item: WorkItem = work_item(
+        repository_path,
+        common,
+        WorkKind::Maintenance,
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    );
+    item.branch_ref = String::from(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE,
+    );
+    item.parent = String::from("topic");
+    return item;
+}
+
+/// How many pending records the work queue of `common` holds.
+fn pending_records(common: &Path) -> usize {
+    let Ok(listing) = std::fs::read_dir(work_directory(common).join("pending")) else {
+        return 0;
+    };
+    return listing.flatten().count();
+}
+
+fn handler_counting(maintenances: &Arc<AtomicUsize>) -> UpkeepStartingLooks {
+    return UpkeepStartingLooks {
+        real: GitHandlers::new_for_a_test(git_context()),
+        maintenances: Arc::clone(maintenances),
+        relinked: Arc::new(AtomicBool::new(false)),
+        prewarmed: Arc::new(AtomicBool::new(false)),
+        swept: Arc::new(AtomicBool::new(false)),
+        trashed: Arc::new(AtomicBool::new(false)),
+        pushed: Arc::new(AtomicBool::new(false)),
+    };
+}
+
+/// Wait until the attempt record of a planted unfinished add says a try ended.
+fn wait_for_try_end(home: &Path) {
+    wait_until_within(Duration::from_secs(30), "the try to end", &|| {
+        return read_attempt(home, "topic", Some(NONCE))
+            .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+    });
+}
+
+/// A running look with an unfinished-add record waiting makes no more maintenance in a second,
+/// and the look looks once more when it ends so the try comes.
+#[test]
+fn a_drain_with_a_running_look_does_not_spin_and_the_try_comes_when_it_ends() {
+    let root: PathBuf = fixture("looks-running-no-spin");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    let point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
+    let (arrived, let_go, _left) = hold_the_look(point.as_str());
+    let (release, _released): (ReleaseTheHold, Arc<AtomicBool>) = ReleaseTheHold::keeping(let_go);
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    start_the_looks_beside_the_service(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        Some(Arc::clone(&busy)),
+    );
+    assert!(arrived.recv_timeout(Duration::from_secs(30)).is_ok());
+    let looks_before: usize = looks_reached(LookKind::UnfinishedAdds, common.as_path());
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let started: Instant = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        maintenances.load(Ordering::SeqCst) <= MOST_MAINTENANCES_IN_A_SECOND,
+        "at most {MOST_MAINTENANCES_IN_A_SECOND} maintenances ran in a second, and {} ran",
+        maintenances.load(Ordering::SeqCst)
+    );
+    assert_eq!(
+        looks_reached(LookKind::UnfinishedAdds, common.as_path()),
+        looks_before,
+        "no second look started while the first was held"
+    );
+    let home: PathBuf = home_folder(common.as_path());
+    drop(release);
+    wait_for_try_end(home.as_path());
+    remove(root.as_path());
+}
+
+/// A pass claim another process holds leaves the unfinished-add record pending without spinning,
+/// and the try comes after the claim is given back.
+#[test]
+fn a_drain_with_a_held_pass_claim_does_not_spin_and_the_try_comes_after_it_is_given_back() {
+    let root: PathBuf = fixture("looks-pass-claim-no-spin");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(common.as_path());
+    let mut claim = match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+        pass_folder.as_path(),
+        std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
+    ) {
+        Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the pass claim"),
+    };
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let started: Instant = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        maintenances.load(Ordering::SeqCst) <= MOST_MAINTENANCES_IN_A_SECOND,
+        "at most {MOST_MAINTENANCES_IN_A_SECOND} maintenances ran in a second, and {} ran",
+        maintenances.load(Ordering::SeqCst)
+    );
+    wait_until_within(Duration::from_secs(30), "the record left pending", &|| {
+        return pending_records(common.as_path()) == 1;
+    });
+    claim.release().expect("the test gives the pass claim back");
+    let home: PathBuf = home_folder(common.as_path());
+    wait_until_within(
+        Duration::from_secs(30),
+        "the try to come after the claim",
+        &|| {
+            let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+            return read_attempt(home.as_path(), "topic", Some(NONCE))
+                .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+        },
+    );
+    remove(root.as_path());
+}
+
+/// A record whose home cannot be written waits with a growing pause and a bound,
+/// making at most a named small number of maintenance runs in a second,
+/// and its try comes once the folder is writable and the pause is over.
+#[test]
+fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let root: PathBuf = fixture("looks-unwritable-no-spin");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::set_permissions(home.as_path(), std::fs::Permissions::from_mode(0o500))
+        .expect("the record folder is read-only");
+    let item: WorkItem = unfinished_add_item(repository_path.as_path(), common.as_path());
+    assert!(is_acceptable(&item, common.as_path()));
+    enqueue(work.as_path(), &item).expect("the record is queued");
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let started: Instant = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        maintenances.load(Ordering::SeqCst) <= MOST_MAINTENANCES_IN_A_SECOND,
+        "at most {MOST_MAINTENANCES_IN_A_SECOND} maintenances ran in a second, and {} ran",
+        maintenances.load(Ordering::SeqCst)
+    );
+    wait_until_within(Duration::from_secs(30), "the paused record", &|| {
+        return pending_records(common.as_path()) == 1;
+    });
+    std::fs::set_permissions(home.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the record folder is writable again");
+    let pending = std::fs::read_dir(work.join("pending"))
+        .expect("the pending folder")
+        .flatten()
+        .next()
+        .expect("the paused record")
+        .path();
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(pending.as_path())
+        .expect("the record opens");
+    file.set_modified(std::time::SystemTime::now() - Duration::from_secs(1))
+        .expect("the pause is over");
+    drop(file);
+    wait_until_within(
+        Duration::from_secs(30),
+        "the try to come after the folder is writable",
+        &|| {
+            let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+            return read_attempt(home.as_path(), "topic", Some(NONCE))
+                .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+        },
+    );
+    remove(root.as_path());
+}
+
+/// A service that was told to stop starts no look,
+/// and holds no work count for one.
+#[test]
+fn a_stopping_service_starts_no_look() {
+    run_the_body_in_a_child_of_its_own(module_path!(), "a_stopping_service_starts_no_look", || {
+        let root: PathBuf = fixture("looks-stopping-starts-none");
+        let repository_path: PathBuf = repository(root.as_path(), "repo");
+        let common: PathBuf = repository_path.join(".git");
+        prepare_to_notice().expect("the stop can be noticed");
+        assert!(
+            record_from_a_signal_handler(libc::SIGTERM),
+            "the stop is recorded"
+        );
+        let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+        let started: bool = start_the_looks_beside_the_service(
+            common.as_path(),
+            Path::new("/nonexistent-real-git"),
+            Some(Arc::clone(&busy)),
+        );
+        assert!(!started, "no unfinished-add look starts after a stop");
+        assert_eq!(looks_reached(LookKind::GivenUpClones, common.as_path()), 0);
+        assert_eq!(looks_reached(LookKind::UnfinishedAdds, common.as_path()), 0);
+        assert_eq!(busy.load(Ordering::SeqCst), 0, "no look holds the service");
+        remove(root.as_path());
+    });
 }
 
 /// Two services sweeping the unfinished adds at once both finish their rounds:

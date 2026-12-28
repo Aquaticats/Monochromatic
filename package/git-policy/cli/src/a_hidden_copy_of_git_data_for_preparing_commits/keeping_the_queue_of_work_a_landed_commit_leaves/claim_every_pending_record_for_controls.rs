@@ -108,7 +108,7 @@ pub(crate) fn claim_all_of(
             waiting_for_relink.push(String::from(id));
             continue;
         }
-        if unfinished_add_waits_for_slot_claim(work_dir, id.as_str()) {
+        if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), queued) {
             waiting_for_slot.push(String::from(id));
             continue;
         }
