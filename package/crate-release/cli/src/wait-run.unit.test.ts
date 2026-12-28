@@ -416,6 +416,41 @@ await describe({
           },
         }),
         it({
+          name: 'passes a publish run that is red only because the Git wrapper checks failed, when the release exists',
+          fn: async () => {
+            const redCheckRun = answer(JSON.stringify({
+              workflowName: 'cargo-publish',
+              createdAt: '2026-11-11T01:00:30Z',
+              status: 'completed',
+              conclusion: 'failure',
+              jobs: [
+                {
+                  name: 'create-release (c)',
+                  status: 'completed',
+                  conclusion: 'success',
+                  steps: [],
+                },
+                {
+                  name: 'release gate stages',
+                  status: 'completed',
+                  conclusion: 'failure',
+                  steps: [{
+                    name: 'Run the gate stages',
+                    number: 7,
+                    status: 'completed',
+                    conclusion: 'failure',
+                  }],
+                },
+              ],
+            }));
+            const result = await record({ script: { views: [redCheckRun] } });
+            expect(result.status).toBe(0);
+            expect(result.printed).toContain('cargo-publish.yml run 42: completed with failure');
+            expect(result.printed).toContain('job release gate stages concluded failure at step "Run the gate stages"');
+            expect(result.printed.at(-1)).toBe('PUBLISHED c-v0.4.10');
+          },
+        }),
+        it({
           name: 'fails when crates.io does not know the version',
           fn: async () => {
             const result = await record({ script: { crates: '{"errors":[{"detail":"Not Found"}]}' } });

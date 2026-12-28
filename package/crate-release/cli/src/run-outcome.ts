@@ -1,3 +1,4 @@
+import { releaseJobNames, } from './constants.ts';
 import {
   isRecord,
   parseJson,
@@ -356,6 +357,49 @@ export function jobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
   return outcome.jobs
     .filter(function didNotPass(job) {
       return (job.conclusion !== '') && (!passingConclusions.includes(job.conclusion));
+    });
+}
+
+/**
+ Whether a job name is one of the named jobs whose result decides whether a release is out.
+
+ A matrix job carries its entry after its id, and an older recorded name contains the id after a package prefix.
+
+ @param name - the job name GitHub reports
+
+ @returns true for a named release job, false for the checks beside a release and every other job
+
+ @example
+ ```ts
+ isReleaseJobName('publish-crate (forbidden-strings)');
+ ```
+ */
+export function isReleaseJobName(name: string): boolean {
+  return releaseJobNames.some(function matches(id) {
+    return (name === id)
+      || name.startsWith(`${id} (`)
+      || name.startsWith(`${id}-`)
+      || name.endsWith(`-${id}`)
+      || name.includes(`-${id} (`);
+  });
+}
+
+/**
+ List the named release jobs of a run that ended without passing.
+
+ @param outcome - what the run says about itself
+
+ @returns the release jobs whose conclusion is not a passing one; empty when every release job passed
+
+ @example
+ ```ts
+ releaseJobsThatDidNotPass(outcome);
+ ```
+ */
+export function releaseJobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
+  return jobsThatDidNotPass(outcome)
+    .filter(function isReleaseJob(job) {
+      return isReleaseJobName(job.name);
     });
 }
 

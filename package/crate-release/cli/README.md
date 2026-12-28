@@ -62,9 +62,10 @@ the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
 the yank of the older version ("Older versions are yanked"),
 and `PUBLISHED example-tool-v0.2.1` when every check passed.
-It exits 0 only when both runs concluded with success,
+It exits 0 only when every named release job of both runs passed,
 crates.io holds the version,
 the release holds the expected archives and the older version is yanked.
+A run that is red only because the two Git wrapper checks beside its release failed still counts as passed.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -245,12 +246,17 @@ and both matter to whoever waits for it:
   `publish-crate-alpha`,
   `build-binary`,
   `attest-binary`,
+  `git-wrapper-release-check`,
+  `git-wrapper-zfs-worktree-tests`,
   `create-release`,
   `create-release-alpha` and `create-release-alpha-tested`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
-  and a run is a pass only when the run itself concluded with success.
+  and the wait judges a release by its named release jobs,
+  not by the run's conclusion:
+  the two Git wrapper checks beside a release do not hold it back,
+  and a run that is red because they failed still counts as published.
 
 Every archive is compiled with the nightly toolchain `chromapm.lock.json` names,
 on the runner its registry entry names.
@@ -1353,7 +1359,7 @@ release monochromatic-git-policy-cli-v0.4.3 assets: ...x86_64-unknown-linux-gnu.
 PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
-and exits 0 only when the run ended with success,
+and exits 0 only when every named release job of the run passed,
 crates.io has the version,
 the release holds every expected asset
 and no older version is left to yank
@@ -1373,7 +1379,11 @@ The steps of the publish action are one step of its job to GitHub,
 so the run's log says which of them failed.
 Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
-A failed or unfinished run does not skip the checks,
+A run that is red only because a check job beside the release failed still passes this check and prints `PUBLISHED`;
+its failed check jobs are named in the report.
+A run with a failed named release job,
+or an unfinished run,
+does not skip the checks,
 so the report shows everything that is and is not in place.
 A crates.io check that did not happen (a failed `curl`,
 or an answer that is neither the version shape nor the API's error answer)
@@ -1401,7 +1411,7 @@ the hash is never placed in a `gh --jq` program.
 
 Both wait commands do it,
 as their last step:
-once the publish run passed,
+once the named release jobs of the publish run passed,
 crates.io has the version and the release holds its files,
 every older version of the crate that crates.io still offers is yanked,
 one after another,
