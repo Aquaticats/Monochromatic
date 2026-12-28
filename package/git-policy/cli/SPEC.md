@@ -543,7 +543,8 @@ and the value is checked and ignored.
   that holder may be alive,
   so the wait is the one a live holder gets),
   except a lock holding no whole index (empty,
-  or content that is not a whole index) with no marker,
+  or content that is not a whole index,
+  the content only where the service stands in the computer's first process and user namespace) with no marker,
   no PID file naming a living process
   (one that names nobody does not keep the lock),
   no holder a complete scan finds,
@@ -18046,12 +18047,18 @@ now inside these bounds:
   so a holder outside would be read as absent.
   In a sandbox or a container,
   and where a namespace link cannot be read,
-  the command leaves the lock,
+  the command leaves an empty lock,
   because a live Git holds `index.lock` open for writing while it is empty or part of an index,
   until its last byte.
-  The service's removal for a commit does not ask this:
-  a service inside a container finds no holder for a lock holding no whole index left by a Git outside it,
-  and removes it when that Git wrote no PID file naming a living process,
+  A lock that holds content which is not a whole index is kept where the process removing it stands outside
+  the computer's first process or user namespace:
+  the service's own wait and the settlement of held commits ask the same guard inside the removal every caller meets
+  (`service_index_unheld_removal_after_the_proof.rs`),
+  and keep such a lock with a line that says why it stays and gives `rm -- '<path>'` for a person who knows no Git
+  command and no commit service uses the repository in any container.
+  The service still removes an empty lock in a container,
+  with the rule of release 0.6.1-alpha.149,
+  when no Git lock PID file names a living process,
   no holder the scan sees exists,
   and no live Git using this index is seen.
   That scan reads a descriptor's record only for a descriptor whose link text can be the lock,
@@ -18091,10 +18098,13 @@ now inside these bounds:
   `--only` or with paths keeps `index.lock` with the whole index written into it,
   with no descriptor open,
   through its editor.
-  A lock whose content is not a whole index is removed on the same proof as an empty one,
-  by the service and by a forwarded command that writes the index.
+  A lock whose content is not a whole index is removed on the same proof as an empty one
+  where the service or the forwarded command stands in the computer's first process and user namespace
+  (the service's wait and the settlement of held commits ask the guard inside the removal every caller meets),
+  and outside them it is kept and the person or command is told why it stays and what to do;
+  an empty lock keeps the rule of release 0.6.1-alpha.149.
   Limit:
-  processes in other user namespaces cannot be seen,
+  processes in other process and user namespaces cannot be seen,
   and a process which cannot be read keeps nothing.
   The key `indexLock.unprovenOwnerTimeoutMs` stays retired.
 - Where no inotify watch can be set the waits poll every `POLL_PAUSE` (50 ms,
