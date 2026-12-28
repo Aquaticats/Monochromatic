@@ -1,5 +1,5 @@
 // The saved session keeps the selected track's known gain sealed with the track's address, and saves none for an
-// unmeasured track that played at the ceiling.
+// unmeasured track that played at the unknown-level start.
 
 // What:     `package dev.monochromatic.musicplayer` places this test beside `SessionStore`, which it drives.
 // Why:      the store opens an Android preference file, so the cases run under Robolectric.
@@ -196,7 +196,7 @@ class SessionStoreSelectedGainTest {
         }
     }
 
-    /** A track that started at the ceiling because it was unmeasured saves no gain line and opens without one. */
+    /** A track that started at the unknown level because it was unmeasured saves no gain line and opens without one. */
     @Test
     fun anUnmeasuredTrackSavesNoGain() {
         /** Sealing hook before the case swapped it. */

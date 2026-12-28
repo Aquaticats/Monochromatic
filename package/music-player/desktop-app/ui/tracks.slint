@@ -72,6 +72,9 @@ export component TrackListPane inherits Rectangle {
     callback open-menu(int, length, length);
     // Library index of the track row the keyboard ring is on; -1 for none. The Rust side moves it with the list keys.
     in property <int> ring-index: -1;
+    // Position of the ringed row in `rows`, or -1 for none. Assistive technology's delegated focus picks the drawn row
+    // with this item index, so the row that has the ring is what a screen reader hears.
+    in property <int> ring-place: -1;
     // Changes each time the ring moves; the list then scrolls the row at `ring-offset` into view.
     in property <int> ring-tick: 0;
     // Distance from the top of the list to the top of the ringed row.
@@ -251,9 +254,20 @@ export component TrackListPane inherits Rectangle {
     property <bool> pointer-focus: false;
 
     // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and the row chords reach the Rust side through
-    // the window's key scope; this element only holds focus and reports the zone.
+    // the window's key scope; this element only holds focus and reports the zone. For assistive technology it is the
+    // list itself, and it delegates focus to the drawn row that has the ring: Slint finds that row among the accessible
+    // elements inside this stop by its `accessible-item-index`. A ring row scrolled out of view has no element here and
+    // Slint keeps focus on the list.
     list-stop := PlayerStop {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
         label: "track-list";
+        spoken-name: "Tracks";
+        accessible-role: list;
+        accessible-delegate-focus: root.ring-place;
+        accessible-item-count: root.rows.length;
         zone: 2;
         activates: false;
         gained(reason) => {
@@ -262,204 +276,207 @@ export component TrackListPane inherits Rectangle {
                 root.focused();
             }
         }
-    }
 
-    flick := Flickable {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: root.height;
-        content-width: root.width;
-        // The content is as tall as every row together although only the rows on screen exist, so the scroll range and the
-        // scrollbar are those of the whole list. The bottom inset adds room so the last row scrolls clear of an overlay.
-        content-height: TrackLayout.total-height + root.bottom-inset;
-
-        // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
-        changed content-y => {
-            if (root.active && !root.restoring) {
-                TrackLayout.scroll-y = self.content-y;
-            }
-        }
-
-        // The rows that are on screen, stacked from the top of the first one, which sits at its place in the whole list.
-        VerticalLayout {
-            y: TrackLayout.top-of(root.first-row, TrackLayout.generation);
+        flick := Flickable {
+            x: 0px;
+            y: 0px;
             width: root.width;
+            height: root.height;
+            content-width: root.width;
+            // The content is as tall as every row together although only the rows on screen exist, so the scroll range and the
+            // scrollbar are those of the whole list. The bottom inset adds room so the last row scrolls clear of an overlay.
+            content-height: TrackLayout.total-height + root.bottom-inset;
 
-            for k in root.built-count: item := Rectangle {
-                // The entry this slot shows. A slot is reused as the list scrolls, so it shows a different entry over time.
-                property <TrackListRow> entry: root.rows[root.first-row + k];
-                height: root.height-of(self.entry);
-                background: entry.kind == 0 && entry.current ? Theme.current-row : transparent;
+            // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
+            changed content-y => {
+                if (root.active && !root.restoring) {
+                    TrackLayout.scroll-y = self.content-y;
+                }
+            }
 
-                // Whole-row tap target and its hover and pressed layer. The layer sits above the row fill and below
-                // the text rows, which take no pointer input, so the tap target covers the whole entry.
-                if entry.kind == 0 : Rectangle {
-                    width: parent.width;
-                    height: parent.height;
+            // The rows that are on screen, stacked from the top of the first one, which sits at its place in the whole list.
+            VerticalLayout {
+                y: TrackLayout.top-of(root.first-row, TrackLayout.generation);
+                width: root.width;
 
-                    StateLayer {
+                for k in root.built-count: item := Rectangle {
+                    // The entry this slot shows. A slot is reused as the list scrolls, so it shows a different entry over time.
+                    property <TrackListRow> entry: root.rows[root.first-row + k];
+                    height: root.height-of(self.entry);
+                    background: entry.kind == 0 && entry.current ? Theme.current-row : transparent;
+
+                    // Whole-row tap target and its hover and pressed layer. The layer sits above the row fill and below
+                    // the text rows, which take no pointer input, so the tap target covers the whole entry.
+                    if entry.kind == 0 : Rectangle {
                         width: parent.width;
                         height: parent.height;
-                        hovered: row-touch.has-hover;
-                        pressed: row-touch.pressed;
-                        tint: Theme.on-surface;
+
+                        StateLayer {
+                            width: parent.width;
+                            height: parent.height;
+                            hovered: row-touch.has-hover;
+                            pressed: row-touch.pressed;
+                            tint: Theme.on-surface;
+                        }
+
+                        // Tap, right click and long press for track rows. Headers have no touch area.
+                        row-touch := TouchArea {
+                            // Set when a right click or long press has opened the menu, so the release does not also play.
+                            property <bool> suppress: false;
+                            width: parent.width;
+                            height: parent.height;
+                            mouse-cursor: pointer;
+                            // A track row is a list item that plays it; the label is the visible title and second line,
+                            // the current track says "Current track" in its description, and no row is a toggle button.
+                            accessible-role: list-item;
+                            accessible-label: entry.supporting == "" ? entry.title : entry.title + ", " + entry.supporting;
+                            accessible-description: entry.current ? "Current track" : "";
+                            accessible-item-index: root.first-row + k;
+                            accessible-item-count: root.rows.length;
+                            accessible-item-selectable: entry.current;
+                            accessible-item-selected: entry.current;
+                            accessible-action-default => { root.play(entry.index); }
+
+                            // Milliseconds between the press and the menu request.
+                            hold := Timer {
+                                interval: root.long-press-time;
+                                running: false;
+                                triggered => {
+                                    self.stop();
+                                    row-touch.suppress = true;
+                                    root.open-menu(
+                                        entry.index,
+                                        row-touch.absolute-position.x + row-touch.mouse-x,
+                                        row-touch.absolute-position.y + row-touch.mouse-y,
+                                    );
+                                }
+                            }
+
+                            pointer-event(event) => {
+                                // The scrollbars follow the kind of input the rows saw last (D22).
+                                LastInput.touch = event.touch-finger-id != 0;
+                                // A right button press opens the menu immediately.
+                                if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                                    self.suppress = true;
+                                    root.open-menu(
+                                        entry.index,
+                                        self.absolute-position.x + self.mouse-x,
+                                        self.absolute-position.y + self.mouse-y,
+                                    );
+                                }
+                                // A left press starts the hold timer; releasing or losing the press (a drag scrolls the list) stops it.
+                                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                                    self.suppress = false;
+                                    hold.start();
+                                }
+                                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                                    hold.stop();
+                                }
+                            }
+
+                            clicked => {
+                                if (!self.suppress) {
+                                    Focus.ring-visible = false;
+                                    root.play(entry.index);
+                                    root.pointer-focus = true;
+                                    list-stop.focus();
+                                    root.pointer-focus = false;
+                                }
+                            }
+                        }
                     }
 
-                    // Tap, right click and long press for track rows. Headers have no touch area.
-                    row-touch := TouchArea {
-                        // Set when a right click or long press has opened the menu, so the release does not also play.
-                        property <bool> suppress: false;
-                        width: parent.width;
+                    // Playing-track marker (D36, VD6): a 4 px bar in the primary role on the row's left edge, inside the text inset so
+                    // it takes no title width. The bold title and the soft row fill are the other two channels, but bold shows only
+                    // in the scripts whose font has a bold face and the fill is faint on black, so a title in kana, Hangul or Han
+                    // would otherwise read as nearly plain. Position and color do not depend on the script of the title.
+                    if entry.kind == 0 && entry.current : current-bar := Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: 4px;
                         height: parent.height;
-                        mouse-cursor: pointer;
-                        // A track row is a button that plays it; the label is the visible title and second line, and the
-                        // playing track reads as checked, so a screen reader announces the row, its state and its action.
-                        accessible-role: button;
-                        accessible-label: entry.supporting == "" ? entry.title : entry.title + ", " + entry.supporting;
-                        accessible-checkable: true;
-                        accessible-checked: entry.current;
-                        accessible-action-default => { root.play(entry.index); }
+                        background: Theme.primary;
+                    }
 
-                        // Milliseconds between the press and the menu request.
-                        hold := Timer {
-                            interval: root.long-press-time;
-                            running: false;
-                            triggered => {
-                                self.stop();
-                                row-touch.suppress = true;
-                                root.open-menu(
-                                    entry.index,
-                                    row-touch.absolute-position.x + row-touch.mouse-x,
-                                    row-touch.absolute-position.y + row-touch.mouse-y,
-                                );
+                    // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
+                    // window's edge (the folded pane is as wide as the window, the unfolded one ends at its right edge), so there
+                    // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's
+                    // own edge, inside it. Focus adds no fill to the row.
+                    FocusRing {
+                        inside: true;
+                        active: entry.kind == 0 && entry.index == root.ring-index && list-stop.ring;
+                    }
+
+                    // Track rows: title and optional second line, both inset by the row padding.
+                    if entry.kind == 0 : VerticalLayout {
+                        padding-left: root.text-inset;
+                        padding-right: root.text-inset;
+                        // A row with a second line is 72 px and starts its title 12 px down, which holds a title line up to 42 px
+                        // (12 + 42 + 2 + 16 = 72). A row without one is the 48 px target, and the title is centered in it.
+                        padding-top: entry.supporting == "" ? max(0px, (root.row-min-height - TextSize.line-height(TextSize.track-title)) / 2) : 12px;
+                        spacing: 2px;
+
+                        // One line that ends in an ellipsis when the title is wider than the pane (OV1); the full title is the tooltip
+                        // and the row's accessible label. The tooltip exists only while the title is cut.
+                        title-text := Text {
+                            text: entry.title;
+                            // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
+                            height: TextSize.line-height(TextSize.track-title);
+                            // 14 px by default (2 px under Android's 16 px).
+                            font-size: TextSize.track-title;
+                            font-weight: entry.current ? 700 : 400;
+                            color: Theme.on-surface;
+                            vertical-alignment: center;
+                            wrap: no-wrap;
+                            overflow: elide;
+                            if title-text.preferred-width > title-text.width : Tooltip {
+                                FullNameTip {
+                                    text: entry.title;
+                                }
                             }
                         }
-
-                        pointer-event(event) => {
-                            // The scrollbars follow the kind of input the rows saw last (D22).
-                            LastInput.touch = event.touch-finger-id != 0;
-                            // A right button press opens the menu immediately.
-                            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
-                                self.suppress = true;
-                                root.open-menu(
-                                    entry.index,
-                                    self.absolute-position.x + self.mouse-x,
-                                    self.absolute-position.y + self.mouse-y,
-                                );
-                            }
-                            // A left press starts the hold timer; releasing or losing the press (a drag scrolls the list) stops it.
-                            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                                self.suppress = false;
-                                hold.start();
-                            }
-                            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
-                                hold.stop();
-                            }
-                        }
-
-                        clicked => {
-                            if (!self.suppress) {
-                                Focus.ring-visible = false;
-                                root.play(entry.index);
-                                root.pointer-focus = true;
-                                list-stop.focus();
-                                root.pointer-focus = false;
-                            }
+                        if entry.supporting != "" : supporting-text := Text {
+                            text: entry.supporting;
+                            height: 16px;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                            vertical-alignment: center;
+                            wrap: no-wrap;
+                            overflow: elide;
                         }
                     }
-                }
 
-                // Playing-track marker (D36, VD6): a 4 px bar in the primary role on the row's left edge, inside the text inset so
-                // it takes no title width. The bold title and the soft row fill are the other two channels, but bold shows only
-                // in the scripts whose font has a bold face and the fill is faint on black, so a title in kana, Hangul or Han
-                // would otherwise read as nearly plain. Position and color do not depend on the script of the title.
-                if entry.kind == 0 && entry.current : current-bar := Rectangle {
-                    x: 0px;
-                    y: 0px;
-                    width: 4px;
-                    height: parent.height;
-                    background: Theme.primary;
-                }
+                    // Subfolder headers: primary name over a count line, with a 16 px gap above.
+                    if entry.kind == 1 : VerticalLayout {
+                        padding-left: root.text-inset;
+                        padding-right: root.text-inset;
+                        padding-top: 16px;
+                        spacing: 2px;
 
-                // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
-                // window's edge (the folded pane is as wide as the window, the unfolded one ends at its right edge), so there
-                // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's
-                // own edge, inside it. Focus adds no fill to the row.
-                FocusRing {
-                    inside: true;
-                    active: entry.kind == 0 && entry.index == root.ring-index && list-stop.ring;
-                }
-
-                // Track rows: title and optional second line, both inset by the row padding.
-                if entry.kind == 0 : VerticalLayout {
-                    padding-left: root.text-inset;
-                    padding-right: root.text-inset;
-                    // A row with a second line is 72 px and starts its title 12 px down, which holds a title line up to 42 px
-                    // (12 + 42 + 2 + 16 = 72). A row without one is the 48 px target, and the title is centered in it.
-                    padding-top: entry.supporting == "" ? max(0px, (root.row-min-height - TextSize.line-height(TextSize.track-title)) / 2) : 12px;
-                    spacing: 2px;
-
-                    // One line that ends in an ellipsis when the title is wider than the pane (OV1); the full title is the tooltip
-                    // and the row's accessible label. The tooltip exists only while the title is cut.
-                    title-text := Text {
-                        text: entry.title;
-                        // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
-                        height: TextSize.line-height(TextSize.track-title);
-                        // 14 px by default (2 px under Android's 16 px).
-                        font-size: TextSize.track-title;
-                        font-weight: entry.current ? 700 : 400;
-                        color: Theme.on-surface;
-                        vertical-alignment: center;
-                        wrap: no-wrap;
-                        overflow: elide;
-                        if title-text.preferred-width > title-text.width : Tooltip {
-                            FullNameTip {
-                                text: entry.title;
+                        header-text := Text {
+                            text: entry.title;
+                            height: 20px;
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.primary;
+                            vertical-alignment: center;
+                            wrap: no-wrap;
+                            overflow: elide;
+                            if header-text.preferred-width > header-text.width : Tooltip {
+                                FullNameTip {
+                                    text: entry.title;
+                                }
                             }
                         }
-                    }
-                    if entry.supporting != "" : supporting-text := Text {
-                        text: entry.supporting;
-                        height: 16px;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
-                        vertical-alignment: center;
-                        wrap: no-wrap;
-                        overflow: elide;
-                    }
-                }
-
-                // Subfolder headers: primary name over a count line, with a 16 px gap above.
-                if entry.kind == 1 : VerticalLayout {
-                    padding-left: root.text-inset;
-                    padding-right: root.text-inset;
-                    padding-top: 16px;
-                    spacing: 2px;
-
-                    header-text := Text {
-                        text: entry.title;
-                        height: 20px;
-                        font-size: Theme.label-large;
-                        font-weight: 500;
-                        color: Theme.primary;
-                        vertical-alignment: center;
-                        wrap: no-wrap;
-                        overflow: elide;
-                        if header-text.preferred-width > header-text.width : Tooltip {
-                            FullNameTip {
-                                text: entry.title;
-                            }
+                        Text {
+                            text: entry.supporting;
+                            height: 16px;
+                            font-size: Theme.body-small;
+                            color: Theme.on-surface-variant;
+                            vertical-alignment: center;
+                            wrap: no-wrap;
+                            overflow: elide;
                         }
-                    }
-                    Text {
-                        text: entry.supporting;
-                        height: 16px;
-                        font-size: Theme.body-small;
-                        color: Theme.on-surface-variant;
-                        vertical-alignment: center;
-                        wrap: no-wrap;
-                        overflow: elide;
                     }
                 }
             }

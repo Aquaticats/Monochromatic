@@ -934,7 +934,7 @@ fn row_taps(rendered: &Rendered) -> Vec<ElementHandle> {
 }
 
 #[test]
-fn every_result_row_is_a_named_button_that_opens_its_result() {
+fn every_result_row_is_a_named_list_item_that_opens_its_result() {
     let rendered = Rendered::new(443, 900);
     // Row 0 is a track and the current one; row 1 is a folder.
     let rows: Vec<crate::SearchRow> = result_rows(2)
@@ -959,8 +959,8 @@ fn every_result_row_is_a_named_button_that_opens_its_result() {
     assert_eq!(taps.len(), 2, "one tap target per result row");
     assert!(
         taps.iter()
-            .all(|tap| return tap.accessible_role() == Some(AccessibleRole::Button)),
-        "each result row is exposed as a button"
+            .all(|tap| return tap.accessible_role() == Some(AccessibleRole::ListItem)),
+        "each result row is exposed as a list item"
     );
     let labels: Vec<String> = taps
         .iter()
@@ -975,19 +975,33 @@ fn every_result_row_is_a_named_button_that_opens_its_result() {
         "name, kind and parent folder"
     );
     assert_eq!(
-        taps[0].accessible_checkable(),
+        taps[0].accessible_item_selectable(),
         Some(true),
-        "a track can be the current one"
+        "the current track can be selected"
     );
     assert_eq!(
-        taps[0].accessible_checked(),
+        taps[0].accessible_item_selected(),
         Some(true),
-        "the current track reads as checked"
+        "the current track reads as selected"
     );
+    assert_eq!(
+        taps[0].accessible_description().as_deref(),
+        Some("Current track, paused"),
+        "the current track says so in words"
+    );
+    assert_eq!(taps[0].accessible_checkable(), None);
+    assert_eq!(taps[0].accessible_checked(), None);
     assert_ne!(
-        taps[1].accessible_checkable(),
+        taps[1].accessible_item_selectable(),
         Some(true),
         "a folder is never the current track"
+    );
+    assert!(
+        taps[1]
+            .accessible_description()
+            .unwrap_or_default()
+            .is_empty(),
+        "a folder result says nothing of the current track"
     );
     for tap in &taps {
         tap.invoke_accessible_default_action();

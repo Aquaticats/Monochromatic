@@ -749,7 +749,7 @@ fn back_counts_frames_for_mono_and_stereo_alike() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(new LateGainChange(48000, 1, 0).currentGain).toBe(CEILING);
+/// expect(new LateGainChange(48000, 1, 0).currentGain).toBe(UNMEASURED_START_GAIN);
 /// expect(noPanic(() => change.process(...))).toBe(true);
 /// ```
 #[test]
@@ -757,8 +757,14 @@ fn degenerate_inputs_do_not_panic() {
     let rate: u32 = 48000;
     for bad_gain in [0.0_f32, -0.25, f32::NAN, f32::INFINITY] {
         let change = LateGainChange::new(rate, 1, bad_gain);
-        assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
-        assert_eq!(change.target_gain().to_bits(), CEILING.to_bits());
+        assert_eq!(
+            change.current_gain().to_bits(),
+            UNMEASURED_START_GAIN.to_bits()
+        );
+        assert_eq!(
+            change.target_gain().to_bits(),
+            UNMEASURED_START_GAIN.to_bits()
+        );
     }
     let loud = LateGainChange::new(rate, 1, 2.0);
     assert_eq!(loud.current_gain().to_bits(), 1.0_f32.to_bits());
@@ -798,7 +804,7 @@ fn degenerate_inputs_do_not_panic() {
 /// A gain that is measured before the first frame is the level the track starts at.
 #[test]
 fn a_gain_measured_before_the_first_frame_is_the_starting_level() {
-    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    let mut change = LateGainChange::new(48_000, 2, UNMEASURED_START_GAIN);
     change.set_measured_gain(0.5);
     assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
     assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
@@ -807,10 +813,13 @@ fn a_gain_measured_before_the_first_frame_is_the_starting_level() {
 /// A gain that is measured after the first frame moves the level slowly.
 #[test]
 fn a_gain_measured_after_the_first_frame_moves_the_level_slowly() {
-    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    let mut change = LateGainChange::new(48_000, 2, UNMEASURED_START_GAIN);
     change.process(&mut [1.0_f32; 2], 1.0);
     change.set_measured_gain(0.5);
-    assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
+    assert_eq!(
+        change.current_gain().to_bits(),
+        UNMEASURED_START_GAIN.to_bits()
+    );
     assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
 }
 
@@ -818,10 +827,13 @@ fn a_gain_measured_after_the_first_frame_moves_the_level_slowly() {
 /// and an unusable gain changes nothing.
 #[test]
 fn an_empty_block_is_no_sound_and_an_unusable_measurement_changes_nothing() {
-    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    let mut change = LateGainChange::new(48_000, 2, UNMEASURED_START_GAIN);
     change.process(&mut [1.0_f32; 1], 1.0);
     change.set_measured_gain(f32::NAN);
-    assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
+    assert_eq!(
+        change.current_gain().to_bits(),
+        UNMEASURED_START_GAIN.to_bits()
+    );
     change.set_measured_gain(0.5);
     assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
 }
@@ -830,9 +842,29 @@ fn an_empty_block_is_no_sound_and_an_unusable_measurement_changes_nothing() {
 /// however much of the track before it was.
 #[test]
 fn a_new_track_takes_a_measured_gain_at_once_again() {
-    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    let mut change = LateGainChange::new(48_000, 2, UNMEASURED_START_GAIN);
     change.process(&mut [1.0_f32; 2], 1.0);
-    change.start_track(48_000, 2, CEILING);
+    change.start_track(48_000, 2, UNMEASURED_START_GAIN);
     change.set_measured_gain(0.5);
     assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
+}
+
+/// What:
+///     A song of unknown level starts three decibels below full scale,
+///     which is below the ceiling a measured song is brought to.
+/// Why:
+///     The owner chose -3 dB for it (D198),
+///     and the constant holds that number only as a rounded gain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(20 * Math.log10(UNMEASURED_START_GAIN)).toBeCloseTo(-3);
+/// expect(UNMEASURED_START_GAIN).toBeLessThan(CEILING);
+/// ```
+#[test]
+fn a_song_of_unknown_level_starts_at_minus_three_decibels_below_the_ceiling() {
+    let decibels: f64 = DB_PER_LINEAR_FACTOR * f64::from(UNMEASURED_START_GAIN).log10();
+    assert!((decibels + 3.0).abs() < relative_tolerance() * DB_PER_LINEAR_FACTOR);
+    // A const block compares the two constants once, when the test binary is compiled.
+    const { assert!(UNMEASURED_START_GAIN < crate::gain::CEILING) };
 }

@@ -141,6 +141,9 @@ measure on both kinds of processors after changing them.
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,
 so playback cannot overflow the converter.
+A track whose level is not known starts at the `UNMEASURED_START_GAIN` constant,
+`-3 dB`,
+below that ceiling.
 
 ## Public surface
 
@@ -157,7 +160,8 @@ so playback cannot overflow the converter.
    `CEILING`:
    the gain and dB helpers.
 - `LateGainChange`,
-   `MAX_LEVEL_CHANGE_DB_PER_SECOND`:
+   `MAX_LEVEL_CHANGE_DB_PER_SECOND`,
+   `UNMEASURED_START_GAIN`:
    the caller-owned state that moves a playing track's gain to a late measured gain by at most one decibel per second of played sound,
    sample frame by sample frame,
    with every channel of a frame sharing the gain,
@@ -171,7 +175,7 @@ so playback cannot overflow the converter.
    also from a settled target,
    and never before the change's start or a new track's start.
    A zero,
-   negative or non-finite starting gain falls back to `CEILING` and such a late target is ignored;
+   negative or non-finite starting gain falls back to `UNMEASURED_START_GAIN` and such a late target is ignored;
    a gain above one clamps to `1.0`;
    a zero sample rate applies the target at once;
    a zero channel count leaves the samples and level untouched;

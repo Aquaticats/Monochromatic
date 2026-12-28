@@ -759,7 +759,7 @@ impl Controller {
     /// Why:
     ///       A start must never wait for the cache actor;
     ///  a table hit starts at its saved gain and asks nothing more,
-    ///  while a miss starts at the ceiling gain and starts the measuring worker.
+    ///  while a miss starts at the unknown-level start gain and starts the measuring worker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -803,8 +803,8 @@ impl Controller {
                 self.request_start_decision(path, generation);
             }
             None => {
-                // What:     Start at the ceiling gain and spawn the measuring worker for the miss.
-                // Why:      The track plays at once at -1 dBTP, and the worker asks the cache before measuring.
+                // What:     Start at the unknown-level start gain and spawn the measuring worker for the miss.
+                // Why:      The track plays at once at -3 dB, and the worker asks the cache before measuring.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts

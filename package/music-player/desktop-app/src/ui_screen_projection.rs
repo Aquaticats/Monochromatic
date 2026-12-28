@@ -54,9 +54,10 @@ use music_player::track_supporting_line::supporting_line_from_template;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ModelRc, SharedString, VecModel } from "slint";
+/// import { Model, ModelRc, SharedString, VecModel } from "slint";
 /// ```
 use slint::{
+    Model,
     ModelRc,
     SharedString,
     VecModel,
@@ -243,4 +244,33 @@ fn track_row(row: &crate::ui_screen_rows::ListRow) -> TrackListRow {
 /// and the rows are rebuilt on every projection.
 pub(crate) fn model_of<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
     return Rc::new(VecModel::from(items)).into();
+}
+
+/// What:
+/// `rows_in_the_shown_model` puts the rows `coming` into the model a list already shows,
+/// touching only the rows that differ,
+/// and returns that same model;
+/// a list of another length gets a new one.
+/// Why:
+/// a new model makes Slint build every row again,
+/// and the row that had the keyboard takes it along,
+/// which leaves the window with no focused element and every key but Tab dead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rowsInTheShownModel = <T>(shown: Model<T>, coming: T[]): Model<T> => { ... };
+/// ```
+pub(crate) fn rows_in_the_shown_model<T: Clone + PartialEq + 'static>(
+    shown: ModelRc<T>,
+    coming: Vec<T>,
+) -> ModelRc<T> {
+    if shown.row_count() != coming.len() {
+        return model_of(coming);
+    }
+    for (position, row) in coming.into_iter().enumerate() {
+        if shown.row_data(position).as_ref() != Some(&row) {
+            shown.set_row_data(position, row);
+        }
+    }
+    return shown;
 }

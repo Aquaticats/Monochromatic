@@ -11,6 +11,11 @@
 //! and then no key reaches the window,
 //! which only a window test shows.
 
+use i_slint_backend_testing::{
+    AccessibleLiveness,
+    AccessibleRole,
+    ElementHandle,
+};
 use slint::ComponentHandle;
 use slint::platform::WindowEvent;
 
@@ -18,6 +23,7 @@ use crate::AppWindow;
 use crate::ui_test_support::{
     chord,
     focus_label,
+    focused_accessible,
     fresh_window_at,
     load_library,
     settle,
@@ -63,6 +69,53 @@ fn turns() {
 fn a_shortcut_works(app: &AppWindow) -> bool {
     chord(app, &["Ctrl"], "f");
     return app.get_route() == crate::ui_screen_view::Route::Search.to_int();
+}
+
+/// What:
+/// the text of a message is marked as one to be read when it appears.
+/// Why:
+/// the message goes by itself,
+/// and Orca said nothing of an ordinary text that came and went.
+#[test]
+fn a_screen_reader_is_told_of_a_message_when_it_comes() {
+    let app = window();
+    crate::ui_overlays::show_notice(&app, "Copied");
+    settle();
+    let texts: Vec<ElementHandle> =
+        ElementHandle::find_by_accessible_label(&app, "Copied").collect();
+    assert_eq!(texts.len(), 1, "one text says the message");
+    assert_eq!(
+        texts[0].accessible_live_region(),
+        Some(AccessibleLiveness::Polite)
+    );
+}
+
+/// What:
+/// Tab reaches both buttons of a message,
+/// and each is what a screen reader is given as the focused element.
+/// Why:
+/// the message goes by itself after a few seconds,
+/// so a person who does not see it has to hear that the keyboard is on Undo.
+#[test]
+fn both_buttons_of_a_message_are_named_when_the_keyboard_reaches_them() {
+    let app = window();
+    crate::ui_overlays::show_undo(
+        &app,
+        "Moved to trash",
+        std::path::PathBuf::from("/nonexistent-library/a"),
+    );
+    settle();
+    let _came_from: String = tab_to(&app, "feedback-action");
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::Button, Some("Undo".to_owned()))
+    );
+    tap(&app, "Tab");
+    assert_eq!(focus_label(&app), "feedback-dismiss");
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::Button, Some("Dismiss".to_owned()))
+    );
 }
 
 #[test]

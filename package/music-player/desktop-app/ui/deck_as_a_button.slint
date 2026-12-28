@@ -251,12 +251,6 @@ export component DeckAsAButton inherits Rectangle {
             // Not while the card still travels back: a press where the button will stand is the list's.
             enabled: !root.open && root.travel == 0;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Playback controls. " + root.spoken;
-            accessible-description: "Opens the playback controls";
-            accessible-action-default => {
-                root.open-requested();
-            }
             clicked => {
                 Focus.ring-visible = false;
                 root.open-requested();
@@ -267,6 +261,8 @@ export component DeckAsAButton inherits Rectangle {
         }
         button-stop := PlayerStop {
             label: "deck-button";
+            spoken-name: "Playback controls. " + root.spoken;
+            accessible-description: "Opens the playback controls";
             activated => {
                 root.open-requested();
             }

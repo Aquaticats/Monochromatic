@@ -1214,8 +1214,10 @@ The sources rank in this order and the start log line names the one that supplie
 then `saved-session` from the gain the saved session sealed with the restored track's address,
 then `cache-while-opening` from a lookup that answered while the file opened,
 and `none` when none knew a gain,
-which starts at the ceiling `CEILING`,
-0.891 (-1 dBTP).
+which starts at the unknown-level gain `UNMEASURED_START_GAIN`,
+0.708 (-3 dB);
+the first play of such a song can go over the `-1 dBTP` ceiling.
+A native lookup or measurement that cannot run answers `UNMEASURED_START_GAIN` too.
 
 `RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
 `RustEngine.finishLoad` reads the table once more just before the native load when that first read found nothing,
@@ -1230,7 +1232,11 @@ and the known gain in the one encrypted selection record,
 so nothing about the track stands in plain text;
 the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
-never for a track that played at the ceiling because it was unmeasured.
+never for a track that played at the unknown-level start because it was unmeasured.
+A lookup or a measurement that failed is the exception:
+the engine answers `UNMEASURED_START_GAIN` for it,
+and the app keeps that answer as it keeps a known gain,
+so the next start is at the same -3 dB and asks the cache again.
 `SessionStore.read` and `openSelection*` open the gain with the address,
 so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,

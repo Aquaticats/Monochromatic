@@ -65,6 +65,23 @@ import kotlin.math.roundToLong
  */
 internal const val CEILING: Float = 0.8912509f
 
+// What:     `internal const val UNMEASURED_START_GAIN: Float = 0.70794576f` declares the linear gain a
+//           song whose level is not known starts at: 10^(-3/20), i.e. -3 dB, precomputed as a literal
+//           (the `f` suffix makes it a `Float`). `internal` so `StartingGain.kt`, `RustEngine.kt` and
+//           the unit tests reach it.
+// Why:      An unmeasured track starts at -3 dB instead of the measured ceiling, below full level and
+//           below the ceiling, until its own measured gain arrives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNMEASURED_START_GAIN = 10 ** (-3 / 20); // -3 dB, about 0.70794576
+// ```
+/**
+ * Defines the linear gain a song whose level is not known starts at;
+ * the TypeScript-oriented notes above explain its source and use.
+ */
+internal const val UNMEASURED_START_GAIN: Float = 0.70794576f
+
 // What:     `internal fun normalizationGain(truePeak: Float): Float { ... }` declares a top-level
 //           function that turns a measured true peak (`truePeak: Float`, not `Double`) into the
 //           constant gain (also `Float`) that brings the track down to CEILING, never amplifying.

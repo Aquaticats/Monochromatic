@@ -150,8 +150,6 @@ export component FirstRunPane inherits Rectangle {
                     }
                     primary-touch := TouchArea {
                         mouse-cursor: pointer;
-                        accessible-role: button;
-                        accessible-label: root.primary-label;
                         clicked => {
                             Focus.ring-visible = false;
                             root.primary();
@@ -159,6 +157,7 @@ export component FirstRunPane inherits Rectangle {
                     }
                     primary-stop := PlayerStop {
                         label: "first-run-primary";
+                        spoken-name: root.primary-label;
                         activated => { root.primary(); }
                     }
                     // The ring is outside the pill, flush with its edge. Its near ring is the same primary role as the
