@@ -6,7 +6,10 @@ use super::{
     podman_shadow_is_in_front,
     podman_shadow_verdict_lines_of,
 };
-use crate::remote_prepare_podman_shadow_lines::podman_shadow_record_lines_of;
+use crate::remote_prepare_podman_shadow_lines::{
+    podman_shadow_preparation_lines_of,
+    podman_shadow_record_lines_of,
+};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -143,4 +146,116 @@ fn the_generated_record_lines_write_a_readable_proof_through_a_stand_in_podman()
     assert_eq!(record.version, "0.1.0-test");
     assert_eq!(record.podman_version, "6.2.1");
     assert!(podman_shadow_is_in_front(&record));
+}
+
+fn run_preparation_with_tags(
+    prefix: &str,
+    tags: &[&str],
+) -> String {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join("gate-podman-shadow-record-tests");
+    fs::create_dir_all(&base).expect("base");
+    let scratch = tempfile::Builder::new()
+        .prefix(prefix)
+        .tempdir_in(&base)
+        .expect("scratch");
+    let root = scratch.path();
+    fs::create_dir_all(root.join("root")).expect("root folder");
+    fs::create_dir_all(root.join("home/ubuntu")).expect("home folder");
+    let bin = root.join("bin");
+    fs::create_dir_all(&bin).expect("bin");
+    let refs_file = root.join("refs.json");
+    let releases_file = root.join("releases.json");
+    let refs: Vec<String> = tags
+        .iter()
+        .map(|tag| return format!("  {{\"ref\": \"refs/tags/{tag}\"}}"))
+        .collect();
+    fs::write(&refs_file, format!("[\n{}\n]\n", refs.join(",\n"))).expect("refs write");
+    let releases: Vec<String> = tags
+        .iter()
+        .map(|tag| {
+            let version: &str = tag
+                .strip_prefix("monochromatic-podman-shadow-v")
+                .unwrap_or(tag);
+            return format!("  {{\"tag_name\": \"{tag}\", \"version\": \"{version}\"}}");
+        })
+        .collect();
+    fs::write(
+        &releases_file,
+        format!("[\n{}\n]\n", releases.join(",\n")),
+    )
+    .expect("releases write");
+    let calls = root.join("calls.log");
+    fs::write(&calls, "").expect("calls write");
+    let curl = format!(
+        "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{}'\nout=\nprev=\nlast=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; last=\"$arg\"; done\ncase \"$last\" in\n  *matching-refs/tags/*) cp '{}' \"$out\" ;;\n  *releases?per_page=*) cp '{}' \"$out\" ;;\n  *sha256sums.txt) printf '0000000000000000000000000000000000000000000000000000000000000000  %s\\n' \"${{last##*/}}\" > \"$out\" ;;\n  *) printf 'archive\\n' > \"$out\" ;;\nesac\nexit 0\n",
+        calls.to_string_lossy(),
+        refs_file.to_string_lossy(),
+        releases_file.to_string_lossy(),
+    );
+    write_program(&bin.join("curl"), curl.as_str());
+    write_program(
+        &bin.join("sha256sum"),
+        "#!/bin/sh\ncat > /dev/null\nexit 0\n",
+    );
+    write_program(&bin.join("chown"), "#!/bin/sh\nexit 0\n");
+    write_program(
+        &bin.join("tar"),
+        "#!/bin/sh\nfile=\ndir=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --file; then file=\"$arg\"; fi; if test \"$prev\" = --directory; then dir=\"$arg\"; fi; prev=\"$arg\"; done\nname=${file##*/}\nversion=${name#monochromatic-podman-shadow-}\nversion=${version%-x86_64-unknown-linux-gnu.tar.gz}\nfolder=monochromatic-podman-shadow-${version}-x86_64-unknown-linux-gnu\nmkdir --parents \"$dir/$folder\"\nprintf '#!/bin/sh\\nprintf \"podman-shadow %%s\\\\n\" \"%s\"\\n' \"$version\" > \"$dir/$folder/podman-shadow\"\nchmod 0755 \"$dir/$folder/podman-shadow\"\nexit 0\n",
+    );
+    let root_text: String = root.to_string_lossy().into_owned();
+    let script: String = {
+        let mut lines: Vec<String> = vec![String::from("set -eu")];
+        for line in podman_shadow_preparation_lines_of() {
+            lines.push(
+                line.replace("/home/ubuntu", format!("{root_text}/home/ubuntu").as_str())
+                    .replace("/root/", format!("{root_text}/root/").as_str()),
+            );
+        }
+        lines.join("\n")
+    };
+    let path_value: String = format!(
+        "{}:{}",
+        bin.to_string_lossy(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let output = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(script)
+        .env("PATH", path_value)
+        .output()
+        .expect("shell runs");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let link = root.join("home/ubuntu/.local/bin/podman");
+    let target = fs::read_link(link).expect("podman link");
+    return target.to_string_lossy().into_owned();
+}
+
+#[test]
+fn the_newest_tag_is_chosen_by_version_not_by_its_place_in_the_tag_list() {
+    let tags = [
+        "monochromatic-podman-shadow-v0.1.0-alpha.4",
+        "monochromatic-podman-shadow-v0.1.0-alpha.10",
+        "monochromatic-podman-shadow-v0.1.0",
+    ];
+    let selected = run_preparation_with_tags("gate-podman-shadow-tags-release-", &tags);
+    assert!(
+        selected.ends_with(
+            "monochromatic-podman-shadow-0.1.0-x86_64-unknown-linux-gnu/podman-shadow"
+        ),
+        "{selected}"
+    );
+    let alpha_selected =
+        run_preparation_with_tags("gate-podman-shadow-tags-alpha-", &tags[..2]);
+    assert!(
+        alpha_selected.ends_with(
+            "monochromatic-podman-shadow-0.1.0-alpha.10-x86_64-unknown-linux-gnu/podman-shadow"
+        ),
+        "{alpha_selected}"
+    );
 }

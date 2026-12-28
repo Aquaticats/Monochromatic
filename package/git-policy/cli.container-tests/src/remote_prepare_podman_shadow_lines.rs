@@ -1,5 +1,5 @@
 //! Shell lines that put the newest released `podman-shadow` in front of podman on a rented machine.
-//! The release is found through GitHub's release list and its archive is checked with the checksum
+//! The release is found through GitHub's tag list and its archive is checked with the checksum
 //! file that belongs to that release,
 //! the same way the gate checks every other downloaded tool.
 
@@ -23,17 +23,19 @@ pub const RENTED_PODMAN_SHADOW_LOCAL_BIN: &str = "/home/ubuntu/.local/bin";
 pub const RENTED_PODMAN_SHADOW_STATE: &str = "/home/ubuntu/.local/state/podman-lean";
 
 /// What:
-///  The repository release-list address the newest shadow release is read from.
+///  The repository tag-list address the newest shadow release is read from.
 /// Why:
-///  A version is never written into the source.
-pub const PODMAN_SHADOW_RELEASES_URL: &str =
-    "https://api.github.com/repos/Aquaticats/Monochromatic/releases?per_page=100";
+///  The matching-refs endpoint lists every tag of this crate without a page,
+///  however old,
+///  and a version is never written into the source.
+pub const PODMAN_SHADOW_TAGS_URL: &str =
+    "https://api.github.com/repos/Aquaticats/Monochromatic/git/matching-refs/tags/monochromatic-podman-shadow-v";
 
 /// What:
 ///  The tag prefix of the repository's podman-shadow releases.
 /// Why:
-///  The release list holds every crate,
-///  so the newest one of this crate is selected by its tag.
+///  The tag list holds every crate,
+///  so the newest one of this crate is selected by its tag and version order.
 pub const PODMAN_SHADOW_TAG_PREFIX: &str = "monochromatic-podman-shadow-v";
 
 /// What:
@@ -63,15 +65,15 @@ pub fn podman_shadow_preparation_lines_of() -> Vec<String> {
         format!("touch {RENTED_PODMAN_SHADOW_STATE}/no-automatic-cleaning"),
         format!("chown --recursive ubuntu:ubuntu /home/ubuntu/.local"),
         format!(
-            "if ! curl --fail --location --retry 2 --max-time 60 --output /root/podman-shadow-releases.json '{PODMAN_SHADOW_RELEASES_URL}'; then echo 'RENTED-MACHINE: the release list of this repository could not be fetched, so this gate cannot put our podman in front' >&2; exit 1; fi"
+            "if ! curl --fail --location --retry 2 --max-time 60 --output /root/podman-shadow-refs.json '{PODMAN_SHADOW_TAGS_URL}'; then echo 'RENTED-MACHINE: the tag list of podman-shadow could not be fetched, so this gate cannot put our podman in front' >&2; exit 1; fi"
         ),
         format!(
-            "podman_shadow_tag=$(grep --max-count=1 --only-matching --regexp='\"tag_name\": \"{PODMAN_SHADOW_TAG_PREFIX}[^\"]*\"' /root/podman-shadow-releases.json | cut --delimiter='\"' --fields=4 || true)"
+            "podman_shadow_version=$(grep --only-matching --regexp='refs/tags/{PODMAN_SHADOW_TAG_PREFIX}[^\"]*' /root/podman-shadow-refs.json | sed 's|.*refs/tags/{PODMAN_SHADOW_TAG_PREFIX}||' | sed 's/-/~/;' | sort --version-sort | tail --lines=1 | sed 's/~/-/' || true)"
         ),
         String::from(
-            "if test -z \"$podman_shadow_tag\"; then echo 'RENTED-MACHINE: no released archive of podman-shadow was found in the release list, so this gate cannot put our podman in front' >&2; exit 1; fi",
+            "if test -z \"$podman_shadow_version\"; then echo 'RENTED-MACHINE: no released archive of podman-shadow was found in the tag list, so this gate cannot put our podman in front' >&2; exit 1; fi",
         ),
-        format!("podman_shadow_version=${{podman_shadow_tag#{PODMAN_SHADOW_TAG_PREFIX}}}"),
+        format!("podman_shadow_tag={PODMAN_SHADOW_TAG_PREFIX}$podman_shadow_version"),
         format!(
             "podman_shadow_archive=monochromatic-podman-shadow-${{podman_shadow_version}}-{PODMAN_SHADOW_TARGET}.tar.gz"
         ),
@@ -115,7 +117,7 @@ pub fn podman_shadow_preparation_lines_of() -> Vec<String> {
             "ln --force --symbolic \"$podman_shadow_binary\" /home/ubuntu/.local/bin/podman-shadow",
         ),
         String::from(
-            "rm --force /root/podman-shadow-releases.json /root/podman-shadow-checksums.txt /root/podman-shadow.tar.gz",
+            "rm --force /root/podman-shadow-refs.json /root/podman-shadow-checksums.txt /root/podman-shadow.tar.gz",
         ),
         String::from(
             "echo \"RENTED-MACHINE: the podman-shadow release $podman_shadow_tag is linked as podman in /home/ubuntu/.local/bin\"",

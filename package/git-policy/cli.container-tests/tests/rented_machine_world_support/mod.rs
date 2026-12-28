@@ -241,7 +241,7 @@ pub fn write_stand_ins(world: &World) {
     write_program(
         programs.join("curl").as_path(),
         format!(
-            "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{calls}'\nout=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; done\ncase \"$*\" in *api.github.com/repos/Aquaticats/Monochromatic/releases*) printf '[\\n  {{\"tag_name\": \"monochromatic-podman-shadow-v0.1.0-test\"}}\\n]\\n' > \"$out\" ;; *monochromatic-podman-shadow*sha256sums.txt*) printf '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu.tar.gz\\n' > \"$out\" ;; *monochromatic-podman-shadow*.tar.gz) printf 'downloaded\\n' > \"$out\" ;; *rustup-init*) printf '%s\\n' '#!/bin/sh' 'exit 0' > \"$out\" ;; *) printf 'downloaded\\n' > \"$out\" ;; esac\nexit 0\n",
+            "#!/bin/sh\nprintf 'curl %s\\n' \"$*\" >> '{calls}'\nout=\nprev=\nfor arg in \"$@\"; do if test \"$prev\" = --output; then out=\"$arg\"; fi; prev=\"$arg\"; done\ncase \"$*\" in *api.github.com/repos/Aquaticats/Monochromatic/git/matching-refs/tags/*) printf '[\\n  {{\"ref\": \"refs/tags/monochromatic-podman-shadow-v0.1.0-test\"}}\\n]\\n' > \"$out\" ;; *monochromatic-podman-shadow*sha256sums.txt*) printf '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  monochromatic-podman-shadow-0.1.0-test-x86_64-unknown-linux-gnu.tar.gz\\n' > \"$out\" ;; *monochromatic-podman-shadow*.tar.gz) printf 'downloaded\\n' > \"$out\" ;; *rustup-init*) printf '%s\\n' '#!/bin/sh' 'exit 0' > \"$out\" ;; *) printf 'downloaded\\n' > \"$out\" ;; esac\nexit 0\n",
             calls = world.calls.to_string_lossy()
         )
         .as_str(),
