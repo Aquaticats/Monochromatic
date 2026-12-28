@@ -127,3 +127,17 @@ The 90% is for the whole.
 > so it evens.
 
 > Historical (already removed on main latest commit) doesn't count.
+
+## How each thing is priced
+
+> lfs - we use cf R2 for lfs,
+> count as if cf has no free allowance at cf's published prices.
+
+> "But nvme ssd is one time buy!",
+> you say.
+> No,
+> all disks break eventually.
+
+So everything counts at its provider's published price,
+as if there were no free allowance and no flat plan,
+and a drive counts by the day over its life.
