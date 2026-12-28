@@ -467,10 +467,16 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
     eprintln!(
         "measured {count} fixture folders judged and set aside in {elapsed:?}, beside {control_count} in {control_elapsed:?}"
     );
-    let scaled_control: Duration = control_elapsed * (count as u32 / control_count as u32);
+    // A cost that grows with the count takes about the scaled control,
+    // and one that grows with its square takes `growth` times that.
+    // Half of `growth` tells the two apart,
+    // while one short control run on a busy machine can be off by more than twice.
+    let growth: u32 = count as u32 / control_count as u32;
+    let scaled_control: Duration = control_elapsed * growth;
+    let most: Duration = scaled_control * (growth / 2);
     assert!(
-        elapsed < scaled_control * 2,
-        "judging and setting aside {count} folders took {elapsed:?}, more than twice the control run's {control_elapsed:?} for {control_count} scaled to the count ({scaled_control:?})"
+        elapsed < most,
+        "judging and setting aside {count} folders took {elapsed:?}, over {most:?}, which is half of what a cost growing with the square of the count would take beside the control run's {control_elapsed:?} for {control_count}"
     );
     let finished = fast.job.expect("the background job").finish();
     let collection: FolderCollection = finished.collection;

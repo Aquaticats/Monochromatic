@@ -38,9 +38,10 @@ use crate::lean_run_report::FOLDER_EXAMPLES;
 /// their keys and their pruning.
 use crate::lean_units_listings::{
     ListingsMemory,
-    listing_still_holds,
+    TARGET_RETRY_SECONDS,
+    TargetListing,
+    dir_key,
     prune_listings,
-    remember_listing,
 };
 /// Imports the borrowed and owned path types a profile directory is named by.
 use std::{
@@ -142,7 +143,8 @@ impl ProfileListing {
 /// What:
 /// `pub fn unit_profiles_with_memory(base, checkouts, deadline, memory) -> Option<ProfileListing>` lists every profile directory and remembers each walked target in `memory`.
 /// Why:
-/// An unchanged checkout target then costs its visited directories' stats instead of a directory read and marker checks,
+/// An unchanged checkout target then costs one stat of the target itself instead of a directory read and marker checks,
+/// its answer is made again after six hours at the latest,
 /// and a complete listing drops every remembered walk whose root it no longer names.
 pub fn unit_profiles_with_memory(
     base: Option<&Path>,
@@ -154,7 +156,8 @@ pub fn unit_profiles_with_memory(
     let mut seen_roots: HashSet<PathBuf> = HashSet::new();
     for checkout in checkouts {
         for target in target_directories(checkout) {
-            if let Some(found) = listing_still_holds(memory, &target) {
+            let now: i64 = crate::lean_clock::pass_now();
+            if let Some(found) = target_listing_still_holds(memory, &target, now) {
                 seen_roots.insert(target.clone());
                 for profile in found {
                     listing.profiles.push((
@@ -165,10 +168,11 @@ pub fn unit_profiles_with_memory(
                 }
                 continue;
             }
+            let key_before: String = dir_key(&target);
             let found = match profile_dirs_of_keyed(&target, deadline) {
-                Ok((whole_target, visited)) => {
+                Ok((whole_target, _visited)) => {
                     seen_roots.insert(target.clone());
-                    remember_listing(memory, &target, whole_target.clone(), visited);
+                    remember_target_listing(memory, &target, whole_target.clone(), key_before, now);
                     whole_target
                 }
                 Err(WalkUnknown::DeadlinePassed) => return None,
@@ -199,6 +203,54 @@ pub fn unit_profiles_with_memory(
     listing.profiles.sort_by(by_profile);
     listing.profiles.dedup_by(same_profile);
     return Some(listing);
+}
+
+/// What:
+/// `fn target_listing_still_holds(memory, root, now) -> Option<Vec<PathBuf>>` answers a checkout target's remembered profile list
+/// when its own key still holds and the answer is younger than six hours.
+/// Why:
+/// An unchanged target then costs one stat of the target itself and nothing below it;
+/// a changed key or an answer that reached its age walks the target again.
+fn target_listing_still_holds(
+    memory: &ListingsMemory,
+    root: &Path,
+    now: i64,
+) -> Option<Vec<PathBuf>> {
+    let remembered: &TargetListing = memory.targets.get(root)?;
+    if now < remembered.searched_at {
+        return None;
+    }
+    if now.saturating_sub(remembered.searched_at) >= TARGET_RETRY_SECONDS {
+        return None;
+    }
+    if dir_key(root) != remembered.key {
+        return None;
+    }
+    return Some(remembered.profiles.clone());
+}
+
+/// What:
+/// `fn remember_target_listing(memory, root, profiles, key, searched_at)` stores a checkout target walk's answer
+/// with the target's own key taken before the walk and the second the walk ran.
+/// Why:
+/// The next pass trusts the profile list while the target keeps its key and six hours have not passed.
+fn remember_target_listing(
+    memory: &mut ListingsMemory,
+    root: &Path,
+    profiles: Vec<PathBuf>,
+    key: String,
+    searched_at: i64,
+) {
+    // The answer an earlier release kept for this target names every folder below it, and nothing reads it any more.
+    memory.listings.remove(root);
+    memory.targets.insert(
+        root.to_path_buf(),
+        TargetListing {
+            searched_at,
+            key,
+            profiles,
+        },
+    );
 }
 
 /// What:

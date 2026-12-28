@@ -2824,9 +2824,19 @@ The mechanisms
   It also remembers each tree and checkout target walk in `lean-units-listings` under the state directory,
   with the metadata keys the visited directories had before each walk read them,
   and each unreadable fingerprint directory with its metadata key:
-  an unchanged walk needs only those directory stats,
+  an unchanged build tree walk needs only those directory stats,
   a stable refusal is read again only when its own directory changed,
   and a refusal changed within the last minute is read again because a build writes the JSON after creating it.
+  A checkout target is remembered by the target folder's own metadata key taken before the walk,
+  and that answer is trusted for six hours (`TARGET_RETRY_SECONDS`):
+  an unchanged target costs one stat of the target itself and nothing below it,
+  whatever build output changes beside its profile directories,
+  while a directory added or removed directly under the target moves its key and is walked at once.
+  A profile directory that appears below an existing subfolder of the target is not seen until those six hours end at the latest;
+  it is not judged and the older-compiler sweep and size caps cannot remove it until then,
+  and the first pass after that walks the target and finds it.
+  Units of a profile directory the memory already names are still removed when their age or grace time passes,
+  each after the same proof read fresh at its removal as before.
   A complete listing drops the remembered walks whose roots are gone,
   and a listing cut by the deadline drops nothing.
   A profile directory whose build locks are held or queued on is skipped without reading it,
@@ -2868,6 +2878,20 @@ The mechanisms
   30,115 stats,
   1,681,215 bytes read (the memory record itself) and took 0.521 s,
   with no open inside any profile directory on the second pass.
+  Measured on 2026-12-28 on a Beam rented machine with 8 vCPUs and 16 GiB of memory,
+  with the binary of the parent commit beside this branch and each under `strace --follow-forks`:
+  a made-up world held one checkout whose `target` directory held one profile directory,
+  40 directories beside it and a run-record directory under `target/verification`,
+  and each second quiet pass ran `cargo-shadow lean run --only units`.
+  On the parent commit that second pass made 134 calls naming the target folder,
+  132 of them below it and 120 inside the beside directories;
+  with this branch it made 7 calls naming the target folder,
+  5 below it (the profile directory and the directories its own key reads) and none inside the beside directories.
+  The run-record mechanism still reads its verification directory each pass:
+  `cargo-shadow lean run --only records` made 31 calls naming the target folder on both binaries,
+  30 of them below it and all under `target/verification`.
+  The folder-owner walk excludes every `target` directory by name (`NOT_WALKED` in `src/lean_folder_owners/the_workspaces_to_offer.rs`),
+  and the mount readings list mount points and the `/proc` table rather than target folders.
 - C,
   whole host build-folder removal by last build and free room,
   in `src/lean_build_folders.rs` and `src/lean_run_folders.rs`.
