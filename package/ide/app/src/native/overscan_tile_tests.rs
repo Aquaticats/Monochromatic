@@ -395,7 +395,9 @@ fn an_edit_during_a_re_center_discards_the_worker_result() {
         "the edit is accepted at the current revision"
     );
     render(&window, &state);
-    release.send(()).expect("the build is waiting for its release");
+    release
+        .send(())
+        .expect("the build is waiting for its release");
     until_worker_reply(&state, worker_before);
     let [_, _, applied, discarded] = worker_counts(&state);
     assert_eq!(
