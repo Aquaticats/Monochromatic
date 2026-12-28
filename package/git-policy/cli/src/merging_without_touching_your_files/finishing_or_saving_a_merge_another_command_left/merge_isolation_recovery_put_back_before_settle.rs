@@ -55,8 +55,8 @@ pub(crate) async fn finish_the_put_back_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Option<MergeRecoveryAction>, MergeRefusal> {
     // What: an interrupted putting back is finished as a putting back, before any lock wait.
-    // Why:  the person's captured edits come back before a reference lock makes this command wait, and a kill or a held
-    //  index lock during the putting back leaves the record's marker for this step.
+    // Why:  the person's captured edits come back after its steps and before a reference lock makes this command wait,
+    //  and a kill or a held index lock during the putting back leaves the record's marker for this step.
     if !put_back_marker_exists(record) {
         return Ok(None);
     }
@@ -93,7 +93,7 @@ pub(crate) async fn finish_the_put_back_awaiting<W: std::io::Write + ?Sized>(
                          git command in this worktree finishes the putting back.",
                     record.display()
                 )),
-                began: false,
+                began: true,
             });
         }
     }
@@ -123,6 +123,18 @@ pub(crate) fn waiting_before_the_install<W: std::io::Write + ?Sized>(
             landed: false,
             branch_moved: false,
         }));
+    }
+    // What: a record with no side ref and nothing of the merge installed has nothing to install later, so its captured work
+    //  goes back into the files and the record goes before any reference lock or held commit is waited for.
+    // Why:  the merge it names was killed before it installed anything, so waiting left the person's edits out of their
+    //  files while a lock stood, with no saved merge to finish.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!anyInstalled && intent.sideRef === undefined) return undefined;
+    // ```
+    if !any_installed && intent.side_ref.is_none() {
+        return None;
     }
     // What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
     //  write.

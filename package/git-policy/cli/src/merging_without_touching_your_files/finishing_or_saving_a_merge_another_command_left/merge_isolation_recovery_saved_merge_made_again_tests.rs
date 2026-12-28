@@ -695,6 +695,236 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
     assert!(!record.exists(), "the record is gone");
     remove(world.parent.as_path());
 }
+/// What:
+///  Capture the person's work at `f.txt`,
+///  put the branch's content back as the merge's clear does,
+///  save the merge over it on its side ref,
+///  move `main` past that merge,
+///  and recover as the next command does.
+/// Why:
+///  The deletion controls differ only in what they did to `f.txt` before the capture,
+///  and all of them end through the saved merge being made again or kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [concluded, record, outcomes, said] = recoverASavedMergeOverCapturedF(world);
+/// ```
+fn recover_a_saved_merge_over_captured_f(
+    world: &World
+) -> (String, PathBuf, Vec<MergeRecoveryOutcome>, String) {
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let capture: crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture =
+        crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::keep_capture(
+            &context,
+            world.repo.as_path(),
+            &crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work(
+                &context,
+                world.repo.as_path(),
+                &[b"f.txt".to_vec()],
+            )
+            .expect("the capture"),
+        )
+        .expect("kept");
+    // The clear before Git's update puts the branch's content back in the file and index, so the saved merge
+    // left the checkout clean before its branch moved and the capture is the only holder of the person's work.
+    std::fs::write(world.repo.join("f.txt"), b"f.txt base\n").expect("the branch's file");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            THE_SIDE_REF,
+            world.new_oid.as_str(),
+        ],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(A_CONTROLS_MERGE),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(THE_SIDE_REF)),
+        carried: Some(capture),
+        typed_ref: Some(String::from(THE_TYPED_REF)),
+        saved_behind_index_lock: false,
+        conflict_paths: None,
+    };
+    let record: PathBuf =
+        write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
+    let concluded: String = a_conclusion_on(world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_as_a_command_does(world, &mut said);
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    return (concluded, record, outcomes, text);
+}
+
+/// What:
+///  A saved merge over a file the person deleted only in the worktree is not made again,
+///  and the deletion stays unstaged.
+/// Why:
+///  The capture's absent worktree layer is the person's work while the moved head still holds the path,
+///  and making the merge again would put the file back without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = world('merge-recovery-made-again-keeps-worktree-deletion');
+/// rm(world.repo + '/f.txt'); const [concluded, record, outcomes, said] = recover(world);
+/// expect(outcomes[0].action).toBe('saved-branch-moved'); expect(repo + '/f.txt').not.toExist(); expect(status('f.txt')).toBe(' D f.txt');
+/// ```
+#[test]
+fn a_saved_merge_over_a_worktree_deletion_is_not_made_again() {
+    let world: World = world("merge-recovery-made-again-keeps-worktree-deletion");
+    std::fs::remove_file(world.repo.join("f.txt"))
+        .expect("the person deletes f.txt from the worktree");
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
+    assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::SavedBranchMoved,
+        "the merge is not made again: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert!(!world.repo.join("f.txt").exists(), "the file stays deleted");
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["status", "--porcelain=v1", "--", "f.txt"]
+        ),
+        " D f.txt",
+        "the deletion stays only in the worktree"
+    );
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit stays on its side ref"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge over a file the person deleted in the worktree and staged is not made again,
+///  and the deletion stays staged.
+/// Why:
+///  Both captured layers are absent,
+///  and an absent layer differs from the moved head's entry for the path,
+///  so the deletion is work to keep rather than nothing taken aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = world('merge-recovery-made-again-keeps-staged-deletion');
+/// gitRm(world.repo, 'f.txt'); const [concluded, record, outcomes, said] = recover(world);
+/// expect(outcomes[0].action).toBe('saved-branch-moved'); expect(status('f.txt')).toBe('D  f.txt');
+/// ```
+#[test]
+fn a_saved_merge_over_a_staged_deletion_is_not_made_again() {
+    let world: World = world("merge-recovery-made-again-keeps-staged-deletion");
+    git(world.repo.as_path(), &["rm", "--quiet", "--", "f.txt"]);
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
+    assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::SavedBranchMoved,
+        "the merge is not made again: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert!(!world.repo.join("f.txt").exists(), "the file stays deleted");
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["status", "--porcelain=v1", "--", "f.txt"]
+        ),
+        "D  f.txt",
+        "the deletion stays staged"
+    );
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit stays on its side ref"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge over a file whose worktree layer and index layer differ,
+///  a staged deletion with the file still in the worktree,
+///  is not made again and keeps both layers apart.
+/// Why:
+///  The matching worktree layer is dropped while the absent index layer differs from the moved head,
+///  and making the merge again would put the index entry back without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = world('merge-recovery-made-again-keeps-two-layers-apart');
+/// gitRmCached(world.repo, 'f.txt'); const [concluded, record, outcomes, said] = recover(world);
+/// expect(outcomes[0].action).toBe('saved-branch-moved'); expect(read('f.txt')).toBe('f.txt base\n'); expect(status('f.txt')).toBe('D  f.txt');
+/// ```
+#[test]
+fn a_saved_merge_over_two_differing_layers_is_not_made_again() {
+    let world: World = world("merge-recovery-made-again-keeps-two-layers-apart");
+    git(
+        world.repo.as_path(),
+        &["rm", "--quiet", "--cached", "--", "f.txt"],
+    );
+    let (concluded, record, outcomes, text) = recover_a_saved_merge_over_captured_f(&world);
+    assert_eq!(outcomes.len(), 1, "the saved merge is settled: {text}");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::SavedBranchMoved,
+        "the merge is not made again: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert_eq!(
+        std::fs::read_to_string(world.repo.join("f.txt")).expect("the worktree file"),
+        "f.txt base\n",
+        "the worktree layer stays as it was"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &[
+                "status",
+                "--porcelain=v1",
+                "--untracked-files=no",
+                "--",
+                "f.txt"
+            ]
+        ),
+        "D  f.txt",
+        "the index layer stays deleted"
+    );
+    assert!(
+        !record.exists(),
+        "the record is gone after the capture is restored"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit stays on its side ref"
+    );
+    remove(world.parent.as_path());
+}
+
 /// A branch that moved after the pass before recovery looked leaves the saved merge waiting,
 /// and the next command makes it again.
 #[test]
@@ -1038,6 +1268,130 @@ fn a_side_ref_that_could_not_be_deleted_keeps_the_record_for_the_next_command() 
         kept_refs(&world),
         Vec::<String>::new(),
         "no side ref is left"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A cut put-back whose branch moved is finished onto the moved head before the saved merge is made again,
+///  so the saved merge lands on the head that moved instead of calling the merge's own files the person's changes.
+/// Why:
+///  The make-again pass met the old merge's leftover files as uncommitted changes and left the put-back unfinished for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cut put-back with no carried edits; branch moves; first command finishes put-back, second makes merge again and lands it
+/// ```
+#[test]
+fn a_cut_put_back_after_the_branch_moved_is_finished_before_the_saved_merge_is_made_again() {
+    let world: World = world("merge-recovery-cut-putback-branch-moved");
+    let record: PathBuf = {
+        git(
+            world.repo.as_path(),
+            &[
+                "read-tree",
+                "-u",
+                "-m",
+                world.old_oid.as_str(),
+                world.new_oid.as_str(),
+            ],
+        );
+        git(
+            world.repo.as_path(),
+            &[
+                "update-ref",
+                "--no-deref",
+                THE_SIDE_REF,
+                world.new_oid.as_str(),
+            ],
+        );
+        let intent: MergeIntent = MergeIntent {
+            owner: dead_owner(A_CONTROLS_MERGE),
+            repository_root: world.repo.clone(),
+            target_ref: Some(String::from("refs/heads/main")),
+            old_oid: world.old_oid.clone(),
+            new_oid: world.new_oid.clone(),
+            side_ref: Some(String::from(THE_SIDE_REF)),
+            carried: None,
+            typed_ref: Some(String::from(THE_TYPED_REF)),
+            saved_behind_index_lock: true,
+            conflict_paths: None,
+        };
+        let record: PathBuf =
+            write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+            .expect("the install marker");
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_put_back_started(record.as_path())
+            .expect("the putting-back marker");
+        record
+    };
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut first_said: Vec<u8> = Vec::new();
+    let first: Vec<MergeRecoveryOutcome> = recover_as_a_command_does(&world, &mut first_said);
+    let first_text: String = String::from_utf8_lossy(first_said.as_slice()).into_owned();
+    assert_eq!(first.len(), 1, "the record is settled: {first_text}");
+    assert_eq!(
+        first[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: true,
+        }),
+        "the put-back is finished and the saved merge waits: {first_text}"
+    );
+    assert!(
+        record.exists(),
+        "the saved merge stays for the next command: {first_text}"
+    );
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists(record.as_path()),
+        "the putting-back marker is gone: {first_text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch stays where it moved: {first_text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the checkout matches the moved head, with none of the merge left over: {first_text}"
+    );
+    let mut second_said: Vec<u8> = Vec::new();
+    let second: Vec<MergeRecoveryOutcome> = recover_as_a_command_does(&world, &mut second_said);
+    let second_text: String = String::from_utf8_lossy(second_said.as_slice()).into_owned();
+    assert_eq!(
+        second[0].action,
+        MergeRecoveryAction::Completed,
+        "the saved merge is made again and lands: {second_text}"
+    );
+    let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    assert_ne!(
+        landed.trim(),
+        concluded,
+        "the branch names the merge: {second_text}"
+    );
+    let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", landed.as_str()],
+    )
+    .split_whitespace()
+    .skip(1)
+    .map(String::from)
+    .collect();
+    assert_eq!(
+        parents,
+        vec![concluded, feature],
+        "the merge has the moved head as its first parent: {second_text}"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes once the merge lands: {second_text}"
+    );
+    assert!(
+        kept_refs(&world).is_empty(),
+        "the side ref goes with the record: {second_text}"
     );
     remove(world.parent.as_path());
 }

@@ -1,0 +1,8 @@
+{
+  "native/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/held_commit_named_paths.rs": {
+    "crate": "cli",
+    "folder": "the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps",
+    "file": "held_commit_named_paths",
+    "why": "It writes and reads the exact paths a held commit asked to record, in the record module's own folder."
+  }
+}

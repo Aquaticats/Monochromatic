@@ -128,6 +128,7 @@ fn a_linked_worktree_with_a_held_commit(label: &str) -> (PathBuf, PathBuf, PathB
         behind_captures: Vec::new(),
         captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
+        named_paths: Vec::new(),
     };
     write(worktree_git_dir.as_path(), &held).expect("the record of the hold");
     return (root, repo, linked, held_commit);

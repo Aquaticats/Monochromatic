@@ -33,6 +33,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     give_up,
     held_places_of,
     hold_the_batch,
+    named_paths_of,
     say_it_waits,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
@@ -187,6 +188,7 @@ pub(crate) fn judge_the_refused_move(
                     outcomes,
                     held_places,
                     behind_earlier: false,
+                    named_paths: named_paths_of(the.batch.as_slice()),
                 };
                 return Ok(WhatTheRefusalSays::Finish(hold_the_batch(refused)));
             }

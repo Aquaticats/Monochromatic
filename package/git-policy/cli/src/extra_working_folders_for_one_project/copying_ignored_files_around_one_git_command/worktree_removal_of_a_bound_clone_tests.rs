@@ -2638,16 +2638,16 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
 }
 
 /// What:
-///  A removal killed after it published its plan under a new unmount nonce
-///  and before it wrote that request finishes by the plain repeat even while the clone's
-///  standing unmount request carries an earlier nonce.
+///  An unforced removal whose standing unmount request carries another run's nonce
+///  refuses as an unmounted clone rather than resuming the plan.
 /// Why:
-///  A resumed removal publishes the plan under its new nonce before asking,
-///  so a kill between those writes leaves a plan and a standing unmount request of two runs;
-///  any standing unmount request still proves no mount asked for the clone back.
+///  A plan kept by a cancelled removal and a later removal's request a kill left can name two runs;
+///  only the plan's own nonce proves the standing request still describes what the plan witnessed,
+///  so a request of another run refuses even while the clone stands.
 #[test]
-fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
+fn a_standing_unmount_request_of_another_run_refuses_the_unmounted_clone() {
     let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-another-nonce");
+    let pool: ScriptedPool = fixture.healthy_pool();
     let line: PlanAttempt = fixture.a_line_of_the_plan(
         "worktree-own",
         OWN_GUID,
@@ -2655,7 +2655,7 @@ fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
         1,
         SnapshotOutcome::Destroyed,
     );
-    let _plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
+    let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
     let mounts: ScriptedMountTable = nothing_is_mounted();
     let intents: ScriptedIntent = ScriptedIntent {
         answer: Ok(IntentReading::Request(MountIntent {
@@ -2668,7 +2668,9 @@ fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
         mounts: &mounts,
         intents: &intents,
     };
-    let answer: BoundSlotRemovalAnswer = the_removal_with(
+    let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::ScriptedDatasetProbe::of(&pool);
+    let gate: ScriptedGate = ScriptedGate::passing();
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
         &TheSlotRemoval {
             target: fixture.slot_path.as_path(),
             common_dir: fixture.common_dir.as_path(),
@@ -2678,23 +2680,22 @@ fn a_standing_unmount_request_of_another_run_still_resumes_the_plan() {
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
         },
         &TheRemovalsReadings {
-            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            reads: RemovalReads::ScriptedWithProbe {
+                pool: &pool,
+                probe: &probe,
+                gate: &gate,
+            },
             sources: &sources,
         },
     )
-    .expect("the plain repeat goes on to the removal");
+    .expect("another run's unmount request refuses the standing plan");
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        !answer.stderr.contains("is unmounted from its slot"),
-        "another run's unmount request does not refuse the resumed plan as unmounted: {}",
-        answer.stderr
+        refusal.stderr.contains("is unmounted from its slot"),
+        "the refusal is the unmounted clone's sentence: {}",
+        refusal.stderr
     );
-    assert!(
-        answer
-            .stderr
-            .contains("a whole managed clone is bound to this slot"),
-        "the repeat reaches the removal rather than refusing the plan: {}",
-        answer.stderr
-    );
+    assert!(plan.exists(), "the plan stands after the refusal");
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 

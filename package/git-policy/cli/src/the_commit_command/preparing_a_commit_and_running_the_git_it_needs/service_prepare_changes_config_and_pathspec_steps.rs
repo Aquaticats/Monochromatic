@@ -42,6 +42,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_entries_at_named_paths::{
+    layout_and_base,
+    spelled_named_paths,
+};
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::IndexSelection;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_element_words::{
+    excludes_paths,
+    pattern_characters_are_literal,
+};
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_selection::{
+    Selected,
+    selection_items,
+};
 /// The worktree completion install that also accepts a retry's winning commit bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -344,6 +358,59 @@ pub(crate) fn normalized(
         landed_oid: None,
         uses_lfs: false,
     }));
+}
+
+/// What:
+///  The exact path names an explicit-path selection asked this commit to record,
+///  at repository-relative paths.
+/// Why:
+///  A path the person named whose bytes equal the base appears in no change list,
+///  yet a held replay needs its name to apply a take-back of an earlier held commit's change there.
+///  Only exact file names are returned:
+///  a directory or pattern stays Git's to resolve and keeps today's behaviour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsOfSelection = (context, cwd, selection) => selection.mode === 'explicit-path' ? exactNamedPaths(items) : [];
+/// ```
+pub(crate) fn named_paths_of_selection(
+    context: &GitContext,
+    cwd: &Path,
+    selection: &IndexSelection<'_>,
+) -> Vec<Vec<u8>> {
+    if selection.mode != TransactionMode::ExplicitPath {
+        return Vec::new();
+    }
+    let Selected::Items(items) = selection_items(selection) else {
+        return Vec::new();
+    };
+    for item in &items {
+        if excludes_paths(item.as_os_str()) {
+            return Vec::new();
+        }
+    }
+    let Some((layout, base)) = layout_and_base(context, cwd) else {
+        return Vec::new();
+    };
+    let literal: bool = pattern_characters_are_literal(context);
+    let mut named: Vec<Vec<u8>> = Vec::new();
+    for item in &items {
+        let one: [&OsString; 1] = [item];
+        let Some(spelled) =
+            spelled_named_paths(&one, base.as_path(), layout.prefix.as_slice(), literal)
+        else {
+            continue;
+        };
+        for path in spelled {
+            if !named.contains(&path) {
+                named.push(path);
+            }
+        }
+    }
+    if named.len() > MAX_CHANGES {
+        return Vec::new();
+    }
+    return named;
 }
 
 /// Controls for the pathspec file the private index reads stay out of the release executable.

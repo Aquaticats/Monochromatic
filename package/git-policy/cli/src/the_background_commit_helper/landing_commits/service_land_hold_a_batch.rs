@@ -88,6 +88,30 @@ pub(crate) fn held_places_of(
     return held;
 }
 
+/// What:
+///  The exact path names each commit of a batch asked to record,
+///  as bytes,
+///  in the order of the batch's requests.
+/// Why:
+///  The held record carries them so a replay can apply a take-back of an earlier held commit's change on a path
+///  whose content equals the old branch and so appears in no difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namedPathsOf = (batch) => batch.map((request) => request.named_paths.map((path) => pathBytes(path)));
+/// ```
+pub(crate) fn named_paths_of(batch: &[&CommitRequest]) -> Vec<Vec<Vec<u8>>> {
+    let mut all: Vec<Vec<Vec<u8>>> = Vec::with_capacity(batch.len());
+    for request in batch {
+        let mut paths: Vec<Vec<u8>> = Vec::new();
+        for path in &request.named_paths {
+            paths.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
+        }
+        all.push(paths);
+    }
+    return all;
+}
+
 /// What a landing knows when a reference lock kept its branch where it was.
 pub struct ARefusedBatch<'a> {
     /// How the landing runs Git.
@@ -131,6 +155,9 @@ pub struct ARefusedBatch<'a> {
     /// Whether an earlier held commit of this branch waits for a lock,
     /// so this commit lands after that one.
     pub(crate) behind_earlier: bool,
+    /// The exact path names each commit of this batch asked to record,
+    /// in the same order as `held_places`.
+    pub(crate) named_paths: Vec<Vec<Vec<u8>>>,
 }
 
 /// What:
@@ -170,6 +197,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
         seq: refused.seq,
         intent: refused.intent,
         locks: refused.locks,
+        named_paths: refused.named_paths,
         reflog: crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
     };
     match hold(holding) {

@@ -6,10 +6,12 @@
 //!  Carrying it from the branch tip before both makes both sides change those lines and conflicts for ever.
 //!  For each path it names that no earlier commit of the same batch changed,
 //!  the latest earlier held commit read before this one and whose tree differs from the old branch there is the base.
+//!  A path whose bytes equal the old branch appears in no difference,
+//!  so the exact names the command asked the commit to record are passed in beside the difference.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const base = mergeBaseFor(held, base, prepared, memberPaths, capture, scratch); // tree id
+//! const base = mergeBaseFor(held, base, prepared, namedPaths, memberPaths, capture, scratch); // tree id
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::empty_tree::{
@@ -77,6 +79,7 @@ pub(crate) fn merge_base_for(
     held: &Held,
     base: &str,
     prepared: &str,
+    named_paths: &[Vec<u8>],
     member_paths: &mut BTreeSet<Vec<u8>>,
     capture: u64,
     scratch: &Path,
@@ -93,13 +96,24 @@ pub(crate) fn merge_base_for(
     };
     let all_changed: Vec<Vec<u8>> = names_in(names.as_slice());
     let mut target: Vec<Vec<u8>> = Vec::new();
+    let mut seen: BTreeSet<Vec<u8>> = BTreeSet::new();
     for path in &all_changed {
-        if !member_paths.contains(path) {
+        if !member_paths.contains(path) && seen.insert(path.clone()) {
             target.push(path.clone());
         }
     }
-    for path in all_changed {
-        member_paths.insert(path);
+    // A path the command asked its commit to record is part of the base even when its tree equals the old branch there:
+    //  a take-back of an earlier held commit's change has no difference from the old branch to name it.
+    for path in named_paths {
+        if !member_paths.contains(path) && seen.insert(path.clone()) {
+            target.push(path.clone());
+        }
+    }
+    for path in &all_changed {
+        member_paths.insert(path.clone());
+    }
+    for path in named_paths {
+        member_paths.insert(path.clone());
     }
     if target.is_empty() || held.behind.is_empty() || capture == 0 {
         return Ok(base_tree.to_string());

@@ -67,6 +67,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::{
     Unheld,
+    kept_for_an_unseen_git_words,
     told_words,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
@@ -210,6 +211,12 @@ pub(crate) fn wait_and_place(
                                     continue;
                                 }
                                 Unheld::Changed => continue,
+                                Unheld::KeptForAnUnseenGit => {
+                                    left_stale = Some((
+                                        kept_for_an_unseen_git_words(lock),
+                                        "An index lock a Git outside this namespace may be writing",
+                                    ));
+                                }
                                 Unheld::Kept => {}
                             }
                         }

@@ -1450,7 +1450,8 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         "the refused add took no origin snapshot: {answer}"
     );
     // Arm four: without the `diff` grant the account cannot ask for the pool's
-    // difference, so the second add walks and says once how to grant it.
+    // difference. An add that succeeds has no question for it, so it makes its
+    // clone and asks for no grant.
     let first_listed: Output =
         run_add_as_the_account_without_the_companion(&fixture, "account-list-a");
     let first_said: String = format!(
@@ -1479,8 +1480,8 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     );
     assert_eq!(
         second_said.matches("zfs allow -d -u").count(),
-        1,
-        "the diff-less add says once how to grant diff: {second_said}"
+        0,
+        "the diff-less add needs no diff, so it asks for no grant: {second_said}"
     );
     let first_record = fixture
         .binding("account-list-a")

@@ -316,6 +316,8 @@ run the real Git unchanged.
   When two commits of one file are held behind a lock and one was written before the other,
    both changes land when the later commit read the file after the earlier one,
    and otherwise the earlier change is kept or Git names the file as a conflict;
+   a later commit that names a file whose bytes equal the old branch still takes the earlier held change back and lands its own version,
+   because the exact paths the command named travel with the request and the held record;
    on a detached HEAD a later held commit expects the commit the earlier batch landed.
   The index update of a carried commit compares entries with the branch value it moved from,
    so after two held commits of one file `git status` matches the second commit.
@@ -378,12 +380,17 @@ run the real Git unchanged.
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
   The removed lock is set aside in the common Git directory's `monochromatic-git-policy-cli/discarded/<stamp>` folder.
-  A process in another user namespace,
+  A process in another process or user namespace,
   or one the scan may not read,
   cannot be seen,
-  so in a sandbox or a container a forwarded command leaves the lock.
-  The service's removal for a commit does not ask this,
-  so a service inside a container can remove a lock holding no whole index left by a Git outside it that wrote no PID file naming a living process.
+  so in a sandbox or a container a forwarded command leaves an empty lock,
+  and keeps any lock holding no whole index.
+  The same guard holds for the service's own wait and for the settlement of held commits
+  (`service_index_unheld_removal_after_the_proof.rs`):
+  a service inside a container removes an empty lock as release 0.6.1-alpha.149 did,
+  and keeps a lock that is not empty,
+  because a Git outside it may be writing that lock now.
+  The person or the command that meets such a kept lock gets a line that says why it stays and gives `rm -- '<path>'` for a person who knows no Git uses the repository in any container.
   A lock with content that is no whole index stays while its PID file names a number this process table does not have,
   unless a record of the wrapper's own commands proves that very process ended:
   a Git in another container can still be writing it.
@@ -397,8 +404,10 @@ run the real Git unchanged.
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
   `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`);
-  a lock whose content is not a whole index is removed on the same proof as an empty one,
+  a lock whose content is not a whole index is removed on the same proof as an empty one
+  where the remover stands in the computer's first process and user namespaces,
   by the service and by a forwarded command that writes the index,
+  kept with a line saying why and what to do outside them,
   and a lock that changed in size,
   time or inode between the two looks is kept.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
@@ -3909,9 +3918,15 @@ and where it differs from that record:
   because nothing reads whether that clone's worktree holds changes;
   that refusal names the one force that passes it.
   A removal that resumes its own plan reads the clone's cleanliness again whenever the clone is mounted at its slot,
-  and an unmounted resume goes on while the clone's standing desired-state request is an unmount request,
+  and an unmounted resume goes on only while the clone's standing desired-state request is
+  the unmount request the plan records,
+  matched by nonce,
   or once the pool proves the clone gone;
   otherwise it refuses.
+  A resumed removal publishes its plan under its new unmount request nonce before it asks
+  only when the clone is mounted nowhere,
+  so a clone mounted at its slot keeps its earlier plan nonce while a request waits,
+  and an unforced removal refuses over work written in it after a kill.
 - every other refusal of this removal refuses at every count,
   such as a record that cannot be read,
   the slot's claim,
@@ -6920,6 +6935,11 @@ Now the merge runs and the person's work is carried across it:
 - A merge killed after it cleared those paths puts the captured bytes back
   when it turns out the merge never landed,
   and carries them when it did.
+  A record with no side reference and nothing of the merge installed gives them back at once,
+  before waiting for a branch lock or a held commit.
+  A carry that fails after the merge landed stops the command and says the branch holds the merge and that the edits are kept,
+  naming the record and the capture ref that hold their bytes;
+  the record stays.
   A layer the person saved again while the merge ran stays as they left it,
   and is named.
 - What Git's own update left at each path is written beside the merge's record
@@ -7257,8 +7277,11 @@ No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
 (an empty lock keeps its own rule,
-including one whose PID file names a number this table does not have;
-a lock with content that is not a whole index goes where no PID file stands and no live Git using this index exists,
+including one whose PID file names a number this table does not have,
+and is removed in any namespace release 0.6.1-alpha.149 allowed;
+a lock with content that is not a whole index stays outside the computer's first process and user namespaces,
+with a line saying why it stays and what to do,
+and goes where the process stands in those first namespaces and no PID file stands and no live Git using this index exists,
 or where a record of the wrapper's own commands proves that very process ended;
 a lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
 because a Git in another PID namespace or container may be writing at that moment;
@@ -7513,10 +7536,12 @@ through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
-A merge saved behind an earlier held commit of its branch waits whole and the command goes on
+A saved merge behind an earlier held commit of its branch waits whole and the command goes on
 while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
 a held commit whose lock still stands holds the merge whole,
 while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A record whose merge was killed before it installed anything and that names no side reference waits for neither:
+recovery gives the captured edits back and drops the record at once.
 A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
 A branch that moved between recovery's reading of it and the look before the install wrote nothing,
 so the record stays and the command goes on,
@@ -7524,12 +7549,19 @@ a record without a side ref too.
 A branch write a lock refuses puts back only paths still holding the merge's content,
 by mode and object,
 leaves and names any newer save,
-restores the person's captured work and waits;
+restores the person's captured work after those steps and waits;
+a put-back whose merge paths still wait for the index lock stops the command and says the merge is partly installed,
+never that the checkout is free of the merge.
 a merge with no side ref gets one before the first byte is put back,
 the line names the reference lock,
-and the put-back runs only while the branch still names the old commit.
-Its putting-back marker lets the next command finish a kill in the middle
-and restore captured edits before any reference lock wait.
+and the put-back runs only while the branch still names the old commit;
+when the branch moved,
+a cut put-back is finished onto the moved head,
+its captured edits come back,
+and the saved merge goes its usual way.
+Its putting-back marker lets the next command finish a kill in the middle,
+restore captured edits after the putting-back's steps on every pass,
+and do so before any reference lock wait.
 Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
@@ -7557,7 +7589,10 @@ The merge is not made again when:
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits or a deletion the old or moved head does not already hold;
+  a captured layer equal to an entry of either head is dropped,
+  an absent layer counts as equal to a head only where that head has no entry at the path,
+  and a path stays captured while either layer differs from both heads;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
 

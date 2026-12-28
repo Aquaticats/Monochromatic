@@ -28,6 +28,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     drop_the_batch,
     held_places_of,
     hold_the_batch,
+    named_paths_of,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_requests_whose_client_is_gone::{
@@ -163,6 +164,7 @@ pub(crate) fn hold_the_index_lock(
                 outcomes,
                 held_places,
                 behind_earlier: false,
+                named_paths: named_paths_of(the.batch.as_slice()),
             };
             return Ok(TheIndexLock::Finish(hold_the_batch(refused)));
         }

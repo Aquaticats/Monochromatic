@@ -79,10 +79,9 @@ use super::an_ignored_file_unchanged_since_a_second::{AddMoment, unchanged_since
 use super::worktree_landed_ignored_file_comparisons::{
     RememberedComparisons,
 };
+/// The memory of the comparisons.
 #[cfg(test)]
-use super::worktree_landed_ignored_file_memory::{
-    ComparisonMemory,
-};
+use super::worktree_landed_ignored_file_memory::ComparisonMemory;
 /// Import the service's log line.
 /// What:
 ///  `log` writes one line to the commit service's log.

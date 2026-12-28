@@ -12,7 +12,11 @@
 //! type Proof = { lock: Path; disuse: Disuse; gonePid?: number; device: number; inode: number; size: number; unreadable: number; setAside: Path[] }
 //! ```
 
-use std::path::PathBuf;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What the removal acted on:
 /// the lock's identity as opened,
@@ -53,6 +57,10 @@ pub(crate) enum Unheld {
     /// The lock is not proven unheld:
     /// it is left where it is and waited for as before.
     Kept,
+    /// The lock has content that is not a whole index and is kept because this process stands outside
+    /// the computer's first process or user namespace,
+    /// so a Git outside them that is writing it is invisible here.
+    KeptForAnUnseenGit,
 }
 
 /// What:
@@ -164,6 +172,29 @@ pub(crate) fn told_words(proof: &Proof) -> String {
             .first()
             .map(|p| return p.display().to_string())
             .unwrap_or_else(|| return String::from("no path"))
+    );
+}
+
+/// What:
+///  The line the person or command gets when a lock with content is kept for a Git this program cannot see:
+///  what was kept,
+///  why it stays,
+///  and the exact command that removes it.
+/// Why:
+///  A lock holding content that is not a whole index is kept where this process stands outside the computer's first
+///  process or user namespace,
+///  because a Git outside it may be writing that lock right now;
+///  the person must know why the wait continues and what to do when no Git uses the repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: kept the index lock ${lock} ... remove it by hand with rm -- ${shellQuote(lock)}`
+/// ```
+pub(crate) fn kept_for_an_unseen_git_words(lock: &Path) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: kept the index lock {}, whose content is not a whole index, because this program cannot see every process: it stands in another process or user namespace, or cannot read where it stands, so a Git outside it that is writing the lock is invisible here. The command waits while the lock is there; if no Git command and no commit service is using this repository in any container, remove it by hand with `rm -- {}`.",
+        lock.display(),
+        shell_quote(lock)
     );
 }
 

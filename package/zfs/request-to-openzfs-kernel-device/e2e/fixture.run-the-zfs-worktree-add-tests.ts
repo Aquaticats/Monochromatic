@@ -85,6 +85,7 @@ export const asRoot = [
   'slot_entries::a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes',
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_after_a_reboot_empties_the_receipts',
   'slot_entries::a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_plain_repeat',
+  'slot_entries::a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused',
   'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced',
   'slot_entries::a_removal_whose_unknown_head_lost_its_clone_finishes_unforced',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',

@@ -22,6 +22,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     remove_merge_intent,
     waiting_marker,
 };
+/// Whether an install of this record is being put back and must be finished first.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists;
 /// Whether recovery may write the index now.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_write;
 /// Running Git in the worktree.
@@ -98,6 +100,12 @@ pub(super) fn try_again_reading<W: Write + ?Sized>(
     intent: &MergeIntent,
     out: &mut W,
 ) -> Result<Attempt, GitStartFailure> {
+    // What: a record whose putting back was cut is finished by recovery before its merge is made again.
+    // Why:  making it again first reads the old merge's leftover files as the person's uncommitted changes and leaves
+    //       the putting back unfinished.
+    if put_back_marker_exists(record) {
+        return Ok(Attempt::Leave);
+    }
     // What: a tuple of the three fields a saved merge has, matched at once.
     // Why:  a record without all three, or a parked one, is recovery's alone.
     //

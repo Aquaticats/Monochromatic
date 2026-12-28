@@ -590,6 +590,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         holder: String::new(),
         programs: None,
         staging: None,
+        named_paths: Vec::new(),
     };
     let config: ClientConfig = ClientConfig {
         address: Bind::Path(socket),
