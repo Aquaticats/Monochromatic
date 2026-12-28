@@ -162,10 +162,6 @@ fn words_request(
 ) -> GitRequest {
     let mut request: GitRequest = GitRequest::new(repository, arguments);
     request.input = input;
-    // What: a landing's Git child, the branch move above all, ends when the service process does.
-    // Why:  A service killed while a Git child moves the branch would otherwise let that child finish after the next
-    //       service's recovery read the old branch and dropped the batch, so the client's resend meets a moved branch.
-    request = request.ends_with_the_starting_thread();
     return request;
 }
 

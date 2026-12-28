@@ -2407,7 +2407,11 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
         assert!(!status.success(), "{point}: the service was killed");
         let restarted: Service = start_service(&fixture, name.as_str(), None);
         let answered = answered_after_the_restart(client, point);
-        if !matches!(answered, Submitted::Landed { .. }) {
+        // What: The amend lands, or the service answers that the branch moved.
+        // Why:  A kill at a marker point comes from the prestage job while the landing thread runs, so the branch can move
+        //       to the amended commit before recovery reads it; the client then hears `Moved` although its amend is on the
+        //       branch once, which the assertions below hold.
+        if !matches!(answered, Submitted::Landed { .. } | Submitted::Moved) {
             let journal: PathBuf = fixture.root.join("journal");
             let mut held: Vec<String> = std::fs::read_dir(journal.as_path())
                 .map(|entries| {
