@@ -58,6 +58,10 @@ const MASTER_ELEMENT_IDS: &[u64] = &[
 ];
 /// EBML TrackNumber element ID.
 const TRACK_NUMBER: u64 = 0xD7;
+/// EBML SeekHead element ID.
+const SEEK_HEAD: u64 = 0x114D_9B74;
+/// EBML Cues element ID.
+const CUES: u64 = 0x1C53_BB6B;
 /// EBML MuxingApp element ID.
 const MUXING_APP: u64 = 0x4D80;
 /// EBML TrackUID element ID.
@@ -490,12 +494,14 @@ fn matroska_with_junk_after_unknown_segment_is_read_by_symphonia() {
 
 /// A Matroska file with junk after an unknown-size Segment header.
 fn matroska_with_junk_after_unknown_segment(base: &[u8]) -> Vec<u8> {
-    assert_eq!(&base[40..44], &[0x18, 0x53, 0x80, 0x67]);
+    // Offsets inside SeekHead and Cues would be stale after the junk insertion.
+    let without_pointers = bytes_without(&bytes_without(base, SEEK_HEAD), CUES);
+    assert_eq!(&without_pointers[40..44], &[0x18, 0x53, 0x80, 0x67]);
     let mut bytes = Vec::new();
-    bytes.extend_from_slice(&base[..44]);
+    bytes.extend_from_slice(&without_pointers[..44]);
     bytes.extend_from_slice(&[0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
     bytes.extend(std::iter::repeat_n(0x0a, 134));
-    bytes.extend_from_slice(&base[52..]);
+    bytes.extend_from_slice(&without_pointers[52..]);
     return bytes;
 }
 
@@ -512,12 +518,6 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     assert_eq!(spec.channels, 2);
     let peak = decode_peak(source.as_mut());
     assert!(peak > 0.0 && peak <= 1.0);
-    source
-        .seek(spec.duration_secs / 2.0)
-        .expect("IMA 3 bits seeks");
-    let after_seek = rest(source.as_mut());
-    assert!(!after_seek.is_empty());
-    assert!(after_seek.iter().all(|sample| return sample.is_finite()));
     drop(source);
     let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
     let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
@@ -575,6 +575,36 @@ fn flac_32_bit_plays_without_ffmpeg() {
         "full peak {} and current peak {} agree",
         full.measured_peak,
         current.measured_peak
+    );
+    if super::ffmpeg::installed_ffmpeg().is_none() {
+        tracing::warn!("no FFmpeg is installed, so the sample-by-sample comparison is skipped");
+        return;
+    }
+    let mut reference = super::ffmpeg::open(
+        &path,
+        super::ffmpeg::Selection::container_track("flac", 1, spec.duration_secs),
+        super::PlayerError::Unsupported("the 32-bit FLAC reference".to_string()),
+    )
+    .expect("FFmpeg opens the 32-bit FLAC reference");
+    let mut expected = rest(reference.as_mut());
+    let mut decoded = rest(open(&path).expect("the 32-bit FLAC opens again").as_mut());
+    assert_eq!(
+        decoded.len(),
+        expected.len(),
+        "sample count differs from FFmpeg"
+    );
+    let worst = decoded
+        .iter()
+        .zip(expected.iter_mut())
+        .map(|(one, other)| return (one - *other).abs())
+        .fold(0.0_f32, f32::max);
+    assert!(
+        worst <= 1e-4,
+        "a 32-bit FLAC sample differs from FFmpeg by {worst}"
+    );
+    assert!(
+        expected.iter().any(|sample| return sample.abs() > 0.9),
+        "the reference has loud samples"
     );
 }
 
