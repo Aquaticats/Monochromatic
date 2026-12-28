@@ -4,7 +4,7 @@
 Status:
 the causes are proven,
 a fix is not agreed.
-The owner has seen the causes in the plan against waste and has not been asked about the fix yet.
+The owner has not been asked about it yet.
 
 ## What was measured
 
