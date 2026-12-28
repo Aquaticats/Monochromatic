@@ -484,10 +484,9 @@ fn a_stop_of_the_service_ends_a_look_and_keeps_its_work() {
             record_from_a_signal_handler(libc::SIGTERM),
             "the stop is recorded"
         );
-        wait_until_within(
-            "the stopped look to let go",
-            &|| return busy.load(Ordering::SeqCst) == 0,
-        );
+        wait_until_within("the stopped look to let go", &|| {
+            return busy.load(Ordering::SeqCst) == 0;
+        });
         let home: PathBuf = home_folder(common.as_path());
         assert!(
             read_attempt(home.as_path(), "topic", Some(NONCE)).is_none(),
@@ -527,14 +526,11 @@ fn the_next_service_takes_up_what_a_stopped_look_left() {
         Some(Arc::clone(&busy)),
     );
     let home: PathBuf = home_folder(common.as_path());
-    wait_until_within(
-        "the next service to take the add up and finish",
-        &|| {
-            return busy.load(Ordering::SeqCst) == 0
-                && read_attempt(home.as_path(), "topic", Some(NONCE))
-                    .is_some_and(|attempt| return attempt.state != AttemptState::Running);
-        },
-    );
+    wait_until_within("the next service to take the add up and finish", &|| {
+        return busy.load(Ordering::SeqCst) == 0
+            && read_attempt(home.as_path(), "topic", Some(NONCE))
+                .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+    });
     let attempt = read_attempt(home.as_path(), "topic", Some(NONCE)).expect("the try's record");
     assert_eq!(
         attempt.state,
@@ -753,14 +749,11 @@ fn a_drain_with_a_held_pass_claim_does_not_spin_and_the_try_comes_after_it_is_gi
     });
     claim.release().expect("the test gives the pass claim back");
     let home: PathBuf = home_folder(common.as_path());
-    wait_until_within(
-        "the try to come after the claim",
-        &|| {
-            let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
-            return read_attempt(home.as_path(), "topic", Some(NONCE))
-                .is_some_and(|attempt| return attempt.state != AttemptState::Running);
-        },
-    );
+    wait_until_within("the try to come after the claim", &|| {
+        let _wait = drain(common.as_path(), &handler, &ClaimTime::read());
+        return read_attempt(home.as_path(), "topic", Some(NONCE))
+            .is_some_and(|attempt| return attempt.state != AttemptState::Running);
+    });
     remove(root.as_path());
 }
 

@@ -298,7 +298,10 @@ fn wait_until(
     what: &str,
     condition: &dyn Fn() -> bool,
 ) {
-    assert!(wait_while_the_run_works(condition), "never happened: {what}");
+    assert!(
+        wait_while_the_run_works(condition),
+        "never happened: {what}"
+    );
 }
 
 /// What:
@@ -424,12 +427,9 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed it before the look"
     );
-    wait_until(
-        "the running service pushed the record",
-        &|| {
-            return remote_has(&setup, commit.as_str());
-        },
-    );
+    wait_until("the running service pushed the record", &|| {
+        return remote_has(&setup, commit.as_str());
+    });
     assert!(
         records_in(&setup, PENDING).is_empty(),
         "the record no longer waits: {:?}",
@@ -515,19 +515,13 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
 fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     let setup: Setup = setup("nothing-announced-late-wake");
     let looked: String = commit_and_die_after_promote(&setup, "one\n");
-    wait_until(
-        "the running service pushed the record",
-        &|| {
-            return remote_has(&setup, looked.as_str());
-        },
-    );
+    wait_until("the running service pushed the record", &|| {
+        return remote_has(&setup, looked.as_str());
+    });
     // The service's line about its push is copied to its log by a thread of the fixture, so the line is waited for.
-    wait_until(
-        "the service said it pushed the record",
-        &|| {
-            return push_lines_naming(&setup, looked.as_str()) > 0;
-        },
-    );
+    wait_until("the service said it pushed the record", &|| {
+        return push_lines_naming(&setup, looked.as_str()) > 0;
+    });
     assert_eq!(
         push_lines_naming(&setup, looked.as_str()),
         1,
@@ -535,18 +529,12 @@ fn a_record_the_look_ran_is_not_run_again_by_a_late_wake() {
     );
     // A later commit wakes the service for the same repository, which is the late wake the record's own wake would have been.
     let later: String = commit_through(&setup, "two\n");
-    wait_until(
-        "the later commit's push settled",
-        &|| {
-            return records_in(&setup, PENDING).is_empty();
-        },
-    );
-    wait_until(
-        "the later commit reached the remote",
-        &|| {
-            return remote_has(&setup, later.as_str());
-        },
-    );
+    wait_until("the later commit's push settled", &|| {
+        return records_in(&setup, PENDING).is_empty();
+    });
+    wait_until("the later commit reached the remote", &|| {
+        return remote_has(&setup, later.as_str());
+    });
     assert_eq!(
         push_lines_naming(&setup, looked.as_str()),
         1,

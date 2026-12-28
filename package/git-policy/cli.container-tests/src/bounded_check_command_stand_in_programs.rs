@@ -28,6 +28,22 @@ use crate::bounded_check_command_stand_in_scope_files::{
     stand_in_directory,
     write_quietly,
 };
+/// Import serde's serializer for recorded calls.
+///
+/// What:
+///     `Serialize` turns a recorded call object into JSON text.
+/// Why:
+///     the fixture reads `pants.jsonl` and `git.jsonl` records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.stringify(...)
+/// ```
+use rustix::fs::{
+    CWD,
+    Mode,
+    mkfifoat,
+};
 /// Import rustix process and signal calls for the leftover child.
 ///
 /// What:
@@ -46,22 +62,6 @@ use rustix::process::{
     Signal,
     kill_process,
     test_kill_process,
-};
-/// Import serde's serializer for recorded calls.
-///
-/// What:
-///     `Serialize` turns a recorded call object into JSON text.
-/// Why:
-///     the fixture reads `pants.jsonl` and `git.jsonl` records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.stringify(...)
-/// ```
-use rustix::fs::{
-    CWD,
-    Mode,
-    mkfifoat,
 };
 use serde::Serialize;
 /// Import filesystem operations for the fixture files.
