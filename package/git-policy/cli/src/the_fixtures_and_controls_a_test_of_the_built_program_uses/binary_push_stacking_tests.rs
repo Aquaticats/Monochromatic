@@ -595,9 +595,17 @@ fn a_conflict_on_a_branch_not_checked_out_names_the_branch_and_the_way_forward()
         race.rival.as_path(),
         &["push", "--quiet", "origin", "feat/topic"],
     );
-    git(&fixture, race.repo.as_path(), &["switch", "--quiet", "feat/topic"]);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["switch", "--quiet", "feat/topic"],
+    );
     commit(&fixture, race.repo.as_path(), "same.txt", "local side\n");
-    git(&fixture, race.repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["switch", "--quiet", "main"],
+    );
     let remote_before: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
     let local_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
     let main_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/main");
@@ -618,7 +626,9 @@ fn a_conflict_on_a_branch_not_checked_out_names_the_branch_and_the_way_forward()
         "the refusal says nothing was moved: {stderr}"
     );
     assert!(
-        stderr.contains("merge origin/feat/topic into feat/topic in a worktree that has feat/topic checked out"),
+        stderr.contains(
+            "merge origin/feat/topic into feat/topic in a worktree that has feat/topic checked out"
+        ),
         "the way forward names the branch and where to merge it: {stderr}"
     );
     assert_eq!(
