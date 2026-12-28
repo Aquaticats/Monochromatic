@@ -31,12 +31,6 @@ on:
         default: ''
   schedule:
     - cron: '53 2 * * *'
-  push:
-    branches:
-      - feat/zfs-request-to-openzfs-kernel-device-the-add-suite-runs-at-github
-    paths:
-      - .github/workflows/git-wrapper-zfs-worktree-tests.yml
-      - package/zfs/request-to-openzfs-kernel-device/**
 
 permissions:
   contents: read
@@ -45,8 +39,8 @@ env:
   # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
   GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
-  # Trial value until the whole-suite run; the workflow input overrides it on a dispatch or a call.
-  SUITE_ONLY: ${{ inputs.suite-only || 'a_dirty_checkout_add_counts_the_git_listings_it_starts' }}
+  # The suite-only word a dispatch or call named, empty for the whole suite.
+  SUITE_ONLY: ${{ inputs.suite-only || '' }}
 
 jobs:
   build:
@@ -103,8 +97,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.build.outputs.matrix) }}
     runs-on: ubuntu-latest
-    # Longest measured job is updated from the first run of this workflow.
-    timeout-minutes: 60
+    # The share repeats the build job's setup (11.3 minutes in run 52259374014) and adds at most the slowest measured
+    # test (95.844 s in measured-add-suite-times.ts); 30 minutes leaves room for a cold runner.
+    timeout-minutes: 30
     steps:
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -144,8 +139,8 @@ jobs:
     needs: [build, shares]
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    # The last job only reads the downloaded logs; updated from the first run of this workflow.
-    timeout-minutes: 20
+    # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
+    timeout-minutes: 15
     steps:
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
