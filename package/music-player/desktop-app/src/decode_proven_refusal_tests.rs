@@ -771,13 +771,15 @@ fn flac_768khz_is_read_by_symphonia_and_plays_without_ffmpeg() {
     assert_eq!(spec.channels, 2);
     let peak = decode_peak(source.as_mut());
     assert!(peak > 0.0 && peak <= 1.0);
-    source
+    drop(source);
+    let mut seeking = open(&path).expect("the 768 kHz FLAC opens again for its seek");
+    seeking
         .seek(spec.duration_secs / 2.0)
         .expect("the 768 kHz FLAC seeks");
-    let after_seek = rest(source.as_mut());
+    let after_seek = rest(seeking.as_mut());
     assert!(!after_seek.is_empty());
     assert!(after_seek.iter().all(|sample| return sample.is_finite()));
-    drop(source);
+    drop(seeking);
     let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
     let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
     assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);

@@ -58,7 +58,10 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
         "2222222222222222222222222222222222222222",
         2,
     );
-    assert_ne!(decoder_stack_id_from_lock(&changed_symphonia_revision), base);
+    assert_ne!(
+        decoder_stack_id_from_lock(&changed_symphonia_revision),
+        base
+    );
 
     let changed_unrelated = base_lock.replacen("version = \"1.0.105\"", "version = \"9.9.9\"", 1);
     assert_eq!(decoder_stack_id_from_lock(&changed_unrelated), base);
