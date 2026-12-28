@@ -1141,7 +1141,7 @@ fn a_clean_that_would_delete_a_nested_repository_deletes_it_and_names_it() {
     let said: String = stderr_of(&observed);
     let expected: String = deleted_nested_repository_notice("nested");
     assert!(
-        said.lines().any(|line| return line == expected),
+        said.lines().any(|each_line| return each_line == expected),
         "{expected} missing from {said}"
     );
     remove(&fixture);
@@ -1180,7 +1180,7 @@ fn a_clean_that_deletes_untracked_files_names_the_nested_repository_too() {
     let said: String = stderr_of(&observed);
     let expected: String = deleted_nested_repository_notice("nested");
     assert!(
-        said.lines().any(|line| return line == expected),
+        said.lines().any(|each_line| return each_line == expected),
         "{expected} missing from {said}"
     );
     remove(&fixture);
@@ -1521,7 +1521,7 @@ fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
     let said: String = stderr_of(&observed);
     let expected: String = deleted_nested_repository_notice("sub/inner");
     assert!(
-        said.lines().any(|line| return line == expected),
+        said.lines().any(|each_line| return each_line == expected),
         "{expected} missing from {said}"
     );
     assert!(
@@ -1674,7 +1674,7 @@ fn a_clean_names_a_nested_repository_below_an_untracked_directory() {
     let said: String = stderr_of(&observed);
     let expected: String = deleted_nested_repository_notice("container/nested");
     assert!(
-        said.lines().any(|line| return line == expected),
+        said.lines().any(|each_line| return each_line == expected),
         "{expected} missing from {said}"
     );
     remove(&fixture);
