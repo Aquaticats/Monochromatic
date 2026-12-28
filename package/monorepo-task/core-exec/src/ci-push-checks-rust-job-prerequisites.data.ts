@@ -27,6 +27,11 @@ export type RustJobPrerequisite = {
    so its prerequisite tasks are left out because they prepare its container image only.
    */
   readonly hostBuildJobs?: readonly string[];
+  /**
+   Whether this limit applies only where no Namespace machine can run the task, so a Namespace machine keeps the usual
+   limit.
+   */
+  readonly onlyWithoutNamespace?: boolean;
 };
 
 /**
@@ -44,5 +49,15 @@ export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite
       'rust-tests',
       'tests',
     ],
+  },
+  // Its test task outlasts the 1,200 s every crate gets, and every test is bounded on its own by nextest: its
+  // .config/nextest.toml gives slow-timeout 60 s and terminate-after 5, and the guest sweeps terminate-after 15, so a
+  // hung test ends itself and the task limit only bounds the whole suite. Runs that cannot take a Namespace machine
+  // (nightly, a fork, the way back variable, a plan on ubuntu-latest) need this longer limit; a Namespace machine keeps
+  // the usual one. The value is one run of only this crate on a GitHub machine with this limit, plus five minutes.
+  'package/git-policy/cli': {
+    tasks: [],
+    limitMilliseconds: 2_400_000,
+    onlyWithoutNamespace: true,
   },
 };

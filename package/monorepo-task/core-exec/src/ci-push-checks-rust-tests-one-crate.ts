@@ -144,6 +144,8 @@ export async function fetchCrate({
 
  @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
 
+ @param namespaceMachine - whether a Namespace machine runs the task, which keeps the usual task limit
+
  @param runNeeded - meets one step, once a run however many crates need it
 
  @returns why the tests cannot run, and what the step printed, or nothing
@@ -158,12 +160,14 @@ async function failedStepOf({
   cwd,
   needs,
   prerequisite,
+  namespaceMachine,
   runNeeded,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly needs: readonly PackageRunnerNeed[];
   readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly namespaceMachine: boolean;
   readonly runNeeded: NeededStepRunner;
 },): Promise<Absence<{
   readonly reason: string;
@@ -201,7 +205,7 @@ async function failedStepOf({
     const run = await runNeeded({
       step,
       cwd,
-      ...limitOf(prerequisite,),
+      ...limitOf(prerequisite, { namespaceMachine, }),
     },);
     /**
      Why it is red, or an empty string.
@@ -297,6 +301,8 @@ async function failedFetchOf({
 
  @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
 
+ @param namespaceMachine - whether a Namespace machine runs the task, which keeps the usual task limit
+
  @param runNeeded - meets one step the crate's tests need
 
  @param runTest - runs its test task
@@ -316,6 +322,7 @@ export async function outcomeOfCrate({
   fetch,
   needs,
   prerequisite,
+  namespaceMachine = false,
   runNeeded,
   runTest,
   write,
@@ -325,6 +332,7 @@ export async function outcomeOfCrate({
   readonly fetch: CrateFetcher;
   readonly needs: readonly PackageRunnerNeed[];
   readonly prerequisite: Absence<RustJobPrerequisite>;
+  readonly namespaceMachine?: boolean;
   readonly runNeeded: NeededStepRunner;
   readonly runTest: CrateTestRunner;
   readonly write: (text: string,) => void;
@@ -357,6 +365,7 @@ export async function outcomeOfCrate({
     cwd,
     needs,
     prerequisite,
+    namespaceMachine,
     runNeeded,
   },);
   if (before.present) return {
@@ -373,7 +382,7 @@ export async function outcomeOfCrate({
   const request = {
     folder,
     cwd,
-    ...limitOf(prerequisite,),
+    ...limitOf(prerequisite, { namespaceMachine, }),
     write,
   } as const;
   /**
