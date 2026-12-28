@@ -2,7 +2,9 @@
 
 Unapproved and non-final.
 One run made and checked these observations.
-Nobody else has checked them.
+The coordinating session read the transcripts,
+the raw log and the code beside them on the same day,
+and corrected what this record says of the action words of a search result.
 Nothing was mended.
 
 This is **written by Claude**.
@@ -529,8 +531,12 @@ And D127 says:
 The heard result has the kind `Track`,
 the name `01 Aurora Drift` once,
 and the parent `Album One`,
-but no `Select track` or other activation meaning;
-only the role `Button` follows.
+and the role `Button`.
+
+Whether TalkBack also names the action is not known from this run.
+TalkBack says it as a hint after a pause ("Double-tap to" and the action),
+and the run swiped on before a hint came.
+`SearchPage.kt` gives each result its action name as the label of its click.
 
 ### Search with no match, inner screen
 
@@ -615,11 +621,10 @@ which matches D76's cover sentence:
 The current-track result on the cover says
 `Current track, paused. Track. 01 Aurora Drift. Album One. Button`.
 It has `Current track, paused` as state,
-but still no `Play track` or `Select track` action word after the title,
 and the player row on the inner screen said `Selected.` instead.
 D77 says the current track offers `Pause track` while playing,
 or `Play track` while paused;
-that action word was not heard on the result.
+that hint was not waited for.
 
 ![Search with results on the cover screen](https://monochromatic-lfs.aquaticat.workers.dev/f0e2662f289b61313c375b02b8c1f6c5788328ee7dc69497e39a09288041b2bf/doc/audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28/pictures/search-results-cover.png)
 
