@@ -167,3 +167,6 @@ and the check refuses a reference to a package that is not on the list.
 > for agents' time - only main (non-sub) agents count.
 
 So no line is called large before the whole bill is added up.
+
+> Agents blocked on me - don't count,
+> I'd be probably doing human things like eating or sleeping or something.
