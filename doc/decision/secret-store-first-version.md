@@ -95,6 +95,12 @@ and a folder that does not belong to the administrator.
 - The key does not get into such a backup.
   Installing says so,
   and prints how to keep a copy of it elsewhere.
+- `master-keys/.kopiaignore` holds `*`,
+  readable by the person's programs and changed only by the administrator,
+  so Kopia leaves the folder with the master keys out of a backup of the home folder.
+  The installation writes it,
+  and the service writes it at its next start on a computer installed earlier.
+  Another backup program needs an exclusion of its own.
 
 ### Stand-ins
 
