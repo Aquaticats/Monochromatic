@@ -151,6 +151,30 @@ fn decodes_opus() {
     check_fixture("tone.opus");
 }
 
+// What:     `#[test]` Opus songs end at the tone's length in Ogg and Matroska.
+// Why:      Pre-skip and each container's padding are dropped, so the decoded
+//           sound stops where the file says instead of at the decoder's padded end.
+#[test]
+fn opus_songs_end_where_the_file_says() {
+    let reference = crate::test_fixture::fixture("tone.wav");
+    let (reference_spec, reference_samples) =
+        decode_all(&reference).expect("the reference tone decodes");
+    for name in ["tone.opus", "tone.mka", "tone.mkv", "tone.webm"] {
+        let path = crate::test_fixture::fixture(name);
+        let (spec, samples) = decode_all(&path).expect("the Opus fixture decodes");
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
+        assert_eq!(
+            samples.len(),
+            reference_samples.len(),
+            "{name}: decoded frames match the tone's end"
+        );
+    }
+}
+
 // What:     `#[test]` regression for seeking to the very beginning of an Ogg/Opus
 //           stream whose first audio frame is NOT frame 0.
 // Why:      `fixture/offset.opus` is an Opus file remuxed with a +0.5s timestamp

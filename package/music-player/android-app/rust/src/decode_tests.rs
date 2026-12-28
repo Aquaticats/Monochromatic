@@ -237,6 +237,39 @@ fn decodes_webm_matroska_and_mka() {
     }
 }
 
+// Every sample of one fixture from its start to its end.
+fn all_samples(name: &str) -> (AudioSpec, Vec<f32>) {
+    let mut source = open(&fixture(name)).expect("the sound file opens");
+    let spec = source.spec();
+    let mut all = Vec::new();
+    loop {
+        let chunk = source.next_chunk().expect("the sound file decodes");
+        if chunk.is_empty() {
+            return (spec, all);
+        }
+        all.extend(chunk);
+    }
+}
+
+// Opus songs end at the tone's length in Ogg and Matroska.
+#[test]
+fn opus_songs_end_where_the_file_says() {
+    let (reference_spec, reference_samples) = all_samples("tone.wav");
+    for name in ["tone.opus", "tone.mka", "tone.mkv", "tone.webm"] {
+        let (spec, samples) = all_samples(name);
+        assert_eq!(spec.rate, reference_spec.rate, "{name}: sample rate");
+        assert_eq!(
+            spec.channels, reference_spec.channels,
+            "{name}: channel count"
+        );
+        assert_eq!(
+            samples.len(),
+            reference_samples.len(),
+            "{name}: decoded frames match the tone's end"
+        );
+    }
+}
+
 // A picture-only WebM or Matroska file is refused as having no audio track.
 #[test]
 fn picture_only_webm_and_matroska_are_refused_as_having_no_audio_track() {
