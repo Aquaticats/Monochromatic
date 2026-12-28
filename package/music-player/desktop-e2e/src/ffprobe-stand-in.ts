@@ -2,8 +2,8 @@
  The stand-in `ffprobe`, the refused and ordinary tracks, and the process ids the scenario checks.
 
  The stand-in lives in the session's own bin directory, which `sessionEnvironment` puts first on the session's `PATH`,
- and it writes its process id into a file of the run's folder before it hangs forever. A file whose Matroska
- `MuxingApp` element is voided is refused by Symphonia, so File details asks the stand-in.
+ and it writes its process id into a file of the run's folder before it hangs forever. Symphonia refuses a Matroska
+ file that names an unknown format, so File details asks the stand-in.
 
  @packageDocumentation
  */
