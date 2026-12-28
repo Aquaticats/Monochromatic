@@ -4784,9 +4784,6 @@ So a new package is fuzzed from the next night on.
 the tasks a hosted runner cannot run,
 each with its reason,
 and the tools and crates a package's tasks need first.
-The night leaves out the Git wrapper's smoke run,
-whose instrumented build needs more memory than a hosted machine has,
-with the wrapper's session.
 
 #### What a night selects
 
