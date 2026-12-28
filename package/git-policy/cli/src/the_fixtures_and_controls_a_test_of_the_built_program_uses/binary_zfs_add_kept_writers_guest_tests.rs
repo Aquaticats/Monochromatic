@@ -4,7 +4,6 @@
 //! releases the add and checks the bytes and the line naming them.
 
 use super::*;
-use std::os::unix::fs::PermissionsExt as _;
 
 /// Hold one add at the restoring step until `release` stands.
 fn hold_at_restore(
@@ -33,7 +32,10 @@ fn kept_path_in(
         if !line.contains(shown) || !line.contains("yours is at ") {
             continue;
         }
-        let start: usize = line.find("yours is at ") + "yours is at ".len();
+        let Some(at) = line.find("yours is at ") else {
+            continue;
+        };
+        let start: usize = at + "yours is at ".len();
         let rest: &str = line[start..].trim_end_matches('.');
         return Some(String::from(rest));
     }
