@@ -13,8 +13,10 @@ import {
   missingValue,
 } from './lookup.ts';
 import {
+  decidingJobsPassedAndOnlyChecksOpen,
   describeRunFailures,
   describeRunOutcome,
+  isRunCompleted,
   releaseJobsThatDidNotPass,
   type RunOutcome,
 } from './run-outcome.ts';
@@ -513,11 +515,13 @@ export function formatPublishResult({
   return {
     lines: [
       outcome.found
-        ? describeRunOutcome({
-          workflow,
-          runId,
-          outcome: outcome.value
-        })
+        ? ((!isRunCompleted(outcome.value)) && decidingJobsPassedAndOnlyChecksOpen(outcome.value)
+          ? `${workflow} run ${runId}: deciding jobs passed, checks still running`
+          : describeRunOutcome({
+            workflow,
+            runId,
+            outcome: outcome.value
+          }))
         : `${workflow} run ${runId}: ${outcome.reason}`,
       ...(outcome.found ? describeRunFailures(outcome.value) : []),
       cratesIoLine,

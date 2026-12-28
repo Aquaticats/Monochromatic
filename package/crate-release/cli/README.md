@@ -56,16 +56,17 @@ and makes the two trial branches,
 so that run publishes nothing and changes nothing on `main`;
 the second dispatch starts the real release,
 whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publish run on it.
-`crate-release-await` follows that publish run to its end and prints what the release produced:
+`crate-release-await` follows that publish run until every job that decides its release passed and prints what the release produced:
 the commit the publish run was built from,
 the time crates.io created the version,
 the assets of the release tag `example-tool-v0.2.1`,
 the yank of the older version ("Older versions are yanked"),
-and `PUBLISHED example-tool-v0.2.1` when every check passed.
+and `PUBLISHED example-tool-v0.2.1` when every deciding job passed.
 It exits 0 only when every named release job of both runs passed,
 crates.io holds the version,
-the release holds the expected archives and the older version is yanked.
-A run that is red only because the two Git wrapper checks beside its release failed still counts as passed.
+the release holds the expected archives and the older version is yanked;
+it ends without waiting for the two long Git wrapper checks beside the release unless `--wait-for-checks` is given.
+A run that is red only because those checks failed still counts as passed.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -1313,12 +1314,21 @@ The command
     oldest first.
     When no run matches,
     the last result lists every run seen and why it was passed over;
-3.  follows the `cargo-publish.yml` run to its own end the same way,
+3.  follows the `cargo-publish.yml` run until every job that decides its release passed or one such job failed,
     then checks crates.io (unless the version never goes there) and the GitHub release for the expected assets,
     as the wait command does.
-    A run that is still building keeps the wait going,
+    As soon as every deciding job passed and the release has its files it exits 0,
+    without waiting for the long checks beside the release:
+    it prints the release and one line naming the checks still running with their link
+    and the `crate-release-await --crate <name> --wait-for-checks <run> <version>` command that waits for them.
+    A deciding job that failed ends the wait red at once,
+    also while checks run.
+    A long check that already ended red is named plainly in that line and does not fail the release.
+    A run with no long check jobs is followed to its own end as before.
+    While a deciding job is still building the wait keeps going,
     with a line per look naming the jobs it is still running,
     until the look limit.
+    The flag `--wait-for-checks` waits for the long checks to end too.
 
 ### A job GitHub had no machine for
 
@@ -1400,7 +1410,8 @@ Its publish check options (`--workflow`,
 `--tag-template`,
 `--asset-template`,
 `--user-agent`,
-`--max-time`) are those of the wait command.
+`--max-time`) are those of the wait command,
+and `--wait-for-checks` makes it wait for the long checks beside the release as well.
 
 ## Push command
 

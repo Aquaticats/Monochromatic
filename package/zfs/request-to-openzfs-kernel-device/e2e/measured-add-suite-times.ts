@@ -1,6 +1,7 @@
 // Measured seconds for each test of the add suite, from the whole green run of 2026-12-28T00:52:39-05:00
 // on rented Google Cloud guests with 8 processors.
-// Each value is the PASS row duration nextest printed for that test.
+// Each value is the PASS row duration nextest printed for that test, keyed below its selected module prefix.
+
 
 /**
  Measured seconds per test, used to fill two guests by measured time rather than test count.

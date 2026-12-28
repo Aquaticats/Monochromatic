@@ -190,20 +190,110 @@ fn a_file_written_after_the_snapshot_is_named_also_with_its_time_set_back() {
 }
 
 #[test]
-fn an_unchanged_file_the_compared_checkout_lacks_is_named() {
-    let scene: Scene = scene("unchanged-last-copy", keep_the_folder_listed);
-    std::fs::remove_file(scene.main.join(DRAFT)).expect("main drops its file");
+fn an_inherited_unchanged_file_keeps_nothing_with_the_source_still_there() {
+    let scene: Scene = scene("unchanged-source-same", keep_the_folder_listed);
+    write(
+        scene.main.join(DRAFT).as_path(),
+        "the text the add brought\n",
+    );
     let found: AloneHere = alone(&scene);
-    assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[test]
-fn an_unchanged_file_is_named_where_the_compared_checkout_has_another_kind() {
+fn an_unchanged_file_the_compared_checkout_lacks_keeps_nothing() {
+    let scene: Scene = scene("unchanged-last-copy", keep_the_folder_listed);
+    std::fs::remove_file(scene.main.join(DRAFT)).expect("main drops its file");
+    let found: AloneHere = alone(&scene);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn an_unchanged_file_keeps_nothing_where_the_compared_checkout_has_another_kind() {
     let scene: Scene = scene("unchanged-other-kind", keep_the_folder_listed);
     let there: PathBuf = scene.main.join(DRAFT);
     std::fs::remove_file(there.as_path()).expect("main drops its file");
     std::os::unix::fs::symlink("elsewhere", there.as_path()).expect("a link in its place");
     let found: AloneHere = alone(&scene);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_file_whose_content_changed_alone_is_named() {
+    let scene: Scene = scene("unchanged-content-only", keep_the_folder_listed);
+    let path: PathBuf = scene.worktree.join(DRAFT);
+    let before = std::fs::symlink_metadata(path.as_path())
+        .expect("the draft")
+        .modified()
+        .expect("a modification time");
+    write(path.as_path(), "the text the add BROUGHT\n");
+    std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("the draft opens")
+        .set_modified(before)
+        .expect("the modification time is put back");
+    let found: AloneHere = alone(&scene);
+    assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
+}
+
+#[test]
+fn a_file_whose_time_changed_alone_is_named() {
+    let scene: Scene = scene("unchanged-time-only", keep_the_folder_listed);
+    let path: PathBuf = scene.worktree.join(DRAFT);
+    std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("the draft opens")
+        .set_modified(SystemTime::UNIX_EPOCH)
+        .expect("the modification time changes");
+    let found: AloneHere = alone(&scene);
+    assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
+}
+
+#[test]
+fn a_link_whose_target_changed_alone_is_named() {
+    let root: PathBuf = fixture("unchanged-link-target");
+    let main: PathBuf = repository(root.as_path(), "main");
+    write(main.join(".gitignore").as_path(), "*.secret\n");
+    git(main.as_path(), &["add", "--", ".gitignore"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=ignore"]);
+    let worktree: PathBuf = root.join("worktree");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    write(main.join("local/tracked.txt").as_path(), "tracked\n");
+    write(worktree.join("local/tracked.txt").as_path(), "tracked\n");
+    git(worktree.as_path(), &["add", "--", "local/tracked.txt"]);
+    let main_link: PathBuf = main.join(DRAFT);
+    let link: PathBuf = worktree.join(DRAFT);
+    std::fs::create_dir_all(link.parent().expect("a folder")).expect("the local folder");
+    std::os::unix::fs::symlink("first-target", main_link.as_path()).expect("main's link");
+    std::os::unix::fs::symlink("first-target", link.as_path()).expect("the add's link");
+    let second: i64 = std::fs::symlink_metadata(link.as_path())
+        .expect("the link")
+        .ctime()
+        + 1;
+    std::thread::sleep(PAST_THE_NEXT_SECOND * 2);
+    std::fs::remove_file(link.as_path()).expect("the link goes");
+    std::os::unix::fs::symlink("second-target", link.as_path()).expect("the target changes");
+    let admin: PathBuf = main.join(".git").join("worktrees").join("worktree");
+    let found: AloneHere = ignored_entries_alone_here(
+        &git_context(),
+        worktree.as_path(),
+        admin.as_path(),
+        Some(main.as_path()),
+        &ASecond(Some(second)),
+    )
+    .expect("Git lists the ignored files");
     assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
 }
 

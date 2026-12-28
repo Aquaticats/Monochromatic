@@ -10,6 +10,9 @@ import {
   narrowAddSuiteTests,
 } from './the-add-suite-narrowing.ts';
 import {
+  ADD_SUITE_MAIN_MODULE,
+} from './the-add-suite-selected-modules.ts';
+import {
   partitionAddSuiteTests,
   weightOfTest,
 } from './the-add-suite-split-across-guests.ts';
@@ -19,7 +22,7 @@ import {
 /**
  The full nextest name of the delegated account arm, which runs in its own share.
  */
-export const ACCOUNT_TEST_NAME: string = `zfs_add_guest::${asAccount}`;
+export const ACCOUNT_TEST_NAME: string = `${ADD_SUITE_MAIN_MODULE}::${asAccount}`;
 
 /**
  A small number below any floating-point difference of equal ratios.

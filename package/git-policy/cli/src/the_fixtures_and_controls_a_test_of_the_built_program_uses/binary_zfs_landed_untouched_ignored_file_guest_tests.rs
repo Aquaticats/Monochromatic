@@ -2,8 +2,8 @@
 //!  Guest controls on a real ZFS clone:
 //!  a landed worktree whose ignored file differs only because the main checkout changed it after the add is removed,
 //!  and it stays where the file was changed in the worktree,
-//!  where the main checkout has no file at its path,
-//!  and where the add did not bring the file.
+//!  while a file the main checkout deleted after the add no longer keeps it,
+//!  and where the add did not bring the file it stays.
 //! Why:
 //!  The proof rests on what ZFS does with change times and on what the pool answers about the clone's snapshot,
 //!  which no folder on a person's machine stands in for.
@@ -353,17 +353,20 @@ fn a_clone_whose_file_was_changed_in_it_with_its_time_set_back_stays() {
 }
 
 #[test]
-fn a_clone_holding_the_last_copy_of_a_file_stays() {
+fn a_clone_whose_file_main_deleted_after_the_add_is_removed() {
     if !guest() {
         return;
     }
     let fixture: Fixture = prepared();
-    let name: &str = "landed-last-copy";
-    let file: String = format!("{name}-dir/{name}.secret");
+    let name: &str = "landed-source-deleted";
     let (slot, said) = land_a_worktree(&fixture, name, |_fixture, secret, _slot| {
         std::fs::remove_file(secret).expect("the main checkout drops its file");
     });
-    assert_kept(&fixture, slot.as_path(), name, file.as_str(), said.as_str());
+    assert!(!slot.exists(), "the worktree goes: {said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone goes: {said}"
+    );
 }
 
 #[test]

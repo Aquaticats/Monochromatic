@@ -7,6 +7,9 @@ import {
   holdTheAddSuiteGuestShareClaims,
 } from './holding-the-add-suite-guest-share-claims.ts';
 import {
+  holdTheAddSuiteSkipClaims,
+} from './holding-the-add-suite-skip-claims.ts';
+import {
   holdTheAddSuiteStopAndBackendClaims,
 } from './holding-the-add-suite-stop-and-backend-claims.ts';
 import {
@@ -147,7 +150,7 @@ export async function holdTheAddSuiteClaims({
     holds: rentedAddTestsBuildScript()
       .includes('cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /root/add-tests.tar.zst',)
       && rentedAddTestsBuildScript()
-        .includes('cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset \'test(zfs_add_guest::)\' --message-format json > /root/add-tests-list.json',),
+        .includes('cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset \'test(zfs_add_guest::) | test(zfs_add_changed_kind_guest::) | test(zfs_add_large_files_guest::) | test(zfs_landed_untouched_ignored_file_guest::)\' --message-format json > /root/add-tests-list.json',),
   },);
   /**
    Every measured test name with its module prefix.
@@ -340,6 +343,7 @@ export async function holdTheAddSuiteClaims({
     claim: 'a --suite-only word that matches no test is refused',
     holds: noTestWordRefused,
   },);
+  holdTheAddSuiteSkipClaims();
   /**
    Whether a repeat count that is no positive whole number is refused.
    */

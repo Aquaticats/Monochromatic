@@ -42,6 +42,7 @@ import {
   pathsGained,
   pathsUnder,
   theHomeTheCheckWasStartedWith,
+  useACheckFolder,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
 
@@ -254,13 +255,10 @@ const THE_STORE_IT_STARTED_WITH = await storeUnder({ home: THE_HOME_THIS_CHECK_W
 /**
  The folder one run of this check works in, which holds the process's number so two runs never read each other's store.
  */
-const WORK = join(
-  import.meta.dirname,
-  '..',
-  'target',
-  'the-home-a-check-writes-under',
-  String(process.pid,),
-);
+const WORK = await useACheckFolder({
+  name: 'the-home-a-check-writes-under',
+  place: 'the-home-a-check-writes-under',
+},);
 
 /**
  The home this check gives a subject that is started with no home of its own, which stands in for the account's home so
