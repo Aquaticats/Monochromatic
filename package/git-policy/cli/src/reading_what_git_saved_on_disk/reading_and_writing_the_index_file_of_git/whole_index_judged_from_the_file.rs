@@ -112,7 +112,9 @@ pub(crate) fn judge_index_file(
         }
     };
     let total_length: u64 = metadata.len();
-    if total_length == 0 {
+    // Some file systems (Btrfs) give an empty folder the length 0,
+    // so only a file with no bytes is called empty.
+    if total_length == 0 && metadata.is_file() {
         return IndexContent::Empty;
     }
     let first_length: usize = known_hash_length.unwrap_or(20);
