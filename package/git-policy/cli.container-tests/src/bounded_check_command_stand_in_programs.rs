@@ -488,9 +488,9 @@ pub fn command(
                 let _written: std::io::Result<()> = cpu_stat_pipe
                     .write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
             }
-            drop(cpu_stat_pipe);
             // What: `gone` is the folder renamed away before deletion.
-            // Why:  the watcher sees one vanished cgroup instead of files disappearing.
+            // Why:  it is removed while the pipe still holds the reader,
+            //  so a later look finds no group instead of waiting at the pipe again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -499,6 +499,7 @@ pub fn command(
             let gone: String = format!("{cgroup_text}.gone");
             let _renamed = rename(cgroup_text.as_str(), gone.as_str());
             let _removed = remove_dir_all(gone.as_str());
+            drop(cpu_stat_pipe);
             return ExitCode::SUCCESS;
         }
         "write-cgroup-lose-parts" => {
