@@ -2337,6 +2337,7 @@ so which of the two branches was made from the other decides what landed:
    and which is neither the branch that received the merge nor collected by the same merge,
    is still built on:
    its worktree stays and the reason names that other branch;
+   a branch whose work already landed on main or on the receiving branch does not count;
    [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
    lists every branch that counts as still building on it and every branch that does not;
 - the other way round,
@@ -10305,8 +10306,8 @@ A worktree added from the main checkout receives the main checkout's ignored sta
 Left out by directory name,
 wherever the name sits below the main checkout:
 another checkout (a directory holding a `.git` file or directory),
-caches,
-and the records of earlier runs.
+caches such as `.pnpm-store` and `.gradle`,
+and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
@@ -13509,7 +13510,7 @@ and a commit that ends there names the journal command.
   A record that cannot be copied or kept is printed on standard error,
   and what could be copied stays.
   [A volume the removal did not make: removing around it](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
-  gives the snapshot and the settle.
+  gives how long that copy is kept.
   Limit:
   a worktree that Git's own `gc` prunes is not seen by the wrapper,
   so its records are lost with it.
