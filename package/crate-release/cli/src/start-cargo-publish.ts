@@ -13,6 +13,7 @@ import {
   defaultWorkflow,
   failureExitCode,
   ghProgram,
+  mergeJobName,
   publishReleaseCommitInput,
   releaseWorkflowInputs,
   unfinishedRunLimit,
@@ -112,30 +113,37 @@ function unfinishedRunsOf(listing: string): Lookup<readonly UnfinishedPublishRun
 }
 
 /**
- Whether a branch is a real or rehearsal release branch of a crate.
+ Whether a branch is a release branch of the crate of the same kind as the run being started.
+
+ A rehearsal and a real release wait in different concurrency groups, so neither kind ever counts the other.
 
  @param branch - branch name
 
  @param crate - crate being released
 
- @returns true for `release/<crate>-<version>` and `release/dry-run-<crate>-<version>`
+ @param rehearsal - true when the run being started is a rehearsal
+
+ @returns true only for `release/<crate>-<version>` when real, or only for `release/dry-run-<crate>-<version>` when a rehearsal
  */
 function isBranchOfCrate({
   branch,
   crate,
+  rehearsal,
 }: {
   readonly branch: string;
   readonly crate: string;
+  readonly rehearsal: boolean;
 }): boolean {
-  /**
-   Whether the branch is a real release branch of the crate.
-   */
-  const real = versionOfReleaseBranch({
-    branch,
-    crate,
-  });
-  if (real.found)
-    return true;
+  if (!rehearsal) {
+    /**
+     Whether the branch is a real release branch of this crate.
+     */
+    const real = versionOfReleaseBranch({
+      branch,
+      crate,
+    });
+    return real.found;
+  }
   /**
    The prefix of this crate's rehearsal branches.
    */
@@ -172,7 +180,17 @@ function decidingJobsPassedAndOnlyChecksOpen(outcome: RunOutcome): boolean {
     return !isReleaseDecidingJobName(job.name);
   });
   /**
-   Whether every deciding job ended and passed.
+   The last job, which needs every other deciding job.
+   */
+  const last = jobs.find(function isMerge(job) {
+    return job.name === mergeJobName;
+  });
+  if ((last === undefined)
+    || (last.status !== completedStatus)
+    || (!passingConclusions.includes(last.conclusion)))
+    return false;
+  /**
+   Whether every listed deciding job ended and passed.
    */
   const decidingPassed = (deciding.length > 0)
     && deciding.every(function endedPassed(job) {
@@ -188,13 +206,19 @@ function decidingJobsPassedAndOnlyChecksOpen(outcome: RunOutcome): boolean {
 }
 
 /**
- Cancel the unfinished runs of the same crate whose deciding jobs all passed and whose checks alone are left.
+ Cancel the unfinished runs of the same crate and kind whose last job passed and whose checks alone are left.
+
+ Each run is read again just before it is cancelled. What remains of the gap between that second look and the cancel call
+ cannot stop a release: merge-release, the last job, needs every other deciding job and had already ended and passed, so
+ the whole release was already out.
 
  @param root - repository root
 
  @param crate - crate whose release is being started
 
  @param repo - `owner/name` of the repository
+
+ @param rehearsal - true when the run being started is a rehearsal
 
  @param run - runs a program call and reports its result
 
@@ -204,12 +228,14 @@ async function cancelSupersededRuns({
   root,
   crate,
   repo,
+  rehearsal,
   run,
   print,
 }: {
   readonly root: string;
   readonly crate: string;
   readonly repo: string;
+  readonly rehearsal: boolean;
   readonly run: WaitRunner;
   readonly print: (line: string) => void;
 }): Promise<void> {
@@ -245,6 +271,7 @@ async function cancelSupersededRuns({
       return isBranchOfCrate({
         branch: candidate.branch,
         crate,
+        rehearsal,
       });
     });
   /**
@@ -282,6 +309,25 @@ async function cancelSupersededRuns({
   }
   await Promise.all(eligible.map(async function cancelOne(candidate) {
     /**
+     What the run says about itself just before the cancel, so a run that changed is left alone.
+     */
+    const fresh = await readRunOutcome({
+      options: {
+        root,
+        repo,
+        pollIntervalSeconds: 0,
+        followAttempts: 1,
+      },
+      run,
+      runId: candidate.runId,
+    });
+    if (!fresh.found) {
+      print(`could not read ${defaultWorkflow} run ${candidate.runId} of ${crate} again before cancelling it: ${fresh.reason}`);
+      return;
+    }
+    if (!decidingJobsPassedAndOnlyChecksOpen(fresh.value))
+      return;
+    /**
      The request that cancels the run.
      */
     const cancel = await run({
@@ -305,8 +351,8 @@ async function cancelSupersededRuns({
 }
 
 /**
- Start `cargo-publish.yml` for one crate on a release branch, cancelling an older run of the same crate whose deciding
- jobs all passed and whose checks alone are left.
+ Start `cargo-publish.yml` for one crate on a release branch, cancelling an older run of the same crate and kind only
+ when merge-release, the last deciding job, ended and passed and its checks alone are left.
 
  @param root - repository root
 
@@ -368,6 +414,7 @@ export async function startCargoPublish({
     root,
     crate,
     repo: repository,
+    rehearsal: dryRun,
     run,
     print,
   });

@@ -4,11 +4,20 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { readFile } from 'node:fs/promises';
+
+import {
+  jobsNotDecidingRelease,
+  mergeJobName,
+} from './constants.ts';
 import type {
   ProgramCall,
   ProgramResult,
 } from './run-program.ts';
 import { startCargoPublish } from './start-cargo-publish.ts';
+import {
+  jobBlocks,
+} from './workflow-text.ts';
 
 /**
  A finished program call.
@@ -120,9 +129,10 @@ async function record({
   listAnswer = answer(listing([])),
   runAnswer = (): ProgramResult => answer(runJson()),
   jobsAnswer = (): ProgramResult => answer(JSON.stringify({
-    total_count: 2,
+    total_count: 3,
     jobs: [
       job('publish-crate (c)', 'completed', 'success'),
+      job(mergeJobName, 'completed', 'success'),
       job('git-wrapper-release-check / release gate stages', 'in_progress', null),
     ],
   })),
@@ -130,6 +140,7 @@ async function record({
   dispatchAnswer = answer('https://github.com/o/r/actions/runs/999\n'),
   crate = 'c',
   branch = 'release/c-1.0.0',
+  dryRun = false,
 }: {
   readonly listAnswer?: ProgramResult;
   readonly runAnswer?: (runId: string) => ProgramResult;
@@ -138,6 +149,7 @@ async function record({
   readonly dispatchAnswer?: ProgramResult;
   readonly crate?: string;
   readonly branch?: string;
+  readonly dryRun?: boolean;
 }) {
   /**
    Every call made.
@@ -151,7 +163,7 @@ async function record({
     root: '/repo',
     crate,
     branch,
-    dryRun: false,
+    dryRun,
     releaseCommit: 'a'.repeat(40),
     repo: 'o/r',
     run: async function answerCall(call): Promise<ProgramResult> {
@@ -222,7 +234,7 @@ await describe({
   name: startCargoPublish.name,
   children: [
     it({
-      name: 'cancels an unfinished run of the same crate whose deciding jobs passed and whose check alone is left, prints its link, then starts the new run',
+      name: 'cancels an unfinished run only after merge-release ended and passed with a check still open, rereads it, prints its link, then starts the new run',
       fn: async () => {
         const result = await record({
           listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
@@ -237,8 +249,68 @@ await describe({
         });
         expect(cancelAt).toBeGreaterThan(-1);
         expect(cancelAt).toBeLessThan(dispatchAt);
+        // The run is read once to decide and once more just before the cancel.
+        expect(result.calls.filter(function readsRun(call) {
+          return call.args[1]?.endsWith('/actions/runs/600') === true;
+        })).toHaveLength(2);
         expect(result.printed.join('\n')).toContain('cancelled cargo-publish.yml run 600 of c');
         expect(result.printed.join('\n')).toContain('https://github.com/o/r/actions/runs/600');
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'leaves alone a run where only detect is listed and passed while a check is open',
+      fn: async () => {
+        const result = await record({
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
+          jobsAnswer: () => answer(JSON.stringify({
+            total_count: 2,
+            jobs: [
+              job('detect', 'completed', 'success'),
+              job('git-wrapper-release-check / release gate stages', 'in_progress', null),
+            ],
+          })),
+        });
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(0);
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'leaves alone a run where the builds passed and no create-release or merge-release is listed yet',
+      fn: async () => {
+        const result = await record({
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
+          jobsAnswer: () => answer(JSON.stringify({
+            total_count: 3,
+            jobs: [
+              job('detect', 'completed', 'success'),
+              job('build-binary (c, x86_64-unknown-linux-gnu)', 'completed', 'success'),
+              job('git-wrapper-release-check / release gate stages', 'in_progress', null),
+            ],
+          })),
+        });
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(0);
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'leaves a run alone when merge-release failed and a check is open',
+      fn: async () => {
+        const result = await record({
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
+          jobsAnswer: () => answer(JSON.stringify({
+            total_count: 3,
+            jobs: [
+              job('publish-crate (c)', 'completed', 'success'),
+              job(mergeJobName, 'completed', 'failure'),
+              job('git-wrapper-release-check / release gate stages', 'in_progress', null),
+            ],
+          })),
+        });
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(0);
         expect(dispatched(result.calls)).toBe(true);
       },
     }),
@@ -248,9 +320,10 @@ await describe({
         const result = await record({
           listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
           jobsAnswer: () => answer(JSON.stringify({
-            total_count: 2,
+            total_count: 3,
             jobs: [
               job('publish-crate (c)', 'in_progress', null),
+              job(mergeJobName, 'completed', 'success'),
               job('git-wrapper-zfs-worktree-tests / share (0)', 'in_progress', null),
             ],
           })),
@@ -261,20 +334,51 @@ await describe({
       },
     }),
     it({
-      name: 'leaves a run alone when a deciding job failed',
+      name: 'leaves a run alone when a deciding job failed even if merge-release passed',
       fn: async () => {
         const result = await record({
           listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
           jobsAnswer: () => answer(JSON.stringify({
-            total_count: 2,
+            total_count: 3,
             jobs: [
               job('create-release (c)', 'completed', 'failure'),
+              job(mergeJobName, 'completed', 'success'),
               job('git-wrapper-release-check / release gate stages', 'in_progress', null),
             ],
           })),
         });
         expect(result.status).toBe(0);
         expect(cancelCalls(result.calls)).toHaveLength(0);
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'never cancels a real run of the crate when a rehearsal is started beside it',
+      fn: async () => {
+        const result = await record({
+          branch: 'release/dry-run-c-1.0.0',
+          dryRun: true,
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
+        });
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(0);
+        expect(result.calls.some(function readsJobs(call) {
+          return call.args[1]?.includes('/jobs?') === true;
+        })).toBe(false);
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'never cancels a rehearsal run of the crate when a real run is started beside it',
+      fn: async () => {
+        const result = await record({
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/dry-run-c-0.9.0' })])),
+        });
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(0);
+        expect(result.calls.some(function readsJobs(call) {
+          return call.args[1]?.includes('/jobs?') === true;
+        })).toBe(false);
         expect(dispatched(result.calls)).toBe(true);
       },
     }),
@@ -331,6 +435,57 @@ await describe({
           return call.args[1]?.includes('/jobs?') === true;
         })).toBe(false);
         expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'has merge-release need every other deciding job of cargo-publish.yml, so a newly added deciding job fails here',
+      fn: async () => {
+        /**
+         The publish workflow's lines.
+         */
+        const lines = (await readFile(
+          new URL('../../../../.github/workflows/cargo-publish.yml', import.meta.url),
+          'utf8',
+        )).split('\n');
+        /**
+         Every job of the workflow.
+         */
+        const jobs = jobBlocks(lines);
+        /**
+         The last job.
+         */
+        const merge = jobs.find(function isMerge(candidate) {
+          return candidate.id === mergeJobName;
+        });
+        expect(merge).toBeDefined();
+        /**
+         The `needs` line of the last job.
+         */
+        const needsLine = merge?.lines.find(function isNeeds(line) {
+          return line.trim()
+            .startsWith('needs:');
+        }) ?? '';
+        /**
+         Jobs the last job needs.
+         */
+        const needs = needsLine.trim()
+          .slice('needs: ['.length, -1)
+          .split(',')
+          .map(function trimmed(entry) {
+            return entry.trim();
+          });
+        /**
+         Every deciding job other than the last.
+         */
+        const deciding = jobs.map(function idOf(candidate) {
+          return candidate.id;
+        })
+          .filter(function isDeciding(id) {
+            return (id !== mergeJobName) && (!jobsNotDecidingRelease.includes(id));
+          });
+        expect(deciding.length).toBeGreaterThan(0);
+        for (const id of deciding)
+          expect(needs).toContain(id);
       },
     }),
   ],

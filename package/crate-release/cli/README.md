@@ -474,13 +474,21 @@ so it has no `test-crate` job:
   so one crate's long Git wrapper checks hold no other crate's release.
   A newer run of the same crate waits in its crate's group until the earlier run ends;
   before starting it,
-  the publish step of `crate-release.yml` looks for an unfinished `cargo-publish.yml` run of the same crate.
-  When all its deciding jobs ended and passed and only the two Git wrapper checks of an older commit remain,
-  it cancels that earlier run and prints one line with its link,
-  and the checks run again for the newer commit.
-  When a deciding job is still open or failed,
+  the publish step of `crate-release.yml` looks for an unfinished `cargo-publish.yml` run of the same crate and kind.
+  Only when `merge-release`,
+  the last deciding job that needs every other deciding job,
+  ended and passed,
+  and only a Git wrapper check of an older commit remains,
+  does it reread that run and cancel it,
+  print one line with its link,
+  and go on;
+  the checks run again for the newer commit.
+  The gap left between that reread and the cancel cannot stop a release,
+  because `merge-release` had already passed.
+  When `merge-release` or any other deciding job is open or failed,
   it leaves the earlier run alone and the new one waits in the queue.
-  It never cancels another crate's run,
+  A real release never counts a rehearsal run and a rehearsal never counts a real one;
+  it never cancels another crate's run,
   and a failed question or cancellation stops nothing.
 
 For every other version:
