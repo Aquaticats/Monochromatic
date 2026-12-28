@@ -901,7 +901,7 @@ on a release or a manual run of that workflow.
 ## Codecs
 
 Symphonia identifies the container and the first supported audio track.
-Symphonia comes from this project's fork at https://github.com/Aquaticat/Symphonia (D195).
+Symphonia comes from [this project's fork](https://github.com/Aquaticat/Symphonia) (D195).
 The player lists `.flac`,
 `.wav`,
 `.wave`,
@@ -992,8 +992,7 @@ Ogg Vorbis,
 Opus,
 AAC-LC and ALAC over the committed `fixture/` tones,
 plus seeking to the first frame of `offset.opus`.
-The Opus end tests use `fixture/tone-opus.mp4` and the `fixture/tone-short-2.5.*` files
-in Ogg,
+The Opus end tests use `fixture/tone-opus.mp4` and the `fixture/tone-short-2.5.*` files in Ogg,
 Matroska and MP4,
 beside `tone.opus`,
 `tone.mka`,

@@ -577,12 +577,12 @@ fn no_frame_of_a_far_ease_is_blank() {
     let mut blank = Vec::new();
     step_ease_each(window, begun, Duration::ZERO, || {
         frames += 1;
-        if frames == 2 {
-            if let Some(sender) = release.take() {
-                sender
-                    .send(())
-                    .expect("the held build is still waiting for its release");
-            }
+        if frames == 2
+            && let Some(sender) = release.take()
+        {
+            sender
+                .send(())
+                .expect("the held build is still waiting for its release");
         }
         if window.get_held() {
             held += 1;

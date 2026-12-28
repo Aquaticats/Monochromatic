@@ -3,8 +3,7 @@
 //! Both apps call this one function after libopus decodes a packet,
 //! so the encoder pre-skip drop,
 //! the packet's start and end trims,
-//! and the slice arithmetic live in the hashed measuring code
-//! instead of being duplicated in each app's decoder loop.
+//! and the slice arithmetic live in the hashed measuring code instead of being duplicated in each app's decoder loop.
 
 /// What:
 ///      `pub fn opus_audible_samples<'a>(scratch: &'a [f32], frames: usize, channels: usize,

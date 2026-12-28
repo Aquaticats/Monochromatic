@@ -153,10 +153,6 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- 0.2.1-alpha.5 is not on the owner's phone yet:
-  a unit of the coordinating session waits until it is plugged in
-  and installs it with its volume read as 0.
-  Then the record in the release runbook gets its last sentence.
 - On `main` for the next alpha since 2026-12-27 10:26,
   checked on Android,
   Linux,
@@ -237,17 +233,15 @@ Nothing plays on the phone before its volume reads 0
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
 [Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
 and the check of the volume never said silent while a volume was up in eight states of an emulator.
-On the phone itself `cmd audio set-volume 3 0` was not tried yet:
-its two readings are looked at the next time the phone is plugged in,
-before anything plays there.
-0.2.1-alpha.4 is on the phone.
-0.2.1-alpha.5 is on the computer;
+On the phone itself `cmd audio set-volume 3 0` was not tried yet while a volume was up:
+when 0.2.1-alpha.5 was installed the volume stood at 0 already.
+0.2.1-alpha.5 is on the phone and on the computer;
 the player that runs there since 2026-12-27 09:05 is still alpha.4,
 until the owner quits it and starts it again.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
-  at the moment every song is.
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured:
+  the version that takes Symphonia from the fork measures every song once more.
 
 ## Not before
 

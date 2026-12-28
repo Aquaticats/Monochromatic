@@ -1813,8 +1813,13 @@ It is on the owner's computer since 2026-12-27T09:27-05:00
 ([D187](../../package/music-player/design/decisions.md)),
 installed by the coordinating Claude session over 0.2.1-alpha.4 by the steps of `INSTALL.txt` while the player ran:
 the installed program says its version and equals the published one byte for byte.
-The owner's phone was not plugged in;
-a script of the same session waits for it.
+The owner's phone was plugged in that night,
+and a script of the same session installed the published file there over the version before at 2026-12-27T23:50-05:00:
+the phone names 0.2.1-alpha.5 and the code 20105,
+the first installation keeps its date,
+the volume read 0 before the app started and again right before it played,
+a song played and paused,
+and the crash log is empty.
 
 The Flatpak file was not tried by hand;
 its job ran the desktop tests on the Flatpak runtime,
