@@ -147,10 +147,10 @@ pub fn runner_prepare_script_of(
         "mkdir --parents /usr/share/containers/containers.conf.d /etc/containers/containers.conf.d",
     ));
     lines.push(String::from(
-        "printf '%s\\n' '[network]' 'firewall_driver = \"nftables\"' > /etc/containers/containers.conf.d/10-runner-network.conf",
+        "printf '%s\\n' '[network]' 'firewall_driver = \"nftables\"' > /etc/containers/containers.conf.d/zz-runner-network.conf",
     ));
     lines.push(String::from(
-        "cp --force /etc/containers/containers.conf.d/10-runner-network.conf /usr/share/containers/containers.conf.d/10-runner-network.conf",
+        "cp --force /etc/containers/containers.conf.d/zz-runner-network.conf /usr/share/containers/containers.conf.d/zz-runner-network.conf",
     ));
     lines.push(String::from(
         "for conf_file in /etc/containers/containers.conf /usr/share/containers/containers.conf; do if test -f \"$conf_file\"; then sed --in-place 's/^#\\?firewall_driver *=.*/firewall_driver = \"nftables\"/' \"$conf_file\"; fi; done",
