@@ -292,11 +292,16 @@ impl MergeState {
         let references: &Path = common_dir.unwrap_or(git_dir);
         return MergeState {
             index: read_plain_file(index, MAX_FIXED_BYTES as u64).ok(),
-            head_pointer: read_plain_file(git_dir.join(HEAD_REFERENCE).as_path(), GIT_FILE_LIMIT).ok(),
+            head_pointer: read_plain_file(git_dir.join(HEAD_REFERENCE).as_path(), GIT_FILE_LIMIT)
+                .ok(),
             head_value: head_name(references, git_dir),
             orig_head: read_plain_file(git_dir.join("ORIG_HEAD").as_path(), GIT_FILE_LIMIT).ok(),
             merge_head: read_plain_file(git_dir.join("MERGE_HEAD").as_path(), GIT_FILE_LIMIT).ok(),
-            merge_autostash: read_plain_file(git_dir.join(MERGE_AUTOSTASH_FILE).as_path(), GIT_FILE_LIMIT).ok(),
+            merge_autostash: read_plain_file(
+                git_dir.join(MERGE_AUTOSTASH_FILE).as_path(),
+                GIT_FILE_LIMIT,
+            )
+            .ok(),
             stash: revision_name(references, STASH_REFERENCE),
         };
     }

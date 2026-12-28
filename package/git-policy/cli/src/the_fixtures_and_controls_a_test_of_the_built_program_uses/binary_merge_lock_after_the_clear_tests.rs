@@ -679,7 +679,11 @@ fn a_lock_taken_after_the_wait_with_autostash_keeps_the_edit_exactly_once() {
         !said.contains("Unable to create") && !said.contains("stash failed"),
         "the lost attempt's refusal is not shown: {said}"
     );
-    assert_merged(&fixture, repo.as_path(), "an autostash lock taken after the wait");
+    assert_merged(
+        &fixture,
+        repo.as_path(),
+        "an autostash lock taken after the wait",
+    );
     let after: String = text_at(repo.as_path(), "a.txt").expect("a.txt is there");
     assert!(
         after.contains(FEATURE_THIRD),
@@ -750,7 +754,9 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
         "the retry waited for the lock again: {said}"
     );
     assert!(
-        said.contains("Unable to create") && said.contains("index.lock") && said.contains("File exists"),
+        said.contains("Unable to create")
+            && said.contains("index.lock")
+            && said.contains("File exists"),
         "the ending shows Git's refusal: {said}"
     );
     assert!(
@@ -782,7 +788,11 @@ fn a_lock_taken_after_the_wait_that_never_goes_ends_at_the_bound_unchanged() {
         "no MERGE_HEAD is left"
     );
     assert_eq!(records(repo.as_path()), "", "no merge record is left");
-    assert_eq!(side_refs(&fixture, repo.as_path()), "", "no side ref is left");
+    assert_eq!(
+        side_refs(&fixture, repo.as_path()),
+        "",
+        "no side ref is left"
+    );
     assert!(lock.as_path().exists(), "the lock is left in place");
     std::fs::remove_file(lock.as_path()).expect("cleanup releases the lock");
     remove_settled(&fixture);
