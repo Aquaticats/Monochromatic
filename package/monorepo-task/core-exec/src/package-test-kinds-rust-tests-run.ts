@@ -138,27 +138,28 @@ function workdirOf({
    */
   const opening = '\n    workdir="';
   /**
+   The target's own text.
+   */
+  const text = target.text;
+  /**
    Where its value begins.
    */
-  const at = target.text
-    .indexOf(opening,);
+  const at = text.indexOf(opening,);
   if (at === (-1)) return folder;
   /**
    Where its value ends.
    */
-  const end = target.text
-    .indexOf(
-      '"',
-      at + opening.length,
-    );
+  const end = text.indexOf(
+    '"',
+    at + opening.length,
+  );
   /**
    The folder the target names.
    */
-  const raw = target.text
-    .slice(
-      at + opening.length,
-      end === (-1) ? undefined : end,
-    );
+  const raw = text.slice(
+    at + opening.length,
+    end === (-1) ? undefined : end,
+  );
   if (raw.startsWith('/',)) return raw.slice(1,);
   if ((raw === '.') || (raw === '')) return folder;
   return posix.normalize(posix.join(
@@ -315,19 +316,19 @@ export async function rustCratesWithoutRunTestsOf({
    */
   const crateFolders = new Set([...repository.crates
     .keys(),].filter(function isAsked(folder: string,): boolean {
-    /**
-     The crate's manifest.
-     */
-    const manifest = repository.crates
-      .get(folder,);
-    /**
-     Whether its manifest names a package.
-     */
-    const named = (manifest?.name ?? '') !== '';
-    return named
-      && isRustCrateFolder(folder,)
-      && (!folder.startsWith(`package/${FIXTURE_CATEGORY}/`,));
-  },),);
+      /**
+       The crate's manifest.
+       */
+      const manifest = repository.crates
+        .get(folder,);
+      /**
+       Whether its manifest names a package.
+       */
+      const named = (manifest?.name ?? '') !== '';
+      return named
+        && isRustCrateFolder(folder,)
+        && (!folder.startsWith(`package/${FIXTURE_CATEGORY}/`,));
+    },),);
   /**
    The Rust test files of each crate asked.
    */
@@ -471,13 +472,12 @@ export async function rustCratesWithoutRunTestsOf({
      */
     const facts = typeScriptFactsOf({ sourceText: await tree.textOf(path,), },);
     /**
-     Its identifiers.
+     Its identifiers and literals.
      */
-    const identifiers = facts.identifiers;
-    /**
-     Its literals.
-     */
-    const literals = facts.literals;
+    const {
+      identifiers,
+      literals,
+    } = facts;
     /**
      Whether the script names Cargo tests.
      */
@@ -542,12 +542,13 @@ export async function rustCratesWithoutRunTestsOf({
       /**
        Whether the target's own work says it runs Cargo tests.
        */
-      let tests = runsCargoTestsInGroups({ groups: given.groups, },);
-      if ((!tests) && isTestTaskName(name,)) {
-        /**
-         The script paths the target's words name.
-         */
-        const scriptPaths = given.groups
+      const testsInWords = runsCargoTestsInGroups({ groups: given.groups, },);
+      /**
+       The script paths the target's words name, when its words do not run Cargo tests directly.
+       */
+      const scriptPaths = (testsInWords || (!isTestTaskName(name,)))
+        ? []
+        : given.groups
           .flat()
           .map(function pathOfWord(word: string,): string {
             return scriptPathOf({
@@ -558,15 +559,14 @@ export async function rustCratesWithoutRunTestsOf({
           .filter(function isScript(path: string,): boolean {
             return path !== '';
           },);
-        /**
-         Whether any of those scripts starts Cargo tests.
-         */
-        const scriptVerdictsOfTarget = await Promise.all(scriptPaths
-          .map(scriptRunsCargoTests,),);
-        tests = scriptVerdictsOfTarget
-          .some(Boolean,);
-      }
-      return tests ? below : [];
+      /**
+       Whether any of those scripts starts Cargo tests.
+       */
+      const scriptVerdictsOfTarget = await Promise.all(scriptPaths
+        .map(scriptRunsCargoTests,),);
+      return testsInWords || scriptVerdictsOfTarget.some(Boolean,)
+        ? below
+        : [];
     },),);
   for (const crates of coveredByJobs) {
     for (const crate of crates) covered.add(crate,);

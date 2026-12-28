@@ -31,9 +31,9 @@ import type { CheckoutTree, } from './package-test-kinds-tree.ts';
 export async function excuseListOfTree(tree: CheckoutTree,): Promise<ExcuseList> {
   if (!tree.paths
     .includes(EXCUSE_LIST,)) return {
-    excuses: [],
-    problems: [],
-  };
+      excuses: [],
+      problems: [],
+    };
   return excuseListOf({ text: await tree.textOf(EXCUSE_LIST,), },);
 }
 
@@ -52,8 +52,8 @@ export async function excuseListOfTree(tree: CheckoutTree,): Promise<ExcuseList>
 export async function speedTestEntryListOfTree(tree: CheckoutTree,): Promise<SpeedTestEntryList> {
   if (!tree.paths
     .includes(SPEED_TEST_ENTRIES,)) return {
-    entries: [],
-    problems: [],
-  };
+      entries: [],
+      problems: [],
+    };
   return speedTestEntryListOf({ text: await tree.textOf(SPEED_TEST_ENTRIES,), },);
 }
