@@ -180,6 +180,33 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
     }
 
     /// What:
+    ///  `fn image_still_exists` asks podman whether the image a later stage needs is still there.
+    /// Why:
+    ///  the gate proves in its own run that our podman's cleanup removed none of its stages' image.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.runCommand({ program: 'podman', args: ['image', 'exists', image], ... }) === 0;
+    /// ```
+    fn image_still_exists(
+        &self,
+        image: &str,
+    ) -> Result<bool, RemoteVerdictError> {
+        let status: i32 = self.layers.run_command(&ProgramCommandRequest {
+            program: String::from("podman"),
+            args: vec![
+                String::from("image"),
+                String::from("exists"),
+                image.to_string(),
+            ],
+            deadline_milliseconds: None,
+            capture: true,
+            allow_failure: true,
+        })?;
+        return Ok(status == 0);
+    }
+
+    /// What:
     ///  `fn container_bounds` builds the two containers' full runtime bounds from the include flag and the syscall profile.
     /// Why:
     ///  the suite and Clippy containers share the gate's measured limits and profile arguments.

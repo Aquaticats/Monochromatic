@@ -24,6 +24,7 @@ pub fn stamped(
 pub fn gate_log_of(status: i32) -> String {
     let mut text: String = String::new();
     text.push_str(stamped(1_796_091_001, "PID NAMESPACE CONTROLS RAN: 4 of 4").as_str());
+    text.push_str(stamped(1_796_091_002, "GATE-PODMAN-SHADOW=/home/ubuntu/.local/bin/podman RESOLVED=/home/ubuntu/git-policy-cli-rented/podman-shadow/monochromatic-podman-shadow-0.1.0-alpha.4-x86_64-unknown-linux-gnu/podman-shadow VERSION=0.1.0-alpha.4 PODMAN_VERSION=6.2.1").as_str());
     text.push_str(stamped(1_796_091_003, "stage clippy: 62 s, status 0").as_str());
     text.push_str(stamped(1_796_091_004, format!("GATE-END={status}").as_str()).as_str());
     return text;

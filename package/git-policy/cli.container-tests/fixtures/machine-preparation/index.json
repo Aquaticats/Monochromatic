@@ -164,8 +164,8 @@
     },
     {
       "path": "scripts.json",
-      "sha256": "de7e92ebaaf42a75d30bb3da1be70140ea8ec24ab5e093fc779a23c874e0205e",
-      "bytes": 118569
+      "sha256": "d8058223cbbccb7d952901442d9f4ce240f922bd26d721053dafc729a2645dad",
+      "bytes": 129883
     },
     {
       "path": "snapshot.json",

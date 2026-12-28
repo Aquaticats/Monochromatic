@@ -86,8 +86,20 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     assert_eq!(status, 0, "stderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
     assert!(!calls.contains("apt-get "), "no apt-get ran: {calls}");
-    assert!(!calls.contains("curl "), "no download ran: {calls}");
-    assert!(!calls.contains("tar "), "no archive extract ran: {calls}");
+    assert!(
+        !calls.lines().any(|line| {
+            line.starts_with("curl ")
+                && !line.contains("api.github.com/repos/Aquaticats/Monochromatic/releases")
+                && !line.contains("podman-shadow")
+        }),
+        "no download ran but the podman-shadow release: {calls}"
+    );
+    assert!(
+        !calls
+            .lines()
+            .any(|line| line.starts_with("tar ") && !line.contains("podman-shadow")),
+        "no archive extract ran but the podman-shadow archive: {calls}"
+    );
     assert!(!calls.contains("make "), "no build ran: {calls}");
     assert!(
         !calls.contains("rustup-init"),
