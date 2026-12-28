@@ -143,6 +143,11 @@ export {
   type CommitSource,
 } from '../run-commit/commit-source.ts';
 export {
+  RUN_COMMIT_FETCH_BOUNDS,
+  RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV,
+  runCommitFetchLinesOf,
+} from '../run-commit/commit-fetch-retry.ts';
+export {
   RUN_COMMIT_REPOSITORY_DIR,
   runCommitScriptOf,
 } from '../run-commit/commit-checkout.ts';

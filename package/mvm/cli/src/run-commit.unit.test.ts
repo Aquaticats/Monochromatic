@@ -60,6 +60,8 @@ import {
   readToolchainPins,
   resultTargetsOf,
   RUN_COMMIT_DISK_WEIGHT,
+  RUN_COMMIT_FETCH_BOUNDS,
+  RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV,
   RUN_COMMIT_REPOSITORY_DIR,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitNeedsOf,
@@ -1233,6 +1235,10 @@ await describe({
               words: ['sh', '-c', 'echo "it\'s here"',],
             },);
             expect(script,).toContain(`git -C '${RUN_COMMIT_REPOSITORY_DIR}' fetch --quiet --depth=1 origin '${commit}'`,);
+            expect(script,).toContain(`if GIT_HTTP_LOW_SPEED_LIMIT=${String(RUN_COMMIT_FETCH_BOUNDS.rentedLowSpeedLimitBytesPerSecond,)} `,);
+            expect(script,).toContain(`fetch_low_speed_time="\${${RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV}:-${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}}"`,);
+            expect(script,).toContain('/.git/shallow.lock',);
+            expect(script,).toContain('mvm run-commit: fetch attempt',);
             expect(script,).toContain(`git -C '${RUN_COMMIT_REPOSITORY_DIR}' clean --force -d --quiet`,);
             expect(script,).not.toContain(' clean --force -x',);
             expect(script,).toContain(`cd '${RUN_COMMIT_REPOSITORY_DIR}'`,);
@@ -1306,7 +1312,8 @@ await describe({
                 encoding: 'utf8',
                 env: {
                   ...gitEnvOf(sandbox,),
-                  PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+                  // A rented machine has the plain Git, and a wrapper first on this PATH refuses the script's own reset.
+                  PATH: `${standIn.directory}:${GIT_DIRECTORY}:${process.env.PATH ?? ''}`,
                 },
               },
             );

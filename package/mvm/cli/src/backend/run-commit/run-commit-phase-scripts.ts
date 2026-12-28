@@ -12,6 +12,7 @@ import { dirname, } from 'node:path';
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   RUN_METRICS_CHECKOUT_ENV,
@@ -161,6 +162,9 @@ export function runCommitEnvironmentLinesOf({
 
  @param home - home folder the script gives the command, `/root` when omitted
 
+ @param fetchLowSpeedLimitBytesPerSecond - Git's low-speed abort for setup's
+ checkout fetch, the rented data-centre value when omitted
+
  @returns the setup script
 
  @example
@@ -170,6 +174,7 @@ export function runCommitEnvironmentLinesOf({
  */
 export function runCommitSetupScriptOf({
   earlyWriteback = false,
+  fetchLowSpeedLimitBytesPerSecond,
   freshTemporary,
   preparation = [],
   source,
@@ -178,6 +183,7 @@ export function runCommitSetupScriptOf({
   home = '/root',
 }: {
   readonly earlyWriteback?: boolean;
+  readonly fetchLowSpeedLimitBytesPerSecond?: number;
   readonly freshTemporary?: FreshTemporaryFolder;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
@@ -267,7 +273,12 @@ export function runCommitSetupScriptOf({
     `  git -c safe.directory=${dir} -C ${dir} remote set-url origin ${url}`,
     'fi',
     `if test "$(git -c safe.directory=${dir} -C ${dir} rev-parse HEAD 2>/dev/null || true)" != ${commit}; then`,
-    `  git -c safe.directory=${dir} -C ${dir} fetch --quiet --depth=1 origin ${commit}`,
+    ...runCommitFetchLinesOf({
+      commit,
+      dir,
+      git: `git -c safe.directory=${dir}`,
+      ...((fetchLowSpeedLimitBytesPerSecond === undefined) ? {} : { lowSpeedLimitBytesPerSecond: fetchLowSpeedLimitBytesPerSecond, }),
+    },),
     `  git -c safe.directory=${dir} -C ${dir} checkout --quiet --force --detach ${commit}`,
     'fi',
     `git -c safe.directory=${dir} -C ${dir} reset --hard --quiet ${commit}`,
