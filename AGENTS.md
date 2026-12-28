@@ -124,6 +124,15 @@ A denial removes one wrong conclusion,
 adds no preference:
 go on comparing.
 
+OVC:
+Owner questions or corrects X:
+answer,
+then change all it makes wrong,
+and nothing else.
+Keep their earlier asks.
+Doubt about X is no order to drop X.
+Propose bigger changes first.
+
 SRC:
 Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,

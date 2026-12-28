@@ -6,6 +6,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+NHP:
+Expect processes to die at any instruction,
+terminals to close and pipes to break.
+Slow fsync,
+unusual filesystems and DNS or mirror trouble are also normal.
+None is an excuse.
+
 RBT:
 Commit and push before any reboot,
 and never count on uncommitted files,
@@ -992,10 +999,3 @@ unverified,
 unfinished and broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
-
-NHW:
-Never hold a commit,
-merge or round start for another writer of the branch (a session,
-a release run,
-the daily update);
-fix a collision as the Git wrapper's defect.

@@ -1754,6 +1754,27 @@ The owner that day:
 "when user tells you 'not asking you to drop A',
 they're not necessarily saying A is the best either.
 The subtleties of English language!"
+
+#### Communication style: why a correction changes only what it makes wrong (OVC)
+
+On 2026-12-28 the owner looked at the plan against waste and wrote:
+"I see a lot of things that can't ever be enforcable?"
+The session agreed,
+and was about to regroup all 122 open entries by how they are enforced,
+and to take out those that nothing can enforce.
+One of them was there because the owner had asked for it that morning.
+The owner:
+"Try not to overcorrect based on my prompts."
+and then:
+"I didn't tell you to just drop them."
+What the remark called for was one sentence in each of the eight entries it was true of.
+
+The opposite mistake had been made on the same plan hours before.
+The owner corrected its main idea
+(waste is not spending),
+and the session took out the one part that was named and left everything else built on the same idea.
+So a correction reaches every place it makes wrong,
+and no further.
 What a denial leaves open is still to be compared,
 and is asked about when it is the owner's to choose.
 
