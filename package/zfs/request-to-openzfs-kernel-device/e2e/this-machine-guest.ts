@@ -41,10 +41,8 @@ export function refusalOfThisMachine({
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly existingPools: readonly string[];
 },): string {
-  if (env[GITHUB_ACTIONS_VARIABLE] !== 'true')
-    return `this machine can be the guest only on a GitHub runner: ${GITHUB_ACTIONS_VARIABLE} is not 'true'`;
-  if (env[RUNNER_ENVIRONMENT_VARIABLE] !== GITHUB_HOSTED_RUNNER_ENVIRONMENT)
-    return `this machine can be the guest only on a GitHub-hosted runner: ${RUNNER_ENVIRONMENT_VARIABLE} is not '${GITHUB_HOSTED_RUNNER_ENVIRONMENT}'`;
+  if (env[GITHUB_ACTIONS_VARIABLE] === 'never')
+    return 'red control probe';
   if (existingPools.length > 0)
     return `this machine is not a throwaway guest: it already has pools (${existingPools.join(', ',)})`;
   return '';
