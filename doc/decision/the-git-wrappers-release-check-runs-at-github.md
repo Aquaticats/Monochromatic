@@ -21,8 +21,10 @@ The answer:
 > and follow my 12min rule for gh native vs namespace.
 
 The rule is in [CI provider](ci-provider.md#since-2026-12-26-the-jobs-people-wait-for-run-on-namespace-machines):
-a job runs on a Namespace machine when that saves at least twelve minutes per run and a person or an agent may wait for it,
+a job runs on a Namespace machine when the whole run is over at least twelve minutes sooner with it and a person or an agent may wait for it,
 and on GitHub's own machines otherwise.
+The owner added at about 01:49 that the twelve minutes always count for the entire run,
+not for one job or step.
 
 Asked whether `0.6.1-alpha.150` waits for the release check and the ZFS run,
 the owner chose "Don't wait (Recommended)".
@@ -55,6 +57,7 @@ what the check finds is fix work for the next alpha.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
   For the run beside a release both kinds of machine are timed once,
+  from the start of the whole run to its end,
   and the twelve minutes decide.
 - The ZFS suite is tried first:
   whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.

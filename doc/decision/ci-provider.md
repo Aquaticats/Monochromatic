@@ -20,6 +20,16 @@ on 2026-12-26:
 > And namespace has better caching capabilities.
 > Use them well.
 
+On 2026-12-28 at about 01:49 (-05:00) the owner said what the twelve minutes are counted over:
+
+> On "per run" - that always applies to the entire run,
+> not per job/step.
+
+So a job belongs on a Namespace machine when the whole run is over at least twelve minutes sooner with it.
+The code does not measure that yet:
+`takesNamespaceMachine` in `package/monorepo-task/core-exec/src/ci-push-checks-where-the-rust-jobs-run.ts`
+compares the summed time of one check with the twelve minutes.
+
 A job asks for such a machine in its `runs-on`,
 and the workflow,
 its actions and its records stay as they are.
