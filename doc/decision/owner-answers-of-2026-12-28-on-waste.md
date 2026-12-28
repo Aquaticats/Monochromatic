@@ -39,6 +39,28 @@ That proposal is withdrawn.
 Claude had proposed to hand a session over to a fresh one at a set size.
 That proposal is withdrawn for main agents.
 
+## Code Mode is mandatory
+
+Claude had put the waiting of main agents down to Code Mode
+and wanted to run the same tasks with and without it as proof.
+The owner:
+
+> Code Mode is mandatory.
+> It does save tokens,
+> because models can do multiple actions at a time
+> and not have to manually wait for each batch of parallel tool calls.
+
+So no measure against waste turns the mode off,
+and no comparison with and without it is run.
+Waiting is looked at inside the mode:
+what was waited for,
+and whether the agent had other work to do meanwhile.
+
+Claude's reason did not hold either.
+Nearly all waiting had been counted in the tool `Poll`,
+which only the sessions in Code Mode had,
+so the count could not show that the mode causes waiting.
+
 ## Some data loss is expected
 
 > Some routine data loss has to be expected for reducing waste.
@@ -281,6 +303,24 @@ the Git wrapper or a skill.
 
 So what ends leftovers at the providers may be a task on the owner's computer.
 It does not have to be set at each provider.
+
+## A branch that is not proven in use is deleted
+
+> Simply delete every branch that we can't prove is in use right now.
+> This will result in some data loss but this is acceptable because it's our fault.
+
+As proof of use counted a process at work in its worktree,
+an author,
+a check or a landing under way,
+and an open pull request.
+Waiting for later did not count.
+
+On 2026-12-28 this deleted 4,633 branch names,
+here and at GitHub,
+with the idle worktrees that held some of them.
+711 of them had commits that are not on `main`,
+and that work is given up.
+No copy of it was bundled.
 
 ## Nothing is measured when the answer changes nothing
 

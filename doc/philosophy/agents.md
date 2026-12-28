@@ -2217,6 +2217,32 @@ older than this one,
 in `package/crate-release/cli/README.md`,
 "What an alpha release leaves out".
 
+#### Package completeness: why the number of tests at once may go up and not down (RNQ)
+
+The rule came on 2026-10-13 ([the decision](../decision/codex-shell-worker-limits.md),
+"Package and test ownership")
+and said "Keep nextest's default build and test concurrency unless the user asks for another".
+It has kept agents from slowing tests down to get around a limit
+([one case](../troubleshooting/firefox-thread-creation-fails-under-container-pids-limit.md)).
+
+On 2026-12-28 **Claude** had measured the Git wrapper's tests with two for each processor:
+about 250 s in place of 343,
+with the same results.
+It asked the owner for a yes,
+because the rule named none but the owner.
+The owner:
+
+> why would this need my yes?
+
+> Refine the rule.
+
+The new wording is **Claude**'s.
+A measurement settles this choice,
+so no owner has to.
+Fewer at once stays a question:
+it makes every run slower,
+and it mostly hides a test that cannot stand beside another.
+
 ## A README shows its program
 
 On 2026-12-26 the owner asked about the system monitor:
