@@ -133,8 +133,8 @@ fn check_menu_stop(app: &AppWindow) {
 /// Why:
 /// the pointer path opens the menu at that point and must take the keyboard the same way.
 fn first_visible_row_center(app: &AppWindow) -> (f32, f32) {
-    let rows: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, "TrackListPane::row-touch")
-        .collect();
+    let rows: Vec<ElementHandle> =
+        ElementHandle::find_by_element_id(app, "TrackListPane::row-touch").collect();
     let pane_start = app.window().size().to_logical(1.0).width / 2.0;
     let row = rows
         .iter()
@@ -194,15 +194,15 @@ fn the_song_menu_gives_the_song_and_first_entry_and_each_move_makes_the_new_entr
     tap(&app, "Down");
     advance(32);
     let second = entry_label(&app, 1);
-    let (role, spoken) = focused_accessible(&app);
-    assert_eq!(role, AccessibleRole::Button);
+    let (second_role, second_spoken) = focused_accessible(&app);
+    assert_eq!(second_role, AccessibleRole::Button);
     assert_eq!(
-        spoken.as_deref(),
+        second_spoken.as_deref(),
         Some(second.as_str()),
         "Down focuses the second entry"
     );
     assert_eq!(
-        spoken
+        second_spoken
             .as_deref()
             .unwrap_or_default()
             .matches(second.as_str())
@@ -214,10 +214,10 @@ fn the_song_menu_gives_the_song_and_first_entry_and_each_move_makes_the_new_entr
     tap(&app, "Down");
     advance(32);
     let third = entry_label(&app, 2);
-    let (role, spoken) = focused_accessible(&app);
-    assert_eq!(role, AccessibleRole::Button);
+    let (third_role, third_spoken) = focused_accessible(&app);
+    assert_eq!(third_role, AccessibleRole::Button);
     assert_eq!(
-        spoken.as_deref(),
+        third_spoken.as_deref(),
         Some(third.as_str()),
         "Down focuses the third entry"
     );
@@ -226,7 +226,7 @@ fn the_song_menu_gives_the_song_and_first_entry_and_each_move_makes_the_new_entr
         "the third entry is File details with its value, said {third}"
     );
     assert_eq!(
-        spoken
+        third_spoken
             .as_deref()
             .unwrap_or_default()
             .matches(third.as_str())
@@ -237,10 +237,10 @@ fn the_song_menu_gives_the_song_and_first_entry_and_each_move_makes_the_new_entr
     // Up returns to the second entry and makes it the focused element again.
     tap(&app, "Up");
     advance(32);
-    let (role, spoken) = focused_accessible(&app);
-    assert_eq!(role, AccessibleRole::Button);
+    let (returned_role, returned_spoken) = focused_accessible(&app);
+    assert_eq!(returned_role, AccessibleRole::Button);
     assert_eq!(
-        spoken.as_deref(),
+        returned_spoken.as_deref(),
         Some(second.as_str()),
         "Up focuses the second entry again"
     );
@@ -284,7 +284,10 @@ fn choosing_a_menu_entry_returns_the_keyboard_and_the_spoken_element_to_where_it
     advance(32);
     tap(&app, "Enter");
     advance(32);
-    assert!(!app.get_menu_open(), "Enter chose a row and closed the menu");
+    assert!(
+        !app.get_menu_open(),
+        "Enter chose a row and closed the menu"
+    );
     assert_eq!(
         focus_label(&app),
         before_label,
@@ -298,7 +301,8 @@ fn choosing_a_menu_entry_returns_the_keyboard_and_the_spoken_element_to_where_it
 }
 
 #[test]
-fn a_menu_opened_by_the_pointer_gives_the_song_and_its_first_entry_while_the_ring_waits_for_a_key() {
+fn a_menu_opened_by_the_pointer_gives_the_song_and_its_first_entry_while_the_ring_waits_for_a_key()
+{
     let (app, _host) = fresh_window_at(1200.0, 800.0);
     load_library(&app);
     advance(64);
