@@ -100,7 +100,7 @@ async fn run_shell_body(input: &Value) -> (usize, Vec<String>) {
     let node_path: PathBuf = bin.join("node");
     fs::write(
         node_path.as_path(),
-        "#!/bin/sh\nfor argument in \"$@\"; do printf '%s\u{001f}' \"$argument\"; done\n",
+        "#!/bin/sh\nshift\nfor argument in \"$@\"; do printf '%s\u{001f}' \"$argument\"; done\n",
     )
     .expect("node stand-in written");
     fs::set_permissions(node_path.as_path(), fs::Permissions::from_mode(0o755))
