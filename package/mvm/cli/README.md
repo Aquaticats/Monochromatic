@@ -2000,11 +2000,24 @@ disk,
 schedule or checkout between runs:
 every run rents a fresh machine and ends it.
 An `ssh` connection that breaks with status 255 does not become the command's own status:
-mvm asks Amazon whether the machine still runs.
-A machine that no longer runs ends the run with status 121 and a sentence naming it,
-which says Amazon took the spot machine back when it was one;
-a machine that still runs ends with status 123 and says the connection broke off.
-Both lose the command and keep no template.
+mvm asks Amazon,
+within a bound and a few tries,
+whether the machine still runs.
+When Amazon gives no answer,
+the run says the connection broke and Amazon could not be asked,
+and ends with status 123.
+When the machine no longer runs,
+the run ends with status 121 and a sentence naming it,
+with the reason from Amazon's `StateReason.Code` and spot request `Status.Code`:
+it says Amazon took the spot machine back only when Amazon says so,
+names other reasons in plain words such as a shutdown from inside the machine,
+and says no reason is known when Amazon gives none.
+When the machine still runs,
+a short second connection reads the command's own status file:
+a command that ended with 255 ends the run with 255,
+its results pulled and its template rule as for any other status,
+while a connection that fails again or leaves no status ends with status 123 and says the connection broke off.
+Both lost statuses keep no template.
 [When Amazon took back a spot machine during a run](../../../doc/troubleshooting/amazon-spot-machine-taken-back-during-a-run-commit.md)
 records one such failure.
 In a region with a stored dev-tools image under 24 hours old,

@@ -109,30 +109,38 @@ What fails before the fix:
 - The real run of 2026-12-28 ended with status 255 at 09:14:27 UTC,
   four seconds after `BidEvictedEvent` at 09:14:23 UTC.
 
-What works after the fix (`3015155ffd0`):
+What works after the fixes (`3015155ffd0` and `66d7308a5bd`):
 
 - `package/mvm/cli/src/backend/aws/run-commit-stream.ts` asks Amazon for the
-  machine when `ssh` ends with 255.
+  machine when `ssh` ends with 255,
+  in three bounded tries inside a 120-second wait.
+  When Amazon gives no answer,
+  the run says the connection broke and Amazon could not be asked,
+  and returns 123.
   When no machine is still running or pending,
-  it writes a sentence naming the
-  machine as gone,
-  says Amazon took the spot machine back when the machine was
-  a spot one,
+  it reads `StateReason.Code` and the spot request's `Status.Code`,
+  says Amazon took the spot machine back only when Amazon says so,
+  names other reasons in plain words,
+  says no reason is known when Amazon gives none,
   and returns status 121.
-  When the machine still runs,
-  it writes that the connection broke off and
-  returns status 123.
-- Both statuses are in the core's lost-command set,
+- When the machine still runs,
+  one short second connection reads the command phase's status file:
+  a command that ended with 255 ends the run with 255,
+  pulling its results and keeping its template rule as for any other status;
+  a failed second connection or no status there returns status 123.
+- Both lost statuses are in the core's lost-command set,
   so mvm keeps no template and
   pulls no result file from a run whose command the machine lost.
-- The new stand-in case
-  `says when Amazon took back the spot machine and ends with 121 rather than ssh status 255`
-  in `package/mvm/cli/src/backend/aws/run-commit.unit.test.ts` passes,
-  along with the other 17 cases of that file.
-- The 13 cases of
-  `package/mvm/cli/src/backend/gcloud/run-commit-connection-drop.unit.test.ts`
-  pass,
-  since the shared gone and broken-connection sentences changed.
+- On 2026-12-28 at 11:26 UTC,
+  a real `run-commit --location us-east-1 --name aws-255-own --no-run-report`
+  whose command printed `aws-255-own line` and exited 255
+  printed the line,
+  ended with status 255 and destroyed its machine at 11:28:29 UTC.
+- The 22 cases of
+  `package/mvm/cli/src/backend/aws/run-commit.unit.test.ts` pass,
+  including the spot-taken-back,
+  own-timer,
+  unanswered-Amazon and command-own-255 cases.
 
 ## Verified workarounds
 
@@ -144,6 +152,11 @@ What works after the fix (`3015155ffd0`):
   and its command are gone.
   Google Cloud already ends a gone-machine run the same way with status 121,
   and its detached command outlives a mere broken connection.
+- Let a command that itself exits 255 end the run with 255.
+  Tradeoff:
+  mvm needs one short second connection to read the guest's status file;
+  when that connection or the file fails,
+  the run ends with 123 as a broken connection.
 - Keep the connection keep-alive settings `ServerAliveInterval=30` and
   `ServerAliveCountMax=20`.
   Tradeoff:
