@@ -39,7 +39,6 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
     MountAnswer,
-    MountIdentity,
     TheMountRequest,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
@@ -200,7 +199,7 @@ fn a_run<'a>(
     pool: &'a dyn RemovalPoolReads,
     table: &'a dyn TheSlotMount,
     absence: &'a dyn DatasetReader,
-    request: &'a RecordingMountRequest,
+    request: &'a dyn TheMountRequest,
     staged: &'a ScriptedStaged,
     claim: &'a dyn TheRemovalClaim,
     slot: &'a CancelRequest,
@@ -970,9 +969,14 @@ fn a_filled_clones_mount_case(
     name: &str,
     own_nonce: bool,
     mounted: bool,
-) -> (Result<TheCancellation, CancelRefusal>, Vec<String>, Option<PathBuf>, Option<Vec<u8>>, bool) {
-    let (repository, checkout): (RemovalFixture, PathBuf) =
-        a_repository_with_its_pointer(name);
+) -> (
+    Result<TheCancellation, CancelRefusal>,
+    Vec<String>,
+    Option<PathBuf>,
+    Option<Vec<u8>>,
+    bool,
+) {
+    let (repository, checkout): (RemovalFixture, PathBuf) = a_repository_with_its_pointer(name);
     std::fs::write(repository.slot_path.join("notes.txt").as_path(), b"keep me")
         .expect("a person's file in the bare slot folder");
     let binding_nonce: RequestNonce =
@@ -1046,14 +1050,13 @@ fn a_filled_clones_own_mount_request_at_its_slot_is_not_being_removed() {
         Option<Vec<u8>>,
         bool,
     ) = a_filled_clones_mount_case("filled-own-mounted", true, true);
-    let refusal: CancelRefusal = outcome.expect_err("a worktree nobody removes is the caller's mistake");
+    let refusal: CancelRefusal =
+        outcome.expect_err("a worktree nobody removes is the caller's mistake");
     assert_eq!(refusal.exit_code(), 2);
     let text: String = refusal.message();
     assert!(text.contains("is not being removed"), "{text}");
     assert!(
-        !taken
-            .iter()
-            .any(|step| return step.starts_with("request:")),
+        !taken.iter().any(|step| return step.starts_with("request:")),
         "no request is written: {taken:?}"
     );
     assert!(kept.is_none(), "nothing is moved aside: {kept:?}");
@@ -1074,10 +1077,16 @@ fn a_filled_clones_own_mount_request_when_unmounted_is_mounted_and_its_entries_m
     let report = cancellation.report();
     assert_eq!(report.exit_code(), 0);
     assert!(report.never_removed, "the clone never was being removed");
-    assert!(!report.already_cancelled, "nothing was cancelled before this run");
+    assert!(
+        !report.already_cancelled,
+        "nothing was cancelled before this run"
+    );
     let folder = kept.expect("the person's file moved into a kept folder");
     assert_eq!(kept_file.expect("the file is kept"), b"keep me");
-    assert!(!stray_stands, "the bare folder's file no longer stands before the clone");
+    assert!(
+        !stray_stands,
+        "the bare folder's file no longer stands before the clone"
+    );
     let text: String = report.lines().join("\n");
     assert!(text.contains("was not being removed"), "{text}");
     assert!(text.contains("mounted its clone"), "{text}");
@@ -1102,16 +1111,21 @@ fn a_fresh_mount_request_at_its_slot_is_reported_as_already_cancelled() {
         Option<Vec<u8>>,
         bool,
     ) = a_filled_clones_mount_case("filled-fresh-mounted", false, true);
-    let cancellation: TheCancellation = outcome.expect("a mount request on a mounted filled clone is reported");
+    let cancellation: TheCancellation =
+        outcome.expect("a mount request on a mounted filled clone is reported");
     let report = cancellation.report();
-    assert!(report.already_cancelled, "a fresh mounting nonce is an already-cancelled removal");
-    assert!(!report.never_removed, "a fresh nonce marks a removal's own cancellation");
+    assert!(
+        report.already_cancelled,
+        "a fresh mounting nonce is an already-cancelled removal"
+    );
+    assert!(
+        !report.never_removed,
+        "a fresh nonce marks a removal's own cancellation"
+    );
     let text: String = report.lines().join("\n");
     assert!(text.contains("was already cancelled"), "{text}");
     assert!(
-        !taken
-            .iter()
-            .any(|step| return step.starts_with("request:")),
+        !taken.iter().any(|step| return step.starts_with("request:")),
         "no request is written: {taken:?}"
     );
     assert!(kept.is_none(), "nothing is moved aside: {kept:?}");
@@ -1131,11 +1145,17 @@ fn a_fresh_mount_request_when_unmounted_moves_the_entries_and_requests_the_mount
         outcome.expect("an unfinished cancellation finishes mounting the clone back");
     let report = cancellation.report();
     assert_eq!(report.exit_code(), 0);
-    assert!(!report.never_removed, "a fresh nonce marks a removal's own cancellation");
+    assert!(
+        !report.never_removed,
+        "a fresh nonce marks a removal's own cancellation"
+    );
     assert!(!report.already_cancelled, "the mount came back in this run");
     let folder = kept.expect("the person's file moved into a kept folder");
     assert_eq!(kept_file.expect("the file is kept"), b"keep me");
-    assert!(!stray_stands, "the bare folder's file no longer stands before the clone");
+    assert!(
+        !stray_stands,
+        "the bare folder's file no longer stands before the clone"
+    );
     let text: String = report.lines().join("\n");
     assert!(text.contains("cancelled the removal of"), "{text}");
     assert!(text.contains(folder.to_string_lossy().as_ref()), "{text}");

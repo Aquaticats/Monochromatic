@@ -254,18 +254,18 @@ pub(super) fn read_the_request(
         let binding = read_binding(home_folder(input.common_dir).as_path(), input.slot).ok();
         let filled: bool = binding
             .as_ref()
-            .is_some_and(|binding| return binding.phase == Phase::Filled);
+            .is_some_and(|b| return b.phase == Phase::Filled);
         let its_own_mount: bool = binding
             .as_ref()
-            .is_some_and(|binding| return binding.nonce == intent.nonce);
+            .is_some_and(|b| return b.nonce == intent.nonce);
         let never_removed: bool =
             intent.operation == MountOperation::Mount && filled && its_own_mount;
         let at_its_slot_and_mounted: bool = never_removed && {
             let slot_path: PathBuf = input.checkout.join(WORKTREES_FOLDER).join(input.slot);
-            match input.mounts.where_the_clone_stands(
-                recorded.clone_dataset.as_str(),
-                slot_path.as_path(),
-            ) {
+            match input
+                .mounts
+                .where_the_clone_stands(recorded.clone_dataset.as_str(), slot_path.as_path())
+            {
                 CloneMount::Unreadable {
                     ..
                 } => false,
