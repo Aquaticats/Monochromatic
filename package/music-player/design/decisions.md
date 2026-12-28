@@ -7098,7 +7098,9 @@ What this means (**Written by Claude**):
 Whenever Symphonia or opus changes,
 even only to another revision of the same version number,
 every cached peak level is measured anew rather than kept.
-The task of 2026-12-27 named this wanted and asked for it to be recorded here.
+The owner:
+"I suggest to always re-measure.
+In the sense of after upgrades which change the logic."
 
 This is **written by Claude**:
 

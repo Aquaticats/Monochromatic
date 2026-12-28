@@ -153,7 +153,8 @@ ssh-key = ">=0.7.1"
 swash = ">=0.2.11"
 # package/music-player/desktop-app, package/music-player/android-app/rust and package/audio-file-facts/core-rust:
 # the player takes Symphonia from our own fork (D195), which carries the mends whose proof pages this repository holds.
-# Nobody brings the makers' newer commits into Aquaticat/Symphonia by itself today; a person merges them there.
+# A daily run in the fork (.github/workflows/take-in-the-makers-newest-commits.yml there) merges the makers' newest
+# commits when every test passes.
 # package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts moves `rev` to the newest commit of `main`.
 symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "7d22260ffaa46f6529efd5948ed17c68ac58e47b" }
 sysinfo = ">=0.40.5"

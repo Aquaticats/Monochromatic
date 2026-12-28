@@ -915,6 +915,8 @@ the fork is where our changes live.
 The desktop `licenses_tests.rs` checks that an embedded release notice names the fork.
 The cargo-about allow-lists still accept MPL-2.0,
 and `about.toml` in both apps records the fork as that license's source.
+The Android app also takes UniFFI from `https://github.com/mozilla/uniffi-rs` by git,
+and its notice and about.toml name that source there.
 Every other crate in the notice stays from crates.io as recorded above.
 
 ## Alternatives rejected

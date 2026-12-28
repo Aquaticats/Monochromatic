@@ -282,7 +282,7 @@ else {
     intro: [
       "This file lists the licenses of Music Player for Android and of every third-party component built into the app: the app's own license, the icons it draws, the Android libraries it includes, the Rust standard library and every Rust crate (library) compiled into its native library (libmusicplayer_native.so). The app carries the same text as assets/THIRD-PARTY-LICENSES.txt inside the APK.",
       '',
-      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}); the source of every crate below is published on crates.io under the name and version given, except Symphonia, whose source is the fork https://github.com/Aquaticat/Symphonia (D195), and the Android libraries are published on Google's Maven repository and Maven Central under the coordinates given.`,
+      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}); the source of every crate below is published on crates.io under the name and version given, except Symphonia, whose source is the fork https://github.com/Aquaticat/Symphonia (D195), and UniFFI, whose source is https://github.com/mozilla/uniffi-rs, and the Android libraries are published on Google's Maven repository and Maven Central under the coordinates given.`,
     ],
     projectLicenses,
     extraNotices,
