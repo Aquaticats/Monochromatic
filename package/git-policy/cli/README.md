@@ -10424,6 +10424,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native.rented.test` runs the library's controls
   and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
+  Where those tests spend their time is in
+  [where the tests spend their time](doc/where-the-tests-spend-their-time.md).
   The check and Clippy only compile,
   so with `--backend auto` they rent a container and no machine:
   the container fetches this worktree's pushed commit,

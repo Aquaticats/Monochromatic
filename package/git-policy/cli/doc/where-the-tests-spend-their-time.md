@@ -1,0 +1,230 @@
+# Where the tests of `git-policy-cli` spend their time
+
+This record reads the push check of the package on GitHub,
+names the modules and behaviours that take the most test-seconds,
+and lists what this branch shortened and what still waits.
+
+## The two runs
+
+The old run is job `161455374687` of run `52211180476` (`run-52211180476-job-161455374687.log`):
+`Starting 13834 tests`,
+summary `[572.024s]`.
+The new run is job `161749935264` of run `52299716029` (`run-52299716029-job-161749935264.log`):
+`Starting 16106 tests`,
+summary `[1572.425s]`.
+The difference is the `native_binary` tests of the built program:
+`2127` tests that came into the push check and take `3267.74s` of summed test durations,
+beside `283` new library tests and a `21%` rise in the summed durations of the `13696` common names.
+Summed test durations over wall time is `2282.313 / 572.024 = 3.990` in the old run.
+The logs were extracted with `analyze.py` and `source_tags.py` under `${HOME}/temp/agent/git-policy-cli-native-timing-2026-12-28`.
+Each test appears twice in nextest's output,
+so durations are deduplicated by binary and test name.
+
+## Modules
+
+The largest modules of the new run,
+by summed test duration:
+
+- `checking_the_source_tree_against_the_rules`:
+  316 tests,
+  628.43s.
+- `the_background_commit_helper`:
+  1438 tests,
+  563.99s.
+- `fault_trace`:
+  59 tests,
+  382.15s.
+- `pull_isolation`:
+  16 tests,
+  278.51s.
+- `extra_working_folders_for_one_project`:
+  2068 tests,
+  249.81s.
+- `merge_lock_after_the_clear`:
+  9 tests,
+  245.19s.
+- `merge_never_fails`:
+  37 tests,
+  204.41s.
+- `push_trigger`:
+  37 tests,
+  153.63s.
+
+## Behaviours
+
+Behaviour groups overlap because one test can carry several source tags:
+
+- makes a repository or fixture:
+  7718 tests,
+  3559.1s.
+- starts the built program:
+  2127 tests,
+  3267.7s.
+- starts Git:
+  2965 tests,
+  1964.8s.
+- any duration,
+  sleep or wait tag:
+  1545 tests,
+  1534.1s.
+- direct `sleep` call:
+  439 tests,
+  552.4s.
+- event wait or `wait_until`:
+  440 tests,
+  495.2s.
+
+Shipping-deadline waits:
+`21` tests take at least `30s` (`1280.9s` together),
+and `13` take at least `60s` (`1015.9s` together).
+
+## What was mended on this branch
+
+The shipping bound of a lock wait,
+of the scratch ceiling and of the held reference lock is read through a test-only switch (`CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_MS`,
+`SCRATCH_CEILING_VARIABLE`,
+`CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS`),
+compiled only with the `test-only-switches` feature.
+A release build reads no switch and keeps the shipping constant.
+
+The commit service's greeting wait has no switch and is unchanged:
+a shorter one in the controls would also cut a healthy service that is slow under the tracer.
+
+The seven ceiling controls were measured on the rented machine `pl-lock`:
+`424.476s` test-time before at `1fd48075317` (`122.444s` wall) against `19.108s` test-time after at `744a0f2b087` (`6.323s` wall).
+
+The pull controls shorten `CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS` to `200ms`.
+The two repeated scenarios keep their rounds,
+because those rounds were built to meet races that one round can miss.
+Measured on 2026-12-28 with one such mend taken out
+(the arm `AlreadyLanded` of `settle_a_failed_step`):
+with the shipping wait the control was red in one of three runs,
+once in 54 rounds;
+with the shortened wait twice in 314 rounds.
+So the control of the moved branch runs sixty rounds instead of twenty,
+about 44 s instead of 159 s,
+and the other keeps its ten.
+On the rented machine `perf-probe` at `a5c0c5525e9` they took:
+
+- `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
+  0.820s for one round (ten rounds were 78.416s at job `161749935264`).
+- `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
+  0.853s for one round (twenty rounds were 159.165s).
+- `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`:
+  0.892s (was 8.021s).
+- `a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends`:
+  2.808s (was 9.747s).
+- `a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index`:
+  2.712s (was 9.662s).
+
+The fault controls on this branch count every call of a list in one traced commit instead of one commit per call.
+What the fault cases of `perf-probe` at `a5c0c5525e9` spent their seconds on,
+from the controls' own timing lines:
+
+- `a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository` (61.958s):
+  47 fault cases;
+  48 of the 94 cases of both storage sweeps took `8s` or more,
+  `610.5s` together,
+  in `case commit`,
+  each reaching the shipping ten-second greeting wait once or twice (`10.15s` to `20.24s`),
+  while the other 46 took `0.13s` to `2.26s` (`19.5s` together).
+- `storage_that_fails_during_a_commit_leaves_a_recoverable_repository` (59.922s):
+  the other half of those 94 cases,
+  with the same greeting-wait cause.
+- `the_service_kill_list_names_only_calls_the_flow_makes` (25.653s):
+  12 separate counting commits,
+  each about `2.1s` under the tracer.
+- `lock_without_links::a_service_killed_at_each_step_of_taking_the_lock_without_links_leaves_a_recoverable_repository` (20.977s):
+  10 cases,
+  each `10.15s` to `10.20s` in `lockcase run`,
+  the shipping greeting wait.
+- `the_worktree_copy_kill_list_names_only_calls_the_flow_makes` (15.847s):
+  13 separate counting runs,
+  each `1.01s` to `1.05s` in `flowcount setup` and `0.06s` to `0.13s` in `flowcount run`.
+
+## Before and after
+
+Before at `728eb0cb94c` on the rented machine `perf-before`,
+after at `929303f58e8` on one of the same size (8 vCPUs,
+16 GiB),
+with twenty and ten rounds:
+
+- `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
+  146.958s before,
+  15.498s after.
+- `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
+  73.070s before,
+  7.400s after.
+
+The fault lists count all calls in one trace:
+`the_service_kill_list_names_only_calls_the_flow_makes` and `the_worktree_copy_kill_list_names_only_calls_the_flow_makes`
+took 24.989s and 14.977s before,
+and under 3.4s after.
+The two whole modules (`pull_isolation` and `fault_trace`) ran 80 tests:
+80 passed,
+`Summary [80.053s]`.
+
+## What is not mended
+
+A command waits the shipping ten seconds for a service that died before or during its commit,
+because it cannot tell that from a service another command is just starting.
+A first change ended that wait at the first connection nothing answered.
+It was taken out again on 2026-12-28 (**Written by Claude**):
+it stood before the step that replaces a retired service of an older release,
+and two commands that start the service together would have failed one of the two commits.
+The gain was about six seconds of a run of 343 s.
+
+## What is left
+
+- The source-tree scan tests (`628.4s`,
+  316 tests) still read the same source tree per test;
+  the repeated fraction was not measured.
+  A measured option not taken is below.
+- The built-program tests (`3267.7s`,
+  2127 tests) run the program and Git under test;
+  their own work is not removable.
+- The fault cases of the two storage tests wait the shipping greeting bound,
+  as the section "What is not mended" says.
+
+## Measured options not taken
+
+- One prepared form of the source tree on disk for the 316 source rule tests
+  (`perf/git-policy-cli-source-rule-tests-read-the-tree-once`,
+  `44019cad2e4`):
+  on a Beam machine the module took 17 s instead of 31 to 35 s.
+  On the Namespace machines the push check normally gets,
+  the module is 148 s of 5,026 s (run 52323118299) and 274 s of 5,497 s (run 52330877565) of test time,
+  3 to 5 %,
+  so half of it saves 5 to 10 s of a run of more than six minutes;
+  on a GitHub machine with four processors it is 628 s of 6,284 s.
+  It costs about 1,200 lines and a cache that must never be stale.
+  Decided by Claude on 2026-12-28:
+  not worth it.
+- With sixteen slots on a sixteen-processor machine the processors are busy 4.4 to 4.7 of 16 on average,
+  so the tests mostly wait.
+  The seven shortened minute tests changed the whole from 345.6 s to 343.1 s there,
+  which is within the noise.
+  The number of tests at once was measured apart,
+  as the section "More tests at once" says.
+
+## More tests at once
+
+Measured on 2026-12-28 on Beam machines with 16 processors and 32 GiB,
+each run of all 16,120 tests on a machine of its own:
+
+- 16 at once,
+  nextest's default there:
+  345.6 s,
+  343.1 s and 341.3 s.
+- 32 at once:
+  254.2 s and 247.5 s.
+
+The last run of each kind used one script and one commit (`e2e1eabce40`),
+and the same 18 tests were red in both,
+all of them on the list of tests a bare machine cannot pass.
+A third run with 16 at once met a machine that was several times slower
+(1,196.9 s,
+2.1 of 16 processors busy);
+ten more tests were red there.
+Nothing is changed:
+`AGENTS.md` keeps nextest's default unless the owner asks for another number.

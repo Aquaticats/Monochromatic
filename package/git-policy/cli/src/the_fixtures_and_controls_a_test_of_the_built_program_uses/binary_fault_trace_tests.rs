@@ -619,6 +619,42 @@ fn service_call_count(
     return count;
 }
 
+/// The busiest process's number of calls of each of `calls` in one commit whose service is started by `service`
+/// under the tracer,
+/// counted from one trace.
+fn service_call_counts(
+    calls: &[&'static str],
+    follow: bool,
+    service: WhichService,
+) -> Vec<(&'static str, usize)> {
+    let watched: String = calls.join(",");
+    let (fixture, trace, repo, manager) = a_fixture_whose_service_is_started_by(
+        "count-service",
+        service,
+        watched.as_str(),
+        None,
+        follow,
+    );
+    let output: Output = run_watched(
+        &fixture,
+        &mut the_commit_of_a_case(&fixture, repo.as_path(), manager.as_deref()),
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the counting commit lands: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    end_the_pressure(&fixture);
+    let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    let counts: Vec<(&'static str, usize)> = calls
+        .iter()
+        .map(|syscall| return (*syscall, busiest_count(traced.as_str(), syscall)))
+        .collect();
+    remove_settled(&fixture);
+    return counts;
+}
+
 /// Sweeps one fault over the calls of the service `service` starts:
 /// `effect` at each position of each call in `calls`.
 fn sweep_service(
@@ -633,12 +669,7 @@ fn sweep_service(
     if !strace_available_or_acknowledged(label) {
         return;
     }
-    let counts: Vec<(&'static str, usize)> = calls
-        .iter()
-        .map(|syscall| {
-            return (*syscall, service_call_count(syscall, follow, service));
-        })
-        .collect();
+    let counts: Vec<(&'static str, usize)> = service_call_counts(calls, follow, service);
     require_every_listed_call_is_made(label, counts.as_slice());
     let points: Vec<(&'static str, usize)> = sweep_points(counts.as_slice(), POSITIONS_PER_SWEEP);
     assert!(
@@ -746,15 +777,8 @@ fn require_the_service_kill_list_is_made() {
     if !strace_available_or_acknowledged("the service kill list") {
         return;
     }
-    let counts: Vec<(&'static str, usize)> = KILL_CALLS
-        .iter()
-        .map(|syscall| {
-            return (
-                *syscall,
-                service_call_count(syscall, false, WhichService::TheFixturesOwn),
-            );
-        })
-        .collect();
+    let counts: Vec<(&'static str, usize)> =
+        service_call_counts(KILL_CALLS, false, WhichService::TheFixturesOwn);
     require_every_listed_call_is_made("the service kill list", counts.as_slice());
 }
 
@@ -1182,6 +1206,44 @@ fn flow_call_count(
     return count;
 }
 
+/// The number of calls of each of `syscalls` the busiest process of `flow`'s wrapper makes with no fault,
+/// counted from one trace.
+fn flow_call_counts(
+    flow: &Flow,
+    syscalls: &[&'static str],
+) -> Vec<(&'static str, usize)> {
+    let watched: String = syscalls.join(",");
+    let fixture: Fixture = fixture(format!("count-{}", flow.name).as_str());
+    let repo: PathBuf = (flow.setup)(&fixture);
+    let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
+    let output: Output = run_watched(
+        &fixture,
+        &mut traced_wrapper(
+            &fixture,
+            repo.as_path(),
+            flow.arguments,
+            trace.as_path(),
+            watched.as_str(),
+            None,
+            flow.environment,
+        ),
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the counting run of {} ends well: {}",
+        flow.name,
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let traced: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    let counts: Vec<(&'static str, usize)> = syscalls
+        .iter()
+        .map(|syscall| return (*syscall, busiest_count(traced.as_str(), syscall)))
+        .collect();
+    remove_settled(&fixture);
+    return counts;
+}
+
 /// Whether a fixture root on `root`'s file system has `flow` make `call`:
 /// every call but the ones a file-system fact decides,
 /// which that fact answers.
@@ -1289,12 +1351,8 @@ fn require_the_kill_list_is_made(flow: &Flow) {
         return;
     }
     let root: PathBuf = fixture_root();
-    let counts: Vec<(&'static str, usize)> = kill_calls(flow, root.as_path())
-        .into_iter()
-        .map(|syscall| {
-            return (syscall, flow_call_count(flow, syscall));
-        })
-        .collect();
+    let calls: Vec<&'static str> = kill_calls(flow, root.as_path());
+    let counts: Vec<(&'static str, usize)> = flow_call_counts(flow, calls.as_slice());
     require_every_listed_call_is_made(flow.name, counts.as_slice());
 }
 

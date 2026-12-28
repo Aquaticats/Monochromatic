@@ -29,6 +29,32 @@ use std::path::{
     PathBuf,
 };
 
+/// The switch a control sets to shorten the wait for a held reference lock.
+const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
+
+/// How often the control of the moved branch runs its scenario.
+/// Why:
+///  A merge the branch already holds was once called a failure,
+///  and only a race shows it.
+///  With that mend taken out,
+///  the race came twice in 314 rounds with the shortened wait and once in 54 with the shipping one
+///  (measured 2026-12-28,
+///  `doc/where-the-tests-spend-their-time.md`),
+///  so three times the former twenty rounds find it no less often.
+const ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH: usize = 60;
+
+/// The whole milliseconds the controls of this file give that wait.
+const CONTROL_REFERENCE_LOCK_WAIT_MILLIS: &str = "200";
+
+/// Shorten the wait for a held reference lock for this control's service.
+fn shorten_reference_lock_wait(fixture: &Fixture) {
+    crate::support::give_service_environment(
+        fixture,
+        REFERENCE_LOCK_WAIT_VARIABLE,
+        CONTROL_REFERENCE_LOCK_WAIT_MILLIS,
+    );
+}
+
 /// What:
 ///  A pull typed while an earlier commit of its branch is held waits behind that commit and lands after it,
 ///  and one command after the lock goes shows both.
@@ -50,6 +76,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
     let fixture: Fixture = fixture(format!("pull-behind-held-commit-{round}").as_str());
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -169,7 +196,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    for round in 0..20 {
+    for round in 0..ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH {
         a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
     }
 }
@@ -178,6 +205,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round: usize) {
     let fixture: Fixture = fixture(format!("pull-moved-by-held-commit-{round}").as_str());
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -308,6 +336,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
 fn a_pull_whose_merge_another_command_lands_succeeds() {
     let fixture: Fixture = fixture("pull-merge-landed-another-way");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
@@ -423,6 +452,7 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
     };
     let fixture: Fixture = fixture("pull-saved-merge-with-live-owner");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
@@ -558,6 +588,7 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
 fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     let fixture: Fixture = fixture("pull-saved-landed-one-merge");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     git(
         &fixture,
@@ -814,6 +845,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
 fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
     let fixture: Fixture = fixture("pull-behind-held-service-index-hold");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -960,6 +992,7 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
 fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
     let fixture: Fixture = fixture("pull-saved-service-finishing-hold");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -1179,6 +1212,7 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
     use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let fixture: Fixture = fixture("pull-held-foreign-index-lock");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
