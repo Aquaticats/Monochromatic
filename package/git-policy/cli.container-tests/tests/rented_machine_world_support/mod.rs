@@ -304,6 +304,7 @@ pub fn new_world(prefix: &str) -> World {
     let calls: PathBuf = scratch.path().join("calls.log");
     for relative in [
         "opt/mvm-dev-tools",
+        "opt/pwsh",
         "home/ubuntu",
         "root",
         "usr/bin",
@@ -384,12 +385,13 @@ pub fn rewrite_paths(
     root: &Path,
 ) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
-    let replacements: [(&str, String); 19] = [
+    let replacements: [(&str, String); 20] = [
         (
             "/opt/mvm-dev-tools",
             format!("{root_text}/opt/mvm-dev-tools"),
         ),
         ("/home/ubuntu", format!("{root_text}/home/ubuntu")),
+        ("/opt/pwsh", format!("{root_text}/opt/pwsh")),
         ("/opt/git-lfs", format!("{root_text}/opt/git-lfs")),
         ("/opt/openssh", format!("{root_text}/opt/openssh")),
         ("/opt/git", format!("{root_text}/opt/git")),
