@@ -257,6 +257,8 @@ pub mod add_fill_post_restore_check;
 /// and the two steps after it.
 pub mod add_fill_restore;
 
+pub(crate) mod add_fill_keep_the_writers_files;
+
 /// A fresh add at a previously recorded slot can still use an ordinary checkout.
 pub mod a_slot_that_already_has_a_root_record;
 

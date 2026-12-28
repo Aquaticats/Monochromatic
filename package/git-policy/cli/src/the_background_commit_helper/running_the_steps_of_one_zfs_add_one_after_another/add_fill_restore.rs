@@ -134,6 +134,11 @@ pub(super) fn restore_the_clone(
         real_git: input.real_git,
         overlay: input.overlay,
     };
+    input.stops.hold("restore").map_err(|reason| reason)?;
+    let kept: Vec<super::add_fill_keep_the_writers_files::KeptFile> = end_step_with(
+        begin_step("zfsRestore"),
+        super::add_fill_keep_the_writers_files::keep_who_wrote(input),
+    )?;
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty(
@@ -168,6 +173,7 @@ pub(super) fn restore_the_clone(
             input.hash_length,
         )?;
     }
+    super::add_fill_keep_the_writers_files::put_back_and_name(input, kept.as_slice())?;
     debug(
         TAG,
         format!(
