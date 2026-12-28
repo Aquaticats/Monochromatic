@@ -47,6 +47,8 @@ use crate::remote_prepare_machine_constants::{
 };
 /// Import the podman shadow proof lines.
 use crate::remote_prepare_podman_shadow_lines::podman_shadow_record_lines_of;
+/// Import the runner account line rewriting helper.
+use crate::remote_prepare_runner_prepare_script::line_for_runner_account_of;
 /// Import the step functions.
 use crate::remote_prepare_steps_beside_each_other::{
     step_beside_lines_of,
@@ -71,7 +73,10 @@ use crate::rented_commit_shell_quote::shell_quote;
 /// ```ts
 /// function gateScriptOnARunnerOf(readyProgram): string
 /// ```
-pub fn gate_script_on_a_runner_of(ready_program: Option<&str>) -> String {
+pub fn gate_script_on_a_runner_of(
+    ready_program: Option<&str>,
+    account: &str,
+) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("set -o pipefail"),
@@ -142,7 +147,11 @@ pub fn gate_script_on_a_runner_of(ready_program: Option<&str>) -> String {
         String::from("exit \"$gate_status\""),
         String::new(),
     ]);
-    return lines.join("\n");
+    let converted: Vec<String> = lines
+        .into_iter()
+        .map(|line| return line_for_runner_account_of(line.as_str(), account))
+        .collect();
+    return format!("{}\n", converted.join("\n"));
 }
 
 /// What:
@@ -158,6 +167,7 @@ pub fn gate_script_on_a_runner_of(ready_program: Option<&str>) -> String {
 pub fn checks_script_on_a_runner_of(
     checks_deadline_seconds: u64,
     commit: &str,
+    account: &str,
 ) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
@@ -209,7 +219,10 @@ pub fn checks_script_on_a_runner_of(
     lines.extend(vec![
         mark_line_of("checks-end"),
         String::from("exit \"$checks_failed\""),
-        String::new(),
     ]);
-    return lines.join("\n");
+    let converted: Vec<String> = lines
+        .into_iter()
+        .map(|line| return line_for_runner_account_of(line.as_str(), account))
+        .collect();
+    return format!("{}\n", converted.join("\n"));
 }

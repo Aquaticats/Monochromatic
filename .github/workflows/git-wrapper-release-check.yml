@@ -22,6 +22,9 @@ on:
         default: ''
   schedule:
     - cron: '11 6 * * *'
+  push:
+    branches:
+      - feat/git-policy-cli-the-release-check-runs-at-github
 
 permissions:
   contents: read
@@ -52,8 +55,12 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
       - name: Build the release-check programs
         run: pants --no-pantsd run //package/git-policy/cli:native.github.release-check.build
+      - name: Run the GitHub release-check tests
+        run: cargo test --locked --offline --manifest-path package/git-policy/cli.container-tests/Cargo.toml --test github_release_check_tests
       - name: Prepare the runner as a rented release-check machine is prepared
-        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
       - name: Run the gate stages
         run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program
       - name: Keep the gate logs for seven days
@@ -103,7 +110,9 @@ jobs:
       - name: Build the release-check program
         run: pants --no-pantsd run //package/git-policy/cli:native.github.release-check.build
       - name: Prepare the runner as a rented release-check machine is prepared
-        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE"
       - name: Run the release checks
         run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check checks --commit "${{ inputs.commit || github.sha }}" --checks-deadline-seconds 3600
       - name: Keep the checks logs for seven days

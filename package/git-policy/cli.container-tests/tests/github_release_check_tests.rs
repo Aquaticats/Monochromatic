@@ -75,8 +75,11 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
         &pins,
         "/home/runner/work/repo",
         Some("/home/runner/work/repo/target/gate_program"),
+        "runner",
     );
-    assert!(script.contains("if ! id --user ubuntu"));
+    assert!(!script.contains("useradd"));
+    assert!(script.contains("HOME=/home/runner"));
+    assert!(!script.contains("chown --recursive runner:runner /home/runner/work/repo"));
     assert!(script.contains("btrfs-progs"));
     assert!(script.contains(&pins.node.tarball_url));
     assert!(script.contains(&pins.pants.tarball_url));
@@ -90,7 +93,12 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
     assert!(script.contains(
         "/home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program"
     ));
-    assert!(script.contains("chmod 0755 /home/ubuntu"));
+    assert!(
+        script
+            .contains("install --directory --owner=runner --group=runner --mode=0755 /home/ubuntu")
+    );
+    assert!(script.contains("Authorization: Bearer %s"));
+    assert!(script.contains("curl --config -"));
     assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("free --mebi"));
     assert!(script.contains("df --human-readable /"));
@@ -100,7 +108,7 @@ fn runner_preparation_shares_the_rented_lines_and_links_the_checkout() {
 
 #[test]
 fn runner_gate_script_skips_the_fetch_and_keeps_the_stages() {
-    let script: String = gate_script_on_a_runner_of(Some("/ready/program"));
+    let script: String = gate_script_on_a_runner_of(Some("/ready/program"), "runner");
     assert!(script.contains("repository-ready"));
     assert!(script.contains("export CONTAINER_LIMIT_DISK_WEIGHT=off"));
     assert!(script.contains("GATE-PODMAN-SHADOW="));
@@ -114,7 +122,7 @@ fn runner_gate_script_skips_the_fetch_and_keeps_the_stages() {
 
 #[test]
 fn runner_checks_script_runs_every_recorded_check_and_names_the_commit() {
-    let script: String = checks_script_on_a_runner_of(900, "deadbeef");
+    let script: String = checks_script_on_a_runner_of(900, "deadbeef", "runner");
     for task in RECORDED_CHECK_TASKS {
         let name: String = check_source_name_of(task);
         assert!(

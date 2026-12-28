@@ -86,6 +86,9 @@ enum GithubSubcommand {
         /// The gate program binary already built in that checkout.
         #[arg(long = "ready-program")]
         ready_program: Option<String>,
+        /// The ordinary account the machine runs commands as.
+        #[arg(long = "account", default_value = "runner")]
+        account: String,
     },
     /// Run the gate stages:
     /// controls,
@@ -96,6 +99,9 @@ enum GithubSubcommand {
         /// The prepared copy of the gate program.
         #[arg(long = "ready-program")]
         ready_program: String,
+        /// The ordinary account the machine runs commands as.
+        #[arg(long = "account", default_value = "runner")]
+        account: String,
     },
     /// Run the Rust and package checks beside the gate.
     Checks {
@@ -105,6 +111,9 @@ enum GithubSubcommand {
         /// Seconds each check may run.
         #[arg(long = "checks-deadline-seconds", default_value_t = 3_600)]
         checks_deadline_seconds: u64,
+        /// The ordinary account the machine runs commands as.
+        #[arg(long = "account", default_value = "runner")]
+        account: String,
     },
     /// Print the final verdict from the uploaded gate and checks logs.
     Verdict {
@@ -198,6 +207,7 @@ fn run_command(command: GithubSubcommand) -> i32 {
         GithubSubcommand::Prepare {
             workspace,
             ready_program,
+            account,
         } => {
             let pins = match repository_rented_machine_pins() {
                 Ok(found) => found,
@@ -206,8 +216,12 @@ fn run_command(command: GithubSubcommand) -> i32 {
                     return 1;
                 }
             };
-            let script: String =
-                runner_prepare_script_of(&pins, workspace.as_str(), ready_program.as_deref());
+            let script: String = runner_prepare_script_of(
+                &pins,
+                workspace.as_str(),
+                ready_program.as_deref(),
+                account.as_str(),
+            );
             let _made = std::fs::create_dir_all(RENTED_MACHINE_ROOT);
             let status: i32 = run_shell_script(
                 script.as_str(),
@@ -227,8 +241,10 @@ fn run_command(command: GithubSubcommand) -> i32 {
         }
         GithubSubcommand::Gate {
             ready_program,
+            account,
         } => {
-            let script: String = gate_script_on_a_runner_of(Some(ready_program.as_str()));
+            let script: String =
+                gate_script_on_a_runner_of(Some(ready_program.as_str()), account.as_str());
             let script_status: i32 = run_shell_script(
                 script.as_str(),
                 format!("{RENTED_MACHINE_ROOT}/github-release-gate.sh").as_str(),
@@ -246,9 +262,13 @@ fn run_command(command: GithubSubcommand) -> i32 {
         GithubSubcommand::Checks {
             commit,
             checks_deadline_seconds,
+            account,
         } => {
-            let script: String =
-                checks_script_on_a_runner_of(checks_deadline_seconds, commit.as_str());
+            let script: String = checks_script_on_a_runner_of(
+                checks_deadline_seconds,
+                commit.as_str(),
+                account.as_str(),
+            );
             let status: i32 = run_shell_script(
                 script.as_str(),
                 format!("{RENTED_MACHINE_ROOT}/github-release-checks.sh").as_str(),
