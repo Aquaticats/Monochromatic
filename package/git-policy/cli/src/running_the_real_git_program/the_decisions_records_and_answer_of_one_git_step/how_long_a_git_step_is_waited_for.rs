@@ -120,6 +120,15 @@ fn not_ended_bound(
     return leave_running_bound(class_ceiling);
 }
 
+/// The switch a control sets to shorten the wait for a held reference lock,
+/// in whole milliseconds.
+/// Why:
+///  A control of a lock that never goes has to reach the ceiling,
+///  and waiting the shipping seven seconds for every such control would add seven seconds to every round;
+///  production reads `REFERENCE_LOCK_WAIT`.
+#[cfg(feature = "test-only-switches")]
+const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
+
 /// What:
 ///  How long a landing waits for a reference lock after its branch write was refused,
 ///  which a control may shorten for its own thread.
@@ -131,15 +140,6 @@ fn not_ended_bound(
 /// ```ts
 /// referenceLockWait(): REFERENCE_LOCK_WAIT;
 /// ```
-/// The switch a control sets to shorten the wait for a held reference lock,
-/// in whole milliseconds.
-/// Why:
-///  A control of a lock that never goes has to reach the ceiling,
-///  and waiting the shipping seven seconds for every such control would add seven seconds to every round;
-///  production reads `REFERENCE_LOCK_WAIT`.
-#[cfg(feature = "test-only-switches")]
-const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
-
 pub(crate) fn reference_lock_wait() -> Duration {
     // A release build reads no switch and keeps the shipping wait.
     #[cfg(feature = "test-only-switches")]

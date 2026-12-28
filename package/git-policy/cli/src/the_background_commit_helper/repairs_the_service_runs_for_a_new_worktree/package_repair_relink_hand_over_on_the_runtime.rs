@@ -430,7 +430,6 @@ fn wake_the_service(
     start_wait: Duration,
 ) -> Result<(), String> {
     let config: ClientConfig = ClientConfig {
-        started_by_this_command: false,
         start_wait,
         start_ceiling: start_wait,
         ..managed_client_config(address, host)

@@ -193,7 +193,6 @@ fn config_for(
         git_dir.as_path(),
     );
     return ClientConfig {
-        started_by_this_command: false,
         address: Bind::Path(socket),
         activation: Activation::Managed,
         start_wait: PATIENCE,

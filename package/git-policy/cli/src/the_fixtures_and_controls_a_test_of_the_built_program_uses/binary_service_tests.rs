@@ -308,7 +308,6 @@ fn age_past_a_client_s_life(path: &Path) {
 
 fn config(name: &str) -> ClientConfig {
     return ClientConfig {
-        started_by_this_command: false,
         address: Bind::Abstract(name.to_string()),
         activation: Activation::Managed,
         start_wait: PATIENCE,
@@ -327,7 +326,6 @@ fn config(name: &str) -> ClientConfig {
 /// `config` with `RESTART_PATIENCE` as its silence bound.
 fn restarted_service_client(name: &str) -> ClientConfig {
     return ClientConfig {
-        started_by_this_command: false,
         heartbeat_silence: RESTART_PATIENCE,
         ..config(name)
     };
@@ -1803,7 +1801,6 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
     let name: String = address(&fixture, "late");
     let sent: CommitRequest = request(&fixture, &repo, "late-1", "l.txt", "l\n");
     let nobody = ClientConfig {
-        started_by_this_command: false,
         start_wait: Duration::from_millis(300),
         ..config(name.as_str())
     };
@@ -1818,7 +1815,6 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
     );
     // A client that waited for a service it cannot start would sit out this wait, so a result is the proof that it did not.
     let uninstalled = ClientConfig {
-        started_by_this_command: false,
         activation: Activation::Unsupported(Platform::LinuxWithoutUserServices),
         start_wait: Duration::from_secs(3600),
         ..config(name.as_str())
@@ -1952,7 +1948,6 @@ fn a_service_of_another_release_that_will_not_retire_is_reported_plainly() {
         }
     });
     let impatient: ClientConfig = ClientConfig {
-        started_by_this_command: false,
         start_wait: Duration::from_millis(400),
         ..config(name.as_str())
     };
@@ -2044,7 +2039,6 @@ fn a_service_that_ignores_changed_path_bytes_is_retired_and_never_given_a_commit
         }
     });
     let impatient: ClientConfig = ClientConfig {
-        started_by_this_command: false,
         start_wait: Duration::from_millis(400),
         ..config(name.as_str())
     };

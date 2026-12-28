@@ -239,7 +239,6 @@ pub(crate) fn wake_the_service(
         return Err(render(&failure));
     }
     let config: ClientConfig = ClientConfig {
-        started_by_this_command: false,
         address,
         activation: Activation::for_host(host.as_ref()),
         start_wait: START_WAIT,

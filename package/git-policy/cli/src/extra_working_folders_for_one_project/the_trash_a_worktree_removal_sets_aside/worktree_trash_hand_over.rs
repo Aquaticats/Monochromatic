@@ -457,7 +457,6 @@ fn wake_for_trash(
                 Some(failure) => Err(render(&failure)),
                 None => {
                     let config: ClientConfig = ClientConfig {
-                        started_by_this_command: false,
                         address,
                         activation: Activation::for_host(host.as_ref()),
                         start_wait: reach.start_wait,

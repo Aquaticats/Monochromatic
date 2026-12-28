@@ -62,10 +62,6 @@ pub struct ClientConfig {
     pub address: Bind,
     /// What this command can do when a retired service gives up its address.
     pub activation: Activation,
-    /// Whether this command itself started the service of this address,
-    /// so the address nothing listens on any more is the end of the service it started.
-    /// A service another command started leaves the bound in place.
-    pub started_by_this_command: bool,
     /// Longest wait for a start when `start_watch` is absent;
     /// with a watch the wait ends only when the manager says the start failed,
     /// and this is the wait for an older service to retire.

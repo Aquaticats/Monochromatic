@@ -272,7 +272,6 @@ fn write_and_wake(
     //       means this command does the filling itself instead of waiting on a service
     //       (`wait_ceilings.rs`, `HAND_OVER_GREETING_WAIT`).
     let config: ClientConfig = ClientConfig {
-        started_by_this_command: false,
         start_wait: reach.start_wait,
         start_ceiling: reach.start_wait,
         ..managed_client_config(address, host.as_ref())

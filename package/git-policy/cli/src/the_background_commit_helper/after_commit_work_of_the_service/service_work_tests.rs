@@ -2939,7 +2939,6 @@ fn the_after_commit_work_of_a_repository_whose_path_is_not_utf8_runs() {
     std::fs::create_dir_all(common.as_path()).expect("Git directory");
     let handoff: ServiceHandoff = ServiceHandoff {
         config: crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig {
-            started_by_this_command: false,
             address: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(root.join("no-service.sock")),
             activation: crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::Activation::Unsupported(
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::Platform::LinuxWithoutUserServices,

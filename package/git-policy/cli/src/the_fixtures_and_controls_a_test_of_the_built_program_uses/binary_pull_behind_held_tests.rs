@@ -56,8 +56,9 @@ fn shorten_reference_lock_wait(fixture: &Fixture) {
 /// ```
 #[test]
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
-    // The phase marker holds the pull at a fixed point, so one round reaches the state this control names.
-    a_pull_waits_behind_a_held_commit_and_lands_after_it_once(0);
+    for round in 0..10 {
+        a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round);
+    }
 }
 
 /// One round of the pull-behind-a-held-commit control.
@@ -184,8 +185,9 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    // The phase marker holds the pull at a fixed point and the branch-move wait ends on the event, so one round reaches the state this control names.
-    a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(0);
+    for round in 0..20 {
+        a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
+    }
 }
 
 /// One round of the pull whose branch moved by the held commit control.

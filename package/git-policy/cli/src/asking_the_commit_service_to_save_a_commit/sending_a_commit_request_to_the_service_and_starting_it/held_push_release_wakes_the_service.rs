@@ -213,7 +213,6 @@ pub struct AskTheService<'a> {
 ///  and the forget's own order is read without a second copy of them.
 fn client_config(route: &Route) -> ClientConfig {
     return ClientConfig {
-        started_by_this_command: false,
         address: route.address.clone(),
         activation: Activation::for_host(route.host.as_ref()),
         // The held push's record is durable, so the wake waits the hand-over's own greeting bound.

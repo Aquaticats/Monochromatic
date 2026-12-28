@@ -114,7 +114,6 @@ fn a_config(
     watch: Option<ManagerWatch>,
 ) -> ClientConfig {
     return ClientConfig {
-        started_by_this_command: false,
         address: Bind::Abstract(String::from(address)),
         activation: Activation::Managed,
         start_wait: Duration::from_millis(400),

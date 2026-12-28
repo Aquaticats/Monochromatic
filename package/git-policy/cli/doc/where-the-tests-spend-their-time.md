@@ -87,24 +87,21 @@ of the scratch ceiling and of the held reference lock is read through a test-onl
 compiled only with the `test-only-switches` feature.
 A release build reads no switch and keeps the shipping constant.
 
-The commit service's greeting wait has no switch.
-A wait for a service this command started,
-which has ended (nothing listens at its address any more),
-ends at once as it ends at its bound;
-a service that had greeted this command and then ended ends its wait the same way;
-a service another command started that has not greeted keeps the bound.
+The commit service's greeting wait has no switch and is unchanged:
+a shorter one in the controls would also cut a healthy service that is slow under the tracer.
 
 The seven ceiling controls were measured on the rented machine `pl-lock`:
 `424.476s` test-time before at `1fd48075317` (`122.444s` wall) against `19.108s` test-time after at `744a0f2b087` (`6.323s` wall).
 
-The pull controls on this branch shortened `CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS` to `200ms` and run the two repeated scenarios once,
-because a phase marker holds each scenario at its decision point.
+The pull controls shorten `CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS` to `200ms`.
+The two repeated scenarios keep their ten and twenty rounds,
+because those rounds were built to meet races that one round can miss.
 On the rented machine `perf-probe` at `a5c0c5525e9` they took:
 
 - `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
-  0.820s (was 78.416s at job `161749935264`).
+  0.820s for one round (ten rounds were 78.416s at job `161749935264`).
 - `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
-  0.853s (was 159.165s).
+  0.853s for one round (twenty rounds were 159.165s).
 - `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`:
   0.892s (was 8.021s).
 - `a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends`:
@@ -113,13 +110,6 @@ On the rented machine `perf-probe` at `a5c0c5525e9` they took:
   2.712s (was 9.662s).
 
 The fault controls on this branch count every call of a list in one traced commit instead of one commit per call.
-On `perf-probe` at `8aa02a27b21`,
-the three fault tests took `29.927s`,
-`31.825s` and `0.844s` (`a_disk_that_fills_during_a_commit`,
-`storage_that_fails_during_a_commit`,
-`lock_without_links::a_service_killed_at_each_step_of_taking_the_lock_without_links`),
-against `59.922s`,
-`61.958s` and `20.977s` on the same machine at `a5c0c5525e9`.
 What the fault cases of `perf-probe` at `a5c0c5525e9` spent their seconds on,
 from the controls' own timing lines:
 
@@ -144,52 +134,15 @@ from the controls' own timing lines:
   13 separate counting runs,
   each `1.01s` to `1.05s` in `flowcount setup` and `0.06s` to `0.13s` in `flowcount run`.
 
-A green run at `8aa02a27b21` on `perf-probe` ran the ten tests:
-10 passed,
-`Summary [31.837s]`.
+## What is not mended
 
-## Before and after on the same machine
-
-The ten tests ran on the same rented Beam size (8 vCPUs,
-16 GiB),
-before at `728eb0cb94c` on `perf-before` and after at `8aa02a27b21` on `perf-probe`:
-
-- `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
-  146.958s before,
-  0.926s after.
-- `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
-  73.070s before,
-  0.971s after.
-- `storage_that_fails_during_a_commit_leaves_a_recoverable_repository`:
-  78.045s before,
-  31.825s after.
-- `a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`:
-  58.016s before,
-  29.927s after.
-- `the_service_kill_list_names_only_calls_the_flow_makes`:
-  24.989s before,
-  2.158s after.
-- `lock_without_links::a_service_killed_at_each_step_of_taking_the_lock_without_links_leaves_a_recoverable_repository`:
-  20.745s before,
-  0.844s after.
-- `the_worktree_copy_kill_list_names_only_calls_the_flow_makes`:
-  14.977s before,
-  1.107s after.
-- `a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index`:
-  9.353s before,
-  2.692s after.
-- `a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends`:
-  9.339s before,
-  2.761s after.
-- `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`:
-  7.436s before,
-  0.955s after.
-
-The whole filter took `146.975s` before and `31.837s` after.
-The two whole modules (`pull_isolation` and `fault_trace`,
-with the four new reach controls) ran 79 tests:
-79 passed,
-`Summary [42.558s]`.
+A command waits the shipping ten seconds for a service that died before or during its commit,
+because it cannot tell that from a service another command is just starting.
+A first change ended that wait at the first connection nothing answered.
+It was taken out again on 2026-12-28 (**Written by Claude**):
+it stood before the step that replaces a retired service of an older release,
+and two commands that start the service together would have failed one of the two commits.
+The gain was about six seconds of a run of 343 s.
 
 ## What is left
 
@@ -200,11 +153,8 @@ with the four new reach controls) ran 79 tests:
 - The built-program tests (`3267.7s`,
   2127 tests) run the program and Git under test;
   their own work is not removable.
-- The fault cases themselves are expected to be bounded by their fixture,
-  commit,
-  recovery and removal work rather than by the greeting wait;
-  the two storage tests took `29.927s` and `31.825s` after,
-  against `59.922s` and `61.958s` before.
+- The fault cases of the two storage tests wait the shipping greeting bound,
+  as the section "What is not mended" says.
 
 ## Measured options not taken
 
