@@ -108,9 +108,7 @@ fn failure_line_name(line: &str) -> Option<String> {
     }
     let close: usize = trimmed[bracket_at..].find(']')? + bracket_at;
     let after: &str = trimmed[close + 1..].trim_start();
-    let Some(last) = after.split_whitespace().last() else {
-        return None;
-    };
+    let last = after.split_whitespace().last()?;
     return Some(last.to_owned());
 }
 
@@ -143,9 +141,7 @@ fn add_message_line(
     match found {
         Some(lines) => lines.push(line.to_owned()),
         None => {
-            let mut lines: Vec<String> = Vec::new();
-            lines.push(line.to_owned());
-            messages.push((name.to_owned(), lines));
+            messages.push((name.to_owned(), vec![line.to_owned()]));
         }
     }
 }

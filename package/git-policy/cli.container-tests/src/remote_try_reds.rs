@@ -183,7 +183,9 @@ pub fn entry_of<'a>(
     entries: &'a [RedEntry],
     name: &str,
 ) -> Option<&'a RedEntry> {
-    return entries.iter().find(|entry| return entry.name == name);
+    return entries.iter().find(|entry| {
+        return name == entry.name || name.ends_with(format!("::{}", entry.name).as_str());
+    });
 }
 
 /// Whether one listed test matches the words a tests step gave.
@@ -367,7 +369,10 @@ pub fn try_verdict_of(
                 _other => None,
             };
             for entry in entries {
-                let red: bool = report.reds.iter().any(|name| return name == &entry.name);
+                let red: bool = report.reds.iter().any(|name| {
+                    return entry_of(entries, name.as_str())
+                        .is_some_and(|found| return found.name == entry.name);
+                });
                 let included: bool = match filters {
                     Some(words) => matches_filter(entry.name.as_str(), words),
                     None => true,

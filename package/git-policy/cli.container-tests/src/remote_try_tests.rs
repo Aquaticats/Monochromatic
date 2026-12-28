@@ -38,9 +38,9 @@ const ZERO_TESTS_SUMMARY: &str =
 #[test]
 fn a_real_tests_log_names_its_reds_and_keeps_each_whole_message() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
-    assert_eq!(report.steps.len(), 6);
+    assert_eq!(report.steps.len(), 7);
     assert_eq!(report.steps[0].name, "COMMIT");
-    assert_eq!(report.steps[5].detail, String::from(""));
+    assert_eq!(report.steps[6].name, "END");
     assert_eq!(report.tests_run, Some(4));
     assert_eq!(report.reds.len(), 3);
     assert!(report.summary.contains("3 failed"));
@@ -138,10 +138,11 @@ fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
 #[test]
 fn a_listed_test_that_passed_is_named() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
-    let step: TryStep = TryStep::Tests(vec![String::from("lock")]);
+    let step: TryStep = TryStep::Tests(vec![String::from("unlock")]);
     let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
-    assert!(verdict.list_now_passing.is_empty());
+    assert_eq!(verdict.list_now_passing.len(), 1);
+    assert!(verdict.list_now_passing[0].name.contains("unlock"));
 }
 
 #[test]
@@ -156,7 +157,7 @@ fn refusals_name_uncommitted_paths_and_refuse_long_names_and_bad_steps() {
     let refusal: String = uncommitted_refusal(names.as_slice()).expect("unclean refusal");
     assert!(refusal.contains("src/a.rs"));
     assert!(refusal.contains("added.rs"));
-    assert!(name_refusal("try-command-abcdefgh").is_some());
+    assert!(name_refusal("try-command-abcdefghi").is_some());
     assert!(name_refusal("try-command").is_none());
     assert!(try_step_of(&[]).is_err());
     assert!(try_step_of(&[String::from("bogus")]).is_err());

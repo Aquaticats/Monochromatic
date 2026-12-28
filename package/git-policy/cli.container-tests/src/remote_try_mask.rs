@@ -12,7 +12,8 @@ fn is_address_character(character: char) -> bool {
         || character == '.'
         || character == '-'
         || character == '_'
-        || character == '+';
+        || character == '+'
+        || character == '@';
 }
 
 /// Whether a run of four dot-separated digit groups looks like an IPv4 address.
