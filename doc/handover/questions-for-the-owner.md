@@ -30,45 +30,6 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## With the next touch of the key: may a finished worktree go with a file `main` has since deleted
-
-A worktree is a copy of the whole repository folder,
-ignored files included.
-When its branch is on `main`,
-the commit service removes it,
-but not while it holds an ignored file that `main` does not hold with the same bytes.
-An unchanged copy of a file that `main` still has does not keep it.
-An unchanged copy of a file that `main` has deleted since keeps it for good,
-because that copy can be the last one.
-
-On 2026-12-28 nine finished worktrees stood for this reason alone:
-each held `package/file-manager/variant-qt/.qmlls.ini`,
-three lines a Qt build writes,
-inherited from the main folder and never changed.
-They were removed by hand.
-
-- A:
-  an ignored file that came with the copy and was never changed keeps no finished worktree,
-  whether `main` still has it or not.
-  Pro:
-  finished worktrees go by themselves again.
-  Con:
-  when somebody deletes an ignored file from the main folder by mistake,
-  a finished worktree no longer keeps a last copy of it.
-  A worktree still in use keeps its copy as before.
-- B:
-  as today.
-  Pro:
-  such a last copy stays until a person looks.
-  Con:
-  every ignored file deleted from `main` holds every worktree made before,
-  until each is removed by hand.
-
-Ranking:
-A > B,
-because the file is no work of that worktree,
-and a copy that exists by chance in some finished worktrees is no backup to count on.
-
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

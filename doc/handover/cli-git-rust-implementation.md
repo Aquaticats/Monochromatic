@@ -869,10 +869,19 @@ The old Mise hold ended with the reboot of 2026-12-19.
   - With the owner's next touch of the key,
     asked in one sitting:
     the root half of that release,
-    the drop-in of [the silent journal's page][silent-journal],
-    section "Mount /var/log before the flush",
-    and the question on finished worktrees in [questions for the owner][owner-questions],
-    which needs no touch.
+    and the drop-in of [the silent journal's page][silent-journal],
+    section "Mount /var/log before the flush".
+- After `0.6.1-alpha.150`:
+  an ignored file that came with a worktree and was never changed keeps no finished worktree,
+  also when `main` has deleted that file since (task 354).
+  Until then such a worktree stays for good:
+  nine did on 2026-12-28,
+  each for one file a Qt build writes.
+  Claude chose this without asking,
+  because the owner's [answers on waste][waste-answers] say that some routine data loss is expected
+  and is not a reason to ask.
+  A worktree still in use keeps its copy,
+  and a file changed after the add still keeps the worktree.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
@@ -998,6 +1007,7 @@ Each is the owner's and stays in force until the owner changes it.
 [next-reboot]: what-to-check-after-the-owners-next-reboot.md
 [one-workflow]: ../decision/the-git-wrappers-release-check-runs-at-github.md
 [fdinfo-rule]: ../troubleshooting/apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md
+[waste-answers]: ../decision/owner-answers-of-2026-12-28-on-waste.md
 [silent-journal]: ../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md
 [rust-timeout]: ../troubleshooting/uutils-timeout-refuses-an-argument-that-is-not-utf-8-and-ends-with-124-after-a-kill.md
 [tmpfiles-clean]: ../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md
