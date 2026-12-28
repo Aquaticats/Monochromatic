@@ -19,24 +19,35 @@
 
 use super::prove_the_slot_is_a_removals;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
+    MountIntent,
+    MountOperation,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::{CancelRefusal, THE_OPERATION_FAILED};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_stand_ins::{
     NeverRead,
     a_pool_carrying,
     a_repository_with_its_pointer,
+    an_intent_property,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_proof::the_proof_inputs::{
     TheRecordsProof,
     WORKTREES_FOLDER,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE,
+    CLONE_CREATETXG,
+    CLONE_GUID,
+    ORIGIN_SNAPSHOT,
     RemovalFixture,
     SLOT,
     ScriptedPool,
     guid,
+    the_stats,
 };
+use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::path::{
     Path,
     PathBuf,
@@ -376,4 +387,42 @@ fn a_filled_clone_whose_property_already_asks_for_the_mount_goes_on_as_a_cancell
         SLOT,
     ))
     .expect("a mount request on a filled clone is an unfinished cancellation");
+}
+
+#[test]
+fn a_filled_clones_own_add_mount_request_is_not_being_removed() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("proof-untouched-add");
+    let binding_nonce: RequestNonce =
+        RequestNonce::parse("00112233445566778899aabbccddeeff").expect("the binding's nonce");
+    let add_intent: MountIntent = MountIntent {
+        operation: MountOperation::Mount,
+        nonce: binding_nonce,
+    };
+    let pool: ScriptedPool = repository.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(CLONE_GUID, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: an_intent_property(&add_intent),
+        },
+    );
+    let home: PathBuf = fixture("proof-home-untouched-add");
+    match prove_the_slot_is_a_removals(&a_proof(
+        &repository,
+        home.as_path(),
+        checkout.as_path(),
+        &pool,
+        SLOT,
+    ))
+    .expect_err("a mount request under the add's own nonce is no removal")
+    {
+        CancelRefusal::NotBeingRemoved {
+            found,
+            ..
+        } => assert!(
+            found.contains("`mount`"),
+            "the refusal names the operation it found: {found}"
+        ),
+        other => panic!("an untouched filled clone refuses as no removal, not {other:?}"),
+    }
 }
