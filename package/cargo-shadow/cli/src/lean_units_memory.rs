@@ -429,7 +429,7 @@ pub fn standing_text(standing: Option<AgeStanding>) -> String {
         Some(AgeStanding::NeverRecorded) => String::from(
             "nothing was judged by age, because the mount records no read at all and an old access time there proves nothing",
         ),
-        None => String::from("no shared build folder was found, so nothing was judged by age"),
+        None => String::from("no shared build folder or checkout target was found, so nothing was judged by age"),
     };
 }
 

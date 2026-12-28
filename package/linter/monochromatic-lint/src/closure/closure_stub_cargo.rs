@@ -168,6 +168,8 @@ fn main() {
             "CARGO_NET_OFFLINE",
             "RUSTUP_AUTO_INSTALL",
             "CARGO_BUILD_BUILD_DIR",
+            "DYLINT_LIBRARIES_DIR",
+            "CARGO_TARGET_DIR",
             "QMAKE",
             "STUB_MARKER",
             "PATH",

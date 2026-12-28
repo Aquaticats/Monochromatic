@@ -20,10 +20,7 @@ use crate::lean_proc_scan::UnreadTable;
 /// The disk-block counter the size cap uses.
 use crate::lean_removal::allocated_bytes_of;
 /// The listed profile directory and where it sits.
-use crate::lean_run::unit_profile_listing::{
-    ListedProfile,
-    ProfilePlace,
-};
+use crate::lean_run::unit_profile_listing::ListedProfile;
 /// The size cap planner.
 use crate::lean_size_caps::SizeCap;
 /// The older-compiler sweep planner.
@@ -117,7 +114,7 @@ pub fn run_profiles(
         cap_bytes: 0,
         memory_changed: false,
     };
-    for (profile, cap, place) in profiles {
+    for (profile, cap, _place) in profiles {
         if deadline.passed() {
             break;
         }
@@ -148,10 +145,8 @@ pub fn run_profiles(
             deadline: *deadline,
             count_bytes: allocated_bytes_of,
         };
-        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> = match (place, rule) {
-            (ProfilePlace::Shared, Some(chosen)) => Some(chosen),
-            _ => None,
-        };
+        let aged_planner: Option<&dyn crate::lean_removal_decision::Planner> =
+            rule.map(|chosen| chosen as &dyn crate::lean_removal_decision::Planner);
         let mut planners: Vec<&dyn crate::lean_removal_decision::Planner> = vec![&older];
         if let Some(chosen) = aged_planner {
             planners.push(chosen);

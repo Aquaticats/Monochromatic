@@ -3,7 +3,7 @@
 //!  the IDE's embedded-artifact layout and the Android cross-compilation variables.
 //! Why:
 //!  Both change how `cargo check` compiles the package.
-//!  They run fixed steps of this program (links inside the package's `target` directory,
+//!  They run fixed steps of this program (reads of the package's embedded artifacts,
 //!  one `cargo ndk-env` query) and read nothing executable from a manifest.
 //!
 //! In TS you'd write (pseudocode):
@@ -42,78 +42,11 @@ use std::{
 const ANDROID_TRIPLE: &str = "aarch64-linux-android";
 
 /// What:
-///  The directory below the package's `target` that holds the build intermediates of this check.
-/// Why:
-///  The IDE's build script climbs from `OUT_DIR` to find its embedded artifacts,
-///  and the shared `build-dir` setting of the machine moves intermediates elsewhere,
-///  so the check keeps them in a directory whose layout it controls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BUILD_DIRECTORY = 'target/dylint';
-/// ```
-const BUILD_DIRECTORY: &str = "dylint";
-
-/// What:
-///  Create one symbolic link,
-///  replacing a link left by an earlier run.
-/// Why:
-///  The build directory receives links to the artifacts that the container tasks wrote under `target`,
-///  not copies,
-/// so a refreshed artifact is seen at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function link(location: Path, destination: string): void; // throws string
-/// ```
-#[cfg(unix)]
-fn link(
-    location: &Path,
-    destination: &Path,
-) -> Result<(), String> {
-    if let Some(parent) = location.parent()
-        && let Err(error) = std::fs::create_dir_all(parent)
-    {
-        return Err(format!("cannot create {}: {error}", parent.display()));
-    }
-    if location.symlink_metadata().is_ok()
-        && let Err(error) = std::fs::remove_file(location)
-    {
-        return Err(format!("cannot replace {}: {error}", location.display()));
-    }
-    return match std::os::unix::fs::symlink(destination, location) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("cannot link {}: {error}", location.display())),
-    };
-}
-
-/// What:
-///  Report that links are not made on this platform.
-/// Why:
-///  The IDE check is a Linux development gate;
-///  a platform without the link call skips the package with a reason.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function link(location: Path, destination: string): void; // always throws
-/// ```
-#[cfg(not(unix))]
-fn link(
-    location: &Path,
-    _destination: &Path,
-) -> Result<(), String> {
-    return Err(format!(
-        "cannot link {}: symbolic links are not made on this platform",
-        location.display()
-    ));
-}
-
-/// What:
 ///  Prepare the IDE build:
-///  require the artifacts,
-/// link them into the check's build directory and select that directory.
+///  require the artifacts that the runtime and notices tasks wrote under `target`.
 /// Why:
-///  The IDE embeds `target/debug/runtime` and `target/crate-licenses.json` at build time.
+///  The IDE embeds `target/debug/runtime` and `target/crate-licenses.json` at build time,
+///  and its build script finds them there whichever Cargo build folder is in force.
 ///  Preparing them needs containers and network,
 ///  so a missing artifact skips the package and names the tasks that make it.
 ///
@@ -131,22 +64,7 @@ pub fn ide_setup(directory: &Path) -> Result<Vec<(String, String)>, String> {
             licenses.display()
         ));
     }
-    let build: PathBuf = directory.join("target").join(BUILD_DIRECTORY);
-    // The IDE's build.rs takes the parent of the nearest ancestor named `build` of OUT_DIR as the profile directory,
-    // reads `runtime` in it and `crate-licenses.json` beside it,
-    // for Cargo's layouts `build/ide-<hash>/out` and `build/ide/<hash>/out` alike.
-    link(
-        &build.join("debug").join("runtime"),
-        Path::new("../../debug/runtime"),
-    )?;
-    link(
-        &build.join("crate-licenses.json"),
-        Path::new("../crate-licenses.json"),
-    )?;
-    return Ok(vec![(
-        String::from("CARGO_BUILD_BUILD_DIR"),
-        build.to_string_lossy().into_owned(),
-    )]);
+    return Ok(Vec::new());
 }
 
 /// What:
