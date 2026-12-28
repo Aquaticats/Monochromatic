@@ -233,3 +233,10 @@ before the agent digs.
 
 The owner gave this as one of far more than a hundred things to do against waste.
 How it is done is not agreed yet.
+
+On a list that wanted a renewal date for each subscription and model provider:
+
+> this whole section is nonsense.
+
+So an end is for what agents and programs leave behind,
+and not for what the owner chose and uses.
