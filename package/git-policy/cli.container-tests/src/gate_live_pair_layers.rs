@@ -141,6 +141,8 @@ use crate::gate_manifest::GateContainerRole;
 /// import { fixtureRootArguments } from './native-gate-fixture-root.ts';
 /// ```
 use crate::gate_manifest_fixture_root::fixture_root_arguments;
+/// Import the suite's PowerShell mount arguments resolved from the host search path.
+use crate::remote_verdict_program_bounds::host_pwsh_suite_arguments;
 /// Import the sibling Clippy toolchain mount arguments.
 ///
 /// What:
@@ -285,6 +287,7 @@ impl<'inputs, 'content, 'printer> GateCheckRunLayers
         return Box::pin(async move {
             let run = &self.inputs.run.suite;
             let mut arguments: Vec<String> = fixture_root_arguments();
+            arguments.extend(host_pwsh_suite_arguments(self.inputs.environment));
             arguments.push(self.inputs.image.to_string());
             arguments.extend(suite_command_of(&SuiteCommandChoice {
                 filter: self.inputs.filter,

@@ -96,6 +96,11 @@ const LINT_ROW: &str = "cargo:monochromatic-lint";
 /// Why:
 /// both preparation scripts install the locked Pants executable.
 const PANTS_ROW: &str = "pants";
+/// What:
+/// `PWSH_ROW` is the lock row of PowerShell 7.
+/// Why:
+/// the preparation installs the locked PowerShell 7 archive the shell controls ask for.
+const PWSH_ROW: &str = "pwsh";
 
 /// What:
 ///  `PNPM_PLATFORM` is the lock artifact row a c3-16-flex machine installs.
@@ -287,6 +292,7 @@ pub fn rented_machine_pins(lock_path: &Path) -> Result<RentedMachinePins, Rented
     let node: DownloadedRelease = archive_of(&lock, path_text.as_str(), NODE_ROW)?;
     let lint: DownloadedRelease = archive_of(&lock, path_text.as_str(), LINT_ROW)?;
     let pants: DownloadedRelease = archive_of(&lock, path_text.as_str(), PANTS_ROW)?;
+    let pwsh: DownloadedRelease = archive_of(&lock, path_text.as_str(), PWSH_ROW)?;
     return Ok(RentedMachinePins {
         rust,
         nextest,
@@ -294,6 +300,7 @@ pub fn rented_machine_pins(lock_path: &Path) -> Result<RentedMachinePins, Rented
         node,
         lint,
         pants,
+        pwsh,
     });
 }
 

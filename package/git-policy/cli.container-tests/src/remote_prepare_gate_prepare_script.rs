@@ -49,6 +49,8 @@ use crate::remote_prepare_machine_constants::{
     RENTED_PODMAN_TARBALL_SHA256,
     RENTED_PODMAN_TARBALL_URL,
 };
+/// Import the line builder that unpacks the locked PowerShell 7 archive.
+use crate::remote_prepare_downloaded_release_lines::pwsh_lines_of;
 /// Import the lines that install the newest podman-shadow release from its release.
 use crate::remote_prepare_podman_shadow_lines::{
     RENTED_PODMAN_SHADOW_LOCAL_BIN,
@@ -432,6 +434,7 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
         container_engine_lines(),
     ));
     lines.extend(step_here_lines_of("node-check", node_lines(&pins.node)));
+    lines.extend(step_here_lines_of("pwsh-check", pwsh_lines_of(&pins.pwsh)));
     lines.extend(step_here_lines_of(
         "gate-pnpm",
         workspace_pnpm_lines(&pins.pnpm),

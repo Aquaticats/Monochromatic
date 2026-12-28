@@ -184,6 +184,11 @@ pub mod gate_git_release_line;
 #[path = "gate_podman_shadow_record.rs"]
 pub mod gate_podman_shadow_record;
 
+/// The gate record's list of the shells it asked with their versions,
+/// and the verdict over it.
+#[path = "gate_shells_record.rs"]
+pub mod gate_shells_record;
+
 /// The shell lines that fetch the newest podman-shadow release and record its proof.
 #[path = "remote_prepare_podman_shadow_lines.rs"]
 pub mod remote_prepare_podman_shadow_lines;

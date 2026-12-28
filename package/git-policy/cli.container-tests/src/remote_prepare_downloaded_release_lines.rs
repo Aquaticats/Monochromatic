@@ -50,6 +50,7 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_OPENSSH_TARBALL_URL,
     RENTED_PANTS_PREFIX,
     RENTED_PNPM_PREFIX,
+    RENTED_PWSH_PREFIX,
 };
 /// What:
 /// imports RENTED_GIT_PREFIX.
@@ -230,6 +231,48 @@ pub fn pants_lines_of(release: &DownloadedRelease) -> Vec<String> {
         String::from("pants --version"),
         String::from("cd /"),
         String::from("rm --recursive --force /root/pants-version-check"),
+    ];
+}
+
+/// What:
+///  `pwsh_lines_of` unpacks the locked PowerShell 7 archive and links it by name.
+/// Why:
+///  The shell control asks pwsh for every word it claims the printed command is for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pwshLinesOf(release: PwshRelease): string[]
+/// ```
+pub fn pwsh_lines_of(release: &DownloadedRelease) -> Vec<String> {
+    return vec![
+        format!("if dev_tools_has pwsh {}; then", release.release),
+        String::from("  dev_tools_record_used pwsh"),
+        format!("  rm --recursive --force {RENTED_PWSH_PREFIX}"),
+        String::from("else"),
+        format!("if test ! -x {RENTED_PWSH_PREFIX}/pwsh; then"),
+        format!(
+            "  echo \"RENTED-MACHINE: installing pwsh {}\"",
+            release.release
+        ),
+        format!("  mkdir --parents {RENTED_PWSH_PREFIX}"),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 600 --output /root/pwsh.tar.gz {}",
+            release.tarball_url
+        ),
+        format!(
+            "  printf '%s  %s\\n' {} /root/pwsh.tar.gz | sha256sum --check --strict -",
+            release.tarball_sha256
+        ),
+        format!(
+            "  tar --extract --gzip --file /root/pwsh.tar.gz --directory {RENTED_PWSH_PREFIX}"
+        ),
+        String::from("  rm --force /root/pwsh.tar.gz"),
+        format!("  chmod 0755 {RENTED_PWSH_PREFIX}/pwsh"),
+        String::from("  dev_tools_record_installed pwsh"),
+        String::from("fi"),
+        String::from("fi"),
+        format!("ln --force --symbolic {RENTED_PWSH_PREFIX}/pwsh /usr/local/bin/pwsh"),
+        String::from("pwsh --version"),
     ];
 }
 
