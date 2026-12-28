@@ -64,3 +64,15 @@ Both proposals are withdrawn.
 So every resource goes into one sum in US dollars,
 with an hour of the owner at 10 and an hour of an agent at 5,
 and whatever useful work took beyond the leanest way to the same result is waste.
+
+## No repair before its cause is proven and the fix is agreed
+
+Claude had asked whether it may start the repairs of the plan that depend on no choice.
+The owner:
+
+> Repairing w/o having root causing and us having agreed on the proper permanent fix is just begging for poison.
+
+So no repair of this plan starts from its title.
+Each one first gets its cause,
+with proof,
+and a proposal for the permanent fix that the owner agrees to.
