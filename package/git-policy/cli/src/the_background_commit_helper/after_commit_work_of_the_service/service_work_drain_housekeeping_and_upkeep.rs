@@ -26,21 +26,15 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
-    CLAIMED,
     DONE,
     PENDING,
-    entries_oldest_first,
 };
 use std::path::{
     Path,
     PathBuf,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Instant;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::OnceLock;
@@ -63,95 +57,20 @@ fn id_of_claimed(item: &Claimed) -> String {
 }
 
 /// What:
-///  The last run of each housekeeping kind in each work directory,
-///  in memory only.
+///  Whether this round may start the housekeeping item it is holding:
+/// its slice still has room,
+/// or no housekeeping of this round has started yet.
 /// Why:
-///  The bound of a round cannot cut an item that has begun,
-/// so what may begin keeps the bound:
-/// an item whose last run took longer than what is left does not begin while anything waits.
-///
-/// Lock kept:
-///  The map is read and written by drain tasks of one service process for several work directories,
-///  and tests run several rounds at once;
-///  the lock covers only one lookup or insert and nothing touches a disk under it.
-static LAST_HOUSEKEEPING_RUN: OnceLock<Mutex<BTreeMap<(PathBuf, &'static str), Duration>>> =
-    OnceLock::new();
-
-/// An empty map of the last runs,
-/// for `OnceLock::get_or_init`.
-fn the_last_runs_map() -> Mutex<BTreeMap<(PathBuf, &'static str), Duration>> {
-    return Mutex::new(BTreeMap::new());
-}
-
-/// Remember how long one housekeeping item of `kind` in `work_dir` took.
-pub(super) fn remember_housekeeping_run(
-    work_dir: &Path,
-    kind: WorkKind,
-    took: Duration,
-) {
-    let runs: &Mutex<BTreeMap<(PathBuf, &'static str), Duration>> =
-        LAST_HOUSEKEEPING_RUN.get_or_init(the_last_runs_map);
-    match runs.lock() {
-        Ok(mut held) => {
-            held.insert((work_dir.to_path_buf(), kind.name()), took);
-        }
-        Err(poisoned) => {
-            poisoned
-                .into_inner()
-                .insert((work_dir.to_path_buf(), kind.name()), took);
-        }
-    }
-}
-
-/// How long the last run of `kind` in `work_dir` took,
-/// when one ran in this process.
-fn last_housekeeping_run(
-    work_dir: &Path,
-    kind: WorkKind,
-) -> Option<Duration> {
-    let runs: &Mutex<BTreeMap<(PathBuf, &'static str), Duration>> =
-        LAST_HOUSEKEEPING_RUN.get_or_init(the_last_runs_map);
-    let key = (work_dir.to_path_buf(), kind.name());
-    return match runs.lock() {
-        Ok(held) => held.get(&key).copied(),
-        Err(poisoned) => poisoned.into_inner().get(&key).copied(),
-    };
-}
-
-/// Whether a person or a program waits for a record of `work_dir` now.
-fn anything_waits(work_dir: &Path) -> bool {
-    for state in [PENDING, CLAIMED] {
-        for (id, _) in entries_oldest_first(work_dir, state) {
-            for kind in [WorkKind::Push, WorkKind::SnapshotAhead, WorkKind::Relink] {
-                if id.starts_with(format!("{}-", kind.name()).as_str()) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
-
-/// What:
-///  Whether a round may start one housekeeping item of `kind` of `work_dir` now.
-/// Why:
-///  The bound decides what begins and cannot cut an item already begun;
-///  an item whose last run took longer than what is left does not begin while anything waits,
-///  while nothing waits it may begin so housekeeping goes on.
-///  The first item of a round starts whatever its slice spent,
-///  unless that rule holds.
-pub(super) fn may_start_housekeeping_item(
+///   The bound is about how much housekeeping a round starts,
+/// so the first item of a round always starts.
+/// A round that could spend its whole slice on the listing,
+/// the settling of the claims it refused and the steps of the kinds before this one would otherwise leave every item for a
+///  later round that would spend its slice the same way,
+/// so a repository's trash would be left to a round that never comes and the loop of later rounds would spin.
+pub(super) fn may_start_housekeeping(
     slice: &HousekeepingOfOneRound,
     started: &mut bool,
-    work_dir: &Path,
-    kind: WorkKind,
 ) -> bool {
-    if anything_waits(work_dir)
-        && let Some(took) = last_housekeeping_run(work_dir, kind)
-        && took > slice.remaining()
-    {
-        return false;
-    }
     if *started && slice.spent() {
         return false;
     }
@@ -207,12 +126,7 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
         }
         // The person's push is the backup and the upkeep is what keeps the repository cheap to read, so a round that has
         //  spent its housekeeping ends here and the rest waits for a later round, named below.
-        if !may_start_housekeeping_item(
-            slice,
-            housekeeping_has_started,
-            work_dir,
-            WorkKind::Maintenance,
-        ) {
+        if !may_start_housekeeping(slice, housekeeping_has_started) {
             left_for_a_later_round.push(item);
             continue;
         }
@@ -253,7 +167,6 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
                 upkeep_began.elapsed().as_millis()
             ).as_str()),
         };
-        remember_housekeeping_run(work_dir, WorkKind::Maintenance, upkeep_began.elapsed());
         let settled_state: &'static str = if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
             PENDING
         } else {

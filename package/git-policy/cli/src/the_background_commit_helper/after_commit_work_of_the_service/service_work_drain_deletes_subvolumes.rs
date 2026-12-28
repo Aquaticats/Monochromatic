@@ -16,11 +16,7 @@
 //! ```
 
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::{
-    may_start_housekeeping_item,
-    remember_housekeeping_run,
-};
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::may_start_housekeeping;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::run_landed_sweeps_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words;
@@ -55,30 +51,17 @@ pub(crate) async fn delete_subvolumes_and_run_sweeps_awaiting<H: WorkHandlers + 
     if deletions.is_empty() && sweeps.is_empty() {
         return Some(held_claims);
     }
+    if !may_start_housekeeping(slice, housekeeping_has_started) {
+        left_for_a_later_round.append(&mut deletions);
+        left_for_a_later_round.append(&mut sweeps);
+        return Some(held_claims);
+    }
     let mut held: HeldClaims = held_claims;
     if !deletions.is_empty() {
-        if may_start_housekeeping_item(
-            slice,
-            housekeeping_has_started,
-            work_dir,
-            WorkKind::SubvolumeDelete,
-        ) {
-            held = delete_subvolumes_awaiting(held, work_dir, deletions, handlers).await?;
-        } else {
-            left_for_a_later_round.append(&mut deletions);
-        }
+        held = delete_subvolumes_awaiting(held, work_dir, deletions, handlers).await?;
     }
     if !sweeps.is_empty() {
-        if may_start_housekeeping_item(
-            slice,
-            housekeeping_has_started,
-            work_dir,
-            WorkKind::LandedSweep,
-        ) {
-            held = run_landed_sweeps_awaiting(held, work_dir, sweeps, handlers).await?;
-        } else {
-            left_for_a_later_round.append(&mut sweeps);
-        }
+        held = run_landed_sweeps_awaiting(held, work_dir, sweeps, handlers).await?;
     }
     return Some(held);
 }
@@ -116,9 +99,7 @@ pub(crate) async fn delete_subvolumes_awaiting<H: WorkHandlers + Sync + ?Sized>(
             item.item.repository.clone()
         };
         let _turn = hold_the_worktrees_turn(key.as_path()).await;
-        let ran: std::time::Instant = std::time::Instant::now();
         let verdict: Verdict = handlers.subvolume_delete_awaiting(&item.item).await;
-        remember_housekeeping_run(work_dir, WorkKind::SubvolumeDelete, ran.elapsed());
         match settle_with_the_words(held, work_dir, item, verdict, "subvolume delete").await {
             Some(back) => held = back,
             None => return None,

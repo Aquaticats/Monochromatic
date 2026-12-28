@@ -18360,12 +18360,7 @@ now inside these bounds:
   the bound decides what a round starts,
   and the line a round logs when it leaves housekeeping for later says that the bound cannot cut an item that has begun.
   The first housekeeping item a round finds starts whatever its slice has spent,
-  so a round cannot leave every item to a later round that would spend its slice the same way;
-  while a person or a program waits for a record of that work directory,
-  an item whose last run took longer than what is left of the bound does not begin,
-  so the bound is kept by what may begin:
-  the length of the last run of that kind in that work directory is remembered in the service's memory,
-  and compared with what the bound has left before the item starts.
+  so a round cannot leave every item to a later round that would spend its slice the same way.
   The place the removals leave free and the beat are what serve a client while a started item lasts.
   The connection that carries the beats is accepted before the recovery of the batch an earlier service left open,
   so a service that is recovering still greets and still beats,

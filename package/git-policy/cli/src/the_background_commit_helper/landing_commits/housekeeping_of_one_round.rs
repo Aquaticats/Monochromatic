@@ -31,10 +31,7 @@
 //! and the one place of the blocking pool this round leaves free
 //! (`places_a_round_may_take`) keeps the steps that answer a client running while that item lasts.
 //! The bound cannot cut an item that has begun,
-//! and the round's own line says so;
-//! while anything waits,
-//!  an item whose last run took longer than what is left does not begin,
-//! so the bound is kept by what may begin.
+//! and the round's own line says so.
 //! The first housekeeping item a round finds starts whatever its slice has already spent,
 //! so a round that spent its slice on the claim and the settling that come before the housekeeping cannot leave every item
 //!  to a later round that would spend its slice the same way.
@@ -123,11 +120,6 @@ impl HousekeepingOfOneRound {
     /// How long this round was allowed.
     pub fn bound(&self) -> Duration {
         return self.bound;
-    }
-
-    /// How much of this round's bound is left to begin housekeeping in.
-    pub fn remaining(&self) -> Duration {
-        return self.bound.saturating_sub(self.began.elapsed());
     }
 }
 

@@ -48,7 +48,6 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     AnswersAsTheyCome,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::remember_housekeeping_run;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
@@ -593,7 +592,6 @@ where
         let mut running: Vec<Pin<Box<dyn Future<Output = Verdict> + Send + '_>>> =
             Vec::with_capacity(wave.len());
         let mut starting: Vec<usize> = Vec::with_capacity(wave.len());
-        let mut started_at: Vec<std::time::Instant> = Vec::with_capacity(wave.len());
         for index in &wave {
             // The bound is asked as each item is put in flight, so a wave still starts its items together and the items after
             //  it keep their turn for a later round.
@@ -602,16 +600,10 @@ where
                 continue;
             }
             starting.push(*index);
-            started_at.push(std::time::Instant::now());
             running.push(ask(handlers, &items[*index].item));
         }
         let mut answers: AnswersAsTheyCome<'_, Verdict> = AnswersAsTheyCome::starting(running);
         while let Some((at, answer)) = answers.the_next_answer().await {
-            remember_housekeeping_run(
-                work_dir,
-                items[starting[at]].item.kind,
-                started_at[at].elapsed(),
-            );
             let verdict: Verdict = match answer {
                 AnAnswer::Answered(answered) => answered,
                 // One item's handler stopped unexpectedly: that item fails with what happened, and the rest of its wave goes on.

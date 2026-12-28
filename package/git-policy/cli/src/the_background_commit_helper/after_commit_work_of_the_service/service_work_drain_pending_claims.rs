@@ -340,12 +340,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => break 'round,
             };
         let prewarms_wide: usize = housekeeping_items_side_by_side(prewarmed.len(), host);
-        let mut may_start_prewarm_now = may_start_now(
-            &slice,
-            &mut housekeeping_has_started,
-            work_dir.as_path(),
-            WorkKind::Prewarm,
-        );
+        let mut may_start_prewarm_now = may_start_now(&slice, &mut housekeeping_has_started);
         match run_and_settle_what_the_round_may_start(
             held,
             work_dir.as_path(),
