@@ -1008,51 +1008,85 @@ fn repository_with_a_nested_repository(fixture: &Fixture) -> NestedRepository {
     };
 }
 
-/// The place one audit line names for the saved copy of `path`,
-/// which the line writes as `<path> => <place>`.
-fn saved_place(
-    line: &str,
-    path: &str,
-) -> PathBuf {
-    let marker: String = format!("\"{path} => ");
-    let start: usize = line
-        .find(marker.as_str())
-        .unwrap_or_else(|| panic!("no copy of {path} in {line}"))
-        + marker.len();
-    let rest: &str = &line[start..];
-    let end: usize = rest.find('"').expect("a copy's place ends its entry");
-    return PathBuf::from(&rest[..end]);
+/// The commit a nested repository's `inner` branch points at.
+fn nested_repository_tip(
+    fixture: &Fixture,
+    nested: &Path,
+) -> String {
+    let output: Output = git(fixture, nested, &["rev-parse", "refs/heads/inner"]);
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_owned();
 }
 
-/// The one audit line a save of a nested repository leaves,
-/// or a failure naming what was written instead.
-fn saved_nested_repository_line(lines: &[String]) -> String {
+/// The one plain line a person reads for a nested repository the clean deletes.
+fn deleted_nested_repository_notice(path: &str) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: this clean deletes the Git repository {path} and everything in it."
+    );
+}
+
+/// The one audit line a clean that deleted a nested repository leaves.
+fn clean_allowed_audit_line(lines: &[String]) -> String {
     let matching: Vec<&String> = lines
         .iter()
         .filter(|line| {
-            return line.contains("\"outcome\":\"saved-nested-repository\"");
+            return line.contains("\"outcome\":\"allowed\"");
         })
         .collect();
-    assert_eq!(
-        matching.len(),
-        1,
-        "one saved-nested-repository line among {lines:?}"
-    );
-    return matching.first().expect("the saved line").to_string();
+    assert_eq!(matching.len(), 1, "one allowed line among {lines:?}");
+    return matching.first().expect("the allowed line").to_string();
+}
+
+/// The nested repositories an audit line names,
+/// each with its path and branch tips.
+fn nested_repositories_of(line: &str) -> Vec<serde_json::Value> {
+    let record: serde_json::Value = serde_json::from_str(line).expect("a JSON audit line");
+    return record["facts"]["nestedRepositories"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no nestedRepositories in {line}"))
+        .clone();
+}
+
+/// The tip of `reference` in the one nested repository named `path` of an audit line.
+fn nested_repository_tip_of(
+    line: &str,
+    path: &str,
+    reference: &str,
+) -> String {
+    for repository in nested_repositories_of(line) {
+        if repository["path"].as_str() != Some(path) {
+            continue;
+        }
+        let refs: &Vec<serde_json::Value> = repository["refs"]
+            .as_array()
+            .unwrap_or_else(|| panic!("no refs in {repository}"));
+        for each in refs {
+            if each["ref"].as_str() == Some(reference) {
+                return each["object"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("no object in {each}"))
+                    .to_owned();
+            }
+        }
+    }
+    panic!("{path} {reference} missing from {line}");
 }
 
 /// What:
 ///  A clean with a second force deletes a nested repository whole,
-/// and every byte it holds is kept first.
+///  as real Git does,
+///  and the wrapper names it and logs what it took.
 /// Why:
-///   The nested repository's modified tracked file and its untracked file are the person's work,
-///  which no other copy of the repository holds;
-///  refusing the clean would only move the same loss to `rm -rf`,
-///  so the repository is moved beside the audit log and the clean runs as typed.
+///  The owner answered on 2026-11-15 "Delete and log (Recommended)":
+///  the clean deletes the nested repository as Git does,
+///  the wrapper logs the command and what went with its path and branch tips,
+///  and no saved copy is kept.
 #[test]
-fn a_clean_that_would_delete_a_nested_repository_keeps_it_whole() {
+fn a_clean_that_would_delete_a_nested_repository_deletes_it_and_names_it() {
     let fixture: Fixture = fixture("discard-clean-nested-repository");
     let found: NestedRepository = repository_with_a_nested_repository(&fixture);
+    let tip: String = nested_repository_tip(&fixture, found.nested.as_path());
     // Real Git's own reading: the second force is what removes the nested repository, not the first.
     let dry: Output = git(
         &fixture,
@@ -1081,43 +1115,49 @@ fn a_clean_that_would_delete_a_nested_repository_keeps_it_whole() {
         !found.nested.exists(),
         "the clean left the nested repository where Git deletes it"
     );
+    assert!(
+        !found
+            .repo
+            .join(".git/monochromatic-git-policy-cli/discarded")
+            .exists(),
+        "the wrapper kept a copy where the owner decided it keeps none"
+    );
     let lines: Vec<String> = audit_lines_since(found.repo.as_path(), before);
-    let line: String = saved_nested_repository_line(lines.as_slice());
+    assert!(
+        lines.iter().all(|line| {
+            return !line.contains("saved-nested-repository");
+        }),
+        "the clean still recorded a saved copy: {lines:?}"
+    );
+    let line: String = clean_allowed_audit_line(lines.as_slice());
     for field in ["\"form\":\"CleanIgnoredOnly\"", "\"worktree\":\"linked\""] {
         assert!(line.contains(field), "{field} missing from {line}");
     }
-    // The place holds the work and the nested repository's own history, not only its files.
-    let place: PathBuf = saved_place(line.as_str(), "nested");
     assert_eq!(
-        std::fs::read_to_string(place.join("tracked.txt")).expect("kept tracked file"),
-        "modified user data\n"
+        nested_repository_tip_of(line.as_str(), "nested", "refs/heads/inner"),
+        tip
     );
-    assert_eq!(
-        std::fs::read_to_string(place.join("untracked.txt")).expect("kept untracked file"),
-        "untracked user data\n"
-    );
-    assert!(
-        place.join(".git").exists(),
-        "the kept repository lost its own history"
-    );
-    // The notice names the repository and where it went, before Git runs.
+    // The one plain line names the repository before Git runs.
     let said: String = stderr_of(&observed);
-    let place_text: &str = place.to_str().expect("utf-8 fixture path");
-    assert!(said.contains("nested"), "{said}");
-    assert!(said.contains(place_text), "{said}");
+    let expected: String = deleted_nested_repository_notice("nested");
+    assert!(
+        said.lines().any(|line| return line == expected),
+        "{expected} missing from {said}"
+    );
     remove(&fixture);
 }
 
 /// What:
-///  The same nested repository through a clean that also deletes untracked files is kept whole too.
+///  The same nested repository through a clean that also deletes untracked files is named and logged too.
 /// Why:
 ///   `-x` asks the outer status,
 ///  which reports the ignored nested repository as nothing at all,
-///  so the same work is invisible to it and the same loss follows a second force.
+///  so the same repository goes at a second force and the line names it either way.
 #[test]
-fn a_clean_that_deletes_untracked_files_keeps_a_nested_repository_too() {
+fn a_clean_that_deletes_untracked_files_names_the_nested_repository_too() {
     let fixture: Fixture = fixture("discard-clean-nested-repository-x");
     let found: NestedRepository = repository_with_a_nested_repository(&fixture);
+    let tip: String = nested_repository_tip(&fixture, found.nested.as_path());
     let before: usize = audit_lines_of(found.repo.as_path()).len();
     let observed: Observed = run_wrapped(
         &fixture,
@@ -1131,12 +1171,17 @@ fn a_clean_that_deletes_untracked_files_keeps_a_nested_repository_too() {
         "the clean left the nested repository where Git deletes it"
     );
     let lines: Vec<String> = audit_lines_since(found.repo.as_path(), before);
-    let line: String = saved_nested_repository_line(lines.as_slice());
+    let line: String = clean_allowed_audit_line(lines.as_slice());
     assert!(line.contains("\"form\":\"CleanIgnored\""), "{line}");
-    let place: PathBuf = saved_place(line.as_str(), "nested");
     assert_eq!(
-        std::fs::read_to_string(place.join("tracked.txt")).expect("kept tracked file"),
-        "modified user data\n"
+        nested_repository_tip_of(line.as_str(), "nested", "refs/heads/inner"),
+        tip
+    );
+    let said: String = stderr_of(&observed);
+    let expected: String = deleted_nested_repository_notice("nested");
+    assert!(
+        said.lines().any(|line| return line == expected),
+        "{expected} missing from {said}"
     );
     remove(&fixture);
 }
@@ -1388,13 +1433,13 @@ fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_it
 
 /// What:
 ///  A clean at two forces typed below the worktree top finds the nested repository Git deletes there,
-///  and names it and the place it was kept.
+///  and names it in its plain line and its audit line.
 /// Why:
 ///  Git prints the names it removes from the directory the clean runs in,
 ///  and the wrapper read every name from the worktree top,
 ///  where `./inner` names nothing:
 ///  no repository was found,
-///  and Git deleted it at the second force with no saved copy and no line.
+///  and Git deleted it at the second force with no line at all.
 ///  Measured with Git 2.56.1:
 ///  `git clean -nffdX` typed in `sub` printed `Would remove ./inner`,
 ///  and the same clean at two forces deleted the repository inside it.
@@ -1448,6 +1493,17 @@ fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
         inner.as_path(),
         &["commit", "--quiet", "--message=inner"],
     );
+    let tip: String = String::from_utf8_lossy(
+        git(
+            &fixture,
+            inner.as_path(),
+            &["rev-parse", "refs/heads/inner"],
+        )
+        .stdout
+        .as_slice(),
+    )
+    .trim()
+    .to_owned();
     let before: usize = audit_lines_of(repo.as_path()).len();
     let observed: Observed = run_wrapped(
         &fixture,
@@ -1457,15 +1513,16 @@ fn a_clean_typed_below_the_top_finds_the_nested_repository_it_deletes() {
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
     assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
     let lines: Vec<String> = audit_lines_since(repo.as_path(), before);
-    let line: String = saved_nested_repository_line(lines.as_slice());
-    let place: PathBuf = saved_place(line.as_str(), "sub/inner");
-    assert!(
-        place.join(".git").exists(),
-        "the kept repository lost its own history"
-    );
+    let line: String = clean_allowed_audit_line(lines.as_slice());
     assert_eq!(
-        std::fs::read_to_string(place.join("inner.txt")).expect("the kept inner file"),
-        "the inner work\n"
+        nested_repository_tip_of(line.as_str(), "sub/inner", "refs/heads/inner"),
+        tip
+    );
+    let said: String = stderr_of(&observed);
+    let expected: String = deleted_nested_repository_notice("sub/inner");
+    assert!(
+        said.lines().any(|line| return line == expected),
+        "{expected} missing from {said}"
     );
     assert!(
         !inner.exists(),
@@ -1575,16 +1632,17 @@ fn nested_repository_at(
 }
 
 /// What:
-///  A clean whose typed dry run prints the parent directory of a nested repository keeps it whole.
+///  A clean whose typed dry run prints the parent directory of a nested repository names that repository.
 /// Why:
 ///  Git names the removed path,
 ///  and the repository sits below it rather than being it,
-///  so nothing but a look inside that path finds the work Git is about to delete.
+///  so nothing but a look inside that path finds what Git is about to delete.
 #[test]
-fn a_clean_keeps_a_nested_repository_below_an_untracked_directory() {
+fn a_clean_names_a_nested_repository_below_an_untracked_directory() {
     let fixture: Fixture = fixture("discard-clean-nested-below-untracked");
     let work: LinkedWorktree = repository_with_a_linked_worktree(&fixture, "repo", b"nested/\n");
     let nested: PathBuf = nested_repository_at(&fixture, work.linked.as_path(), "container/nested");
+    let tip: String = nested_repository_tip(&fixture, nested.as_path());
     // Real Git's own reading: the second force removes it, and the path Git names is the directory that holds it.
     let dry: Output = git(
         &fixture,
@@ -1608,20 +1666,16 @@ fn a_clean_keeps_a_nested_repository_below_an_untracked_directory() {
         "the clean left the nested repository where Git deletes it"
     );
     let line: String =
-        saved_nested_repository_line(audit_lines_since(work.repo.as_path(), before).as_slice());
-    assert!(line.contains("container/nested"), "{line}");
-    let place: PathBuf = saved_place(line.as_str(), "container/nested");
+        clean_allowed_audit_line(audit_lines_since(work.repo.as_path(), before).as_slice());
     assert_eq!(
-        std::fs::read_to_string(place.join("tracked.txt")).expect("kept tracked file"),
-        "modified user data\n"
+        nested_repository_tip_of(line.as_str(), "container/nested", "refs/heads/inner"),
+        tip
     );
-    assert_eq!(
-        std::fs::read_to_string(place.join("untracked.txt")).expect("kept untracked file"),
-        "untracked user data\n"
-    );
+    let said: String = stderr_of(&observed);
+    let expected: String = deleted_nested_repository_notice("container/nested");
     assert!(
-        place.join(".git").exists(),
-        "the kept repository lost its own history"
+        said.lines().any(|line| return line == expected),
+        "{expected} missing from {said}"
     );
     remove(&fixture);
 }
@@ -1726,64 +1780,6 @@ fn a_clean_git_refuses_moves_no_nested_repository() {
             return !line.contains("saved-nested-repository");
         }),
         "a clean Git refused recorded a saved repository: {lines:?}"
-    );
-    remove(&fixture);
-}
-
-/// What:
-///  A save that fails part way puts back every repository it already moved,
-/// and the rejection then says the truth.
-/// Why:
-///  The worktree must be exactly as the command found it when the command stops,
-///  and a repository left under the saved copies is one nobody was told about.
-#[test]
-fn a_save_that_fails_puts_back_the_repositories_it_moved() {
-    use std::os::unix::fs::PermissionsExt;
-    let fixture: Fixture = fixture("discard-clean-partial-save");
-    let work: LinkedWorktree =
-        repository_with_a_linked_worktree(&fixture, "repo", b"a/\ncontainer/\n");
-    let first: PathBuf = nested_repository_at(&fixture, work.linked.as_path(), "a");
-    let second: PathBuf = nested_repository_at(&fixture, work.linked.as_path(), "container/b");
-    let container: PathBuf = work.linked.join("container");
-    // Readable and traversable, so both dry runs still name both repositories, but not writable.
-    std::fs::set_permissions(container.as_path(), std::fs::Permissions::from_mode(0o500))
-        .expect("restrict the container");
-    let before: usize = audit_lines_of(work.repo.as_path()).len();
-    let observed: Observed = run_wrapped(
-        &fixture,
-        work.linked.as_path(),
-        &["clean", "-f", "-f", "-d", "-X"],
-    );
-    std::fs::set_permissions(container.as_path(), std::fs::Permissions::from_mode(0o700))
-        .expect("free the container");
-    assert_eq!(observed.code, Some(1), "{}", stderr_of(&observed));
-    // The rejection says what it did, and a put-back that worked makes both sentences true.
-    for expected in [
-        "nothing was changed",
-        "The repositories are still where they were",
-    ] {
-        assert!(
-            stderr_of(&observed).contains(expected),
-            "{expected} missing from {}",
-            stderr_of(&observed)
-        );
-    }
-    assert_eq!(
-        std::fs::read_to_string(first.join("untracked.txt"))
-            .expect("the first repository is where it was"),
-        "untracked user data\n"
-    );
-    assert_eq!(
-        std::fs::read_to_string(second.join("untracked.txt"))
-            .expect("the second repository is where it was"),
-        "untracked user data\n"
-    );
-    let lines: Vec<String> = audit_lines_since(work.repo.as_path(), before);
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(
-        lines[0].contains("\"outcome\":\"rejected\""),
-        "{}",
-        lines[0]
     );
     remove(&fixture);
 }
