@@ -46,13 +46,13 @@ const FIXTURES = new URL('github-run-failure-fixtures/', import.meta.url,).pathn
 const PUSH_CHECKS_RUN = 52_390_750_161;
 const PUSH_CHECKS_JOBS = join(FIXTURES, 'push-checks-jobs.json',);
 const PUSH_CHECKS_STATUS_JOB = 162_060_259_942;
-const PUSH_CHECKS_STATUS_LOG = join(FIXTURES, 'push-checks-status-job.log',);
+const PUSH_CHECKS_STATUS_LOG = join(FIXTURES, 'push-checks-status-job.log.txt',);
 const PACKAGE_TESTS_JOB = 162_054_638_291;
-const PACKAGE_TESTS_LOG = join(FIXTURES, 'package-tests-job.log',);
+const PACKAGE_TESTS_LOG = join(FIXTURES, 'package-tests-job.log.txt',);
 const RUST_LINT_JOB = 162_054_638_286;
-const RUST_LINT_LOG = join(FIXTURES, 'rust-lint-job.log',);
+const RUST_LINT_LOG = join(FIXTURES, 'rust-lint-job.log.txt',);
 const RUST_TESTS_JOB = 162_054_639_355;
-const RUST_TESTS_LOG = join(FIXTURES, 'rust-tests-job.log',);
+const RUST_TESTS_LOG = join(FIXTURES, 'rust-tests-job.log.txt',);
 
 /**
  The ZFS worktree-tests run's saved jobs and logs.
@@ -60,9 +60,9 @@ const RUST_TESTS_LOG = join(FIXTURES, 'rust-tests-job.log',);
 const ZFS_WORKTREE_RUN = 52_386_637_214;
 const ZFS_WORKTREE_JOBS = join(FIXTURES, 'zfs-worktree-jobs.json',);
 const ZFS_RED_SHARE_JOB = 162_045_023_875;
-const ZFS_RED_SHARE_LOG = join(FIXTURES, 'zfs-red-share-job.log',);
+const ZFS_RED_SHARE_LOG = join(FIXTURES, 'zfs-red-share-job.log.txt',);
 const ZFS_CHECK_JOB = 162_049_536_449;
-const ZFS_CHECK_LOG = join(FIXTURES, 'zfs-check-job.log',);
+const ZFS_CHECK_LOG = join(FIXTURES, 'zfs-check-job.log.txt',);
 
 /**
  The real list line of each saved run, as the shared list held it on 2026-12-28.
