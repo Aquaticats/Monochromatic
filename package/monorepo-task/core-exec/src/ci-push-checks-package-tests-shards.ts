@@ -30,7 +30,6 @@ import {
 } from './ci-push-checks-package-tests-machines.ts';
 import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import { takesNamespaceMachineForTheTypeScriptJobs, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,
@@ -230,9 +229,7 @@ export function packageTestsShardCountOf({
 
  @param targetMilliseconds - the wall time one part aims for
 
- @param machines - the machine choice the hand-started run asked for
-
- @param runnerName - the name of the runner the plan runs on
+ @param takesNamespaceMachine - whether the plan chose Namespace machines for the check's capable packages
 
  @param needs - the runner needs data
 
@@ -248,16 +245,14 @@ export function packageTestsShardMatrixOf({
   cwd = process.cwd(),
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
-  machines = 'github',
-  runnerName = '',
+  takesNamespaceMachine = false,
   needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
   readonly cwd?: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
-  readonly machines?: string;
-  readonly runnerName?: string;
+  readonly takesNamespaceMachine?: boolean;
   readonly needs?: readonly PackageRunnerNeed[];
 },): string {
   /**
@@ -279,14 +274,7 @@ export function packageTestsShardMatrixOf({
     targetMilliseconds,
     works,
   },);
-  /**
-   Whether this run asks the TypeScript jobs for Namespace machines.
-   */
-  const asksForNamespace = takesNamespaceMachineForTheTypeScriptJobs({
-    runnerName,
-    machines,
-  },);
-  if (!asksForNamespace) return shardMatrixOf({ shards, },);
+  if (!takesNamespaceMachine) return shardMatrixOf({ shards, },);
   if (works.length === 0) return shardMatrixOf({ shards: 1, },);
   /**
    The work items split by the machine a leg may take.

@@ -1,12 +1,8 @@
 /**
- Which machine a Rust check of the push checks takes: a Namespace machine when that saves the people who wait enough
- time, and a GitHub machine otherwise.
+ How many Namespace machines a check takes once the plan has sent it there, and the constants of that rule.
 
  A Namespace machine has more processors and keeps what the last run built, and its minutes come out of a monthly plan. A
- small selection gains little there. The plan writes the choice into the check's matrix leg, which both the job's machine
- and its last step read.
-
- A check takes one Namespace machine for all its packages until its time expected there passes ten minutes, and two
+ check takes one Namespace machine for all its packages until its time expected there passes ten minutes, and two
  machines above that, so the crates are cut over two cache volumes. Namespace keeps the cache volume only of a job that
  ends green (measured on 2026-12-26 in run 51950381251): with one machine or two, each leg keeps its job green there also
  with a red crate, so the volume survives. Only a leg on a Namespace machine hides its red from the job, so each of the
@@ -19,10 +15,8 @@
  @module
  */
 
-import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
-
 /**
- The time a Namespace machine has to save a check before the check takes one: the twelve minutes the owner named on
+ The time a Namespace machine has to save the whole run before a check takes one: the twelve minutes the owner named on
  2026-12-26 (doc/decision/ci-provider.md).
  */
 export const SAVING_THAT_PAYS_MILLISECONDS: number = 720_000;
@@ -39,38 +33,6 @@ export const SECOND_MACHINE_MILLISECONDS: number = 600_000;
 export const MOST_NAMESPACE_LEGS: number = 2;
 
 /**
- Whether a check takes a Namespace machine.
-
- A plan that runs on a GitHub machine sends every check to GitHub too: that is the nightly run, a request from a fork, and
- every run while `PUSH_CHECKS_ON_GITHUB_MACHINES` is set.
-
- @param estimatedMilliseconds - what the selected packages take on GitHub's machines, summed
-
- @param timesFaster - how many times faster one Namespace machine does the same work
-
- @param runnerName - the name of the runner the plan runs on
-
- @returns whether it does
-
- @example
- ```ts
- takesNamespaceMachine({ estimatedMilliseconds: 3_600_000, timesFaster: 4, runnerName: 'nsc-runner-1' }); // true
- ```
- */
-export function takesNamespaceMachine({
-  estimatedMilliseconds,
-  timesFaster,
-  runnerName,
-}: {
-  readonly estimatedMilliseconds: number;
-  readonly timesFaster: number;
-  readonly runnerName: string;
-},): boolean {
-  if (!runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,)) return false;
-  return (estimatedMilliseconds - (estimatedMilliseconds / timesFaster)) >= SAVING_THAT_PAYS_MILLISECONDS;
-}
-
-/**
  How many Namespace machines a check takes, from the time it is expected to take there and how many crates it has.
 
  Zero means the check stays on GitHub's machines. One or two means a Namespace machine each, never more than there are
@@ -80,7 +42,7 @@ export function takesNamespaceMachine({
 
  @param timesFaster - how many times faster one Namespace machine does the same work
 
- @param runnerName - the name of the runner the plan runs on
+ @param takesNamespaceMachine - whether the plan chose a Namespace machine for the check
 
  @param packageCount - how many crates the check runs, so no machine is left without one
 
@@ -88,25 +50,21 @@ export function takesNamespaceMachine({
 
  @example
  ```ts
- namespaceMachineCountOf({ estimatedMilliseconds: 3_600_000, timesFaster: 4, runnerName: 'nsc-runner-1', packageCount: 20 }); // 2
+ namespaceMachineCountOf({ estimatedMilliseconds: 3_600_000, timesFaster: 4, takesNamespaceMachine: true, packageCount: 20 }); // 2
  ```
  */
 export function namespaceMachineCountOf({
   estimatedMilliseconds,
   timesFaster,
-  runnerName,
+  takesNamespaceMachine = true,
   packageCount = Number.POSITIVE_INFINITY,
 }: {
   readonly estimatedMilliseconds: number;
   readonly timesFaster: number;
-  readonly runnerName: string;
+  readonly takesNamespaceMachine?: boolean;
   readonly packageCount?: number;
 },): number {
-  if (!takesNamespaceMachine({
-    estimatedMilliseconds,
-    timesFaster,
-    runnerName,
-  },)) return 0;
+  if (!takesNamespaceMachine) return 0;
   /**
    What one Namespace machine is expected to take.
    */

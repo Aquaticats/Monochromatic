@@ -103,6 +103,9 @@ checks and measurements live in the round's report.
 - `search_matcher`:
   normalization,
   query terms,
+  the rule for where a term may begin (including anywhere in a run of Chinese,
+  Japanese or Korean characters,
+  while a Korean match stays at a syllable start),
   relevance tiers and highlight ranges.
 - `search_results`:
   `SearchResult`,
@@ -158,6 +161,28 @@ Growth does not see work that is many times too large at both sizes,
 so a keystroke may also test no more titles than the library has tracks.
 The test prints its counts at both sizes,
 and a slowdown that repeats work per entry turns it red.
+
+## Memory for names with Chinese, Japanese or Korean characters
+
+`tests/million_track_index_bytes_half_japanese.rs` counts `SearchIndexParts::heap_bytes`
+after `replace_library` for one million invented names,
+every second one Japanese.
+Run it with:
+
+```sh
+# package/music-player/search-core
+cargo nextest run --release --locked --offline \
+  --test million_track_index_bytes_half_japanese \
+  --run-ignored only --no-capture
+```
+
+Before D197 added a key at each character inside a Chinese,
+Japanese or Korean run,
+the index took 133,983,814 bytes for that library,
+133 bytes a track.
+After the change it took 166,901,306 bytes,
+166 bytes a track.
+The difference covers the extra first-character and two-character keys and the one-character answers held for them.
 
 ## Root-order collation data
 
