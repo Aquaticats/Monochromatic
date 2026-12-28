@@ -281,3 +281,7 @@ the Git wrapper or a skill.
 
 So what ends leftovers at the providers may be a task on the owner's computer.
 It does not have to be set at each provider.
+
+## Nothing is measured when the answer changes nothing
+
+> Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?
