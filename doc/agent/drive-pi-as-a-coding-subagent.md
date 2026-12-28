@@ -8,7 +8,7 @@ and the quirks seen while doing so.
 It builds on `doc/agent/drive-pi-as-a-subagent.md`,
 which covers the RPC protocol itself.
 The runs were made on 2026-11-07 against Pi 1.5.0 with `synthetic` / `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`.
-The task they served is in `doc/handover/pi-goal-reviewer-human-input-rubric.md`.
+The task they served is in `doc/agent/pi-goal-extension-driven-through-rpc.md`.
 
 ## Setup that worked
 
@@ -363,8 +363,7 @@ What the feed showed:
   `openSemanticFile`) instead of findings.
   The cause of that trace was not read.
 
-Whether the result is satisfactory is judged in `doc/handover/pi-goal-reviewer-human-input-rubric.md`
-and recorded in `doc/agent/pi-goal-extension-driven-through-rpc.md` when the comparison is done.
+Whether the result is satisfactory is recorded in `doc/agent/pi-goal-extension-driven-through-rpc.md`.
 
 ## A small wording change on `neuralwatt`, run 2026-11-08T13:10:43-05:00
 

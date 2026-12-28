@@ -1165,7 +1165,7 @@ all pass.
 Decision by the owner:
 "Real gain real risk.
 We're high rollers."
-The three removals ranked first in `doc/handover/wrapper-sync-attribution.md` are done,
+The three removals ranked first in [the sync attribution](#sync-attribution-of-one-wrapped-commit) are done,
 each in its own commit,
 and the exposure each one accepts is recorded here.
 A kill leaves the page cache intact,
@@ -1553,6 +1553,95 @@ and `fault_remote::an_auto_push_with_a_git_lfs_that_never_exits_is_stopped_with_
 failed once under load and passed on its own;
 every other test passed (2375 of 2376 unit,
 349 of 351 binary).
+
+## Sync attribution of one wrapped commit
+
+Measured 2026-11-04 on Git 2.56.0,
+three traced runs per scenario,
+on btrfs,
+with `strace -f -tt -y` over `fsync,fdatasync,sync_file_range,syncfs,sync,msync`:
+only `fsync` appeared,
+no file was opened with `O_SYNC` or `O_DSYNC`,
+and the run-to-run spread was zero in every scenario.
+The scripts were scratch (`~/temp/agent/m78/sync-attribution.ts`,
+`run-all.ts`,
+`summarize.ts`,
+`index-pack-fsync-probe.ts`),
+never committed;
+the counts below are their durable part.
+
+- Cold commit (first wrapped commit in a fresh repository):
+  36 syncs,
+  33 wrapper (18 file and 15 directory syncs) and 3 `git index-pack`.
+- Warm and steady commits (second and seventh):
+  35 syncs each,
+  28 wrapper (17 file and 11 directory syncs),
+  3 `git index-pack`,
+  3 `git pack-objects` and 1 `git multi-pack-index write` for Git's automatic maintenance.
+- Amend in a fresh repository:
+  36 syncs,
+  33 wrapper and 3 `git index-pack`.
+- `git status --short` through the wrapper:
+  0 syncs in all three runs,
+  and the trace saw the processes and 60 `openat` calls,
+  so this is a measured zero.
+- The same explicit-path commit by `/usr/bin/git` directly:
+  0 syncs in all three runs;
+  direct Git writes loose objects,
+  the ref and the index without any sync under its default `core.fsync`.
+- No existing wrapper opt-out removes a sync of a commit:
+  `--no-worktree-copy` and `--no-enforce-only` each kept the cold 36 syncs,
+  and a staged commit with `--no-enforce-only` made the same 36 syncs and the same journal records.
+- Every child Git process except `index-pack` and the maintenance commands made no sync:
+  `init`,
+  `update-ref` (shadow and real),
+  `symbolic-ref`,
+  `read-tree`,
+  `add`,
+  `diff`,
+  `write-tree`,
+  the shadow `commit`,
+  `pack-objects --stdout`,
+  `reset`,
+  `show`,
+  `diff-tree`,
+  `remote`,
+  `rev-parse`,
+  `ls-files`,
+  `cat-file`,
+  `config`,
+  `for-each-ref` and `maintenance run`.
+  The real `index.lock` and the ref update are not synced.
+- The `index-pack` syncs are Git honoring its default `core.fsync`:
+  a probe on a tiny pack made 3 syncs by default and 0 with `-c core.fsync=none` or with
+  `-c core.fsync=-pack,-pack-metadata`.
+
+Ranked removals and their recorded outcome:
+removing the benign records' syncs (9),
+the shadow `packed-refs` sync (1),
+four directory syncs (4),
+and the migration `index-pack` syncs (3) were implemented;
+migrating small object sets as loose objects,
+at most 7 syncs per commit and a landing design change,
+was measured and not kept because it breaks three tests and the pack keep.
+The landing now imports objects with `git fast-import`,
+and drops packs from that import's `core.fsync` where loose objects are not flushed
+(`package/git-policy/cli/src/running_the_real_git_program/reading_every_git_setting_once_and_looking_them_up/config_snapshot.rs`).
+
+The durability reasoning rests on assumptions,
+not on tests here:
+this host's filesystem is btrfs,
+for which the ordering promises of ext4 `data=ordered` do not carry over,
+and a kill leaves the page cache intact,
+so only the recorded tearing harness and code reading speak to a power loss.
+
+Open,
+not measured:
+what triggers the automatic maintenance repack on every commit after the first.
+A rerun of `maintenance run --auto` on a repository already repacked to two packs did nothing,
+and two packs is far below `gc.autoPackLimit`,
+so whether the pack count,
+the multi-pack-index or another rule fires it is open.
 
 ## Results of the hook-entry and configuration-snapshot slices
 

@@ -262,8 +262,10 @@ Owner review remains open.
   they fail in milliseconds,
   and they stop the moment the build ends.
 - Running the suite in a linked worktree does not isolate it,
-  because this repository's worktrees share one `CARGO_TARGET_DIR`
-  (`doc/planning/cargo-shadow-lean-build-folders.md` and `mise.toml`).
+  because every worktree builds into one shared build base on this host.
+  The base is set in `~/.cargo/config.toml`,
+  not in the repository,
+  and `package/cargo-shadow/cli/README.md` describes it.
 
 ## Upstream filing artifact
 

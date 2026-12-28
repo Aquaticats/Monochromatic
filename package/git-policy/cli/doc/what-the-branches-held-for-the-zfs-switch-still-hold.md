@@ -451,7 +451,7 @@ Page:
 Page:
 [shadow tool branches][shadow-page],
 piece 1;
-the handover [cargo-shadow lean build folders][lean-handover].
+the cargo-shadow [README][lean-handover].
 
 - `fix/cargo-shadow-lean-deadline-ends-a-pass-and-a-pass-keeps-up` (tip `743059e153`):
   **on `main` in another form**,
@@ -547,7 +547,7 @@ piece 5.
 [shadow-page]: shadow-tool-branches-of-november-read-against-main-2026-12-15.md
 [issue-6385-page]: issue-6385-the-gates-checkout-and-the-journal-a-controls-service-reached.md
 [states-6383-page]: the-states-issue-6383-leaves-free-2026-12-02.md
-[lean-handover]: ../../../../doc/handover/cargo-shadow-lean-build-folders.md
+[lean-handover]: ../../../../package/cargo-shadow/cli/README.md
 [planning-6401]: ../../../../doc/planning/what-is-left-to-build-of-the-commit-design-of-early-november.md
 [survey-6425]: ../../../../doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6425-report.md
 [survey-6426]: ../../../../doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6426-report.md

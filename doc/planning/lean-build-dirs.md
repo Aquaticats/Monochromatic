@@ -1492,8 +1492,8 @@ and the section "Measured picks" holds the numbers.
   B and E keep them lean;
   G is not built.
 - The two open items among the original questions were answered on 2026-11-08;
-  their answers sit beside the questions,
-  and section "Open" of `doc/handover/cargo-shadow-lean-build-folders.md` holds the measurements.
+  their answers sit beside the questions below,
+  and the current lean behavior and its limits stand in `package/cargo-shadow/cli/README.md`.
 
 The original questions follow.
 

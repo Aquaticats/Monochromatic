@@ -315,9 +315,8 @@ and the one prompt-only arm with two denials repeated the same instruction rewor
 on counts too small to separate the builds.
 The post-filter never replaced any guidance in the runs where its audit field was visible,
 so the prompt change alone produced compliant guidance there.
-The detail,
-the setup,
-and the open decision are in `doc/handover/pi-goal-reviewer-human-input-rubric.md`.
+The detail and setup are recorded here;
+issue 6270 is closed.
 
 Side effects of shell-capable arms worth knowing before the next run:
 with bash enabled the primary compiled and ran a Collatz verifier (one build used OpenMP) and wrote scripts into `/tmp`

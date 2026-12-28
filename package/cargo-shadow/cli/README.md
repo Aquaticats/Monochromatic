@@ -2749,6 +2749,12 @@ caps) are in `src/lean_policy.rs`,
 each beside the measurement it rests on,
 and are coordinator picks with the owner's veto open.
 
+Point `CARGO_HOME` at an empty directory when running the binary against a fixture:
+with the real one it reads the real `build.build-dir` and sweeps the real host build base.
+An early debug build did that on 2026-11-07;
+the released binary now ignores a closed output pipe,
+and the next run finishes a stopped run's leftover trash.
+
 A dry run previews one kind of cleanup in a checkout without removing anything:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records.cast">
@@ -3287,6 +3293,9 @@ The mechanisms
   119 verification directories,
   nothing due for removal),
   which is why a producing task names its own directory instead of running the whole pass.
+  Not measured:
+  what the scoped sweep costs on a package whose records are due,
+  and what each producing task now takes.
 - E,
   size caps per profile directory with oldest-first eviction.
   Entries touched within the grace period are never evicted.

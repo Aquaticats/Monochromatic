@@ -381,7 +381,7 @@ and say how long it waited.
   two builds in one directory serialize on Cargo's build directory lock.
 - A tree removed when its run ends.
   `cargo-shadow lean` already removes a build tree only after proving nothing uses it
-  (`doc/handover/cargo-shadow-lean-build-folders.md`),
+  (`package/cargo-shadow/cli/README.md`),
   and it removed nothing on 2026-11-12 because every tree belonged to a working run.
   A per-run tree that ends with its run needs the run to say when it ends,
   which the driver does not do today:

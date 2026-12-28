@@ -35,6 +35,13 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 
 Keep project `.pi/settings.json` package-free unless the guardrail becomes shared project policy.
 
+Loading this plugin before `@monochromatic-dev/git-executable-core/ts` is linked in the main checkout makes Pi exit at start with
+`Failed to load extension`.
+`pnpm install --offline --frozen-lockfile` in the main checkout links it;
+otherwise remove the entry.
+A Pi process already running loads its extensions at start,
+so it is not covered until it restarts.
+
 ## Built-in behavior
 
 ### `bun test` Bash blocking

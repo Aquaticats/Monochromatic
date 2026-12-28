@@ -477,6 +477,11 @@ run the real Git unchanged.
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
    one line names the command to run.
+  The Cargo clone is whichever build directory `cargo metadata` reports for the person's `PATH`:
+  with the shadow on `PATH` that is the toolchain-keyed folder and without it Cargo's hash-shaped folder,
+  measured on 2026-11-08 as 929 MiB against 2.0 KiB,
+  so without the shadow the repair cannot carry the source checkout's keyed state.
+  The rule that names the keyed folder stays in cargo-shadow and is not repeated here.
   For the steps,
   the record fields and the failures,
   see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
@@ -9238,8 +9243,7 @@ fractional or non-numeric value is ignored.
   at a terminal or without one,
    while a key without a passphrase needs no agent at all,
    which a control against a throwaway `sshd` proves.
-  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"`
-   in bash and zsh,
+  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"` in bash and zsh,
    `eval (ssh-agent -c)` in fish,
    or `ssh-agent -s | ForEach-Object { if ($_ -match '^(\w+)=([^;]*)') { Set-Item "Env:$($Matches[1])" $Matches[2] } }` in pwsh,
    whose own syntax the Bourne form is not) and load the key with
@@ -10424,8 +10428,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native.rented.test` runs the library's controls
   and `native.rented.test.binary` the executable's,
   each repeating its own local task's cargo line word for word.
-  Where those tests spend their time is in
-  [where the tests spend their time](doc/where-the-tests-spend-their-time.md).
+  Where those tests spend their time is in [where the tests spend their time](doc/where-the-tests-spend-their-time.md).
   The check and Clippy only compile,
   so with `--backend auto` they rent a container and no machine:
   the container fetches this worktree's pushed commit,

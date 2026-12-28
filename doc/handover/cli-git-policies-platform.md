@@ -1526,7 +1526,7 @@ path.
   external consumer,
   direct TUI,
   and original-command verification.
-  `doc/handover/pi-bash-result-loss.md` contains the resume evidence.
+  `doc/troubleshooting/pi-bash-output-spool-write-failure.md` contains the diagnosis and evidence.
 - The first packed run exposed fixture assertions that expected the policy-local code rather than the public qualified
   code.
   The maintained fixture now asserts `mono/forbidden-root-context/root-context-forbidden`.
