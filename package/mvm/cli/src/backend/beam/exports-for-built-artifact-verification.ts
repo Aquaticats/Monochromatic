@@ -210,6 +210,7 @@ export {
 export {
   COMMAND_START_WAIT_ENV,
   MACHINE_QUESTION_TIMEOUT_ENV,
+  STREAM_EXEC_TIMEOUT_ENV,
 } from './stream-beam-command.ts';
 export {
   GUEST_EARLY_WRITEBACK_BYTES,

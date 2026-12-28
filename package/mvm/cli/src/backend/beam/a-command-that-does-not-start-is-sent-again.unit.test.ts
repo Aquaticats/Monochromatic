@@ -31,6 +31,7 @@ import {
 import {
   commandStartClaimLines,
   RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS,
+  STREAM_EXEC_TIMEOUT_ENV,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -66,6 +67,18 @@ const CASE_START_WAIT_MS = '400';
  ordinary stand-in start.
  */
 const CASE_QUESTION_TIMEOUT_MS = '3000';
+
+/**
+ Stream bound this case gives the hanging sending, longer than the case's own
+ ten-second bound so red without the claim retry fails at the case bound.
+ */
+const CASE_STREAM_TIMEOUT_MS = '60000';
+
+/**
+ Bound within which the retried claim question must finish the run, several
+ start waits plus process startup and far below the stream bound.
+ */
+const CASE_CLAIM_RETRY_BOUND_MS = 8_000;
 
 /**
  File the stand-in appends one line per phase command it actually ran.
@@ -438,6 +451,59 @@ await describe({
             expect(calls.filter(function isPhaseSending(call,) {
               const joined = call.join(' ',);
               return joined.includes('echo mvm-second-fails',) && joined.includes('vm exec',);
+            },),).toHaveLength(2,);
+            expect(await phaseRunLines({ state, },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'asks again who holds the claim when the first token question gets no answer',
+          timeout: 10_000,
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                phaseSends: [{
+                  behavior: 'never-starts',
+                  contains: 'echo mvm-claim-question-retry',
+                  reply: {
+                    exit_code: 7,
+                    stderr: '',
+                    stdout: 'the whole retried output\n',
+                  },
+                },],
+                claimQuestionHangsTimes: 1,
+              },
+            },);
+            /**
+             When this run started, to show the retried question ends it well
+             below the hanging sending's stream bound.
+             */
+            const startedAt = performance.now();
+            const result = await runCommand({
+              command: 'echo mvm-claim-question-retry',
+              env: {
+                MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: '200',
+                [STREAM_EXEC_TIMEOUT_ENV]: CASE_STREAM_TIMEOUT_MS,
+              },
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            /**
+             Milliseconds this run took.
+             */
+            const elapsed = performance.now() - startedAt;
+            expect(result.exitCode,).toBe(7,);
+            expect(result.stdout,).toBe('the whole retried output',);
+            expect(result.stderr.split('did not answer the question whether the command started',).length - 1,).toBe(1,);
+            expect(elapsed,).toBeLessThan(CASE_CLAIM_RETRY_BOUND_MS,);
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isPhaseSending(call,) {
+              const joined = call.join(' ',);
+              return joined.includes('echo mvm-claim-question-retry',) && joined.includes('vm exec',);
             },),).toHaveLength(2,);
             expect(await phaseRunLines({ state, },),).toHaveLength(1,);
           },

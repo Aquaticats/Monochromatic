@@ -30,6 +30,7 @@ import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
 
 export { COMMAND_START_WAIT_ENV, } from './beam-command-start-watch.ts';
 export { MACHINE_QUESTION_TIMEOUT_ENV, } from './beam-machine-question.ts';
+export { STREAM_EXEC_TIMEOUT_ENV, } from './beam-command-sending.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

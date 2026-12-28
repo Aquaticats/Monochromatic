@@ -19,6 +19,7 @@ import {
   isMissingExecutable,
 } from '../../spawn-errors.ts';
 import { commandPhaseWithClaimToken, } from '../run-commit/command-start-claim.ts';
+import { millisecondsFromEnv, } from './beam-command-timing.ts';
 import {
   BEAM_REMEDY,
 } from './config.ts';
@@ -29,6 +30,12 @@ import {
  Longest one streaming `beam vm exec` may run before mvm stops it.
  */
 export const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
+
+/**
+ Environment variable overriding {@link STREAM_EXEC_TIMEOUT_MS} for tests that
+ bound a hanging sending in their own case instead of waiting an hour.
+ */
+export const STREAM_EXEC_TIMEOUT_ENV: string = 'MVM_BEAM_STREAM_EXEC_TIMEOUT_MS';
 
 /**
  Characters of streamed standard error kept to recognise Beam's refusal, which
@@ -297,13 +304,20 @@ export function spawnBeamSending({
     token,
   };
   /**
+   Bound of this sending before mvm stops it.
+   */
+  const streamTimeoutMs = millisecondsFromEnv({
+    fallback: STREAM_EXEC_TIMEOUT_MS,
+    name: STREAM_EXEC_TIMEOUT_ENV,
+  },);
+  /**
    Timer that kills a sending that outlives its bound.
    */
   const timeout = setTimeout(
     function stopStuckCommand(): void {
       child.kill('SIGKILL',);
     },
-    STREAM_EXEC_TIMEOUT_MS,
+    streamTimeoutMs,
   );
   /**
    Handler that kills the child when this run is interrupted.

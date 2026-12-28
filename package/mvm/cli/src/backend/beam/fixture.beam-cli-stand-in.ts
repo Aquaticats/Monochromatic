@@ -343,6 +343,16 @@ type StandInWorld = {
    */
   readonly questionCount?: number;
   /**
+   How many claim-token `cat` questions the stand-in holds without answering
+   before it answers normally.
+   */
+  readonly claimQuestionHangsTimes?: number;
+  /**
+   Counts of claim-token `cat` questions already asked, used by the stand-in
+   itself.
+   */
+  readonly claimQuestionCount?: number;
+  /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
    */
@@ -1386,6 +1396,27 @@ async function nextQuestionIndex(): Promise<number> {
 }
 
 /**
+ Counts one claim-token `cat` question and answers the count before it.
+
+ @returns zero-based index of this claim question among those asked
+ */
+async function nextClaimQuestionIndex(): Promise<number> {
+  return await changeWorld(function countClaimQuestion(current,) {
+    /**
+     Claim questions already asked.
+     */
+    const count = current.claimQuestionCount ?? 0;
+    return [
+      {
+        ...current,
+        claimQuestionCount: count + 1,
+      },
+      count,
+    ] as const;
+  },);
+}
+
+/**
  Counts one phase sending of a scenario text and answers the count before it.
 
  @param contains - scenario text matching the phase script
@@ -1833,10 +1864,20 @@ async function vmExec({
       -1,
     );
     if (guestPath.length > 0) {
+      if (world.claimQuestionHangsTimes !== undefined) {
+        /**
+         Zero-based index of this claim-token question.
+         */
+        const claimQuestionIndex = await nextClaimQuestionIndex();
+        if (claimQuestionIndex < world.claimQuestionHangsTimes) {
+          await heldUntilReleased(stateDirectory,);
+          return;
+        }
+      }
       /**
        Content saved by a push or a scenario.
        */
-      const saved = await readGuestFile({
+      const saved = await readGuestFile({ 
         guestPath,
         name,
         world,

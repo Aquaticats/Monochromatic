@@ -1369,8 +1369,9 @@ or when every sending has ended,
 so a failed second connection never stops the sending that is running the command.
 If the last sending still has no mark mvm refuses with the reason,
 while a question that reaches its own 15-second bound without an answer proves neither a start nor its absence:
-mvm says once on standard error that the machine did not answer the question whether the command started and goes on waiting for it,
-asking again after each wait until the sending ends.
+mvm says once for the whole phase on standard error that the machine did not answer the question whether the command started and goes on waiting for it;
+the start question and the question of which ended sending holds the claim are asked again after each wait,
+the latter while another sending still runs.
 A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,

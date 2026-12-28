@@ -253,6 +253,11 @@ export type BeamWorld = {
    */
   readonly questionHangsTimes?: number;
   /**
+   How many claim-token `cat` questions the stand-in holds without answering
+   before it answers normally.
+   */
+  readonly claimQuestionHangsTimes?: number;
+  /**
    Piece of a pulled file that comes back empty with status 0, and how many
    reads of it do.
    */

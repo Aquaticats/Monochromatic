@@ -14,12 +14,11 @@
  @module
  */
 
-import { setTimeout as delay, } from 'node:timers/promises';
-
 import {
   millisecondsFromEnv,
   wholeSecondsOf,
 } from './beam-command-timing.ts';
+import { createChangeWait, } from './beam-command-change-wait.ts';
 import {
   askBeamMachine,
   claimTokenOf,
@@ -159,10 +158,6 @@ export function createBeamStartWatch({
    */
   const sendings: BeamSending[] = [];
   /**
-   Waiters sleeping for any change or for their own bound.
-   */
-  const waiters = new Set<(outcome: 'changed' | 'elapsed',) => void>();
-  /**
    Watched state of the phase and its sendings.
    */
   const state = {
@@ -180,59 +175,13 @@ export function createBeamStartWatch({
    */
   const streams: BeamStreams = createBeamStreams();
   /**
-   Wakes every wait for a change.
+   Change waits shared by the sendings and the watch.
    */
-  function wakeWaiters(): void {
-    for (const finish of Array.from(waiters,))
-      finish('changed',);
-  }
-  /**
-   Waits for any change or for the given bound.
-
-   @param milliseconds - bound of this wait
-
-   @returns which ended the wait
-   */
-  function waitForChange(milliseconds: number,): Promise<'changed' | 'elapsed'> {
-    if (state.settled)
-      return Promise.resolve('changed',);
-    /**
-     Promise of this wait.
-     */
-    const waiting = Promise.withResolvers<'changed' | 'elapsed'>();
-    /**
-     Abort controller that cancels the delay when a change wakes this wait.
-     */
-    const controller = new AbortController();
-    /**
-     Ends this wait once and clears its timer.
-
-     @param outcome - which event ended the wait
-     */
-    function finish(outcome: 'changed' | 'elapsed',): void {
-      if (!waiters.delete(finish,))
-        return;
-      controller.abort();
-      waiting.resolve(outcome,);
-    }
-    waiters.add(finish,);
-    void (async function awaitBound(): Promise<void> {
-      try {
-        await delay(
-          milliseconds,
-          'bound-reached',
-          { signal: controller.signal, },
-        );
-      }
-      catch (error: unknown) {
-        if (!controller.signal
-          .aborted)
-          throw error;
-      }
-      finish('elapsed',);
-    })();
-    return waiting.promise;
-  }
+  const changes = createChangeWait({
+    isSettled: function isSettled(): boolean {
+      return state.settled;
+    },
+  },);
   /**
    Resolves the phase with one exit status and stops the other sendings.
 
@@ -242,7 +191,7 @@ export function createBeamStartWatch({
     if (state.settled)
       return;
     state.settled = true;
-    wakeWaiters();
+    changes.wake();
     for (const sending of sendings)
       stopSending(sending,);
     result.resolve(code,);
@@ -256,7 +205,7 @@ export function createBeamStartWatch({
     if (state.settled)
       return;
     state.settled = true;
-    wakeWaiters();
+    changes.wake();
     for (const sending of sendings)
       stopSending(sending,);
     result.reject(error,);
@@ -270,6 +219,15 @@ export function createBeamStartWatch({
     return sendings.every(function hasEnded(sending: BeamSending,): boolean {
       return sending.exited;
     },);
+  }
+  /**
+   Says once for the whole phase that a machine question got no answer.
+   */
+  function reportNoAnswerOnce(): void {
+    if (state.noAnswerReported)
+      return;
+    state.noAnswerReported = true;
+    report.info(NO_ANSWER_SENTENCE,);
   }
   /**
    Resolves the phase once every sending has ended, using the status of the
@@ -316,6 +274,57 @@ export function createBeamStartWatch({
       ?? 1,);
   }
   /**
+   One step that asks who holds the claim for an ended sending, waits once
+   when the answer did not come, and reports what to do next.
+
+   @param sending - sending whose stream end is being interpreted
+
+   @param code - exit status the sending reported
+
+   @returns `done` when the asking ends, or `again` to ask after the wait
+   */
+  async function interpretClaimStep({
+    claimPath,
+    code,
+    sending,
+  }: {
+    readonly claimPath: string;
+    readonly code: number;
+    readonly sending: BeamSending;
+  },): Promise<'again' | 'done'> {
+    if (allSendingsEnded()) {
+      await resolveAllEnded(sending,);
+      return 'done';
+    }
+    /**
+     Who holds the claim, read from the claim file with one bounded question.
+     */
+    const claim = await claimTokenOf({
+      deadlineMs: questionTimeoutMs,
+      name,
+      path: claimPath,
+    },);
+    if (state.settled)
+      return 'done';
+    if (claim.kind === 'token') {
+      if (claim.token === sending.token) {
+        resolveResult(code,);
+        return 'done';
+      }
+      if (allSendingsEnded())
+        await resolveAllEnded(sending,);
+      return 'done';
+    }
+    if (claim.kind === 'absent') {
+      if (allSendingsEnded())
+        await resolveAllEnded(sending,);
+      return 'done';
+    }
+    reportNoAnswerOnce();
+    await changes.wait(startWaitMs,);
+    return state.settled ? 'done' : 'again';
+  }
+  /**
    Interprets one sending's end: with more than one sending, its end counts
    only when the claim file names its token or when every sending has ended.
 
@@ -328,30 +337,27 @@ export function createBeamStartWatch({
      Exit status the sending reported.
      */
     const code = sending.code ?? 1;
-    if ((startClaimPath === undefined) || (sendings.length === 1)) {
-      resolveResult(code,);
-      return;
-    }
-    if (allSendingsEnded()) {
-      await resolveAllEnded(sending,);
-      return;
-    }
     /**
-     Who holds the claim, read from the claim file with one bounded question.
+     Claim file whose token decides which sending owns the command.
      */
-    const claim = await claimTokenOf({
-      deadlineMs: questionTimeoutMs,
-      name,
-      path: startClaimPath,
-    },);
-    if (state.settled)
-      return;
-    if ((claim.kind === 'token') && (claim.token === sending.token)) {
+    const claimPath = startClaimPath;
+    if ((claimPath === undefined) || (sendings.length === 1)) {
       resolveResult(code,);
       return;
     }
-    if (allSendingsEnded())
-      await resolveAllEnded(sending,);
+    while (!state.settled) {
+      /**
+       What this claim look decided.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one claim answer or wait at a time decides whether to ask again
+      const step = await interpretClaimStep({
+        claimPath,
+        code,
+        sending,
+      },);
+      if (step === 'done')
+        return;
+    }
   }
   /**
    Spawns one sending of the phase and records it for the watch.
@@ -377,7 +383,7 @@ export function createBeamStartWatch({
       ...((signal === undefined) ? {} : { signal, }),
       ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
       streams,
-      wake: wakeWaiters,
+      wake: changes.wake,
       words,
     },);
     sendings.push(sending,);
@@ -395,7 +401,7 @@ export function createBeamStartWatch({
     /**
      Whether a change or the wait's bound ended this look.
      */
-    const wait = await waitForChange(startWaitMs,);
+    const wait = await changes.wait(startWaitMs,);
     if (state.settled || state.started)
       return 'done';
     if (streams.sawOutput) {
@@ -438,10 +444,7 @@ export function createBeamStartWatch({
       spawnSending();
       return 'again';
     }
-    if (!state.noAnswerReported) {
-      state.noAnswerReported = true;
-      report.info(NO_ANSWER_SENTENCE,);
-    }
+    reportNoAnswerOnce();
     return 'again';
   }
   /**
