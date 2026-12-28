@@ -148,6 +148,49 @@ A green run at `8aa02a27b21` on `perf-probe` ran the ten tests:
 10 passed,
 `Summary [31.837s]`.
 
+## Before and after on the same machine
+
+The ten tests ran on the same rented Beam size (8 vCPUs,
+16 GiB),
+before at `728eb0cb94c` on `perf-before` and after at `8aa02a27b21` on `perf-probe`:
+
+- `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`:
+  146.958s before,
+  0.926s after.
+- `a_pull_waits_behind_a_held_commit_and_lands_after_it`:
+  73.070s before,
+  0.971s after.
+- `storage_that_fails_during_a_commit_leaves_a_recoverable_repository`:
+  78.045s before,
+  31.825s after.
+- `a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`:
+  58.016s before,
+  29.927s after.
+- `the_service_kill_list_names_only_calls_the_flow_makes`:
+  24.989s before,
+  2.158s after.
+- `lock_without_links::a_service_killed_at_each_step_of_taking_the_lock_without_links_leaves_a_recoverable_repository`:
+  20.745s before,
+  0.844s after.
+- `the_worktree_copy_kill_list_names_only_calls_the_flow_makes`:
+  14.977s before,
+  1.107s after.
+- `a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index`:
+  9.353s before,
+  2.692s after.
+- `a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends`:
+  9.339s before,
+  2.761s after.
+- `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`:
+  7.436s before,
+  0.955s after.
+
+The whole filter took `146.975s` before and `31.837s` after.
+The two whole modules (`pull_isolation` and `fault_trace`,
+with the four new reach controls) ran 79 tests:
+79 passed,
+`Summary [42.558s]`.
+
 ## What is left
 
 - The source-tree scan tests (`628.4s`,
