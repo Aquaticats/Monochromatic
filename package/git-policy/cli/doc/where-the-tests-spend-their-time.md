@@ -174,4 +174,27 @@ The gain was about six seconds of a run of 343 s.
   so the tests mostly wait.
   The seven shortened minute tests changed the whole from 345.6 s to 343.1 s there,
   which is within the noise.
-  The number of tests at once is being measured apart (32 instead of 16).
+  The number of tests at once was measured apart,
+  as the section "More tests at once" says.
+
+## More tests at once
+
+Measured on 2026-12-28 on Beam machines with 16 processors and 32 GiB,
+each run of all 16,120 tests on a machine of its own:
+
+- 16 at once,
+  nextest's default there:
+  345.6 s,
+  343.1 s and 341.3 s.
+- 32 at once:
+  254.2 s and 247.5 s.
+
+The last run of each kind used one script and one commit (`e2e1eabce40`),
+and the same 18 tests were red in both,
+all of them on the list of tests a bare machine cannot pass.
+A third run with 16 at once met a machine that was several times slower
+(1,196.9 s,
+2.1 of 16 processors busy);
+ten more tests were red there.
+Nothing is changed:
+`AGENTS.md` keeps nextest's default unless the owner asks for another number.
