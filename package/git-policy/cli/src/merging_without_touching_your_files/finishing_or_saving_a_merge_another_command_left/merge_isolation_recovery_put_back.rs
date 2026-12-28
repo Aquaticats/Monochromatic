@@ -75,7 +75,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// `Path` is a borrowed filesystem path.
 use std::path::{
     Path,
-    PathBuf,
 };
 
 /// The line for a put-back that is saved and waits for a reference lock.

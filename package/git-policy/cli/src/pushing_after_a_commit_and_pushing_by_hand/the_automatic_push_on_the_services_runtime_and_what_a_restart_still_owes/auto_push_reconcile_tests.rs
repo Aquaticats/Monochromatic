@@ -1592,7 +1592,8 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
             old.as_str(),
             target.as_str(),
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git")
     .expect("the branch and the checkout moved");
@@ -3312,7 +3313,8 @@ fn a_switch_in_the_window_moves_only_the_branch_this_command_checked() {
             &tip,
             &target,
             &interposed,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert_eq!(
@@ -3368,7 +3370,8 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
             &tip,
             &target,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     drop(_played);
@@ -3440,7 +3443,8 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
             &tip,
             &target,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     drop(_played);
@@ -3495,7 +3499,8 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
             &tip,
             &target,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     drop(_played);
@@ -3671,7 +3676,8 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
             "refs/heads/main",
             &tip,
             &target,
-        );
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+);
     })
     .expect("the runtime runs the work");
     let refusal: String = match refused {
@@ -3695,7 +3701,8 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
             "refs/heads/main",
             &tip,
             &target,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert_eq!(moved, Ok(false), "a clean worktree follows the merge");
@@ -3741,7 +3748,8 @@ fn a_fast_forward_that_loses_the_race_in_a_task_settles_its_record_from_a_thread
             "refs/heads/main",
             &old,
             &target,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert!(marker.exists(), "the race was played");
@@ -3812,7 +3820,8 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
             "refs/heads/main",
             &tip_of_local(&s),
             rejected,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
@@ -3888,7 +3897,8 @@ fn a_refused_fast_forward_is_settled_inside_the_task_that_asked_for_it() {
             "refs/heads/main",
             &old,
             &target,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert!(
@@ -4127,7 +4137,8 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
             "refs/heads/main",
             &tip,
             &target,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert_eq!(after_release, Ok(false));
@@ -4181,7 +4192,8 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
             "refs/heads/main",
             &tip_for_ff,
             &target_for_ff,
-        )
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+)
         .await
         .expect("git");
         let untouched = dropper.await.expect("the releaser ends");
@@ -4455,7 +4467,8 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
             &old,
             &target,
             &checking,
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     assert_eq!(moved, Ok(false));

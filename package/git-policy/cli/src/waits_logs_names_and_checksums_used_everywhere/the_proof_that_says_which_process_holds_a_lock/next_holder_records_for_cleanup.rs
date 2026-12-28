@@ -220,7 +220,7 @@ pub(crate) fn next_group(
 /// const names = readGroup(open(path), limit, cleanup).map(entry => entry.name);
 /// ```
 #[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
-pub(super) fn next_names(
+pub(crate) fn next_names(
     path: &std::path::Path,
     limit: usize,
 ) -> Option<Vec<OsString>> {

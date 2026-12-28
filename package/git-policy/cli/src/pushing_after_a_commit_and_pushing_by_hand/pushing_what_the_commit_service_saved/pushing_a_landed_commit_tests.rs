@@ -1602,7 +1602,8 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
                 &[],
                 &[],
                 &mut awaited_err,
-            ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
         )
         .expect("the runtime runs the work");
     assert_eq!(

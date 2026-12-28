@@ -59,8 +59,6 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     the_evidence_of_an_install_awaiting,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::Standing;
-/// Writing the notices of what recovery did.
-use std::io::Write;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
