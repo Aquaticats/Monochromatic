@@ -3036,6 +3036,22 @@ the query field keeps the keyboard for typing,
 and the focused element is the ringed result row while there is one and the query field otherwise.
 Every row keeps its own role,
 name and default action for a screen reader's own keys.
+In the Settings list the keyboard sits on the list,
+and the list hands the focus to the row that has the ring (D197).
+Moving the ring with Up,
+Down,
+Home or End makes the new row the focused element,
+said once,
+with its name and its place in the list.
+A template row says its heading and applied line,
+and a row that opens a page is a button with its default action;
+in the two-pane form the row whose page is open is marked selected.
+A switch says its title,
+whether it is on,
+and its supporting line,
+and says its new state when Return or Space toggles it.
+The Volume row is a slider named `Volume` that says its percentage,
+and says the new percentage after each arrow key.
 
 ### Key hint badges
 

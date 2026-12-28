@@ -115,6 +115,10 @@ component SettingsSwitchRow inherits Rectangle {
     in property <color> icon-color;
     in property <bool> checked;
     in property <bool> keyboard-focused;
+    // Place of this row among the Settings rows, so assistive technology's delegated focus can pick it by its
+    // item index, and the whole count of rows beside it.
+    in property <int> item-index: 0;
+    in property <int> item-count: 0;
     in property <length> bottom-radius: root.group-radius;
     callback touched();
     callback toggle();
@@ -227,6 +231,8 @@ component SettingsSwitchRow inherits Rectangle {
         accessible-description: root.supporting;
         accessible-checkable: true;
         accessible-checked: root.checked;
+        accessible-item-index: root.item-index;
+        accessible-item-count: root.item-count;
         accessible-action-default => { root.toggle(); }
         clicked => {
             root.touched();
@@ -242,6 +248,10 @@ component SettingsSwitchRow inherits Rectangle {
 component SettingsVolumeSlider inherits Rectangle {
     // Whole percentage the slider shows and reports.
     in property <int> percent: 100;
+    // Place of the Volume row among the Settings rows and the whole count of rows, so assistive technology's
+    // delegated focus picks the slider by its item index.
+    in property <int> item-index: 0;
+    in property <int> item-count: 0;
     // Fires with each whole percentage while a drag moves the slider.
     callback changed(int);
     // Fires once with the final whole percentage when a drag ends.
@@ -364,6 +374,8 @@ component SettingsVolumeSlider inherits Rectangle {
         accessible-value-minimum: 0;
         accessible-value-maximum: 100;
         accessible-value-step: 5;
+        accessible-item-index: root.item-index;
+        accessible-item-count: root.item-count;
         accessible-action-set-value(value) => {
             if (value.is-float()) {
                 root.set-from-action(Math.round(value.to-float()));
@@ -742,10 +754,14 @@ export component SettingsPage inherits Rectangle {
 
         // The list takes the keys: Up and Down move through the rows, Home and End jump, Enter and Space activate. Keys
         // with Control, Alt or Meta held pass on, so the window's shortcuts keep working. It is a focus stop of the
-        // Settings list zone (8), which the window's key scope leaves to the list.
+        // Settings list zone (8), which the window's key scope leaves to the list. For assistive technology it is the
+        // named list itself, and it delegates focus to the row that has the ring: Slint finds that row among the
+        // accessible elements inside this stop by its `accessible-item-index`.
         list-focus := FocusStop {
             label: "settings-list";
-            accessible-role: none;
+            spoken-name: "Settings";
+            accessible-role: list;
+            accessible-delegate-focus: root.focus-index;
             zone: 8;
             activates: false;
             x: 0px;
@@ -1005,6 +1021,8 @@ export component SettingsPage inherits Rectangle {
                             accessible-label: row.label + ", " + row.line;
                             accessible-checkable: root.wide;
                             accessible-checked: parent.selected;
+                            accessible-item-index: index;
+                            accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(index); }
                             clicked => {
                                 Focus.ring-visible = false;
@@ -1049,6 +1067,8 @@ export component SettingsPage inherits Rectangle {
                         checked: root.auto-play-enabled;
                         supporting: root.auto-play-text;
                         keyboard-focused: list-focus.ring && root.focus-index == root.switch-index;
+                        item-index: root.switch-index;
+                        item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         group-radius: root.group-radius;
@@ -1131,6 +1151,8 @@ export component SettingsPage inherits Rectangle {
                             y: 58px;
                             width: parent.width - root.title-x - 16px;
                             percent: root.app-volume-percent;
+                            item-index: root.volume-index;
+                            item-count: root.stop-count;
                             changed(value) => {
                                 root.app-volume-percent = value;
                                 root.volume-changed(value);
@@ -1170,6 +1192,8 @@ export component SettingsPage inherits Rectangle {
                         checked: Theme.invert-theme;
                         supporting: Theme.invert-theme ? "Opposite of system theme" : "Follow system theme";
                         keyboard-focused: list-focus.ring && root.focus-index == root.invert-index;
+                        item-index: root.invert-index;
+                        item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         group-radius: root.group-radius;
@@ -1265,6 +1289,8 @@ export component SettingsPage inherits Rectangle {
                             accessible-description: root.text-size-spoken;
                             accessible-checkable: root.wide;
                             accessible-checked: parent.selected;
+                            accessible-item-index: root.size-index;
+                            accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.size-index); }
                             clicked => {
                                 Focus.ring-visible = false;
@@ -1385,6 +1411,8 @@ export component SettingsPage inherits Rectangle {
                             accessible-description: root.memory-summary;
                             accessible-checkable: root.wide;
                             accessible-checked: parent.selected;
+                            accessible-item-index: root.memory-index;
+                            accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.memory-index); }
                             clicked => {
                                 Focus.ring-visible = false;
@@ -1503,6 +1531,8 @@ export component SettingsPage inherits Rectangle {
                             accessible-description: "What the player may access";
                             accessible-checkable: root.wide;
                             accessible-checked: parent.selected;
+                            accessible-item-index: root.permissions-index;
+                            accessible-item-count: root.stop-count;
                             accessible-action-default => { root.activate(root.permissions-index); }
                             clicked => {
                                 Focus.ring-visible = false;
@@ -1594,6 +1624,8 @@ export component SettingsPage inherits Rectangle {
                             accessible-checkable: root.wide;
                             accessible-checked: parent.selected;
                             accessible-description: "Third-party notices";
+                            accessible-item-index: root.licenses-index;
+                            accessible-item-count: root.stop-count;
                             accessible-action-default => { root.open-licenses(); }
                             clicked => {
                                 Focus.ring-visible = false;
