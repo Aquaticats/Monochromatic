@@ -12,12 +12,11 @@
 //! What one word is spelled from:
 //!  a value of safe characters is printed as it is;
 //!  a value with no single quote and no backslash before a backslash,
-//!  quote,
-//!  tab or line break is one pair of single quotes around the whole value;
+//!  quote or line break is one pair of single quotes around the whole value;
 //!  a value with no `"`,
 //!  `$`,
 //!  backquote,
-//!  backslash or `!` and no control other than tab or line break is one pair of double quotes;
+//!  backslash or `!` and no control other than a line break is one pair of double quotes;
 //!  every other value is a run of three kinds of piece,
 //!  in the value's own byte order:
 //!  a **literal run**,
@@ -90,6 +89,9 @@
 //!  ksh and fish read,
 //!  and `pwsh_note_for_line` adds one short sentence naming what to type in pwsh
 //!  (or that pwsh cannot pass a byte outside UTF-8).
+//!  A tab stays an escaped run in that form because the diagnostic line format replaces a control
+//!  with a space;
+//!  the pwsh sentence names the pwsh word with the tab in it.
 //!
 //! What the four shells are for:
 //!  the printed command is for bash,
@@ -236,7 +238,7 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
     // for (const character of text) if (character !== '\n' && character !== '\t' && isControl(character)) return undefined;
     // ```
     for character in text.chars() {
-        if character == '\n' || character == '\t' {
+        if character == '\n' {
             continue;
         }
         if is_control(character) {
@@ -331,7 +333,7 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
         if matches!(character, '"' | '$' | '`' | '\\' | '!') {
             return None;
         }
-        if character == '\n' || character == '\t' {
+        if character == '\n' {
             continue;
         }
         if is_control(character) {
