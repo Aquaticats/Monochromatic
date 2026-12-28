@@ -56,6 +56,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
     RewritingClaim,
     ScriptedClaim,
     ScriptedStaged,
+    TheOrder,
     TwoClones,
     a_nonce,
     a_pool_carrying,
@@ -936,6 +937,7 @@ impl TheSlotMount for ATableThatMountsWhenAsked {
 
 /// A request writer that puts the clone at its slot when it answers the mount request.
 struct AMountRequestThatMounts {
+    order: TheOrder,
     mounted: Rc<Cell<bool>>,
     answer: MountAnswer,
 }
@@ -945,6 +947,11 @@ impl TheMountRequest for AMountRequestThatMounts {
         &self,
         intent: &MountIntent,
     ) -> Result<MountAnswer, CancelRefusal> {
+        self.order.borrow_mut().push(format!(
+            "request:{}:{}",
+            intent.operation.word(),
+            intent.nonce.as_str()
+        ));
         self.mounted.set(true);
         return Ok(MountAnswer {
             nonce: intent.nonce.clone(),
@@ -1003,6 +1010,7 @@ fn a_filled_clones_mount_case(
         mounted: mounted_flag.clone(),
     };
     let request: AMountRequestThatMounts = AMountRequestThatMounts {
+        order: order.clone(),
         mounted: mounted_flag,
         answer: an_whole_answer(repository.slot_path.as_path(), 11),
     };

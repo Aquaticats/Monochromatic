@@ -44,7 +44,7 @@ pub struct TheCancelReport {
     /// Whether the clone was a filled worktree nobody was removing,
     /// whose own mount request was the add's own,
     /// so the command moved any bare folder's entries aside and mounted it.
-    pub never_removed: bool,
+    pub(crate) never_removed: bool,
     /// The slot the command proved.
     pub slot: String,
     /// The clone's dataset name.

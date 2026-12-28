@@ -68,7 +68,7 @@ pub struct TheRecordsProof<'a> {
     pub absence: &'a dyn DatasetReader,
     /// Where the clone stands,
     /// read from this process's mount table.
-    pub mounts: &'a dyn TheSlotMount,
+    pub(crate) mounts: &'a dyn TheSlotMount,
 }
 
 /// What:
@@ -100,5 +100,5 @@ pub struct WhatTheRecordsProve {
     pub destroyed: Vec<String>,
     /// Whether the clone is a filled worktree nobody was removing,
     /// whose own mount request is the add's own.
-    pub never_removed: bool,
+    pub(crate) never_removed: bool,
 }
