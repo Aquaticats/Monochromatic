@@ -17727,6 +17727,7 @@ on the commit path:
   (`ClientFailure::NothingAnswered`).
   "The commit service did not start" is said only where nothing listened at all,
   because the two states have different next steps.
+  A fresh service that also answers nothing gives the same failure.
   A service at another address than the one this command waits at is no cause any more:
   the address is computed from the runtime directory the command itself has,
   so the service this command starts binds the address this command waits at.
@@ -17930,13 +17931,9 @@ now inside these bounds:
 - A hold of the service that cannot be asked about is taken for a leftover at `UNASKABLE_HOLD_AGE` (150 seconds,
   from the longest of 715 measured holds);
   this number awaits the owner's approval.
-- Every step of a commit's exchange with its service is bounded,
-  and each ends at a constant of `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` named above:
-  the connect at `CONNECT_CEILING`,
-  the write of the request at `REQUEST_WRITE_SILENCE` and `REQUEST_WRITE_CEILING`,
-  the greeting at the start wait the client was given,
-  and the answer at `ANSWER_CEILING`,
-  or earlier where the service is shown unable to answer.
+- Every step of a commit's exchange with its service is bounded at a constant
+  [Every wait has a bound](#every-wait-has-a-bound) names,
+  or ends earlier where the service is shown unable to answer.
   The write waits on progress and not on a clock:
   the silence window starts again with every byte the kernel takes,
   so a service that reads slowly but reads is waited for,
@@ -20935,8 +20932,6 @@ Two services,
 a command settling at the same moment,
 or a kill in the middle land the commit once,
 by the settlement's own compare-and-swap and lock.
-The push record a landed held commit owes is made runnable and the service's after-commit work is woken,
-so the push goes out as after any landing.
 
 A settlement asks about the locks that can refuse its own branch write and no others:
 the branch it moves,
@@ -20949,7 +20944,7 @@ so a held commit is never kept held behind a lock that is not in its way.
 The landing's own wait for a reference lock is unchanged,
 and still looks at every reference lock of the repository.
 
-The settlement reads the branch and moves it by one compare-and-swap,
+The settlement reads the branch and moves it by one compare-and-swap from the value the batch was prepared on,
 with the side reference removed in the same transaction.
 Every round reads the batch's record again after it reads the branch,
 because another settlement of the same record rewrites that record before it moves the branch:
