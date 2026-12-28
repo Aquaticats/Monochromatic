@@ -243,7 +243,8 @@ fn make_repo(
             .write(true)
             .open(&path)
             .expect("fixture file opens for its timestamp");
-        file.set_modified(aged).expect("fixture file timestamp moves");
+        file.set_modified(aged)
+            .expect("fixture file timestamp moves");
     }
     run_git(&repo, &env, &["update-index", "--refresh"]);
     for index in 1..=branches {
@@ -548,7 +549,8 @@ fn added_things(
     branches: usize,
     worktrees: usize,
 ) -> i64 {
-    let added: usize = (files - SMALL_FILES) + (branches - SMALL_BRANCHES) + (worktrees - SMALL_WORKTREES);
+    let added: usize =
+        (files - SMALL_FILES) + (branches - SMALL_BRANCHES) + (worktrees - SMALL_WORKTREES);
     return i64::try_from(added).expect("a small number of added things");
 }
 
@@ -611,11 +613,36 @@ fn the_wrapper_adds_no_work_that_grows_with_the_repository() {
         let measured = measured_commit_growth(shape);
         let added = added_things(files, branches, worktrees);
         for (name, small, large, measured_growth) in [
-            ("opens", commit_small_arms.wrapper.opens, larger_arms.wrapper.opens, measured.opens),
-            ("stats", commit_small_arms.wrapper.stats, larger_arms.wrapper.stats, measured.stats),
-            ("syncs", commit_small_arms.wrapper.syncs, larger_arms.wrapper.syncs, measured.syncs),
-            ("listings", commit_small_arms.wrapper.listings, larger_arms.wrapper.listings, measured.listings),
-            ("programs", commit_small_arms.wrapper.programs, larger_arms.wrapper.programs, measured.programs),
+            (
+                "opens",
+                commit_small_arms.wrapper.opens,
+                larger_arms.wrapper.opens,
+                measured.opens,
+            ),
+            (
+                "stats",
+                commit_small_arms.wrapper.stats,
+                larger_arms.wrapper.stats,
+                measured.stats,
+            ),
+            (
+                "syncs",
+                commit_small_arms.wrapper.syncs,
+                larger_arms.wrapper.syncs,
+                measured.syncs,
+            ),
+            (
+                "listings",
+                commit_small_arms.wrapper.listings,
+                larger_arms.wrapper.listings,
+                measured.listings,
+            ),
+            (
+                "programs",
+                commit_small_arms.wrapper.programs,
+                larger_arms.wrapper.programs,
+                measured.programs,
+            ),
         ] {
             let growth: i64 = large - small;
             let one_more_than_measured: i64 = measured_growth + added;
