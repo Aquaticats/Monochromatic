@@ -149,7 +149,10 @@ fn a_failed_reading_is_mounted_or_unreadable_never_absent() {
         "tank/clones/topic",
     ) {
         MountPresence::Unreadable(reason) => {
-            assert!(reason.contains("failed reading is no confirmation"), "{reason}");
+            assert!(
+                reason.contains("failed reading is no confirmation"),
+                "{reason}"
+            );
         }
         other => panic!("a failed reading must not become {other:?}"),
     }

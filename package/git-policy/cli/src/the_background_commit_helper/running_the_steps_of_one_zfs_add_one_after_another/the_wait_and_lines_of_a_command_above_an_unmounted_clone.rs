@@ -212,9 +212,13 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                         None,
                         Some("the slot shows no mount after the request answered"),
                     )),
-                    MountPresence::Unreadable(reason) => Standing::Refused(
-                        mount_unreadable_line(record, slot, slot_path, main, reason.as_str()),
-                    ),
+                    MountPresence::Unreadable(reason) => Standing::Refused(mount_unreadable_line(
+                        record,
+                        slot,
+                        slot_path,
+                        main,
+                        reason.as_str(),
+                    )),
                 };
             }
             Ok(MountBack::RemovedWhileWaiting) => {

@@ -396,11 +396,7 @@ fn a_command_beside_another_command_asking_for_the_mount_waits_and_goes_on() {
         path: common.join("topic.claim.1"),
         forced_act_since: None,
     });
-    seams.mount_script = RefCell::new(VecDeque::from([
-        Ok(None),
-        Ok(None),
-        Ok(Some(7)),
-    ]));
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None), Ok(None), Ok(Some(7))]));
     let clock = FakeClock::stepping(Duration::from_secs(1));
     let standing: Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
@@ -602,11 +598,7 @@ fn a_claim_holder_that_ends_hands_the_slot_over() {
         MountBack::ClaimHeldByAnother(owner),
         MountBack::Mounted,
     ]));
-    seams.mount_script = RefCell::new(VecDeque::from([
-        Ok(None),
-        Ok(None),
-        Ok(Some(7)),
-    ]));
+    seams.mount_script = RefCell::new(VecDeque::from([Ok(None), Ok(None), Ok(Some(7))]));
     let clock = FakeClock::stepping(Duration::from_secs(1));
     let standing: Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
@@ -907,7 +899,10 @@ fn a_failed_reading_with_no_confirmation_is_refused_as_unreadable() {
     assert!(line.contains("could not be read"), "{line}");
     assert!(line.contains("no file is lost"), "{line}");
     assert!(line.contains("Type the same command again"), "{line}");
-    assert!(!*requested.borrow(), "an unreadable mount asks for no mount");
+    assert!(
+        !*requested.borrow(),
+        "an unreadable mount asks for no mount"
+    );
     assert!(!*waited.borrow());
     assert!(entered.borrow().is_none());
     remove(root.as_path());
@@ -936,7 +931,10 @@ fn a_not_mounted_reading_with_a_failed_confirmation_is_refused_as_unreadable() {
     assert_eq!(line.lines().count(), 1, "{line}");
     assert!(!line.contains("is not mounted"), "{line}");
     assert!(line.contains("could not be read"), "{line}");
-    assert!(!*requested.borrow(), "an unconfirmed reading asks for no mount");
+    assert!(
+        !*requested.borrow(),
+        "an unconfirmed reading asks for no mount"
+    );
     assert!(!*waited.borrow());
     assert!(entered.borrow().is_none());
     remove(root.as_path());
