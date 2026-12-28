@@ -5413,10 +5413,12 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
         starts_one > 0,
         "the first pass asked which branches finished"
     );
-    // Each remembered worktree still asks landing_still_stands once; the finished-branches pair is cached.
+    // Each remembered worktree asks landing_still_stands twice: before its files are read, and again after that,
+    // because the reading can take minutes and the branch can move meanwhile. The finished-branches pair is cached.
+    let asked_for_each_worktree: usize = 2;
     assert_eq!(
         starts_many,
-        starts_one + (count - 1),
+        starts_one + asked_for_each_worktree * (count - 1),
         "the pass asks the finished-branches question once for one destination, not once per remembered worktree"
     );
     remove(root.as_path());

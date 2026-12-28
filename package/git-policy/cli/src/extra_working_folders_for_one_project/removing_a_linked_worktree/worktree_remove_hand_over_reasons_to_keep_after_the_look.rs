@@ -66,33 +66,6 @@ pub(crate) fn keep_the_worktree_for_a_reason_after_the_look(
     // let complete: string | undefined;
     // ```
     let mut complete: Option<String> = None;
-    // What: `if let Err(reason)` asks whether the queued landing still stands before any file is read.
-    // Why:  a landing that no longer matches keeps the worktree in the queued landing's own words,
-    //       and that reason needs no copied file's content.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const failed = checkQueuedLanding(look.context, item.gitDir, target, registration.admin);
-    // if (failed !== undefined) return keepTheWorktree(...);
-    // ```
-    if let Err(reason) =
-        check_queued_landing(look.context, &item.git_dir, target, &registration.admin)
-    {
-        // What: `Some(...)` wraps the failing verdict the queued landing's reason needs.
-        // Why:  the worktree stays until the landing it was queued for stands again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return keepTheWorktree(item, target, registration.admin, reason, keptSaid);
-        // ```
-        return Some(keep_the_worktree(
-            item,
-            target,
-            Some(&registration.admin),
-            &reason,
-            kept_said,
-        ));
-    }
     // What: `if let Some(why)` runs the block only when the second look answered a reason to keep the tree.
     // Why:  the reason becomes the repository's kept-worktree notice.
     //
@@ -134,6 +107,32 @@ pub(crate) fn keep_the_worktree_for_a_reason_after_the_look(
             target,
             Some(registration.admin.as_path()),
             why.as_str(),
+            kept_said,
+        ));
+    }
+    // What: `if let Err(reason)` asks whether the queued landing still stands.
+    // Why:  a landing that no longer matches the worktree keeps it, in the queued landing's own words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failed = checkQueuedLanding(look.context, item.gitDir, target, registration.admin);
+    // if (failed !== undefined) return keepTheWorktree(...);
+    // ```
+    if let Err(reason) =
+        check_queued_landing(look.context, &item.git_dir, target, &registration.admin)
+    {
+        // What: `Some(...)` wraps the failing verdict the queued landing's reason needs.
+        // Why:  the worktree stays until the landing it was queued for stands again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return keepTheWorktree(item, target, registration.admin, reason, keptSaid);
+        // ```
+        return Some(keep_the_worktree(
+            item,
+            target,
+            Some(&registration.admin),
+            &reason,
             kept_said,
         ));
     }
