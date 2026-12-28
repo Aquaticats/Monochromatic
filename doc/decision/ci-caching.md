@@ -615,6 +615,30 @@ read 2026-12-06T21:06Z,
 when the pattern was tested against the live key list
 and matched those seven and no other key.
 
+## Amended on 2026-12-28: the Git Ubuntu packages of the Rust tests prepare-runner
+
+The Rust tests prepare-runner of `.github/workflows/push-checks.yml`
+restores and saves the Debian packages APT installs for a Git newer than the runner's,
+under the key `git-apt-packages-v1-<Git release>-<Ubuntu release>`.
+Its entry holds only Git,
+its documentation and their dependencies,
+and its manifest records each package's SHA-256 checksum,
+which is checked before APT installs a restored package;
+a missing or changed package is not installed,
+and the step asks the archive again.
+
+Unlike the build caches,
+this family saves from every ref,
+not only `main`:
+a branch check of `push-checks.yml` asked for twice in a row must reuse its own entry,
+and the checksum check makes the entry safe to restore into work `main` never proved.
+The key changes with the Git release and the Ubuntu release,
+so a different pair asks the archive again.
+Its entries are small (two packages and their dependencies,
+well under 100 MB),
+The `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts` holds `git-apt-packages-v1`,
+so the daily prune keeps the newest entry of the family on each ref.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,

@@ -23,6 +23,7 @@ import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-name
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { installFirefoxIfNeeded, } from './ci-push-checks-rust-tests-install-firefox.ts';
 import { installGitIfNeeded, } from './ci-push-checks-rust-tests-install-git.ts';
+import { GIT_PACKAGES_CACHE_FOLDER_VARIABLE, } from './ci-push-checks-rust-tests-git-packages-cache.ts';
 import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
@@ -68,7 +69,17 @@ async function prepareRunner(): Promise<void> {
   say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, Firefox ${String(needs.firefox,)}, Git [${needs.git}], tools [${tools}], Ubuntu packages [${libraries}]`,);
   if (needs.userNamespaces) await allowUnprivilegedUserNamespaces();
   if (needs.firefox) await installFirefoxIfNeeded();
-  if (needs.git !== '') await installGitIfNeeded({ wanted: needs.git, },);
+  /**
+   The cache folder the workflow restored for Git's packages, when it named one.
+   */
+  const gitCacheFolder = process.env[GIT_PACKAGES_CACHE_FOLDER_VARIABLE];
+  /**
+   What installing Git did, empty when the leg asks for no Git.
+   */
+  const gitInstall = needs.git === '' ? undefined : await installGitIfNeeded({
+    wanted: needs.git,
+    ...(gitCacheFolder === undefined ? {} : { cacheFolder: gitCacheFolder, }),
+  },);
   if (needs.userManager) {
     await runProgramOrEnd({
       file: 'sudo',
@@ -82,9 +93,13 @@ async function prepareRunner(): Promise<void> {
     },);
     await publishUserManagerEnvironment();
   }
+  /**
+   The output line that tells the workflow the Git package cache folder was filled and should be saved.
+   */
+  const gitPackagesFilled = gitInstall?.cacheFilled === true ? 'git-packages-filled=true\n' : '';
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `libraries=${libraries}\ntools=${tools}\n`,
+    text: `libraries=${libraries}\ntools=${tools}\n${gitPackagesFilled}`,
   },);
 }
 

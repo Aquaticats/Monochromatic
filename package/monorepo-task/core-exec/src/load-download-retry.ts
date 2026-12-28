@@ -52,6 +52,10 @@ function assertDownloadRetryModule(value: unknown,): asserts value is typeof Dow
     || ((typeof Reflect.get(
       value,
       'fetchDownloadWithRetries',
+    )) !== 'function')
+    || ((typeof Reflect.get(
+      value,
+      'retryWithGrowingWaits',
     )) !== 'function'))
     throw new Error('the shared download retry policy module lacks one of its functions',);
 }
