@@ -8,8 +8,16 @@ import {
   addSuitePlanOf,
 } from './the-add-suite-share-plan.ts';
 import {
+  moduleCacheMissLine,
+} from './preparing-the-module-cache-on-this-machine.ts';
+import {
   hold,
 } from './the-claims-a-check-holds.ts';
+
+/**
+ How many cache key lines the workflow holds: the module restore and save and one share restore and save.
+ */
+const EXPECTED_CACHE_KEY_LINES = 4;
 
 /**
  Whether the ordinary manual plan keeps only the add family and the joined plan gives each joined module its own share.
@@ -105,8 +113,117 @@ async function workflowShares(): Promise<boolean> {
 }
 
 /**
+ The index `String#indexOf` answers when a marker is absent.
+ */
+const ABSENT_INDEX = -1;
+
+/**
+ The text of one workflow job section, from its heading to the next job heading.
+
+ @param workflowText - the workflow file text
+
+ @param startMarker - the job heading that opens the section
+
+ @param endMarker - the next job heading that closes the section
+
+ @returns the section text, or empty text when either heading is absent
+ */
+function workflowSectionBetween({
+  workflowText,
+  startMarker,
+  endMarker,
+}: {
+  readonly workflowText: string;
+  readonly startMarker: string;
+  readonly endMarker: string;
+},): string {
+  /**
+   Where the job section starts in the workflow text.
+   */
+  const start = workflowText.indexOf(startMarker,);
+  if (start === ABSENT_INDEX)
+    return '';
+  /**
+   Where the job section ends in the workflow text.
+   */
+  const end = workflowText.indexOf(endMarker,);
+  if (end === ABSENT_INDEX)
+    return '';
+  if (end <= start)
+    return '';
+  return workflowText.slice(
+    start,
+    end,
+  );
+}
+
+/**
+ Whether the workflow has one module cache key in every restore and save, and a quiet save step in each share.
+
+ @returns whether the workflow holds the cache shape the shares need
+ */
+async function workflowCacheShape(): Promise<boolean> {
+  /**
+   The workflow file text.
+   */
+  const workflowText = await readFile(
+    new URL(
+      '../../../../.github/workflows/git-wrapper-zfs-worktree-tests.yml',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  /**
+   Every cache key line in the workflow, trimmed to its expression.
+   */
+  const keyLines = workflowText
+    .split('\n',)
+    .map(function keyOf(line: string,): string {
+      /**
+       This workflow line with its indentation removed, so an indented key line is read without a pattern.
+       */
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('key: ',))
+        return '';
+      return trimmed.slice('key:'.length,)
+        .trim();
+    },)
+    .filter(function hasKey(line: string,): boolean {
+      return line !== '';
+    },);
+  /**
+   The shares job text, empty when its job is missing.
+   */
+  const sharesText = workflowSectionBetween({
+    workflowText,
+    startMarker: '\n  shares:',
+    endMarker: '\n  check:',
+  },);
+  /**
+   Whether a share has the restore id, a quiet save step and the success condition that saves only a built miss.
+   */
+  const hasShareSave = sharesText.includes('id: module-cache-restore',)
+    && sharesText.includes('uses: actions/cache/save@',)
+    && sharesText.includes('continue-on-error: true',)
+    && sharesText.includes("steps.module-cache-restore.outputs.cache-hit != 'true'")
+    && sharesText.includes("steps.share.outcome == 'success'");
+  /**
+   The first key line, used to check every key names the module cache version.
+   */
+  const [firstKey,] = keyLines;
+  if (keyLines.length !== EXPECTED_CACHE_KEY_LINES)
+    return false;
+  if (new Set(keyLines,).size !== 1)
+    return false;
+  if ((firstKey === undefined) || (!firstKey.startsWith('zfs-module-',)))
+    return false;
+  return hasShareSave;
+}
+
+/**
  Hold the claims that an ordinary manual plan keeps only the add family, a joined plan gives each joined module
- one share, and the workflow runs five shares nightly and eight by hand or on a release call.
+ one share, the workflow runs five shares nightly and eight by hand or on a release call, the cache miss line names
+ the running kernel and what follows, and every workflow cache key is the same.
 
  @example
  ```ts
@@ -121,5 +238,36 @@ export async function holdTheJoinedPlanClaims(): Promise<void> {
   hold({
     claim: 'the workflow runs five shares on the nightly schedule and eight by hand or on a release call',
     holds: await workflowShares(),
+  },);
+  hold({
+    claim: 'a cache miss names the running kernel, the kernels the cache holds and the build that follows',
+    holds: [
+      moduleCacheMissLine({
+        release: '7.0.0-1024-azure',
+        cachedReleases: ['7.0.0-1021-aws',],
+      },),
+      moduleCacheMissLine({
+        release: '7.0.0-1024-azure',
+        cachedReleases: [],
+      },),
+    ].every(function namesWhatHolds(line: string,): boolean {
+      return line.includes('7.0.0-1024-azure',)
+        && line.includes('about six minutes',)
+        && line.includes('builds OpenZFS',);
+    },)
+      && moduleCacheMissLine({
+        release: '7.0.0-1024-azure',
+        cachedReleases: ['7.0.0-1021-aws',],
+      },)
+        .includes('the cache holds modules for 7.0.0-1021-aws',)
+      && moduleCacheMissLine({
+        release: '7.0.0-1024-azure',
+        cachedReleases: [],
+      },)
+        .includes('the cache holds no built module for any kernel',),
+  },);
+  hold({
+    claim: 'the workflow uses the same module cache key in every restore and save and a share saves its own miss quietly',
+    holds: await workflowCacheShape(),
   },);
 }
