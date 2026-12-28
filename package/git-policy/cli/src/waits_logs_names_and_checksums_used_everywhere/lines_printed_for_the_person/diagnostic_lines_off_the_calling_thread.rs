@@ -492,7 +492,7 @@ fn with_pwsh_note(line: &[u8]) -> Vec<u8> {
     // ```ts
     // const note = pwshNoteForLine(text); if (note === undefined) return line;
     // ```
-    let note: String = match monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::pwsh_note_for_line(text) {
+    let note: String = match monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line(text) {
         Some(note) => note,
         None => return line.to_vec(),
     };

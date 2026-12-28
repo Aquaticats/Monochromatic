@@ -20,6 +20,11 @@
 //! zsh 5.9.2 and fish 4.9.3.
 //! The control prints each version it found and each shell it skipped.
 
+use super::super::what_pwsh_reads_differently_and_the_note_about_it::{
+    FALLBACK_SPELLINGS_KEPT,
+    pwsh_note_for_line,
+    remember_fallback_in,
+};
 use super::*;
 use std::os::unix::ffi::OsStrExt;
 use std::process::Command;
