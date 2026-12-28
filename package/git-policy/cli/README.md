@@ -479,12 +479,9 @@ run the real Git unchanged.
    one line names the command to run.
   The Cargo clone is whichever build directory `cargo metadata` reports for the person's `PATH`:
   with the shadow on `PATH` that is the toolchain-keyed folder and without it Cargo's hash-shaped folder,
-  measured on 2026-11-08 in this worktree as 929 MiB against 2.0 KiB,
+  measured on 2026-11-08 as 929 MiB against 2.0 KiB,
   so without the shadow the repair cannot carry the source checkout's keyed state.
-  Carrying it needs this program to carry cargo-shadow's keying rule,
-  or the repair to choose whichever of the two folders holds newer state,
-  and that choice is an owner decision
-  (`doc/handover/questions-for-the-owner.md`).
+  The rule that names the keyed folder stays in cargo-shadow and is not repeated here.
   For the steps,
   the record fields and the failures,
   see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
