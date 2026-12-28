@@ -4332,8 +4332,17 @@ Their other tests therefore run twice,
 once on each system.
 
 A crate's Rust tests under any other target name are not run by this check:
-`package/mutation-test/cli-cargo-mutants` declares them as `rust.test`,
-and `package/git-policy/cli` its own crate's under `native.test.*`.
+`package/mutation-test/cli-cargo-mutants` declares them as `rust.test`.
+`package/git-policy/cli` declares its library tests as `test`,
+which acknowledges on its own that a hosted runner has no btrfs or ZFS fixture root,
+and its runner needs give it `strace`,
+`git-lfs` and unprivileged user namespaces.
+A push that changes the crate runs those library tests,
+about 13,800;
+its binary tests (`native.test.binary.host`),
+its btrfs run (`native.test.host.btrfs`),
+its container gate (`native.test.container`) and its mutation tasks stay off the push,
+run at night and before a release.
 
 #### Which crates a push selects
 
