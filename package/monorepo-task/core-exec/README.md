@@ -4403,6 +4403,16 @@ and the step names the task,
 its exit status,
 and the lines of output that state the cause.
 
+#### The source navigator's program tests
+
+`package/ide/app` compiles tests into `src/main.rs` and the modules it declares,
+including `src/native` and `src/gpu_device_tests.rs`.
+Its `test` target runs them on the runner in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`,
+after the release library and integration tests,
+so they draw through Mesa's llvmpipe CPU Vulkan adapter and none needs a graphics card.
+The program tests in `test.native` and `test.annotations-native` rerun them in a container that takes the host's graphics card,
+so no job starts those tasks.
+
 #### Window tests
 
 A crate whose `BUILD` declares a `test.wayland` target has a window test:

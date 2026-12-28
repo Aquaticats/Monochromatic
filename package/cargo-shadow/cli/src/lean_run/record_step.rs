@@ -34,6 +34,8 @@ use crate::lean_proc_scan::{
     UnreadTable,
     unread_table_line,
 };
+/// The process scan shared by every verification directory of this pass.
+use crate::lean_run_records::RecordScan;
 /// The one call that applies the retention to a directory.
 use crate::lean_run_records_glue::sweep_records_directory;
 /// The figures a summary line shows.
@@ -69,6 +71,8 @@ pub fn run_records(
     let mut cut: usize = 0;
     // One refusal for each directory whose due records stayed because the process table was not read.
     let mut unread: Vec<UnreadTable> = Vec::new();
+    let roots: Vec<&std::path::Path> = directories.iter().map(PathBuf::as_path).collect();
+    let mut scan: RecordScan = RecordScan::new(roots, environment, deadline);
     for directory in directories {
         if deadline.passed() {
             break;
@@ -81,6 +85,7 @@ pub fn run_records(
             RECORD_RETENTION_SECONDS,
             RECORD_CAP_BYTES,
             RECORD_PROTECT_SECONDS,
+            &mut scan,
         );
         removed += outcome.removed;
         bytes += outcome.bytes;

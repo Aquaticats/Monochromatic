@@ -368,9 +368,15 @@ fn a_readable_command_line_that_names_a_path_in_the_folder_keeps_it() {
         .stdin(Stdio::piped())
         .spawn()
         .expect("start a process whose command line names the path");
+    let command_line: PathBuf = PathBuf::from(format!("/proc/{}/cmdline", child.id()));
     let _holder: Sleeper = Sleeper {
         child,
     };
+    // The kernel answers an empty command line for a moment after the start, and this test is about a readable one.
+    crate::cgroup_test_support::wait_until("the program's command line names the path", &|| {
+        return std::fs::read(command_line.as_path())
+            .is_ok_and(|line| return String::from_utf8_lossy(&line).contains(named.as_str()));
+    });
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
         collect_with(&base, now, move || return Some(generous), false);
