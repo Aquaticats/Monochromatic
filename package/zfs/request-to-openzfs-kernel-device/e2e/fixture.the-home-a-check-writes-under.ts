@@ -21,6 +21,8 @@
 //        (`host` and `hostCapture` in `host-commands.ts`), so the subject inherits this process's environment, and this
 //        module is where a check changes it.
 
+/* oxlint-disable no-restricted-syntax/no-sync -- folder removal runs in the process exit handler, where Node can only run synchronous calls. */
+
 import {
   chmodSync,
   lstatSync,
@@ -126,7 +128,10 @@ const CHECK_FOLDERS_PLACE = 'check-homes';
 /**
  The age after which a folder of a process that is gone is old enough to remove at the start of a later check.
  */
-const ONE_DAY_MILLISECONDS = 24 * 60 * 60 * 1_000;
+const ONE_DAY_MILLISECONDS = 24
+  * 60
+  * 60
+  * 1_000;
 
 /**
  The owner's read, write and search bits, given back to a folder before its tree is removed.
@@ -134,32 +139,86 @@ const ONE_DAY_MILLISECONDS = 24 * 60 * 60 * 1_000;
 const OWNER_FOLDER_MODE = 0o700;
 
 /**
- The names this fixture writes in a check-folder place: a check's name, a dash, and the process number.
+ The absence of a process number in a folder's name.
  */
-const CHECK_FOLDER_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*-(?<pid>[0-9]+)$/u;
+const NO_PROCESS_NUMBER: unique symbol = Symbol('Process number absent from folder name.');
 
 /**
- Print one line naming a folder that could not be removed and why, never throwing.
+ Whether one character may stand in the check-name part of a folder's name.
+
+ @param character - the character to classify
+
+ @returns whether it is a lowercase letter, a digit or a hyphen
+ */
+function isCheckNameCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '-');
+}
+
+/**
+ The process number a folder name written by this fixture ends with, or the absent marker for another name.
+
+ A name this fixture writes is a check's name of lowercase letters, digits and single hyphens, one dash, and a
+ positive whole number of digits.
+
+ @param name - the entry name to read
+
+ @returns the process number, or {@link NO_PROCESS_NUMBER} for another name
+
+ @example
+ ```ts
+ processNumberInCheckFolderName('probe-1234'); // 1234
+ ```
+ */
+function processNumberInCheckFolderName(name: string,): number | typeof NO_PROCESS_NUMBER {
+  /**
+   The last dash in the name, which separates its check name from its process number.
+   */
+  const dash = name.lastIndexOf('-',);
+  if (dash <= 0)
+    return NO_PROCESS_NUMBER;
+  /**
+   The check-name part before the last dash.
+   */
+  const checkName = name.slice(
+    0,
+    dash,
+  );
+  /**
+   The digits after the last dash.
+   */
+  const digits = name.slice(dash + 1,);
+  if (digits.length === 0)
+    return NO_PROCESS_NUMBER;
+  if (checkName.startsWith('-',)
+    || checkName.endsWith('-',)
+    || checkName.includes('--',))
+    return NO_PROCESS_NUMBER;
+  for (const character of checkName) {
+    if (!isCheckNameCharacter(character,))
+      return NO_PROCESS_NUMBER;
+  }
+  for (const character of digits) {
+    if ((character < '0') || (character > '9'))
+      return NO_PROCESS_NUMBER;
+  }
+  /**
+   The process number the digits spell.
+   */
+  const pid = Number(digits,);
+  if ((!Number.isSafeInteger(pid,)) || (pid <= 0))
+    return NO_PROCESS_NUMBER;
+  return pid;
+}
+
+/**
+ Print one line naming a folder that could not be removed, never throwing.
 
  @param folder - the folder a removal was asked to take
-
- @param caught - what the removal threw
  */
-function printOneRemovalFailure({
-  folder,
-  caught,
-}: {
-  readonly folder: string;
-  readonly caught: unknown;
-},): void {
-  /**
-   The failure's own words on one line.
-   */
-  const reason = Error.isError(caught,)
-    ? caught.message.replaceAll('\n', ' ',)
-    : String(caught,)
-      .replaceAll('\n', ' ',);
-  console.error(`could not remove ${folder}: ${reason}`,);
+function printOneRemovalFailure({ folder, }: { readonly folder: string },): void {
+  console.error(`could not remove ${folder}`,);
 }
 
 /**
@@ -176,7 +235,10 @@ function printOneRemovalFailure({
  */
 function aProcessIsGone(pid: number,): boolean {
   try {
-    process.kill(pid, 0,);
+    process.kill(
+      pid,
+      0,
+    );
     return false;
   }
   catch (caught) {
@@ -245,10 +307,7 @@ export function removeACheckFolder({ folder, }: { readonly folder: string },): v
   catch (caught) {
     if (isNotThere({ caught, },))
       return;
-    printOneRemovalFailure({
-      folder,
-      caught,
-    },);
+    printOneRemovalFailure({ folder, },);
   }
 }
 
@@ -277,25 +336,27 @@ export function removeStaleCheckFolders({
   /**
    The entries of the place, or nothing when the place is not there yet.
    */
-  let entries: Dirent[];
-  try {
-    entries = readdirSync(
-      parent,
-      { withFileTypes: true, },
-    );
-  }
-  catch (caught) {
-    if (!isNotThere({ caught, },))
-      printOneRemovalFailure({
-        folder: parent,
-        caught,
-      },);
-    return;
-  }
+  const entries: readonly Dirent[] = (function readEntries(): readonly Dirent[] {
+    try {
+      return readdirSync(
+        parent,
+        { withFileTypes: true, },
+      );
+    }
+    catch (caught) {
+      if (!isNotThere({ caught, },))
+        printOneRemovalFailure({ folder: parent, },);
+      return [];
+    }
+  })();
   for (const entry of entries) {
     if (!entry.isDirectory())
       continue;
-    if (!CHECK_FOLDER_NAME.test(entry.name,))
+    /**
+     The process number the folder's name ends with, or the absent marker for another name.
+     */
+    const pid = processNumberInCheckFolderName(entry.name,);
+    if (pid === NO_PROCESS_NUMBER)
       continue;
     /**
      The folder the entry names.
@@ -313,28 +374,13 @@ export function removeStaleCheckFolders({
         continue;
       if ((now - stat.mtimeMs) <= ONE_DAY_MILLISECONDS)
         continue;
-      /**
-       The process number the folder's name ends with.
-       */
-      const match = CHECK_FOLDER_NAME.exec(entry.name,);
-      /**
-       The number as a usable process number, or nothing when the name gave none.
-       */
-      const pid = Number(match?.groups
-        ?.pid
-        ?? '');
-      if (!Number.isSafeInteger(pid,) || (pid <= 0))
-        continue;
       if (!aProcessIsGone(pid,))
         continue;
       removeACheckFolder({ folder, },);
     }
     catch (caught) {
       if (!isNotThere({ caught, },))
-        printOneRemovalFailure({
-          folder,
-          caught,
-        },);
+        printOneRemovalFailure({ folder, },);
     }
   }
 }
@@ -420,7 +466,10 @@ export async function useACheckFolder({
  theHomeACheckWritesUnder({ name: 'create-the-machine-step' });
  ```
  */
-export async function theHomeACheckWritesUnder({ name, targetFolder, }: {
+export async function theHomeACheckWritesUnder({
+  name,
+  targetFolder,
+}: {
   readonly name: string;
   readonly targetFolder?: string;
 },): Promise<TheHomeACheckWritesUnder> {
@@ -587,7 +636,10 @@ export function pointTheSubjectAtIt({
  const folders = useTheHomeACheckWritesUnder({ name: 'create-the-machine-step' });
  ```
  */
-export async function useTheHomeACheckWritesUnder({ name, targetFolder, }: {
+export async function useTheHomeACheckWritesUnder({
+  name,
+  targetFolder,
+}: {
   readonly name: string;
   readonly targetFolder?: string;
 },): Promise<TheHomeACheckWritesUnder> {
