@@ -506,7 +506,7 @@ pub fn command(
                 .write(true)
                 .open(pipe_path.as_path())
                 .expect("the CPU stat pipe opens when the watch reads it");
-            let _written: std::io::Result<()> =
+            let _wrote_stat: std::io::Result<()> =
                 cpu_stat_pipe.write_all(b"nr_periods 557\nnr_throttled 314\nusage_usec 74283909\n");
             // What: `gone` is the folder renamed away before deletion.
             // Why:  it is removed while the pipe still holds the reader,
