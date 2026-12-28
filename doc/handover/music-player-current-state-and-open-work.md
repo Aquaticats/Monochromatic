@@ -25,10 +25,12 @@ In this order (**Written by Claude**):
     The rule is `WORD_SEPARATORS` and `is_word_start`
     in `package/music-player/search-core/src/search_matcher.rs`,
     and the index,
-    the rank and the query scan of that crate follow it.
+    the rank and the query scan of that crate follow it
+    ([7339](https://github.com/Aquaticats/Monochromatic/issues/7339)).
 2.  A song whose level is not known starts at -3 dB in both apps
     (D198),
-    and the README says that a first play can go over the ceiling.
+    and the README says that a first play can go over the ceiling
+    ([7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
 3.  The desktop app speaks what the keyboard lands on.
     `FocusStop` in `package/music-player/desktop-app/ui/focus.slint` has no name for a screen reader.
     With Orca on 2026-12-22,
@@ -37,12 +39,20 @@ In this order (**Written by Claude**):
     126 of 131 were spoken,
     and 23 window tests broke,
     most of them because they look for the names in their old place.
+    On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
+    ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
 4.  A trial on an English Windows shows whether Chinese characters appear as empty boxes
     (Slint issue 14829).
-5.  One pass with TalkBack through the shipped Android pages.
+5.  One pass with TalkBack through the shipped Android pages,
+    going from item to item.
+    On 2026-12-24 rows,
+    headings and messages were heard by touch;
+    going through by swiping was not tried
+    ([7344](https://github.com/Aquaticats/Monochromatic/issues/7344)).
     What it finds becomes pieces of its own.
 6.  The README leads with what the player is and how to install it;
-    the gallery moves to a page of its own.
+    the gallery moves to a page of its own
+    ([7346](https://github.com/Aquaticats/Monochromatic/issues/7346)).
 7.  A plain release with everything the alphas brought.
 
 Not decided:
