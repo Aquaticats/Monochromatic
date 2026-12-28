@@ -34,8 +34,13 @@ In this order (**Written by Claude**):
     most of them because they look for the names in their old place.
     On 2026-12-28 the released 0.2.1-alpha.6 was as silent with Orca 51.2
     ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348)).
-3.  A trial on an English Windows shows whether Chinese characters appear as empty boxes
-    (Slint issue 14829).
+3.  On an English Windows the desktop app draws the simplified Chinese characters it leaves out now
+    ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359),
+    [the trial](../audit/music-player-chinese-song-names-on-an-english-windows-2026-12-28.md)).
+    The fault is in `parley`,
+    whose own mend is not released;
+    the installed Chinese fonts are added at the start of the player until it is.
+    The mend is seen in a Windows guest with the names of the trial before a release.
 4.  One pass with TalkBack through the shipped Android pages,
     going from item to item.
     On 2026-12-24 rows,
@@ -54,7 +59,7 @@ Japanese and Korean names on `main` since 2026-12-28
 no release has it yet.
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
-Those from 7339 to 7358 were each checked in the code or by a run before they were opened on 2026-12-28,
+Those from 7339 to 7359 were each checked in the code or by a run before they were opened on 2026-12-28,
 and they name no mend.
 
 Not decided:
