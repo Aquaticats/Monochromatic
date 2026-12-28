@@ -16,6 +16,7 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CapturedKind;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange_trash::make_a_trash;
 use super::add_fill_keep_the_writers_move::set_aside_one;
+use super::add_fill_keep_the_writers_walk::holds_a_file;
 use super::add_fill_keep_the_writers_walk::holds_an_ignored_path;
 use super::add_fill_keep_the_writers_walk::walk_a_listed_folder;
 use std::ffi::OsStr;
@@ -101,14 +102,18 @@ fn differing_paths(
         if under_any(path.as_slice(), baseline.as_slice()) || paths.contains(path) {
             continue;
         }
-        if holds_an_ignored_path(path.as_slice(), ignored) {
-            for one in walk_a_listed_folder(&root, path.as_slice(), ignored)? {
-                if !under_any(one.as_slice(), baseline.as_slice()) && !paths.contains(&one) {
-                    paths.push(one);
-                }
-            }
+        let candidates: Vec<Vec<u8>> = if holds_an_ignored_path(path.as_slice(), ignored) {
+            walk_a_listed_folder(&root, path.as_slice(), ignored)?
         } else {
-            paths.push(path.clone());
+            vec![path.clone()]
+        };
+        for one in candidates {
+            if !under_any(one.as_slice(), baseline.as_slice())
+                && !paths.contains(&one)
+                && holds_a_file(&root, one.as_slice())?
+            {
+                paths.push(one);
+            }
         }
     }
     return Ok(paths);

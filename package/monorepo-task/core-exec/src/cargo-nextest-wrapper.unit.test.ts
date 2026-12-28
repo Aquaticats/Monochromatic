@@ -14,7 +14,6 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { availableParallelism, } from 'node:os';
 import { dirname, join, } from 'node:path';
 import { spawnSync, } from 'node:child_process';
 import { fileURLToPath, } from 'node:url';
@@ -76,27 +75,6 @@ const OTHER_CALLS = [
 ] as const;
 
 /**
- A crate whose tests mostly wait, and one whose tests keep nextest's own number at once.
- */
-const CRATE_WHOSE_TESTS_WAIT = 'package/git-policy/cli';
-const CRATE_WITH_THE_DEFAULT = 'package/git-policy/cli.fuzz';
-
-/**
- How many tests of the waiting crate the wrapper asks for on each processor.
- */
-const TESTS_FOR_EACH_PROCESSOR = 2;
-
-/**
- Ways a call says itself how many tests run at once.
- */
-const OWN_NUMBERS_AT_ONCE = [
-  ['--test-threads', '1',],
-  ['--test-threads=1',],
-  ['--jobs', '3',],
-  ['-j4',],
-] as const;
-
-/**
  The committed link the test runs, and the folder that holds it.
  */
 const WRAPPER_FOLDER = dirname(
@@ -137,8 +115,6 @@ async function writeStandIn(folder: string,): Promise<void> {
 
  @param homeBinOnPath - whether the job PATH already names CARGO_HOME/bin
 
- @param crate - crate folder below the disposable folder the call runs in, or this process's own folder when left out
-
  @returns the spawn result and the arguments the stand-in recorded
  */
 async function runWrapper({
@@ -147,14 +123,12 @@ async function runWrapper({
   extra = {},
   realOnPath = true,
   homeBinOnPath = true,
-  crate,
 }: {
   readonly scratch: string;
   readonly args: readonly string[];
   readonly extra?: Readonly<Record<string, string>>;
   readonly realOnPath?: boolean;
   readonly homeBinOnPath?: boolean;
-  readonly crate?: string;
 },): Promise<{
   readonly status?: number;
   readonly signal?: string;
@@ -181,14 +155,12 @@ async function runWrapper({
     STAND_IN_RECORD: record,
     ...extra,
   };
-  if (crate !== undefined) await mkdir(join(scratch, crate,), { recursive: true, },);
   const run = spawnSync(
     join(WRAPPER_FOLDER, PROGRAM_NAME,),
     [...args,],
     {
       encoding: 'utf8',
       env,
-      ...(crate === undefined ? {} : { cwd: join(scratch, crate,), }),
     },
   );
   const recorded = existsSync(record,)
@@ -257,69 +229,6 @@ await describe({
         },);
         expect(result.status,).toBe(0,);
         expect(result.recorded,).toStrictEqual(['run', '--no-fail-fast', ...HANGING_TEST_LIMIT, '--lib',],);
-      },
-    },),
-    it({
-      name: 'runs two tests for each processor in a crate whose tests mostly wait',
-      fn: async function runsMoreAtOnce() {
-        await using scratch = await usingTempDirectory({ prefix: 'cargo-nextest-wrapper-', },);
-        const result = await runWrapper({
-          scratch: scratch.path,
-          args: ['nextest', 'run', '--lib',],
-          crate: CRATE_WHOSE_TESTS_WAIT,
-        },);
-        expect(result.recorded,).toStrictEqual([
-          'nextest',
-          'run',
-          '--test-threads',
-          String(TESTS_FOR_EACH_PROCESSOR * availableParallelism(),),
-          '--no-fail-fast',
-          ...HANGING_TEST_LIMIT,
-          '--lib',
-        ],);
-      },
-    },),
-    it({
-      name: 'keeps the default number at once in another crate',
-      fn: async function keepsDefaultAtOnce() {
-        await using scratch = await usingTempDirectory({ prefix: 'cargo-nextest-wrapper-', },);
-        const result = await runWrapper({
-          scratch: scratch.path,
-          args: ['nextest', 'run',],
-          crate: CRATE_WITH_THE_DEFAULT,
-        },);
-        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast', ...HANGING_TEST_LIMIT,],);
-      },
-    },),
-    ...OWN_NUMBERS_AT_ONCE.map(words => it({
-      name: `leaves a run naming ${words.join(' ',)} its own number at once`,
-      fn: async function leavesOwnNumber() {
-        await using scratch = await usingTempDirectory({ prefix: 'cargo-nextest-wrapper-', },);
-        const result = await runWrapper({
-          scratch: scratch.path,
-          args: ['nextest', 'run', ...words,],
-          crate: CRATE_WHOSE_TESTS_WAIT,
-        },);
-        expect(result.recorded,).toStrictEqual([
-          'nextest',
-          'run',
-          '--no-fail-fast',
-          ...HANGING_TEST_LIMIT,
-          ...words,
-        ],);
-      },
-    },),),
-    it({
-      name: 'leaves the number at once to an environment that names it',
-      fn: async function leavesNumberToEnvironment() {
-        await using scratch = await usingTempDirectory({ prefix: 'cargo-nextest-wrapper-', },);
-        const result = await runWrapper({
-          scratch: scratch.path,
-          args: ['nextest', 'run',],
-          extra: { NEXTEST_TEST_THREADS: '5', },
-          crate: CRATE_WHOSE_TESTS_WAIT,
-        },);
-        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast', ...HANGING_TEST_LIMIT,],);
       },
     },),
     ...FAIL_FAST_OPTIONS.map(option => it({

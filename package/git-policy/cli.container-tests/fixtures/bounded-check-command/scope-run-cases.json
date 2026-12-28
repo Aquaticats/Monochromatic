@@ -60,7 +60,7 @@
           "unitTasksMax": 1024,
           "unitIoWeight": 1
         },
-        "behavior": "sleep-4000",
+        "behavior": "hang",
         "deadlineMilliseconds": 1000
       },
       "expected": {
@@ -110,7 +110,7 @@
           "unitTasksMax": 1024,
           "unitIoWeight": 1
         },
-        "behavior": "sleep-4000",
+        "behavior": "hang",
         "deadlineMilliseconds": 1000,
         "stopFailure": true
       },
