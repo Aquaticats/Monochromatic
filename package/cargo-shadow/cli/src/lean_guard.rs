@@ -125,7 +125,10 @@ pub fn profile_busy_reason(
         }
         LockOutcome::Busy(file) => Some(format!("busy: a build holds {}", file.display())),
         LockOutcome::Waiting(file) => Some(format!("a build is queued behind {}", file.display())),
-        LockOutcome::Unlockable { .. } | LockOutcome::NoLockFile => None,
+        LockOutcome::Unlockable {
+            ..
+        }
+        | LockOutcome::NoLockFile => None,
     };
 }
 

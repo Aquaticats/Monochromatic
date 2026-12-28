@@ -38,6 +38,8 @@ use std::path::{
     PathBuf,
 };
 
+/// The walk that also answers the directories whose metadata shapes it.
+use super::profile_dirs_of_keyed;
 /// What:
 /// `use crate::lean_identity::Deadline;` imports the run's deadline.
 /// Why:
@@ -49,14 +51,6 @@ use std::path::{
 /// import { Deadline } from '../lean_identity.ts'
 /// ```
 use crate::lean_identity::Deadline;
-/// The listing memory that saves a second walk of an unchanged tree.
-use crate::lean_units_memory::{
-    UnitsMemory,
-    listing_still_holds,
-    remember_listing,
-};
-/// The walk that also answers the directories whose metadata shapes it.
-use super::profile_dirs_of_keyed;
 /// What:
 /// `use crate::lean_keyed_folder::KEYED_DIRECTORY;` imports the name of the folder a toolchain's keyed trees are under.
 /// Why:
@@ -81,6 +75,12 @@ use crate::lean_keyed_folder::KEYED_DIRECTORY;
 use crate::lean_text::{
     all_hex,
     name_of,
+};
+/// The listing memory that saves a second walk of an unchanged tree.
+use crate::lean_units_memory::{
+    UnitsMemory,
+    listing_still_holds,
+    remember_listing,
 };
 
 /// What:
