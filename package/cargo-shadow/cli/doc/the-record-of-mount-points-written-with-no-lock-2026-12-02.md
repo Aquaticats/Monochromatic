@@ -1,6 +1,7 @@
 # The record of mount points is read, extended and written with no lock
 
-**Historical behavior through 0.1.5-alpha.52.**
+## Historical behavior through 0.1.5-alpha.52
+
 The current [mount writer](../src/lean_mounts/the_mount_git_confirmed.rs) holds a nonblocking kernel lock on a stable sibling file.
 The kernel releases the claim on close across PID namespaces.
 Readers still use the original text format.
@@ -8,7 +9,8 @@ Earlier writers can still race a current writer.
 The [confirmed removal procedure](../../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#what-a-confirmed-removal-changes)
 describes when a pass can retire an entry.
 
-**Unapproved and non-final.**
+## Unapproved and non-final
+
 The owner declares completion.
 Written on 2026-12-02 by the round whose branch is
 `fix/cargo-shadow-cli-issue-6881-four-lows-one-carry-over-and-one-sentence-of-the-read-of-0-1-5-alpha-31-are-mended-or-stated`,

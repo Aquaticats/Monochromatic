@@ -2,8 +2,7 @@
 
 ## Symptom
 
-`mvm --backend aws exec` makes its machine and then ends with `ssh`'s
-"timed out during banner exchange".
+`mvm --backend aws exec` makes its machine and then ends with `ssh`'s "timed out during banner exchange".
 The machine itself is well.
 On this computer the connections of `session-manager-plugin` to port 443 stay in `SYN-SENT`.
 

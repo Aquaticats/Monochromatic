@@ -393,8 +393,7 @@ and whose node build sets `cleanDir: true`.
 With the dependency on `lint:types` alone,
 `mise run //package/kwin/key-helper:lint` started `lint:oxlint` immediately and ran the
 build inside the `lint:types` child process,
-so oxlint resolved a bundle that did not exist yet and reported
-`Found 155 warnings and 5 errors`:
+so oxlint resolved a bundle that did not exist yet and reported `Found 155 warnings and 5 errors`:
 the 5 are `typescript(TS2307): Cannot find module '../dist/final/node/testing.mjs'`
 and the 155 are the `no-unsafe-*` findings that an unresolved import produces.
 With the same `depends` on both the parent and the child,
@@ -406,8 +405,7 @@ Hanging the dependency on the fanout parent alone (`[tasks.lint] depends`,
 no `depends` on either child) builds once:
 `mise run --dry-run` lists one build,
 and the run logs one `build:js:node` start and reports `0 warnings and 0 errors`.
-The cost is that a direct `mise run //package/...:lint:types`
-does not build the artifact itself,
+The cost is that a direct `mise run //package/...:lint:types` does not build the artifact itself,
 so on a clean checkout that invocation needs a prior build.
 This is the same missing cross-process deduplication as the `pnpm install` case in section `A depends on a fanout child rebuilds, and its clearing build races the sibling`,
 now with a build whose output another fanout child reads.
@@ -791,21 +789,21 @@ Two side findings were audited separately.
 
 ### Finding A: a failed first run with explicit outputs counts as fresh
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes.
     `save_checksum`'s comment promises that "a failed run never advances the baseline"
     (`src/task/task_source_checker.rs:982-984`),
     but the mtime fallback writes the baseline on the next check
     when a failed run left outputs newer than sources.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
     the prototype is below.
-3.  **Supported use case?**
+3.  Supported use case?
     Yes:
     explicit `sources` and `outputs` are the documented freshness mechanism
     (`docs/tasks/task-configuration.md:499-525`),
     and `e2e/tasks/test_task_source_hash_not_written_on_failure` tests the neighboring case.
-4.  **Contribution welcome?**
+4.  Contribution welcome?
     Yes with conditions.
     `docs/contributing.md:10-18` welcomes AI-assisted responses that the poster reviewed and verified,
     and bans drive-by AI answers in threads the poster has no connection to.
@@ -814,7 +812,7 @@ Two side findings were audited separately.
     the comment must disclose assistance.
     `docs/contributing.md:21-27` asks for a discussion before a non-obvious PR,
     which the comment serves.
-5.  **Likely fixed?**
+5.  Likely fixed?
     Soft yes.
     PR #10953 fixed the auto-output case and stated it "intentionally does not change behavior for explicit,
     user-managed output files";
@@ -822,7 +820,7 @@ Two side findings were audited separately.
     and no maintainer declined the explicit-output case.
     The prototype does not change or delete user-managed files,
     which respects that boundary.
-6.  **Prototyped?**
+6.  Prototyped?
     Yes:
     [`mise-dependency-freshness.patch`](mise-dependency-freshness.patch),
     against tag `v2026.9.12`.
@@ -905,23 +903,23 @@ This comment was drafted with an AI assistant; I ran the reproduction, the e2e t
 
 ### Finding B: documentation says "oldest output", code compares the newest
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes:
     `docs/tasks/task-configuration.md:503-505` and `src/task/task_source_checker.rs:1464` disagree,
     and the "Verification" experiment follows the code.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     in either the docs or the code.
-3.  **Supported use case?**
+3.  Supported use case?
     Yes,
     documented behavior.
-4.  **Contribution welcome?**
+4.  Contribution welcome?
     Same evidence as finding A.
-5.  **Likely fixed?**
+5.  Likely fixed?
     No signal either way;
     [jdx/mise#7656](https://github.com/jdx/mise/discussions/7656) shows the maintainers
     accept output-completeness fixes.
-6.  **Prototyped?**
+6.  Prototyped?
     No.
     Which side is intended is a maintainer decision
     (stricter code versus corrected docs),

@@ -10,8 +10,7 @@ Until that day this page was `doc/decision/a-product-release-takes-a-commit-the-
 That a release publishes only after its suites passed is the owner's:
 
 - For the music player,
-  "The required checks must stop publication in that run"
-  ([the player's release decision](music-player-releases.md)).
+  "The required checks must stop publication in that run" ([the player's release decision](music-player-releases.md)).
 - For the IDE,
   the answer of 2026-12-25 at about 04:12
   ([tests before publishing](ide-releases.md#tests-before-publishing)).
@@ -41,14 +40,28 @@ and never run a part first when the whole runs anyway.
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
-It runs `.github/actions/release-rust-tests/action.yml`,
-which tests the released product's Rust crates on the Linux runner its caller gives it:
-`ubuntu-latest` for the music player,
-and a 16-processor,
-32 GiB Namespace Ubuntu 24.04 machine for the IDE,
+Each `tests` job is a two-entry matrix,
+one leg per architecture the release ships,
+because both releases ship ARM64 Linux files as well as x86-64 ones.
+The IDE's `x64` leg runs on a 16-processor,
+32 GiB Namespace Ubuntu 24.04 machine,
 prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
 (while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
-the IDE uses `ubuntu-latest` too).
+it uses `ubuntu-latest` too).
+The music player's `x64` leg runs on `ubuntu-latest`,
+which is Ubuntu 26.04 today.
+The IDE's `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+The music player's `arm64` leg runs on GitHub's `ubuntu-26.04-arm`,
+because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
+Both legs must pass for publication;
+`strategy.fail-fast` is `false`,
+so a dry run still shows both.
+The nested compositor cache key carries `runner.arch` beside `runner.os`,
+so a leg never restores a binary built for the other architecture.
+The `arm64` leg tests the same crates as the `x64` one.
+
+Each job runs `.github/actions/release-rust-tests/action.yml`,
+which tests the released product's Rust crates on the Linux runner its caller gives it.
 The steps are those of the `rust-tests` job of `push-checks.yml` in the same order:
 the task setup,
 the step program that names the product's crates from the checked-out commit,
@@ -62,8 +75,18 @@ and the upload of `target/window-test-evidence/` when a test failed.
 The action saves no cache and writes no record step.
 The caller checks the repository out.
 
-`package/monorepo-task/core-exec/src/product-release-products.data.ts`
-names each product's crate folders,
+The release `tests` job runs the IDE's tasks on the runner itself,
+as the push checks' `rust-tests` job does:
+`package/ide/app/bin/ci-job-runs-without-a-container.ts` lists the job id `tests`,
+and `src/ci-push-checks-rust-job-prerequisites.data.ts` leaves out `//package/ide/app:image` in that job
+as it does in `rust-lint` and `rust-tests`.
+Without either,
+the ARM64 leg tried to build the x86-64-only CachyOS container image
+(dry run [52092514942](https://github.com/Aquaticats/Monochromatic/actions/runs/52092514942),
+2026-12-27:
+`Cannot build "ide" on a "arm64" host`).
+
+`package/monorepo-task/core-exec/src/product-release-products.data.ts` names each product's crate folders,
 and `src/product-release-tested-crates.ts` holds the selection and its refusals:
 a crate whose tests another check has refuses the release,
 and so does a product for which the Rust tests check tests no crate.
@@ -180,16 +203,16 @@ So it would have refused most releases of the player for no fault of theirs.
 
 The design options weighed then were:
 
-- **A.**
+- A.
   A push that raises a product's version gets a concurrency group of its own.
   Its run is never replaced.
   It goes against the owner's answer of 2026-12-18 that `main` has one whole run at a time and one waiting
   ([push runs on main finish](../planning/push-runs-on-main-finish.md)).
-- **B.**
+- B.
   The release runs the suites itself in jobs of its own.
   Push checks stay as they are,
   and each release workflow carries copies of the runner setup of two checks.
-- **C.**
+- C.
   A release takes the newest commit a push run passed.
   Cheapest in machine time,
   and it can ship what the changelog of the version does not name,
@@ -231,8 +254,7 @@ as history:
   took 20 minutes of tests and released 8 minutes later than its builds alone would have allowed;
   music player
   ([run 51800341627](https://github.com/Aquaticats/Monochromatic/actions/runs/51800341627),
-  with planted failures in a Rust crate and the Android app)
-  refused after 21 minutes,
+  with planted failures in a Rust crate and the Android app) refused after 21 minutes,
   naming the crate and its test.
 
 A second Claude,
@@ -281,8 +303,7 @@ so a release waits for the slower of its builds and its tests.
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
   With all three on Namespace machines,
-  in dry run
-  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
+  in dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
   the `tests` job took 11 min 23 s,
   the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
   the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,
@@ -309,11 +330,56 @@ so a release waits for the slower of its builds and its tests.
   ([run 51681402680](https://github.com/Aquaticats/Monochromatic/actions/runs/51681402680),
   2026-12-24).
   A full release's longest build takes longer
-  (61 minutes for Windows x64 in dry run 51723983874).
+  (61 minutes for Windows x64 in dry run 51723983874);
+  the longest build of the player's last real release,
+  0.2.1-alpha.4,
+  took 31 min 54 s on Ubuntu ARM64
+  ([run 52069580652](https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652),
+  2026-12-27).
   `build-android` waits for both,
   which run beside each other,
   the checks in two legs of about 16 minutes,
   and takes 22 minutes at most itself.
+
+## Measured on the ARM64 legs
+
+Dry run [52097101947](https://github.com/Aquaticats/Monochromatic/actions/runs/52097101947) of `ide-release.yml`
+(2026-12-27,
+commit `bfebc13b638`) passed every job with both legs:
+tests (x64) 5 min 43 s,
+tests (arm64) 13 min 43 s,
+build (x64) 6 min 18 s,
+build (arm64) 18 min 25 s,
+checksums 11 s and release 8 s;
+the whole run took 19 min 56 s.
+Both tests legs ended before the longest build:
+the arm64 tests ended 4 min 41 s before build (arm64),
+so the tests added no delay past the builds.
+Dry run [52092514942](https://github.com/Aquaticats/Monochromatic/actions/runs/52092514942) of the same workflow
+before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with `Cannot build "ide" on a "arm64" host`,
+while the x64 tests leg,
+8 min 9 s,
+passed.
+
+Dry run [52116683819](https://github.com/Aquaticats/Monochromatic/actions/runs/52116683819) of `music-player-release.yml`
+(2026-12-27,
+commit `668f1bb41cb` on the trial branch,
+with platforms narrowed to `macos-arm64`) ran both tests legs and one build:
+tests (x64) 16 min 53 s,
+tests (arm64) 20 min 28 s,
+Desktop (nscloud-macos-sequoia-arm64-6x14) 3 min 42 s.
+The longest build of the last real release took 31 min 54 s (run 52069580652),
+so neither leg makes a release later.
+The x64 leg passed every crate.
+The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
+Red there was `picture_room_tests::a_film_stops_at_its_stretch`,
+and the test was at fault:
+the whole fixture was read before its header lowered the room to the film's stretch.
+It decides by state since f58f99bf0e2 (2026-12-27T10:26-05:00).
+With it both legs passed whole in dry run [52131326378](https://github.com/Aquaticats/Monochromatic/actions/runs/52131326378):
+2,620 desktop tests on ARM64 in 22 min 24 s,
+and x64 in 22 min 36 s.
+An alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs
 
@@ -351,6 +417,5 @@ so no release has them:
 - The Android app's tests on a device or emulator,
   which are built and not run.
 - Tests marked `#[ignore]`.
-- Anything of the IDE on ARM64,
-  and anything of the player on ARM64 Linux with glibc,
-  although both releases ship such files.
+- Anything of the IDE or the player on ARM64 in the push checks.
+  Their releases' `tests` jobs test both products on ARM64 Linux with glibc.

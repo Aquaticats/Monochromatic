@@ -133,8 +133,7 @@ the test that loads `before-enter` beside the PowerShell hook is ignored until `
 The owner answered on 2026-12-21
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
 sections "How the owner tries async-prompt,
-and the two libraries it builds on"
-and "Where async-prompt keeps its files on Windows,
+and the two libraries it builds on" and "Where async-prompt keeps its files on Windows,
 and what a slow segment shows"):
 an alpha release installed as `before-enter` is,
 `windows` for the job object,

@@ -77,7 +77,7 @@ With the software renderer there is no render node,
 so `nws.log` also warns that dmabuf falls back to version 3,
 as [Choosing the GPU](#choosing-the-gpu) describes.
 
-**Known issue**:
+Known issue:
 the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
 and do not name the call that produced them;
 [issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
@@ -430,8 +430,7 @@ Only the display and render backend differ.
 
 ```sh
 # No WAYLAND_DISPLAY, no DISPLAY: the app is drawn on the GPU and photographed.
-env --unset=WAYLAND_DISPLAY --unset=DISPLAY \
-  monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
+env --unset=WAYLAND_DISPLAY --unset=DISPLAY monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
 ```
 
 Headless is opt-in,
@@ -942,9 +941,7 @@ which is where the private bus address is valid:
 
 ```sh
 # Inside the hosted app: its environment already points at the private bus.
-gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 \
-  --signal com.canonical.Unity.LauncherEntry.Update \
-  'application://my-app.desktop' "{'progress': <0.25>, 'progress-visible': <true>}"
+gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 --signal com.canonical.Unity.LauncherEntry.Update 'application://my-app.desktop' "{'progress': <0.25>, 'progress-visible': <true>}"
 
 # From the test, on the control socket:
 printf 'launcher\n' | nc -N -U /tmp/nws.sock        # => ok uri=application://my-app.desktop progress=0.2500 visible=true count=0 count-visible=false urgent=false age-ms=8
@@ -1131,9 +1128,7 @@ which is where the private bus address is valid:
 
 ```sh
 # Inside the hosted app: its environment already points at the private bus.
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.freedesktop.Notifications /org/freedesktop/Notifications \
-  org.freedesktop.Notifications Notify susssasa{sv}i 'My App' 0 dialog-information 'Analysis started' 'Body text' \
-  2 default Open 2 urgency y 2 value i 50 5000                                  # => u 1
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Notify susssasa{sv}i 'My App' 0 dialog-information 'Analysis started' 'Body text' 2 default Open 2 urgency y 2 value i 50 5000                                  # => u 1
 
 # From the test, on the control socket:
 printf 'notifications\n' | nc -N -U /tmp/nws.sock
@@ -1297,10 +1292,8 @@ and all notification commands answer
 A worked job from a hosted app's own environment:
 
 ```sh
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.kde.kuiserver /JobViewServer org.kde.JobViewServerV2 \
-  requestView sia{sv} org.example.inspect 3 1 transient b true      # => o "/org/kde/notificationmanager/jobs/JobView_1"
-busctl --address="$DBUS_SESSION_BUS_ADDRESS" --expect-reply=no call org.kde.kuiserver \
-  /org/kde/notificationmanager/jobs/JobView_1 org.kde.JobViewV3 update a{sv} 2 title s Analysing percent u 10
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.kde.kuiserver /JobViewServer org.kde.JobViewServerV2 requestView sia{sv} org.example.inspect 3 1 transient b true      # => o "/org/kde/notificationmanager/jobs/JobView_1"
+busctl --address="$DBUS_SESSION_BUS_ADDRESS" --expect-reply=no call org.kde.kuiserver /org/kde/notificationmanager/jobs/JobView_1 org.kde.JobViewV3 update a{sv} 2 title s Analysing percent u 10
 
 printf 'jobs\n' | nc -N -U /tmp/nws.sock
 # => ok 1 id=1 path=/org/kde/notificationmanager/jobs/JobView_1 entry=org.example.inspect title=Analysing info= percent=10 suspended=false capabilities=3 terminated=false
@@ -1644,16 +1637,14 @@ mapped fullscreen above the others.
 A new toplevel takes keyboard focus right after its initial configure has been sent,
 so a toolkit sees a configured surface before its first focus-in event.
 With `--screen-reader`,
-it takes focus after its first buffer commit only once its named toplevel appears on the
-private accessibility bus,
+it takes focus after its first buffer commit only once its named toplevel appears on the private accessibility bus,
 or after the one-second `WINDOW_READINESS_BOUND` fallback when the app never registers,
 continuing to watch up to ten seconds after that fallback and clearing and re-giving focus
 once a late named toplevel appears,
 once per window,
 so the toolkit has exposed its accessibility object
 before the active-state event reaches the screen reader.
-A background worker polls the accessibility bus and the compositor timer only reads its
-ready flag,
+A background worker polls the accessibility bus and the compositor timer only reads its ready flag,
 so the event loop keeps running while the window is mapped.
 Sessions without `--screen-reader` keep taking focus right after the initial configure.
 See [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
@@ -2449,8 +2440,7 @@ every other caller receives `org.freedesktop.DBus.Error.AccessDenied`.
 A grabbed key,
 a key pressed while a grabbed modifier such as Insert is down,
 a matching `SetKeyGrabs` keystroke,
-and every key under `GrabKeyboard`
-are delivered to Orca as `KeyEvent` and are not forwarded to the hosted app.
+and every key under `GrabKeyboard` are delivered to Orca as `KeyEvent` and are not forwarded to the hosted app.
 Watched keys are delivered and still forwarded;
 every key not grabbed reaches the hosted app.
 `SetKeyGrabs` replaces the previous grabs for that caller.
@@ -2471,8 +2461,7 @@ The `orca` control command calls the installed Orca 51 D-Bus interface:
   `orca command SpeechPresenter ToggleVerbosity` toggles Orca's speech verbosity and announces it.
 
 A command that cannot reach Orca is never a silent success.
-Without `--screen-reader orca` the verb answers
-`err no screen reader (start with --screen-reader orca)`;
+Without `--screen-reader orca` the verb answers `err no screen reader (start with --screen-reader orca)`;
 before Orca is ready or after Orca exited it answers `err` naming Orca and its debug log;
 a failed D-Bus call answers `err` naming the call and its D-Bus error;
 and a method that answers `false` answers `err` naming the Orca command.
@@ -2528,8 +2517,7 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
 ../../../doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md)).
   No accessibility switch is needed with this session's environment;
   an older Chromium that ignores it takes `--force-renderer-accessibility`.
-  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9`
-  to keep it off the network.
+  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9` to keep it off the network.
 - Firefox:
   `firefox --profile <empty dir> --new-instance --data <data URL>`.
   No accessibility switch is needed.
@@ -2547,8 +2535,7 @@ Pass each browser a local page (a `data:` URL works without any network) and a t
   `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
   with `app.setPath('userData', <empty dir>)` and a local `data:` URL.
   No accessibility switch is needed with this session's environment;
-  an app that replaces the environment can call
-  `app.commandLine.appendSwitch('force-renderer-accessibility')`.
+  an app that replaces the environment can call `app.commandLine.appendSwitch('force-renderer-accessibility')`.
 
 At run time the task needs `orca` 51 (with its GSettings schema),
 `bubblewrap`,
@@ -2558,8 +2545,7 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `speech-dispatcher`,
 and `python3` with PyGObject and GTK 4 typelibs for the dialog fixture.
 With `--screen-reader-audible-voice` it also needs the user's speech service reachable at that address.
-The `test` task runs a real Orca with a GTK 4 dialog and asserts that its title and focused
-button are spoken,
+The `test` task runs a real Orca with a GTK 4 dialog and asserts that its title and focused button are spoken,
 and the audible-voice tests stand in for the user's speech service with a private speech-dispatcher
 or a fake SSIP server so they make no sound and never touch the desktop's speech server,
 that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,

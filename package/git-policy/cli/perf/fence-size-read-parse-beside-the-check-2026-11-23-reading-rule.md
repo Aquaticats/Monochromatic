@@ -65,7 +65,7 @@ test or gate of mine on the host while counted rounds run.
 - **Resolved worse** only when the interval of `fix` minus `main` lies entirely above zero AND is not covered by the
   control's interval AND the median difference is at least 0.1 ms for a step or 1 percent for a total.
   Anything else is **not resolved**.
-- **Positive control**:
+- Positive control:
   `main` minus `base` on the declined step must be positive with an interval excluding zero
   (the recheck measured +4 to +6 ms).
   If it is not reproduced,

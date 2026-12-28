@@ -29,3 +29,13 @@ pub const PAUSE_PROCESS_MINIMUM_AGE_SECONDS: u64 = 3_600;
 /// five hours,
 /// as `cargo-shadow lean run` has it.
 pub const PASS_DEADLINE_SECONDS: u64 = 5 * 3_600;
+
+/// The interval between two passes of the automatic service:
+/// one hour,
+/// as the old installed timer ran.
+pub const PASS_INTERVAL_SECONDS: i64 = 3_600;
+
+/// How long after the last call of podman the automatic service ends:
+/// three hours.
+/// The owner chose this with "ends when podman was not used for three hours".
+pub const IDLE_END_SECONDS: u64 = 3 * 3_600;

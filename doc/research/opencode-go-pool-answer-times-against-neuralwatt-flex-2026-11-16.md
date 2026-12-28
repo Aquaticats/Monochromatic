@@ -12,11 +12,11 @@ From lines 46364 to 46366 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **First timing of the `opencode-go` pool against the flex pool,
+- First timing of the `opencode-go` pool against the flex pool,
   same window,
   from the going runs' feeds (numbers alone;
   window 15:07:31 to 15:22:55):
-  the model's time for one answer is about a twelfth to a twentieth of flex's.**
+  the model's time for one answer is about a twelfth to a twentieth of flex's.
   Two runs on `opencode-go` (`deepseek-v4.1-flash`):
   medians 3,034 ms and 5,492 ms over 36 and 99 answers,
   55 to 58 output tokens a second by median.
@@ -46,13 +46,13 @@ From lines 46428 to 46429 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Second timing of the two pools,
+- Second timing of the two pools,
   now with eight runs on `opencode-go` (window 16:35:00 to 17:05:33,
   feeds of the going runs,
   numbers alone):
   `opencode-go` medians 4,232 ms to 7,306 ms an answer over eight runs (23 to 172 answers each;
   47 to 89 output tokens a second),
-  flex medians 39,811 ms to 62,554 ms over six runs.**
+  flex medians 39,811 ms to 62,554 ms over six runs.
   The first reading had one and two runs there (3,034 ms and 5,492 ms),
   so the pool's time for an answer did not grow with eight going.
   On these two readings the pool needs no doubled wall;

@@ -72,6 +72,28 @@ What stays on GitHub's machines:
   the owner's choice that day);
   before,
   it asked only for people who never had a change accepted here.
+- The TypeScript and Oxlint checks of a push.
+  They can run on a Namespace machine since 2026-12-27
+  (all legs passed there in run 52137260163),
+  and a run started by hand sends them there with `--field machines=namespace`.
+  A push does not,
+  because a move cannot save the twelve minutes the owner named.
+  Replayed over the 20 last push runs of `main` before 2026-12-27T16:12Z,
+  with the length of each job and every other run of the repository at that moment,
+  sending the waiting legs to Namespace would have ended a run at most 6 minutes sooner,
+  and in 10 of the 20 not at all.
+  The forecast was more than 5 minutes off in 8 of them,
+  so the waits themselves count as well:
+  no leg waited longer than 11.8 minutes for a machine,
+  except in run 52107348207,
+  where the nightly run held the machines,
+  which it no longer can since 2026-12-27T09:31-05:00.
+  A plan that chooses by the length of GitHub's queue was built and not taken for that reason:
+  over four thousand lines that would never have moved a leg
+  (branch `feat/push-checks-checks-take-namespace-when-githubs-machines-are-taken`).
+  Legs that wait longer than twelve minutes on ordinary pushes would change the answer.
+  Decided here,
+  by the owner's rule.
 - The Android app checks.
   Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
   and 8 on one of 8 processors with a full one
@@ -79,12 +101,30 @@ What stays on GitHub's machines:
   because Gradle does not use more processors there;
   GitHub's take 12 to 21 minutes and 16 in the middle,
   so a move saves about eight minutes and not twelve.
-- The release of a Rust crate.
+- The release of a Rust crate,
+  except its Mac archive.
   Its jobs waited for a machine for most of the 33 minutes of run 51943652747
   while the Rust tests held up to twelve of GitHub's twenty;
   run 52026225487 took 19 minutes on 2026-12-26,
   17 of them work,
   so a move cannot save the twelve minutes the owner named.
+  The Mac archive of a release now builds on `nscloud-macos-sequoia-arm64-6x14`,
+  because GitHub gave its job no machine:
+  in run 52129105227,
+  the release of `monochromatic-chromapm` 0.3.0-alpha.18,
+  `build-binary (…, aarch64-apple-darwin)` waited 15 minutes and then 17,
+  was cancelled both times with "The job was not acquired by Runner of type hosted even after multiple attempts",
+  and only the third attempt got a GitHub machine,
+  in 3.6 minutes.
+  A dry run of `cargo-publish.yml` on a branch (`monochromatic-chromapm`,
+  run 52140768102)
+  built and verified the same archive on `nsc-runner-9b66l4mqt797u`.
+  Its build job holds `contents: read` alone and names no secret;
+  it takes no cache label and uses no cache volume,
+  because a release reads nothing a branch can write.
+  The job that signs every archive holds `id-token: write` and `attestations: write`
+  and stays on GitHub's `ubuntu-latest`,
+  as every job that holds a secret does.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.
@@ -264,8 +304,8 @@ This stays within hosted-runner limits if the workflows follow three rules:
   A push then triggers only the workflows whose package it touched,
   so total run count scales with files changed per push,
    not with workflow count.
-- **Run mutation testing on `schedule:` cron (nightly or weekly),
-   not per-push.**
+- Run mutation testing on `schedule:` cron (nightly or weekly),
+   not per-push.
   Mutation runs execute the test suite once per surviving mutant,
    so they are structurally long,
   and long jobs colliding with per-commit auto-push is the one path to saturating the 20-concurrent-job cap.
@@ -273,7 +313,7 @@ This stays within hosted-runner limits if the workflows follow three rules:
    use incremental modes
   (`cargo-mutants --in-diff`,
    Stryker incremental) so the per-push job stays short.
-- **Put `concurrency:` groups with `cancel-in-progress: true` on per-push workflows**
+- Put `concurrency:` groups with `cancel-in-progress: true` on per-push workflows
   so a burst of auto-pushes cancels stale runs instead of queueing them.
   (Amended 2026-12-06:
    the one workflow that runs the push checks,
@@ -343,24 +383,24 @@ because the stay-on-GitHub recommendation made it moot.
 If any is ever reconsidered,
 run the `choosing-technology` vetting layers first.
 
-- **OSS-Fuzz**:
+- OSS-Fuzz:
    acceptance requires "a significant user base and/or be critical to the global IT infrastructure"
   ([acceptance criteria](https://google.github.io/oss-fuzz/getting-started/accepting-new-projects/)),
   which this repo does not clear today,
    and it covers only fuzzing,
    not CI.
-- **GitLab CI**:
+- GitLab CI:
    the Free tier includes 400 compute minutes/month
   ([GitLab pricing](https://about.gitlab.com/pricing/)),
   far below the measured 4,500 minutes/month pace;
   the 50,000 minutes/month open-source program is application-and-renewal gated;
   migration would rewrite every workflow and lose `merge_group` and `gh`-based tooling.
-- **Woodpecker CI / Forgejo Actions**:
+- Woodpecker CI / Forgejo Actions:
    self-hosted platforms require bringing compute anyway,
   so versus GitHub self-hosted runners they add a full workflow rewrite
   and lose marketplace actions and GitHub-native integration,
    for no compute gain.
-- **Buildkite**:
+- Buildkite:
    closed-source SaaS;
    same bring-your-own-compute shape as above,
   so it is strictly behind GitHub self-hosted runners for this repo

@@ -9,8 +9,7 @@
 //! duration,
 //! shell and exit-status texts live in `segment_texts_of_git_clock_shell_and_exit_status.rs`.
 //! Why:
-//! The owner chose
-//! "<https://starship.rs/presets/no-nerd-font> ,
+//! The owner chose "<https://starship.rs/presets/no-nerd-font> ,
 //! because it's the future default of starship.",
 //! chose "Dimmed (Recommended)" for a slow segment's old value,
 //! and chose "The shell names,

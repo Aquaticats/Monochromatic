@@ -23,43 +23,46 @@ kernel 6.8).
 Two halves,
 on one guest and one checkout dataset:
 
-- **The step's kernel half.**
-  A file-backed pool,
-  a checkout dataset mounted at `/root/propagation-checkout`,
-  and one phase per state the kernel can hand the step:
-  `shared`,
-  `shared+slave`,
-  `private`,
-  `slave`,
-  `unbindable`,
-  and a mount of another dataset at the checkout path.
-  Each state phase runs in a mount namespace of its own,
-  drives `run_the_step` as root,
-  and compares the record's `before` and `after` with `findmnt`'s own answer and
-  the mount's unique number before and after the run.
-  No root mode calls the step in this release,
-  so the arm calls it itself.
-- **The trigger's measurement.**
-  The gate and the propagation pair are the texts the release code builds
-  (`checkout_boot_units::propagation_service`,
-  `propagation_mount_drop_in`),
-  with one stand-in:
-  the gate's `ExecStart` does nothing and its `ExecReload` appends one line to `/root/propagation-gate.log`,
-  because this release's gate runs `boot-reconcile`,
-  which does not call the step yet.
-  The arm starts the gate,
-  then replaces the checkout's mount at a person's pace
-  (`zfs unmount`,
-  a pause of the length a person types in,
-  `zfs mount`),
-  reads whether the mount unit's activation started the propagation service
-  once and reloaded the gate once inside the reading window,
-  waits a quiet interval for a loop,
-  and then bursts replacements to read where the three limits sit.
-  After each replacement it runs the step on the instance the replacement left,
-  so the half the design's "seen" rule states second (the checkout reads
-  private when the reconcile finishes) is read on the same instance,
-  and the report never claims the reconcile itself made it private.
+### The step's kernel half
+
+A file-backed pool,
+a checkout dataset mounted at `/root/propagation-checkout`,
+and one phase per state the kernel can hand the step:
+`shared`,
+`shared+slave`,
+`private`,
+`slave`,
+`unbindable`,
+and a mount of another dataset at the checkout path.
+Each state phase runs in a mount namespace of its own,
+drives `run_the_step` as root,
+and compares the record's `before` and `after` with `findmnt`'s own answer and
+the mount's unique number before and after the run.
+No root mode calls the step in this release,
+so the arm calls it itself.
+
+### The trigger's measurement
+
+The gate and the propagation pair are the texts the release code builds
+(`checkout_boot_units::propagation_service`,
+`propagation_mount_drop_in`),
+with one stand-in:
+the gate's `ExecStart` does nothing and its `ExecReload` appends one line to `/root/propagation-gate.log`,
+because this release's gate runs `boot-reconcile`,
+which does not call the step yet.
+The arm starts the gate,
+then replaces the checkout's mount at a person's pace
+(`zfs unmount`,
+a pause of the length a person types in,
+`zfs mount`),
+reads whether the mount unit's activation started the propagation service
+once and reloaded the gate once inside the reading window,
+waits a quiet interval for a loop,
+and then bursts replacements to read where the three limits sit.
+After each replacement it runs the step on the instance the replacement left,
+so the half the design's "seen" rule states second (the checkout reads
+private when the reconcile finishes) is read on the same instance,
+and the report never claims the reconcile itself made it private.
 
 ## The counts, stated before the run
 
@@ -161,7 +164,7 @@ the arming replacement,
 and the burst's own share.
 
 So the reading is:
-**the provisional systemd trigger stays.**
+the provisional systemd trigger stays.
 That is the reading and not the decision:
 the trigger is dropped or kept by the project,
 and this record states what the run found.

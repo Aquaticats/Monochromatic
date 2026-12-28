@@ -70,25 +70,25 @@ Every fix above carries a guard shown to fail with its rule neutralised and to p
 Each was found by reading a shipped page or a stopped run,
 not by a test.
 
-1.  **The publisher read the source alone.**
+1.  The publisher read the source alone.
     The slice rule accepted the archive's `x.com` where the source carries `twitter.com`,
     and `DroppedDestinationError` then refused the assembled page 56 minutes and 4.24 USD into the run.
     The decision record's clause saying the publisher was unchanged was the defect.
     Fixed by giving the whole page the same pool the slices use.
-2.  **The neutral pronoun reached a page untranslated.**
+2.  The neutral pronoun reached a page untranslated.
     `SS3B_0016` shipped "a small room for Ta" twice on a page that says they everywhere else,
     endorsed by three of five contest ballots as "the original's neutral Ta".
     The counter read only `TA` while the corpus writes `Ta` in seven sources and `ta` in eight,
     and the house rule never said what English makes of it.
     Sixteen of the seventeen archives that face it write they.
-3.  **A textless picture stopped its entry.**
+3.  A textless picture stopped its entry.
     A painting's canvas noise clears the deterministic reader's presence gate,
     every model then reports truthfully that the picture carries no text,
     and each such reply was screened as a refusal and re-asked four times.
     Three entries were unshippable on any roster for this reason.
     An absence report is now told apart from an inability,
     and two of them confirm the picture textless.
-4.  **The site's own name was decided from the archive alone.**
+4.  The site's own name was decided from the archive alone.
     `SS3B_0016`'s consolidation gate kept "One Among Us" for 那些秋叶 by four ballots to three,
     arguing from the archive rather than from a rule,
     and shipped it inside the source's corner brackets.

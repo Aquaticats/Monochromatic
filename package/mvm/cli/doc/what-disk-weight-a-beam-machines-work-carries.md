@@ -16,15 +16,13 @@ the kernel's cgroup v2 documentation and `systemd.resource-control(5)`,
 `systemd-run(1)`,
 and the package's built unit tests and lints.
 What is open:
-whether a later Beam image ships a kernel with iocost or BFQ and enables the
-`io` controller for the workload's cgroup;
+whether a later Beam image ships a kernel with iocost or BFQ and enables the `io` controller for the workload's cgroup;
 this page names the readings that decide it.
 
 ## Why no disk weight is set
 
 On Beam's current default Ubuntu 24.04.5 image,
-the kernel has no `io.weight` file in any cgroup and no I/O scheduler that
-reads a weight:
+the kernel has no `io.weight` file in any cgroup and no I/O scheduler that reads a weight:
 `CONFIG_BLK_CGROUP_IOCOST` is not set,
 `CONFIG_IOSCHED_BFQ` is not set,
 `CONFIG_BLK_CGROUP_IOPRIO` is not set,
@@ -35,8 +33,7 @@ The kernel's cgroup v2 documentation
 (`CONFIG_BLK_CGROUP_IOCOST`) and,
 for a device using it,
 by BFQ.
-`systemd.resource-control(5)` says `IOWeight=` controls the `io.weight` cgroup
-attribute on the unified hierarchy,
+`systemd.resource-control(5)` says `IOWeight=` controls the `io.weight` cgroup attribute on the unified hierarchy,
 and `systemd-run(1)` says `--scope` creates a transient scope unit.
 A probe tried a transient scope with `--property=IOWeight=10`:
 systemd accepted it,
@@ -49,8 +46,7 @@ So the scope property changed nothing the kernel could read:
 the weight was recorded by systemd alone,
 and a kernel without iocost or BFQ never applies it.
 Rule `EC4` forbids keeping a feature that cannot do what it is for,
-so the scope and weight code were removed and `run-commit` sends its guest
-script as before.
+so the scope and weight code were removed and `run-commit` sends its guest script as before.
 
 ## What the machine is
 
@@ -59,18 +55,13 @@ Probed on 2026-12-18 on a Beam spot machine made by `run-commit`:
 - `/etc/os-release` names Ubuntu 24.04.5 LTS;
 - PID 1 is `/usr/lib/systemd/systemd --unit=multi-user.target`,
   systemd 255 (255.4-1ubuntu8.19) with `default-hierarchy=unified`;
-- `/sys/fs/cgroup` is one `cgroup2` mount with options
-  `rw,nosuid,nodev,noexec,relatime,nsdelegate`;
-- the root `cgroup.controllers` and `cgroup.subtree_control` list
-  `cpuset cpu io memory hugetlb pids misc`;
+- `/sys/fs/cgroup` is one `cgroup2` mount with options `rw,nosuid,nodev,noexec,relatime,nsdelegate`;
+- the root `cgroup.controllers` and `cgroup.subtree_control` list `cpuset cpu io memory hugetlb pids misc`;
 - `workload.slice/cgroup.subtree_control` enables only `memory`,
-  so the `exec` cgroup the guest command ran in before the trial had no `io`
-  controller files;
+  so the `exec` cgroup the guest command ran in before the trial had no `io` controller files;
 - the kernel is 6.18.64,
-  and `/proc/config.gz` holds
-  `# CONFIG_BLK_CGROUP_IOCOST is not set`,
-  `# CONFIG_IOSCHED_BFQ is not set` and
-  `# CONFIG_BLK_CGROUP_IOPRIO is not set`;
+  and `/proc/config.gz` holds `# CONFIG_BLK_CGROUP_IOCOST is not set`,
+  `# CONFIG_IOSCHED_BFQ is not set` and `# CONFIG_BLK_CGROUP_IOPRIO is not set`;
 - no cgroup directory holds an `io.weight` or `io.bfq.weight` file,
   only `io.max` and `io.stat` where the `io` controller reaches;
 - every block device's scheduler is `[none]`.
@@ -120,8 +111,7 @@ A Beam machine could carry a disk weight when all of these hold:
 - its kernel is built with `CONFIG_BLK_CGROUP_IOCOST` (iocost),
   or with `CONFIG_IOSCHED_BFQ` and BFQ selected for the block device;
 - the `io` controller is listed in `cgroup.controllers` and enabled through
-  `cgroup.subtree_control` from the root down to the cgroup that runs the
-  command;
+  `cgroup.subtree_control` from the root down to the cgroup that runs the command;
 - the cgroup then exposes `io.weight` (or BFQ's weight file),
   and a probe reads back the set value from that cgroup while the command runs.
 
@@ -129,5 +119,4 @@ A Beam machine could carry a disk weight when all of these hold:
 systemd scope property or the cgroup file the kernel exposes,
 and test that the value reads back from the command's cgroup.
 The current image meets none of these conditions for `io.weight`:
-`workload.slice` does not enable `io` for its child and the kernel has no
-iocost or BFQ to expose the file.
+`workload.slice` does not enable `io` for its child and the kernel has no iocost or BFQ to expose the file.

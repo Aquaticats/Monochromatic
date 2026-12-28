@@ -37,7 +37,7 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
 
 ### Presence
 
-- **require-tsdoc**:
+- require-tsdoc:
    requires TSDoc comments on documentable declarations at module,
   function,
    and block scope
@@ -52,21 +52,21 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
    getters,
    setters);
   skips for-loop binding declarations
-- **require-example**:
+- require-example:
    requires exported functions to include an `@example` tag unless `@inheritDoc` or `@internal`
   makes the example requirement inappropriate
 
 ### Structural formatting
 
-- **check-alignment**:
+- check-alignment:
    enforces consistent asterisk alignment in multiline TSDoc blocks
-- **multiline-blocks**:
+- multiline-blocks:
    requires multiline format for all TSDoc comments and auto-fixes single-line blocks to star-less body lines
-- **no-multi-asterisks**:
+- no-multi-asterisks:
    disallows `** text` lines (doubled canonical prefixes) while permitting literal-leading Markdown such as `**Note**`
-- **tag-lines**:
+- tag-lines:
    requires blank comment lines before block tags
-- **empty-tags**:
+- empty-tags:
    enforces that modifier tags (`@public`,
    `@readonly`,
    `@override`,
@@ -74,35 +74,35 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
 
 ### Tag validation
 
-- **check-tag-names**:
+- check-tag-names:
    validates that tags are recognized TSDoc standard tags;
   reports JSDoc-only tags with migration suggestions;
   skips fenced code blocks and backtick-wrapped inline code
-- **check-access**:
+- check-access:
    detects conflicting access modifier tags
-- **valid-types**:
+- valid-types:
    reports best-effort structural problems from the in-house scanner
   (`@param` tag missing its hyphen separator,
    unclosed `{@link`,
    empty `{@link}`)
-- **no-types**:
+- no-types:
    disallows JSDoc-style `{Type}` annotations in TSDoc
 
 ### Parameter documentation
 
-- **check-param-names**:
+- check-param-names:
    validates `@param` names against the function signature;
   allows property names from destructured parameters
-- **require-param**:
+- require-param:
    requires `@param` tags for all function parameters
-- **require-param-name**:
+- require-param-name:
    requires every `@param` tag to specify a parameter name
-- **require-param-description**:
+- require-param-description:
    requires descriptions on `@param` tags
 
 ### Mutation contracts
 
-- **check-mutates**:
+- check-mutates:
   validates each project-specific `@mutates parameterName - description` block;
   reports missing targets,
   unknown callable parameters,
@@ -143,12 +143,12 @@ The API shape is verified against `@microsoft/tsdoc` 0.16.0's
 
 ### Return documentation
 
-- **require-returns**:
+- require-returns:
    requires `@returns` tag for functions with non-void return types;
   skips constructors and setters
-- **require-returns-check**:
+- require-returns-check:
    reports `@returns` on void functions
-- **require-returns-description**:
+- require-returns-description:
    requires descriptions on `@returns` tags
 
 ### Yield documentation
@@ -156,9 +156,9 @@ The API shape is verified against `@microsoft/tsdoc` 0.16.0's
 These rules are available in the plugin for compatibility testing,
 but the shared config keeps them off because `@yields` is not part of TSDoc.
 
-- **require-yields**:
+- require-yields:
    requires `@yields` tag for generator functions
-- **require-yields-check**:
+- require-yields-check:
    reports `@yields` on non-generator functions
 
 ## Ignored files

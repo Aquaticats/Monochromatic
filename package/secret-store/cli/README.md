@@ -10,6 +10,25 @@ and only when the request goes to a site that your rules name.
 
 It needs Linux with systemd.
 
+## What it looks like
+
+A recording in fish shows an invented secret stored with `secret set`,
+the program `/usr/bin/printenv` named in the rules printing the real value,
+and a test showing that the shell itself does not have it.
+The value in the recording is invented and worth nothing.
+Most programs need no such line in the rules:
+they get a stand-in,
+and the real value takes its place only in a request to a site that the rules name.
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-light.svg">
+<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-animated-light.svg" width="1224" height="684" alt="Terminal recording in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
+</picture>
+</a>
+
 ## Using it
 
 ```sh
@@ -148,7 +167,8 @@ secret init
 ```
 
 It shows fish,
-bash and zsh,
+bash,
+zsh and PowerShell 7,
 if they are on your computer,
 and you tick the ones that should have stand-ins in every new terminal.
 All of them are ticked at first,
@@ -158,7 +178,10 @@ The installation shows the same list.
 A tick adds one line at the end of the file that the shell reads,
 and taking the tick away removes it again.
 To see that line,
-type `secret init fish`.
+type `secret init fish` or `secret init pwsh`.
+`secret init --every-shell` puts the line into every shell without a question,
+for scripts and agents,
+and `secret init --no-shell` takes every line out again.
 
 - Changed rules count from the next command on,
   also in terminals that are already open.
@@ -166,7 +189,7 @@ type `secret init fish`.
 - A rule with `inFolders` counts in these folders and in everything inside them.
   Its variables are there after `cd` into one,
   and gone after `cd` out of it.
-  In bash that counts from the next prompt,
+  In bash and PowerShell that counts from the next command,
   and not yet in `cd project && program`.
 - A program that needs `secret run` is typed as usual too,
   if its rule names one path.
@@ -206,6 +229,20 @@ end
 ```sh
 # ~/.bashrc, at the end
 PS1='${SECRET_SHELL:+(secret) }'"$PS1"
+```
+
+```sh
+# ~/.zshrc, at the end
+setopt PROMPT_SUBST
+PROMPT='${SECRET_SHELL:+(secret) }'"$PROMPT"
+```
+
+```powershell
+# $PROFILE, at the end
+if ($env:SECRET_SHELL) {
+    $global:__own_prompt = $function:prompt
+    function prompt { '(secret) ' + (& $global:__own_prompt) }
+}
 ```
 
 ## Rules
@@ -348,14 +385,19 @@ that is the one that starts.
 ## In a container
 
 When a container uses stand-ins,
-its own door listens on `127.0.0.1`
-at the port of the service,
+its own door listens on `127.0.0.1` at the port of the service,
 inside the network of the container.
 Programs in there reach websites through it,
 and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
 A container with a network of its own has a folder of certificates for itself,
 and that folder is removed when the container ends.
+No two containers share a folder:
+a name that is already taken is passed over for the next free one.
+If a container never starts,
+or its door is killed,
+its folder stays until the next container is prepared;
+that preparation removes folders older than an hour that no door holds.
 A container on the host's network mounts the installed certificate folder instead.
 When the terminal with stand-ins ends while a container still runs,
 the stand-in in it is no longer worth anything:
@@ -420,7 +462,7 @@ so the program sees only some of them and the others still go to the door.
   with `userxattr: invalid argument`;
   `podman pod create --infra=false` works there.
 - No website can be reached from a container:
-  `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
+  `printenv CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,
   so add `http_proxy = false` below `[containers]` in that file.
   Keep its `hooks_dir` entries:
@@ -487,6 +529,11 @@ secret uninstall         # takes everything away but your secrets, also from the
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
   The service ends after three hours without work.
   An open connection and an open terminal with stand-ins count as work.
+- Installing a newer version stops the service for a moment.
+  A request that is under way breaks off,
+  and the program has to send it again.
+  Terminals that are open keep their stand-ins,
+  which are good until the computer is started anew.
 
 Every choice behind this is in
 [the decision about the first version](../../../doc/decision/secret-store-first-version.md).

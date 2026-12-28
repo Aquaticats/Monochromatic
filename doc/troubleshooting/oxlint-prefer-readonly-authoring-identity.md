@@ -190,17 +190,17 @@ Identity helpers that only return their input need no invented mutation statemen
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No. Structural readonly rules correctly cannot infer this repository's ownership
   boundary from a third-party capability type.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not without a project-specific ownership and effect model.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    The native rule supports structural type checks,
   not exact identity-preserving capability contracts.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   No generally applicable upstream change was identified.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
    The project-owned marker,
   TypeScript 7 semantic bridge,
   provenance propagation,

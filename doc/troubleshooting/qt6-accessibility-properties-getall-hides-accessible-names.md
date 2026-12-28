@@ -196,28 +196,28 @@ the default policy is not to file.
 `gh search prs --repo qt/qtbase 'GetAll accessibility atspi'` on 2026-12-22 both returned no results.
 The six-constraint check:
 
-1. **Is it upstream's fault?**
+1. Is it upstream's fault?
    The missing `Properties.GetAll` handling is in Qt's `AtSpiAdaptor`;
    the failing call chain is Qt's response to a valid D-Bus request.
    However,
    the empty names in our tool were our own swallowed error,
    and the consumer-side fix restores every tested toolkit.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes,
    `AtSpiAdaptor` could add a `GetAll` branch returning an `a{sv}` map for the interface's properties.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Qt exposes the AT-SPI bridge and `org.a11y` properties,
    and `org.freedesktop.DBus.Properties` is the standard D-Bus interface;
    the call is valid,
    though no Qt documentation promises `GetAll` specifically.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not checked because no filing is proposed;
    Qt's `CONTRIBUTING.md` and issue templates would need checking before any filing.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Unknown;
    no duplicate or in-progress search matched Qt's tracker,
    and no maintainer statement was found.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    No upstream patch was drafted;
    the verified consumer-side workaround is the `CacheProperties::No` change in "Verified workarounds".
 

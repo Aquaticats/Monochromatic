@@ -152,7 +152,7 @@ Each section's first line is the finding and its verdict.
 
 ### A typed removal refuses a worktree a process works in | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/worktree/worktree_remove_when_every_condition_holds.rs:4-14` names every condition the typed removal answers:
 the registration and its lock,
 the conversion's record,
@@ -168,8 +168,8 @@ The hand-over then makes the folder disappear in one rename:
 The service's delete of a renamed subvolume is a kernel destroy (`worktree_remove_hand_over_service_removal.rs:99-102`),
 which reads `/proc` into the call and asks it nothing about a cwd.
 
-**The control on `main`:
-`NONE` for this route.**
+The control on `main`:
+`NONE` for this route.
 The guard lives one route over,
 on the automatic removal:
 `package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:161-164` `if let Some(working) = process_working_inside(worktree, admin, look.proc_root, age_of(worktree))`,
@@ -178,11 +178,11 @@ controlled by `a_worktree_a_process_is_working_in_stays_on_the_second_look` (`wo
 whose assertion is `assert_eq!(why, Some(String::from("process 4242 is working in it")));` and which arrived `2026-11-11T23:46:16-05:00` (`cd2b00a887`),
 before the issue.
 
-**So the finding holds.**
+So the finding holds.
 `main` refuses a busy worktree when a merge's sweep removes it and not when a person types it.
 
-**The owner's answer covers both routes,
-and it is not `main`'s:**
+The owner's answer covers both routes,
+and it is not `main`'s:
 "a worktree with a live process inside is refused,
 naming the process,
 with a `--no-enforce-*` opt-out" (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md:396-400`),
@@ -196,7 +196,7 @@ Its refusal module,
 `worktree_removal_refusal.rs`,
 is not in `main`'s tree (checked with `ls`).
 
-**Can a command reach it without a person forcing anything?**
+Can a command reach it without a person forcing anything?
 Yes:
 one `git worktree remove <path>` reaches it,
 and the process that loses its folder need not be the person typing.
@@ -205,7 +205,7 @@ an agent's session,
 or a pager standing in the worktree loses the folder at once,
 and a build fails the moment it does (the words of `worktree_process_inside.rs:4-8`).
 
-**Has a real run met it?**
+Has a real run met it?
 Not recorded as a person's loss.
 Integration pass 41 met it in the opposite direction:
 two controls of `main`,
@@ -214,8 +214,8 @@ in a file the branch does not change,
 which is a run that met the refusal the branch adds,
 not a person who lost a folder.
 
-**What is lost,
-and the cheapest change.**
+What is lost,
+and the cheapest change.
 A running program's working folder and every file it holds there go at once.
 Cheapest change:
 ask the guard `main` already has,
@@ -232,7 +232,7 @@ on the shape of the branch's `a_process_working_in_the_worktree_is_refused_by_it
 
 ### A typed removal logs each ignored file it deletes | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/worktree/worktree_landed_ignored_files.rs:237-239` `if here.is_dir() {` / `return Ok(false);` makes an ignored directory,
 and every file a person keeps inside one,
 no reason to keep a worktree.
@@ -247,14 +247,14 @@ which is where the log of what a removal deletes joins it (`removal-refuses-a-wo
 That sentence arrived `2026-11-13T13:07:25-05:00` (`8a191e78b7`),
 before the issue.
 
-**The control on `main` for the narrowing behaviour,
-and neither is for a log:**
+The control on `main` for the narrowing behaviour,
+and neither is for a log:
 `a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays` (`worktree_removal_second_look_tests.rs:364`) arrived `2026-11-11T23:46:16-05:00` (`cd2b00a887`),
 and `an_ignored_directory_is_never_read` (`worktree_landed_ignored_files_tests.rs:162`) arrived `2026-11-11T00:16:27-05:00` (`c82d043aa9`),
 with the assertion `alone.is_empty(),` / `"a directory is the build state the sweep gives back: {alone:?}"` A control that a removal writes one line per entry it deletes:
 `NONE`.
 
-**So the finding holds in its narrow half and is reversed in its wide one.**
+So the finding holds in its narrow half and is reversed in its wide one.
 An ignored file a person wrote in a landed worktree keeps the worktree,
 which is more than the owner asked for;
 an ignored directory and its contents go with no log naming them,
@@ -273,20 +273,20 @@ reaffirmed on 2026-11-15 as "the nested repository goes with the worktree and th
 `main` has none of that behaviour:
 `worktree_removal_deletions.rs` is not in its tree (`ls package/git-policy/cli/src/native/worktree/ | grep deletions` prints nothing).
 
-**Can a command reach it without a person forcing anything?**
+Can a command reach it without a person forcing anything?
 Yes:
 every merge that lands a branch sweeps,
 and a worktree whose ignored directory holds anything a person kept loses it with no line naming it.
 
-**Has a real run met it?**
+Has a real run met it?
 No record under `doc/` names a person losing such a file;
 `rg --line-number -i 'nested worktree' doc/` finds plans and audits,
 none of a loss by a removal.
 The state is met,
 but no loss is on record.
 
-**What is lost,
-and the cheapest change.**
+What is lost,
+and the cheapest change.
 The files inside an ignored directory are deleted and afterwards nothing says which ones went.
 Cheapest change:
 log each entry at the seam `SPEC.md:4377-4379` already names,
@@ -298,7 +298,7 @@ beside `an_ignored_directory_is_never_read`.
 
 ### The landed sweep drops every detached-HEAD registration, so a nested worktree's tracked edit dies with it | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:94` `let Some(branch) = one.branch else { continue };` leaves out every registration whose `HEAD` names no branch,
 and the nested-worktree look is built on that reader:
 `worktree_removal_second_look.rs:130` `let registered: Vec<Registration> = match registrations_of(look.common_dir) {`,
@@ -313,7 +313,7 @@ A nested worktree this program made is a subvolume,
 and `volumes_below` (`worktree_removal_goes_around_a_foreign_volume.rs:100`) keeps that one;
 a nested worktree plain `git worktree add` made is an ordinary directory and is not protected.
 
-**The control on `main` is for the branch-shaped case only:**
+The control on `main` is for the branch-shaped case only:
 `a_worktree_another_worktree_was_added_inside_stays_on_the_second_look` (`worktree_removal_second_look_tests.rs:321`),
 arrived `2026-11-11T23:46:16-05:00` (`cd2b00a887`),
 before the issue,
@@ -336,7 +336,7 @@ whose assertions are `found.len()` of one and `found[0].changed.shown` naming `R
 `main` has no such module:
 `worktree_nested_git_work.rs` is not in its tree.
 
-**Can a command reach it without a person forcing anything?**
+Can a command reach it without a person forcing anything?
 Yes:
 `git worktree add --detach ../wt/nested` inside a worktree,
 an edit to a tracked file there,
@@ -344,13 +344,13 @@ and then a merge that lands the outer worktree's branch.
 The sweep removes the outer one and Git unlinks the nested one's files,
 because the nested directory is ignored and so is in no `git status` Git would refuse on.
 
-**Has a real run met it?**
+Has a real run met it?
 The issue records it reproduced by seven review branches with the built wrapper on real btrfs fixtures,
 and the branch's own controls reproduce it.
 No record under `doc/` names a person losing such an edit.
 
-**What is lost,
-and the cheapest change.**
+What is lost,
+and the cheapest change.
 An edit to a tracked file that exists nowhere else,
 and a commit only the nested `HEAD` names.
 Cheapest change:
@@ -366,7 +366,7 @@ on the shape of `a_worktree_another_worktree_was_added_inside_stays_on_the_secon
 
 ### A nested worktree whose path is not UTF-8 is invisible to the guard and the record | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/worktree/worktree_landed_registrations.rs:156` `PathBuf::from(String::from_utf8_lossy(text.trim_ascii_end()).into_owned())` turns the `gitdir` record's bytes into text,
 with a replacement character where a byte is not UTF-8,
 so `canonicalize` names nothing and the function answers `None`,
@@ -374,8 +374,8 @@ which the caller at `:133-136` skips as nothing to read (`let Some(worktree) = r
 A nested worktree whose path holds one such byte is therefore invisible to the nested-worktree guard,
 and the deletion record is built from the same reader.
 
-**The control on `main`:
-`NONE`.**
+The control on `main`:
+`NONE`.
 The nested-worktree control opens its own fixture path with `inside.to_str().expect("a UTF-8 fixture path")` (`worktree_removal_second_look_tests.rs:332`),
 and the reader's own controls exercise names,
 pipes and separators,
@@ -395,18 +395,18 @@ arrived `2026-11-11T00:15:10-05:00` (`72c7eecb52`),
 before the issue,
 whose code is `worktree_remove_hand_over_queue_and_wake.rs:169-175`.
 
-**Can a command reach it without a person forcing anything?**
+Can a command reach it without a person forcing anything?
 Only where a worktree path already holds a byte that is not UTF-8,
 which a broken locale or a script can make and a person rarely types.
 Nothing forces it,
 and nothing prevents it.
 
-**Has a real run met it?**
+Has a real run met it?
 No record.
 `rg --line-number -i 'not UTF-8' doc/` finds none about a nested worktree going with its parent.
 
-**What is lost,
-and the cheapest change.**
+What is lost,
+and the cheapest change.
 The same edit as finding 3,
 in a narrower state.
 Cheapest change:
@@ -419,8 +419,8 @@ the `in_a_fixture_root_taking_any_name` guard).
 
 ### A hidden process older than the worktree is taken for nobody, even after entering | KEPT
 
-**The code path on `main`,
-which states the miss as a miss.**
+The code path on `main`,
+which states the miss as a miss.
 `package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:74-79` "a process of this account whose working folder cannot be read is taken to be working inside the worktree when it started after the worktree was made ...
 and taken to be outside when it started before the worktree was made",
 and `:81-84` names the consequence:
@@ -428,8 +428,8 @@ and `:81-84` names the consequence:
 and one that does is the miss this rule leaves".
 The same age rule decides a descriptor table the account cannot read (`:117-120`).
 
-**The control on `main` is the one that asserts the miss,
-not its absence:**
+The control on `main` is the one that asserts the miss,
+not its absence:
 `a_hidden_process_older_than_the_worktree_does_not_count` (`worktree_process_inside_tests.rs:861`),
 arrived `2026-11-11T01:06:14-05:00` (`b5e9eb9731`),
 before the issue,
@@ -448,14 +448,14 @@ The issue says the branch's hidden-process rule is that same answer.
 That narrowing is the branch's own idea and not one of the issue's findings,
 and it is a behaviour `main` lacks.
 
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 the finding is a state the owner accepted and `main` documents in the words the owner asked for.
 Nothing more is owed.
 
 ### The typed removal's looks and its deletion are apart, so an edit between them is deleted | KEPT
 
-**The code path on `main`,
-and the decision that keeps it.**
+The code path on `main`,
+and the decision that keeps it.
 `worktree_remove_when_every_condition_holds.rs:481` `if let Err(reason) = last_look::before_the_destroy(request, target) {` asks the caller's last look,
 and four record writes follow it before the rename (`worktree_remove_hand_over.rs:289-304`:
 the work item,
@@ -479,7 +479,7 @@ the branch narrows the window rather than closing it,
 in its own words (`git show origin/5db8e64c00:.../worktree_remove_last_look.rs`):
 "the last look is the last thing the wrapper does before the destroy".
 
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 the state is the risk the owner accepted,
 in the same words,
 and the branch's reordering is a narrower window,
@@ -487,8 +487,8 @@ not a behaviour `main` lacks.
 
 ### A kept-record that is a named pipe blocks a merge with no end | KEPT
 
-**The code path on `main`,
-on the record this finding means there.**
+The code path on `main`,
+on the record this finding means there.
 `package/git-policy/cli/src/native/worktree/worktree_kept_notices.rs:370` `let text: String = crate::plain_file::read_plain_text(path).ok()?;` reads through the one open of `package/git-policy/cli/src/native/foundation/plain_file.rs:112-115`,
 `.custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC | following)`,
 and `:156-161` refuses anything that is not a plain file:
@@ -497,8 +497,8 @@ The same open serves the registration records (`worktree_registration_proof.rs:9
 `main` has no kept-worktree retry record at all:
 `ls package/git-policy/cli/src/native/worktree/ | grep kept_retry` prints nothing.
 
-**The control on `main` for that file:
-`NONE`.**
+The control on `main` for that file:
+`NONE`.
 The class is controlled elsewhere:
 `a_pointer_that_is_a_named_pipe_is_refused_without_waiting` (`worktree_remove_registry_tests.rs:278`),
 `a_reflog_that_is_a_named_pipe_answers_at_once` (`worktree_branch_reflog_tests.rs:233`),
@@ -507,13 +507,13 @@ The class is controlled elsewhere:
 **The branch's own test** is `a_named_pipe_among_the_records_does_not_hold_the_reader` (`worktree_landed_kept_retry_tests.rs` on `5db8e64c00`),
 asserting `assert_eq!(counted, Ok(1), "the records that are files are read and the named pipe is not waited on");`
 
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 `main`'s reader cannot wait on a named pipe,
 and the record class the branch adds is the one that was missing rather than a state `main` hangs in.
 
 ### The guard's own-parent-chain answer records a guard main does not have | ROUND
 
-**What `main` records.**
+What `main` records.
 `SPEC.md:7748-7765`,
 "The removal guard leaves out the command's own chain of parents (2026-11-14,
 answered by 18:19-05:00)",
@@ -522,7 +522,7 @@ and no other process."
 That section arrived `2026-11-23T19:04:15-05:00` (`a2b4fca7c8`),
 one hour and thirty-nine minutes before the issue was written.
 
-**What `main`'s code does.**
+What `main`'s code does.
 `package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:276` `for entry in listing.flatten() {` walks every numbered entry of the process table and skips none,
 and `:193` names the command's own process rather than leaving it out.
 The control that asserts `main`'s behaviour is `this_command_working_in_the_folder_keeps_it` (`worktree_process_inside_tests.rs:337`),
@@ -537,13 +537,13 @@ and the second would undo a fix a review reproduced.
 The branch's control for the answer is `this_command_and_its_parents_are_left_out_of_the_scan` (`git show origin/5db8e64c00:.../worktree_process_inside_tests.rs`),
 which `main` does not have.
 
-**Can a command reach it without a person forcing anything?**
+Can a command reach it without a person forcing anything?
 The integration pass that raised the question read 2 of 1,162 processes' working folders inside an unprivileged user namespace,
 on a btrfs root,
 in a real run.
 
-**What is lost,
-and the cheapest change.**
+What is lost,
+and the cheapest change.
 Nothing is lost by the departure:
 `main` keeps a worktree the sentence would let go.
 What is wrong is the record,
@@ -562,7 +562,7 @@ because it re-opens the reproduced defect.
 
 ### A renamed subvolume of a removal handed over is never left with no owner | KEPT
 
-**The code path on `main`.**
+The code path on `main`.
 `worktree_remove_hand_over.rs:289` `let leaving: Leaving = record_a_leaving(common_dir, &item)?;` writes the leaving record before the queue record,
 before the leaving beside the registration,
 and before the rename at `:304`,
@@ -574,7 +574,7 @@ arrived `2026-11-14T01:37:17-05:00` (`fe6be8cc1b`),
 ten days before the issue,
 with `assert!(answer.queued, "the next command queues the delete again: {:?}", answer.said);`
 
-**Verdict `KEPT`.**
+Verdict `KEPT`.
 The round's citation is right about the code and wrong to treat its date as evidence:
 the commit is `fe6be8cc1b`,
 older than the issue,
@@ -584,7 +584,7 @@ and it decides for the finding.
 
 ### The scan deleted a subvolume on the strength of its name alone | ROUND
 
-**One path on `main` proves the id and one does not.**
+One path on `main` proves the id and one does not.
 The record path proves it,
 and that is the half the routing round read:
 `worktree_removal_leavings_a_command_queues_again.rs:184` `if !target.is_absolute() || !is_a_leaving_name(target) {`,
@@ -617,7 +617,7 @@ whose module doc says why a name proves nothing:
 so a name is no proof of who renamed a directory,
 and this look never deletes on one".
 
-**Can a command reach it?**
+Can a command reach it?
 Yes,
 without a force:
 one `git worktree remove` of a clean worktree that holds such an entry,
@@ -625,15 +625,15 @@ or a merge whose sweep removes one.
 The entry has to exist first,
 and this program's own renames are what make a name of that shape reachable for a copy or a snapshot of one.
 
-**What is lost.**
+What is lost.
 Every file of the person's subvolume,
 with one line at most,
 and the destroy cannot be undone.
 
-**Has a real run met it?**
+Has a real run met it?
 No record under `doc/` and none in the issues I read.
 
-**The cheapest change.**
+The cheapest change.
 Refuse a leaving-shaped subvolume whose id the name does not spell,
 which is one comparison at `take_the_pending_deletions_below` between the id `leave_a_subvolume_for_the_service` already reads and the sixteen digits of the name,
 and name the directory for the person when they differ.
@@ -644,7 +644,7 @@ beside `an_ignored_directory_is_never_read`'s shape.
 
 ### It scanned beside the main checkout where no removal renames anything | KEPT
 
-**The code path on `main`:**
+The code path on `main`:
 none.
 The look reads `leaving_records(common_dir)` (`worktree_removal_leavings_a_command_queues_again.rs:120`),
 one record per rename this program made,
@@ -652,13 +652,13 @@ and lists no directory a removal did not write down.
 **The control on `main`** is `a_repository_in_which_no_removal_left_anything_says_nothing` (`worktree_removal_leavings_a_command_queues_again_tests.rs:423`),
 arrived `2026-11-14T01:37:17-05:00`.
 **The branch's own tests** are `a_subvolume_beside_the_main_checkout_alone_is_never_looked_at` and `a_leftover_in_a_directory_no_removal_recorded_is_not_looked_at`.
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 `main` pays no scan at all,
 so it pays nothing per command.
 
 ### It blocked with no end on a path that became a named pipe between check and open | KEPT
 
-**The code path on `main`.**
+The code path on `main`.
 The look reads the record through `read_plain_file` (`worktree_removal_leavings_a_command_queues_again.rs:248`),
 which opens `O_NONBLOCK` and refuses a non-plain file,
 and opens the target as a directory with `O_DIRECTORY` (`fs_beneath_open.rs:167-172`),
@@ -671,11 +671,11 @@ for a pipe at the target:
 not a pipe.
 The class is controlled at `worktree_remove_registry_tests.rs:278`.
 **The branch's own test** is `a_named_pipe_at_a_leaving_name_does_not_hold_the_command`.
-**Verdict `KEPT`.**
+Verdict `KEPT`.
 
 ### It answered `Done` at another path for a parent directory whose name is not UTF-8 | KEPT
 
-**The code path on `main`.**
+The code path on `main`.
 No record of `main`'s can name such a path,
 because the hand-over refuses before anything moves:
 `worktree_remove_hand_over_queue_and_wake.rs:169-175` `if parent_path.to_str().is_none() { return Err(format!(` ...
@@ -687,13 +687,13 @@ and the mangled-path answer cannot arise.
 arrived `2026-11-11T00:15:10-05:00` (`72c7eecb52`),
 before the issue.
 **The branch's own tests** are `a_place_whose_name_is_not_text_is_refused_and_named_once` and `a_marked_leftover_under_a_parent_whose_name_is_not_text_is_refused_and_named_once`.
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 `main` refuses that removal up front and says why,
 so it never answers `Done` about it.
 
 ### It gave a delete already pending no wake | SENTENCE
 
-**The code path on `main`.**
+The code path on `main`.
 `worktree_removal_leavings_a_command_queues_again.rs:366` `if owed.contains(leaving.item.id().as_str()) {` answers with one `debug` line and no words,
 and `queued_ids` (`package/git-policy/cli/src/native/landing/work_item_queued_ids.rs:49-56`) counts `PENDING`,
 `CLAIMED`,
@@ -701,23 +701,23 @@ and `queued_ids` (`package/git-policy/cli/src/native/landing/work_item_queued_id
 A record the service claimed and then died on is therefore treated as owed,
 and nothing wakes it;
 the delete waits until a round starts for another reason.
-**The control on `main`:**
+The control on `main`:
 `NONE`.
 The nearest is `a_leaving_whose_command_may_still_be_running_is_left_alone` (`worktree_removal_leavings_a_command_queues_again_tests.rs:226`),
 which is the owner-may-be-running state,
 not this one.
 **The branch's own test** is `a_pending_delete_found_again_is_told_and_the_wakes_are_bounded`.
-**Can a command reach it?**
+Can a command reach it?
 Yes:
 a service killed after claiming a delete leaves its record in `claimed`.
-**What is lost?**
+What is lost?
 Nothing;
 what waits is the delete of a renamed subvolume,
 and it waits for ever if no other round runs.
-**Has a real run met it?**
+Has a real run met it?
 No record under `doc/` and none in the issues I read.
-**The sentence,
-and where it belongs:**
+The sentence,
+and where it belongs:
 under the SPEC's paragraph on the removal that leaves a subvolume for the service,
 and in the module doc of `worktree_removal_leavings_a_command_queues_again.rs`,
 in these words:
@@ -727,44 +727,44 @@ and a record a service claimed and did not finish waits for the next round of th
 
 ### With one attempt left and eight commands at once, the delete was queued again two to five times | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `worktree_removal_leavings_a_command_queues_again.rs:377` `if leaving.tries >= MAX_TRIES {` compares a count that was read from the record,
 and `note_the_attempt` (`worktree_removal_leaving_that_outlives_its_record.rs:461-478`) writes `leaving.tries.saturating_add(1)` back with no exclusion between the read and the write.
 `MAX_TRIES` is three (`package/git-policy/cli/src/native/landing/service_work_kinds_and_a_wake.rs:85`).
 Two commands at once therefore both read the same count,
 both queue,
 and both write the same next count.
-**The control on `main`:**
+The control on `main`:
 `NONE` for the concurrent shape;
 `a_leaving_whose_attempts_ran_out_names_the_directory_and_the_commands_that_end_it` (`worktree_removal_leavings_a_command_queues_again_tests.rs:345`) is one command at a time and asserts `"a leaving whose attempts are spent is not queued again"`.
 **The branch's own tests** are `commands_at_once_ask_for_no_more_wakes_than_the_attempts_a_record_may_cost`,
 `every_path_that_acts_on_a_leaving_stays_inside_the_attempt_budget` and `a_budget_held_by_commands_that_may_still_act_says_nothing_about_attempts` (`worktree_removal_leavings_no_record_names_tests.rs` on `5d4e355e36`).
-**Can a command reach it?**
+Can a command reach it?
 Yes:
 several wrapper commands in one repository at once,
 which this machine runs all day.
-**What is lost?**
+What is lost?
 No file;
 a queue item's attempts are spent two to five times over,
 and the service runs destroys the budget said it would not.
-**Has a real run met it?**
+Has a real run met it?
 The issue records a measurement of 300 rounds with eight commands at once,
 `main` queueing two to five times in 297 of them,
 and the tip once in 298.
 That is the issue's measurement,
 not mine;
 I built and ran nothing.
-**The cheapest change:**
+The cheapest change:
 make the count and the queue one step,
 a compare-and-swap on the leaving record or an exclusive create of the queue record that carries the attempt,
 so a command that lost the race queues nothing.
-**One control:**
+One control:
 eight commands at once with one attempt left queue the delete once,
 on the shape of `commands_at_once_ask_for_no_more_wakes_than_the_attempts_a_record_may_cost`.
 
 ### A leaving whose record is lost is stranded with nothing said | SENTENCE
 
-**The code path on `main`.**
+The code path on `main`.
 The look reads records only (`worktree_removal_leavings_a_command_queues_again.rs:120-133`).
 A directory of the leaving shape whose record is gone is found by nothing,
 and the one state `main` reaches itself is a record it drops:
@@ -773,26 +773,26 @@ and `worktree_removal_leaving_that_outlives_its_record.rs:439-443` drops the `do
 A leftover of a release before `2026-11-14` is in the same state,
 because that release wrote no leaving record:
 the issue's own words are "a renamed subvolume no record names is deleted by the next command" for `fe6be8cc1b`.
-**The control on `main`:**
+The control on `main`:
 `NONE`.
 **The branch's own tests** are `a_settled_record_of_this_program_proves_the_leftover_of_an_earlier_release`,
 `the_mark_this_program_sets_proves_a_leftover_and_another_id_proves_nothing` and `a_leftover_of_a_directory_whose_last_registration_went_is_found_through_the_place_its_removal_recorded`.
-**Can a command reach it?**
+Can a command reach it?
 Yes,
 through the mangled-path route or an older release's leftover,
 and no forcing beyond a kill.
-**What is lost?**
+What is lost?
 No file:
 the renamed subvolume keeps every byte.
 The space it holds waits for ever,
 and no line names it.
-**Has a real run met it?**
+Has a real run met it?
 No record under `doc/`.
 A subvolume whose name has the leaving shape may stand on this machine now,
 and I did not look:
 `btrfs subvolume list` needs a privilege this run does not use.
-**The sentence,
-and where it belongs:**
+The sentence,
+and where it belongs:
 `SPEC.md`'s paragraph on the removal that leaves a subvolume for the service,
 and the module doc of `worktree_removal_leaving_that_outlives_its_record.rs`,
 in these words:
@@ -803,77 +803,77 @@ and a directory of the leaving shape is no proof of what stands at it."
 
 ### An orphan whose directory holds no registration of the repository any more | KEPT
 
-**The code path on `main`.**
+The code path on `main`.
 The leaving is found by its record,
 and the record holds the place and the id (`worktree_removal_leaving_that_outlives_its_record.rs:1-35`),
 so a directory no registration mentions is still found while the record stands.
 **The control on `main`** is `a_leaving_a_killed_removal_left_is_queued_again_by_the_next_command`,
 which plants no registration for the place.
-**Verdict `KEPT`:**
+Verdict `KEPT`:
 the state the issue says still had no owner is the state `main`'s record already covers,
 and it is the state the branch's scan had to reach the hard way.
 
 ### A control judges its fixture's path and fails when the folder is named for a removal that refuses | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/binary/binary_service_reference_lock_tests.rs:698-701` reads `!about_a_batch.contains("refus"),` with the words `"a commit that is kept and lands is not one that was refused: {logged}"`,
 on a log whose every line names the repository by its path:
 `let names_it: String = format!("in the repository at {}", repo.display());` at `:646`,
 and the loop at `:656-663` requires every such line to contain it.
 So a fixture standing under a folder whose name holds `refus` fails this control with a message about a commit it did not refuse.
-**When it arrived:**
+When it arrived:
 `2026-11-16T13:53:00-05:00` (`98629b3061`) is the branch that mends it;
 on `main` the assertion arrived with its control,
 twelve days or more before the issue (`git log --reverse -S'contains("refus")' -- .../binary_service_reference_lock_tests.rs`).
-**The control on `main` for the state:**
+The control on `main` for the state:
 the assertion itself,
 `NONE` for its own name-sensitivity.
 **The branch's own controls** are `without_the_paths` and its own controls (`text_without_the_paths_a_fixture_chose.rs` and its test on `98629b3061`),
 asserting the words compared are the wrapper's alone.
-**Can a command reach it?**
+Can a command reach it?
 Yes:
 a run whose scratch folder is named for the removal that refuses,
 which is what `git worktree add` does for a branch named that way.
-**What is lost?**
+What is lost?
 Nothing;
 a real run went red for a name.
-**Has a real run met it?**
+Has a real run met it?
 The issue records it:
 the control "fails when the scratch folder is named for a removal that refuses",
 met by the integration pass of 2026-11-14.
-**The cheapest change:**
+The cheapest change:
 compare the words with the fixture's own paths removed,
 as `98629b3061` does in fifteen lines.
-**One control:**
+One control:
 the same assertion under a planted path that holds `refus`.
 
 ### Four settle-command controls failed once beside another program with a relative `--journal` | ROUND
 
-**The code path on `main`.**
+The code path on `main`.
 `package/git-policy/cli/src/native/landing/earlier_service_process_start_arguments.rs:165` `Err(error) if absolute && error.kind() == std::io::ErrorKind::NotFound => {` settles a folder that is not there only for an absolute word;
 a relative word whose named folder is gone falls to `:186-191` `Err(error) => {` / `return JournalWord::Unsure {`,
 and the settle command then holds and changes nothing (`binary_service_tests.rs:823-831`:
 "a process whose `--journal` folder does not" ...
 "may be an earlier helper",
 "Both are a refusal that changes nothing and leaves standard output empty").
-**The control on `main`:**
+The control on `main`:
 `NONE` for that state.
 **The branch's own control** is `the_settle_command_is_not_held_by_a_program_of_another_worktree_whose_relative_journal_folder_is_gone` (`b60102dea9`),
 with `assert_eq!(settled.code, Some(0), "{stdout}{stderr}");` and `assert!(stdout.contains("finished batch 1"), "{stdout} (standard error: {stderr})");` **Can a command reach it?**
 Yes:
 any program of this account alive with a relative `--journal` whose folder went,
 which the review of 2026-11-14 produced with a wrapper of its own.
-**What is lost?**
+What is lost?
 Nothing;
 `settle` refuses,
 and running it again does not help while that program lives.
-**Has a real run met it?**
+Has a real run met it?
 The issue records four `service::the_settle_command_*` controls failing once for it.
-**The cheapest change:**
+The cheapest change:
 drop the `absolute &&` at `earlier_service_process_start_arguments.rs:165`,
 so a word whose folder is gone is compared by the path it names,
 which `:153-159` already resolved in the program's own cwd (`names.process.join("cwd").join(spelled)`).
-**One control:**
+One control:
 the branch's own control `the_settle_command_is_not_held_by_a_program_of_another_worktree_whose_relative_journal_folder_is_gone`.
 
 ## 5. Each branch and tip: what it alone holds

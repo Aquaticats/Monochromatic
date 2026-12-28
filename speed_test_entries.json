@@ -233,9 +233,6 @@
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/guardrail runs through it."
     }
   },
-  "package/git-policy/cli": {
-    "test-still-to-be-written": "a Git wrapper in front of every command a person runs; only ignored measurements exist, so its automatic speed test is still to be written."
-  },
   "package/hidden-kwin-session/starting-a-program-in-a-test-rust": {
     "nothing-takes-time": "test support: what takes time is KWin and the program it starts, and the test that uses it times those."
   },
@@ -310,9 +307,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/music-player/search-core": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
   "package/music-player/sound-output-recovery": {
     "covered-by": {
@@ -418,6 +412,12 @@
   },
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
+  },
+  "package/reading-a-shells-screen/core-rust": {
+    "covered-by": {
+      "package": "package/async-prompt/cli",
+      "reason": "its cost is the caller's: the speed test of package/async-prompt/cli reads every prompt frame through its screen waits."
+    }
   },
   "package/rewrite-template/core-rust": {
     "covered-by": {

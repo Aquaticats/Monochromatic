@@ -6,6 +6,10 @@
 
 /// Everything of the crate under test.
 use super::*;
+use std::io::{
+    Seek,
+    SeekFrom,
+};
 /// A lock,
 /// its signal and a shared pointer for the pretended drive.
 use std::sync::{
@@ -359,6 +363,32 @@ fn a_small_room_keeps_what_lies_ahead_and_gives_the_right_bytes() {
 }
 
 #[test]
+fn a_filled_room_leaves_the_reading_thread_nothing_to_read() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(0, false);
+    let held = drive.held(PIECE_BYTES * 4);
+    wait_until("the file is open", || return held.stamp().is_some());
+    assert!(
+        !held.has_nothing_to_read(),
+        "the first piece is still wanted"
+    );
+    drive.set(usize::MAX, false);
+    wait_until("the room is full", || {
+        return held.held_bytes() == PIECE_BYTES * 3;
+    });
+    wait_until("the reading thread has nothing to read", || {
+        return held.has_nothing_to_read();
+    });
+    assert!(!held.is_whole(), "the room is smaller than the file");
+    held.allow(AMPLE, true);
+    wait_until("the held file is whole", || return held.is_whole());
+    assert!(
+        held.has_nothing_to_read(),
+        "a whole file has nothing left to read"
+    );
+}
+
+#[test]
 fn a_file_that_no_longer_comes_first_reads_only_what_is_asked() {
     let drive = Pretended::new(LENGTH);
     drive.set(1, false);
@@ -372,6 +402,29 @@ fn a_file_that_no_longer_comes_first_reads_only_what_is_asked() {
     std::thread::sleep(Duration::from_millis(50));
     // At most the read that was under way when it was told, and the one asked for.
     assert!(drive.reads().len() <= 3, "{:?}", drive.reads());
+}
+
+#[test]
+fn another_room_alone_does_not_start_the_reading_ahead_again() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
+    held.allow(AMPLE, false);
+    let smaller = AMPLE - PIECE_BYTES;
+    held.set_room_bytes(smaller);
+    assert_eq!(held.room_bytes(), smaller);
+    assert!(
+        held.has_nothing_to_read(),
+        "a file that stopped reading ahead stays stopped"
+    );
+    held.allow(smaller, true);
+    assert!(
+        !held.has_nothing_to_read(),
+        "the missing pieces are wanted once it reads ahead again"
+    );
 }
 
 #[test]

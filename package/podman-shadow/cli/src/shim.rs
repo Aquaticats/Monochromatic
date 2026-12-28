@@ -35,6 +35,7 @@ use crate::build_stand_in::runtime_insertion_index;
 use crate::constants::{
     BUILD_STEP_RUNTIME_PATH,
     EXEC_FAILED_EXIT_CODE,
+    FOLDERS_OF_THE_SYSTEM,
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
@@ -67,7 +68,7 @@ use crate::local_proxy::{
     read_settings,
 };
 /// Import the real podman lookup.
-use crate::lookup::find_in_path;
+use crate::lookup::find_on_path_or_in_the_system;
 /// Import the conmon pid repair.
 use crate::lost_conmon_pid::{
     LostConmonCheck,
@@ -88,7 +89,7 @@ use crate::podman_words::{
     read_command,
 };
 /// Import the checkout remembering step of a call on the person's own storage.
-use crate::remembered_call_on_the_persons_storage::remember_call_in_this_process;
+use crate::remembered_call_on_the_persons_storage::remember_call_and_say_storage_in_this_process;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -105,8 +106,7 @@ use crate::this_account::{
 /// or an empty path when it cannot be read.
 /// Why:
 /// The PATH search skips every candidate that resolves to this path,
-/// which is how the link named `podman`
-/// finds the real podman behind it.
+/// which is how the link named `podman` finds the real podman behind it.
 fn own_real_path() -> PathBuf {
     if let Ok(executable) = env::current_exe() {
         if let Ok(resolved) = fs::canonicalize(&executable) {
@@ -179,15 +179,17 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         return EXEC_FAILED_EXIT_CODE;
     }
     let own: PathBuf = own_real_path();
-    let path_variable: Option<OsString> = env::var_os("PATH");
-    let Some(path_value) = &path_variable else {
+    let path_value: Option<OsString> = env::var_os("PATH");
+    let Some(real) = find_on_path_or_in_the_system(
+        SHADOWED_NAME,
+        path_value.as_deref(),
+        FOLDERS_OF_THE_SYSTEM,
+        &own,
+        &skipped,
+    ) else {
         eprintln!(
-            "{SHADOWED_NAME}-shadow: PATH is not set, so there is no list of folders to look for the real `{SHADOWED_NAME}` on; set PATH and run the command again"
+            "{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH or in {FOLDERS_OF_THE_SYSTEM}"
         );
-        return NOT_FOUND_EXIT_CODE;
-    };
-    let Some(real) = find_in_path(SHADOWED_NAME, path_value, &own, &skipped) else {
-        eprintln!("{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH");
         return NOT_FOUND_EXIT_CODE;
     };
     let text_strings: Option<Vec<String>> = arguments
@@ -318,7 +320,17 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         && let Some(state) = crate::lean::pass::state_directory()
         && let Ok(current) = env::current_dir()
     {
-        let _ = remember_call_in_this_process(&state, &current, words);
+        let outcome = remember_call_and_say_storage_in_this_process(&state, &current, words);
+        if outcome.own_storage
+            && let Ok(program) = env::current_exe()
+        {
+            let _unit = crate::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things(
+                &state,
+                outcome.own_storage,
+                program.as_path(),
+                std::time::SystemTime::now(),
+            );
+        }
     }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {

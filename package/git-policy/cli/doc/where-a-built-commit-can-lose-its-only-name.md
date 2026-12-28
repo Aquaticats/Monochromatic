@@ -39,7 +39,7 @@ waiting for Git's write and reading the reference to answer it
 (`keep_on_the_scratch_reference`,
 `src/native/landing/service_land_side_reference_write.rs`).
 
-**Nothing proves a name here.**
+Nothing proves a name here.
 It is the same window for both writers:
 an object exists before any reference names it,
 and a landing killed between the object and the write of the reference leaves that object to the collector's grace,

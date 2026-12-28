@@ -539,14 +539,14 @@ refusal or guard in release code that still keeps a person's `git worktree add` 
   Measured today:
   `~/Monochromatic` is a folder of `zpcachyos/ROOT/cos/home`,
   and no mount has it as its mount point.
-- **The destination's shape.**
+- The destination's shape.
   `add_route_gate.rs:171` to `:179`:
   the destination must be a direct child of `<checkout>/.claude/worktrees` with a file name.
   What lifts it:
   nothing but the words a person types;
   this is a shape,
   not a cut.
-- **The account companion's refusal.**
+- The account companion's refusal.
   `package/git-policy/cli/src/native/account_companion/companion_parent.rs:71`
   (`the_managed_attach_may_go_ahead`),
   called at `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_run.rs:155`;
@@ -557,7 +557,7 @@ refusal or guard in release code that still keeps a person's `git worktree add` 
   `kernel.unprivileged_userns_clone` and `kernel.apparmor_restrict_unprivileged_userns` (SPEC `:5430` to `:5470`).
   Not measured here:
   reading the three settings is a host read this round did not need and did not make.
-- **A person's own lock words.**
+- A person's own lock words.
   `add_route_gate.rs`'s route refuses an add that names `--lock`,
   `--reason`,
   `--checkout` or `--no-checkout`
@@ -565,19 +565,19 @@ refusal or guard in release code that still keeps a person's `git worktree add` 
   What lifts it:
   not typing them;
   the route takes the managed lock itself.
-- **A missing clone container.**
+- A missing clone container.
   `add_preflight.rs:226` to `:232` refuses an add whose container dataset the pool does not answer.
   What lifts it:
   the runbook's second `zfs create`.
   The sentence's way forward ("mount the container's dataset as setup does") is wrong for a container
   the design makes `mountpoint=legacy` and `canmount=off`;
   it is listed under "Seen on the way".
-- **A source the restore cannot prove.**
+- A source the restore cannot prove.
   `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_decline.rs:97`
   declines the add to the ladder for an untracked nested repository and for a directory where the index records a file.
   What lifts it:
   the settle SPEC names at `package/git-policy/cli/SPEC.md:5923` to `:5939`.
-- **A removal of a slot the route did not bind.**
+- A removal of a slot the route did not bind.
   `package/git-policy/cli/src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs:343` to `:350`:
   only a slot in `MountedManagedClone`,
   `KnownUnmountedClone` or `PendingRemoval`,
@@ -588,15 +588,15 @@ refusal or guard in release code that still keeps a person's `git worktree add` 
   which only the route's add writes.
   On a migrated machine this is not a cut:
   there is nothing else to remove.
-- **The wait that ends an add before its mount is proved.**
+- The wait that ends an add before its mount is proved.
   `package/git-policy/cli/src/native/worktree_clone_mount_protocol/mount_request_wait.rs:66`:
   `PROVISIONAL_MOUNT_REQUEST_DEADLINE` is 30,000 ms and its own doc says step 22 replaces it.
   The add reads it at `add_mount.rs:45` and the removal at `unmount_request.rs:265`.
   What lifts it:
   the owner's acceptance of a measured value,
   which step 22's record leaves open.
-- **The nudge,
-  which is off in the build.**
+- The nudge,
+  which is off in the build.
   `package/git-policy/cli/src/native/worktree_clone_mount_protocol/unanswered_requests_folder.rs:99`
   compiles the nudge's path reader only under the feature `zfs-lost-event-nudge`,
   and `.../unanswered_requests_nudge.rs:90` to `:92` answers `None` while the gaps are unmeasured.
@@ -773,8 +773,7 @@ so a reader can weigh it:
   so every one of those worktrees is a session's place to work and each must be ended first.
 - A pool with a nested mount under the checkout would also have to be read first,
   and the page's own inventory (`findmnt --submounts`) is the check:
-  `awk` over `/proc/self/mountinfo` for a mount point
-  beginning `~/Monochromatic/` answered 0 rows at the same time,
+  `awk` over `/proc/self/mountinfo` for a mount point beginning `~/Monochromatic/` answered 0 rows at the same time,
   so this host has none.
 
 ### What `doctor` reports on the route, and what answers unknown

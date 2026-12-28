@@ -222,8 +222,7 @@ use crate::win::takeover_forward_progress::{
 ///     `apply_takeover_rules` adds the new Windows rules and removes the covered old ones,
 ///     reporting progress as it goes.
 /// Why:
-///     `resume_forward` calls it in the Stopped phase and again at the start of a resumed run
-///     inside the later phases,
+///     `resume_forward` calls it in the Stopped phase and again at the start of a resumed run inside the later phases,
 ///     so the desired rules exist before files swap and old rules vanish.
 ///
 /// In TS you'd write (pseudocode):
@@ -262,8 +261,7 @@ use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
-///     `old_removed_rules` hands the older rules to remove as `FirewallRule` values
-///     to `apply_takeover_rules`.
+///     `old_removed_rules` hands the older rules to remove as `FirewallRule` values to `apply_takeover_rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

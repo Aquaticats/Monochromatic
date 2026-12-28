@@ -35,7 +35,7 @@ the command ends with a `chromapm install` summary line and status 0.
 A person signs in to Cloudflare once:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler login
+wrangler login
 ```
 
 Expected:
@@ -45,7 +45,7 @@ and the terminal prints `Successfully logged in.`
 Check the account:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler whoami
+wrangler whoami
 ```
 
 Expected:
@@ -56,7 +56,7 @@ the output lists the account email `an@aquati.cat`.
 Create the bucket and deploy the Worker:
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler r2 bucket create music-player-flatpak
+wrangler r2 bucket create music-player-flatpak
 pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:deploy
 ```
 
@@ -82,13 +82,7 @@ The token is made in a shell variable and handed to both places from there,
 so it is written to no file:
 
 ```sh
-token=$(openssl rand -hex 32)
-printf '%s' "$token" \
-  | ./node_modules/.bin/launcher exec -- wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker
-gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null
-printf '%s' "$token" \
-  | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic
-unset token
+sh -c 'token=$(openssl rand -hex 32); printf "%s" "$token" | wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker; gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null; printf "%s" "$token" | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic'
 ```
 
 Expected:
@@ -117,10 +111,8 @@ exec unshare --user --map-user=1000 --map-group=1000 bash
 cd "$HOME/temp/agent/flatpak-signing-key-in-memory"
 df --output=fstype . | tail -1
 mkdir --mode=700 home
-export GNUPGHOME="$PWD/home"
-gpg --batch --pinentry-mode loopback --passphrase '' \
-  --quick-generate-key 'Music Player Flatpak release' rsa4096 sign never
-gpg --batch --armor --export-secret-keys 'Music Player Flatpak release' > key.asc
+env GNUPGHOME="$PWD/home" gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'Music Player Flatpak release' rsa4096 sign never
+env GNUPGHOME="$PWD/home" gpg --batch --armor --export-secret-keys 'Music Player Flatpak release' > key.asc
 ```
 
 Expected:
@@ -132,12 +124,9 @@ encrypted to the same age identity as the Android signing key and beside it,
 and compare:
 
 ```sh
-export SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt"
-backup="$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
-sops --encrypt --age "$(age-keygen -y "$SOPS_AGE_KEY_FILE")" \
-  --input-type binary --output-type json key.asc > "$backup"
-chmod 600 "$backup"
-sops --decrypt --input-type json --output-type binary "$backup" | cmp - key.asc
+env SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --encrypt --age "$(age-keygen -y "$HOME/.config/monochromatic-dev/age.txt")" --input-type binary --output-type json key.asc > "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
+chmod 600 "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json"
+env SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt --input-type json --output-type binary "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" | cmp - key.asc
 ```
 
 Expected:
@@ -147,7 +136,7 @@ then stop the agent and leave;
 the key is gone with the shell:
 
 ```sh
-gpgconf --kill gpg-agent
+env GNUPGHOME="$PWD/home" gpgconf --kill gpg-agent
 exit
 ```
 
@@ -167,9 +156,7 @@ Section 3 made the environment and the first of them;
 the second is set in the shell of section 4:
 
 ```sh
-gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
-  --env music-player-flatpak --repo Aquaticats/Monochromatic \
-  < key.asc
+cat key.asc | gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY --env music-player-flatpak --repo Aquaticats/Monochromatic
 gh secret list --env music-player-flatpak --repo Aquaticats/Monochromatic
 ```
 
@@ -210,9 +197,7 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
     into the workflow secret:
 
     ```sh
-    { sops --decrypt --input-type json --output-type binary "$backup"; cat key.asc; } \
-      | gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY \
-        --env music-player-flatpak --repo Aquaticats/Monochromatic
+    env SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sh -c 'sops --decrypt --input-type json --output-type binary "$1"; cat key.asc' sh "$HOME/.config/monochromatic-dev/music-player-release-keys/music-player-flatpak-gpg.asc.sops.json" | gh secret set MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY --env music-player-flatpak --repo Aquaticats/Monochromatic
     ```
 
     Put the public halves of both keys into the committed public key file,
@@ -220,11 +205,8 @@ and the second answers `HTTP/2 200` with `cache-control: no-store`.
     and commit and land that file before the overlap release:
 
     ```sh
-    { gpg --batch --armor --export 'Music Player Flatpak release';
-      gpg --batch --armor --export 'Music Player Flatpak release 2'; } \
-      > package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
-    git commit --message 'feat(music-player): put both Flatpak signing public keys in the key file' \
-      -- package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
+    env GNUPGHOME="$HOME/temp/agent/flatpak-signing-key-in-memory/home" sh -c 'gpg --batch --armor --export "Music Player Flatpak release"; gpg --batch --armor --export "Music Player Flatpak release 2"' > package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
+    git commit --message 'feat(music-player): put both Flatpak signing public keys in the key file' -- package/music-player/desktop-app/flatpak/music-player-release-signing-key.pub.asc
     ```
 
 2.  Let one real release run.
@@ -260,11 +242,7 @@ and never changes or delays the release.
 Read the failed step's log:
 
 ```sh
-run_id=$(gh run list --workflow music-player-release.yml --limit 10 \
-  --json databaseId --jq '.[0].databaseId')
-gh run view "$run_id" --json jobs \
-  --jq '.jobs[] | select(.name == "publish-flatpak") | {id: .databaseId, status: .status, conclusion: .conclusion}'
-gh run view "$run_id" --log-failed > "$HOME/temp/agent/publish-flatpak-failed.log"
+sh -c 'run_id=$(gh run list --workflow music-player-release.yml --limit 10 --json databaseId --jq ".[0].databaseId"); gh run view "$run_id" --json jobs --jq ".jobs[] | select(.name == \"publish-flatpak\") | {id: .databaseId, status: .status, conclusion: .conclusion}"; gh run view "$run_id" --log-failed > "$1"' sh "$HOME/temp/agent/publish-flatpak-failed.log"
 ```
 
 Expected:
@@ -279,9 +257,7 @@ status or tool that failed.
 Rerun only that job:
 
 ```sh
-job_id=$(gh run view "$run_id" --json jobs \
-  --jq '.jobs[] | select(.name == "publish-flatpak") | .databaseId')
-gh run rerun "$run_id" --job "$job_id"
+sh -c 'run_id=$(gh run list --workflow music-player-release.yml --limit 10 --json databaseId --jq ".[0].databaseId"); job_id=$(gh run view "$run_id" --json jobs --jq ".jobs[] | select(.name == \"publish-flatpak\") | .databaseId"); gh run rerun "$run_id" --job "$job_id"'
 ```
 
 Expected:

@@ -21,8 +21,14 @@ USER nobody
 RUN ln --symbolic /opt/wall/node_modules /work/node_modules
 COPY Cargo.toml Cargo.lock /work/
 RUN cargo fetch --locked
+# The speed test includes the shared measurement source by its path beside this package (src/speed_tests.rs).
+# The build gives that folder as the context `time-growth`.
+COPY --from=time-growth lib.rs /time-growth-with-input-size/core-rust/src/lib.rs
 COPY src /work/src
 COPY tests /work/tests
 COPY hosts /work/hosts
+COPY README.md /work/
+COPY LICENSES /work/LICENSES
+COPY asset/readme /work/asset/readme
 ENV CARGO_NET_OFFLINE=true AW_INTEGRATION_TEST=1 AW_CODEX_WAKE=/work/hosts/codex/wake.ts
 CMD ["node","tests/isolated.ts"]

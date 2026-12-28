@@ -215,8 +215,7 @@ During the 05:43 recurrence:
   kernel lockup,
   or memory-pressure event was emitted.
 
-The capture is preserved at
-`~/temp/agent/plasma-stall-captures/2026-08-28T09-43-user-reported-all-app-stall`.
+The capture is preserved at `~/temp/agent/plasma-stall-captures/2026-08-28T09-43-user-reported-all-app-stall`.
 The later Snapper daemon crash is excluded from natural attribution.
 A diagnostic `snapper list` client was terminated after it remained blocked behind cleanup.
 The later crash is most consistent with Snapper handling that disconnected sender,
@@ -1539,23 +1538,23 @@ or Panel Colorizer.
 
 ### Original global-input episode
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Unknown.
     The captured episode is associated with Snapper cleanup and Btrfs deletion,
     but no cross-application blocking path is identified.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Possibly after timer-pause or targeted-tracing evidence separates Snapper,
     Btrfs,
     and desktop behavior.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Snapper supports automatic Btrfs snapshot cleanup,
     and the desktop and input paths are supported.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     Snapper issue 337 previously accepted cleanup-time performance reports,
     but the responsible project remains unsettled here.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown without the blocking path or a repeatable trigger.
-6.  **Has a minimal compatible fix been prototyped?**
+6.  Has a minimal compatible fix been prototyped?
     No.
     The proposed timer pause is a diagnostic workaround,
     not a software fix.
@@ -1566,20 +1565,20 @@ Preserve the 00:40 and 05:43 incidents and evaluate the midnight-cleanup mitigat
 
 ### Snapper daemon disconnected-client crash
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     The unhandled DBus exception is in Snapper's daemon,
     but this occurrence followed an observer-terminated client and is not a natural stall cause.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     Snapper can handle sender disappearance around `get_unix_userid` without terminating the daemon.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     CLI clients can disconnect or enforce their own operation limits.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     Not checked because a clean reproduction has not been built.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown without a minimal reproduction and full DBus message identity.
-6.  **Has a minimal compatible fix been prototyped?**
+6.  Has a minimal compatible fix been prototyped?
     No.
 
 Decision:
@@ -1588,21 +1587,21 @@ Reproduce a disconnected queued client against a disposable or isolated daemon b
 
 ### Panel Colorizer
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No evidence establishes that.
     The later Plasma-centered episode recurred without Panel Colorizer.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No Panel Colorizer failure path has been identified.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The project customizes Plasma panels and documents bug reporting.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     Yes.
     `CONTRIBUTING.md` and the bug template accept focused reports after duplicate search.
     No AI-assistance prohibition was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown because no defect in their current version is reproduced.
-6.  **Has a minimal compatible fix been prototyped?**
+6.  Has a minimal compatible fix been prototyped?
     No.
     There is no diagnosed Panel Colorizer call path to change.
 
@@ -1627,20 +1626,20 @@ Qt bug [QTBUG-37677](https://bugreports.qt.io/browse/QTBUG-37677) documents inpu
 but concerns Qt 5 on Mir and X11 rather than this Qt 6 Wayland path.
 Neither is a demonstrated duplicate.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     The failed boundary is inside Plasma and Qt Quick,
     but the initiating Plasma window and underlying trigger remain unknown.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Possibly after an uncontaminated reproducible trigger identifies the affected window or item.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Plasma panels and Qt Quick's Wayland threaded render loop are supported paths.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     KDE accepts focused plasmashell performance reports,
     and Qt accepts Qt Quick reports.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown without a repeatable trigger or responsible project boundary.
-6.  **Has a minimal compatible fix been prototyped?**
+6.  Has a minimal compatible fix been prototyped?
     No.
     Switching render loops was not treated as a fix because Plasma previously reverted a forced-basic workaround after
     it caused other Wayland rendering failures.

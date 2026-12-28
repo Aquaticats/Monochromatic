@@ -20,11 +20,11 @@ the DeepSeek writer (Pi's virtual writer,
 Ember through Vertex (`vertex/muse-ember-1.1`),
 and Ember through Vercel AI Gateway (`vercel-ai-gateway/meta/muse-ember-1.1`).
 
-- **The Google Cloud study**:
+- The Google Cloud study:
   a research brief whose result became `doc/planning/google-cloud-in-place-of-beam.md`.
   The DeepSeek writer and Ember through Vercel each ran it a second time,
   to measure how much two runs of one model differ on the same brief.
-- **The clone-destruction fix**:
+- The clone-destruction fix:
   a Git wrapper task,
   `clone-destruction-plans-of-2026-12-17-prove-their-clone`,
   to find why two clone-destruction plans of 2026-12-17 could not prove their clones and fix it in the wrapper.
@@ -131,7 +131,7 @@ the read's three gaps in it went to a follow-up round.
 
 ## What it shows
 
-- **Cost**:
+- Cost:
   per run,
   Ember through Vercel and the DeepSeek writer on Qwen's plan overlap
   (USD 0.025 to 0.095 against 0.038 to 0.078);
@@ -139,17 +139,17 @@ the read's three gaps in it went to a follow-up round.
   Per token Ember is 4 to 6 times dearer than DeepSeek on Qwen's plan,
   about equal to DeepSeek on Synthetic and cheaper than DeepSeek at list price;
   it evens out per run because it used far fewer tokens.
-- **Time**:
+- Time:
   Ember through Vercel finished 1.6 to 6 times sooner.
   Its two runs of one brief took 5 and 20 minutes,
   where the DeepSeek writer's took 32 and 33,
   so Ember's time varies far more from run to run.
-- **Quality**:
+- Quality:
   on the one code task,
   the DeepSeek writer's work was the only one fit to land;
   on the research brief its page was the more complete.
   Two tasks are too few to call quality settled.
-- **Route**:
+- Route:
   Vercel met no rate limit;
   Vertex met 72 in one run and cost about twice as much.
 
@@ -161,6 +161,5 @@ behind every plan member,
 and the writer otherwise stays DeepSeek.
 The decision record of 2026-12-19 holds the owner's words,
 sections "Ember takes the overflow,
-and the starter keeps no agent count" and
-"The advisor's reviewer list,
+and the starter keeps no agent count" and "The advisor's reviewer list,
 and Pi rebuilds its plugins before loading them".

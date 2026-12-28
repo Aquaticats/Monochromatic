@@ -1134,8 +1134,7 @@ controls (host runs through the shadow;
   (`:2023`);
   `<tree>/.rustc_info.json` is read on every build
   (`src/cargo/context/mod.rs:461`,
-  `src/cargo/util/rustc.rs:238`)
-  and written only when its contents changed
+  `src/cargo/util/rustc.rs:238`) and written only when its contents changed
   (`:305`);
   the lock files are opened without a write
   (`src/cargo/compiler/layout.rs:266-276`,
@@ -1151,8 +1150,7 @@ controls (host runs through the shadow;
   on every start of a subcommand that may compile
   (not `metadata`,
   `tree`,
-  `fmt` and their like)
-  (`mark_built` in `src/lean_keyed_folder.rs`).
+  `fmt` and their like) (`mark_built` in `src/lean_keyed_folder.rs`).
   A folder the shadow did not key,
   used only by builds that find everything fresh,
   can still look old;

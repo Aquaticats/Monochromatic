@@ -830,11 +830,11 @@ Tradeoffs:
 
 ## What does not work
 
-- **Pre-encoding the value while the serializer still escapes.**
+- Pre-encoding the value while the serializer still escapes.
    xot and xml-rs escape `&`,
    so `&#9;` becomes `&amp;#9;` and reads back as the literal text `&#9;`
    (harness rows marked "rejected").
-- **Any tree or event round trip through these crates when untouched bytes must stay identical.**
+- Any tree or event round trip through these crates when untouched bytes must stay identical.
    Even with the escaping fixed,
    `xot` rewrites quotes and `" />"`,
    `xmltree` drops whitespace and reorders attributes,
@@ -842,7 +842,7 @@ Tradeoffs:
    ("Other rewrites the probe recorded").
    The research harness scored each of them 2 of 9 XML cases,
    passing only the malformed-input cases.
-- **A custom `xot` `Normalizer`.**
+- A custom `xot` `Normalizer`.
    Rejected from source,
    not run:
    `serialize_attribute` calls `normalizer.normalize(content)` before its escape loop
@@ -927,7 +927,7 @@ so one of the two would need a rebase.
 
 ### Upstream filing decision: xot
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes,
      behavior.
     `Xot::parse` applies section 3.3.3 (`src/entity.rs:28-40`,
@@ -936,11 +936,11 @@ so one of the two would need a rebase.
     (`src/entity.rs:218-252`),
     and the serializer states it follows the serialization rules that require character references
     (`src/output/xml.rs:9-13`).
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     Three match arms in `serialize_attribute`;
     the prototype passes the full test suite.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `README.md:31` lists "Parse XML into a tree,
      and serialize back to XML.",
@@ -948,7 +948,7 @@ so one of the two would need a rebase.
     and `src/output/xml.rs:9-30` adopts the serialization spec with a divergence list that omits this.
     The property test excluding whitespace from attribute values (`src/proptest.rs:28`,
      `:34`) left the combination untested rather than declaring it unsupported.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes.
     The clone has no `CONTRIBUTING.md`,
      issue or pull request templates,
@@ -966,7 +966,7 @@ so one of the two would need a rebase.
      on #43 (2025-04-03) and merged outside pull requests #33,
      #39,
      and #40.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausible,
      a soft yes.
     Nothing documents escaping as a non-goal.
@@ -976,7 +976,7 @@ so one of the two would need a rebase.
      not a decline.
     The #43 answer suggests the owner may frame escaping as a serialization parameter;
     the draft cites the MUST in the rule xot adopts.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
      "Prototype:
      xot":
@@ -991,22 +991,22 @@ whether to file stays with the user.
 
 ### Upstream filing decision: xml-rs
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes,
      behavior.
     Since 1.4.0 the xml-rs reader applies section 3.3.3 (`src/reader/parser.rs:666`)
     while `AttributeEscapes` omits tab (`src/escape.rs:81-90`),
     so xml-rs cannot read its own output back;
     before 1.4.0 the same output already changed in conforming readers.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     One escape arm.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `README.md:18` claims "XML spec conformance better than other pure-Rust libraries",
     `README.md:32-34` presents reader-to-writer transformation chains,
     and the project escaped newline and carriage return on purpose (#154) and normalized the reader (#80).
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes.
     `.github/` holds only `FUNDING.yml`,
      `dependabot.yml`,
@@ -1028,7 +1028,7 @@ whether to file stays with the user.
      #85,
      and #87,
     each within five days of opening.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Yes.
     The project is active (1.4.0 on 2026-08-06,
      #87 merged 2026-08-11),
@@ -1037,7 +1037,7 @@ whether to file stays with the user.
      was merged the day #79 was opened.
     #88 has had no response for 13 days,
      which is not a signal against.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
      "Prototype:
      xml-rs".
@@ -1069,7 +1069,7 @@ Our comment would only repeat that pull request.
 
 ### Upstream filing decision: xmltree
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   xmltree passes attribute values unchanged to the xml-rs `EventWriter` (`src/lib.rs:361-380`,
    `:414`);
@@ -1077,21 +1077,21 @@ Our comment would only repeat that pull request.
   The `HashMap` attribute order in "Symptom" is the owner-decided default (#21),
   and the whitespace dropping is how its tree builder handles `Whitespace` events (`src/lib.rs:235`),
   not an escaping choice.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not in xmltree without duplicating xml-rs escaping;
   the xml-rs prototype fixes xmltree output with no xmltree change,
   through the existing `xml = "1"` requirement.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Writing is supported (`Element::write`,
    `write_with_config`),
   with escaping delegated to xml-rs.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   No `CONTRIBUTING.md`,
    templates,
    or policy were found (community profile and clone);
   open [eminence/xmltree-rs#59][xmltree-59] discloses LLM assistance and has no maintainer response,
   so no ban was found.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not applicable;
   the auto-prototype step needs constraints 1 to 5 to hold,
    and constraint 1 fails.

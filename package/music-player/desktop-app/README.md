@@ -72,8 +72,9 @@ a single watched Source Root and broad codec coverage.
    Each button centers the check and label together when selected and the label alone otherwise.
    Every label keeps the same width and cut when the check moves to another button.
    No button width follows the folder name (D18).
-   There is no volume control in the app (D43):
-  the operating system's mixer sets the level.
+   The deck has no volume control (D43);
+   the volume of the app itself is under Playback in Settings (D194):
+  the operating system's mixer still sets the system level.
 - Playback scope:
    the mode also chooses what playback walks.
    Repeat replays the current track when it ends.
@@ -369,8 +370,7 @@ A ready held next song is checked for a replacement through `drive_call`,
 so a replaced next song is read anew and a hanging drive does not hold the thread.
 Opening a song on a thread of its own would move the whole open,
 install,
-queue cursor and playback state
-off the engine thread,
+queue cursor and playback state off the engine thread,
 with asynchronous answers for every failure and cancellation,
 ordering against later commands,
 and tests for every path that opens a track;
@@ -544,8 +544,7 @@ and `music-player` takes any number of songs and folders there.
   and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
   When the answered songs make a list,
-  a song whose drive has not answered after a second and a half
-  stays in the list at its named place,
+  a song whose drive has not answered after a second and a half stays in the list at its named place,
   and the first song that answered is selected and sounds meanwhile.
   A path that is not a song is passed over.
 - On Linux every start goes to the player already running on the session bus
@@ -604,8 +603,7 @@ and `music-player` takes any number of songs and folders there.
   listed under "macOS" in the [plan](../design/plan-songs-opened-from-a-file-manager.md#macos).
   After Slint makes its event loop and before the app runs,
   `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
-  adds the method to winit's delegate class through
-  [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
+  adds the method to winit's delegate class through [`opened-files`](../../opened-files/core-rust/README.md#on-macos);
   the method hands the file addresses' path bytes to the same delivery state as on Linux,
   so a song,
   a folder,
@@ -615,8 +613,7 @@ and `music-player` takes any number of songs and folders there.
   the player starts as today and logs one line.
   A trial on a GitHub `macos-15` runner (macOS 15.8.3,
   2026-12-25,
-  Written by Claude)
-  built and ad-hoc signed the bundle,
+  Written by Claude) built and ad-hoc signed the bundle,
   installed it in `/Applications` and registered it with `lsregister`,
   and showed `application:openURLs:` reaching the player for the cases and with the two pictures
   in [the plan's macOS trial](../design/plan-songs-opened-from-a-file-manager.md#macos);
@@ -702,14 +699,12 @@ the installed app starts with `flatpak run dev.monochromatic.musicplayer`.
 
 Each release adds its build to the repository
 ([how it is run](../../../doc/runbook/music-player-flatpak-repository.md)).
-The two description files
-[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+The two description files [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
 hold a placeholder where the release step puts the public signing key before the upload.
 The public key the single file trusts,
 and the release step checks the secret against,
-is
-[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
+is [`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the repository folder `dist/flatpak/repo`
@@ -765,8 +760,7 @@ the player copies into that same trash itself
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
 
-A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine
-with `Xvfb` and `SLINT_BACKEND=software`
+A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine with `Xvfb` and `SLINT_BACKEND=software`
 ([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
 A second start with no song or one song goes to the running player in 18 to 105 ms;
 two starts at the same moment or while the first is still starting leave one player;
@@ -802,8 +796,7 @@ xkbcommon and EGL libraries a window needs.
 ### Install the runtime packages
 
 ```sh
-apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
-  mesa-egl mesa-gles mesa-dri-gallium alsa-lib
+apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib
 ```
 
 - `fontconfig` and a font:
@@ -844,9 +837,7 @@ Wayland and PipeWire need it,
 so create it by hand when it is unset:
 
 ```sh
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
-mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-music-player path/to/music-folder
+sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"; music-player path/to/music-folder'
 ```
 
 ### What to expect
@@ -878,10 +869,9 @@ music-player path/to/music-folder
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang \
-  pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
-SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
+env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
 
 Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
@@ -893,7 +883,7 @@ counters and session file,
 and fail where nothing is wrong with the player.
 
 ```sh
-SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
+env SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
 ```
 
 ### Checking the Alpine build
@@ -911,6 +901,40 @@ on a release or a manual run of that workflow.
 ## Codecs
 
 Symphonia identifies the container and the first supported audio track.
+The player lists `.flac`,
+`.wav`,
+`.wave`,
+`.mp3`,
+`.ogg`,
+`.oga`,
+`.opus`,
+`.m4a`,
+`.m4b`,
+`.mp4`,
+`.webm`,
+`.mkv`,
+`.mka`,
+`.aac`,
+`.aiff`,
+`.aif` and `.aifc` files,
+in either letter case.
+A WebM,
+Matroska or MP4 file with a picture plays as sound:
+its first audio track plays,
+and a picture-only file is refused as having no audio track.
+An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
+([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
+Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
+because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
+see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
+On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
+a jump to its middle took 451 reads,
+15,041,536 bytes and 16,882 ms until sound from the file,
+and 116 reads,
+15,204,352 bytes and 9,963 ms from the held file;
+opening the reader again cost 7 reads,
+17,285 bytes and 153 ms,
+while one `next_packet` drain cost nothing but leaves frames of a laced block behind.
 
 - symphonia decoders:
    FLAC,
@@ -929,8 +953,35 @@ Symphonia identifies the container and the first supported audio track.
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
   even when video comes first.
+- If Symphonia refuses a file with one of the listed answers,
+  or reports a FLAC file with 32 bits per sample,
+  the player looks for an installed FFmpeg too.
+  The proven list in `src/decode_refusals.rs` holds:
+  - the Matroska and WebM missing-element answers for elements no player needs,
+    proven in
+    [`doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md`](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md);
+  - the Matroska `mkv: missing Tracks element` answer for a file with junk bytes
+    after an unknown-size Segment header,
+    proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
+  - the FLAC `flac: stream sample rate out of bounds` answer for a 768 kHz file,
+    proven in
+    [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md);
+  - the WAV `wav: bits per sample for fmt_adpcm must be 4 bits` answer for an IMA ADPCM file declaring 3 bits,
+    proven in [`doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md`](../../../doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md);
+  - the fact that a FLAC file declares 32 bits per sample,
+    where Symphonia decodes wrongly without an error,
+    proven in
+    [`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md`](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md).
+  Only entries on that list fall back;
+  any other error stays a refusal,
+  and a file that opens normally pays no look-up.
+  Two answers are deliberately not listed:
+  `mpa: free bit-rate is not supported`,
+  because a valid free-format MP3 in Matroska gives those words and FFmpeg cannot read it;
+  and `riff: chunk length exceeds parent (list) chunk length`,
+  because a truncated WAV gives those words too.
 
-### Play an HE-AAC file
+### Play an HE-AAC file or a file Symphonia refuses without good reason
 
 Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
 Use an absolute directory on that search path.
@@ -939,10 +990,28 @@ Restart the player if you changed its environment,
 then select the row again.
 FFmpeg must have read access to the file.
 The player does not require `ffprobe` or ship either program.
+For File details on a file Symphonia cannot read it asks an installed `ffprobe` for JSON;
+without one the dialog says "Unknown" as before.
+
+For HE-AAC the player knows the sound track from Symphonia.
+For a refused Matroska or WebM file,
+a 768 kHz FLAC,
+or a WAV IMA ADPCM file declaring 3 bits,
+nothing is known from Symphonia:
+the player takes the first sound track,
+and FFmpeg reports the file's length in its own `Duration:` line.
+For a FLAC file declaring 32 bits per sample the player also takes the first sound track,
+so the file reaches FFmpeg before Symphonia decodes it.
+The fallback happens without a setting and without a message.
+Without an installed FFmpeg a refused file stays refused with Symphonia's error,
+a 32-bit FLAC plays as Symphonia decodes it today,
+and the log names the executable and directories that were searched.
 
 The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
 Seeking restarts just that stream at the requested position.
 The current-track worker and the library sweep use the same audio source.
+Playback,
+peak measurement and seeking all go through this one source.
 A single sequential scan measures the peak on this path,
 including for long tracks.
 It avoids launching a new process for each measurement window.
@@ -961,7 +1030,28 @@ The HE-AAC test uses `fixture/tone.he-aac.m4a`,
 a synthetic stereo tone with a change in level.
 It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
-ADPCM and AIFF have no committed fixture or decode test.
+The refusal tests use `fixture/invented-matroska.mka`,
+a synthetic Matroska tone carrying every listed element.
+Each Matroska missing-element entry is refused by Symphonia with its exact words,
+plays and seeks through FFmpeg,
+and measures the same peak as the fixture without the fault.
+A `mkv: missing Tracks element` file is made by putting junk bytes after an
+unknown-size Segment header in the same fixture.
+When a later Symphonia reads one of the invented files,
+that test fails and the entry leaves the list.
+The WAV IMA ADPCM test uses `fixture/invented-ima-adpcm-3bits.wav`,
+which declares 3 bits and plays through FFmpeg;
+a truncated copy with the same answer stays refused.
+A WAV whose RIFF length is 12 bytes short is built from `fixture/tone.wav`,
+but its answer is not listed because a truncated WAV gives the same words,
+and the test checks that both stay refused.
+The 32-bit FLAC test uses `fixture/loud-32-bit-mid-side.flac`,
+a loud synthetic mid-side stereo tone whose decode through FFmpeg differs from Symphonia's,
+and checks playback,
+seeking and both peak paths.
+The 768 kHz FLAC test uses `fixture/invented-flac-768khz.flac`,
+refused by Symphonia with its exact words and played through FFmpeg.
+AIFF has no committed fixture or decode test.
 
 ## Background measuring and what is heard
 
@@ -1011,7 +1101,7 @@ No real slow storage was run.
   Other code raises it with `let _heard = HeardFirst::shared().raise();`,
   and dropping the guard lowers it.
 - Not covered:
-  the look-up of HE-AAC files,
+  the look-up of HE-AAC files and of files Symphonia refuses on the proven list,
   which the installed FFmpeg reads,
   the measurement of the playing track itself,
   which is not held back,
@@ -1036,6 +1126,11 @@ so the drive gives each piece once.
   which is held once.
 - The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
   when the track starts.
+  A file whose container holds a moving picture gets at most a stretch of 6.5 seconds ahead of the place heard,
+  never more than the room:
+  the stretch is the largest measured slow-drive wait (`A folder being read for the first time`),
+  and the next track's film gets the same bound.
+  A song with a still cover keeps the whole room.
   A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
   The next track gets what the playing one leaves.
 - While bytes are still coming,
@@ -1070,7 +1165,7 @@ What still waits for the drive:
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:
   it opens the next file only when the pieces its start needs are already held.
-- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
+- An HE-AAC file or a listed refused file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
 
@@ -1202,6 +1297,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    ogg/oga,
   opus,
    m4a/m4b/mp4,
+   webm/mkv/mka,
    aac,
    aiff/aif/aifc),
    so cover art,
@@ -2000,12 +2096,9 @@ or a position that is none (`negative`,
 
 ```sh
 # on a Mac, from this package's folder, after cargo build; music.flac is a silent file
-clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer \
-  -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
+clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
 mkdir target/home-of-the-trial
-HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" \
-  MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" \
-  target/debug/music-player "$PWD/music.flac"
+env HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" target/debug/music-player "$PWD/music.flac"
 ```
 
 A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
@@ -2163,22 +2256,60 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group is one switch row in the same 72 px form,
-Auto-play on select;
+The Playback group has two rows with the usual 2 px gap and the group rounding over both:
+Auto-play on select on top,
+72 px high,
+and Volume below it (D194),
+114 px high for its slider.
 [D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
-records its icon circle,
+records the switch row's icon circle,
 supporting line and switch measures.
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
 is never a selected row,
 and in the wide form the detail pane keeps the selected template's editor.
-The keyboard position reaches the row as the last stop of the list (Down and End),
+The keyboard position reaches the row after the template rows,
 with the focus ring of the group corners.
 Under 300 px of row width,
 which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
+
+The Volume row has the same 40 px playback icon circle with a speaker,
+the title `Volume`,
+the whole percentage as the second line (`100%`),
+and below it the slider over the width of the text column.
+At 0% the text says `0%, silent` and the icon is the speaker crossed out.
+The slider takes whole percentages.
+At 100% every sample stays bit for bit as the engine made it;
+between the ends every sample is multiplied by the third power of the percentage as a fraction,
+so the low end can be set finely.
+A change is heard while it moves with a ramp of a hundredth of a second.
+A drag is written to `app_volume_percent` in the session file when it ends,
+not at every step,
+and an unreadable kept value counts as 100%.
+The first 12 px of the slider,
+a quarter of a touch target,
+are 0%,
+and from there to the right end the percentages are even,
+so 0% is easy to hit and every percentage can be reached.
+The slider is 48 px high.
+A screen reader hears a slider named `Volume` with its percentage.
+With the row's ring,
+Left and Right move by 5,
+Home is 0 and End is 100,
+while Up and Down continue through the rows as before.
+The mouse wheel over the slider scrolls the page and changes nothing.
+The output applies the volume to the block it is about to play,
+after the ring that holds a second of finished sound,
+so a change is heard with the next block (`package/sound-engine/core-rust/src/app_volume_stage.rs`).
+A song's level,
+the crossing to the next song and a measurement are the same at every percentage;
+at 0% only zeros leave while the place goes on,
+and the first sample after a start already has the kept volume.
+The app's volume stays on this device and never goes into the music folder,
+so the phone does not make the computer quiet.
 
 The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
 listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
@@ -2646,9 +2777,7 @@ Run the limits by hand from this folder:
 
 ```bash
 # package/music-player/desktop-app
-CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
-  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
-  cargo nextest run --profile limits --release --locked --no-capture
+env CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --profile limits --release --locked --no-capture
 ```
 
 ## Speed
@@ -2686,14 +2815,11 @@ Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_
 
 ```sh
 # package/music-player/desktop-app
-MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
-  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
-  --test how_fast_the_desktop_player_is
+env MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_the_desktop_player_is
 ```
 
 The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
-Mesa's software
-renderer,
+Mesa's software renderer,
 and `dbus-daemon`.
 Tried on a rented machine with eight processors on 2026-12-26,
 with one shader cache folder for all turns and a 250 ms pause before the click and before the close:
@@ -3879,8 +4005,9 @@ all resolved by the `directories` crate).
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
 so only the root and the chosen track need persisting.
-The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
-setting as `memory_limit_mb` (see those sections).
+The file also carries the four text sizes of the Text size setting,
+the memory limit of the Memory for track levels setting as `memory_limit_mb`,
+and the app's own volume as `app_volume_percent` (see those sections).
 Because `run` executes on the host,
 this is the real `~/.config/musicplayer`,
 persisting naturally across runs.

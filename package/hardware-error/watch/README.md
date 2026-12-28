@@ -554,9 +554,7 @@ and a symlink into a worktree that later moves dangles and stops loading.
 
 ```bash
 # Copy the unit beside the user's other units, then enable it and start it, without reloading the service manager.
-install -Dm644 \
-  "${HOME}/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" \
-  "${HOME}/.config/systemd/user/hardware-error-watch.service"
+install -Dm644 "$HOME/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" "$HOME/.config/systemd/user/hardware-error-watch.service"
 systemctl --user enable --no-reload hardware-error-watch.service
 systemctl --user start hardware-error-watch.service
 
@@ -602,11 +600,11 @@ and no reload of the service manager anywhere in them:
   `start` and `restart` run the definition it loaded,
   and the file on disk waits for a reload.
 
-[needdaemonreload]: doc/troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md
+[needdaemonreload]: ../../../doc/troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md
 
 `systemctl` says that its copy is stale when a drop-in was added while a unit of that name was loaded.
-The line is `warn_unit_file_changed` in systemctl's own source (`src/systemctl/systemctl-util.c` in systemd),
-which `start` prints when the unit's `NeedDaemonReload` property is set;
+The line is printed when `start` finds the unit's `NeedDaemonReload` property set
+([the record][needdaemonreload] names the function in `systemctl` that prints it);
 for this unit it reads:
 
 ```text

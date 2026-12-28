@@ -425,6 +425,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../time-growth-with-input-size/core-rust/src/lib.rs",
         "../../hidden-kwin-session/starting-a-program-in-a-test-rust/Cargo.toml",
         "../../hidden-kwin-session/starting-a-program-in-a-test-rust/src/**",
         "../../nested-wayland-session/starting-a-program-in-a-test-rust/Cargo.toml",

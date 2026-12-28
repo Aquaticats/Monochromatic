@@ -26,8 +26,7 @@ use crate::concurrent_report_ledger_model::CapturedBytes;
 /// `RepositoryOptions`,
 /// `RepositoryHookMode`,
 /// `RepositoryHooks`,
-/// `RepositoryWorktree` and `SeedFile`
-/// are the live repository option record and its hook mode,
+/// `RepositoryWorktree` and `SeedFile` are the live repository option record and its hook mode,
 /// hook words,
 /// worktree words and seed files;
 /// their sibling the captured raw JSON stays untyped.

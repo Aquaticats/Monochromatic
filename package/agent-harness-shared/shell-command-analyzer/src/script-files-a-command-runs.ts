@@ -32,8 +32,11 @@ const SHELL_PROGRAM_NAMES: ReadonlySet<string> = new Set([
   'ash',
   'bash',
   'dash',
+  'fish',
   'ksh',
   'mksh',
+  'powershell',
+  'pwsh',
   'sh',
   'zsh',
 ]);

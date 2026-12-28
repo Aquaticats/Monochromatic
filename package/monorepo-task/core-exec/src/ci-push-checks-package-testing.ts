@@ -46,6 +46,10 @@ export {
   type PackageTestFilesRunner,
 } from './ci-push-checks-package-test-files-run.ts';
 export {
+  changedRangeFromMainOf,
+  packagesInputOf,
+} from './ci-push-checks-changed-branch.ts';
+export {
   decidePackageTestsCheck,
   graphWithTaskEdges,
   PACKAGE_TESTS_CHECK_ID,
@@ -61,6 +65,22 @@ export {
   MEASURED_RANGES,
   type MeasuredRange,
 } from './ci-push-checks-package-tests-measured-ranges.data.ts';
+export type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+export {
+  MACHINES_INPUT_GITHUB,
+  MACHINES_INPUT_NAMESPACE,
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
+  machinesInputOf,
+  namespaceCanMeetNeedsOf,
+  namespaceUnmetNeedsOf,
+  takesNamespaceMachineForTheTypeScriptJobs,
+  type UnmetNamespaceNeed,
+} from './ci-push-checks-where-the-typescript-jobs-run.ts';
+export {
+  packageTestLegGroupOf,
+  type PackageTestLegGroup,
+} from './ci-push-checks-package-tests-machines.ts';
 export {
   PACKAGE_TESTS_SETUP_MILLISECONDS,
   PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
@@ -152,6 +172,8 @@ export {
   type ReachedTarget,
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
+export { scriptGroupsOf, } from './package-test-kinds-given.ts';
+export { givenByBlock, } from './package-test-kinds-tasks.ts';
 export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,

@@ -49,8 +49,7 @@
 //!   the closure check as a step of a lint run.
 //!
 //! Test sidecars stand beside the modules they test,
-//! and `closure_stub_cargo.rs` and `closure_binary_tests.rs` are the test target's stand-in and
-//! black-box controls.
+//! and `closure_stub_cargo.rs` and `closure_binary_tests.rs` are the test target's stand-in and black-box controls.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -80,8 +79,7 @@ mod closure_offline_answer;
 /// What:
 ///  What a ready package needs added to its `cargo` run.
 /// Why:
-///  The preparation and the platform probes build and read this shape
-///  without reaching into each other.
+///  The preparation and the platform probes build and read this shape without reaching into each other.
 mod closure_package_setup;
 /// Grouping of the files that select the closure check by owning package.
 mod closure_packages;

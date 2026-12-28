@@ -126,8 +126,7 @@ and the failure was not reproduced on an unpatched upstream build.
 
 ## Ubuntu 24.04 refuses them too, and tells no host path
 
-Seen on 2026-12-24 in a throwaway Ubuntu 24.04.5 machine with
-`xdg-desktop-portal` `1.18.4-1ubuntu2.24.04.3`,
+Seen on 2026-12-24 in a throwaway Ubuntu 24.04.5 machine with `xdg-desktop-portal` `1.18.4-1ubuntu2.24.04.3`,
 the Flatpak built from commit `abd4cbdc850`:
 a track of a folder chosen in the dialog is not trashed,
 the portal logs "Cannot determine path on the host",

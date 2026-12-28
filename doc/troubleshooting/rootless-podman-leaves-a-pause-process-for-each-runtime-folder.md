@@ -110,16 +110,14 @@ The source is [pkg/domain/infra/abi/system_linux.go:69-110][system_linux].
 so the next setup creates a fresh pause process while the old one stays alive
 ([pkg/rootless/rootless.go:34-75][rootless_go]).
 
-The C setup is
-`reexec_in_user_namespace` ([pkg/rootless/rootless_linux.c:1306-1464][rootless_linux_reexec]),
+The C setup is `reexec_in_user_namespace` ([pkg/rootless/rootless_linux.c:1306-1464][rootless_linux_reexec]),
 `create_pause_process` ([pkg/rootless/rootless_linux.c:975-1112][rootless_linux_create]),
 and `do_pause` ([pkg/rootless/rootless_linux.c:527-534][rootless_linux]).
 The child clears its environment,
 sets `_PODMAN_PAUSE=1`,
 re-executes Podman,
 and `do_pause` executes `catatonit -P`;
-when no catatonit binary is installed it falls back to naming the process
-`podman pause` and calling `pause()`.
+when no catatonit binary is installed it falls back to naming the process `podman pause` and calling `pause()`.
 
 Most commands enter through the C shortcut that joins an existing pause process directly
 ([pkg/rootless/rootless_linux.c:812-870][rootless_linux_shortcut]).
@@ -161,8 +159,7 @@ These scopes have no `RuntimeMaxSec` and do not end when the command that made t
 
 ### What ends one, and what does not
 
-`podman system migrate` ends only the pause process named by the account's current
-`pause.pid`.
+`podman system migrate` ends only the pause process named by the account's current `pause.pid`.
 `Migrate` stops every running container of that account first,
 then calls `stopPauseProcess`
 ([libpod/runtime_migrate.go:36-50][migrate_containers],
@@ -173,12 +170,10 @@ then calls `stopPauseProcess`
 ([libpod/reset.go:155-157][reset_go]).
 A reboot ends all processes and their scopes.
 Ending a unit ends the processes in its cgroup.
-For a pause process moved to its own `podman-pause-*.scope` with
-`DefaultDependencies=false`,
+For a pause process moved to its own `podman-pause-*.scope` with `DefaultDependencies=false`,
 no unit end happens by itself.
 For one left in a dead transient service or run scope,
-the unit end did not kill it when
-`KillMode=process` applied,
+the unit end did not kill it when `KillMode=process` applied,
 or the unit is still active.
 A pause process whose runtime folder was deleted has no `pause.pid` left to name it.
 No `podman system migrate` or `reset` from the account runtime can find it.
@@ -187,10 +182,8 @@ No `podman system migrate` or `reset` from the account runtime can find it.
 
 Version under test:
 Podman 6.2.1 (`podman --version`),
-source tag `v6.2.1`
-at commit `3471162efb28760529d852706c493c29245def6d`.
-The upstream source clone is `containers/podman` (now `podman-container-tools/podman`)
-at that tag.
+source tag `v6.2.1` at commit `3471162efb28760529d852706c493c29245def6d`.
+The upstream source clone is `containers/podman` (now `podman-container-tools/podman`) at that tag.
 Host inventory commands are read-only and never read a process environment.
 The measurements are dated with the time they were taken.
 
@@ -249,12 +242,9 @@ Results:
 The groups by `/proc/<pid>/cgroup` on 2026-12-24T05:13:54-05:00:
 
 - 99 in `podman-pause-<hex>.scope`:
-  These are pause processes that Podman created and `MovePauseProcessToScope` moved
-  into their own user scope.
-  The repository programs that invoke rootless Podman under the account runtime
-  caused them with their Podman commands.
-  A Pi run intercepts `podman` through
-  `package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts`,
+  These are pause processes that Podman created and `MovePauseProcessToScope` moved into their own user scope.
+  The repository programs that invoke rootless Podman under the account runtime caused them with their Podman commands.
+  A Pi run intercepts `podman` through `package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts`,
   which hands each command to a transient container service;
   direct invocations from package tasks and scripts also start Podman.
   Journal at 2026-12-22T21:02:40 shows three concurrent
@@ -262,35 +252,26 @@ The groups by `/proc/<pid>/cgroup` on 2026-12-24T05:13:54-05:00:
   services starting at 21:02:40.735,
   0.736 and 0.737,
   followed at 21:02:40.863,
-  0.864 and 0.864 by
-  `Started podman-pause-d792d782.scope`,
-  `Started podman-pause-e5bdc984.scope` and
-  `Started podman-pause-ff3e2831.scope`.
+  0.864 and 0.864 by `Started podman-pause-d792d782.scope`,
+  `Started podman-pause-e5bdc984.scope` and `Started podman-pause-ff3e2831.scope`.
   The three inspections are the image check made by the terminal recording recorder
   (`package/terminal-recording/recorder/src/environment-process.ts:93`,
   `runPodman({ args: ['image', 'inspect', image] })`) through the hand-over service.
 - 7 in `container-of-<run>-<hex>.service`:
   These were created by the Podman command inside a transient container service that
-  `package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts`
-  created for a Pi run.
-  `package/pi-shared/subagent-driver/src/container-service-lifecycle.ts:47-55`
-  sets `KillMode=process` on that service,
+  `package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts` created for a Pi run.
+  `package/pi-shared/subagent-driver/src/container-service-lifecycle.ts:47-55` sets `KillMode=process` on that service,
   so ending the service leaves the pause process in the dead service cgroup.
-  Journal at 2026-12-20T11:15:52.907 shows
-  `Started podman-pause-e35a6015.scope.`
-  and at 11:15:52.964
-  `container-of-run-p4108303-i16652883-2526e929.service`,
-  `Unit process 4111730 (catatonit) remains running after unit stopped.`
-  The same message appeared at 11:15:55 for
+  Journal at 2026-12-20T11:15:52.907 shows `Started podman-pause-e35a6015.scope.`
+  and at 11:15:52.964 `container-of-run-p4108303-i16652883-2526e929.service`,
+  `Unit process 4111730 (catatonit) remains running after unit stopped.` The same message appeared at 11:15:55 for
   `container-of-run-p4114021-i16681580-c4ae9765.service` and its `catatonit` process.
 - 7 in `run-p<pid>-i<id>.scope`:
   These were created by Podman commands run directly in agent command scopes,
   not through the Pi hand-over.
   Examples from the active scopes at 05:20:
-  `run-p61819-i33653323.scope` ran a scratch prototype
-  `/usr/bin/python3 .../keep/proto/run_cases.py`;
-  `run-p177954-i33759824.scope` and `run-p359915-i33808289.scope` ran the same kind of
-  scratch `run_cases.py`;
+  `run-p61819-i33653323.scope` ran a scratch prototype `/usr/bin/python3 .../keep/proto/run_cases.py`;
+  `run-p177954-i33759824.scope` and `run-p359915-i33808289.scope` ran the same kind of scratch `run_cases.py`;
   `run-p1656373-i18345584.scope` and `run-p1868616-i18541454.scope` ran
   `/usr/bin/podman exec pi-zsh-repaint-proto-2026-12-20 ...`.
   These scripts are scratch files under `~/temp/agent`,
@@ -311,24 +292,19 @@ The groups by `/proc/<pid>/cgroup` on 2026-12-24T05:13:54-05:00:
   Its real `podman` container fallback calls `spawnSync('podman', ...)` with the
   script's own environment (the account runtime),
   not `hostEnvironment`.
-  This is the one repository script found that gives Podman a host runtime folder of
-  its own.
+  This is the one repository script found that gives Podman a host runtime folder of its own.
 - `package/mutation-test/cli-cargo-mutants`:
-  `bin/mutation-parallel.ts:47-54` passes the launcher's `XDG_RUNTIME_DIR`
-  to `ensureUnitImages`;
+  `bin/mutation-parallel.ts:47-54` passes the launcher's `XDG_RUNTIME_DIR` to `ensureUnitImages`;
   `src/unit-images.ts:52-60` and `src/mutation_units_environment.rs:118-133`
   build the `podman image inspect` environment with that directory.
   It does not create a runtime folder and does not end a pause process.
 - `package/git-policy/cli.mutation`:
   `src/run_parallel_git_commands_shared_launcher.rs:444` and
-  `src/git_mutation_parallel_launch.rs:343` read `XDG_RUNTIME_DIR` and pass it to
-  `inspection_environment`;
-  `src/run_parallel_git_commands_shared_launcher.rs:328-360` runs
-  `podman image inspect` with it.
+  `src/git_mutation_parallel_launch.rs:343` read `XDG_RUNTIME_DIR` and pass it to `inspection_environment`;
+  `src/run_parallel_git_commands_shared_launcher.rs:328-360` runs `podman image inspect` with it.
   It does not create a runtime folder and does not end a pause process.
 - `package/pi-shared/subagent-driver`:
-  `src/hand-a-podman-command-to-the-manager.ts:388-464` hands each `podman` command to a
-  transient service.
+  `src/hand-a-podman-command-to-the-manager.ts:388-464` hands each `podman` command to a transient service.
   `src/container-service-environment.ts:14-19` passes only `HOME`,
   `PATH`,
   `TMPDIR`
@@ -360,8 +336,7 @@ The groups by `/proc/<pid>/cgroup` on 2026-12-24T05:13:54-05:00:
   fuzz and end-to-end tasks:
   `package/test-container/core/src/native-verification-process.ts:455-460`
   gives `podman build` only `TMPDIR=/dev/shm` and otherwise inherits the environment.
-  Pants `BUILD` tasks in packages such as
-  `package/music-player/desktop-app/BUILD`,
+  Pants `BUILD` tasks in packages such as `package/music-player/desktop-app/BUILD`,
   `package/terminal/app/BUILD`,
   `package/linter/monochromatic-lint/BUILD`,
   `package/nested-wayland-session/cli/BUILD`,
@@ -369,28 +344,22 @@ The groups by `/proc/<pid>/cgroup` on 2026-12-24T05:13:54-05:00:
   `package/linter/monochromatic-lint.fuzz/bin/container.ts`,
   `package/forbidden-strings/cli/bin/observe-guards-container.ts`,
   `package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts` and
-  `package/git-policy/cli.container-tests` call `podman` with the inherited account
-  runtime.
+  `package/git-policy/cli.container-tests` call `podman` with the inherited account runtime.
   Some pass `XDG_RUNTIME_DIR` only inside the container
   (`package/music-player/desktop-app/BUILD` uses `/run/user/0`;
   `package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts:285`
-  sets the account runtime for the host check and `/runtime` at line 361 inside the
-  container).
+  sets the account runtime for the host check and `/runtime` at line 361 inside the container).
   Fixture tests in `package/git-policy/cli.container-tests`,
   `package/git-policy/cli.e2e`,
   `package/mutation-test/cli-cargo-mutants`,
   `package/mvm/cli/src/fixture.cli-harness.ts` and
-  `package/cargo-shadow/cli/tests/shim.rs` give their wrapper or stand-in a disposable
-  runtime folder;
-  the wrapper source does not run Podman and those fixtures use stand-in
-  Podman programs.
+  `package/cargo-shadow/cli/tests/shim.rs` give their wrapper or stand-in a disposable runtime folder;
+  the wrapper source does not run Podman and those fixtures use stand-in Podman programs.
   None of these programs ends a pause process with its run.
 - What ends a pause process with the run:
   none of the repository programs.
-  Podman moves a pause process into `podman-pause-<hex>.scope` under `user.slice`
-  with `DefaultDependencies=false`;
-  `package/cargo-shadow/cli/bin/test-suite.ts` deletes its runtime folder without
-  stopping anything,
+  Podman moves a pause process into `podman-pause-<hex>.scope` under `user.slice` with `DefaultDependencies=false`;
+  `package/cargo-shadow/cli/bin/test-suite.ts` deletes its runtime folder without stopping anything,
   and the Pi hand-over uses `KillMode=process`,
   which leaves the pause process in the dead service cgroup.
   Ending a pause process is left to `podman system migrate`,
@@ -403,8 +372,7 @@ Mounts and memory on this host:
 
 - 6577 `mountinfo` lines over the 73 distinct mount namespaces at 05:13:54,
   or 10299 lines counted once per pause process.
-- 1680 to 1972 lines naming `.claude/worktrees/` in the same 73 namespaces as
-  worktrees came and went,
+- 1680 to 1972 lines naming `.claude/worktrees/` in the same 73 namespaces as worktrees came and went,
   with 27 to 28 per namespace in the later read.
 - 456 kB `Pss` total and 912 kB `VmRSS` total for all 114 processes.
   This is about 4 kB of private memory each and 8 kB resident each in this reading.
@@ -485,10 +453,8 @@ Mount and unmount time of a tmpfs with and without 100 following mount namespace
   This arm started 100 namespaces after the tmpfs was mounted,
   so the copies existed before the unmount.
 - Reading:
-  sharing one mount through 100 following namespaces made mount and unmount
-  about six times more expensive in CPU time.
-  Holding 100 independent copies without shared propagation did not slow a new
-  mount or unmount in the root namespace.
+  sharing one mount through 100 following namespaces made mount and unmount about six times more expensive in CPU time.
+  Holding 100 independent copies without shared propagation did not slow a new mount or unmount in the root namespace.
   The guest ran on a loaded host,
   so wall numbers are context only;
   the CPU ratios are the comparison.
@@ -569,13 +535,11 @@ After `kill -9 1314`:
 - `podman exec probe-live true` exited `0`;
 - `podman stop --time 2 probe-live` exited `0`,
   `podman rm --force probe-live` exited `0`;
-- the next Podman command printed
-  `pause.pid file refers to PID 1314 which is not a pause process`,
+- the next Podman command printed `pause.pid file refers to PID 1314 which is not a pause process`,
   `the process may have exited and the PID been recycled`,
   `Removing /var/tmp/rt-live/libpod/tmp/pause.pid`,
   and created a new pause process PID 1984;
-- `podman stop` printed
-  `StopSignal SIGTERM failed to stop container probe-live in 2 seconds, resorting to SIGKILL`.
+- `podman stop` printed `StopSignal SIGTERM failed to stop container probe-live in 2 seconds, resorting to SIGKILL`.
 
 The stop warning was not caused by killing the pause process:
 a control container `probe-control` stopped with its pause process left alive printed
@@ -588,13 +552,10 @@ What does go wrong:
   (`mnt:[4026532301]`),
   so killing the pause process alone does not release that mount
   namespace or the mount copies it holds while the container lives.
-  A worktree mount copied into that namespace stays held until `conmon` and the container
-  end.
-- The next Podman command replaces `pause.pid` and starts a new pause process in a new
-  namespace.
+  A worktree mount copied into that namespace stays held until `conmon` and the container end.
+- The next Podman command replaces `pause.pid` and starts a new pause process in a new namespace.
   That new namespace does not gain mounts that were absent when it started,
-  which is the failure recorded in
-  [the pause-process visibility record][podman_cannot_see].
+  which is the failure recorded in [the pause-process visibility record][podman_cannot_see].
 - If the ended pause process shared its namespace with another pause process,
   the namespace remains until the other process ends.
 
@@ -614,8 +575,7 @@ the process is gone and cannot be reused,
 so the check must pass before the signal;
 ending a dead process releases only its own namespace references,
 and ending it while another process shares its namespace does not release that namespace.
-A `podman-pause-*.scope` unit holds one pause process and can be stopped instead of
-signalling by PID,
+A `podman-pause-*.scope` unit holds one pause process and can be stopped instead of signalling by PID,
 but the unit name is random and must be read from the process's cgroup.
 
 ### Who should end them, ranked
@@ -650,8 +610,7 @@ by how well they end the processes already here and prevent new ones without har
     (`package/podman-shadow/cli/src/lean/podman_cleanup/running_builds.rs`),
     and judges what no container uses
     (`package/podman-shadow/cli/src/lean/podman_cleanup/judgement.rs`).
-    The change named here is a pass beside `run_podman` in
-    `package/podman-shadow/cli/src/lean/pass.rs`,
+    The change named here is a pass beside `run_podman` in `package/podman-shadow/cli/src/lean/pass.rs`,
     with the checks in `package/podman-shadow/cli/src/lean/podman_cleanup.rs`:
     collect processes named `catatonit` with `-P` or `podman` named `pause`,
     collect PIDs from every live `pause.pid` under the account's runtime folders,
@@ -666,13 +625,11 @@ by how well they end the processes already here and prevent new ones without har
     Pros:
     one place reaches old and new orphans;
     cons:
-    it is a periodic sweep with new code and must stay conservative around live
-    containers.
+    it is a periodic sweep with new code and must stay conservative around live containers.
 2.  The program that made the runtime folder:
     `package/cargo-shadow/cli/bin/test-suite.ts` creates a disposable runtime folder at
     lines 96-104 and deletes it at lines 517-522.
-    The change named here is to read
-    `$disposableRuntime/libpod/tmp/pause.pid` before the `rmSync`,
+    The change named here is to read `$disposableRuntime/libpod/tmp/pause.pid` before the `rmSync`,
     verify that PID is the pause process,
     check that no other process shares its user or mount namespaces,
     and kill it (or stop its unit),
@@ -690,8 +647,7 @@ by how well they end the processes already here and prevent new ones without har
     ([docs/source/markdown/podman.1.md:326-329][podman_man]).
     The change named here is to set `PODMAN_NO_PAUSE_PROCESS=1` in the environments that
     start rootless Podman on this host:
-    `VARIABLES_A_SERVICE_GETS` in
-    `package/pi-shared/subagent-driver/src/container-service-environment.ts`
+    `VARIABLES_A_SERVICE_GETS` in `package/pi-shared/subagent-driver/src/container-service-environment.ts`
     (and the start unit's `--setenv`),
     `package/cargo-shadow/cli/bin/test-suite.ts`,
     the mutation launchers and Pants task environments.
@@ -704,16 +660,14 @@ by how well they end the processes already here and prevent new ones without har
     (`Operation not supported`),
     and `PODMAN_NO_PAUSE_PROCESS=1 podman run` still created a pause process
     (PID 4420) and left `ns_handles.lock` without `ns_handles`,
-    so the setting fell back
-    to the pause process there.
+    so the setting fell back to the pause process there.
     Pros:
     one environment setting can prevent new pause processes on this host's kernel
     and avoids their mount copies;
     cons:
     it ends none of the 114 existing processes,
     is kernel-dependent,
-    and its host Podman behavior was not run here because starting Podman on this host
-    was outside the brief.
+    and its host Podman behavior was not run here because starting Podman on this host was outside the brief.
     The upstream commit that introduced the feature says it needs Linux 6.18
     ([commit f172ff789b14226b51cea39f9373e7de2a35905a][commit_nsfs]).
 
@@ -730,8 +684,7 @@ while the setting only prevents future ones and depends on kernel support.
 - Killing a live pause process to free its worktree mounts:
   the guest showed `conmon` in the same mount namespace,
   so the container and `conmon` keep the copies alive after the pause process dies.
-- Expecting `podman system migrate` to end the account-runtime processes no live
-  `pause.pid` names:
+- Expecting `podman system migrate` to end the account-runtime processes no live `pause.pid` names:
   it acts only on `pause.pid` in the account's current `XDG_RUNTIME_DIR`
   (`libpod/runtime_migrate_linux.go:17-47`),
   and the account runtime had only one live `pause.pid`.
@@ -740,15 +693,12 @@ while the setting only prevents future ones and depends on kernel support.
   the brief forbids reading another process's environment;
   the check here uses `pause.pid` files,
   cgroup,
-  user namespace and mount namespace
-  instead.
+  user namespace and mount namespace instead.
 - Waiting for the scopes to end:
   a `podman-pause-*.scope` has `DefaultDependencies=false` and no `RuntimeMaxSec`,
   so nothing ends it by itself.
-- Terminating a live pause process whose container is still running and expecting
-  `podman stop` to behave differently:
-  the guest control showed the same SIGTERM timeout warning with the pause process
-  alive.
+- Terminating a live pause process whose container is still running and expecting `podman stop` to behave differently:
+  the guest control showed the same SIGTERM timeout warning with the pause process alive.
 
 ## Upstream filing decision
 
@@ -771,12 +721,9 @@ This section's draft is kept as an audit record marked "do not file as-is".
   [PR 18083][pr18083] merged `rootless: make sure we only use a single pause process`;
   [issue 29650][issue29650] and [issue 29986][issue29986] closed about
   `is_pause_process` reading `/proc/<pid>/environ`;
-  [issue 30047][issue30047] open about a config load failure hiding the joined mount
-  namespace;
-  [PR 27604][pr27604] merged about `podman system migrate` when the pause process and
-  conmon were killed.
-  No issue or pull request describes many orphan pause processes accumulating across
-  replacement.
+  [issue 30047][issue30047] open about a config load failure hiding the joined mount namespace;
+  [PR 27604][pr27604] merged about `podman system migrate` when the pause process and conmon were killed.
+  No issue or pull request describes many orphan pause processes accumulating across replacement.
 - In-progress check:
   commits touching `pkg/rootless/rootless_linux.c` on the default branch ended at
   `5760e9ae7b38ffd68eb427dea8ce70736a890f66` on 2026-11-07,
@@ -819,8 +766,7 @@ This section's draft is kept as an audit record marked "do not file as-is".
   not run.
   Version and reproducer were not narrowed to one Podman code path,
   and constraint 4 already stops an agent-written filing.
-  The guest check demonstrates one dead pause process whose runtime folder was
-  removed while the process survived,
+  The guest check demonstrates one dead pause process whose runtime folder was removed while the process survived,
   which is the disposable-folder case in the source.
   No upstream patch was built.
 

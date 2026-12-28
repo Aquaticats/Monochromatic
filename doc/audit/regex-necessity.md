@@ -451,9 +451,9 @@ each with the search that produced it.
   Slint,
   CSS,
   and Dockerfile files carry no regex constructs.
-- **`.pnpmfile.mjs` and the root `playwright.*.config.ts`,
+- `.pnpmfile.mjs` and the root `playwright.*.config.ts`,
   `file-enforcer.config.ts`,
-  `oxlint.config.ts`**:
+  `oxlint.config.ts`:
   inside the mirrored tree,
   so they were scanned with everything else.
 

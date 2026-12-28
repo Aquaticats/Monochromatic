@@ -2277,7 +2277,7 @@ no source file and no test changed for any of them.
   C7 builds both branches;
   D1's last step has the two shapes the answer gives;
   D2 quotes the lines and C9's number.
-- **Rounds that rest on a choice the plan made that no owner answer covers**:
+- Rounds that rest on a choice the plan made that no owner answer covers:
   each is now recorded where it stands.
   C2's sentence is the session's take,
   open to the veto.

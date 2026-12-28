@@ -1,12 +1,10 @@
 //! Controls for the outcome the last-change view carries after an answer edit.
 
 /// What:
-///     `super::*` brings `last_change_view` from `undo_view.rs`
-///     into this test file,
+///     `super::*` brings `last_change_view` from `undo_view.rs` into this test file,
 ///     private names included.
 /// Why:
-///     The controls build undo records and call `last_change_view` to check what the view
-///     says undo brings back.
+///     The controls build undo records and call `last_change_view` to check what the view says undo brings back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -15,8 +13,7 @@
 use super::*;
 /// What:
 ///     `UndoRecord` is one last change with its time and action,
-///     `UndoAction` is what the change
-///     did (here a `RulesEdit` with added,
+///     `UndoAction` is what the change did (here a `RulesEdit` with added,
 ///     removed and earlier decisions),
 ///     and `UndoEarlier` is what had applied before the edit.
 /// Why:

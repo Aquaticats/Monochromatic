@@ -143,14 +143,14 @@ H 78 ms.
 
 Culled:
 
-- **C:**
+- C:
   UniFFI turns `Vec<u16>` and `Vec<u32>` arguments into boxed `List<UShort>` and `List<UInt>` in Kotlin,
   so a million paths means 49 million boxed values.
   77% slower than D at 100,000 paths;
   not run at a million.
-- **B,
+- B,
   D,
-  E:**
+  E:
   encoding UTF-8 in Kotlin costs about as much as UniFFI saves by not crossing a million strings,
   so none beats A end to end.
   E also needs an unreleased UniFFI.

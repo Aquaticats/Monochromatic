@@ -46,161 +46,161 @@ Where an entry says "no hook",
 that is Pi's own limit,
 and the entry also says what the run does about it.
 
-- **A tool result's `content`.**
+- A tool result's `content`.
   the `tool_result` hook,
   masked as data (`secret-value-masking-extension.ts`) Control:
   "masks a value a command printed inside a longer line"
-- **A tool result's `details`.**
+- A tool result's `details`.
   the same hook,
   as data,
   and returned in the patch Control:
   "masks a tool result details through Pi own tool loop,
   the driver feed and the session file"
-- **A tool result's `structuredContent`.**
+- A tool result's `structuredContent`.
   the same hook;
   a field that did not change is returned as it came,
   so Pi keeps it Control:
   "keeps the structured content a tool declared when only its text was masked"
-- **Error text of a tool that threw.**
+- Error text of a tool that threw.
   the same hook,
   which sees the error result Control:
   the review's positive control,
   and "keeps … the reply whole"
-- **A key of an object a tool returned.**
+- A key of an object a tool returned.
   the same hook:
   the mask is applied to the data,
   so keys are masked with values Control:
   "has its keys masked,
   because the mask is applied to the data the object serialises to"
-- **A `toJSON`,
-  a getter or a cycle in an object.**
+- A `toJSON`,
+  a getter or a cycle in an object.
   the same hook:
   the round trip hands back plain data,
   which carries no method and no cycle Control:
   "cannot reintroduce a value through a toJSON method" and "is withheld whole when its details cannot be masked"
-- **A result the mask cannot write.**
+- A result the mask cannot write.
   the same hook withholds the whole result,
   with explicit details,
   so Pi keeps no field of it Control:
   "is withheld whole when its details cannot be masked,
   and Pi keeps no field of it"
-- **The first prompt,
+- The first prompt,
   a steer,
-  an inbox note.**
+  an inbox note.
   the `message_end` hook,
   before Pi keeps the message Control:
   "masks the message Pi keeps,
   which is what its compaction request is built from"
-- **An assistant message with its tool calls.**
+- An assistant message with its tool calls.
   the same hook Control:
   the same control,
   and "masks the arguments of a tool call on the feed"
-- **Any other message Pi keeps,
-  custom messages included.**
+- Any other message Pi keeps,
+  custom messages included.
   the same hook Control:
   "masks the message Pi keeps…"
-- **The ordinary model request.**
+- The ordinary model request.
   `context_with_system` Control:
   the review's positive control,
   and "masks a value a session already held,
   which is what a resumed run sends again"
-- **Pi's compaction request.**
+- Pi's compaction request.
   no hook;
   its input is the session's messages,
   which `message_end` has masked,
   and a session a run resumes is masked before Pi starts Control:
   "masks the session a run resumes before Pi can read a value out of it"
-- **Pi's branch-summary request.**
+- Pi's branch-summary request.
   the same:
   the session is the only input Control:
   the same control,
   by reading Pi's `branch-summarization.js:208`
-- **The driver's feed:
+- The driver's feed:
   tool arguments,
   results,
   an inbox preview,
-  an event's detail.**
+  an event's detail.
   one boundary in `record-of-pi-run.ts`,
   which no caller can leave out Control:
   "masks the arguments of a tool call on the feed" and "keeps a value a tool printed out of every file the run writes"
-- **The driver's summary:
+- The driver's summary:
   the last reply,
   a tool error,
-  what Pi printed when a start failed.**
+  what Pi printed when a start failed.
   one boundary in `write-summary.ts` Control:
   "keeps a value a tool printed out of every file the run writes"
-- **Pi's standard error,
-  in which an extension may print a value.**
+- Pi's standard error,
+  in which an extension may print a value.
   one stream matcher in `masking-a-stream.ts`,
   through `keep-standard-error.ts` Control:
   "holds back the beginning of a value that a cut would split,
   so the two writes mask it together"
-- **Pi's file of a truncated tool output.**
+- Pi's file of a truncated tool output.
   the `tool_result` hook,
   and only a file whose whole name is Pi's own pattern Control:
   "rewrites the file Pi saved a truncated output in" and "leaves Pi own output whole when a tool
   result names a file whose name is only its prefix"
-- **The session file at rest:
+- The session file at rest:
   compaction entries,
   branch summaries,
   context edits,
-  an extension's custom entry.**
+  an extension's custom entry.
   no hook before `appendCustomEntry`,
   `appendCompaction` or `appendContextEdit`;
   the file is masked whole once the run is over,
   and only while it is still the file that was read Control:
   "masks the session a run leaves behind,
   whatever wrote an entry of it" and "keeps what another command appended while the masked text was being prepared"
-- **A session that still holds a value when the run is over.**
+- A session that still holds a value when the run is over.
   nothing,
   and that is the answer:
   the run ends `session-unmasked` and the summary says where the value is Control:
   "does not end clean when the session a run leaves still holds a value"
-- **The age identity,
-  the key that opens every store.**
+- The age identity,
+  the key that opens every store.
   an identity the machine declares and this code cannot read stops the run before Pi starts Control:
   "stops the run when an age identity the machine declares cannot be read"
-- **A shell start-up file's literal,
-  quoted or hash-leading.**
+- A shell start-up file's literal,
+  quoted or hash-leading.
   the shell's own quoting and comment rules,
   and a value the reader cannot give stops the run Control:
   "arms the literal a shell start-up file exports with a hash at its start,
   and stops the run on a value it cannot give"
-- **A key whose value begins with `/`.**
+- A key whose value begins with `/`.
   the mask believes the source that says a field is a credential,
   not the shape of the value Control:
   "arms an OAuth credential Pi own schema names,
   a shell value with a comment after it,
   and a key that begins with a slash"
-- **OAuth `access` and `refresh`.**
+- OAuth `access` and `refresh`.
   Pi's own credential schema for `auth.json` Control:
   the same control
-- **A source that is there and cannot be read:
+- A source that is there and cannot be read:
   a pipe,
   a folder,
-  a file that is not JSON.**
+  a file that is not JSON.
   the ordinary-file read,
   and the stop before Pi starts Control:
   "stops the run when Pi own credential file is there and cannot be
   read" and "refuses a named pipe at a source path instead of waiting on it"
-- **A named pipe where Pi's output file is named.**
+- A named pipe where Pi's output file is named.
   the same ordinary-file read,
   refusing it Control:
   "does not wait on a named pipe a tool result calls Pi own output"
-- **A masked file whose write fails.**
+- A masked file whose write fails.
   the replacement is a file of its own,
   renamed over the original only when whole Control:
   "leaves Pi own output whole when the masked text cannot be put in its place"
-- **A marker that names a value,
-  or a second pass that changes the text.**
+- A marker that names a value,
+  or a second pass that changes the text.
   a marker names the variable only when its name holds no armed form,
   or says `#N` instead;
   a pass that leaves a form is refused Control:
   "never puts an armed value,
   or a form of one,
   inside a marker it writes" and "changes nothing when it runs over its own answer a second time"
-- **A tool result that masks nothing,
-  on a result of ordinary data.**
+- A tool result that masks nothing,
+  on a result of ordinary data.
   the same hook,
   which hands back the same data Control:
   "answers the result as data when no value stands in it"
@@ -213,7 +213,7 @@ The answer to a class is a shape,
 not a row,
 so each of these is an entry above or a stated limit where a shape cannot close it.
 
-- **A file replaced while another writer may append to it.**
+- A file replaced while another writer may append to it.
   One decision,
   `FileWriterAnswer`,
   is what every replacement asks for:
@@ -232,7 +232,7 @@ so each of these is an entry above or a stated limit where a shape cannot close 
   so the window reaches only a program nobody started on that path,
   as the limits below say
   (`a-file-replaced-only-when-its-writer-is-gone.unit.test.ts`).
-- **"Could not be read" answered as "not there".**
+- "Could not be read" answered as "not there".
   One function decides it,
   `presenceOfPath` and `presenceFromFailure`:
   only the operating system's own "no such file",
@@ -252,7 +252,7 @@ so each of these is an entry above or a stated limit where a shape cannot close 
   a denied folder above it,
   a pipe,
   and readable).
-- **The driver reads shell text with a parser of its own.**
+- The driver reads shell text with a parser of its own.
   The reader now refuses every line it cannot read exactly (one quoted or unquoted word,
   nothing after it but a comment) and takes the value from the environment the driver was started with,
   by name,
@@ -263,7 +263,7 @@ so each of these is an entry above or a stated limit where a shape cannot close 
   a value only the shell computes and only the file holds is one this code cannot arm,
   and the run stops rather than guess
   (`a-shell-value-is-what-the-shell-exports-or-a-stop.unit.test.ts` holds every spelling against real `bash`).
-- **A second way in that the driver does not look at.**
+- A second way in that the driver does not look at.
   The free-form Pi words are read with Pi's own `parseArgs`,
   and every spelling
   that names or resumes a session is refused with its reason,
@@ -297,7 +297,7 @@ one rewrote a file the run does not own,
 and one was the rename window of the third round's limit,
 shown to reach further because of the first.
 
-- **A resumed run rewrote the original session when Pi's own answers named no session file.**
+- A resumed run rewrote the original session when Pi's own answers named no session file.
   The at-rest rewrite takes a value only `sessionFileToMaskAtRest` hands out,
   and that function refuses the session the caller named by name:
   a run that made a copy has handed Pi the copy,
@@ -306,7 +306,7 @@ shown to reach further because of the first.
   so a fallback to the given path is not
   a value this code can build (`a-session-file-this-run-may-rewrite.unit.test.ts`,
   and the driver test `leaves the session it was given alone when Pi names no session file of its own`).
-- **A value the store declares and the environment already holds was armed by neither pass.**
+- A value the store declares and the environment already holds was armed by neither pass.
   The set of names is now what the store declares,
   never what one reader happened to return,
   and each declared name is asked of every place its value can come from.
@@ -322,7 +322,7 @@ shown to reach further because of the first.
   and two names one from each place).
   The consequence is named in the limits below:
   the store is now always read.
-- **A continued line armed a text Bash never exported.**
+- A continued line armed a text Bash never exported.
   This one is beyond the line the owner drew for the masking,
   and it is kept because it is built and controlled,
   not because a way through had to be closed:
@@ -339,7 +339,7 @@ shown to reach further because of the first.
   (`a-shell-value-for-every-special-character-is-what-bash-exports.unit.test.ts`):
   the reader's value equals Bash's,
   or the reader refuses and the run stops naming the file and the line.
-- **An append after the last identity check was discarded by the rename.**
+- An append after the last identity check was discarded by the rename.
   This is the third round's stated limit,
   and the first defect above is what made it reach further than the limit said.
   Every file this package replaces through the identity-checked path is now a file the run itself made:
@@ -383,7 +383,7 @@ not from the hooks this package knows about.
 Two searches,
 each over Pi's own `dist/`:
 
-- **Every place Pi builds a request.**
+- Every place Pi builds a request.
   `grep -rn 'streamFn(\|serializeConversation('` over `core/`,
   `core/compaction/` and `modes/rpc/` found the ordinary request (`core/sdk.js:271` through the model runtime),
   the two compaction paths
@@ -392,7 +392,7 @@ each over Pi's own `dist/`:
   (`core/compaction/branch-summarization.js:208`).
   Those are the only request builders:
   every other module passes messages to one of them.
-- **Every place Pi writes.**
+- Every place Pi writes.
   `grep -rn 'appendFileSync(\|writeFileSync('` found the session's JSONL (`core/session-manager.js:368`
   and `:813`),
   Pi's own credential store and package manifests (`core/auth-storage.js`,
@@ -443,7 +443,7 @@ which RPC mode never makes.
   with an optional extension
   (`src/pi-output-file-of-a-tool-result.ts`).
   A file named any other way is left as Pi wrote it.
-- **A tool result whose `details` cannot be read.**
+- A tool result whose `details` cannot be read.
   The masking reads `details` to mask it.
   When reading it throws,
   the result is withheld,
@@ -452,22 +452,22 @@ which RPC mode never makes.
   so Pi keeps the tool's own result:
   the model sees the original content,
   a value in it included.
-- **A result with a cycle that names a full-output file.**
+- A result with a cycle that names a full-output file.
   A result that cannot be serialised whole is withheld,
   which is right,
   but the withheld text only points at the full-output file:
   that file keeps the value Pi wrote into it.
-- **A full-output file in a folder that cannot be written.**
+- A full-output file in a folder that cannot be written.
   The masked replacement is written beside the file and renamed over it.
   When the folder refuses the new file,
   the result the model sees is masked and the file Pi wrote keeps the value;
   the run records the failure on its feed.
-- **A value split across two parts of one tool result.**
+- A value split across two parts of one tool result.
   Each part is masked on its own,
   and a value whose text is divided between two parts matches nothing in either;
   reading the two parts together gives the value back.
-- **The rename window,
-  exactly.**
+- The rename window,
+  exactly.
   A file this package masks at rest is read,
   checked again,
   and renamed over.
@@ -496,12 +496,12 @@ which RPC mode never makes.
   its checked-runs file and its Pi start check are written beside and renamed the same way,
   and hold counts and names rather than entries or values,
   so a lost concurrent write of one of them loses a count and no entry.
-- **A store that is there and is not what the store reader reads.**
+- A store that is there and is not what the store reader reads.
   Because the store is now read even when the environment supplies every name it declares,
   a `.env.local.json` that is not the sops envelope the reader expects stops the run instead of being skipped.
   That is the same rule as a store that cannot be read,
   and it is stated here because a plaintext store used to be invisible when the environment was full.
-- **A shell line the reader does not join.**
+- A shell line the reader does not join.
   A backslash at the end of a value with no line after it,
   a computed value,
   a concatenation of a quoted and an unquoted part,
@@ -594,7 +594,7 @@ each one a way through or a way a run stops:
 - A value split across two parts of one tool result is not masked,
   because each part is masked on its own.
   What a person would see is two halves that read as the value when put together.
-- **A value changed while a run is going.**
+- A value changed while a run is going.
   The values are read once,
   when a run starts,
   and a going run has no way to learn a new one.

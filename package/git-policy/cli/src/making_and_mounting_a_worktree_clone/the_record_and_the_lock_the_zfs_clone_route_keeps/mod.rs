@@ -120,6 +120,15 @@
 //!   whatever phase the record stands at,
 //!   and the refusals they owe.
 //!
+//! - `plan_record_fields_read.rs`:
+//!   the fields one plan's text records for the add's stop,
+//!   and whether its bytes name the clone.
+//!
+//! - `plan_file_read.rs`:
+//!   one plan file's bytes read from the open file whose kind,
+//!   owner and size were checked,
+//!   and the control's step beside that read.
+//!
 //! - `plan_folder_read.rs`:
 //!   the plan that names the add's clone,
 //!   and the fields its stop reads.
@@ -230,6 +239,10 @@ pub mod binding_record;
 pub mod binding_words;
 
 pub mod lock_words;
+
+pub(crate) mod plan_record_fields_read;
+
+pub(crate) mod plan_file_read;
 
 pub mod plan_folder_read;
 

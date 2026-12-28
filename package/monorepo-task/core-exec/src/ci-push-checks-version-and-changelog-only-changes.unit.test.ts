@@ -50,7 +50,10 @@ import {
 } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import { selectTestedCrates, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import { selectRustLintCrates, } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
-import { selectWindowsFirewallCrates, } from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
+import {
+  selectWindowsCrateTests,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from '../dist/final/node/ci-push-checks-windows-crate-tests-testing.mjs';
 
 //region Fixtures
 
@@ -728,7 +731,8 @@ await describe({
               textAt,
               needs: [],
             },)).packages,).toContain(FUZZ_TASK.address,);
-            expect(await selectWindowsFirewallCrates({
+            expect(await selectWindowsCrateTests({
+              checkId: WINDOWS_FIREWALL_CHECK_ID,
               changed: rangeOf([
                 `${WINDOWS_CRATE}/package.json`,
                 `${WINDOWS_CRATE}/CHANGELOG.md`,
@@ -741,7 +745,8 @@ await describe({
               all: false,
               packages: [],
             },);
-            expect((await selectWindowsFirewallCrates({
+            expect((await selectWindowsCrateTests({
+              checkId: WINDOWS_FIREWALL_CHECK_ID,
               changed: rangeOf([`${WINDOWS_CRATE}/src/lib.rs`,],),
               redPackages: [],
               crates: [WINDOWS_CRATE,],
@@ -813,7 +818,7 @@ await describe({
               .map(function idOf(decision,) {
                 return decision.id;
               },),).toStrictEqual(expectedRunning,);
-            expect(byId.get('package-test-kinds',)?.run,).toBe(false,);
+            expect(byId.get('package-test-kinds',)?.run,).toBe(true,);
             expect(byId.get('catalog-specifiers',)?.run,).toBe(false,);
             expect(byId.get('plugin-bundles',)?.run,).toBe(false,);
             expect(byId.get('env-local-json-container',)?.run,).toBe(false,);

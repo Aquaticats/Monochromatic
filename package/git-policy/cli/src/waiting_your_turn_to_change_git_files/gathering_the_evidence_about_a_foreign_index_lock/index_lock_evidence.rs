@@ -22,7 +22,9 @@
 //!  "the number was reused" or "the holder runs" by the clock alone.
 //!  A start still read from the process table is worded beside the evidence and never decides.
 //!  The sentences this evidence is reported in live in `index_lock_evidence_words.rs`,
-//!  which builds them from what this file read.
+//!  which builds them from what this file read;
+//!  the missing-path test and the bounded quote of a malformed PID file live in
+//!  `index_lock_evidence_pid_file_text_parts.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,19 +47,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Longest PID file text quoted in evidence,
-///  in UTF-16 code units for ASCII text.
-///  Exempt from a citation under `LQM` (class:
-/// display cap):
-/// it limits how much text a message,
-/// log field or record names,
-/// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
-/// "Exempt limits";
-/// the coordinator's pick under the owner's delegation,
-/// open to the owner's veto.
-const QUOTED_TEXT_LIMIT: usize = 64;
+use super::index_lock_evidence_pid_file_text_parts::is_missing;
+use super::index_lock_evidence_pid_file_text_parts::quoted_prefix;
 
 /// What:
 ///  A lock's identity and change time,
@@ -287,23 +278,6 @@ pub fn read_lock_metadata(lock_path: &Path) -> std::io::Result<Option<LockMetada
 }
 
 /// What:
-///  Whether an error means the path does not exist.
-/// Why:
-///   `isMissing`:
-///  `ENOENT` and `ENOTDIR`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// error.code === 'ENOENT' || error.code === 'ENOTDIR'
-/// ```
-fn is_missing(error: &std::io::Error) -> bool {
-    return matches!(
-        error.kind(),
-        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-    );
-}
-
-/// What:
 ///  The PID in Git's `pid <n>` text,
 ///  as `read_lock_pid` reads it:
 ///  trailing whitespace trimmed,
@@ -346,30 +320,6 @@ pub fn host_pid_process(pid: i64) -> PidProcess {
         start: resolve_process_start(pid),
         command,
     };
-}
-
-/// What:
-///  The first characters of a text,
-///  as `slice(0, 64)` keeps them.
-/// Why:
-///   A malformed PID file is quoted,
-///  not dumped whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.slice(0, 64)
-/// ```
-fn quoted_prefix(text: &str) -> String {
-    let mut prefix: String = String::new();
-    let mut units: usize = 0;
-    for character in text.chars() {
-        units += character.len_utf16();
-        if units > QUOTED_TEXT_LIMIT {
-            break;
-        }
-        prefix.push(character);
-    }
-    return prefix;
 }
 
 /// What:

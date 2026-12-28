@@ -7,6 +7,13 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
+ - `own-control-group`: a cgroup of the process's own rather than the root group, which a Namespace machine puts every
+   process in
+ - `hwmon`: the hardware monitoring sysfs folder `/sys/class/hwmon`
+ - `mount-proc`: a fresh `/proc` mount in a PID namespace of its own
+ - `podman`: Podman and the privileged container feature its container tasks need
+ - `jar`: a JDK's `jar` on `PATH`, which GitHub's image carries and the Namespace image lacks
+ - `android-sdk`: the Android SDK's tools, which GitHub's image carries and the Namespace image lacks
  - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust`: the locked Rust toolchain
@@ -34,9 +41,28 @@ import type {
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
+    folder: 'package/agent-wall/cli',
+    needs: ['podman',],
+    reason: 'its test.image and lint.clippy tasks build and run a Podman container of the package',
+  },
+  {
+    folder: 'package/claude-cpu-cap/daemon',
+    needs: ['hwmon',],
+    reason: 'its install test starts the built watcher, which lists /sys/class/hwmon and fails when the folder is missing',
+  },
+  {
     folder: 'package/config/pnpr',
     needs: ['apt:pandoc',],
     reason: 'its check:docs task renders the README with pandoc',
+  },
+  {
+    folder: 'package/config/sudo-request-notice',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh to read the notice command as each shell would',
   },
   {
     folder: 'package/config/tofu',
@@ -44,14 +70,30 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
   },
   {
+    folder: 'package/mvm/cli',
+    needs: ['own-control-group',],
+    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine',
+  },
+  {
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'tool:dprint',
       'rust:rustfmt',
+      'jar',
       'scanner',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests format with dprint and the locked rustfmt, drive the released scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, make an archive with the JDK\'s jar, drive the released scanner, and judge the built command of terminal-recorder',
+  },
+  {
+    folder: 'package/gradle/switch-library-sites',
+    needs: ['jar',],
+    reason: 'its tests run the Android app and Kotlin linter Gradle wrappers, which need a JDK\'s java, javac and jar',
+  },
+  {
+    folder: 'package/gradle/write-library-checksums',
+    needs: ['jar',],
+    reason: 'its tests run Gradle, which needs a JDK\'s java and jar',
   },
   {
     folder: 'package/music-player/desktop-e2e',
@@ -78,6 +120,15 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests wrap a caption document with monochromatic-lint',
   },
   {
+    folder: 'package/pi-plugin/bash-poke',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh',
+  },
+  {
     folder: 'package/plasma/systemtray-two-rows',
     needs: [
       'apt:qml-qt6',
@@ -94,16 +145,27 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'user-namespaces',
       'system-node',
       'image:docker.io/library/node:26-slim',
+      'apt:fish',
+      'apt:zsh',
       'tool:age',
+      'tool:pwsh',
       'tool:sops',
       'env:PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, and its test target runs age and sops; one test of one file needs this repository\'s git wrapper as the git on PATH, which a hosted runner\'s is not, and the variable states that, so that the test is skipped and counted as skipped',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, start fish, zsh and pwsh to check start-file values, and its test target runs age and sops; one test of one file needs this repository\'s git wrapper as the git on PATH, which a hosted runner\'s is not, and the variable states that, so that the test is skipped and counted as skipped',
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',
-    needs: ['user-namespaces',],
-    reason: 'its tests start a lock holder in a PID namespace of its own with unshare',
+    needs: [
+      'user-namespaces',
+      'mount-proc',
+    ],
+    reason: 'its tests start a lock holder in a PID namespace of its own with unshare and mount a proc filesystem in it',
+  },
+  {
+    folder: 'package/terminal-recording/readme-images',
+    needs: ['podman',],
+    reason: 'its test.unit task builds and runs the asg container image with Podman',
   },
   {
     folder: 'package/rgffplay/cli',
@@ -117,19 +179,34 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/search-fetch/core',
     needs: [
+      'apt:fish',
+      'apt:zsh',
       'tool:age',
+      'tool:pwsh',
       'tool:sops',
     ],
-    reason: 'its tests read and write a sops-encrypted configuration',
+    reason: 'its tests read and write a sops-encrypted configuration and start bash, zsh, fish and pwsh to check the migrated start files',
+  },
+  {
+    folder: 'package/shell-argument/core',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh to check the quoting of each shell',
   },
   {
     folder: 'package/wg/cli-quicker',
     needs: [
       'task://package/logger/core:build',
       'user-namespaces',
+      'apt:fish',
       'apt:wireguard-tools',
+      'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, and its integration tests make user and network namespaces of their own and run wg in them',
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, its integration tests make user and network namespaces of their own and run wg in them, and its shell quoting and teardown tests start bash, fish, zsh and pwsh',
   },
   {
     folder: 'package/ssg/aquati.cat',

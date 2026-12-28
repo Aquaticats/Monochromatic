@@ -34,13 +34,15 @@ export type RustJobPrerequisite = {
  */
 export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite>> = {
   // Outside the host build jobs, its lint.clippy and its test each work in its container image, which is built first so
-  // that no task spends its own time limit on it.
+  // that no task spends its own time limit on it. The release workflows give their tests job the id `tests`, and it runs
+  // this crate's tasks on the runner itself as `rust-tests` does.
   'package/ide/app': {
     tasks: ['//package/ide/app:image',],
     limitMilliseconds: 2_400_000,
     hostBuildJobs: [
       'rust-lint',
       'rust-tests',
+      'tests',
     ],
   },
 };

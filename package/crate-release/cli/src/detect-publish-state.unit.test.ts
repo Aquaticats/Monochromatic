@@ -55,6 +55,7 @@ import {
   missingValue,
 } from './lookup.ts';
 import ghAnswers from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { findRepositoryRoot } from './repository-root.ts';
 import { createStubFixture } from './stub-tools-fixture.ts';
 
@@ -85,6 +86,11 @@ const registry: CrateRegistry = await loadCrateRegistry({
     );
   },
 });
+
+/**
+ The repository snapshot whose pin files name the crates each crate builds on.
+ */
+const shippedFiles = await readRepositoryReleaseFiles({ root });
 
 /**
  The crate whose manifest every arm of this file writes first, named because it is a crate of the registry and not
@@ -390,6 +396,7 @@ async function planned({
     registry,
     detection,
     dryRun: false,
+    repositoryFiles: shippedFiles,
     tagExists: async (tag) => foundValue(await effects.releaseTagExists({ tag })),
   });
   return {
@@ -1298,6 +1305,7 @@ await describe({
             registry,
             detection,
             dryRun: false,
+            repositoryFiles: shippedFiles,
             tagExists: async function absent() {
               return foundValue(false);
             },

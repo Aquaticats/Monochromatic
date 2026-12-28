@@ -1,13 +1,11 @@
 //! Controls for global and per-user pipe connection limits.
 
 /// What:
-///     `super::*` brings `ConnectionLimits` and `ConnectionSlot` from `connection_limits.rs`
-///     into this test file,
+///     `super::*` brings `ConnectionLimits` and `ConnectionSlot` from `connection_limits.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls build `ConnectionLimits::new(global, per_user)`,
-///     acquire slots and drop them
-///     to check the global and per-user counters.
+///     acquire slots and drop them to check the global and per-user counters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

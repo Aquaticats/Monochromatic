@@ -1504,7 +1504,7 @@ and the edit is the owner's to make or not.
 
 ### 1. Does the hold still govern this rule
 
-**The answer is that it is lifted.**
+The answer is that it is lifted.
 The owner chose the third option on 2026-11-28,
 recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:822`
 under "The hold on the semantic line break findings is lifted",
@@ -1681,7 +1681,7 @@ and this page plans none of them again.
 
 ### 2. Which kinds does MD1 permit
 
-**Two of the five kinds are permitted.**
+Two of the five kinds are permitted.
 The question asked the owner to select every kind that may stay unreported,
 and the owner selected the parenthesis kind and the listed-conjunction kind,
 recorded at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:997`
@@ -1742,7 +1742,7 @@ and nothing more.
 
 ### 2a. May a break whose next line opens a code span, an emphasis span, a link or an image go unreported
 
-**The answer is a no.**
+The answer is a no.
 The owner did not select this kind,
 and the record's own words at
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1069`:
@@ -1808,7 +1808,7 @@ the finding is one the owner would want.
 
 ### 2b. May a break whose next line opens a parenthesis go unreported
 
-**The answer is a yes.**
+The answer is a yes.
 The owner selected this kind,
 and the option's own text at
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1013`:
@@ -1867,7 +1867,7 @@ and a class that reports it would report the repository's own rule text.
 
 ### 2c. May a break whose next line opens one of 31 listed conjunctions go unreported
 
-**The answer is a yes.**
+The answer is a yes.
 The owner selected this kind,
 and the option's own text at
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1023`:
@@ -1972,7 +1972,7 @@ which this decision does not offer.
 
 ### 2d. May a break whose line before it ends in a dash go unreported
 
-**The answer is a no taken as stated in the question's text.**
+The answer is a no taken as stated in the question's text.
 The question's text said,
 at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1076`:
 
@@ -2025,7 +2025,7 @@ for `20` breaks.
 
 ### 2e. May a break whose line ends in a closing bracket or quote go unreported
 
-**The answer is a no.**
+The answer is a no.
 The owner did not select this kind,
 and the record puts it with the span kind in the sentence quoted at 2a.
 So a break whose line ends in a closing bracket or a quote is reported,
@@ -2070,7 +2070,7 @@ which this proposal does not offer.
 
 ### 3. Which bound does a join use
 
-**What it is now is a pick with the veto open.**
+What it is now is a pick with the veto open.
 The question's text did not state it,
 and the record's own words at
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`:
@@ -2200,7 +2200,7 @@ bounded above by each predicate's Rust doc share that decision 3 lists.
 
 ### 4. Which predicate reports
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1084`:
 
 ```text
@@ -2367,7 +2367,7 @@ and this decision would have no basis.
 
 ### 5. What mechanism repairs the breaks already in the tree
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1087`:
 
 ```text
@@ -2483,7 +2483,7 @@ and the fourth read's `M3` is why that is said here.
 
 ### 6. Which release first reports the class
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 The question's sentence at decision 5 covers this decision:
 the class reports now and the fix ships one release after the report.
 The owner answered without a veto,
@@ -2534,7 +2534,7 @@ because:
 
 ### 7. Whether a repair fix would run under the repository's format task
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 The question's sentence at decision 5 names this decision:
 the fix ships "outside the format task".
 The owner answered without a veto,
@@ -2605,7 +2605,7 @@ because:
 
 ### 8. Which files the first repair round covers
 
-**What it is now is a pick with the veto open.**
+What it is now is a pick with the veto open.
 The record's words at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`
 quoted at decision 3 name it:
 "the first repair covers the whole tree in one round (decision 8)".
@@ -2726,7 +2726,7 @@ by comparing it with its old text once whitespace and comment markers are taken 
 
 ### 9. Whether the class has a rule id of its own
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1083`:
 
 ```text
@@ -2796,7 +2796,7 @@ because:
 
 ### 10. At which severity the class first reports
 
-**What it is now is taken as stated in the question's text.**
+What it is now is taken as stated in the question's text.
 The question's sentence at decision 9 names this decision:
 the class "starts at `warn`".
 The owner answered without a veto,
@@ -2905,11 +2905,11 @@ because `B` is defined as the breaks the join's guards allow.
 
 Bounds and why:
 
-- **The file count is not known.**
+- The file count is not known.
   `output.txt` prints a file count per predicate and no per-kind file count,
   so the class's file count under the answers is not printed.
   `8,185` is `B`'s count at permit none and so an upper bound.
-- **`124,259` is an upper bound on what `B` reports in the tree today.**
+- `124,259` is an upper bound on what `B` reports in the tree today.
   The survey ran on `0.5.2-alpha.24`,
   whose join measured the line the rule sees.
   `0.5.2-alpha.25` counts the host line instead (decision 3),
@@ -2919,7 +2919,7 @@ Bounds and why:
   which is `21.23` percent,
   and the answered set's own Rust doc split is not printed,
   so neither the fall nor the count is known.
-- **The figure at the tree's tip is a pair of bounds.**
+- The figure at the tree's tip is a pair of bounds.
   The tip's boundary test climbs emphasis delimiters,
   so `B`'s durable count at permit none is `159,710` in `8,164` files.
   Permitting a kind can only take findings away,

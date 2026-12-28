@@ -99,7 +99,7 @@ Figures are action-step minutes from the job logs.
 
 ## What does not get faster with more processors
 
-**Written by Claude:**
+Written by Claude:
 - The final crate with fat LTO and link is largely one thread's work:
   on Windows MSVC it was about 30% of the job's release compile on GitHub and still 3.51 minutes of the 9.08 Namespace step.
   16 cores cut the 395 dependency crates and the suite,
@@ -117,7 +117,7 @@ Figures are action-step minutes from the job logs.
 
 ## What one release would take and cost
 
-**Written by Claude:**
+Written by Claude:
 A release waits for the longest of three chains,
 and they are close together
 (GitHub's minutes of run 51931393706,

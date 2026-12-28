@@ -5,15 +5,13 @@ These fixtures hold the reference behavior of the pure argument helpers in
 
 ## Source commit
 
-The capture ran on the TypeScript sources at
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`
+The capture ran on the TypeScript sources at `ce365d5d720bc7de3d96568c809fa2a108bbd734`
 (`2026-12-21T21:55:39-05:00`) of `package/mutation-test/cli-cargo-mutants`:
 `options.ts`,
 `validate.ts`,
 `names.ts`,
 `task-arguments.ts`,
-`launcher-usage.ts` and
-`campaign-options.ts`.
+`launcher-usage.ts` and `campaign-options.ts`.
 
 ## Files
 
@@ -27,16 +25,14 @@ The capture ran on the TypeScript sources at
 - `names.json`:
   calls of `stemOf`,
   `buildUnitName`,
-  `buildLogBase` and
-  `buildImageTag`.
+  `buildLogBase` and `buildImageTag`.
 - `task-arguments.json`:
   calls of `buildTaskArguments`.
 - `campaign-options.json`:
   calls of `examinePatternOf`,
   `passesOf`,
   `parseTimeoutAndExamine`,
-  `parseFileScopes` and
-  `baselineSkipArguments`.
+  `parseFileScopes` and `baselineSkipArguments`.
 - `launcher-usage.json`:
   the exact usage text exported by `launcher-usage.ts`.
 

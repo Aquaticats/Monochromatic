@@ -107,8 +107,7 @@ use wfwc_rule_core::ResolvedWord;
 ///     a named program with its services,
 ///     or an unnamed listener.
 /// Why:
-///     The trait returns it from the waiting-program read so the command can tell
-///     a named program from an unnamed one.
+///     The trait returns it from the waiting-program read so the command can tell a named program from an unnamed one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +115,7 @@ use wfwc_rule_core::ResolvedWord;
 /// ```
 use wfwc_rule_core::screen::WaitingProgram;
 /// What:
-///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverFailureReport }`
-///     are what holds after setup,
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverFailureReport }` are what holds after setup,
 ///     one confirmed setup step and the failure report of a take-over.
 /// Why:
 ///     The setup outcome and the raised setup call carry these plain values.
@@ -133,8 +131,7 @@ use wfwc_rule_core::screen::{
     TakeoverFailureReport,
 };
 /// What:
-///     `wfwc_rule_core::{ FileFingerprint, Rule, WindowsPath }`
-///     are the fingerprint,
+///     `wfwc_rule_core::{ FileFingerprint, Rule, WindowsPath }` are the fingerprint,
 ///     stored answer and path values the commands exchange.
 /// Why:
 ///     Commands build answers and take-over plans through the rule core's own types.

@@ -1,8 +1,7 @@
 # Targeted source evidence: `sunaba` 0.1.2
 
 Unapproved and non-final.
-This is one candidate's targeted source evidence record for
-[the job-object vet report][vet].
+This is one candidate's targeted source evidence record for [the job-object vet report][vet].
 It recommends nothing and scores nothing.
 Only the project declares work complete (rule `SGO`).
 
@@ -75,8 +74,7 @@ Only the project declares work complete (rule `SGO`).
 
 Every claim below about behavior rests on cited upstream source lines,
 the upstream repository documentation,
-upstream test source or upstream
-metadata read on 2026-12-20.
+upstream test source or upstream metadata read on 2026-12-20.
 No candidate binary,
 build,
 test,
@@ -90,8 +88,7 @@ Commands and working directories:
   `gh repo clone wusyong/sunaba sunaba -- --depth 1`,
   run with the clone destination under the run scratch folder;
   the clone's `HEAD`,
-  `git log -1` and tag `v0.1.2` all gave
-  commit `603211cd7176d8a970c6cc758b8fe89817253b5f`.
+  `git log -1` and tag `v0.1.2` all gave commit `603211cd7176d8a970c6cc758b8fe89817253b5f`.
 - Package fetch and checks:
   `curl -sS -A "monochromatic-vet"` against the crates.io version,
   crate and dependency API endpoints;
@@ -100,8 +97,7 @@ Commands and working directories:
   `tar -xzf` extraction under the run scratch folder;
   `diff -rq` between the clone at tag `v0.1.2` and the extracted crate.
   All commands exited 0.
-  The downloaded `.crate` SHA-256 was
-  `0f3ed21517c3d615b38efe1fd7d15032c2620a9b711e399e63dabdc1557d9171`,
+  The downloaded `.crate` SHA-256 was `0f3ed21517c3d615b38efe1fd7d15032c2620a9b711e399e63dabdc1557d9171`,
   matching the crates.io version checksum.
 - Source reads and searches:
   `wc -l`,
@@ -155,8 +151,7 @@ measured with `sha256sum` on the clone:
   `LICENSE-APACHE` is the Apache License 2.0 text.
   GitHub repository metadata reports the license detector key `apache-2.0`,
   while the manifest and both license files state the dual license.
-  `MIT OR Apache-2.0` is compatible with the repository's
-  `LGPL-3.0-or-later` license requirement in H4.
+  `MIT OR Apache-2.0` is compatible with the repository's `LGPL-3.0-or-later` license requirement in H4.
 - Repository:
   `wusyong/sunaba`,
   a public user-owned repository,
@@ -168,22 +163,17 @@ measured with `sha256sum` on the clone:
   all returned commits are by `Wu Yu Wei` or `Wu Yuwei`,
   and the contributors API returns only `wusyong`.
 - Pin and release mapping:
-  GitHub tag `v0.1.2` points at
-  `603211cd7176d8a970c6cc758b8fe89817253b5f`;
-  the published `.crate`'s `.cargo_vcs_info.json` records the same
-  `sha1`;
-  `src/windows.rs` and `Cargo.lock` in the `.crate` match the tag
-  byte for byte.
-  The `.crate` differs from the tag only by Cargo's normalized
-  `Cargo.toml`,
+  GitHub tag `v0.1.2` points at `603211cd7176d8a970c6cc758b8fe89817253b5f`;
+  the published `.crate`'s `.cargo_vcs_info.json` records the same `sha1`;
+  `src/windows.rs` and `Cargo.lock` in the `.crate` match the tag byte for byte.
+  The `.crate` differs from the tag only by Cargo's normalized `Cargo.toml`,
   the added `Cargo.toml.orig` and `.cargo_vcs_info.json`;
   all source,
   test,
   CI and documentation files are identical.
 - Origin and consumer:
   `docs/contributing.md:5` says the crate was written as part of the
-  `wusyong/machopo` browser's renderer sandbox and moved out to stand
-  alone,
+  `wusyong/machopo` browser's renderer sandbox and moved out to stand alone,
   and that `machopo` depends on the crates.io release.
   The repository README line 5 names `machopo` as the program using it.
 - Build provenance:
@@ -197,10 +187,8 @@ measured with `sha256sum` on the clone:
 ## Dependency surface
 
 - Windows x86-64 runtime dependencies:
-  `Cargo.toml:66-85` declares only
-  `windows-sys = { version = "0.61", features = [...] }`;
-  the lockfile pins `windows-sys` `0.61.2` and its dependency
-  `windows-link` `0.2.1`.
+  `Cargo.toml:66-85` declares only `windows-sys = { version = "0.61", features = [...] }`;
+  the lockfile pins `windows-sys` `0.61.2` and its dependency `windows-link` `0.2.1`.
   The feature list spans Win32 Foundation,
   Security,
   Isolation,
@@ -230,57 +218,46 @@ measured with `sha256sum` on the clone:
   Linux also has a `libc` dev-dependency at `Cargo.toml:60-61`.
 - macOS runtime dependencies:
   `Cargo.toml:63-64` declares `libc = "0.2"`;
-  the other platform dependencies are target-gated by `cfg` and are not
-  part of a Windows build graph.
+  the other platform dependencies are target-gated by `cfg` and are not part of a Windows build graph.
 - Transitive and same-author surface:
   the direct dependencies are the Windows and OS sandbox crates above,
   none named after the candidate author.
   The same-author consumer `machopo` is outside the dependency graph.
-  On Windows the graph is `sunaba` plus `windows-sys` `0.61.2` and
-  `windows-link` `0.2.1`.
+  On Windows the graph is `sunaba` plus `windows-sys` `0.61.2` and `windows-link` `0.2.1`.
 - Features:
   default feature `delay-load-hook` is empty and is Windows MSVC only;
   it defines the global `__pfnDliFailureHook2` delay-load failure hook
   (`Cargo.toml:47-53`;
   `README.md:197`;
   `src/windows.rs:1660,1685-1687`).
-  The README says a program with its own delay-load hook must turn the
-  feature off or the program does not link.
+  The README says a program with its own delay-load hook must turn the feature off or the program does not link.
 - Toolchain:
   `Cargo.toml:9-10` sets edition 2024 and `rust-version = "1.99"`;
-  `rust-toolchain.toml` pins channel `1.99.0` with `clippy` and
-  `rustfmt`.
+  `rust-toolchain.toml` pins channel `1.99.0` with `clippy` and `rustfmt`.
 - Repository catalog:
-  `rust-catalog.toml:92` holds `libc = ">=0.2.191"` and line 163 holds
-  `windows = ">=0.101.0"`.
+  `rust-catalog.toml:92` holds `libc = ">=0.2.191"` and line 163 holds `windows = ">=0.101.0"`.
   The catalog holds no `windows-sys`,
   `landlock` or `seccompiler` entry.
-  `package/async-prompt/cli/Cargo.lock` already contains
-  `windows-sys` `0.61.2` and `windows-sys` `0.101.0`.
+  `package/async-prompt/cli/Cargo.lock` already contains `windows-sys` `0.61.2` and `windows-sys` `0.101.0`.
 
 ## Library fit and what it adds
 
 - Library target:
   the crate is a Rust Cargo library crate with a `[lib]` target at
   `Cargo.toml:25-26` (`doctest = false`) and `src/lib.rs`;
-  crates.io reports `has_lib = true` and a binary target named
-  `sunaba_probe` used by the tests.
+  crates.io reports `has_lib = true` and a binary target named `sunaba_probe` used by the tests.
   `src/lib.rs:34-38` exports `sunaba::linux` on Linux,
   `sunaba::macos` on macOS and `sunaba::windows` on Windows.
   On Windows the crate can be depended on as a Rust library.
 - Beyond a job object:
   the Windows module is a full process sandbox,
-  not a job-object
-  adapter.
+  not a job-object adapter.
   `Policy` contains an app-container name,
-  win32k and third-party module
-  switches,
+  win32k and third-party module switches,
   and an optional memory limit (`src/windows.rs:268-274`).
   A process started under a policy is given,
-  in the same
-  `CreateProcessAsUserW` call:
-  an app container with no capabilities made from a lockdown restricted
-  token;
+  in the same `CreateProcessAsUserW` call:
+  an app container with no capabilities made from a lockdown restricted token;
   a restricted first-thread token with `LoaderThreads` set to 1;
   a one-process job with job UI restrictions;
   an alternate window station and desktop;
@@ -288,55 +265,41 @@ measured with `sha256sum` on the clone:
   renderer mitigations including no win32k,
   no extension points,
   Microsoft-signed DLLs only,
-  no remote or low-integrity images and no
-  child processes;
+  no remote or low-integrity images and no child processes;
   and a handle inheritance allow-list.
   The started process is expected to call `sunaba::windows::lower()`
-  first thing in `main` to lower itself to untrusted integrity and finish
-  its lockdown.
+  first thing in `main` to lower itself to untrusted integrity and finish its lockdown.
   The README's Windows overview is at `README.md:153-203`;
   the promised properties are listed at `docs/soundness.md:30-42`.
 - No async runtime and no runtime supervisor binary:
   the manifest has no tokio or other async dependency,
-  and the crate
-  uses `std` types.
-  A program wanting a policy job must be the starter that calls
-  `Command::spawn(Some(&policy))`;
-  the crate does not expose a call that
-  adopts the current process or assigns an existing process.
+  and the crate uses `std` types.
+  A program wanting a policy job must be the starter that calls `Command::spawn(Some(&policy))`;
+  the crate does not expose a call that adopts the current process or assigns an existing process.
   Used from the worker,
   it can only sandbox children the worker starts,
   not the worker itself;
   used to contain the worker,
-  it requires a
-  starter process in front of the worker.
+  it requires a starter process in front of the worker.
 - Extra shell and program requirements if used:
-  the started program must call `lower()` and must be started under a
-  policy to receive a job;
-  `spawn(None)` starts a process with no job and only the crate's
-  narrowed handle inheritance (`README.md:174`;
+  the started program must call `lower()` and must be started under a policy to receive a job;
+  `spawn(None)` starts a process with no job and only the crate's narrowed handle inheritance (`README.md:174`;
   `src/windows.rs:498-504`).
-  A program that defines `__pfnDliFailureHook2` must disable the default
-  `delay-load-hook` feature.
+  A program that defines `__pfnDliFailureHook2` must disable the default `delay-load-hook` feature.
   The sandbox blocks all child processes,
-  so a worker started under a
-  policy cannot start `git` or any other child command.
+  so a worker started under a policy cannot start `git` or any other child command.
 
 ## Windows job-object source evidence
 
 - Job creation and kill-on-close:
   `lockdown_job` at `src/windows.rs:1213-1255` creates the job with
-  `CreateJobObjectW(null(), null())` at lines 1214-1217 and sets
-  `JOB_OBJECT_LIMIT_ACTIVE_PROCESS`,
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and
-  `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`,
+  `CreateJobObjectW(null(), null())` at lines 1214-1217 and sets `JOB_OBJECT_LIMIT_ACTIVE_PROCESS`,
+  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`,
   with `ActiveProcessLimit = 1`,
   at lines 1218-1222.
   It may add `JOB_OBJECT_LIMIT_PROCESS_MEMORY` at lines 1223-1226,
-  sets every UI restriction through `JobObjectBasicUIRestrictions` at
-  lines 1227-1250,
-  and optionally creates a completion port at
-  lines 1251-1254.
+  sets every UI restriction through `JobObjectBasicUIRestrictions` at lines 1227-1250,
+  and optionally creates a completion port at lines 1251-1254.
 
 ```rust
 // wusyong/sunaba@603211cd7176:src/windows.rs:1213-1222
@@ -356,21 +319,16 @@ fn lockdown_job(memory_limit: Option<usize>) -> Result<(OwnedHandle, Option<Owne
   the job is created only when `Command::spawn(Some(&policy))` is called
   (`src/windows.rs:498-504`);
   `spawn(None)` sets `(job, port)` to `(None, None)` at line 503.
-  The job handle is placed in `PROC_THREAD_ATTRIBUTE_JOB_LIST` at
-  `src/windows.rs:519`,
-  inside the same `CreateProcessAsUserW` call at
-  lines 566-578 that starts the child,
-  and is stored in the returned
-  `Child` at lines 602-608.
+  The job handle is placed in `PROC_THREAD_ATTRIBUTE_JOB_LIST` at `src/windows.rs:519`,
+  inside the same `CreateProcessAsUserW` call at lines 566-578 that starts the child,
+  and is stored in the returned `Child` at lines 602-608.
   `docs/soundness.md:98` states:
   "The process is put in the job by `PROC_THREAD_ATTRIBUTE_JOB_LIST`,
   as it is made,
   not assigned after:
   it never runs outside.
-  The job's only
-  handle is the `Child`'s."
-  There is no `AssignProcessToJobObject` call and no `TerminateJobObject`
-  call anywhere in `src`,
+  The job's only handle is the `Child`'s."
+  There is no `AssignProcessToJobObject` call and no `TerminateJobObject` call anywhere in `src`,
   `tests`,
   `README.md` or `docs`.
 
@@ -393,27 +351,20 @@ fn lockdown_job(memory_limit: Option<usize>) -> Result<(OwnedHandle, Option<Owne
 - What the job can contain:
   only the single child that `Command::spawn(Some(&policy))` starts.
   The job sets `ActiveProcessLimit = 1` at `src/windows.rs:1222`;
-  the creation attribute
-  `PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY` is given the value 1,
+  the creation attribute `PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY` is given the value 1,
   commented `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`,
   at `src/windows.rs:507-508,524-527`;
   and the mitigation policy sets no child processes
   (`README.md:189`;
   `docs/soundness.md:36`).
-  The upstream test `no_program_is_started` at
-  `tests/it/windows.rs:504-515` asserts that starting `cmd.exe` under the
+  The upstream test `no_program_is_started` at `tests/it/windows.rs:504-515` asserts that starting `cmd.exe` under the
   policy fails with denial before lowering,
-  and without lowering fails
-  with `ERROR_CHILD_PROCESS_BLOCKED` (367) because of the process
-  attribute.
+  and without lowering fails with `ERROR_CHILD_PROCESS_BLOCKED` (367) because of the process attribute.
   The upstream test `the_process_has_the_policys_mitigations` at
-  `tests/it/windows.rs:535-552` asserts mitigation 13 has its no-child
-  bit set.
+  `tests/it/windows.rs:535-552` asserts mitigation 13 has its no-child bit set.
   The test `a_sandboxed_process_ends_when_its_starter_lets_go_of_it` at
-  `tests/it/windows.rs:605-611` asserts that dropping the `Child` under a
-  policy ends the process,
-  while a process started with `--no-policy`
-  runs on.
+  `tests/it/windows.rs:605-611` asserts that dropping the `Child` under a policy ends the process,
+  while a process started with `--no-policy` runs on.
 
 ```rust
 // wusyong/sunaba@603211cd7176:tests/it/windows.rs:504-515
@@ -439,20 +390,16 @@ fn no_program_is_started() {
   at `src/windows.rs:439` starts a new process and returns a `Child`.
   `Child` holds the started process handle,
   process id,
-  an optional private `job: Option<OwnedHandle>` and an optional completion port at
-  `src/windows.rs:1523-1535`;
-  the only public job-related method is `ends_with_this()` at
-  lines 1542-1545,
+  an optional private `job: Option<OwnedHandle>` and an optional completion port at `src/windows.rs:1523-1535`;
+  the only public job-related method is `ends_with_this()` at lines 1542-1545,
   which reports whether the job exists.
   There is no method that assigns the current process,
   assigns an arbitrary process or exposes the job handle for assignment.
   `README.md:3` says:
   "On Windows the sandbox is given to a process by whoever starts it,
   so there the crate starts the process."
-  `docs/soundness.md:30` scopes its promises to a process that
-  `Command::spawn(Some(&policy))` returned `Ok` for.
-  `Child::kill` calls `TerminateProcess` on the child handle at
-  `src/windows.rs:1585-1590`,
+  `docs/soundness.md:30` scopes its promises to a process that `Command::spawn(Some(&policy))` returned `Ok` for.
+  `Child::kill` calls `TerminateProcess` on the child handle at `src/windows.rs:1585-1590`,
   not `TerminateJobObject`.
   A caller cannot place the running worker itself in this job,
   and no API accepts the worker's parent or an existing process.
@@ -460,18 +407,15 @@ fn no_program_is_started() {
   the only job handle is the `Child`'s (`docs/soundness.md:98`).
   Dropping `Child`,
   or the starter process exiting,
-  closes the last job
-  handle and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` ends the one child
+  closes the last job handle and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` ends the one child
   (`src/windows.rs:1219-1220`;
   `src/windows.rs:1523-1525`;
   `README.md:178`;
   `docs/soundness.md:34`).
   The upstream tests verify the drop path with `--abandon`
   (`tests/it/windows.rs:605-611`),
-  but no upstream test covers a killed
-  starter or a multi-process tree,
-  and the child-process restriction means
-  no such tree can be created under a policy.
+  but no upstream test covers a killed starter or a multi-process tree,
+  and the child-process restriction means no such tree can be created under a policy.
 
 ## Tests, CI and maintenance
 
@@ -488,8 +432,7 @@ fn no_program_is_started() {
   file denial,
   no socket,
   no child process,
-  no other process
-  opened,
+  no other process opened,
   mitigations,
   named handle inheritance,
   fatal invalid handle,
@@ -498,20 +441,16 @@ fn no_program_is_started() {
   desktop,
   command-line and environment handling,
   and separate app containers.
-  Job behavior is covered by the starter-drop test and the no-child
-  tests;
+  Job behavior is covered by the starter-drop test and the no-child tests;
   no test starts a grandchild under a policy,
-  and no test assigns
-  the current process because no such API exists.
+  and no test assigns the current process because no such API exists.
 - Fuzzing and mutation:
   the repository has no fuzz target,
   no fuzz directory,
   no mutation tool and no automated mutation workflow.
-  `docs/contributing.md:38` requires a manual mutation test for new
-  behavior,
+  `docs/contributing.md:38` requires a manual mutation test for new behavior,
   and `docs/testing.md:60-65` lists two equivalent mutations.
-  `docs/testing.md:27-59` lists what tests cannot hold and what is checked
-  by review or by hand instead.
+  `docs/testing.md:27-59` lists what tests cannot hold and what is checked by review or by hand instead.
 - CI:
   `.github/workflows/ci.yml` runs on `push`,
   `pull_request`,
@@ -524,54 +463,44 @@ fn no_program_is_started() {
   and `cargo clippy --all-targets -- -D warnings`;
   on Windows it also runs `cargo test --no-default-features --no-fail-fast`
   and the no-default-features clippy command.
-  A separate Ubuntu lint job runs `cargo fmt --check` and
-  `python3 scripts/sanity.py unsafe`,
+  A separate Ubuntu lint job runs `cargo fmt --check` and `python3 scripts/sanity.py unsafe`,
   `tests` and `numerics`.
-  The pinned commit `603211cd7176d8a970c6cc758b8fe89817253b5f` has
-  check runs reported for the Ubuntu,
-  Windows and macOS test jobs and
-  the lint job,
+  The pinned commit `603211cd7176d8a970c6cc758b8fe89817253b5f` has check runs reported for the Ubuntu,
+  Windows and macOS test jobs and the lint job,
   all with conclusion `success`.
   This record read those results from the API;
   it did not rerun them.
 - Releases and publish:
   crates.io lists `0.1.0` published 2026-11-28T02:19:21Z,
-  `0.1.1` published 2026-11-30T10:39:56Z and
-  `0.1.2` published 2026-12-20T14:41:55Z,
+  `0.1.1` published 2026-11-30T10:39:56Z and `0.1.2` published 2026-12-20T14:41:55Z,
   none yanked.
   GitHub releases exist for `v0.1.0` and `v0.1.1`;
   tag `v0.1.2` points at the pinned commit,
   and `gh api repos/wusyong/sunaba/releases/tags/v0.1.2` returned HTTP 404.
   There is no changelog file in the repository;
   release notes are in the GitHub release bodies for the two older tags.
-  `docs/contributing.md:23-30` documents a manual release procedure by
-  a person with a crates.io token,
+  `docs/contributing.md:23-30` documents a manual release procedure by a person with a crates.io token,
   with no release workflow.
 - Maintenance sample:
-  the issues API query at `per_page=100` returned an empty array for all
-  states,
+  the issues API query at `per_page=100` returned an empty array for all states,
   the pulls API query returned an empty array for all states,
   and repository `open_issues_count` is 0.
   There are no issue or pull request samples to inspect,
-  so there are no
-  maintainer comments,
+  so there are no maintainer comments,
   maintainer actions,
   reviews,
   merge latencies,
   unreviewed external fixes,
   stale unanswered bugs,
   compatibility failures or security reports in the tracker sample.
-  The commits API returned a history from 2026-11-28 to 2026-12-20
-  containing eight commits,
-  all authored and committed by the sole
-  maintainer `Wu Yu Wei` or `Wu Yuwei`;
+  The commits API returned a history from 2026-11-28 to 2026-12-20 containing eight commits,
+  all authored and committed by the sole maintainer `Wu Yu Wei` or `Wu Yuwei`;
   the contributors API returns only `wusyong` with eight contributions.
   Recent commit dates and releases move together:
   the `v0.1.1` release day has commits on 2026-11-30,
   and `v0.1.2` was tagged and published on 2026-12-20 from the latest commit.
   The repository was created 2026-11-28 and is not archived.
-  This is a young single-maintainer project with a low-signal empty
-  tracker;
+  This is a young single-maintainer project with a low-signal empty tracker;
   zero tracker activity is not proof of health,
   and issue responsiveness is unmeasured because no issue exists.
 
@@ -581,20 +510,15 @@ fn no_program_is_started() {
   pass.
   `sunaba` is an inspectable open-source Rust library crate with a
   standard Cargo library target that a Rust worker can depend on.
-  Its Windows path is native Win32 FFI through `windows-sys` and is
-  documented for `x86_64-pc-windows-msvc`.
+  Its Windows path is native Win32 FFI through `windows-sys` and is documented for `x86_64-pc-windows-msvc`.
 - H1,
   worker and descendants end at prompt end and host exit or kill:
   fail.
-  The crate's job contains only one child that a starter started under
-  `Policy`;
-  the job enforces `ActiveProcessLimit = 1` and the child is
-  explicitly forbidden to create child processes,
-  so the worker's
-  `git` child and grandchildren cannot run or join the job.
+  The crate's job contains only one child that a starter started under `Policy`;
+  the job enforces `ActiveProcessLimit = 1` and the child is explicitly forbidden to create child processes,
+  so the worker's `git` child and grandchildren cannot run or join the job.
   The running worker cannot be put in this job at all,
-  because there is
-  no current-process assignment API.
+  because there is no current-process assignment API.
 - H2,
   one job object for the worker and every process it starts:
   fail.
@@ -602,16 +526,13 @@ fn no_program_is_started() {
   attached with `PROC_THREAD_ATTRIBUTE_JOB_LIST` at child creation,
   not a job that can hold the caller and its process tree.
   Kill-on-close and UI restrictions do exist,
-  but the membership and
-  child-process requirements contradict the required worker tree.
+  but the membership and child-process requirements contradict the required worker tree.
 - H3,
   no stored process number,
   no job-control change,
   no inter-prompt process:
-  the crate stores no shell process number and changes no shell job
-  control,
-  but any use requires a starter process that spawns the worker
-  under a policy,
+  the crate stores no shell process number and changes no shell job control,
+  but any use requires a starter process that spawns the worker under a policy,
   which is an extra process in the design.
 - H4,
   inspectable source,
@@ -625,17 +546,13 @@ fn no_program_is_started() {
   fit to the accepted design:
   fail.
   The accepted design has one Rust worker started directly by the
-  PowerShell hook with no supervisor process and runs `git` and tool
-  children under the job.
+  PowerShell hook with no supervisor process and runs `git` and tool children under the job.
   Using `sunaba` would add a full app-container,
   desktop,
   token and mitigation sandbox with a starter process,
-  require `lower()` in the
-  started program,
-  and prevent the worker from starting `git` or any
-  other child process.
-  Those are design changes and behavior incompatible with the accepted
-  worker tree,
+  require `lower()` in the started program,
+  and prevent the worker from starting `git` or any other child process.
+  Those are design changes and behavior incompatible with the accepted worker tree,
   not a job-object substitution.
 - Outcome:
   **exits** before finalist validation.
@@ -646,15 +563,12 @@ fn no_program_is_started() {
   The deciding evidence is the job creation and attachment code at
   `src/windows.rs:1213-1255` and `src/windows.rs:498-527`,
   the `ActiveProcessLimit = 1` setting,
-  the `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` attribute and
-  no-child mitigation,
+  the `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` attribute and no-child mitigation,
   the absence of any current-process assignment API,
   and the upstream tests at `tests/it/windows.rs:504-515,605-611`
   asserting child-process blocking and single-starter drop behavior.
-  The source confirms the screening note that `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
-  is set,
-  and adds that the job cannot contain the caller or any
-  multi-process descendant tree.
+  The source confirms the screening note that `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` is set,
+  and adds that the job cannot contain the caller or any multi-process descendant tree.
 
 ## Evidence limits
 
@@ -671,10 +585,8 @@ fn no_program_is_started() {
   PowerShell host exit or kill,
   and nested jobs was not measured here.
 - No Windows host or guest was started.
-- Maintenance conclusions rest on the GitHub API responses at
-  2026-12-20;
-  the project is new and has no issue or pull request
-  history to sample.
+- Maintenance conclusions rest on the GitHub API responses at 2026-12-20;
+  the project is new and has no issue or pull request history to sample.
 - The candidate is not scored,
   ranked or recommended.
   Another session has not reviewed this record;

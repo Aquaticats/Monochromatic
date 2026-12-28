@@ -5128,6 +5128,7 @@ root,
 program or command line names the folder keeps it,
 and is named in the reason;
 what the service cannot see keeps nothing.
+The question is asked in a container or sandbox as outside one.
 The question covers a landed sweep,
 a handed-over worktree removal,
 a ZFS clone's included,
@@ -6611,8 +6612,7 @@ and every step reads the state a kill at the step before it leaves:
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
-  Under the workstation's `zed` AppArmor profile its local rules are the repository file
-  `doc/apparmor-zed-local-rules`
+  Under the workstation's `zed` AppArmor profile its local rules are the repository file `doc/apparmor-zed-local-rules`
   with the checkout and account paths filled in;
   the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
   starts every handler it runs through `aa-exec --profile zed`,
@@ -14228,11 +14228,9 @@ question tool,
 2026-11-09,
 verbatim) "Make it,
 hold until lock goes (Recommended)":
-the commit is written and kept on a side ref,
-the command exits `0`,
-says the branch has not moved yet and names the lock,
-and the worktree's service or a command in that worktree moves the branch once the lock is gone
-(see "A commit held behind a reference lock").
+the commit is kept on a side ref and the command exits `0`.
+[A commit held behind a reference lock](#a-commit-held-behind-a-reference-lock)
+gives what the command says and how the branch moves once the lock is gone.
 
 The acceptance bar for the merge the auto-push makes to reconcile a rejected push,
 for a `git merge` the person types,
@@ -19998,7 +19996,7 @@ A lock is abandoned when all of these hold (`src/waiting_your_turn_to_change_git
   because a Git of that namespace or machine may be the writer;
 - the file sits on one of this machine's file systems
   (the list `stale_ref_lock_judge_limits.rs` already keeps for reference locks);
-- **nothing can write into it**:
+- nothing can write into it:
   the kernel's own read lease is taken and refused while any program has the file open for writing,
   whatever account owns it and whether or not it is dumpable
   (`the_proof_that_nothing_can_write_into`,

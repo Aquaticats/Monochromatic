@@ -1426,7 +1426,7 @@ export const cases: Guard[] = [
     after: '    if false {\n        return Plan::Post;\n    }',
     native: true,
     test: 'each_kind_of_change_has_its_own_pace',
-    failure: 'overflow when subtracting durations'
+    failure: 'subtracting durations should not be negative'
   },
   {
     name: 'minimap-slide-period',
@@ -1545,7 +1545,7 @@ export const cases: Guard[] = [
     after: '    "markup.headings",\n    "markup.bold",',
     integration: 'syntax_markdown',
     test: 'atx_headings_are_painted_as_headings',
-    failure: 'expected markup.heading on'
+    failure: 'role is one of the engine palette roles'
   },
   {
     name: 'markup-raw-block-unpainted',

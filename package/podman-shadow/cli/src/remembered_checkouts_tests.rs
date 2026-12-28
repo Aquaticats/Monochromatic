@@ -122,3 +122,80 @@ fn a_record_is_touched_at_most_once_a_day() {
         1
     );
 }
+
+/// Sets a file's modification time to two days ago.
+fn make_old(path: &std::path::Path) {
+    let old: SystemTime = SystemTime::now()
+        .checked_sub(Duration::from_secs(2 * 86_400))
+        .expect("two days ago");
+    let file = fs::File::options().write(true).open(path).expect("file");
+    file.set_times(fs::FileTimes::new().set_modified(old))
+        .expect("old time");
+}
+
+#[test]
+fn an_empty_record_at_its_own_name_is_written_anew_by_the_next_call() {
+    let root: tempfile::TempDir = scratch();
+    let checkout: std::path::PathBuf = root.path().join("checkout");
+    fs::create_dir_all(checkout.join(".git")).expect("checkout");
+    let state: std::path::PathBuf = root.path().join("state");
+    remember_checkout(&state, &checkout).expect("remember");
+    let canonical: std::path::PathBuf = checkout.canonicalize().expect("canonical");
+    let record: std::path::PathBuf = record_file_of(&state, &canonical);
+    fs::write(&record, b"").expect("empty record");
+    remember_checkout(&state, &checkout).expect("write anew");
+    let records = read_remembered_checkouts(&state).expect("read");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].folder, canonical);
+}
+
+#[test]
+fn a_record_of_the_old_form_is_written_anew_by_the_next_call() {
+    let root: tempfile::TempDir = scratch();
+    let checkout: std::path::PathBuf = root.path().join("checkout");
+    fs::create_dir_all(checkout.join(".git")).expect("checkout");
+    let state: std::path::PathBuf = root.path().join("state");
+    remember_checkout(&state, &checkout).expect("remember");
+    let canonical: std::path::PathBuf = checkout.canonicalize().expect("canonical");
+    let record: std::path::PathBuf = record_file_of(&state, &canonical);
+    fs::write(&record, canonical.as_os_str().as_encoded_bytes()).expect("old form");
+    let old = read_remembered_checkouts(&state).expect("old form record does not fail the list");
+    assert!(old.is_empty(), "{old:?}");
+    remember_checkout(&state, &checkout).expect("write anew");
+    let records = read_remembered_checkouts(&state).expect("read");
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].folder, canonical);
+}
+
+#[test]
+fn an_old_staged_file_in_the_state_folder_is_taken_away() {
+    let root: tempfile::TempDir = scratch();
+    let state: std::path::PathBuf = root.path().join("state");
+    fs::create_dir_all(&state).expect("state");
+    let old_staged: std::path::PathBuf = state.join(".staged-record-old");
+    let fresh_staged: std::path::PathBuf = state.join(".staged-record-fresh");
+    fs::write(&old_staged, b"left by a killed write").expect("old staged");
+    fs::write(&fresh_staged, b"left by a write just now").expect("fresh staged");
+    make_old(&old_staged);
+    let records = read_remembered_checkouts(&state).expect("read");
+    assert!(records.is_empty(), "{records:?}");
+    assert!(!old_staged.exists(), "the old staged file stayed");
+    assert!(fresh_staged.exists(), "a fresh staged file was taken away");
+}
+
+#[test]
+fn an_old_leftover_in_the_records_folder_is_taken_away() {
+    let root: tempfile::TempDir = scratch();
+    let state: std::path::PathBuf = root.path().join("state");
+    let folder: std::path::PathBuf = state.join(CHECKOUTS_FOLDER_NAME);
+    fs::create_dir_all(&folder).expect("checkouts folder");
+    let old_leftover: std::path::PathBuf = folder.join(".tmpOld");
+    let fresh_leftover: std::path::PathBuf = folder.join(".tmpFresh");
+    fs::write(&old_leftover, b"").expect("old leftover");
+    fs::write(&fresh_leftover, b"").expect("fresh leftover");
+    make_old(&old_leftover);
+    let records = read_remembered_checkouts(&state).expect("read");
+    assert!(records.is_empty(), "{records:?}");
+    assert!(!old_leftover.exists(), "the old leftover stayed");
+    assert!(fresh_leftover.exists(), "a fresh leftover was taken away");
+}

@@ -7,13 +7,10 @@
 > [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 Note 2026-12-16T23:25:58-05:00:
-`package/advisor/core/src/advisor-client.ts`
-moved 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/constants.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/advisor-client.ts` moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/constants.ts` moved 2026-10-20 in `093f32832a`.
 `package/advisor/core/src/output-eligibility.ts` left the tree on 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/rendering-summary.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/rendering-summary.ts` moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
 
@@ -50,8 +47,7 @@ At incident commit `3ef6fed29514fe2bad0728c9228f623f7d2516c7`,
 export const DEFAULT_MAX_ADVISOR_OUTPUT_TOKENS = 16_384;
 ```
 
-The paths this record names moved on 2026-10-20 to
-`package/advisor/core/src/` in `093f32832a`
+The paths this record names moved on 2026-10-20 to `package/advisor/core/src/` in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 
@@ -397,24 +393,24 @@ and `advisor reasoning` found no exact local issue.
 Issues `#408` and `#412` cover attempt usage and no-text recovery,
 but neither acceptance list covers a text-bearing `stopReason: "length"` response.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. Pi AI preserved the provider's usage and `length` finish reason.
      The local Advisor extension chose the 16K cap,
      high reasoning,
      and misleading `full` rendering.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Pi could add a model-cap clamp,
      but the complete user-facing correction belongs in the local Advisor policy
     and renderer.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Pi supports nested provider calls and custom tools.
      Its contracts expose the data Advisor needs.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     The local repository owns Advisor.
      No external Pi contribution is needed for the identified correction.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not applicable to external Pi because the deciding behavior is local.
-6.  **Have we prototyped a minimal upstream fix?**
+6.  Have we prototyped a minimal upstream fix?
     No upstream prototype is appropriate because constraint 1 fails.
      The automatic prototype gate does not trigger.
 

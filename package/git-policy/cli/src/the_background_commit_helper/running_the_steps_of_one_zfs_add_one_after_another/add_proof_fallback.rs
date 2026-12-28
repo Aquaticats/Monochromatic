@@ -43,9 +43,11 @@ use super::add_route_report::end_step_with;
 use super::add_route_run_end::TheAddsRepair;
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
-    finish_the_ignored_state_and_repair,
     gits_own_checkout_ended,
     release_and_checkout_with_git,
+};
+use super::add_proof_fallback_finish::{
+    finish_the_ignored_state_and_repair,
     remove_the_adds_records,
     what_the_worktree_has_and_what_comes,
 };

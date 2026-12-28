@@ -251,6 +251,24 @@
       }
     },
     {
+      "id": "stale-lock-cli-report-prints-stale-advice",
+      "tree": "stale-lock",
+      "operation": "sidecarLocksCli",
+      "input": {
+        "packageDirectory": "<fixture>/crates/stale-lock/cli"
+      },
+      "expected": {
+        "value": {
+          "value": {
+            "diagnostics": [
+              "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  cargo refused the lock: error: cannot update the lock file <fixture>/crates/stale-lock/cli.fuzz/Cargo.lock because --locked was passed to prevent this\nRun `pants --no-pantsd export-codegen //package/<fixture>/crates/stale-lock/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+            ],
+            "exitCode": 1
+          }
+        }
+      }
+    },
+    {
       "id": "malformed-subject-rejects-through-sidecar-lock-problems",
       "tree": "malformed-subject",
       "operation": "sidecarLockProblems",

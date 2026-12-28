@@ -23,6 +23,9 @@ use crate::cache_derive::DOMAIN_CONTENT;
 /// Import standard I/O result type for the `ReadAt` trait.
 use std::io;
 
+/// The random-access reader trait.
+pub use crate::inputs::ReadAt;
+
 /// Import `XxHash3_128` for fast,
 /// platform-independent 128-bit content IDs.
 use twox_hash::XxHash3_128;
@@ -259,19 +262,6 @@ pub fn raw_id(
     tail: &[u8],
 ) -> u128 {
     return hash_content(3, &[&size.to_le_bytes(), head, tail]);
-}
-
-/// Random-access file source implemented by platform code (desktop `File`,
-/// Android `ParcelFileDescriptor`).
-pub trait ReadAt {
-    /// Total file size in bytes.
-    fn size(&self) -> u64;
-    /// Read exactly `buf.len()` bytes starting at `offset`.
-    fn read_at(
-        &self,
-        offset: u64,
-        buf: &mut [u8],
-    ) -> io::Result<()>;
 }
 
 /// Read helper that tracks the number of physical read calls made.

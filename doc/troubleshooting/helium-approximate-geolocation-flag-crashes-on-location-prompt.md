@@ -361,8 +361,7 @@ zstdcat /var/lib/systemd/coredump/core.helium.<...>.zst \
 ```
 
 The earlier record's AppArmor additions in `/etc/apparmor.d/local/coredumpctl`
-and `/etc/apparmor.d/local/coredumpctl_gdb` still name the deleted 2026-11-27 incident folder
-under `~/temp/agent/`.
+and `/etc/apparmor.d/local/coredumpctl_gdb` still name the deleted 2026-11-27 incident folder under `~/temp/agent/`.
 They now match nothing.
 
 ## Upstream filing decision
@@ -382,27 +381,27 @@ The Chromium tracker was not searched,
 and no trust-system search was run,
 because nothing is to be filed.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Probably Chromium's:
     the crash needs an experimental Chromium flag,
     and Helium 0.22.4.1,
     0.22.5.1 and 0.22.6.1 all crash the same way.
     No plain Chromium 158 build was run,
     so a contributing Helium patch is not ruled out.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
     Chromium owns the feature.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Not on desktop at 158:
     the desktop choice between precise and approximate location landed on main at 161.0.8196.0.
     This constraint fails.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not checked,
     since constraint 3 already fails.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     The desktop work is in progress on main;
     whether it removes this crash is untested.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     No.
     The prototype step does not apply while constraint 3 fails.
 

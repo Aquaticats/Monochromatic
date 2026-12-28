@@ -631,7 +631,7 @@ which is a cost too and not a ranking reason.
 
 ### The ranking, with a reason for every adjacent pair
 
-**K2 > K > C > C2 > D > A.**
+K2 > K > C > C2 > D > A.
 K2 is the recommendation,
 which is what "(Recommended)" would mark in the question tool,
 and the owner is free to pick any of the six.

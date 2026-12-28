@@ -737,7 +737,7 @@ A new ydotool issue would duplicate #311.
 A comment there would add only "+1" and the linger trigger,
 which master's unit already handles,
 on an issue its author closed:
-**there is nothing to add.**
+there is nothing to add.
 
 For Arch,
 the package's own instruction is to join `input` (`ydotool.install`),

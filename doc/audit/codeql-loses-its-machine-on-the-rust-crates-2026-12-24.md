@@ -2,10 +2,10 @@
 
 A record of 2026-12-24,
 kept as the investigating agent wrote it.
+Section 5 records a later measurement on 2026-12-27.
 Written by a Pi run on the writer pool,
 asked for by the Claude Code session "CI setup coverage and rule enforcement".
-What is done about it stands in
-[the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
+What is done about it stands in [the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
 Scratch files it names are gone.
 A correction by the session:
 the first attempt lost its runner after 15 minutes,
@@ -788,3 +788,189 @@ the exact memory footprint of any crate (no CodeQL run was permitted,
 and no process was started);
 and whether the two-job split fits within 45 minutes per job,
 which the trial's per-step debug timings will measure.
+
+## 5. Measurement of the Git wrapper's crate, 2026-12-27T18:42:04+00:00
+
+A later session measured CodeQL CLI 2.27.7 on rented Google Cloud machines with
+`mvm --backend gcloud run-commit` (one machine at a time,
+destroyed by mvm at exit),
+using the bundle the pinned action resolves for github.com (`codeql-bundle-v2.27.7`,
+sha256 `3305b7323394d5a0e31b1804bdb6869ecb79417d14b8a7d1ae66e5fdc347ff60`),
+and the workflow's exclusions:
+`paths: package/git-policy/cli/**`,
+`paths-ignore: - "**/*_tests.rs"` and `- "**/tests/**"`,
+`threat-models: local`,
+`queries: - uses: security-extended`.
+At `b15b0102b6d` the crate has 5,261 tracked `.rs` files and 1,788,417 lines;
+after those exclusions 3,300 `.rs` files and 819,336 lines remain.
+The kept logs and measurement scripts are in
+`~/temp/agent/ci-codeql-git-policy-scratch/keep`.
+The symlink behaviour itself is recorded in
+[the troubleshooting page](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md).
+
+### 5.1 Unpruned checkout, 128 GiB machine
+
+`mvm --backend gcloud run-commit --vcpus 16 --memory 128` gave n2-highmem-16,
+with `CODEQL_RAM=121751`,
+`CODEQL_THREADS=16`,
+`CARGO_BUILD_JOBS=4`.
+`codeql database create` printed `INFO number of inputs: 3300` and `FindManifests`
+finished in 78 ms,
+then printed no `LoadManifest`,
+`Parse`,
+or `Extract` step.
+The extractor process grew during `load_workspace_at` while loading the crate:
+
+- 121 s from create start:
+  total used 11.4 GiB,
+  extractor RSS 9.2 GiB.
+- 151 s:
+  total used 24.9 GiB,
+  extractor RSS 22.7 GiB.
+- 211 s:
+  total used 52.0 GiB,
+  extractor RSS 49.8 GiB.
+- 271 s:
+  total used 78.6 GiB,
+  extractor RSS 76.4 GiB.
+- 331 s:
+  total used 105.3 GiB,
+  extractor RSS 103.0 GiB.
+- 361 s:
+  total used 118.3 GiB,
+  extractor RSS 116.0 GiB.
+
+At about 375 s the machine terminated the extractor (exit 143) after total used
+reached 121.2 GiB and extractor RSS 116.0 GiB,
+still rising linearly.
+The analysis step was never reached.
+
+Source cause,
+read in rust-analyzer commit `2ad81e72b7e978cb800dffe1bcce5c9f98032acf`:
+`crates/vfs-notify/src/lib.rs:302-303` builds `WalkDir::new(root).follow_links(true)`,
+and `path_might_be_cyclic` at `:375-389` only rejects a link whose destination is
+all `..` components or whose path starts with the raw relative destination.
+At `b15b0102b6d` `package/git-policy/cli` has 2,827 tracked `*/uses/*` symlinks
+(2,991 tracked symlinks across the repository),
+and its `Cargo.toml` header records 305 source folders and 2,473 links leaving one
+folder reachable by 280,164,951 chains of links.
+The VFS walker follows those sibling-directory links and loads every `.rs`,
+`.toml`,
+and `.md` file under every expanded path,
+so the memory grows before any file extraction.
+
+### 5.2 Checkout without the uses links, 64 GiB machine
+
+The second measurement used a fresh machine from the same template after moving
+every tracked symlink whose relative path contains `/uses/` out of the checkout
+to `/root/pruned-uses-links`:
+2,984 links moved,
+0 left under
+`package/git-policy/cli`.
+No canonical source file was removed;
+the CodeQL input list stayed 3,300 `.rs`
+files.
+The machine was n2-highmem-8 (8 vCPU,
+64 GiB),
+with `CODEQL_RAM=60467`,
+`CODEQL_THREADS=4`,
+`CARGO_BUILD_JOBS=4`.
+
+`codeql database create /root/codeql-db --overwrite --language=rust --build-mode=none --source-root=$PWD --codescanning-config=... --no-calculate-baseline --threads=4 --ram=60467`
+exited 0 in 207.28 s.
+It produced these extraction steps:
+`FindManifests` 1,
+`LoadManifest` 1,
+`CrateGraph` 1,
+`LoadSource` 3,300,
+`Parse` 3,308,
+`Extract` 3,308,
+`ParseLibrary` 9,953,
+`ExtractLibrary` 9,953,
+29,825 steps in all.
+The extractor process reached 2.78 GiB RSS at t=151 s (total used about 4.83 GiB);
+the create step's peak total used was 11.83 GiB at t=200.81 s,
+from the finalize
+`java` process at 10.19 GiB (`child_max_rss_kb` 10,706,824,
+10.21 GiB).
+
+`codeql database analyze /root/codeql-db --format=sarif-latest --output=/root/results.sarif --threads=4 --ram=60467 --expect-discarded-cache --sarif-category=/language:rust/git-policy-cli --sarif-add-baseline-file-info --sarif-codescanning-config=...`
+exited 0 in 1,822.32 s (30 min 22 s).
+The `java` query evaluator reached 33.07 GiB RSS (`child_max_rss_kb` 34,681,432);
+sampled total used peaked at 34.71 GiB.
+The first 39 of 40 queries finished by 3 min 26 s;
+`codeql/rust-queries/queries/summary/SummaryStats.ql` alone took 30 min 8 s.
+The SARIF held 181 results:
+`rust/path-injection` 168,
+`rust/log-injection` 7,
+`rust/command-line-injection` 4,
+`rust/unsafe-deserialization` 1,
+`rust/hard-coded-cryptographic-value` 1.
+
+The mvm run report for the whole 2,033.67 s command records 38.33 GiB peak memory
+and 0.0301 USD at the spot rate.
+
+### 5.3 What `CODEQL_RAM`, `CODEQL_THREADS`, and the extractor options do
+
+The init action exports `CODEQL_RAM` as total memory minus 1 GiB and 5% of the
+amount above 8 GiB (`codeql-action/src/init-action.ts:588-604`,
+`src/util.ts:238-290`),
+and `CODEQL_THREADS` as the smallest of the CPU count and the cgroup CPU limits
+(`src/util.ts:272-318`).
+The Rust extractor does not read either value for its own memory:
+`rust/extractor/src/config.rs:49-79` has no such fields,
+`rust/extractor/src/config.rs:237-239` hardcodes `num_worker_threads: 1` and
+`proc_macro_processes: 1`,
+and `rust/extractor/src/main.rs:315` walks workspaces sequentially.
+`CODEQL_THREADS` is used only by `shared/tree-sitter-extractor/src/options.rs`,
+which the Rust extractor does not call;
+it sizes query evaluation in the CLI.
+`CODEQL_RAM` reaches the CLI import and query evaluator as `--ram`
+(`codeql database trace-command --help` says the extractor option is only a
+suggestion),
+and the extractor reads none of it.
+Cargo's job count comes from `CARGO_BUILD_JOBS` or cargo's own default;
+`CODEQL_EXTRACTOR_RUST_OPTION_CARGO_EXTRA_ARGS=--jobs=1` is the extractor option
+that lowers that concurrency.
+The other extractor options change what is read (`PROC_MACRO_SERVER=none`,
+`CARGO_FEATURES`,
+`CARGO_CFG_OVERRIDES`) or cache writes
+(`CARGO_TARGET_DIR`,
+`TRAP_COMPRESSION`),
+and none of them stops the VFS walk
+over the uses symlinks.
+
+### 5.4 Which of the four choices applies
+
+Swap cannot hold the unpruned crate on GitHub's 16 GiB machine:
+total used was
+121.2 GiB at 361 s and still rising,
+while the standard runner has 14 GB of disk.
+Fewer files at a time cannot help:
+the memory grows inside the single
+`LoadManifest` call before any `Parse` or `Extract` step,
+and `paths` and `paths-ignore` filter only the input list while rust-analyzer
+walks the whole package root.
+A larger machine for the unpruned checkout would have to hold an exponential
+number of followed link chains and is not a practical route.
+The measured route that works is taking the uses links out of the ephemeral
+checkout before CodeQL init;
+the workflow does that in its `git-policy-cli` part.
+Against the 16 GiB GitHub runner,
+the measured create peak of 11.83 GiB fits in
+RAM;
+the analysis peak of 33.07 GiB came from a 60 GiB `CODEQL_RAM` allowance,
+while the action on the 16 GiB runner sets `CODEQL_RAM` to about 14,569 MB,
+which caps the query evaluator there.
+
+### 5.5 The run on GitHub's own machine
+
+Run 52160610096 on 2026-12-27 read the crate on `ubuntu-latest` without the links and without swap,
+in 59 minutes 22 seconds.
+It took the threat model `file` in place of `local`,
+so that the command line and the environment of the person who runs the program are no source:
+88 findings were left of 181.
+All 181 were read by hand on the same day.
+What was worth a change is among the 88,
+and the workflow leaves the crate's test support out since then,
+which held 11 of them.

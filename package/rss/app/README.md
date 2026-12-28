@@ -10,17 +10,17 @@ An RSS/Atom feed reader that converts feeds to an HTML interface with memoized u
 
 ## Features
 
-- **Multi-format support**:
+- Multi-format support:
    reads both RSS and Atom feeds
-- **OPML integration**:
+- OPML integration:
    configure feeds using OPML files
-- **Memoized pipeline**:
+- Memoized pipeline:
    time-bucketed and content-derived cache invalidation avoids redundant fetches
-- **Embedded content**:
+- Embedded content:
    safe rendering of feed descriptions in sandboxed iframes
-- **Auto-dismiss**:
+- Auto-dismiss:
    items that become fully visible and then scroll completely out of view are automatically marked as ignored
-- **Named reader page**:
+- Named reader page:
    the served document carries the title `RSS Reader`
 
 ## Feed content safety
@@ -64,31 +64,31 @@ OPML URLs -> Fetch OPML texts -> Parse outlines -> Fetch feeds -> Sort items -> 
 
 Two memoize layers with distinct salt strategies:
 
-- **Fetch layer**:
+- Fetch layer:
    time-bucketed salt (`date % interval`),
    so feeds are re-fetched only when the interval window advances
-- **Render layer**:
+- Render layer:
    salt combines fetch time bucket + ignore file content,
    so rendering updates when either feeds or ignore list change
 
 ### Core modules
 
-- **`opmls.ts`**:
+- `opmls.ts`:
    reads and validates OPML source URLs from environment
-- **`outline.ts`**:
+- `outline.ts`:
    fetches OPML files and extracts feed outlines
-- **`feed.ts`**:
+- `feed.ts`:
    fetches and parses RSS/Atom feeds
-- **`item.ts`**:
+- `item.ts`:
    extracts,
    normalizes,
    and sorts feed items
-- **`html.ts`**:
+- `html.ts`:
    renders items to HTML,
    filtering out ignored entries
-- **`interval.ts`**:
+- `interval.ts`:
    configurable time-bucket for fetch cache invalidation
-- **`index.ts`**:
+- `index.ts`:
    memoized pipeline orchestration and HTTP server
 
 ## Configuration
@@ -167,6 +167,5 @@ pants --no-pantsd run //:test.browser -- package/rss/app/src/reader.browser.test
 - Built with h3's `H3` router and `serve()` helper for the HTTP server
 - Uses h-html for string-based HTML generation
 - Supports both HTTP and file-based OPML sources;
-   relative file URLs use
-   `file://./` or `file://../` and need a discoverable `.env`
+   relative file URLs use `file://./` or `file://../` and need a discoverable `.env`
 - Salted memoize caching with automatic invalidation

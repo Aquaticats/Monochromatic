@@ -90,7 +90,7 @@ because dash reads the number as a command name.
 So both halves of the line,
 the write and the close,
 have to name a number below 10.
-**What it costs:**
+What it costs:
 the number is low,
 so this process may already hold it.
 `F_DUPFD` then answers a number above the one asked for,
@@ -105,7 +105,7 @@ where a mark on 200 was lost below 201.
 One more program in the crate,
 or the crate's own binary given a hidden verb,
 that takes the number and writes the byte.
-**What disqualifies it here:**
+What disqualifies it here:
 this crate has one binary,
 and a test build's binary is the test harness,
 so the same program cannot be run in a control as in production
@@ -117,7 +117,7 @@ and the crate would carry a second entry point whose only caller is the marker.
 
 `/bin/bash` where it exists,
 or `sh` found on `PATH`.
-**What disqualifies it:**
+What disqualifies it:
 it changes what the tool runs on every host,
 and the failure is not in `/bin/sh`'s identity but in the line:
 `bash` on Fedora 44 wrote the byte on 200,
@@ -150,7 +150,7 @@ so the only question the line has to answer is the shell's grammar.
 
 `printf x > /dev/fd/200` and `printf x > /proc/self/fd/200` both answer 0 under dash,
 so the write alone has a dash-safe form at a high number.
-**What disqualifies it:**
+What disqualifies it:
 the close does not.
 dash refuses `exec 200>&-` at parse time,
 and there is no other way for the shell to close a descriptor above 9,

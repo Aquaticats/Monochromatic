@@ -16,55 +16,64 @@ and nothing was written in the repository or committed.
 
 ## What was read
 
-- **The release.**
-  Release commit `556f2c5b4087bad45af94e474963d31b11237311` (2026-12-06T15:20:39Z),
-  tag `monochromatic-mpm-shadow-v0.2.7-alpha.37`,
-  made by `crate-release` run 47666210734 and built by `cargo-publish` run 47666342753.
-  The previous release is `a9243d65c975e98ef12e4fbc3cd0abb6ec787a1f` (alpha.36).
-- **The assets.**
-  Both archives and the checksum file,
-  downloaded with `gh release download` into `downloaded-release-assets-untrusted`,
-  and extracted into `extracted-x86_64-untrusted` and `extracted-aarch64-untrusted`.
-  The alpha.36 archives went the same way into `control-alpha36-...-untrusted` folders,
-  and its x86_64 program is the control.
-- **The diff.**
-  `git diff` between the tags for `package/mpm-shadow/cli` without its `doc` folder:
-  17 files,
-  989 insertions,
-  243 deletions,
-  read whole (`keep/diff/crate-diff-without-doc.patch`).
-  The diff of the whole repository between the tags is other packages (375 files),
-  and only its stat was read.
-- **The program.**
-  The extracted x86_64 program,
-  started by its absolute path,
-  or by a fixture link named `mpm` whose target is that absolute path,
-  which is how the crate's own tests start the shadow.
-  Every start used `env --ignore-environment`,
-  a throwaway `HOME`,
-  XDG folders,
-  `CARGO_HOME`,
-  `PNPM_HOME`,
-  `UV_TOOL_BIN_DIR` and `XDG_RUNTIME_DIR` under `keep/cases/`,
-  the fixture's home as the working folder (`b4` stands in the record's own folder on purpose),
-  and a `PATH` of fixture folders only.
-  Each case folder holds `result-new` and `result-old`,
-  each with `command.txt`,
-  `stdout.txt`,
-  `stderr.txt` and `status.txt`;
-  `keep/cases/INDEX.txt` lists every status and line count,
-  and `keep/scripts/` holds the helper scripts.
-  Folders `b1`,
-  `b2`,
-  `b4` and `b5` hold `launchers/mpm-shadow`,
-  a copy of the alpha.36 program,
-  which the programs under test only read;
-  every `b` folder holds `launchers/mpm`,
-  a copy of `/usr/bin/true`,
-  which the alpha.36 program started where it did not skip the launcher.
-- **The text.**
-  The README and the crate's `doc` folder as exported at the tag with `git archive`,
-  and `git log` of the crate between the two release commits.
+### The release
+
+Release commit `556f2c5b4087bad45af94e474963d31b11237311` (2026-12-06T15:20:39Z),
+tag `monochromatic-mpm-shadow-v0.2.7-alpha.37`,
+made by `crate-release` run 47666210734 and built by `cargo-publish` run 47666342753.
+The previous release is `a9243d65c975e98ef12e4fbc3cd0abb6ec787a1f` (alpha.36).
+
+### The assets
+
+Both archives and the checksum file,
+downloaded with `gh release download` into `downloaded-release-assets-untrusted`,
+and extracted into `extracted-x86_64-untrusted` and `extracted-aarch64-untrusted`.
+The alpha.36 archives went the same way into `control-alpha36-...-untrusted` folders,
+and its x86_64 program is the control.
+
+### The diff
+
+`git diff` between the tags for `package/mpm-shadow/cli` without its `doc` folder:
+17 files,
+989 insertions,
+243 deletions,
+read whole (`keep/diff/crate-diff-without-doc.patch`).
+The diff of the whole repository between the tags is other packages (375 files),
+and only its stat was read.
+
+### The program
+
+The extracted x86_64 program,
+started by its absolute path,
+or by a fixture link named `mpm` whose target is that absolute path,
+which is how the crate's own tests start the shadow.
+Every start used `env --ignore-environment`,
+a throwaway `HOME`,
+XDG folders,
+`CARGO_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_BIN_DIR` and `XDG_RUNTIME_DIR` under `keep/cases/`,
+the fixture's home as the working folder (`b4` stands in the record's own folder on purpose),
+and a `PATH` of fixture folders only.
+Each case folder holds `result-new` and `result-old`,
+each with `command.txt`,
+`stdout.txt`,
+`stderr.txt` and `status.txt`;
+`keep/cases/INDEX.txt` lists every status and line count,
+and `keep/scripts/` holds the helper scripts.
+Folders `b1`,
+`b2`,
+`b4` and `b5` hold `launchers/mpm-shadow`,
+a copy of the alpha.36 program,
+which the programs under test only read;
+every `b` folder holds `launchers/mpm`,
+a copy of `/usr/bin/true`,
+which the alpha.36 program started where it did not skip the launcher.
+
+### The text
+
+The README and the crate's `doc` folder as exported at the tag with `git archive`,
+and `git log` of the crate between the two release commits.
 
 ## High
 
@@ -241,204 +250,221 @@ what a person loses is a comment that claims more than the line does.
 
 ## What holds
 
-- **The assets are what the lock names.**
-  `sha256sum --check` passes for both archives (`keep/asset-checks/sha256sum-check-alpha37.txt`).
-  `gh attestation verify` exits 0 for both against `Aquaticats/Monochromatic`;
-  the saved JSON shows SLSA provenance,
-  issuer `https://token.actions.githubusercontent.com`,
-  commit `556f2c5b4087bad45af94e474963d31b11237311`,
-  `cargo-publish.yml@refs/heads/main`,
-  run 47666342753 attempt 1,
-  and subject digests equal to the two hashes
-  (`keep/asset-checks/attestation-x86_64.json`,
-  `attestation-aarch64.json`).
-  The four artifact rows of the `mpm-shadow` lock row at `e50d9e0c15`
-  carry the URL of the tag `monochromatic-mpm-shadow-v0.2.7-alpha.37` and the hash of these two archives
-  (`keep/asset-checks/lock-row-against-downloaded-archives.txt`);
-  that commit changes ten lines of `toolchain.lock.json` in three hunks (the version,
-  the rows,
-  the digest).
-  The jobs `ms-release-state`,
-  `ms-publish-crate`,
-  both `ms-build-binary` jobs and `ms-create-release` all succeeded;
-  the crates.io steps of `ms-publish-crate` were skipped,
-  as an alpha label is by design
-  (`keep/asset-checks/run-47666342753-ms-jobs.json`).
-  The release page is not marked a prerelease,
-  as alpha.35 and alpha.36 were not
-  (`keep/asset-checks/release-pages-alpha35-36-37.json`).
-- **The archives hold what the tag holds.**
-  Each holds `mpm-shadow`,
-  `README.md` and the two licence texts.
-  The README equals the tag's `package/mpm-shadow/cli/README.md` by hash,
-  and the licence texts equal the tag's.
-  The x86_64 program is an x86-64 ELF and the aarch64 one an aarch64 ELF,
-  and both carry the identity text `monochromatic-mpm-shadow 0.2.7-alpha.37`.
-  The `mpm-shadow` that `command -v` finds on this machine resolves to a launcher file
-  in the checkout's `.cache/toolchain-launchers/` folder,
-  and its bytes equal the extracted x86_64 program
-  (read,
-  not run;
-  `keep/asset-checks/installed-binary-against-the-archive.txt`).
-  Both releases need glibc symbol version 2.39 and the same two shared libraries
-  (`keep/asset-checks/glibc-and-needed-libraries.txt`).
-- **The diff holds only what the section and the commits say.**
-  All 17 files map to a commit:
-  the two version lines to the release commit;
-  `src/notices.rs`,
-  `src/notices_tests.rs`,
-  `src/shim.rs`,
-  `src/shim_tests.rs`,
-  `src/start_failure.rs`,
-  `src/start_failure/path_commands.rs`,
-  `src/start_failure_tests.rs`,
-  the test under `tests/never_start_another_shadow/` and the README bullet to the `b10ed11606` round;
-  `src/shadow_identity/launcher_chain.rs` and `src/shadow_identity_tests.rs` to `8335bf54fd`;
-  the four files of the two splits to `2d862482e0` and `0159c34528`;
-  the three README hunks of the Cleanup bullets to `0e97837a0b` (see L3).
-  `7a27c6b5e7` changes layout only:
-  four lines added and nine removed,
-  the same tokens re-wrapped.
-  Issues 6882 and 6768 are closed,
-  at 14:28:27Z and 14:45:57Z,
-  seconds after the merges `b10ed11606` and `8335bf54fd` (`keep/asset-checks/issues-6882-and-6768-state.txt`).
-  Outside the crate,
-  the program's other inputs did not change between the tags
-  (`package/jsonc-edit/core-rust`,
-  `rust-catalog.toml`,
-  `.cargo`,
-  `rustfmt.toml`,
-  and the `rust` row of the lock,
-  `nightly-2026-12-06` at both;
-  `keep/diff/what-else-changed-between-the-tags-and-the-build-inputs.txt`).
-- **Both splits read as a move.**
-  For `leftovers_of_a_killed_install.rs` into `what_a_leftovers_name_says.rs`,
-  117 removed lines were set against the added lines of both files.
-  The only removed lines with no identical added line are the three signatures that gained `pub(super)`
-  and one rewritten import comment;
-  the 51 added lines with no identical removed line are module and import documentation,
-  `use` lines,
-  the `mod` line and the same three signatures
-  (`keep/diff/split-leftovers-removed-not-added.txt`,
-  `split-leftovers-added-not-removed.txt`).
-  For `the_plan.rs` into `what_one_entry_no_lock_answered_becomes.rs`,
-  the removed lines with no identical added line are the call's formatting,
-  two import lines with their comments,
-  the `continue` and two comment lines;
-  the one change of control flow,
-  `continue` to `return`,
-  is equivalent because the call is the last statement of the loop body (`the_plan.rs` at the tag,
-  lines 485 and 486) (`keep/diff/split-plan-removed-not-added.txt`,
-  `split-plan-added-code-not-removed.txt`).
-- **Case (a):
-  a refusal of several lines prints as several lines.**
-  The nesting refusal (`MPM_SHADOW_NESTING=4`) prints seven lines with status 126 where alpha.36 printed one
-  (`keep/cases/a1-nesting-refusal/`).
-  The missing-real-`mpm` refusal prints four lines with one candidate and five with two,
-  status 127,
-  where alpha.36 printed one (`a2b-...`,
-  `a2-...`);
-  with `PATH` not set it prints four (`a2c-path-not-set`).
-  The start-failure refusal at nesting level 1 prints nine lines where alpha.36 printed one (`a3-...`).
-  A `PATH` folder named `real`,
-  a line break and `with a line break` adds no line to the nesting refusal
-  (`a1b-...`:
-  seven lines,
-  the escaped name twice,
-  no raw break inside a path),
-  to the missing-real refusal (`a2-...`:
-  five lines for two candidates),
-  or to the start failure (`a3-...`).
-  The name keeps its `\n` escape in the candidate lines,
-  in the remedy's backticks
-  and inside the `chmod +x $'...'` text (`a2-...`),
-  so the tempting split at every break did not happen.
-  With standard error on `/dev/full` both programs still exit 126
-  (`a1-nesting-refusal/result-devfull/status-with-standard-error-on-dev-full.txt`).
-- **Case (b):
-  a relative `real` leads to the file beside the record.**
-  With the record `{"real":"mpm-shadow"}` beside a launcher and a shadow beside both,
-  run from a working folder that is not the record's,
-  alpha.37 skips the launcher and starts the real `mpm` (`REAL mpm some-tool-verb x`,
-  status 0),
-  and alpha.36 starts the launcher (no output) (`keep/cases/b1-...`).
-  With no real `mpm` on `PATH`,
-  alpha.37 refuses with status 127
-  and names the launcher as `skipped: a shadow (monochromatic-mpm-shadow 0.2.7-alpha.36)`,
-  and alpha.36 starts the launcher,
-  status 0 (`b5-...`).
-  The probes can show a difference,
-  and where none is owed none shows:
-  an absolute record gives the same on both (`b2-...`);
-  a relative record naming a program that is no shadow starts the launcher on both (`b3-...`);
-  a run from the record's own folder gives the same on both (`b4-...`);
-  a relative circle of two records is skipped on alpha.37 as an absolute circle is on both (`b6-...`,
-  `b7-...`).
-- **Case (c):
-  the splits change nothing the cleanup prints.**
-  `prune --toolchain --global --dry-run` over three stores prints the same stdout and stderr on both programs,
-  status 0,
-  with the fixture's tree and file hashes unchanged (`c1-...`,
-  `c2-...`,
-  `c3-...`;
-  `fixture-unchanged.txt` in each).
-  Only `c1` holds hidden leftovers,
-  of each name shape (the newest,
-  with a boot field;
-  the one with a start time;
-  the oldest;
-  and a name that is not the scheme's),
-  across the purposes `staging`,
-  `replaced`,
-  `removing` and `recovered`,
-  so each shape branch of `parse_name` and its no-match return had a name to read,
-  and the output holds both the would-delete lines and the cannot-judge lines.
-  `prune --managers --global --dry-run` with a stand-in `pnpm` that lists the recorded version,
-  lists nothing,
-  or lists another version,
-  and with no `pnpm` and no `rustup` on `PATH`,
-  reaches every arm of the moved function
-  (`would remove`,
-  `forgot the record`,
-  `left ... at 9.9.9`,
-  `left ... alone`,
-  the kept rustup toolchain),
-  and the two programs print the same text each time (`m1-...` to `m5-...`).
-- **Case (d):
-  `--version` and `--help`.**
-  `--version` prints `mpm-shadow 0.2.7-alpha.37` (alpha.36 prints `mpm-shadow 0.2.7-alpha.36`),
-  status 0;
-  `--help` prints the same 18 lines on both,
-  status 0 (`keep/cases/d-help-and-version/`).
-- **The README's Cleanup sentences that the release changed are true.**
-  The two newest and the pinned version stay in the dotted store (`c3-...`),
-  build numbers are ordered by number (`c1-...`),
-  revisions are kept with the one line "cannot tell which of them is the newer" (`c2-...`),
-  and the documented limit holds on both programs:
-  `v1.7.0 v1.8.0 v1.9.0 v2.0.0` (pin `v1.7.0`) deletes `v2.0.0`,
-  and `r-b990 r-b998 r-b999 r-b1000 r-b1001` (pin `r-b990`) deletes `r-b1001` and `r-b1000` (`c4-...`,
-  `c5-...`).
-  The statement that no lock holds such a name is true of the repository's lock for what I ran:
-  of its 69 versions three do not begin with a digit (`b9829`,
-  `nightly-2026-12-06`,
-  `temurin-21.0.13.1+2.0.LTS`),
-  and names shaped like the `java` row are ordered correctly within a major version and across one with an older pin
-  (`c6-...`,
-  `c7-...`).
-  I did not run every shape the lock holds.
-- **The committed plan and lock agree.**
-  Copies of `toolchain.plan.jsonc` and `toolchain.lock.json` at `e50d9e0c15` in a throwaway machine-wide scope
-  are accepted by `list --global`:
-  no disagreement refusal,
-  69 drift lines and a summary line,
-  the row reading `drift   mpm-shadow  locked=0.2.7-alpha.37  observed=(absent)`,
-  so the lock's digest matches its plan
-  (`keep/cases/f1-the-committed-lock-and-plan-copied-into-a-throwaway-scope/`).
-- **The section's sentence on the toolchain's own walk is true.**
-  `src/toolchain/launcher_chain.rs` still follows a record's `real` against the process's folder
-  (`current = record.real`,
-  line 101,
-  then `fs::canonicalize(&current)` on each hop).
+### The assets are what the lock names
+
+`sha256sum --check` passes for both archives (`keep/asset-checks/sha256sum-check-alpha37.txt`).
+`gh attestation verify` exits 0 for both against `Aquaticats/Monochromatic`;
+the saved JSON shows SLSA provenance,
+issuer `https://token.actions.githubusercontent.com`,
+commit `556f2c5b4087bad45af94e474963d31b11237311`,
+`cargo-publish.yml@refs/heads/main`,
+run 47666342753 attempt 1,
+and subject digests equal to the two hashes
+(`keep/asset-checks/attestation-x86_64.json`,
+`attestation-aarch64.json`).
+The four artifact rows of the `mpm-shadow` lock row at `e50d9e0c15`
+carry the URL of the tag `monochromatic-mpm-shadow-v0.2.7-alpha.37` and the hash of these two archives
+(`keep/asset-checks/lock-row-against-downloaded-archives.txt`);
+that commit changes ten lines of `toolchain.lock.json` in three hunks (the version,
+the rows,
+the digest).
+The jobs `ms-release-state`,
+`ms-publish-crate`,
+both `ms-build-binary` jobs and `ms-create-release` all succeeded;
+the crates.io steps of `ms-publish-crate` were skipped,
+as an alpha label is by design
+(`keep/asset-checks/run-47666342753-ms-jobs.json`).
+The release page is not marked a prerelease,
+as alpha.35 and alpha.36 were not
+(`keep/asset-checks/release-pages-alpha35-36-37.json`).
+
+### The archives hold what the tag holds
+
+Each holds `mpm-shadow`,
+`README.md` and the two licence texts.
+The README equals the tag's `package/mpm-shadow/cli/README.md` by hash,
+and the licence texts equal the tag's.
+The x86_64 program is an x86-64 ELF and the aarch64 one an aarch64 ELF,
+and both carry the identity text `monochromatic-mpm-shadow 0.2.7-alpha.37`.
+The `mpm-shadow` that `command -v` finds on this machine resolves to a launcher file
+in the checkout's `.cache/toolchain-launchers/` folder,
+and its bytes equal the extracted x86_64 program
+(read,
+not run;
+`keep/asset-checks/installed-binary-against-the-archive.txt`).
+Both releases need glibc symbol version 2.39 and the same two shared libraries
+(`keep/asset-checks/glibc-and-needed-libraries.txt`).
+
+### The diff holds only what the section and the commits say
+
+All 17 files map to a commit:
+the two version lines to the release commit;
+`src/notices.rs`,
+`src/notices_tests.rs`,
+`src/shim.rs`,
+`src/shim_tests.rs`,
+`src/start_failure.rs`,
+`src/start_failure/path_commands.rs`,
+`src/start_failure_tests.rs`,
+the test under `tests/never_start_another_shadow/` and the README bullet to the `b10ed11606` round;
+`src/shadow_identity/launcher_chain.rs` and `src/shadow_identity_tests.rs` to `8335bf54fd`;
+the four files of the two splits to `2d862482e0` and `0159c34528`;
+the three README hunks of the Cleanup bullets to `0e97837a0b` (see L3).
+`7a27c6b5e7` changes layout only:
+four lines added and nine removed,
+the same tokens re-wrapped.
+Issues 6882 and 6768 are closed,
+at 14:28:27Z and 14:45:57Z,
+seconds after the merges `b10ed11606` and `8335bf54fd` (`keep/asset-checks/issues-6882-and-6768-state.txt`).
+Outside the crate,
+the program's other inputs did not change between the tags
+(`package/jsonc-edit/core-rust`,
+`rust-catalog.toml`,
+`.cargo`,
+`rustfmt.toml`,
+and the `rust` row of the lock,
+`nightly-2026-12-06` at both;
+`keep/diff/what-else-changed-between-the-tags-and-the-build-inputs.txt`).
+
+### Both splits read as a move
+
+For `leftovers_of_a_killed_install.rs` into `what_a_leftovers_name_says.rs`,
+117 removed lines were set against the added lines of both files.
+The only removed lines with no identical added line are the three signatures that gained `pub(super)`
+and one rewritten import comment;
+the 51 added lines with no identical removed line are module and import documentation,
+`use` lines,
+the `mod` line and the same three signatures
+(`keep/diff/split-leftovers-removed-not-added.txt`,
+`split-leftovers-added-not-removed.txt`).
+For `the_plan.rs` into `what_one_entry_no_lock_answered_becomes.rs`,
+the removed lines with no identical added line are the call's formatting,
+two import lines with their comments,
+the `continue` and two comment lines;
+the one change of control flow,
+`continue` to `return`,
+is equivalent because the call is the last statement of the loop body (`the_plan.rs` at the tag,
+lines 485 and 486) (`keep/diff/split-plan-removed-not-added.txt`,
+`split-plan-added-code-not-removed.txt`).
+
+### Case (a): a refusal of several lines prints as several lines
+
+The nesting refusal (`MPM_SHADOW_NESTING=4`) prints seven lines with status 126 where alpha.36 printed one
+(`keep/cases/a1-nesting-refusal/`).
+The missing-real-`mpm` refusal prints four lines with one candidate and five with two,
+status 127,
+where alpha.36 printed one (`a2b-...`,
+`a2-...`);
+with `PATH` not set it prints four (`a2c-path-not-set`).
+The start-failure refusal at nesting level 1 prints nine lines where alpha.36 printed one (`a3-...`).
+A `PATH` folder named `real`,
+a line break and `with a line break` adds no line to the nesting refusal
+(`a1b-...`:
+seven lines,
+the escaped name twice,
+no raw break inside a path),
+to the missing-real refusal (`a2-...`:
+five lines for two candidates),
+or to the start failure (`a3-...`).
+The name keeps its `\n` escape in the candidate lines,
+in the remedy's backticks
+and inside the `chmod +x $'...'` text (`a2-...`),
+so the tempting split at every break did not happen.
+With standard error on `/dev/full` both programs still exit 126
+(`a1-nesting-refusal/result-devfull/status-with-standard-error-on-dev-full.txt`).
+
+### Case (b): a relative `real` leads to the file beside the record
+
+With the record `{"real":"mpm-shadow"}` beside a launcher and a shadow beside both,
+run from a working folder that is not the record's,
+alpha.37 skips the launcher and starts the real `mpm` (`REAL mpm some-tool-verb x`,
+status 0),
+and alpha.36 starts the launcher (no output) (`keep/cases/b1-...`).
+With no real `mpm` on `PATH`,
+alpha.37 refuses with status 127
+and names the launcher as `skipped: a shadow (monochromatic-mpm-shadow 0.2.7-alpha.36)`,
+and alpha.36 starts the launcher,
+status 0 (`b5-...`).
+The probes can show a difference,
+and where none is owed none shows:
+an absolute record gives the same on both (`b2-...`);
+a relative record naming a program that is no shadow starts the launcher on both (`b3-...`);
+a run from the record's own folder gives the same on both (`b4-...`);
+a relative circle of two records is skipped on alpha.37 as an absolute circle is on both (`b6-...`,
+`b7-...`).
+
+### Case (c): the splits change nothing the cleanup prints
+
+`prune --toolchain --global --dry-run` over three stores prints the same stdout and stderr on both programs,
+status 0,
+with the fixture's tree and file hashes unchanged (`c1-...`,
+`c2-...`,
+`c3-...`;
+`fixture-unchanged.txt` in each).
+Only `c1` holds hidden leftovers,
+of each name shape (the newest,
+with a boot field;
+the one with a start time;
+the oldest;
+and a name that is not the scheme's),
+across the purposes `staging`,
+`replaced`,
+`removing` and `recovered`,
+so each shape branch of `parse_name` and its no-match return had a name to read,
+and the output holds both the would-delete lines and the cannot-judge lines.
+`prune --managers --global --dry-run` with a stand-in `pnpm` that lists the recorded version,
+lists nothing,
+or lists another version,
+and with no `pnpm` and no `rustup` on `PATH`,
+reaches every arm of the moved function
+(`would remove`,
+`forgot the record`,
+`left ... at 9.9.9`,
+`left ... alone`,
+the kept rustup toolchain),
+and the two programs print the same text each time (`m1-...` to `m5-...`).
+
+### Case (d): `--version` and `--help`
+
+`--version` prints `mpm-shadow 0.2.7-alpha.37` (alpha.36 prints `mpm-shadow 0.2.7-alpha.36`),
+status 0;
+`--help` prints the same 18 lines on both,
+status 0 (`keep/cases/d-help-and-version/`).
+
+### The README's Cleanup sentences that the release changed are true
+
+The two newest and the pinned version stay in the dotted store (`c3-...`),
+build numbers are ordered by number (`c1-...`),
+revisions are kept with the one line "cannot tell which of them is the newer" (`c2-...`),
+and the documented limit holds on both programs:
+`v1.7.0 v1.8.0 v1.9.0 v2.0.0` (pin `v1.7.0`) deletes `v2.0.0`,
+and `r-b990 r-b998 r-b999 r-b1000 r-b1001` (pin `r-b990`) deletes `r-b1001` and `r-b1000` (`c4-...`,
+`c5-...`).
+The statement that no lock holds such a name is true of the repository's lock for what I ran:
+of its 69 versions three do not begin with a digit (`b9829`,
+`nightly-2026-12-06`,
+`temurin-21.0.13.1+2.0.LTS`),
+and names shaped like the `java` row are ordered correctly within a major version and across one with an older pin
+(`c6-...`,
+`c7-...`).
+I did not run every shape the lock holds.
+
+### The committed plan and lock agree
+
+Copies of `toolchain.plan.jsonc` and `toolchain.lock.json` at `e50d9e0c15` in a throwaway machine-wide scope
+are accepted by `list --global`:
+no disagreement refusal,
+69 drift lines and a summary line,
+the row reading `drift   mpm-shadow  locked=0.2.7-alpha.37  observed=(absent)`,
+so the lock's digest matches its plan
+(`keep/cases/f1-the-committed-lock-and-plan-copied-into-a-throwaway-scope/`).
+
+### The section's sentence on the toolchain's own walk is true
+
+`src/toolchain/launcher_chain.rs` still follows a record's `real` against the process's folder
+(`current = record.real`,
+line 101,
+then `fs::canonicalize(&current)` on each hop).
 
 ## Not checked
 

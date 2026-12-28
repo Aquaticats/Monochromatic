@@ -1262,7 +1262,7 @@ verified).
 Ranked by severity,
 most severe first.
 
-1.  **No acceptable home for the config.**
+1.  No acceptable home for the config.
     The root config is a 2,330-line TypeScript program.
     Variant 1a keeps a per-evaluation child process and adds a compile per edit;
     1b restarts the daemon on every config edit;
@@ -1271,7 +1271,7 @@ most severe first.
     Each variant either recreates Option 2's process boundary with extra cost,
     breaks the daemon model,
     or conflicts with a repository rule.
-2.  **The rewrite's interim state is Option 2.**
+2.  The rewrite's interim state is Option 2.
     79 modules (6,508 hand-written code lines),
     a 22,608-line generated index,
     and 56 test files (11,182 lines) must reach parity,
@@ -1279,21 +1279,21 @@ most severe first.
     Until then,
     the daemon runs the TypeScript file-enforcer as a child,
     and afterward either both implementations stay or those consumers are ported.
-3.  **Byte-for-byte output parity is unproven.**
+3.  Byte-for-byte output parity is unproven.
     If `toml_edit` or `quick-xml` splices differ from `module-toml-edit` and `@lezer/xml` output,
     the first run rewrites managed files across the repository.
-4.  **The sandbox rests on repository-written `unsafe` spawn code.**
+4.  The sandbox rests on repository-written `unsafe` spawn code.
     No cgroup crate fits (`cgroups-rs` culled);
     std has no `clone3`;
     `libc`'s `CLONE_INTO_CGROUP` is `0`;
     `pre_exec` forces `fork` (cost unmeasured).
     None of it could be exercised in this session.
-5.  **Watch correctness is repository-written.**
+5.  Watch correctness is repository-written.
     With `notify` culled,
     the new-directory race,
     overflow rescans,
     and descriptor reuse are the daemon's own code.
-6.  **Supervision and RPC are hand-rolled.**
+6.  Supervision and RPC are hand-rolled.
     `tokio::process`,
     `ctrl_c`,
     `jsonrpsee`,
@@ -1301,10 +1301,10 @@ most severe first.
     so pidfd reaping,
     signal policy,
     and NDJSON framing with subscriptions are repository code.
-7.  **Toolchain and release drift.**
+7.  Toolchain and release drift.
     A long-running daemon builds on floating nightly locally,
     while the release workflow's binary jobs build without mise on the runner's toolchain.
-8.  **btrfs subvolume operations need hand-written `#[repr(C)]` ioctls.**
+8.  btrfs subvolume operations need hand-written `#[repr(C)]` ioctls.
     Optional in 0.x.
 
 ## Option 2: Rust core with TypeScript file-enforcer children
@@ -1525,41 +1525,41 @@ plus:
 Ranked by severity,
 most severe first.
 
-1.  **The sandbox rests on repository-written `unsafe` spawn code.**
+1.  The sandbox rests on repository-written `unsafe` spawn code.
     Same as Option 1's item 4.
     It is the most severe item here because sandboxing is a hard requirement,
     no crate fits,
     and nothing could be exercised in this session.
-2.  **Watch correctness is repository-written.**
+2.  Watch correctness is repository-written.
     Same as Option 1's item 5.
     Additionally,
     the file-enforcer watch-set and protection rules are re-derived in Rust,
     and write echoes cross two unordered channels,
     so classification must use content hashes.
-3.  **Two-sided event protocol.**
+3.  Two-sided event protocol.
     Rust `serde` types and the TypeScript emitter can drift;
     the repository has no generator for both,
     so a schema file with contract tests on both sides is required.
-4.  **Input tracking depends on a release-candidate Node API.**
+4.  Input tracking depends on a release-candidate Node API.
     Capturing config-imported modules needs `module.registerHooks` (Stability 1.2);
     without it,
     edits to imported workspace modules do not trigger reruns.
     Direct untracked I/O in the config remains a gap in both options.
-5.  **Supervision and RPC are hand-rolled.**
+5.  Supervision and RPC are hand-rolled.
     Same as Option 1's item 6.
-6.  **Toolchain and release drift.**
+6.  Toolchain and release drift.
     Same as Option 1's item 7.
-7.  **Per-evaluation floor.**
+7.  Per-evaluation floor.
     Every rerun pays about 147 ms (median) of Node startup and library import before the config runs,
     and freezing a lock-holding child stalls external CLI writers for 5 s.
-8.  **btrfs subvolume operations need hand-written `#[repr(C)]` ioctls.**
+8.  btrfs subvolume operations need hand-written `#[repr(C)]` ioctls.
     Same as Option 1's item 8.
 
 ## Cross-option comparison
 
 Option 2 has the fewest and least severe yikes.
 
-- **Option 1 contains every Option 2 core yike.**
+- Option 1 contains every Option 2 core yike.
    The cgroup spawn path,
    watcher,
    supervision,
@@ -1567,7 +1567,7 @@ Option 2 has the fewest and least severe yikes.
    toolchain,
    and btrfs items come from the shared Rust core,
    so they appear in both lists.
-- **Option 1's unique yikes are more severe than Option 2's.**
+- Option 1's unique yikes are more severe than Option 2's.
    Option 1 adds a config-host problem with no acceptable variant,
    a rewrite whose interim state is Option 2 (79 modules and 6,508 hand-written code lines,
    plus 56 test files and TypeScript consumers),
@@ -1579,17 +1579,17 @@ Option 2 has the fewest and least severe yikes.
    a schema with contract tests,
    an explicit fallback of watching the config's workspace dependencies,
    and serial evaluations.
-- **Option 2's worst unique item also affects Option 1.**
+- Option 2's worst unique item also affects Option 1.
    The re-derived watch and protection rules with unordered echoes exist in Option 1 variant 1a too,
    which also evaluates configs in a child process.
    Variants 1b and 1c avoid that ordering problem only by breaking the daemon model or building a JavaScript host.
-- **Option 1 buys no sandbox or watcher advantage.**
+- Option 1 buys no sandbox or watcher advantage.
    The disqualifying risks of a Rust daemon,
    spawn-into-cgroup correctness and watch correctness,
    are identical in both options.
    Rewriting file-enforcer changes only the enforcement layer,
    where it adds cost and risk.
-- **Remaining unknowns cut the same way for both options.**
+- Remaining unknowns cut the same way for both options.
    The unverified cgroup behavior on this host,
    the `fork` cost of `pre_exec` spawns,
    and the CI runners' user systemd sessions apply equally.

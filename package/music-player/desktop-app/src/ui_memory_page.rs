@@ -4,8 +4,7 @@
 //! `open_memory_page`,
 //! `close_memory_page`,
 //! `back`,
-//! `wire_callbacks` and the typed-size handler
-//! move between the Settings list,
+//! `wire_callbacks` and the typed-size handler move between the Settings list,
 //! the Memory page and the player,
 //! and apply a typed whole MB through the same save as the buttons.
 //! Why:

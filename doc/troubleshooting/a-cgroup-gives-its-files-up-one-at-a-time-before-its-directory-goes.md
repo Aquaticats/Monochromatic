@@ -207,14 +207,12 @@ the second only says the reading is not one to keep.
 The fixture this record used was a control group with a whole reading that counted one kill,
 held at `pids.peak` by a named pipe while the group loses `memory.events`,
 so the loss happened at a chosen point of a reading and no pause decided it.
-The named-pipe hold lives in
-`package/git-policy/cli.container-tests/src/scope_accounting_watch_tests.rs`;
+The named-pipe hold lives in `package/git-policy/cli.container-tests/src/scope_accounting_watch_tests.rs`;
 the gate container memory control is
 `keeps_the_whole_reading_a_killed_container_gave_when_its_group_loses_memory_events_part_way_through_the_next_so_the_gate_still_names_the_kill`
 in `package/git-policy/cli.container-tests/tests/gate_measurements_ts_watch_terms.rs`,
 which removes `memory.events` and waits instead of holding the pipe,
-and it asks `container_memory_killed_line` in
-`package/git-policy/cli.container-tests/src/gate_measurements_memory.rs`.
+and it asks `container_memory_killed_line` in `package/git-policy/cli.container-tests/src/gate_measurements_memory.rs`.
 `containerMemoryKilledLine` in `bin/native-gate-container-memory.ts` prints the same line.
 
 - Before,

@@ -307,7 +307,7 @@ without running code.
 Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
 
 1.  Layout model:
-    **built.**
+    built.
     The wrap width is part of the row cache (every kept row carries the width it is broken at),
     the tile's `Viewport` and `FrameStamp`,
     and the tile job;
@@ -321,7 +321,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     (`src/native/tile_pass.rs`),
     and breaks its kept rows again on a resize instead of shaping them.
 2.  Geometry readback:
-    **built.**
+    built.
     Caret,
     selection,
     find rectangles,
@@ -331,7 +331,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     a click keeps the clicked side of a wrap offset in `State::caret_affinity` until slice 3,
     which moved it into `ReadingPosition::affinity`.
 3.  Gutter and scrolling:
-    **built.**
+    built.
     One gutter entry per visual row,
     the number on first rows only,
     the wrap indicator (IntelliJ's symbol chain checked against the fonts,
@@ -339,7 +339,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     or a drawn arrow) on continuation rows;
     horizontal scrolling is gone.
 4.  Keys and pointer:
-    **built.**
+    built.
     Click placement,
     hover,
     and Ctrl+click resolve the visual row;
@@ -361,7 +361,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
 5.  Annotations,
     find,
     and selection on visual rows:
-    **built.**
+    built.
     Underlines,
     find rectangles,
     and selection ink are per visual row.
@@ -380,7 +380,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
 6.  Tests,
     guards,
     and the README:
-    **built.**
+    built.
     The guards `caret-room`,
     `find-match-visual-rows`,
     and `underline-visual-row` replace `caret-room`,
@@ -395,7 +395,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     and the caret stops of a very long line.
 7.  Slice 4 (2026-10-12),
     the last:
-    **built.**
+    built.
     Besides item 5:
     the caret stops of a line were found in time that grew with the square of its length
     (100,000 characters took over 90 s to open in a debug build) and now grow with its length;
@@ -410,7 +410,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     "Soft wrap") holds the numbers and the list of known differences from IntelliJ.
 8.  Slice 5 (2026-10-13),
     a new width on the window thread:
-    **built.**
+    built.
     A new wrap width no longer waits for the worker's tile.
     The window thread breaks the kept layouts of the lines near the view again (shaping the lines not yet shaped),
     updates their heights in the row map with the view kept still,

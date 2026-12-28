@@ -29,8 +29,7 @@ and inlines everything (HTML via h-html,
 CSS via h-css,
 JavaScript) into a single `dist/final/index.html` file.
 
-The PDF writer library is bundled on its own and embedded as inert JSON text in
-a second script data block.
+The PDF writer library is bundled on its own and embedded as inert JSON text in a second script data block.
 The page loads it on the first PDF export,
 so opening the page and drawing on it neither parses nor runs the PDF writer.
 
@@ -68,17 +67,14 @@ a successful export clears the alert and downloads `doodle.pdf`.
 
 ## Background upload failure
 
-An uploaded SVG background is read and cleaned before the current drawing and annotations
-are cleared.
+An uploaded SVG background is read and cleaned before the current drawing and annotations are cleared.
 If reading the file or cleaning it fails,
 the drawing,
 its pixels,
 the previous background
 and its undo history stay as they were,
-the alert shows `Upload failed:` followed by the
-original error,
-and the file input clears its value so the same filename can be selected
-again.
+the alert shows `Upload failed:` followed by the original error,
+and the file input clears its value so the same filename can be selected again.
 
 ## Stroke gestures
 
@@ -154,8 +150,7 @@ which the task rebuilds first.
 `src/client/export-pdf.unit.test.ts` plants one failure at each export step,
 and checks overlay restoration and the `#export-error` alert.
 `src/client/export-text-config.unit.test.ts` covers percentage position parsing,
-and `src/client/export-text-position.unit.test.ts` proves a placed annotation
-reaches finite coordinates in the SVG,
+and `src/client/export-text-position.unit.test.ts` proves a placed annotation reaches finite coordinates in the SVG,
 PNG and PDF export paths.
 `src/client/background.unit.test.ts` covers sanitizing uploaded SVG markup,
 and `src/page.unit.test.ts` covers the script-data escaping of embedded backgrounds and of the PDF exporter source.

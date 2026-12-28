@@ -1,6 +1,6 @@
 # Report: the questions the owner is owed from issue 6381, the merge of issue 6296 and issue 6428
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 What was done:
 a read-only survey of `main`,

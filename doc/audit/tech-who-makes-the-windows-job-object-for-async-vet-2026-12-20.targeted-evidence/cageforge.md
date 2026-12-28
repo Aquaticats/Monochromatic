@@ -868,9 +868,9 @@ it introduces the following components and host changes.
   it is a larger process,
   shell and host change the design does not have.
 
-**Outcome:
+Outcome:
 exits before finalist validation on hard-constraint failures H1,
-H2 and H5.**
+H2 and H5.
 The category,
 library availability,
 licence and artifact-mapping gates pass,

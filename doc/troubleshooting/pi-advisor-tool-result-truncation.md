@@ -7,8 +7,7 @@
 > [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 Note 2026-11-09T16:51:44-05:00:
-`package/advisor/core/src/context.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/context.ts` moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
 

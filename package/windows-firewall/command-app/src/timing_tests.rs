@@ -28,8 +28,7 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining, StoppedView }` are one stored
-///     answer,
+///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining, StoppedView }` are one stored answer,
 ///     the whole list,
 ///     its remaining time and the stopped list.
 /// Why:

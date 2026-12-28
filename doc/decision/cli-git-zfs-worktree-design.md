@@ -262,7 +262,7 @@ and pnpm and other tools with the checkout as its own dataset (unit `pi-checkout
 worktree `.claude/worktrees/checkout-dataset-and-pnpm-research`,
 doc `doc/planning/cli-git-zfs-checkout-dataset-and-pnpm.md`;
 it may leave a measurement folder under `~/.cache` that it must delete).
-**Next:**
+Next:
 read the three,
 weigh the review,
 fold everything into the proposal with a writer run,
@@ -271,7 +271,7 @@ a design put to the owner is a gate),
 then the owner's acceptance through the question tool;
 the checkout-as-dataset choice waits for the pnpm answer (owner:
 "I'm not sure yet").
-- **Two of the three ZFS digs landed in main:**
+- Two of the three ZFS digs landed in main:
   `doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`
   (merge of `docs/planning-zfs-clones-mounted-under-the-checkout`,
   6e175a8d09;
@@ -303,7 +303,7 @@ the checkout-as-dataset choice waits for the pnpm answer (owner:
   the 2026-11-04 handover (031cfafaa6) shows a rule was proposed and answered "Wrapper fix only" (recorded in
   the planning page,
   "Where worktrees live").
-  **The old drives are not mounted:**
+  The old drives are not mounted:
   the machine booted at 2026-11-18T12:27:21-05:00 and `/mnt/old-sata` and `/mnt/old-nvme` are empty folders;
   `lsblk` shows `sda` and `nvme1n1p2`/`nvme1n1p6` as LUKS with nothing opened,
   so they are intact but locked.

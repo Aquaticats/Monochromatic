@@ -64,11 +64,11 @@ rule out a different hidden owner in another environment.
 
 ## Verification
 
-- **Failed case:**
+- Failed case:
   Starting `Fold_No_Hardware_Probe` under the same
   `podman run --memory=6g --cpus=2` fixture with both lock files present
   emitted the quoted FATAL and returned code `1` before ADB connected.
-- **Passing case:**
+- Passing case:
   Both exact files were moved to private scratch rather than deleted:
   `~/temp/agent/fold-avd-lock-backup.zQiURuZu/`.
   Repeating the same bounded container command then reported `ADB_BOOT_READY emulator-5580`.
@@ -134,8 +134,7 @@ Podman,
 process listing,
 `lsof`,
 `fuser` and `lslocks` found no owner of the disposable AVD's exact lock
-paths before they were jointly moved to private backup
-`~/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
+paths before they were jointly moved to private backup `~/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
 The same bounded launch in `fold-search-talkback-review-avd-retry`
 then reached `ADB_BOOT_READY emulator-5580`.
 Inspection reported memory `6442450944` bytes and NanoCPUs `2000000000`.

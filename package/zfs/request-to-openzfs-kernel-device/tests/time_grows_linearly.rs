@@ -6,8 +6,7 @@
 //!  the bytes a kernel reply unpacks,
 //!  a long name checked
 //!  before it enters a fixed field,
-//!  and lists embedded in lists are all work on
-//!  data whose length the caller or the kernel chooses.
+//!  and lists embedded in lists are all work on data whose length the caller or the kernel chooses.
 //!  None of these tests opens `/dev/zfs` or starts `zfs`:
 //!  every input is made in memory.
 //!
@@ -86,8 +85,7 @@ use std::hint::black_box;
 /// What:
 ///     How many pairs the smaller timed list has before the measurement doubles it.
 /// Why:
-///     A list of many names built through the builders took time with the square of
-///     the count;
+///     A list of many names built through the builders took time with the square of the count;
 ///     a few thousand pairs already shows that growth while staying quick
 ///     for one pass.
 ///
@@ -113,8 +111,7 @@ const FIRST_READ_PAIR_COUNT: usize = 2_000;
 ///     How many times one timed run checks the same long name.
 /// Why:
 ///     A valid name is at most `NameField::CommandValue.max_bytes() - 1` bytes,
-///     and checking one of those once is far shorter than the measurement's shortest
-///     trusted time;
+///     and checking one of those once is far shorter than the measurement's shortest trusted time;
 ///     checking it many times in one run keeps every timed name valid
 ///     while only the name's byte length changes between sizes.
 ///

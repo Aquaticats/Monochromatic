@@ -11,8 +11,7 @@
 //! never a substring of it,
 //! so an `AGPL-3.0-or-later` manifest never pulls the `GPL-3.0-or-later` text.
 //!  A text under `texts` comes from one repository-wide source and serves every package.
-//!  A text under `packageTexts` is rendered for each package from one template and that package's own
-//! copyright line:
+//!  A text under `packageTexts` is rendered for each package from one template and that package's own copyright line:
 //! the line names the upstream author of the crate the package forked,
 //! so no package receives another author's line.
 //!  A package that needs such a text and has no copyright line fails the run,

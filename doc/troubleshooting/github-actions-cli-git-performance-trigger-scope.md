@@ -312,19 +312,19 @@ No `.out-of-scope/` entry names GitHub Actions event path filtering or this work
 Open and closed `github/docs` issues and pull requests were searched for the path-filter and required-check behavior.
 No upstream report is needed because the current documentation already describes the observed behavior.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The repository explicitly requests every push to `main` and omits `paths`.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No product defect was established.
   The fix belongs in this repository's workflow configuration.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes.
   GitHub documents `paths` for `push` and `pull_request`,
   plus `workflow_dispatch` for manual runs.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not applicable because the deciding upstream documentation is correct.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Yes at the consumer configuration boundary.
   Commit `3ab61f0d3bfddbf017127617591d8b8c7abd4910` adds manifest path filters,
   compares the version against the event base revision,

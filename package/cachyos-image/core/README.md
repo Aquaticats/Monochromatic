@@ -1,13 +1,10 @@
 # `@monochromatic-dev/cachyos-image-core`
 
-The repository's one choice of CachyOS container base image for the x86-64
-level a host processor runs,
-and the Alpine fallback for hosts that are not
-x86-64.
+The repository's one choice of CachyOS container base image for the x86-64 level a host processor runs,
+and the Alpine fallback for hosts that are not x86-64.
 
 [The container base distro decision](../../../doc/decision/container-base-distro.md)
-requires a container this repository builds to start from the newest CachyOS
-image the building host's CPU can run,
+requires a container this repository builds to start from the newest CachyOS image the building host's CPU can run,
 always on the `latest` tag:
 `docker.io/cachyos/cachyos-v4:latest`,
 else `docker.io/cachyos/cachyos-v3:latest`,
@@ -37,11 +34,9 @@ Import the TypeScript source with the `/ts` subpath.
 - `resolveBaseImage(options)`:
   the chosen image,
   its family and the reason,
-  or `NoAlpineVariantError` on a host that is not x86-64 without an Alpine
-  variant.
+  or `NoAlpineVariantError` on a host that is not x86-64 without an Alpine variant.
 - `cachyosBuildArguments(options)`:
-  `--build-arg CACHYOS_IMAGE=<image>` for a Containerfile that declares the
-  argument.
+  `--build-arg CACHYOS_IMAGE=<image>` for a Containerfile that declares the argument.
 - `ALPINE_IMAGE`,
   `CACHYOS_IMAGE_BUILD_ARGUMENT_NAME`,
   `LoaderUnavailableError` and `NoAlpineVariantError`.
@@ -49,8 +44,7 @@ Import the TypeScript source with the `/ts` subpath.
 ## Consumers
 
 - `package/mvm/cli`:
-  `mvm --backend podman create --image cachyos-plain` resolves the image
-  through `resolveBaseImage`.
+  `mvm --backend podman create --image cachyos-plain` resolves the image through `resolveBaseImage`.
 - `package/test-harness/core-matrix`:
   the matrix's `container:cachyos` cells and its `cachyos-image` command.
 - `package/test-container/core` and `package/mutation-test/cli`:

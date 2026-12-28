@@ -13,8 +13,7 @@
 //! ```
 
 /// What:
-///     `crate::screen::rows::{ program_file_name, program_place_line, sanitized_path }`
-///     give a program's name,
+///     `crate::screen::rows::{ program_file_name, program_place_line, sanitized_path }` give a program's name,
 ///     the line with its place and a path that is safe to show.
 /// Why:
 ///     The program that stays blocked is named the way every list names it.

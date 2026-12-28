@@ -240,14 +240,14 @@ They are retained because the font installation requested every archive format.
 
 ## What does not work
 
-- **Refreshing the cache.**
+- Refreshing the cache.
   `fc-cache --force` cannot index a file that `FT_New_Face` rejects.
-- **Setting `FC_FONTATIONS=1`.**
+- Setting `FC_FONTATIONS=1`.
   The installed Fontconfig build still returns status 1 with no pattern.
-- **Re-downloading the ZIP.**
+- Re-downloading the ZIP.
   The ZIP passes CRC validation,
   and the failure is deterministic after FreeType accepts the WOFF2 collection directory.
-- **Treating the WOFF2 files as corrupt because error 8 says `broken table`.**
+- Treating the WOFF2 files as corrupt because error 8 says `broken table`.
   The traced call crosses the fixed output cap;
   the generic failure label comes from the `Fail` block's fallback error.
 
@@ -273,34 +273,34 @@ Neither thread contains this FreeType call chain or these Noto CJK files.
 
 The filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No for the capability behavior.
     FreeType intentionally applies a documented suggested output maximum as a decoder safety boundary.
     Fontconfig correctly delegates parsing and cannot create patterns after `FT_New_Face` fails.
     The misleading `broken table` fallback is a diagnostic-quality issue,
     but it does not cause the rejection.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     FreeType could reconcile the 30 MiB write cap with its later 64 MiB allocation-bomb cap,
     make the boundary configurable,
     or preserve `Array_Too_Large` through the reconstruction failure path.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     FreeType documents WOFF2 as a supported compressed SFNT format,
     and its source parses WOFF2 collection directories.
     The fixed cap explicitly excludes larger expanded output.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     Yes.
     FreeType's `README` directs detailed bug reports to its GitLab tracker and larger patches to merge requests.
     `README`,
     `README.git`,
     the repository policy files,
     and the current developer page contain no ban on external or AI-assisted contributions.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No positive signal was found.
     The 30 MiB cap has remained unchanged from its 2019 introduction through current `origin/master`.
     The comparable Google WOFF2 collection issue has remained open since 2021.
-6.  **Have we prototyped a minimal upstream fix compatible with their architecture?**
+6.  Have we prototyped a minimal upstream fix compatible with their architecture?
     No.
     The auto-prototype condition does not apply because constraints 1 and 5 fail.
     Raising a decoder safety limit without a memory-risk review would not be a verified fix.

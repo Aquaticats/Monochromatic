@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 05:36 (UTC-05:00).
+State of 2026-12-27 11:10 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Four alphas are out
+## Five alphas are out
 
-[0.2.1-alpha.4](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4),
-published on 2026-12-27 at 02:10,
-follows those of 2026-12-26 at 10:24,
+[0.2.1-alpha.5](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5),
+published on 2026-12-27 at 09:26,
+follows that of the same day at 02:10 and those of 2026-12-26 at 10:24,
 15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
@@ -43,10 +43,28 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - File details,
   "Show in file manager" and the trash on a FAT drive of a Mac,
   as [`changelog/0.2.1-alpha.4.md`](../../package/music-player/changelog/0.2.1-alpha.4.md) tells them.
+- The volume slider,
+  WebM and Matroska,
+  FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
 ## Before a change lands
 
+A plain version goes through the checks of the running program
+(`package/music-player/desktop-e2e`) before it is published,
+in the job `desktop-e2e` of the release workflow;
+an alpha does not (D185).
+So nobody starts them by hand before a plain version any more.
+
 The session reads the whole difference of a branch before it lands.
+Every branch first takes `main` in and then goes through what its push would start,
+beside its other checks,
+so nothing waits longer for it:
+`gh workflow run push-checks.yml --ref <branch> --field packages=changed`
+(["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
+Two changes of the player broke a lint rule on `main` on 2026-12-27,
+one in a workflow and one in Rust,
+because only their own tests had run before
+(**Written by Claude**).
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
@@ -57,6 +75,20 @@ Each night the same tests run on `main` when something they read changed since t
 as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
+
+## Rented machines
+
+A run on a rented machine takes one of the names `mp-android-1`,
+`mp-android-2`,
+`mp-apk`,
+`mp-engine` and `mp-desktop-1` to `mp-desktop-5`,
+never a new one:
+the name is the prepared disk.
+A new name starts without one
+(on 2026-12-27 thirteen tests of the app took 16.5 minutes and an app build 10,
+against 3 to 4 with a prepared disk),
+and because all sessions share one disk quota,
+it pushes out the oldest prepared disk of another.
 
 ## The open issues at GitHub
 
@@ -91,57 +123,36 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- The next alpha,
-  0.2.1-alpha.5,
-  is put together on `feat/music-player-both-apps-list-webm-and-matroska-files`.
-  - Joined there and checked:
-    WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
-    ([D190](../../package/music-player/design/decisions.md);
-    green on Linux,
-    Windows,
-    the Mac and Android and in the checks of the running desktop app),
-    the song after a hard stop (D192) and how films are offered and told (D193).
-  - Being built,
-    each on a branch of its own:
-    the volume slider in Settings (D194) on
-    `feat/music-player-desktop-app-volume-slider-in-settings` and
-    `feat/music-player-android-app-volume-slider-in-settings`,
-    which share one small part in `package/sound-engine`;
-    and File details for a file that FFmpeg plays on
-    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`.
-  - Being measured on `docs/audit-music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person`:
-    whether an FFmpeg process outlives the player,
-    and whether a gap is heard.
-    A process that stays keeps the alpha from coming out.
-  - Then:
-    join them,
-    set the version,
-    run the whole checks of both apps,
-    Windows and the Mac,
-    and the running desktop app once more on the joined state,
-    look at pictures of the slider and show them to the owner,
-    land,
-    and install the release on the computer and the phone.
-- Not decided:
-  what Android,
-  and a computer without FFmpeg,
-  do with a 32-bit FLAC file.
-  Today they play it as Symphonia decodes it,
-  which is wrong for some of them
-  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
+- 0.2.1-alpha.5 is not on the owner's phone yet:
+  a unit of the coordinating session waits until it is plugged in
+  and installs it with its volume read as 0.
+  Then the record in the release runbook gets its last sentence.
+- On `main` for the next alpha since 2026-12-27 10:26,
+  checked on Android,
+  Linux,
+  Windows and the Mac:
+  - File details asks an installed `ffprobe` about a file Symphonia cannot read.
+  - In tabletop posture the divider lines of Settings move with the text and no longer cut through it.
+  - The README pictures of Settings show the volume slider.
+  - The test of a film's stretch decides by state,
+    so a fast machine no longer fails it.
+  - A song that was let go,
+    after a skip or because its card leaves,
+    is not read on when the look at whether it is a film ends later
+    (since 2026-12-27 afternoon,
+    both apps).
+  - On the desktop,
+    opening another folder ends the look through the one before.
+    Until then that look went on through the whole old folder,
+    which slows a distant share down,
+    and for folders that take no writes it wrote into the cached levels of the new one.
+
+  They are small,
+  so no alpha is made for them alone (**Written by Claude**).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
-- Being built on `feat/music-player-release-runs-the-desktop-app-through-its-checks`,
-  on the owner's word of 2026-12-27:
-  the release workflow puts the finished Linux program through the checks that drive the running app
-  (`package/music-player/desktop-e2e`) before it publishes a plain version.
-  An alpha leaves it out (D185).
-  Until that is on `main`,
-  the run is started by hand on a rented machine.
-  The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
-  whoever lands second merges.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -155,8 +166,11 @@ and 4 lost their mend in a later change.
   [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
-  the 32-bit FLAC report is added there when its cause is proven.
-- On `main` since 2026-12-27 and for the next alpha:
+  32-bit FLAC needs no report of its own,
+  because others have reported it and proposed the fix;
+  [the facts that could be added there](../troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)
+  are written down.
+- In 0.2.1-alpha.5:
   UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).
@@ -196,12 +210,13 @@ and the check of the volume never said silent while a volume was up in eight sta
 On the phone itself `cmd audio set-volume 3 0` was not tried yet:
 its two readings are looked at the next time the phone is plugged in,
 before anything plays there.
-0.2.1-alpha.4 is on both,
-and it is what runs on the computer since 2026-12-27 04:06.
+0.2.1-alpha.4 is on the phone.
+0.2.1-alpha.5 is on the computer;
+the player that runs there since 2026-12-27 09:05 is still alpha.4,
+until the owner quits it and starts it again.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder
-  the next time songs are measured;
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
   at the moment every song is.
 
 ## Not before
@@ -213,6 +228,14 @@ and it is what runs on the computer since 2026-12-27 04:06.
 
 ## Seen and left
 
+- Three places of the Android app where work that ends late could undo a newer choice,
+  found on 2026-12-27 among 39 that were read:
+  the pause after a file that could not be read on (`engine_worker_render_block.rs`),
+  the watch of the chosen folder (`watchGrantedTree`)
+  and the answer of the system's trash question (`TrashMediaStoreRequest`).
+  Each needs two events within milliseconds or under the system's own dialog,
+  and nothing is lost,
+  so they stay (**Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).

@@ -96,7 +96,7 @@ not Android TalkBack.
 
 ## Entry recommendation and its tradeoff
 
-- **Query-first accessibility focus:**
+- Query-first accessibility focus:
    start the separate Search task on its editable field,
   with Back available by reverse navigation and the result list next.
   Pro:
@@ -105,7 +105,7 @@ not Android TalkBack.
   Con:
   Back is not the first announced control,
   and native edit-focus/keyboard behavior needs a separate verification gate before claiming this works.
-- **Back-first accessibility focus:**
+- Back-first accessibility focus:
    start on the leading Back action,
   then move to the query and results.
   Pro:
@@ -113,7 +113,7 @@ not Android TalkBack.
   Con:
   Search entry takes another gesture before reaching the field.
   Both Search-first variants should keep the result list adjacent in traversal before moving to the left browser/deck.
-- **Reuse ordinary-player folder-first traversal unchanged:**
+- Reuse ordinary-player folder-first traversal unchanged:
    keep D39's full folder region and deck before Search.
   Pro:
   spatial order stays familiar.
@@ -138,12 +138,12 @@ The user may correct or veto this policy in chat.
 
 ## Adopted goals requiring later native verification
 
-- **Search entry:**
+- Search entry:
    orient the user to the just-opened destination without
   losing the Back path or forcing traversal through the full left browser first.
   Edit focus,
   TalkBack focus and hardware keyboard focus are separate.
-- **Result rows:**
+- Result rows:
    expose a single action target with folder/track type,
   own name,
   disambiguating parent context and the real action (“open folder”,
@@ -152,12 +152,12 @@ The user may correct or veto this policy in chat.
   without duplicate title speech or an icon-only cue.
   Visible D59 bold/accent highlights need not be read out as a separate colored fragment.
   The app must not announce a parent-only track as a Search result (D60).
-- **Dynamic statuses:**
+- Dynamic statuses:
    when a current-query result list or confirmed no-match/unavailable state changes,
   announce the meaningful change without claiming completed coverage
   during a partial read or stealing text edit focus on each key.
   Do not announce a fabricated hit count or an unsupported recovery path.
-- **Navigation:**
+- Navigation:
    explicit Back returns to player;
   successful folder/track result activation also returns to player.
   Return focus should land on meaningful,
@@ -171,7 +171,7 @@ The user may correct or veto this policy in chat.
   A current track absent from the retained page uses the deck's current context without inventing a page change.
   Target removal has a folder-context fallback;
   exact native focus and spoken sequence remain unverified.
-- **Reflow and targets:**
+- Reflow and targets:
    readable text at the measured 100%/200% scales,
   an actual 48dp minimum action target and a focus indicator cannot be
   proven by keyboard-closed screenshots or a debug result row without handlers.

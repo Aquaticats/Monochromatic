@@ -5,8 +5,7 @@ kept as the investigating agent wrote it.
 Written by a Pi run on the writer pool,
 asked for by the Claude Code session "CI setup coverage and rule enforcement".
 Nothing in it is decided.
-What is done about it stands in
-[the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
+What is done about it stands in [the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
 Files it names under `keep/` are gone.
 
 ## How 249 packages could get the speed tests rule HFM asks for
@@ -425,7 +424,7 @@ reads and fsyncs rather than a time because enterprise SSDs hide disk cost (`DSK
 ### A. A command a person waits for (53)
 
 In order of preference:
-1. **Count the operations when that is what costs**:
+1. Count the operations when that is what costs:
    start the built command on a fixture and count files opened,
    child processes started and reads,
    through a counting fake or `strace --summary`.
@@ -507,9 +506,9 @@ with the turn order alternated each round as `how_fast_a_prompt_is.rs:471-490` d
 
 Cheapest test,
 also fitting `RG2` (one linear pass):
-- **Two sizes,
+- Two sizes,
   one run,
-  ratio**:
+  ratio:
   `measureTwoSizeRatio` and `expectLinearTimeGrowth` already exist at `package/test-harness/core-expect/src/two-size-ratio.ts:384` and `:646` (`README.md:17-52`:
   thread CPU clock by default so another process cannot stretch one arm;
   alternating rounds;
@@ -598,8 +597,8 @@ and a package with no runtime or a network-bound worker has no speed of ours to 
 
 Confirmed,
 what exists:
-- **Ratio of two sizes and linear growth,
-  TypeScript**:
+- Ratio of two sizes and linear growth,
+  TypeScript:
   `package/test-harness/core-expect/src/two-size-ratio.ts` (`measureTwoSizeRatio` `:384`,
   `expectLinearTimeGrowth` `:646`,
   exported at `src/index.ts:16-17`).
@@ -608,36 +607,36 @@ what exists:
   trimmed paired ratio,
   spread cited at `README.md:38-45`.
   No callers outside its own test.
-- **Turn-taking ratio against a control process,
-  TypeScript**:
+- Turn-taking ratio against a control process,
+  TypeScript:
   `timeAgainstDoingNothing` at `package/claude-code-plugin/source/src/running-committed-hooks-in-tests/answer-time-against-a-hook-that-does-nothing.ts:77`,
   with its process runner and manifest reader beside it (`index.ts:19-42`).
   Fixed 5 rounds,
   minimum of each side,
   control always first,
   no threshold inside (callers set it).
-- **Turn-taking ratio against a last release,
-  Rust**:
+- Turn-taking ratio against a last release,
+  Rust:
   `take_turns` (`:467`),
   `middle` (`:511`) and `ratio` (`:554`) are private functions inside `package/async-prompt/cli/tests/how_fast_a_prompt_is.rs`;
   nothing else can import them.
   Positive-control pattern at `:688-740`.
-- **Latency statistics and bounds verdict,
-  Rust**:
+- Latency statistics and bounds verdict,
+  Rust:
   `package/git-policy/cli.bench/src/latency_statistics.rs` (median,
   p95,
   MAD,
   paired rounds,
   paired deltas) and `latency_verdict.rs:1-6` (fail on a bound).
   Private to that bench binary.
-- **Work counters instead of time,
-  Rust**:
+- Work counters instead of time,
+  Rust:
   `package/linter/monochromatic-lint/src/counted_work.rs:1-10` (thread-local counters for parses,
   scans,
   extractions,
   bytes),
   copied per module rather than shared.
-- **Syscall counting**:
+- Syscall counting:
   `package/ide/app/bin/strace-summary.ts` parses `strace --summary-only` rows;
   `package/git-policy/cli.bench/src/measure_git_git.rs:338-406` builds `strace` arguments.
 
@@ -651,7 +650,7 @@ confirmed by the absence above:
    and the threshold carried by the caller as `LQM` asks.
    Today `timeAgainstDoingNothing` has no alternation and no threshold,
    and the Rust version is trapped in one package's test file.
-2. **A shared operation-count helper for `DSK`**:
+2. A shared operation-count helper for `DSK`:
    no package starts a command and returns counts of opens,
    stats,
    reads or child process starts through one API.
@@ -690,7 +689,7 @@ and first the smallest set that turns a written test into a CI failure.
    threshold from the spread printed beside it (`LQM`).
    `before-enter/cli` is Rust,
    so write it against `git-policy/cli.bench`'s statistics or wait for piece 6.
-3. **The six hooks that dominate an agent's latency and have no time test yet**:
+3. The six hooks that dominate an agent's latency and have no time test yet:
    `pi-plugin/guardrail`,
    `pi-plugin/statusline`,
    `pi-plugin/terminal-title`,
@@ -703,14 +702,14 @@ and first the smallest set that turns a written test into a CI failure.
    alternate the arm order per round (`:110-126`) and take the threshold as an argument so the eight callers stop repeating the comparison.
    One file,
    verified by the 8 existing tests.
-5. **The `DSK` operation-count helper plus its first three callers**:
+5. The `DSK` operation-count helper plus its first three callers:
    `environment/launcher`,
    `cargo-shadow/cli`,
    `pnpm-shadow/cli` (each sits in front of every command a person runs here),
    counting child processes and files opened.
    Precedents:
    `run_check_cost_tests.rs:1-12` and `ide/app/bin/strace-summary.ts`.
-6. **Give `take_turns`/`ratio` a home and move `how_fast_a_prompt_is.rs` onto it**:
+6. Give `take_turns`/`ratio` a home and move `how_fast_a_prompt_is.rs` onto it:
    one Rust test-support crate with its own tests,
    the prompt test unchanged in behaviour.
    This unlocks every Rust command in sort A and the Rust hooks in sort B.
@@ -723,12 +722,12 @@ and first the smallest set that turns a written test into a CI failure.
    `toml-edit/core`,
    `music-player/search-core`.
    One package per hour.
-8. **The first-picture group (sort D) inside the launch tests already in work**:
+8. The first-picture group (sort D) inside the launch tests already in work:
    `terminal/app` and `file-manager/app` (`doc/audit/ci-review-of-2026-12-24-which-missing-tests-are-real.md:50-76`),
    then `music-player/desktop-app` (measure the first frame against the library already built),
    then `windows-firewall/pop-up-app` (time from receiving the question to the window showing).
    Each is one assertion added to a test that already starts the window.
-9. **The single HTML-page generators and web apps (rest of D)**:
+9. The single HTML-page generators and web apps (rest of D):
    one ratio test each comparing the generated page against a fixed fixture page,
    or a count of DOM nodes built before first paint.
 10. **A written exemption list for sort F** (28 packages) where the other exemptions live,

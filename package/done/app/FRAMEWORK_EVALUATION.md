@@ -137,25 +137,25 @@ A framework solves problems Done doesn't have.
 
 ## Web Components frameworks considered
 
-- **Lit 3.0**:
+- Lit 3.0:
    Most mature WC library.
    SSR is experimental ("Lit Labs"),
    only Node (not Bun).
    Repository appears less actively maintained than desired.
    Good for components,
    no app architecture.
-- **Enhance**:
+- Enhance:
    Full WC app framework with file-based routing and WASM SSR.
    Small team/community,
    routing tied to Architect/AWS deployment model.
    Too niche for a competition.
-- **Stencil**:
+- Stencil:
    Ionic's WC compiler.
    Component compiler,
    not app framework.
    No routing,
    no server integration.
-- **Plain custom elements**:
+- Plain custom elements:
    No framework needed for 5 screens and 3-4 reusable elements.
 
 ## Chosen approach: vanilla TS + Bun.serve() + Bun.build()

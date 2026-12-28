@@ -152,8 +152,7 @@ const HELPER_EXIT_BOUND: Duration = Duration::from_secs(5);
 ///  bubblewrap,
 ///  and `pgrep`.
 /// Why:
-///       A test seam can pass missing or immediately failing programs to check each error names
-///  the broken part.
+///       A test seam can pass missing or immediately failing programs to check each error names the broken part.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,8 +405,7 @@ impl OrcaProcess {
     ///      `pub fn host_process_roots(&self) -> Vec<u32>`.
     ///  The ordered pair `[helper_pid, supervisor_pid]` in an owned vector.
     /// Why:
-    ///       The keyboard monitor accepts only processes whose parent chain reaches one of these
-    ///  session-owned roots,
+    ///       The keyboard monitor accepts only processes whose parent chain reaches one of these session-owned roots,
     ///  so no Orca from another session or the host can use it.
     ///
     /// In TS you'd write (pseudocode):

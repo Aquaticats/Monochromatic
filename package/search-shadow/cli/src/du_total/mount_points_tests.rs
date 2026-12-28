@@ -221,8 +221,7 @@ fn mount_list_keeps_the_type_after_the_separator_and_the_top_mount() {
 /// while overlay,
 /// FUSE,
 /// Btrfs,
-/// bcachefs and an unknown type
-/// are not counted.
+/// bcachefs and an unknown type are not counted.
 #[test]
 fn only_the_verified_types_count_their_own_tree() {
     for zero_type in ["proc", "sysfs", "cgroup", "cgroup2"] {

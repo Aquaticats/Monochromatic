@@ -233,7 +233,7 @@ The owner's "just like how we did it for neuralwatt" adopts that plan's answers 
   (measured `47.84.193.37` and `43.98.173.108`,
   identical listing bodies),
   so route identity is unaffected.
-- **Credential seams stay per harness**:
+- Credential seams stay per harness:
   Pi resolves its stored credential
   (`~/.pi/agent/auth.json` already holds a `qwen-token-plan-individual` key,
   measured) then `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` then `QWEN_TOKEN_PLAN_API_KEY` in the environment
@@ -257,7 +257,7 @@ The owner's "just like how we did it for neuralwatt" adopts that plan's answers 
   the research report documents 393,216 max output for the `deepseek-v4.1-flash` family
   while pi-ai's sibling catalog records 384,000;
   the catalog row wins.
-- **Media skip rule**:
+- Media skip rule:
   a facts row whose kind is not chat is never served,
   and an id absent from both the facts table and the snapshot
   whose name marks it media
@@ -525,7 +525,7 @@ and it exposed three separate causes of a stale route.
 Each is fixed in `package/dsh-plugin/qwen-token-plan-individual`
 and measured against the live web profile.
 
-1. **Boot writer-lock race**
+1. Boot writer-lock race
    (`DEFAULT_LOCK_WAIT_MS` 2 s versus a measured 11 s boot hold of `package.json.lock`).
    Fixed with the mount-race retry budget
    (`QWEN_TOKEN_PLAN_INDIVIDUAL_MOUNT_RACE_RETRY_ATTEMPTS`,
@@ -533,13 +533,13 @@ and measured against the live web profile.
    documented in the package README under "Mount-race writes".
    Commit `5eaa6f875d`.
 
-1. **Capture-once credentials**
+1. Capture-once credentials
    (the credentials service was read at `apply`,
    before the loader registered it).
    Fixed with the lazy `getCredentials` thunk plus `lookupQwenTokenPlanIndividualCredentials` bounded poll.
    Commit `5eaa6f875d`.
 
-1. **Nested reload transactions**
+1. Nested reload transactions
    (`HMR transactions cannot be nested`,
    `@deepseek-ai/dsh-hmr` `runExclusive`,
    `lib/index.js:749`).

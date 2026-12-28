@@ -6,7 +6,7 @@
 
 #### Server Optimization
 
-**Status**:
+Status:
 High priority,
 application performance
 
@@ -19,7 +19,7 @@ application performance
 
 #### Network Optimization
 
-**Status**:
+Status:
 High priority,
 latency reduction
 
@@ -32,7 +32,7 @@ latency reduction
 
 #### Container Performance
 
-**Status**:
+Status:
 Normal priority,
 deployment efficiency
 

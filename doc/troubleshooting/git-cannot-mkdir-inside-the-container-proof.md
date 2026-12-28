@@ -40,8 +40,7 @@ fatal: could not create leading directories of '/work/two/.git': Permission deni
 and `package/git-policy/cli.container-tests/src/bin/service_manager_proof.rs` stopped at the same step;
 the fix is in the section `What fixed it, and what the proofs print now` below.
 Its `make_worktrees` step (`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`)
-makes a second worktree with
-`/usr/bin/git worktree add --quiet --detach /work/two`,
+makes a second worktree with `/usr/bin/git worktree add --quiet --detach /work/two`,
 and that call fails as above.
 A run on 2026-11-27 reached one container holding 257 transient units,
 with both releases copied in,
@@ -55,23 +54,23 @@ The run's output is kept at
 Each probe ran in a fresh container of that image,
 with `--rm --network=none --security-opt=label=disable`:
 
-- **Not the directory's owner or mode**:
+- Not the directory's owner or mode:
   `mkdir /work/two` succeeds from the container's shell in the same container,
   immediately after Git's `mkdir` of the same path failed.
   `/work` is `drwxr-xr-x 1000:1000`,
   left by the image build,
   and `/tmp` behaves the same way.
-- **Not the user**:
+- Not the user:
   the failure is identical at `--user=0` and `--user=1000`.
-- **Not the syscall number**:
+- Not the syscall number:
   a direct `syscall(83)`,
   the legacy `mkdir`,
   from Python in the same container returns 0 and creates the directory.
-- **Not only `/work`**:
+- Not only `/work`:
   `git init /tmp/zz`,
   `git worktree add /tmp/wt-one` and `git worktree add /work2/wt` all fail the same way,
   so the path is not what decides it.
-- **Not visible to the round as AppArmor**:
+- Not visible to the round as AppArmor:
   `journalctl --since -25 min --lines 3000` holds no `apparmor="DENIED"` or `audit` denial,
   and `dmesg` is not readable from a session (`Operation not permitted`).
   The records are in `/var/log/audit/audit.log`,
@@ -247,8 +246,7 @@ Every machine is removed however the run ends.
 and `stop_machine` and `remove_kept_machines` are on `ProofContext` in
 `package/git-policy/cli.container-tests/src/service_manager_proof_context.rs`;
 `remove_kept_machines` removes every container this run started.
-`run_arm` in `package/git-policy/cli.container-tests/src/service_manager_proof_run.rs`
-starts its machine,
+`run_arm` in `package/git-policy/cli.container-tests/src/service_manager_proof_run.rs` starts its machine,
 and `run_proof` in the same file and `prove` in
 `package/git-policy/cli.container-tests/src/service_manager_proof_install_proof.rs`
 call `remove_kept_machines` however the steps end,

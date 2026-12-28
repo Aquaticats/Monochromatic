@@ -30,6 +30,14 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+/* oxlint-disable test-import/require-eventual-artifact -- The stand-in runs as source and must read the four Windows guest paths without loading the built program every host command starts it for. */
+import {
+  WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
+  WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
+  WINDOWS_RUN_COMMIT_SETUP_PATH,
+} from '../../windows-guest-paths.ts';
+/* oxlint-enable test-import/require-eventual-artifact */
 
 /**
  State directory the stand-in reads its world from.
@@ -1955,56 +1963,6 @@ function emulateWindowsCommandBody(body: string,): {
 }
 
 /**
- Loads the guest paths of the two scripts a Windows `run-commit` pushes. They
- come from the built program, which is loaded here and not at the start of this
- stand-in: it starts anew for each call of a test, and most calls need no path.
-
- @returns guest path of the setup script and of the command script
- */
-async function windowsRunCommitPaths(): Promise<{
-  readonly command: string;
-  readonly setup: string;
-}> {
-  /**
-   The two paths as the program under test names them.
-   */
-  const {
-    WINDOWS_RUN_COMMIT_COMMAND_PATH,
-    WINDOWS_RUN_COMMIT_SETUP_PATH,
-  } = await import('../../../dist/final/node/index.mjs');
-  return {
-    command: WINDOWS_RUN_COMMIT_COMMAND_PATH,
-    setup: WINDOWS_RUN_COMMIT_SETUP_PATH,
-  };
-}
-
-/**
- Ending of the PowerShell script files a Windows guest runs.
- */
-const SCRIPT_FILE_ENDING = '.ps1';
-
-/**
- Tells which phase of a Windows `run-commit` a guest command body starts from
- its pushed file.
-
- @param body - PowerShell body the call runs in the guest
-
- @returns the phase, or `none` for every other body
- */
-async function windowsRunCommitPhaseOf(body: string,): Promise<'command' | 'none' | 'setup'> {
-  // A body that names no script file starts none, and needs no path to tell.
-  if (!body.includes(SCRIPT_FILE_ENDING,))
-    return 'none';
-  /**
-   Guest paths of both pushed scripts.
-   */
-  const paths = await windowsRunCommitPaths();
-  if (body.includes(paths.setup,))
-    return 'setup';
-  return body.includes(paths.command,) ? 'command' : 'none';
-}
-
-/**
  Records one Windows run-commit guest script the stand-in received.
 
  @param kind - setup or command
@@ -2027,15 +1985,11 @@ async function recordWindowsRunCommitStep({
     .MVM_FAKE_HOST_ALIAS
     ?? '';
   /**
-   Guest paths of both pushed scripts.
-   */
-  const runCommitPaths = await windowsRunCommitPaths();
-  /**
    Guest path the phase's script was pushed to.
    */
   const guestPath = (kind === 'setup')
-    ? runCommitPaths.setup
-    : runCommitPaths.command;
+    ? WINDOWS_RUN_COMMIT_SETUP_PATH
+    : WINDOWS_RUN_COMMIT_COMMAND_PATH;
   /**
    Script text the machine now holds, or the launcher body when no file stands.
    */
@@ -2283,14 +2237,6 @@ async function runWindowsGuestInner({
         markerEntries.push(entry,);
     }
     /**
-     Guest paths of the dev-tools layer. They are loaded here and not at the start of this program, which starts anew
-     for each call of a test and would load the whole built program each time.
-     */
-    const {
-      WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
-      WINDOWS_DEV_TOOLS_MANIFEST_PATH,
-    } = await import('../../../dist/final/node/index.mjs');
-    /**
      Guest manifest file the stand-in writes.
      */
     const manifestPath = standInGuestFile(WINDOWS_DEV_TOOLS_MANIFEST_PATH,);
@@ -2498,11 +2444,7 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
-    /**
-     Phase of a Windows run-commit this body starts, when it is one.
-     */
-    const phase = await windowsRunCommitPhaseOf(body,);
-    if (phase === 'setup') {
+    if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
       await recordWindowsRunCommitStep({
         kind: 'setup',
         script: body,
@@ -2526,7 +2468,7 @@ async function runWindowsGuestInner({
     /**
      Body the stand-in emulates: the pushed command script for the command phase.
      */
-    const emulationBody = (phase === 'command')
+    const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
       ? await recordWindowsRunCommitStep({
         kind: 'command',
         script: body,
@@ -2862,11 +2804,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
     'base64',
   )
     .toString('utf16le',);
-  /**
-   Phase of a Windows run-commit this body starts, when it is one.
-   */
-  const phase = await windowsRunCommitPhaseOf(body,);
-  if (phase === 'setup') {
+  if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
     await recordWindowsRunCommitStep({
       kind: 'setup',
       script: body,
@@ -2888,7 +2826,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   /**
    Body the stand-in emulates: the pushed command script for the command phase.
    */
-  const emulationBody = (phase === 'command')
+  const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
     ? await recordWindowsRunCommitStep({
       kind: 'command',
       script: body,

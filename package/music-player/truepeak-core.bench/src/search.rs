@@ -71,8 +71,7 @@ pub fn sweep(
 ///  stores the point plus its worst too-quiet level,
 ///  violator count and budget gap.
 /// Why:
-///  the keys let `rank` sort with a named comparator that needs no captured
-///  `target_secs` value and no closure.
+///  the keys let `rank` sort with a named comparator that needs no captured `target_secs` value and no closure.
 struct Ranked {
     /// The scored candidate this row carries.
     point: Scored,
@@ -90,8 +89,7 @@ struct Ranked {
 ///     then by fewest violators
 ///     and closest budget gap.
 /// Why:
-///     `rank` sorts with this named comparator instead of a closure capturing
-///     `target_secs`.
+///     `rank` sorts with this named comparator instead of a closure capturing `target_secs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

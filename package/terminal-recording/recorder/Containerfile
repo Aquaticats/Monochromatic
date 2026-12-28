@@ -15,6 +15,8 @@ ARG NODE_ARCHIVE_URL
 ARG NODE_ARCHIVE_SHA256
 ARG ASCIINEMA_URL
 ARG ASCIINEMA_SHA256
+ARG PWSH_ARCHIVE_URL
+ARG PWSH_ARCHIVE_SHA256
 ARG NODE_PTY_URL
 ARG NODE_PTY_INTEGRITY
 ARG NODE_ADDON_API_URL
@@ -25,6 +27,7 @@ ARG RUST_TOOLCHAIN_VERSION
 # producing an image whose tools cannot be verified.
 RUN test -n "${NODE_ARCHIVE_URL}" && test -n "${NODE_ARCHIVE_SHA256}" \
       && test -n "${ASCIINEMA_URL}" && test -n "${ASCIINEMA_SHA256}" \
+      && test -n "${PWSH_ARCHIVE_URL}" && test -n "${PWSH_ARCHIVE_SHA256}" \
       && test -n "${NODE_PTY_URL}" && test -n "${NODE_PTY_INTEGRITY}" \
       && test -n "${NODE_ADDON_API_URL}" && test -n "${NODE_ADDON_API_INTEGRITY}" \
       && test -n "${RUST_TOOLCHAIN_VERSION}" \
@@ -50,6 +53,17 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
     && chmod 0755 /usr/local/bin/asciinema \
     && asciinema --version
 
+# PowerShell from the release archive, checksum verified against the
+# chromapm lock. The runtime stays in this local image and is never committed.
+RUN curl --fail --location --show-error "${PWSH_ARCHIVE_URL}" --output /tmp/powershell.tar.gz \
+    && printf '%s  %s\n' "${PWSH_ARCHIVE_SHA256}" /tmp/powershell.tar.gz | sha256sum --check --strict \
+    && mkdir --parents /opt/powershell \
+    && tar --extract --file /tmp/powershell.tar.gz --directory /opt/powershell \
+    && chmod 0755 /opt/powershell/pwsh \
+    && ln --symbolic /opt/powershell/pwsh /usr/local/bin/pwsh \
+    && rm /tmp/powershell.tar.gz \
+    && pwsh --version
+
 # WireGuard's wg tool, plus copies of wg and ip under /usr/local/bin.
 # On a workstation AppArmor profiles match /usr/bin/wg and /usr/bin/ip by path
 # and reach into containers, refusing files those programs need; a copy in
@@ -65,6 +79,7 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # README control examples use to reach the session's control socket.
 RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgrep \
       mesa libglvnd libdrm wayland libxkbcommon wayland-protocols openbsd-netcat \
+      fish zsh \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
     && cp /usr/bin/rg /usr/local/bin/rg \
@@ -74,6 +89,8 @@ RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgre
     && age --version \
     && age-keygen --version \
     && rg --version \
+    && /usr/bin/fish --version \
+    && /usr/bin/zsh --version \
     && /usr/local/bin/ip -V \
     && wayland-scanner --version \
     && nc -h >/dev/null 2>&1 \

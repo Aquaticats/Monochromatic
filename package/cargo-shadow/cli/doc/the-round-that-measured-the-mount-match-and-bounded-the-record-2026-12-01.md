@@ -1,6 +1,6 @@
 # cargo-shadow: what the match against the record of mount points costs, and what bounds the record
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 The round's branch is
 `perf/cargo-shadow-cli-what-matching-a-path-against-the-record-of-mount-points-costs-is-measured-and-the-record-does-not-grow-without-end`,
@@ -318,8 +318,8 @@ with the reason beside them.
 
 ## 4. What removes an entry from the record, and the control that holds it
 
-**This section describes what this round built,
-and the code no longer holds it.**
+This section describes what this round built,
+and the code no longer holds it.
 The bound was withdrawn with the line shape it wrote,
 before any release carried either,
 by the decision record named at the head of this page;
@@ -613,7 +613,7 @@ and they stand here as what this round chose.
 - **The record keeps `Names(Vec<PathBuf>)`** rather than carrying the prepared spellings,
   so the module's public surface is unchanged;
   the preparation lives in `MountTable`.
-- **The harness is not committed**:
+- The harness is not committed:
   it is a measurement tool,
   not part of the crate,
   and the page says how to write it again.

@@ -3,8 +3,7 @@
 //! the lock against a second pass,
 //! Podman's containers,
 //! images and volumes,
-//! then the pause
-//! processes.
+//! then the pause processes.
 
 /// What:
 /// `use std::fs::File;` imports an open file.
@@ -165,19 +164,17 @@ use crate::lean::podman_real::{
 };
 
 /// What:
-/// `use crate::remembered_checkouts::{...};` imports the records of checkouts in which podman was called.
+/// `use crate::remembered_checkout_on_its_mount::checkouts_for_a_pass;` imports the step that reads the records and judges each checkout by its mount.
 /// Why:
-/// A pass without `--repository` reads the names from all remembered checkouts.
+/// A pass without `--repository` reads the names from all remembered checkouts,
+/// forgets those gone on the disk that is still there,
+/// and keeps every named image and volume when one may only be out of reach.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { forgetCheckout, parentIsThereAndReadable, readRememberedCheckouts } from './remembered_checkouts.ts';
+/// import { checkoutsForAPass } from './remembered_checkout_on_its_mount.ts';
 /// ```
-use crate::remembered_checkouts::{
-    forget_checkout,
-    parent_is_there_and_readable,
-    read_remembered_checkouts,
-};
+use crate::remembered_checkout_on_its_mount::checkouts_for_a_pass;
 
 /// The exit status of a pass that judged everything it lists and failed at nothing.
 pub const PASS_RAN: u8 = 0;
@@ -232,8 +229,7 @@ const STATE_FOLDER_NAME: &str = "podman-lean";
 /// What:
 ///     `state_directory` is `$XDG_STATE_HOME/podman-lean`,
 ///     or `~/.local/state/podman-lean`,
-///     or nothing when neither
-///     variable is set.
+///     or nothing when neither variable is set.
 ///     `var_os` reads a variable of the environment;
 ///     `?` returns nothing at once when it is unset.
 /// Why:
@@ -263,8 +259,7 @@ pub fn state_directory() -> Option<PathBuf> {
 ///     also when the process is killed.
 /// Why:
 ///     A pass from the timer and one a person starts would otherwise both ask for the same removals,
-///     and the second
-///     would report as failures the things the first had removed.
+///     and the second would report as failures the things the first had removed.
 ///     The lock covers one account's pass and no more.
 ///
 /// In TS you'd write (pseudocode):
@@ -292,8 +287,7 @@ pub fn lock_the_pass(state: &Path) -> Result<Option<File>, String> {
 ///     that may change what it holds),
 ///     and answers its exit status.
 ///     `u8` is a small whole number (0 to 255),
-///     the width an
-///     exit status has;
+///     the width an exit status has;
 ///     its sibling `i32` would allow values the system cuts off.
 /// Why:
 ///     The whole program past its command line.
@@ -411,30 +405,13 @@ fn leftovers(
         }
     }
     if let Some(state) = &pass.state {
-        match read_remembered_checkouts(state) {
-            Ok(records) => {
-                for recorded in records {
-                    match std::fs::symlink_metadata(&recorded.folder) {
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                            if parent_is_there_and_readable(&recorded.folder) {
-                                let _ = forget_checkout(&recorded.record);
-                            } else {
-                                unreadable.push(format!("{}: {error}", recorded.folder.display()));
-                            }
-                        }
-                        Err(error) => {
-                            unreadable.push(format!("{}: {error}", recorded.folder.display()));
-                        }
-                        Ok(_) => {
-                            if !checkouts.contains(&recorded.folder) {
-                                checkouts.push(recorded.folder);
-                            }
-                        }
-                    }
-                }
+        let (found, reasons) = checkouts_for_a_pass(state, now, GRACE_SECONDS);
+        for folder in found {
+            if !checkouts.contains(&folder) {
+                checkouts.push(folder);
             }
-            Err(reason) => unreadable.push(reason),
         }
+        unreadable.extend(reasons);
     }
     let mut references: HashSet<String> = HashSet::new();
     let mut checkouts_read: usize = 0;

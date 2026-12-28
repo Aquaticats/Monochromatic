@@ -1,7 +1,7 @@
 # The start probe for the ZFS worktree route
 
-**Note,
-2026-11-25:**
+Note,
+2026-11-25:
 where a command in this document begins with `mount-git-worktree-clone-datasets`,
 the name at its head is one root-owned regular file root installs,
 `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`,
@@ -27,8 +27,8 @@ that call a choice open to the project's veto,
 or that put work or a question in the future,
 read as of that acceptance.
 
-**Non-final,
-unapproved proposal by an agent.**
+Non-final,
+unapproved proposal by an agent.
 This document designs one open item of the accepted ZFS worktree design,
 "The start probe a kernel-release answer asks for",
 so that step 6 of the implementation plan can be written.

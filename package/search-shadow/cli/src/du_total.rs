@@ -219,8 +219,7 @@ fn shape_operand(
 /// shortcut declines one operand under a written `/proc/self/mountinfo` text.
 /// Why:
 /// The built-program tests check a container's mount layout,
-/// a root with a foreign mount below it and `-x` from
-/// written lists without mounting anything,
+/// a root with a foreign mount below it and `-x` from written lists without mounting anything,
 /// using the same rule the live command runs.
 ///
 /// In TS you'd write (pseudocode):
@@ -251,8 +250,7 @@ pub fn shortcut_leaves_operand_to_real_du(
 /// What:
 /// `pub fn answer_du_total(name: &str, arguments: &[OsString]) -> Option<i32>` is the one entry the shim calls
 /// for a shadowed `du`.
-/// It answers `Some(exit_code)` only when the whole command is a summarized total that can come from the file
-/// system,
+/// It answers `Some(exit_code)` only when the whole command is a summarized total that can come from the file system,
 /// and `None` when the real `du` must run its own walk.
 /// Why:
 /// The `None` answer is how every other `du` keeps its exact old output and behavior.

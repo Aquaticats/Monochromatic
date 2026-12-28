@@ -110,7 +110,7 @@ Not complete,
 and written by the coordinating session:
 every branch named here waits for a review or for its author.
 
-- **Upstream.**
+- Upstream.
   Asked whether the classification is reported to Pi's upstream project,
   the owner chose "Draft only,
   I post it" (answered between 15:30 and 15:32).
@@ -149,7 +149,7 @@ moved verbatim on 2026-11-23:
   `--overwrite-ignore`).
   This is what the discarding-commands branch does at `26834c0f32`;
   nothing changes there.
-- **An abort in the main worktree**:
+- An abort in the main worktree:
   "Same rule everywhere (Recommended)".
   In the main worktree too,
   `git merge --abort` and the rebase,
@@ -165,8 +165,8 @@ From lines 25207 to 25213 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The number of agents is a level,
-  not a wall.**
+- The number of agents is a level,
+  not a wall.
   This session stopped a run of its own at 10:49:59 because another session's start had made five.
   The owner:
   "\"Forced you stop yours\"?

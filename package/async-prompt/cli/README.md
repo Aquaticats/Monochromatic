@@ -47,7 +47,9 @@ The second row holds `shell` and `character`.
   the work the earlier prompt started ends,
   and nothing of it is painted afterwards.
 
-The recordings use the bash hook loaded from `~/.bashrc`,
+The bash recordings use the bash hook loaded from `~/.bashrc`,
+and the fish,
+zsh and PowerShell recordings use each shell's hook loaded from its own start file,
 the way [Install](#install) says.
 They run in a container,
 which the prompt marks with `⬢ [podman]`;
@@ -64,6 +66,39 @@ and a slow `checks` segment fills in later from its configuration:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-still-light.svg">
 <img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-fish-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-fish-animated-light.svg" width="824" height="200" alt="Terminal recording in fish: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in zsh:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-zsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-zsh-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-zsh-animated-light.svg" width="824" height="200" alt="Terminal recording in zsh: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in PowerShell 7:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-pwsh-animated-light.svg" width="824" height="200" alt="Terminal recording in PowerShell: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
 
@@ -92,7 +127,7 @@ the Up and Backspace keys recall the command and correct it to a successful one:
 </picture>
 </a>
 
-**Known issues**:
+Known issues:
 the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,
 including overpainting the start of a wrapped typed line,
 losing late rows after clear screen or a completion listing,
@@ -122,43 +157,30 @@ Nothing updates it for you:
 replace the program with the one from a newer release.
 It is not on crates.io yet.
 
-Add the line for your shell to its start file yourself.
-The bash,
-zsh and fish hooks do nothing in a non-interactive shell,
-and loading a hook more than once adds no duplicate hook.
+Then run:
+
+```text
+# a terminal
+async-prompt init
+```
+
+Tick the shells that should have it.
+`async-prompt init --every-shell` does it for all of them without a question,
+and `async-prompt init --no-shell` takes every line out again.
+`async-prompt init bash` prints the hook for one shell,
+such as the code that the line in a start file runs.
+That line goes into `~/.bashrc`,
+`~/.zshrc`,
+`~/.config/fish/config.fish`
+or the file that PowerShell calls `$PROFILE`,
+each where your variables put it.
+The line does nothing when `async-prompt` is not on your `PATH`,
+and the bash,
+zsh and fish hooks do nothing in a non-interactive shell.
+Loading a hook more than once adds no duplicate hook.
 The zsh and PowerShell hooks keep a handler the shell already has,
 such as a `TRAPWINCH` or an Enter binding,
 and call it.
-
-Bash:
-
-```sh
-# ~/.bashrc
-eval "$(async-prompt init bash)"
-```
-
-Zsh:
-
-```sh
-# ~/.zshrc
-eval "$(async-prompt init zsh)"
-```
-
-Fish:
-
-```fish
-# ~/.config/fish/config.fish
-async-prompt init fish | source
-```
-
-PowerShell,
-on Linux and Windows,
-in the file that `$PROFILE` names:
-
-```powershell
-# the file $PROFILE names
-Invoke-Expression (async-prompt init pwsh | Out-String)
-```
 
 `async-prompt init powershell` prints the same hook as `init pwsh`,
 on Windows too.

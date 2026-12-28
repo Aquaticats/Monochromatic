@@ -50,8 +50,7 @@ and continues only after it is declared.
   `processkit` `3.3.4`.
 - Clone origin:
   `https://github.com/ZelAnton/ProcessKit-rs`,
-  cloned with
-  `gh repo clone ZelAnton/ProcessKit-rs <scratch>/source/processkit -- --depth 1 --branch v3.3.4`,
+  cloned with `gh repo clone ZelAnton/ProcessKit-rs <scratch>/source/processkit -- --depth 1 --branch v3.3.4`,
   tag `v3.3.4`,
   commit `ba1a6fe77cedad7e1ceeb9f30b158c94b5dc1bb6`,
   commit date `2026-08-22T10:52:18Z`.
@@ -128,8 +127,7 @@ f3823a3eb651bbce65985fc945218eb2a42b4c3dc42896d42c1f88a09a2a5886  LICENSE
 - VM manager:
   `mvm`,
   backend `libvirt`,
-  invoked from `~/Monochromatic` as
-  `./node_modules/.bin/launcher exec -- mvm --backend libvirt <verb>`.
+  invoked from `~/Monochromatic` as `./node_modules/.bin/launcher exec -- mvm --backend libvirt <verb>`.
 - Guest name:
   `vwo-processkit-1`.
 - Guest image:
@@ -151,8 +149,7 @@ f3823a3eb651bbce65985fc945218eb2a42b4c3dc42896d42c1f88a09a2a5886  LICENSE
   created only for this run and destroyed by name with
   `./node_modules/.bin/launcher exec -- mvm --backend libvirt destroy vwo-processkit-1`
   until that command answers done,
-  then checked gone with
-  `./node_modules/.bin/launcher exec -- mvm --backend libvirt list`.
+  then checked gone with `./node_modules/.bin/launcher exec -- mvm --backend libvirt list`.
   `destroy --all`,
   `update` and `remove-template` are never used.
 - Host libvirt session daemon workaround discovered before guest creation,
@@ -171,19 +168,14 @@ f3823a3eb651bbce65985fc945218eb2a42b4c3dc42896d42c1f88a09a2a5886  LICENSE
   This run did not stop or alter `mvm-libvirt-session.service`
   and did not touch any other run's guest.
   To run its own guest without changing that shared daemon,
-  this run started its own transient user unit `pk1-virtqemud.service`
-  running `/usr/bin/virtqemud --timeout=120`
+  this run started its own transient user unit `pk1-virtqemud.service` running `/usr/bin/virtqemud --timeout=120`
   in the host user manager's initial user namespace (`/proc/3710103/uid_map` read `0 0 4294967295`),
   with a private short runtime directory `/run/user/1000/pk1/r`
   and private config directory `/run/user/1000/pk1/c`,
   because the QEMU monitor socket path length limit chose the short directories;
-  it symlinked `/run/user/1000/pk1/r/libvirt/virtlogd-sock` to the existing
-  `/run/user/1000/libvirt/virtlogd-sock`
-  because the host AppArmor `virtlogd` profile allows only the standard
-  `/run/user/@{uid}/libvirt/virtlogd*` paths,
-  and it passed
-  `XDG_RUNTIME_DIR=/run/user/1000/pk1/r` and
-  `XDG_CONFIG_HOME=/run/user/1000/pk1/c`
+  it symlinked `/run/user/1000/pk1/r/libvirt/virtlogd-sock` to the existing `/run/user/1000/libvirt/virtlogd-sock`
+  because the host AppArmor `virtlogd` profile allows only the standard `/run/user/@{uid}/libvirt/virtlogd*` paths,
+  and it passed `XDG_RUNTIME_DIR=/run/user/1000/pk1/r` and `XDG_CONFIG_HOME=/run/user/1000/pk1/c`
   to every `mvm` call for this guest.
   The unit has `TasksMax=4096`,
   `MemoryMax=16G`,
@@ -231,8 +223,7 @@ All host-to-guest commands run from `~/Monochromatic`.
 Guest commands are issued through
 `./node_modules/.bin/launcher exec -- mvm --backend libvirt exec vwo-processkit-1 -- '<PowerShell line>'`
 or by pushing a script with `mvm push` and running it in the guest.
-Host commands that can be long run under
-`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no`.
+Host commands that can be long run under `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no`.
 
 Host preparation and guest lifecycle:
 
@@ -279,8 +270,7 @@ each download checked against the publisher SHA-256 before use):
   installed with `vc_redist.x64.exe /install /quiet /norestart`.
   This is a runtime prerequisite for the publisher's cargo-nextest binary,
   not candidate code;
-  the failed nextest logs are kept under
-  `keep/guest-logs-2026-12-21/upstream-nextest-all.log`,
+  the failed nextest logs are kept under `keep/guest-logs-2026-12-21/upstream-nextest-all.log`,
   `keep/guest-logs-2026-12-21/upstream-nextest-default.log` and
   `keep/guest-logs-2026-12-21/upstream-nextest-minimal.log`.
 - Rust toolchain installation inside the guest:
@@ -504,8 +494,7 @@ Guest consumer-boundary commands and scripts:
   purpose non-Windows platform backends;
   cannot execute Windows x64 Job Object code.
 - CI `loom` (ubuntu-latest):
-  exact command `RUSTFLAGS=--cfg loom cargo test --release --lib -- --nocapture`
-  in `loom`;
+  exact command `RUSTFLAGS=--cfg loom cargo test --release --lib -- --nocapture` in `loom`;
   purpose model-checks pure PID-lifecycle lock-free protocols;
   the Linux-only harness cannot touch Windows Job Object calls.
 - CI `coverage` (ubuntu-latest):
@@ -667,8 +656,7 @@ Guest consumer-boundary commands and scripts:
   an empty archive was created at its `x86_64-w64-mingw32\16.2.0\libgcc_eh.a` with its `ar.exe`,
   matching the earlier Windows guest record.
   Fetch and setup errors before the first successful build:
-  - First fetch script failed on `Expand-Archive` because `Get-CheckedFile` returned an array with
-    `Write-Output`;
+  - First fetch script failed on `Expand-Archive` because `Get-CheckedFile` returned an array with `Write-Output`;
     switching status lines to `Write-Host` fixed it.
   - `mvm push` uses the host basename,
     not the guest path;
@@ -775,8 +763,7 @@ Guest consumer-boundary commands and scripts:
   0 failed,
   0 skipped;
   log `upstream-nextest-minimal-3.log`.
-  The flaky test was
-  `pipeline::tests::buffered_pipeline_timeout_keeps_prefix_and_surfaces_group_failure`,
+  The flaky test was `pipeline::tests::buffered_pipeline_timeout_keeps_prefix_and_surfaces_group_failure`,
   which failed its first try and passed `TRY 2`.
 
 #### Nextest failures before the final CI runs
@@ -850,8 +837,7 @@ Guest consumer-boundary commands and scripts:
 ### Upstream stress suite
 
 - Command:
-  `PROCESSKIT_STRESS=1 cargo test --all-features --test stress -- --test-threads=1`
-  in `C:\pi\src\processkit`,
+  `PROCESSKIT_STRESS=1 cargo test --all-features --test stress -- --test-threads=1` in `C:\pi\src\processkit`,
   same guest and offline environment.
 - Result:
   exit 0,
@@ -916,8 +902,7 @@ Guest consumer-boundary commands and scripts:
   File roles and worktrees are recorded in each `runs/<runId>/` folder.
 - Initial failed consumer attempt:
   before Git was added to the consumer PATH,
-  3 `pipe-close` runs wrote
-  `worker-error.txt` with `git spawn: program not found`,
+  3 `pipe-close` runs wrote `worker-error.txt` with `git spawn: program not found`,
   and the tree wait timed out with `gitCount=0 pingCount=1 standinCount=3`.
   Their whole output is in `keep/consumer-initial-failed-git-runs-2026-12-21/`.
   Adding `C:\pi\git\cmd` to PATH made all 9 final runs include all 12 processes.
@@ -940,8 +925,7 @@ kill-pwsh-3   worker max=64.1  survivors=0  session pwsh end=1.7 conhost end=62.
 
 - In each run,
   supervisor.log recorded `mechanism=JobObject`,
-  the worker recorded `pipe eof`
-  followed by `worker exiting`,
+  the worker recorded `pipe eof` followed by `worker exiting`,
   and the supervisor recorded `worker ended outcome=Exited(0)`
   then `kill_all=ok`.
   Full per-process rows (pid,
@@ -949,8 +933,7 @@ kill-pwsh-3   worker max=64.1  survivors=0  session pwsh end=1.7 conhost end=62.
   image,
   command line,
   end time,
-  survived) for every run are in
-  `keep/consumer-boundary-results-2026-12-21/consumer-summary.json`
+  survived) for every run are in `keep/consumer-boundary-results-2026-12-21/consumer-summary.json`
   and `keep/consumer-boundary-results-2026-12-21/runs/<runId>/result.json`.
 - Process that outlived an ending:
   no worker,
@@ -980,10 +963,8 @@ kill-pwsh-3   worker max=64.1  survivors=0  session pwsh end=1.7 conhost end=62.
   A private-daemon list was attempted after the private unit was stopped and is kept as the failed
   `keep/mvm-list-after-destroy.log`;
   the default list is the absent check.
-- The private `pk1-virtqemud.service` unit was stopped and is absent from
-  `systemctl --user list-units --all`;
-  its runtime directories `/run/user/1000/pk1` and
-  `/run/user/1000/vwo-processkit-1` were removed.
+- The private `pk1-virtqemud.service` unit was stopped and is absent from `systemctl --user list-units --all`;
+  its runtime directories `/run/user/1000/pk1` and `/run/user/1000/vwo-processkit-1` were removed.
   No process or unit from this run remains in `ps` or `systemctl --user list-units`;
   the only matching unit is the driver's own `pi-validate-windows-job-object-processkit-1.service`.
   `mvm-libvirt-session.service` and other runs' guests were not touched;

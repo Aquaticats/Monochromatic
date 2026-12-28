@@ -11,7 +11,7 @@ and campaign task live here.
 
 ## Properties
 
-- **Byte round-trip**:
+- Byte round-trip:
   every generated structurally-valid document
   (declarations,
    custom properties,
@@ -19,12 +19,12 @@ and campaign task live here.
   statement and block at-rules,
    adversarial strings,
    varied trivia) parses and stringifies byte-identically.
-- **Totality**:
+- Totality:
   an arbitrary string either parses (and then must round-trip byte-exactly) or throws `CssParseError`;
    no other failure mode exists.
-- **Structural sharing**:
+- Structural sharing:
   a keep-everything transform returns the identical root reference.
-- **postcss differential oracle**:
+- postcss differential oracle:
   postcss accepts every generated document css-edit accepts,
   and reproduces the same bytes from its own CST.
 

@@ -1034,8 +1034,7 @@ A type not on that list (`overlay`,
 an unknown type) is walked.
 A Btrfs top-level mount (mount root field `/`) counts its whole tree,
 while a Btrfs subvolume mount (root field `/subvol`,
-same source) is skipped when that whole file system is already
-counted.
+same source) is skipped when that whole file system is already counted.
 A folder that is no mount point of its own,
 such as a Btrfs subvolume whose device differs from its parent's,
 stays as it is and is walked.
@@ -1486,7 +1485,8 @@ In this repository it is installed by `chromapm` from the toolchain plan
 checks its `sha256` against the lock,
 and unpacks it into a folder named for the version,
 with a `current` link beside it;
-the environment launcher puts `.cache/search-shadow-bin` first on PATH,
+in an agent shell,
+chromapm's shell hook puts `.cache/search-shadow-bin` first on `PATH`,
 ahead of `.cache/chromapm-bin`,
 which holds the locked ripgrep.
 

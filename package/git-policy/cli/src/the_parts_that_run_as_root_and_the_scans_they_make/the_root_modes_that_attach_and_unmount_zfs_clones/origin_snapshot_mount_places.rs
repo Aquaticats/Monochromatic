@@ -70,8 +70,7 @@ pub(crate) struct OriginSnapshotMountPlaces {
     /// The receipts folder.
     pub(crate) receipts: ReceiptsFolder,
     /// The clone mount results folder that already stands and may be written,
-    /// where a refusal is filed under an origin-snapshot name when the origin snapshot
-    /// results folder cannot be made.
+    /// where a refusal is filed under an origin-snapshot name when the origin snapshot results folder cannot be made.
     pub(crate) fallback_receipts: ReceiptsFolder,
 }
 

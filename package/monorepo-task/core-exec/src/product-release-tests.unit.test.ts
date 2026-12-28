@@ -83,6 +83,7 @@ type Job = {
   readonly 'runs-on'?: unknown;
   readonly env?: Readonly<Record<string, string>>;
   readonly strategy?: {
+    readonly 'fail-fast'?: boolean;
     readonly matrix?: {
       readonly include?: readonly Readonly<Record<string, unknown>>[];
     };
@@ -436,59 +437,64 @@ await describe({
             const { jobs, } = await workflowOf('ide-release.yml',);
             const tests = jobs.tests ?? {};
             const build = jobs.build ?? {};
-            /**
-             The expression that picks the tests job's machine.
-             */
-            const testsRunsOn = ((typeof tests['runs-on']) === 'string') ? tests['runs-on'] : '';
-            expect(testsRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
-            expect(testsRunsOn,).toContain("'ubuntu-latest'",);
-            expect(testsRunsOn,).toContain('nscloud-ubuntu-24.04-amd64-16x32-with-features',);
-            expect(testsRunsOn,).toContain('namespace-features:container.privileged=true',);
-            expect(testsRunsOn,).not.toContain('nscloud-cache',);
-            /**
-             The expression that picks a build leg's machine.
-             */
-            const buildRunsOn = ((typeof build['runs-on']) === 'string') ? build['runs-on'] : '';
-            expect(buildRunsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
-            expect(buildRunsOn,).toContain('matrix.runner',);
-            expect(buildRunsOn,).toContain('matrix.preferred',);
-            /**
-             The build matrix legs, each with GitHub's runner and the one it prefers.
-             */
-            const include = build.strategy?.matrix?.include ?? [];
-            for (const { arch, runner, preferred, } of [
+            for (const { job, x64Runner, } of [
               {
-                arch: 'x64',
-                runner: 'ubuntu-24.04',
-                preferred: [
-                  'nscloud-ubuntu-24.04-amd64-16x32-with-features',
-                  'namespace-features:container.privileged=true',
-                ],
+                job: tests,
+                x64Runner: 'ubuntu-latest',
               },
               {
-                arch: 'arm64',
-                runner: 'ubuntu-24.04-arm',
-                preferred: 'ubuntu-24.04-arm',
+                job: build,
+                x64Runner: 'ubuntu-24.04',
               },
             ]) {
               /**
-               The matrix entry of this architecture.
+               The expression that picks a leg's machine.
                */
-              const entry = include.find(function isArch(candidate: Readonly<Record<string, unknown>>,): boolean {
-                return candidate.arch === arch;
-              },);
-              expect(entry,).toBeDefined();
-              expect(entry?.runner,).toBe(runner,);
+              const runsOn = ((typeof job['runs-on']) === 'string') ? job['runs-on'] : '';
+              expect(runsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
+              expect(runsOn,).toContain('matrix.runner',);
+              expect(runsOn,).toContain('matrix.preferred',);
               /**
-               The JSON text of the runner the leg prefers.
+               The matrix legs, each with GitHub's runner and the one it prefers.
                */
-              const preferredText = entry?.preferred;
-              expect(typeof preferredText,).toBe('string',);
-              /**
-               The runner the leg prefers, read from its JSON text.
-               */
-              const preferredRunner: unknown = ((typeof preferredText) === 'string') ? JSON.parse(preferredText,) : null;
-              expect(preferredRunner,).toStrictEqual(preferred,);
+              const include = job.strategy?.matrix?.include ?? [];
+              expect(include.map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
+                return entry.arch;
+              },),).toEqual(['x64', 'arm64',],);
+              for (const { arch, runner, preferred, } of [
+                {
+                  arch: 'x64',
+                  runner: x64Runner,
+                  preferred: [
+                    'nscloud-ubuntu-24.04-amd64-16x32-with-features',
+                    'namespace-features:container.privileged=true',
+                  ],
+                },
+                {
+                  arch: 'arm64',
+                  runner: 'ubuntu-24.04-arm',
+                  preferred: 'ubuntu-24.04-arm',
+                },
+              ]) {
+                /**
+                 The matrix entry of this architecture.
+                 */
+                const entry = include.find(function isArch(candidate: Readonly<Record<string, unknown>>,): boolean {
+                  return candidate.arch === arch;
+                },);
+                expect(entry,).toBeDefined();
+                expect(entry?.runner,).toBe(runner,);
+                /**
+                 The JSON text of the runner the leg prefers.
+                 */
+                const preferredText = entry?.preferred;
+                expect(typeof preferredText,).toBe('string',);
+                /**
+                 The runner the leg prefers, read from its JSON text.
+                 */
+                const preferredRunner: unknown = ((typeof preferredText) === 'string') ? JSON.parse(preferredText,) : null;
+                expect(preferredRunner,).toStrictEqual(preferred,);
+              }
             }
             for (const job of [tests, build,]) {
               /**
@@ -519,13 +525,15 @@ await describe({
             const checksums = jobs.checksums ?? {};
             const release = jobs.release ?? {};
             expect(needsOf(tests,),).toContain('detect',);
-            for (const needed of ['detect', 'tests', 'android-checks',])
+            for (const needed of ['detect', 'tests', 'android-checks', 'desktop-e2e',])
               expect(needsOf(buildAndroid,),).toContain(needed,);
             expect(buildAndroid.if,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true'",);
             for (const needed of [
               'detect',
               'tests',
               'android-checks',
+              'desktop-e2e',
+              'build-linux-x64',
               'build-desktop',
               'build-flatpak',
               'build-android',
@@ -536,11 +544,14 @@ await describe({
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(checksums.if,).toContain("needs.tests.result == 'success'",);
             expect(checksums.if,).toContain("needs.android-checks.result == 'success'",);
+            expect(checksums.if,).toContain("needs.desktop-e2e.result == 'success'",);
             for (const needed of [
               'detect',
               'tests',
               'android-checks',
+              'desktop-e2e',
               'checksums',
+              'build-linux-x64',
               'build-desktop',
               'build-flatpak',
             ])
@@ -549,7 +560,28 @@ await describe({
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.checksums.result == 'success'",);
             expect(release.if,).toContain("needs.detect.outputs.dry_run == 'true'",);
+            expect(release.if,).toContain("needs.desktop-e2e.result == 'success'",);
             expect(release.if,).toContain("needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success'",);
+          },
+        },),
+        it({
+          name: 'runs its tests on x86_64 and ARM64 Linux, with the ARM64 leg on Ubuntu 26.04 for KDE Frameworks 6',
+          fn: async function twoLegs() {
+            const { jobs, } = await workflowOf('music-player-release.yml',);
+            const tests = jobs.tests ?? {};
+            /**
+             The expression that picks the tests job's machine.
+             */
+            const runsOn = ((typeof tests['runs-on']) === 'string') ? tests['runs-on'] : '';
+            expect((tests.strategy?.matrix?.include ?? [])
+              .map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
+                return entry.arch;
+              },),).toEqual(['x64', 'arm64',],);
+            expect(tests.strategy?.['fail-fast'],).toBe(false,);
+            expect(runsOn,).toContain("matrix.arch == 'arm64'",);
+            expect(runsOn,).toContain("'ubuntu-26.04-arm'",);
+            expect(runsOn,).toContain("'ubuntu-latest'",);
+            expect(runsOn,).not.toContain("'ubuntu-24.04-arm'",);
           },
         },),
         it({
@@ -659,6 +691,7 @@ await describe({
             expect(steps[tools]?.with?.tools,).toBe(repoSetup.with?.tools,);
             expect(steps[cache]?.with?.path,).toBe(restore.with?.path,);
             expect(steps[cache]?.with?.key,).toBe(restore.with?.key,);
+            expect(steps[cache]?.with?.key,).toContain('runner.arch',);
             expect(steps[evidence]?.if,).toContain('steps.rust-tests.outcome == \'failure\'',);
             expect(setup.with,).toBeUndefined();
             expect(text,).not.toContain('actions/cache/save',);

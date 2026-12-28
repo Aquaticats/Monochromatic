@@ -3,8 +3,7 @@
 //! for a text size and for a six-digit memory value with its MB unit,
 //! and the step and button descriptions the caller gives reach assistive technology.
 //! What:
-//! the tests build the component alone on the testing backend and read its element boxes and accessible
-//! properties.
+//! the tests build the component alone on the testing backend and read its element boxes and accessible properties.
 //! Why:
 //! the memory setting (D144) reuses this component with a larger cell,
 //! a six-digit number and its own step and button descriptions,

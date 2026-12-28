@@ -12,8 +12,7 @@
 //! so a font-family literal naming another family makes the editor draw another machine's fallback;
 //! D143 makes the field,
 //! the help signature and the insert column take the window's own font,
-//! and the field must still grow and wrap its text without leaving the pane at either end of the
-//! text-size setting.
+//! and the field must still grow and wrap its text without leaving the pane at either end of the text-size setting.
 //! Note:
 //! the four texts of the Settings Text size group (pane titles,
 //! group heading letter,

@@ -9,7 +9,7 @@ What lives on when that folder goes is the code,
 the tests,
 the README's sentences and the commits this report names.
 
-**UNAPPROVED AND NON-FINAL.**
+UNAPPROVED AND NON-FINAL.
 The owner declares completion.
 
 The worktree is `~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-the-launcher-finds-a-batch-list-whatever-day-it-was-written-on-shown-by-one-stand-in-round-started-from-a-file-of-briefs`,

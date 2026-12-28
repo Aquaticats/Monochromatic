@@ -11,31 +11,6 @@
 //region Constants
 
 /**
- Extensions whose files a shell reads as scripts.
- */
-const SHELL_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
-  '.bash',
-  '.bats',
-  '.dash',
-  '.ksh',
-  '.sh',
-  '.zsh',
-]);
-
-/**
- Program names a shebang line can name, after its folder is dropped.
- */
-const SHELL_SHEBANG_PROGRAM_NAMES: ReadonlySet<string> = new Set([
-  'ash',
-  'bash',
-  'dash',
-  'ksh',
-  'mksh',
-  'sh',
-  'zsh',
-]);
-
-/**
  First two characters of a line that names the program reading the file.
  */
 const SHEBANG_MARKER = '#!';
@@ -235,46 +210,9 @@ function fileExtensionOf(path: string,): string {
 
 //endregion Readers
 
-//region Predicates
-
-/**
- Reports whether a file is one a shell reads as a script.
- 
- @param path - file path
- 
- @param text - the file's text, which carries its shebang when it has one
- 
- @returns whether the name or the first line makes this a shell script
- 
- @example
- ```ts
- isShellScriptFile({ path: '/repo/clean.sh', text: 'echo hi\n' }); // true
- isShellScriptFile({ path: '/repo/cleanup', text: '#!/bin/bash\necho hi\n' }); // true
- ```
- */
-function isShellScriptFile({
-  path,
-  text,
-}: {
-  readonly path: string;
-  readonly text: string;
-},): boolean {
-  if (SHELL_SCRIPT_EXTENSIONS.has(fileExtensionOf(path,),))
-    return true;
-  /**
-   Program the first line names, when it names one.
-   */
-  const shebangProgram = shellShebangProgramName(text,);
-  return ((typeof shebangProgram) === 'string')
-    && SHELL_SHEBANG_PROGRAM_NAMES.has(shebangProgram,);
-}
-
-//endregion Predicates
-
 export {
   fileExtensionOf,
   firstLineOf,
-  isShellScriptFile,
   NO_SHEBANG_PROGRAM,
   shellShebangProgramName,
 };

@@ -12,6 +12,157 @@ Literal `for` loop bindings preserve both forms for expansion-provenance checks.
 Callers can distinguish commands that run while the script is evaluated
 from commands only stored inside function bodies.
 
+## Script files of fish and PowerShell
+
+A script file is recognized by its ending or its first line:
+`.bash`,
+`.bats`,
+`.dash`,
+`.ksh`,
+`.sh`,
+`.zsh`,
+`.fish`,
+`.ps1` and `.psm1`,
+and shebangs for `ash`,
+`bash`,
+`dash`,
+`fish`,
+`ksh`,
+`mksh`,
+`powershell`,
+`pwsh`,
+`sh` and `zsh`.
+`isShellScriptFile` answers whether a file is one of those.
+`shellScriptLanguageOf` names the language that reads it.
+Bash-syntax files keep the `unbash` readers.
+Fish and PowerShell files are read in their own shell words,
+because the Bash parser does not read their syntax.
+Fish scripts use a line reader;
+PowerShell scripts use the same PowerShell 7 reader that judges Claude Code's `PowerShell` tool calls.
+
+### Fish scripts
+
+A fish script's simple commands are read with fish quoting,
+escapes,
+comments,
+line continuation and `(...)` or `$(...)` command substitution.
+The deletion guard recognizes `rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete` behind the same program wrappers as in Bash.
+A target carrying a fish variable (`$d`,
+`"$d"`,
+`$d[1]`,
+`$$d`,
+`{$d}`),
+a command substitution or a collapsed broader path is refused;
+single-quoted text and redirection targets are left alone.
+Fish has no here-documents,
+so a fish script never triggers the script here-document guard,
+and Bash `<<WORD` syntax inside one is left alone.
+
+### PowerShell scripts
+
+A PowerShell script is read by the PowerShell 7 reader described below,
+the same reader that judges Claude Code's `PowerShell` tool calls.
+The deletion guard recognizes `Remove-Item` and its default aliases `del`,
+`erase`,
+`rd` and `ri` case-insensitively,
+beside `rm`,
+`rmdir`,
+`unlink` and `shred`.
+It understands `-Path` and `-LiteralPath` with a separate or colon value,
+resolves shortened parameter names when only one parameter starts with them
+(`-Rec` for `-Recurse`),
+skips the values of the other PowerShell parameters it knows,
+and refuses `$d`,
+`${d}`,
+`$env:TEMP`,
+`$(...)`,
+`(...)` and `@(...)` targets as computed.
+A parameter the reader does not know leaves that whole command alone,
+and so does a target on a drive without files:
+`Remove-Item Env:$name` takes a variable away,
+and `Function:`,
+`Variable:` and `Alias:` are the others.
+A deletion command fed by a pipeline reports `another-program-supplies-the-paths`.
+A PowerShell here-string counts as a here-document for the script file guard,
+while a here-string inside a comment or an ordinary string does not.
+
+### What the fish line reader does not read
+
+A fish script is not evaluated:
+a variable assigned from a deletion program's name,
+an alias or function defined by the script,
+and a nested `fish -c` script string are not followed,
+and commands inside an expression the reader does not split are left alone,
+because refusing useful work is worse than missing a finding there.
+
+## PowerShell 7 reading and checks
+
+For Claude Code's `PowerShell` tool the package exports `readPowerShellCommands` and `checkPowerShellCommand`.
+PowerShell script files use the same reader.
+The reader tokenizes a PowerShell 7 subset into words and operators,
+keeping each word's source spelling,
+quoted value,
+literal characters,
+and whether a variable,
+subexpression,
+or splatting expression computes it.
+It reads ASCII single and double quotes and the typographic quotes PowerShell treats alike.
+It reads these like a single quote:
+U+2018,
+U+2019,
+U+201A and U+201B,
+and these like a double quote:
+U+201C,
+U+201D and U+201E.
+It walks statements,
+loops,
+script blocks,
+parenthesized expressions,
+here-strings,
+and literal nested `pwsh -Command` or `Invoke-Expression` scripts.
+Commands it cannot follow (an unterminated quote,
+here-string,
+block comment or group,
+a computed command name,
+and unread keywords or .NET type-member calls) come back as unread reasons rather than a silent allow.
+PowerShell scripts are not evaluated:
+a variable assigned from a deletion program's name,
+an alias or function defined by the script,
+and a computed nested script string are not followed,
+and commands inside an unread expression are left alone,
+because refusing useful work is worse than missing a finding there.
+
+`checkPowerShellCommand` applies the Bun test ban,
+process-name wait loops,
+real-Git mutations,
+and the literal deletion path rule to those commands.
+The deletion check covers `Remove-Item` and its aliases,
+`rm`,
+`rmdir`,
+`unlink`,
+`shred`,
+and `find -delete`,
+including paths another command supplies through a pipeline,
+variable paths,
+and collapsed targets such as `/`,
+a Windows drive root,
+a folder of Windows right under a drive (`C:\Users`,
+`C:\Windows`,
+`C:\Program Files`,
+`C:\Program Files (x86)`,
+`C:\ProgramData`),
+the home folder,
+a top-level folder,
+a doubled separator,
+or `undefined` and `null` segments.
+A PowerShell here-string is a string literal in a tool call and is not refused there;
+adding the first here-string to a script file is refused by the script file guard.
+An unread construct leaves the caller free to allow the call with a sentence for the agent.
+The reader is a subset of PowerShell 7 grammar and does not execute PowerShell.
+
 ## Every word and expression form
 
 A nested command is reported wherever the shell grammar can put one.
@@ -581,10 +732,14 @@ since a quoted delimiter still hands the shell the same script characters.
 `findLiteralRmPathsInCommand` also reads the script files a Bash command runs from disk,
 relative to that call's working directory:
 a shell with a file operand (`bash deploy.sh`,
-`busybox sh deploy.sh`),
+`busybox sh deploy.sh`,
+`fish deploy.fish`,
+`pwsh -File cleanup.ps1`),
 `source` or `.` with a file,
 and a command word carrying a path separator whose file starts with a shell shebang
-(`./cleanup` with `#!/bin/bash`).
+(`./cleanup` with `#!/bin/bash`,
+`./cleanup.fish`,
+`./cleanup.ps1`).
 It follows the command's own words only,
 so a script that runs another script is not followed,
 and a file that cannot be read gives no finding and logs at debug level.

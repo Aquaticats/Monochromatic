@@ -222,8 +222,7 @@ fn an_unreadable_clock_record_stops_every_removal() {
 }
 
 /// A stopped container that ended eight days ago is the one user of a volume made then;
-/// the volume is dangling only
-/// once the container is removed.
+/// the volume is dangling only once the container is removed.
 fn a_stopped_container_that_alone_mounts_a_volume() -> World {
     let ended: i64 = wall() - 8 * DAY;
     let row: String = format!(
@@ -475,7 +474,7 @@ fn a_removed_checkout_is_forgotten_while_another_still_keeps_its_name() {
 }
 
 #[test]
-fn a_missing_checkout_whose_parent_is_gone_is_not_forgotten() {
+fn a_checkout_that_went_with_its_parent_folder_is_forgotten() {
     let world: World = two_repositories_with_old_and_young();
     checkout_naming(&world, "checkout-a", "localhost/a:old");
     let parent: PathBuf = world.at("gone-parent");
@@ -490,9 +489,42 @@ fn a_missing_checkout_whose_parent_is_gone_is_not_forgotten() {
     let (status, said) = world.pass_without_repository(true);
     assert_eq!(status, PASS_RAN, "{said}");
     assert!(
-        record.exists(),
-        "the record was forgotten while its parent was gone"
+        !record.exists(),
+        "the record stayed while its parent was gone on the same mount"
     );
-    assert!(said.contains("would remove 0 images"), "{said}");
-    assert!(said.contains(&canonical.display().to_string()), "{said}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(!said.contains(&canonical.display().to_string()), "{said}");
+}
+
+#[test]
+fn a_staged_file_left_in_the_records_folder_does_not_hide_another_checkout() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let records_folder: PathBuf = world.at("state").join("checkouts");
+    fs::create_dir_all(&records_folder).expect("records folder");
+    fs::write(records_folder.join(".tmpLeftover"), b"").expect("staged leftover");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(
+        !said.contains("a remembered checkout could not be read"),
+        "{said}"
+    );
+}
+
+#[test]
+fn an_empty_record_at_a_records_name_does_not_hide_another_checkout() {
+    let world: World = two_repositories_with_old_and_young();
+    checkout_naming(&world, "checkout-a", "localhost/a:old");
+    let records_folder: PathBuf = world.at("state").join("checkouts");
+    fs::create_dir_all(&records_folder).expect("records folder");
+    let empty_record: PathBuf = records_folder.join("0000000000000001");
+    fs::write(&empty_record, b"").expect("empty record");
+    let (status, said) = world.pass_without_repository(true);
+    assert_eq!(status, PASS_RAN, "{said}");
+    assert!(said.contains("would remove 1 images"), "{said}");
+    assert!(
+        !said.contains("a remembered checkout could not be read"),
+        "{said}"
+    );
 }

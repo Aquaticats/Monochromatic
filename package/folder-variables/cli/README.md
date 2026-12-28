@@ -10,6 +10,58 @@ and this program never touches `PATH`.
 It is the small `cd` variable manager the owner asked for.
 The design is in `doc/planning/variables-that-a-folder-sets-after-cd.md`.
 
+## What it looks like
+
+The recordings show the account's allowed file and the project's file,
+then `cd work/some-project` sets `HCLOUD_LOCATION`,
+and `cd ../..` takes it away again.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+The same scene in fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-fish-animated-light.svg" width="824" height="552" alt="Terminal recording in fish: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+The same scene in bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-bash-animated-light.svg" width="824" height="552" alt="Terminal recording in bash: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+The same scene in zsh:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-zsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-animated-light.svg" width="824" height="552" alt="Terminal recording in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+The same scene in PowerShell 7:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-animated-light.svg" width="824" height="552" alt="Terminal recording in PowerShell: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
 ## What a person sees
 
 A project says what it wants in `.folder-variables.jsonc`:
@@ -197,31 +249,41 @@ and the pattern has to fit the whole value then.
 ## Loading the hook
 
 Put `folder-variables` into a folder on `PATH`,
-then load the hook at the end of the start file of the shell:
+then type:
 
 ```sh
-# ~/.bashrc
-eval "$(folder-variables hook bash)"
+folder-variables init
 ```
 
-```sh
-# ~/.zshrc
-eval "$(folder-variables hook zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-folder-variables hook fish | source
-```
+It shows the shells of this computer in a list,
+and the shells you tick get the hook in the file they read at start.
+`folder-variables init --every-shell` does that for all of them without a question,
+and `folder-variables init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(folder-variables init bash)"`,
+counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The line works in shells without a prompt too,
+so an agent's program that reads the start file once finds the project's variables.
 
 The hook calls what was there before when it wraps `cd`;
 in bash it wraps `pushd` and `popd` the same way.
+In PowerShell it chains a `LocationChangedAction` that was there before and wraps a person's `prompt` function.
 Another hook that wraps them works in either load order.
-It keeps a person's `PROMPT_COMMAND` and `fish_prompt`,
+It keeps a person's `PROMPT_COMMAND`,
+`fish_prompt` and `prompt` function,
+their key bindings,
+`$?`,
 and `set -e`,
 `set -u` and `pipefail` in bash.
+In PowerShell on Linux a variable name keeps its case,
+and setting an empty value is not the same as removing the variable.
 A prompt without a change starts no program:
 the hook compares the project's file and the text of both files with shell builtins,
+or with the calls built into PowerShell and .NET,
 with no marker files and no file times.
 The program starts only when the project's file counts differently or the text of one of the two files changed.
 
@@ -230,10 +292,12 @@ What was set is written down in one exported variable,
 Apply reads it,
 takes back what the old project set and prints plain export and unset lines,
 or `set -gx` and `set -e` in fish,
+or `$env:NAME = '...'` and `$env:NAME = $null` in PowerShell,
 and a new record.
 Without anything managed the record is unset.
 A shell started inside another one,
-such as `bash` in fish or an agent,
+such as `bash` in fish,
+`pwsh` in bash or an agent,
 inherits the record with the variables,
 so it lets go of the project's values when it leaves too.
 A record that cannot be read counts as empty and the terminal says so once.
@@ -246,6 +310,7 @@ so `doctor` can tell a hooked shell from a child shell that only inherited the n
 First it names what is not in order:
 the hook is not loaded in this terminal,
 which includes a child shell that only inherited the hook number,
+a shell of this computer lacks the line in its start file and the command that adds it,
 a file cannot be read or has a mistake with its line,
 or a pattern allows more than it seems.
 Those make it end with status 1.

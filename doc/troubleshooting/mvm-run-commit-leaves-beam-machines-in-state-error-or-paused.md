@@ -24,8 +24,7 @@ A creation that Beam refused,
 met repeatedly that night when the account was full,
 left a machine in state `error` that nothing removed.
 A machine of a run that ended without its teardown was later listed `paused`,
-because every create asks for `--idle-action pause` and the default idle limit is
-fifteen minutes.
+because every create asks for `--idle-action pause` and the default idle limit is fifteen minutes.
 The coordinating session destroyed the 460 machines on 2026-12-18,
 from 10:50 to 11:00 -05:00 (issue #7045 comment).
 
@@ -52,8 +51,7 @@ and it stood until someone ran `mvm --backend beam destroy <name>`.
 
 The installed `beam-client` 0.2.245
 (`beam, version 0.2.245`,
-with `beta9` 0.1.303)
-creates the VM record before it learns whether the machine becomes usable.
+with `beta9` 0.1.303) creates the VM record before it learns whether the machine becomes usable.
 `beta9/cli/vm.py:440-447` runs `vm.create()`:
 
 ```python
@@ -68,8 +66,7 @@ creates the VM record before it learns whether the machine becomes usable.
     _show(vm.info, as_json)
 ```
 
-`beta9/abstractions/vm/__init__.py:498-506` posts the creation request and then
-waits for exec readiness:
+`beta9/abstractions/vm/__init__.py:498-506` posts the creation request and then waits for exec readiness:
 
 ```python
 # beta9/abstractions/vm/__init__.py:498-506, installed beta9 0.1.303
@@ -135,18 +132,15 @@ and the record stayed until someone removed it.
 
 The `github.com/beam-cloud/beta9` repository that Beam's documentation links
 answers 404 through the GitHub API on 2026-12-18,
-so those installed-package lines have no commit-pinned selection link that
-could be loaded.
+so those installed-package lines have no commit-pinned selection link that could be loaded.
 
 ### What mvm did before the fix
 
 `beamCreate` treated a failed create as proof that no machine was its own.
 The pre-fix `package/mvm/cli/src/backend/beam/create.ts`
-(commit `c78c8815c6e3c6beb92f79a4ae028f726dedcbb1`)
-threw on an unreadable answer (`:330-344`),
+(commit `c78c8815c6e3c6beb92f79a4ae028f726dedcbb1`) threw on an unreadable answer (`:330-344`),
 on every refusal (`:413-422`),
-and on an interruption (`:424-438`) without reading Beam's listing or removing the
-machine of the requested name:
+and on an interruption (`:424-438`) without reading Beam's listing or removing the machine of the requested name:
 
 ```ts
 // package/mvm/cli/src/backend/beam/create.ts:413-422 at c78c8815c6e3c6beb92f79a4ae028f726dedcbb1
@@ -177,16 +171,14 @@ machine of the requested name:
 
 A create that timed out,
 whose JSON answer could not be read,
-or that was answered with a record in state `error` reached the same throw
-without a removal.
+or that was answered with a record in state `error` reached the same throw without a removal.
 `run-commit` installed its own guard and signal handler only after
 `beamCreate` returned (`package/mvm/cli/src/backend/beam/run-commit.ts:348-437`),
 so an interrupted or timed-out create was entirely `beamCreate`'s to clean up.
 It cleaned up nothing.
 
 Every create asks Beam for `--idle-action pause`,
-`--auto-resume` and the idle
-limit (`package/mvm/cli/src/backend/beam/create-failure.ts:277-302`):
+`--auto-resume` and the idle limit (`package/mvm/cli/src/backend/beam/create-failure.ts:277-302`):
 
 ```ts
 // package/mvm/cli/src/backend/beam/create-failure.ts:288-292
@@ -201,13 +193,11 @@ An abandoned running machine therefore pauses after its idle limit,
 keeps its disk and saved RAM,
 and stops holding compute.
 It is not deleted by the TTL.
-That is how a machine left by a create whose run ended became one of the
-`paused` ones.
+That is how a machine left by a create whose run ended became one of the `paused` ones.
 
 ### What mvm does now
 
-The fix is in commits `13331109d0ab85d5e37302fa12f4181429ddcb1e` and
-`0cccd98d5f8a825519fd01831bdfd8cb9ce5604e`.
+The fix is in commits `13331109d0ab85d5e37302fa12f4181429ddcb1e` and `0cccd98d5f8a825519fd01831bdfd8cb9ce5604e`.
 Every create route that can leave a machine under the requested name now calls
 `discardFailedCreate` (`package/mvm/cli/src/backend/beam/create-failure.ts:48-70`),
 which calls `discardBeamMachine`
@@ -295,8 +285,7 @@ it names the full name,
 and both commands a person acts with
 (`create-failure.ts:60-69`).
 
-`run-commit` installs its guard and its teardown only after `beamCreate`
-returns,
+`run-commit` installs its guard and its teardown only after `beamCreate` returns,
 and keeps one teardown shared by its guard,
 its signal handler and its own answer
 (`package/mvm/cli/src/backend/beam/run-commit.ts:348-437`,
@@ -322,17 +311,14 @@ a failed command,
 a thrown failure in result or template work,
 and a signal all destroy the machine once.
 `beamCreate` is the create every Beam command uses,
-including the one-shot run in
-`package/mvm/cli/src/backend/beam/exec.ts:522`,
+including the one-shot run in `package/mvm/cli/src/backend/beam/exec.ts:522`,
 so each also removes what a refused create left.
 
 ### Error-state machines and the account processor limit
 
-The issue's first reading suspected that the 419 `error` machines caused the
-night's waits.
+The issue's first reading suspected that the 419 `error` machines caused the night's waits.
 That was corrected in issue #7045:
-Beam's pricing page defines the limit by running vCPUs and excludes paused and
-stopped machines.
+Beam's pricing page defines the limit by running vCPUs and excludes paused and stopped machines.
 The quotes and the real 30-vCPU refusal of 2026-12-17 are in
 [what the Beam backend learns from Beam](../../package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md).
 `create-failure.ts:211-223` counts only machines whose status is `running`:
@@ -360,9 +346,7 @@ not the error-state record.
 
 - mvm after the fix:
   commit `20c4663f9f74c3f426f449283bc68c05a2792041`,
-  with the fix commits
-  `13331109d0ab85d5e37302fa12f4181429ddcb1e` and
-  `0cccd98d5f8a825519fd01831bdfd8cb9ce5604e`.
+  with the fix commits `13331109d0ab85d5e37302fa12f4181429ddcb1e` and `0cccd98d5f8a825519fd01831bdfd8cb9ce5604e`.
 - mvm before the fix:
   parent commit `c78c8815c6e3c6beb92f79a4ae028f726dedcbb1`.
 - Beam command:
@@ -370,22 +354,19 @@ not the error-state record.
   with `beta9` 0.1.303).
 - The real observations are issue #7045's listing (460 machines,
   419 `error`,
-  41 `paused`) and the captured refusal
-  `Error: concurrency_limit_reached: cpu quota exceeded` of 2026-12-17 in
+  41 `paused`) and the captured refusal `Error: concurrency_limit_reached: cpu quota exceeded` of 2026-12-17 in
   [what the Beam backend learns from Beam](../../package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md).
 - No real Beam machine was made for this verification or for the fix.
   Every command in this verification ran against the hand-written stand-in
   `package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts`,
   which reaches no provider and is not a capture of a provider answer
   (`fixture.beam-cli-stand-in.ts:1-15`).
-  Claims about Beam's real behavior rest on issue #7045 and the package records
-  above;
+  Claims about Beam's real behavior rest on issue #7045 and the package records above;
   claims about mvm's cleanup rest on the stand-in and the controls.
 
 ### Runnable harness
 
-The package's own controls drive the built `mvm` against that stand-in with a
-disposable home and state directory:
+The package's own controls drive the built `mvm` against that stand-in with a disposable home and state directory:
 
 ```sh
 # package/mvm/cli: build, then run the three suites named here
@@ -413,8 +394,7 @@ cat "$state/world.json"
 The run behind this record also extracted the pre-fix
 `package/mvm/cli/src` and `package/mvm/cli/package.json` with `git archive` at
 `c78c8815c6e3c6beb92f79a4ae028f726dedcbb1`
-and ran its `src/cli.ts` beside the current built launcher on the same
-scenarios.
+and ran its `src/cli.ts` beside the current built launcher on the same scenarios.
 Both ran inside a disposable container,
 with the worktree mounted read-only,
 the container's own scratch and home folders,
@@ -444,8 +424,7 @@ The controls and the direct scenarios gave these results.
   a same-name refusal left the other caller's machine and its message said why;
   a quota refusal and a generic refusal each ran `beam vm rm` and left no machine;
   an unreadable answer ran `beam vm rm` and left no machine;
-  a capacity refusal on all three tiers ran `beam vm rm` three times and left no
-  machine;
+  a capacity refusal on all three tiers ran `beam vm rm` three times and left no machine;
   `SIGTERM` during a create ran `beam vm rm` and left no machine;
   a refusal whose `rm` failed left the error machine and named
   `mvm --backend beam list` and `mvm --backend beam destroy dev-stuck`.
@@ -461,10 +440,8 @@ Each pre-fix scenario below left the machine standing and logged no `beam vm rm`
 - Generic refusal:
   `Error: VM failed to start` left `mvm-dev-failed` in state `error`.
 - Unreadable answer:
-  the stand-in recorded `mvm-dev-unreadable` in state `running` and printed
-  `not json`;
-  mvm failed with "an answer this code could not read" and left the machine
-  `running`.
+  the stand-in recorded `mvm-dev-unreadable` in state `running` and printed `not json`;
+  mvm failed with "an answer this code could not read" and left the machine `running`.
 - Capacity refusal on every tier:
   the stand-in recorded `mvm-dev-capacity` in state `error` on spot;
   the shared attempt then answered `Error: name already exists`;
@@ -475,22 +452,17 @@ Each pre-fix scenario below left the machine standing and logged no `beam vm rm`
   and its line said "leaving any machine of that name standing".
 - Deadline and a zero-status error answer:
   before the fix,
-  the package record says
-  `removes the machine a create that reached its deadline left` and the
+  the package record says `removes the machine a create that reached its deadline left` and the
   zero-status `error` control were red;
   this run reran them green on the fixed commit.
 
 ### What the controls do not prove
 
 No real Beam machine was created,
-so no real provider listing was read and no claim is made that Beam's gateway
-answers these scenarios identically.
-The stand-in's `newEndsInError` and `newUnreadableAnswer` scenarios are its own
-shapes;
-only the message `concurrency_limit_reached: cpu quota exceeded` is copied from
-a real capture.
-The fix's real-world evidence is the issue's listing and the existing package
-records that named the routes.
+so no real provider listing was read and no claim is made that Beam's gateway answers these scenarios identically.
+The stand-in's `newEndsInError` and `newUnreadableAnswer` scenarios are its own shapes;
+only the message `concurrency_limit_reached: cpu quota exceeded` is copied from a real capture.
+The fix's real-world evidence is the issue's listing and the existing package records that named the routes.
 
 ## Verified workarounds
 
@@ -507,8 +479,7 @@ records that named the routes.
   snapshots,
   templates and additional named disks are separate
   (Beam's [Lifecycle page](https://docs.beam.cloud/v2/vm/lifecycle)).
-- The fix itself is the durable workaround for every route through
-  `beamCreate`:
+- The fix itself is the durable workaround for every route through `beamCreate`:
   it removes the machine of the requested name after a refusal,
   unreadable answer,
   error-state answer,
@@ -520,8 +491,7 @@ records that named the routes.
   a refusal whose words say the name already exists removes nothing,
   because removing it could end another caller's machine.
 - A maker killed outright by `SIGKILL` cannot run its removal.
-  Its machine's `--idle-action pause` and idle limit stop compute and keep its
-  disk and RAM;
+  Its machine's `--idle-action pause` and idle limit stop compute and keep its disk and RAM;
   removal still takes `mvm --backend beam destroy <name>`.
   Tradeoff:
   a pause is not a delete and the disk stays.
@@ -529,14 +499,12 @@ records that named the routes.
 ## What does not work
 
 - Treating a nonzero `beam vm new` as proof that Beam made no machine.
-  Four hundred nineteen machines in state `error` stood from exactly that
-  reading.
+  Four hundred nineteen machines in state `error` stood from exactly that reading.
 - Treating an unreadable answer or a deadline as proof that no machine exists.
   Both left machines in the pre-fix scenarios above.
 - Removing the machine on a name-already-exists refusal.
   The machine belongs to another caller;
-  the fixed command leaves it and says
-  why.
+  the fixed command leaves it and says why.
 - Waiting for TTL or idle pause to clean up a leftover machine.
   TTL pauses or stops it and keeps its disk and memory;
   the 41 `paused` machines stood until they were destroyed.
@@ -544,21 +512,17 @@ records that named the routes.
   The guard was installed after `beamCreate` returned;
   the create's own failure paths had no removal.
 - Blaming the `error` machines for the account's processor waits.
-  The issue's correction and `create-failure.ts:211-223` count only `running`
-  machines;
+  The issue's correction and `create-failure.ts:211-223` count only `running` machines;
   the 460 held no processors,
   though they were still left resources.
 
 ## What is not answered
 
-- Whether Beam's gateway or CLI should delete a VM record it made when the
-  machine ends in state `error`,
+- Whether Beam's gateway or CLI should delete a VM record it made when the machine ends in state `error`,
   or whether keeping it for `beam vm get --json` inspection is intended.
-  Beam's Lifecycle page tells a person to inspect `beam vm get NAME --json` for
-  the error and configuration,
+  Beam's Lifecycle page tells a person to inspect `beam vm get NAME --json` for the error and configuration,
   which suggests keeping the record may be deliberate.
-- Whether a machine in state `error` counts against Beam's account processor
-  limit.
+- Whether a machine in state `error` counts against Beam's account processor limit.
   Beam's pricing page defines concurrent vCPUs as the total CPU running at once
   and says paused and stopped VMs do not count;
   Beam publishes no direct sentence about `error`.
@@ -567,8 +531,7 @@ records that named the routes.
   not a direct provider statement.
 - Which route left each of the 41 `paused` machines.
   The listing gave states and counts,
-  not each machine's create or signal
-  history.
+  not each machine's create or signal history.
 - Whether a real `mvm run-commit` on Beam now removes every route.
   This verification made no real Beam machine;
   only the stand-in controls and the direct scenarios ran.
@@ -594,8 +557,7 @@ No exemption applies.
 
 Searches run on 2026-12-18:
 
-- `gh search issues --repo beam-cloud/beam-client` for
-  `vm error paused`,
+- `gh search issues --repo beam-cloud/beam-client` for `vm error paused`,
   `vm left behind`,
   `concurrency_limit_reached`,
   `paused VM cleanup`,
@@ -603,14 +565,12 @@ Searches run on 2026-12-18:
   no results.
   `gh issue list --repo beam-cloud/beam-client --state all` showed only
   issue #61 (a deploy traceback) and #58 (a PyPI version question).
-- `gh search prs --repo beam-cloud/beam-client` for
-  `vm cleanup`,
+- `gh search prs --repo beam-cloud/beam-client` for `vm cleanup`,
   `pause error state`,
   and `idle_action`:
   no results.
   A `run-commit` search returned unrelated PRs.
-- `gh api repos/beam-cloud/beta9` and `gh repo view beam-cloud/beta9` answer
-  404,
+- `gh api repos/beam-cloud/beta9` and `gh repo view beam-cloud/beta9` answer 404,
   although Beam's documentation footer links that repository;
   its issues,
   PRs,
@@ -642,8 +602,7 @@ Searches run on 2026-12-18:
     but that would remove a record the Lifecycle page tells users to inspect,
     so this is not an architectural limitation and not needed for our defect.
 3.  Are they supporting this use case?
-    Beam's documentation tells users to inspect an error state and remove VMs
-    explicitly;
+    Beam's documentation tells users to inspect an error state and remove VMs explicitly;
     no page promises automatic removal of a failed create.
 4.  Would the repo welcome our contribution?
     `beam-cloud/beam-client` has issues enabled,
@@ -672,8 +631,7 @@ No recommendation to file is made.
 
 ### Readiness check
 
-Recorded on 2026-12-18 against the installed `beam-client` 0.2.245 and
-`beta9` 0.1.303:
+Recorded on 2026-12-18 against the installed `beam-client` 0.2.245 and `beta9` 0.1.303:
 
 - Latest and other maintained release lines:
   the installed releases were tested only by reading their source;
@@ -699,8 +657,7 @@ Recorded on 2026-12-18 against the installed `beam-client` 0.2.245 and
   because no upstream draft exists.
 - Runnable reproduction repository:
   not created,
-  because no upstream draft is recommended and no permission to
-  create one exists.
+  because no upstream draft is recommended and no permission to create one exists.
 - Verdict:
   not an upstream report;
   the fix is in mvm.

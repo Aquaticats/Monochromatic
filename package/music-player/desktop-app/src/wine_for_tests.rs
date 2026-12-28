@@ -50,8 +50,7 @@ use windows::core::{
 /// `runs_under_wine` is true when the program runs under Wine
 /// and false on Windows and on every other system.
 /// Why:
-/// A test that needs a Windows answer Wine does not give
-/// returns early only where this is true.
+/// A test that needs a Windows answer Wine does not give returns early only where this is true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

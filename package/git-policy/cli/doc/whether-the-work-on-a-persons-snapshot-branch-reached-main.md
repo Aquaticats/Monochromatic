@@ -64,8 +64,8 @@ branch `src/native/worktree_copying/worktree_copy_stage_made_object.rs:64-65`,
 `219-252`).
 
 Status on `main`:
-**the safety goal is held in another form;
-the rule itself is not held.**
+the safety goal is held in another form;
+the rule itself is not held.
 Main still records and compares transaction numbers.
 It uses the shared Btrfs filesystem UUID,
 the source UUID and `afterJournalChange=<the last transaction excluded by the journal write>`
@@ -198,7 +198,7 @@ branch `src/native/worktree_copying/worktree_copy_stage_claim.rs:196-207`,
 `467-483`).
 
 Status on `main`:
-**held today.**
+held today.
 The issue 6296 round took this guard into main in `5fca52458e`
 (`fix(git-policy-cli): a release keeps a claim and its records while their stage folder stands`),
 merged by `0cbbc41348`.
@@ -243,8 +243,8 @@ then checks only the maker and the path's private shape before `remove_stage`
 (main `.../worktree_copy_stage_claim_reaping_of_a_claim.rs:186-219`).
 
 Status on `main`:
-**not held for a copy's stage;
-held in another form for an add's stage with a `.made` record.**
+not held for a copy's stage;
+held in another form for an add's stage with a `.made` record.
 The branch's rule for a stage whose folder this account cannot list,
 whose mode is Git's rather than private,
 or whose payload directory cannot be read is also not main's rule:
@@ -303,7 +303,7 @@ Main has no `<identifier>.kept` record,
 no `KEPT_SUFFIX` and no directory-time cache.
 
 Status on `main`:
-**not held.**
+not held.
 It is not a separate safety state on main;
 it is the bound and invalidation companion of the branch's deep proof and failed-look rules.
 
@@ -326,8 +326,8 @@ and has no `createdAfter`,
 no `CLOCK_INVERSION_PHRASE` and no such reason phrase.
 
 Status on `main`:
-**not held;
-the state does not arise in main's transaction proof.**
+not held;
+the state does not arise in main's transaction proof.
 
 ## States the branch makes safe that main leaves unsafe
 
@@ -600,7 +600,7 @@ is deleted as the wrapper's own".
 Is that limit stated on the package's page?
 
 On `main`:
-**no.**
+no.
 `package/git-policy/cli/README.md` does not state it.
 Main's nearest paragraphs are the snapshot section
 (main `README.md:1566-1591`),
@@ -617,8 +617,8 @@ carries a later transaction too and must be renamed onto the stage name before r
 Neither says the owner's sentence.
 
 On the branch:
-**no on the package's page,
-and the branch's tip partly changed the sentence it asks for.**
+no on the package's page,
+and the branch's tip partly changed the sentence it asks for.
 The branch did not change `package/git-policy/cli/README.md`
 (it is absent from the branch's 25 changed files).
 Branch `README.md:1181-1225` says what a snapshot holds and gives no limit for a snapshot deleted as the wrapper's own.

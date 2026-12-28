@@ -168,10 +168,10 @@ export async function runGcloudKeptDiskSweepWorker({
         confirmGone: {
           kind: 'disks',
           name: diskName,
+          zone,
         },
         project,
         what: `deleting Google Cloud disk ${diskName} in ${zone}`,
-        zone,
       },);
       if ((!answer.timedOut) && (answer.status === 0))
         return '';

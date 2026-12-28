@@ -1,8 +1,7 @@
 # Targeted source evidence: leptoskit_plugin_shell
 
 Status:
-agent-written on 2026-12-20 by the targeted-evidence run
-`target-evidence-job-object-leptoskit-plugin-shell-1`;
+agent-written on 2026-12-20 by the targeted-evidence run `target-evidence-job-object-leptoskit-plugin-shell-1`;
 written in the main checkout on branch `main`;
 read-only against the candidate;
 incomplete,
@@ -19,8 +18,7 @@ no ranking and no recommendation,
 and it does not edit the vet report.
 All claims below rest on repository source,
 the published crate archive,
-or GitHub and crates.io API responses read on 2026-12-20
-from a Linux x86-64 host.
+or GitHub and crates.io API responses read on 2026-12-20 from a Linux x86-64 host.
 No runtime Windows behaviour was measured.
 No second reviewer checked this file.
 
@@ -32,21 +30,18 @@ No second reviewer checked this file.
   source repository [`leptoskit/leptoskit`](https://github.com/leptoskit/leptoskit),
   path `crates/leptoskit_plugin_shell`.
 - Clone:
-  made with `gh repo clone leptoskit/leptoskit <scratch>/leptoskit -- --depth 1`
-  into the run's scratch folder;
+  made with `gh repo clone leptoskit/leptoskit <scratch>/leptoskit -- --depth 1` into the run's scratch folder;
   this document cites no scratch path.
   Clone HEAD:
   commit `5ebda724f6a8abfcbbf23e329168ff15e4ecd97c`,
   dated 2026-12-20T21:44:57Z,
   subject `feat(cloud): let operators edit plan prices and per-organisation limits (#1507)`.
 - Release tag:
-  `v0.5.1` points at commit
-  `45e37b927d564d284fc8180c322a728c6410dde2`,
+  `v0.5.1` points at commit `45e37b927d564d284fc8180c322a728c6410dde2`,
   dated 2026-12-14T02:18:09Z.
   GitHub release `v0.5.1` was published 2026-12-14T11:50:07Z.
 - Source mapping:
-  `git diff --stat v0.5.1 HEAD -- crates/leptoskit_plugin_shell`
-  printed no difference.
+  `git diff --stat v0.5.1 HEAD -- crates/leptoskit_plugin_shell` printed no difference.
   The crate directory at clone HEAD is byte-identical to tag `v0.5.1`.
 - crates.io publish:
   version `0.5.1` was created 2026-12-14T11:24:40.315Z,
@@ -60,11 +55,9 @@ No second reviewer checked this file.
   `0.5.0` on 2026-12-13.
 - Published archive check:
   `https://static.crates.io/crates/leptoskit_plugin_shell/leptoskit_plugin_shell-0.5.1.crate`
-  was downloaded and its SHA-256 recomputed as
-  `81ce2e4438f0d8902bcbd4295e1e73826988e36891eabe4d181f572896649ae1`,
+  was downloaded and its SHA-256 recomputed as `81ce2e4438f0d8902bcbd4295e1e73826988e36891eabe4d181f572896649ae1`,
   matching the crates.io checksum.
-  The archive's `.cargo_vcs_info.json` records
-  `git.sha1 = "45e37b927d564d284fc8180c322a728c6410dde2"`
+  The archive's `.cargo_vcs_info.json` records `git.sha1 = "45e37b927d564d284fc8180c322a728c6410dde2"`
   and `path_in_vcs = "crates/leptoskit_plugin_shell"`.
   `diff -rq` between the extracted archive's `src` and `tests` directories
   and the clone's matching directories printed no difference.
@@ -82,8 +75,7 @@ No second reviewer checked this file.
   `.github/workflows/publish.yml:1-22` says the tag trigger starts the publish,
   with provenance attestations for release assets and trusted publishing for crates.
   `.github/workflows/publish.yml:28-32` triggers on `v*` tags.
-  `.github/workflows/publish.yml:114-138` verifies every publishable manifest carries
-  the release tag version.
+  `.github/workflows/publish.yml:114-138` verifies every publishable manifest carries the release tag version.
   `.github/workflows/publish.yml:2107-2246` runs the `publish-crates` job:
   it packages the workspace archives,
   checks consumer evidence,
@@ -107,8 +99,7 @@ No second reviewer checked this file.
   `crates/leptoskit_plugin_shell/Cargo.toml:1-11` declares the candidate package,
   version `0.5.1`,
   inherits the workspace fields,
-  and describes it as
-  `Scoped, bounded, cancellable desktop child processes for LeptosKit.`
+  and describes it as `Scoped, bounded, cancellable desktop child processes for LeptosKit.`
 
 ## Licence and dependency surface
 
@@ -151,11 +142,9 @@ No second reviewer checked this file.
   `cfg(any(target_os = "macos", all(target_os = "linux", not(target_env = "ohos")), target_os = "windows"))`,
   lines 41-46:
   `regex.workspace = true`;
-  `process-wrap` requirement `10.0.1` with `default-features = false` and features
-  `tokio1`,
+  `process-wrap` requirement `10.0.1` with `default-features = false` and features `tokio1`,
   `process-group` and `kill-on-drop`;
-  `tokio` workspace requirement with features
-  `process`,
+  `tokio` workspace requirement with features `process`,
   `io-util`,
   `time`,
   `rt`,
@@ -169,12 +158,10 @@ No second reviewer checked this file.
   `rustix` workspace requirement with feature `process`.
 - Windows target,
   lines 59-60:
-  `windows-sys` requirement `0.61` with features
-  `Win32_Foundation`,
+  `windows-sys` requirement `0.61` with features `Win32_Foundation`,
   `Win32_Security`,
   `Win32_System_Diagnostics_ToolHelp`,
-  `Win32_System_JobObjects` and
-  `Win32_System_Threading`.
+  `Win32_System_JobObjects` and `Win32_System_Threading`.
 - Dev dependencies,
   lines 48-51 and 56-57:
   `tempfile = "3"`,
@@ -209,11 +196,9 @@ No second reviewer checked this file.
   walking `Cargo.lock` dependencies from package `leptoskit_plugin_shell 0.5.1`
   reached 94 package entries across all targets,
   features and dev-dependencies.
-  The closure includes same-repository workspace crates
-  `leptoskit_bridge 0.5.1`,
+  The closure includes same-repository workspace crates `leptoskit_bridge 0.5.1`,
   `leptoskit_log 0.5.1`,
-  `leptoskit_reactive 0.5.1` and
-  `leptoskit_devtools_protocol 0.5.1`;
+  `leptoskit_reactive 0.5.1` and `leptoskit_devtools_protocol 0.5.1`;
   Unix-only packages such as `nix 0.31.4` and `rustix 1.1.6`;
   and wasm and web packages such as `wasm-bindgen 0.2.129`,
   `js-sys 0.3.106`,
@@ -226,38 +211,30 @@ No second reviewer checked this file.
   no lifecycle script,
   no executable or library binary,
   and no generated or downloaded artifact.
-  On Windows the crate uses `windows-sys` generated FFI declarations through its manifest
-  dependency.
+  On Windows the crate uses `windows-sys` generated FFI declarations through its manifest dependency.
   The source tree has one `unsafe` module,
   `src/desktop/process_tree/windows_job.rs`,
   which starts with `#![allow(unsafe_code)]` and carries `SAFETY` comments on its calls.
 - Repository catalog and lock fit:
-  root `rust-catalog.toml` holds
-  `regex` at line 113,
+  root `rust-catalog.toml` holds `regex` at line 113,
   `rustix` at line 117,
   `serde` at line 129,
   `serde_json` at line 130,
-  `tempfile` at line 140 and
-  `tokio` at line 141.
+  `tempfile` at line 140 and `tokio` at line 141.
   It has no entry for `leptoskit_plugin_shell`,
   `leptoskit_bridge`,
   `process-wrap`,
-  `windows-sys` or
-  `thiserror`.
-  `package/async-prompt/cli/Cargo.lock` already has
-  `windows-sys`,
+  `windows-sys` or `thiserror`.
+  `package/async-prompt/cli/Cargo.lock` already has `windows-sys`,
   `regex`,
   `rustix`,
   `serde`,
-  `serde_json` and
-  `tempfile`,
+  `serde_json` and `tempfile`,
   but not `leptoskit_plugin_shell`,
   `leptoskit_bridge`,
   `process-wrap`,
-  `thiserror` or
-  `tokio`.
-  The candidate manifest also uses literal version requirements for
-  `process-wrap`,
+  `thiserror` or `tokio`.
+  The candidate manifest also uses literal version requirements for `process-wrap`,
   `windows-sys`,
   `tempfile` and `libc`,
   while the repository decision `doc/decision/rust-dependency-catalog.md:53-60`
@@ -267,10 +244,8 @@ No second reviewer checked this file.
 
 ## Production source: job object creation, kill-on-close and assignment
 
-The Windows job wrapper is implemented in
-`crates/leptoskit_plugin_shell/src/desktop/process_tree/windows_job.rs`.
-It is attached to each spawned command by
-`ProcessTree::spawn` in
+The Windows job wrapper is implemented in `crates/leptoskit_plugin_shell/src/desktop/process_tree/windows_job.rs`.
+It is attached to each spawned command by `ProcessTree::spawn` in
 `crates/leptoskit_plugin_shell/src/desktop/process_tree.rs:24-47`:
 
 ```rust
@@ -326,8 +301,7 @@ impl CommandWrapper for JobObject {
 ```
 
 `Job::new` creates an unnamed,
-non-inheritable job and sets
-`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
+non-inheritable job and sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
 (`windows_job.rs:89-106`):
 
 ```rust
@@ -353,10 +327,8 @@ impl Job {
 ```
 
 No breakaway limit is set.
-By the Windows job-object behaviour recorded in the vet report's section
-`Context and hard constraints`,
-children created by a process in the job join the job by default unless a breakaway limit
-is set.
+By the Windows job-object behaviour recorded in the vet report's section `Context and hard constraints`,
+children created by a process in the job join the job by default unless a breakaway limit is set.
 `Job` is an `OwnedHandle`,
 so closing the last handle closes the job;
 with kill-on-close set,
@@ -428,8 +400,7 @@ count (`windows_job.rs:262-303`):
 	}
 ```
 
-The suspended child is resumed by enumerating system threads with
-`CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)`,
+The suspended child is resumed by enumerating system threads with `CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)`,
 `Thread32First` and `Thread32Next`,
 opening threads owned by the child PID,
 and calling `ResumeThread`
@@ -477,8 +448,7 @@ the error is returned and the capacity permit is retained.
 and deliberately forgets the capacity permit
 (`process_tree.rs:150-161`),
 so runtime shutdown or an I/O error does not advertise the slot as free.
-`ProcessTree::exited` on Windows calls
-`windows_job::exited(self.child.as_mut()).await`
+`ProcessTree::exited` on Windows calls `windows_job::exited(self.child.as_mut()).await`
 (`process_tree.rs:83-86`),
 which downcasts the wrapper to `JobChild` and polls `observe` and `try_wait` every 5 ms
 (`windows_job.rs:222-236`).
@@ -498,8 +468,7 @@ not the caller itself.
   `CommandPolicy`,
   `ArgumentPolicy` and `Limits`,
   with no job-object type and no process-assignment function.
-- The only `AssignProcessToJobObject` call in the crate is at
-  `windows_job.rs:73`.
+- The only `AssignProcessToJobObject` call in the crate is at `windows_job.rs:73`.
   Its `process` argument comes from `child.process_handle()` at line 70,
   where `child` is the child passed to `wrap_child` from `CommandWrap::spawn`.
   The job itself is created at line 68 by `Job::new()`,
@@ -536,8 +505,7 @@ To put the worker itself inside a job with this crate,
 a separate supervisor or launcher process would have to call `Shell`
 and spawn the worker as its child.
 That adds a supervisor process the accepted design does not have,
-and H5 requires that design change to be stated for the owner before adoption
-rather than added silently.
+and H5 requires that design change to be stated for the owner before adoption rather than added silently.
 
 A supervisor built on this crate would also face an output-shape mismatch:
 `Shell::spawn` creates a `tokio::process::Command` with piped stdout and stderr
@@ -552,11 +520,9 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
 ## What it adds beyond the job object
 
 - No supervisor process of its own:
-  `Shell::spawn` spawns an in-process Tokio task with
-  `runtime.spawn(run(tree, policy.limits, deadline, receiver))`
+  `Shell::spawn` spawns an in-process Tokio task with `runtime.spawn(run(tree, policy.limits, deadline, receiver))`
   (`src/desktop.rs:232`).
-  The child process and its job handle are held by the caller's task and
-  `RunningChild`.
+  The child process and its job handle are held by the caller's task and `RunningChild`.
   The crate does not start a separate supervisor process.
   Containing the worker would nevertheless require adding one in front of the worker,
   as described in the preceding section.
@@ -567,8 +533,7 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   Its doc comment says it requires a live Tokio runtime with I/O and time enabled
   and can panic if the runtime lacks those drivers
   (`src/desktop.rs:188-194`).
-  The manifest requires `tokio` features
-  `process`,
+  The manifest requires `tokio` features `process`,
   `io-util`,
   `time`,
   `rt`,
@@ -592,8 +557,7 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   Requests are capped at 64 KiB and 128 arguments,
   and combined output at 4 MiB
   (`src/lib.rs:28-32`).
-  The readme calls this
-  `process-tree supervision, not a sandbox` (`readme.md:42`),
+  The readme calls this `process-tree supervision, not a sandbox` (`readme.md:42`),
   and it does not restrict filesystem,
   network,
   credentials or privileges.
@@ -633,22 +597,19 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   `src/desktop.rs` is 415,
   `src/desktop/process_tree.rs` is 162,
   `src/lib.rs` is 501,
-  `src/host/desktop.rs` is 270 and
-  `src/host.rs` is 80.
+  `src/host/desktop.rs` is 270 and `src/host.rs` is 80.
   `tests` has 3 Rust files and 1,161 lines.
 
 ## Tests and CI
 
 - Unit test in the job module:
-  `windows_job.rs:371-430` contains
-  `an_unobserved_member_cannot_be_reported_as_clean`.
+  `windows_job.rs:371-430` contains `an_unobserved_member_cannot_be_reported_as_clean`.
   It creates a `tokio::process::Command` for `cmd.exe` that starts another `cmd.exe`,
   wraps it with `process_wrap::tokio::KillOnDrop` and `JobObject`,
   waits for the root to finish,
   asserts the job's total process count is greater than one,
   calls `start_kill`,
-  then asserts `child.wait()` returns the error
-  `shell cleanup could not witness every job member`.
+  then asserts `child.wait()` returns the error `shell cleanup could not witness every job member`.
 - Integration process-tree tests:
   `tests/process_trees.rs:1-528` is compiled for macOS,
   non-ohos Linux and Windows.
@@ -657,8 +618,7 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   writes their PIDs,
   and sleeps (`tests/process_trees.rs:30-108`).
   Windows-specific code pins descendant handles before the leader may exit
-  (`observe_process` at lines 260-278 and
-  `process_alive` at lines 280-326)
+  (`observe_process` at lines 260-278 and `process_alive` at lines 280-326)
   and checks each descendant is alive before supervision and gone afterward.
   Tests at lines 328-527 cover:
   `normal_exit_timeout_and_output_limits_clean_descendants_before_returning_capacity`;
@@ -666,8 +626,7 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   `failed_spawn_returns_the_unused_capacity`;
   `runtime_shutdown_kills_the_container_without_releasing_unjoined_capacity`;
   `failed_cleanup_reports_an_error_and_forfeits_its_capacity` (Unix only);
-  and
-  `cancellation_drop_and_dropped_wait_clean_descendants_before_signalling_completion`.
+  and `cancellation_drop_and_dropped_wait_clean_descendants_before_signalling_completion`.
 - Other crate tests:
   `tests/children.rs:99-249` covers nonzero exit,
   binary output,
@@ -686,29 +645,22 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   pre-cancelled and malformed calls,
   factory validation and required options.
 - CI configuration:
-  `.github/workflows/main-verification.yml:540-573` defines the
-  `windows-tests` job,
+  `.github/workflows/main-verification.yml:540-573` defines the `windows-tests` job,
   named `Windows Win32 and plugin tests`,
-  running on `windows-latest` with
-  `bash setup/scripts/test-shard.sh windows --no-fail-fast`.
-  `setup/scripts/test-shard.sh:91-111` lists `leptoskit_plugin_shell` in the `windows` shard
-  at line 104,
-  and lines 265-289 build package arguments and run
-  `cargo test --locked --all-features --package ...` for that shard.
-  `.github/workflows/main-verification.yml:501-538` defines `windows-clippy`
-  on `windows-latest`,
+  running on `windows-latest` with `bash setup/scripts/test-shard.sh windows --no-fail-fast`.
+  `setup/scripts/test-shard.sh:91-111` lists `leptoskit_plugin_shell` in the `windows` shard at line 104,
+  and lines 265-289 build package arguments and run `cargo test --locked --all-features --package ...` for that shard.
+  `.github/workflows/main-verification.yml:501-538` defines `windows-clippy` on `windows-latest`,
   running `bash setup/scripts/clippy.sh --shard "$SHARD"`;
   `setup/scripts/clippy.sh:103-128` resolves the `data-and-plugins` shard to include every
   `leptoskit_plugin_*` package,
   so it includes this crate.
 - CI result at the recorded commit:
-  GitHub Actions workflow run metadata for commit
-  `5ebda724f6a8abfcbbf23e329168ff15e4ecd97c`
+  GitHub Actions workflow run metadata for commit `5ebda724f6a8abfcbbf23e329168ff15e4ecd97c`
   shows the `main verification` run,
   started 2026-12-20T21:45:01Z,
   concluded `success` at 2026-12-20T22:51:26Z.
-  Its check runs include
-  `Windows Win32 and plugin tests` with conclusion `success`,
+  Its check runs include `Windows Win32 and plugin tests` with conclusion `success`,
   `Windows Clippy (data-and-plugins)` with conclusion `success`,
   and `Windows Clippy (core-and-examples)` and `(cloud-and-cli)` with `success`.
   The run selection is controlled by the `monochange` gatekeeper,
@@ -740,21 +692,18 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
 - Releases:
   GitHub releases are `v0.3.0` on 2026-11-07,
   `v0.4.0` on 2026-12-03,
-  `v0.5.0` on 2026-12-13 and
-  `v0.5.1` on 2026-12-14.
+  `v0.5.0` on 2026-12-13 and `v0.5.1` on 2026-12-14.
   crates.io has five versions from 2026-10-24 to 2026-12-14.
   The latest crates.io publish is `0.5.1`,
   matching the latest tag and release.
 - Crate changelog:
-  `crates/leptoskit_plugin_shell/changelog.md:7-17` records `0.5.1` and `0.5.0`
-  with no package-specific changes,
+  `crates/leptoskit_plugin_shell/changelog.md:7-17` records `0.5.1` and `0.5.0` with no package-specific changes,
   part of group `release`.
   Lines 19-49 record the `0.4.0` plugin-option fix,
   and lines 51-62 record `0.3.0`,
   which introduced the shell plugin's child processes and job-object cleanup.
 - Crate history:
-  GitHub commits touching `crates/leptoskit_plugin_shell` include
-  `21f0e5522227` on 2026-10-28,
+  GitHub commits touching `crates/leptoskit_plugin_shell` include `21f0e5522227` on 2026-10-28,
   `fix(shell): supervise descendant process lifetimes (#237)`,
   which added `windows_job.rs` and `tests/process_trees.rs`;
   `a0b19266760a` on 2026-10-30,
@@ -783,8 +732,7 @@ so it cannot itself forward a worker's standard output to the PowerShell hook's
   All 7 have zero comments,
   no labels,
   no assignee and no milestone.
-  Six are owner-created backlog items from 2026-12-07 about `leptoskit_agent_ui` or
-  `leptoskit_mcp`;
+  Six are owner-created backlog items from 2026-12-07 about `leptoskit_agent_ui` or `leptoskit_mcp`;
   the newest is issue 1509 by external user `gtayhutch`,
   created 2026-12-21T01:43:22Z,
   about a Win32 text view question,
@@ -892,8 +840,7 @@ although the sampled open issues are mostly owner backlog and one recent externa
 question had only minutes of age at access.
 The project is not abandoned.
 The single-maintainer concentration,
-unreviewed owner merges and low issue engagement are maintenance concerns for later
-scoring,
+unreviewed owner merges and low issue engagement are maintenance concerns for later scoring,
 not a screening hard-gate failure.
 
 ## Hard-gate outcomes
@@ -910,8 +857,7 @@ not a screening hard-gate failure.
   The source creates one job per child spawned through `Shell::spawn`
   and never assigns the worker.
   The worker stays outside every job and relies only on the shell pipe and its own exit path;
-  each spawned child's job handle lives in the worker and closes when the worker exits or
-  is killed,
+  each spawned child's job handle lives in the worker and closes when the worker exits or is killed,
   which can end that child's descendants,
   but the worker and all its descendants are not covered as one tree.
 - H2,
@@ -972,8 +918,7 @@ not a screening hard-gate failure.
 - Required platform:
   pass at source level.
   Windows x86-64 is supported through the `windows-sys` target dependency and Win32 job calls.
-  The `windows-tests` and `windows-clippy` checks for commit `5ebda724f6a8`
-  concluded success on GitHub.
+  The `windows-tests` and `windows-clippy` checks for commit `5ebda724f6a8` concluded success on GitHub.
   No runtime Windows validation ran in this task.
 - Reproducible validation path:
   pass at screening and source level.
@@ -986,12 +931,10 @@ not a screening hard-gate failure.
 Outcome:
 **exit before finalist validation**,
 not hard-gate confirmed and not a finalist.
-The deciding evidence is at
-`crates/leptoskit_plugin_shell/src/desktop/process_tree.rs:11-12` and `:25-34`,
+The deciding evidence is at `crates/leptoskit_plugin_shell/src/desktop/process_tree.rs:11-12` and `:25-34`,
 `crates/leptoskit_plugin_shell/src/desktop/process_tree/windows_job.rs:54-83`,
 `crates/leptoskit_plugin_shell/src/desktop/process_tree/windows_job.rs:89-106`,
-`crates/leptoskit_plugin_shell/src/desktop.rs:195-238` and
-`crates/leptoskit_plugin_shell/src/lib.rs:245-286`:
+`crates/leptoskit_plugin_shell/src/desktop.rs:195-238` and `crates/leptoskit_plugin_shell/src/lib.rs:245-286`:
 the crate's only job object is private and is created per spawned child,
 and its only assignment call takes the handle of a freshly spawned child.
 It cannot contain the calling worker,
@@ -1024,8 +967,7 @@ installed or executed.
 The clone command ran from the run's scratch setup:
 `gh repo clone leptoskit/leptoskit <scratch>/leptoskit -- --depth 1`,
 exit 0.
-Source reads ran in the clone of `leptoskit/leptoskit` at
-commit `5ebda724f6a8abfcbbf23e329168ff15e4ecd97c`.
+Source reads ran in the clone of `leptoskit/leptoskit` at commit `5ebda724f6a8abfcbbf23e329168ff15e4ecd97c`.
 Repository-record reads ran in `~/Monochromatic` at branch `main`.
 
 - Source and provenance commands:
@@ -1037,18 +979,15 @@ Repository-record reads ran in `~/Monochromatic` at branch `main`.
   `wc -l` measured source and test lines.
 - Published archive commands:
   `curl -sS -L -A 'monochromatic-vet' -o leptoskit_plugin_shell-0.5.1.crate
-  https://static.crates.io/crates/leptoskit_plugin_shell/leptoskit_plugin_shell-0.5.1.crate`
-  exited 0;
+  https://static.crates.io/crates/leptoskit_plugin_shell/leptoskit_plugin_shell-0.5.1.crate` exited 0;
   `sha256sum` matched the crates.io checksum;
   `tar -xOzf leptoskit_plugin_shell-0.5.1.crate
   leptoskit_plugin_shell-0.5.1/.cargo_vcs_info.json` printed the git SHA and path;
   `tar -xzf` into the run scratch folder and `diff -rq` of `src` and `tests` exited 0.
 - crates.io commands:
-  `curl -sS -A 'monochromatic-vet'
-  https://crates.io/api/v1/crates/leptoskit_plugin_shell/0.5.1`,
+  `curl -sS -A 'monochromatic-vet' https://crates.io/api/v1/crates/leptoskit_plugin_shell/0.5.1`,
   `https://crates.io/api/v1/crates/leptoskit_plugin_shell` and
-  `https://crates.io/api/v1/crates/leptoskit_plugin_shell/0.5.1/dependencies`
-  returned version,
+  `https://crates.io/api/v1/crates/leptoskit_plugin_shell/0.5.1/dependencies` returned version,
   checksum,
   licence,
   features and dependency rows.
@@ -1075,9 +1014,7 @@ Repository-record reads ran in `~/Monochromatic` at branch `main`.
   All exited 0.
 - Repository record commands:
   `rg`,
-  `sed -n` and
-  `nl -ba` read
-  `LICENSE`,
+  `sed -n` and `nl -ba` read `LICENSE`,
   `rust-catalog.toml`,
   `package/async-prompt/cli/Cargo.lock`,
   `doc/decision/rust-dependency-catalog.md`,

@@ -192,8 +192,7 @@ so nobody holds back a commit or a merge while a release runs.
     follows that one to its end too,
     and checks crates.io and the GitHub release.
     For a version that never goes to crates.io (see "Labels and crates.io") it leaves crates.io out and says so.
-    For a crate whose registry entry names no GitHub release
-    it leaves the release assets out too and says so;
+    For a crate whose registry entry names no GitHub release it leaves the release assets out too and says so;
     such a release passes on the publish run and the crates.io line,
     or on the publish run alone when the version never goes to crates.io.
 
@@ -236,8 +235,7 @@ and both matter to whoever waits for it:
   It publishes the crate to crates.io,
   builds the archives
   (of a program's binaries,
-  or a library's source package)
-  and creates the GitHub release,
+  or a library's source package) and creates the GitHub release,
   so the archives a released version ships come from this run,
   never from the release run.
   Its one `detect` job decides every crate of the registry and lists the jobs of the run,
@@ -246,6 +244,7 @@ and both matter to whoever waits for it:
   `publish-crate` (with `publish-crate-stage-2` and `-stage-3` for a crate that builds on another the same run uploads),
   `publish-crate-alpha`,
   `build-binary`,
+  `attest-binary`,
   `create-release` and `create-release-alpha`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
@@ -303,6 +302,12 @@ The job merges nothing when a job of the run failed or was cancelled,
 or when the version is not out,
 or when the release tag points at another commit than the bump the run published,
 and keeps the release branch.
+When jobs were cancelled and none failed,
+such as one that reached its time limit,
+the job ends red:
+GitHub calls such a run cancelled,
+not failed,
+so nothing else would show that the release is not out.
 The bump can conflict with what `main` gained since the named commit,
 and only in version lines and lock files,
 for example when two releases edited adjacent pins of one manifest.
@@ -496,7 +501,9 @@ What the record does not say:
   The archives of other targets are built and smoke-run,
   and their tests are not run.
 - `build-binary` does not wait for the tests,
-  so an archive can be built and attested for a commit whose tests failed.
+  so an archive can be built,
+  and `attest-binary` can attest it in a real release,
+  for a commit whose tests failed.
   It stays a workflow artifact,
   and no release holds it.
 
@@ -709,21 +716,11 @@ Each entry holds
   the repository-relative directory of the crate with its `Cargo.toml` and `Cargo.lock`;
 - `scope`,
   the commit scope of the release commit;
-- `pinFiles`,
-  the manifests that pin the crate exactly,
-  such as a fuzz crate,
-  each moved with the crate and committed with the `Cargo.lock` beside it;
 - `checkBins`,
   the binaries the check builds,
   empty to check the whole crate.
   A release builds and packs exactly these,
   so for a crate with a `githubRelease` they are every binary its `Cargo.toml` declares;
-- `lockDirs`,
-  the directories whose lockfile records the changed version of a workspace member,
-  each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
-  (a directory that only reaches the crate through another crate,
-  such as `package/file-enforcer/cli` for `monochromatic-jsonc-edit`,
-  belongs here and not in `pinFiles`);
 - `dispatchGate`,
   optional:
   the command a real release of the crate waits for,
@@ -849,12 +846,25 @@ and the result rests on the publish run and the crates.io line,
 so an alpha of such a library passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
-A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
-(a dependency line,
-a `[dependencies.<crate>]` table,
-a lockfile package without a `source`);
-the unit test `release-workflow.unit.test.ts` checks both lists against that scan,
-so an entry that misses a pin file or a lock directory fails there.
+### How a release finds the files that pin a crate
+
+A release reads the repository once for all its files (`src/repository-release-files.ts`).
+It lists the tracked `package/**/Cargo.toml` and `**/Cargo.lock` files outside `fixtures` folders,
+leaving out `package-paused/` and `package-deprecated/`.
+A pin file is every manifest that depends on the crate by an exact pin at the version in the crate's own `Cargo.toml`
+(a dependency line with an inline table,
+or a `[dependencies.<crate>]` table,
+`dev-` and `build-` included);
+a manifest that pins the crate at another version is refused with its path named.
+A lock directory is every directory after the crate's own whose `Cargo.lock` has a `[[package]]` block naming the crate
+without a `source` line,
+so it reaches the crate as a path dependency,
+directly or through another crate.
+The release moves each pin file with the crate and commits it with the `Cargo.lock` beside it,
+refreshes each lock directory with `cargo update --workspace` and commits its `Cargo.lock`,
+and commits the crate's own manifest and lockfile.
+The unit test `repository-release-files.unit.test.ts` adds a path dependency to a made-up repository and sees both
+answers follow.
 
 ### Adding a crate
 
@@ -890,12 +900,10 @@ The crate's first publish is by hand
 
 ```bash
 # what the workflow runs on the runner
-node bin/release.ts --crate <name> --host runner -- <from> <to> <note>
+node bin/release.ts --crate '<name>' --host runner -- '<from>' '<to>' '<note>'
 
 # the same with every argument spelled out, for a crate that is not in the registry
-node bin/release.ts --crate-name <name> --crate-dir <dir> --scope <scope> \
-  [--pin-file <Cargo.toml>]... [--check-bin <name>]... [--lock-dir <dir>]... \
-  [--host <local|runner>] <from> <to> <note>
+node bin/release.ts --crate-name '<name>' --crate-dir '<dir>' --scope '<scope>' '[--pin-file <Cargo.toml>]...' '[--check-bin <name>]...' '[--lock-dir <dir>]...' '[--host <local|runner>]' '<from>' '<to>' '<note>'
 ```
 
 The command moves a crate from `<from>` to `<to>` and records the bump as a local commit.
@@ -997,9 +1005,8 @@ or with `--help`,
 for the same list with defaults.
 
 - `--crate <name>` reads the crate directory,
-  scope,
-  pins,
-  check binaries and lock directories from the registry.
+  scope and check binaries from the registry,
+  and finds the pin files and lock directories in the checked-out repository.
   It cannot be combined with the options that spell them out.
 - `--crate-name`,
   `--crate-dir` and `--scope` are required without `--crate`:
@@ -1225,16 +1232,16 @@ only when all of these hold:
 - the run concluded `failure`,
   so a run a person canceled (conclusion `cancelled`) is left alone,
   also when one of its jobs was still waiting for a machine;
-- every job that did not pass either was cancelled,
+- every job that did not pass,
+  a failed `merge-release` aside,
+  either was cancelled,
   reports no step,
-  and has GitHub's annotation
-  `The job was not acquired by Runner of type hosted even after multiple attempts`
+  and has GitHub's annotation `The job was not acquired by Runner of type hosted even after multiple attempts`
   (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`),
   or failed with that missing-archive annotation naming an archive of such a build job;
   so one job that ran and failed,
   one that was canceled while it ran,
-  or a release step that failed for any other reason
-  ends the wait as before.
+  or a release step that failed for any other reason ends the wait as before.
 
 Nothing is added to the time the wait allows:
 the new attempt is followed with the looks the run has left (`--follow-attempts`),
@@ -1388,7 +1395,7 @@ yanked monochromatic-jsonc-edit 0.2.1
 PUBLISHED monochromatic-jsonc-edit-v0.2.2
 ```
 
-- **It needs a cargo login that may yank**
+- It needs a cargo login that may yank
   (`cargo login`,
   with a token of the yank scope).
   The publish workflow cannot do this step:
@@ -1409,7 +1416,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   Nor before the crates.io index offers the new version:
   the cache in front of the index may be ten minutes old,
   so the command asks again at the poll interval.
-- **What a yank does:**
+- What a yank does:
   the version stays on crates.io and a lock file that names it keeps working.
   A new project no longer gets it,
   nor does `cargo install` without `--locked`.
@@ -1426,7 +1433,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
 - **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
   The command waits as long as the refusal says,
   at most two hours in one run.
-- **When cargo cannot yank,**
+- When cargo cannot yank,
   the command says what cargo said and which versions are still on offer,
   prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
   The release itself is out;
@@ -1450,8 +1457,7 @@ So:
   ([GitHub documents conditional requests][conditional-requests]);
 - a request refused because a rate limit is reached
   (status 403 or 429 with `x-ratelimit-remaining: 0`,
-  or with a `retry-after` header)
-  is waited out until the time the refusal's own headers name,
+  or with a `retry-after` header) is waited out until the time the refusal's own headers name,
   and made again.
   This takes no look from the wait's bounds and is no failure of the release.
   `gh api rate_limit` is not asked:

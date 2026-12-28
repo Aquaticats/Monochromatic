@@ -193,16 +193,16 @@ Its tradeoff is maintaining a public effect contract that the rule does not requ
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   TypeScript accurately represents an authored anonymous object type,
   and DOM requires the dependency relation.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No applicable upstream defect was found.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   TypeScript supports semantic symbol queries,
   but project-specific effect identity is consumer policy.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Yes,
   the consumer-side ambient-owner recovery and mutation catalog pass focused tests.
 

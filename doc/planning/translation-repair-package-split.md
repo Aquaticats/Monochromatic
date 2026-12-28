@@ -142,17 +142,17 @@ The map was computed from the import graph,
 not from file names alone,
 because names proved a poor guide to layering.
 
-- **Graph.**
+- Graph.
   Every tracked `.ts` under `src` was parsed with the oxc parser rolldown exposes.
   Each named import was resolved through re-export chains to the module that declares the name,
   so barrels (66 modules that declare nothing) drop out and their consumers point at the real owners.
   1384 production modules remain,
   with no name left unresolved.
-- **Components.**
+- Components.
   The graph has 1345 strongly connected components;
   the largest holds 6 files.
   Each component stays whole in one package.
-- **Topics.**
+- Topics.
   Every module got a topic from its name family
   (text,
   provider,
@@ -172,13 +172,13 @@ because names proved a poor guide to layering.
   `document-preparation.ts`,
   the `*-driver` files,
   the `corpus-pass*` runner files).
-- **No total order on topics exists.**
+- No total order on topics exists.
   A layered assignment by topic order displaced 145k to 193k lines from their topic for the orders tried by hand,
   and 96k for the best order a search found,
   which it reached only by pulling most of `panel` into lower packages,
   because the panel,
   translate and repair families import each other's rule files in both directions.
-- **Clustering.**
+- Clustering.
   Components were merged greedily by import affinity,
   first only within a topic,
   then across topics only into the cluster that imports the smaller side most and only while one topic keeps 80% of the lines,

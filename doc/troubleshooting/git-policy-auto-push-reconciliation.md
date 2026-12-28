@@ -202,27 +202,27 @@ which concerns launcher protection and executable resolution.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The refusal of a non-fast-forward push and the refusal of a merge over uncommitted changes are documented
   Git behavior,
   not wording and not an architectural restriction.
   The gap is that the wrapper published nothing and pointed at the command that had just failed.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable.
   There is no upstream defect,
   and the reconciliation Git already supports through `fetch`,
   `merge-tree` and `commit-tree` is what our fix now uses.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes,
   and the use case is ordinary:
   merging a moved upstream branch is what `git fetch` and `git merge` exist for,
   and computing a merge from objects without a worktree is what `git merge-tree --write-tree` is for.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Not applicable.
   Nothing is broken upstream to fix,
   and this record asserts no leaning either way.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not applicable upstream,
   and the equivalent step was done in our own code:
   the reconcile described in the Root cause section is the minimal fix that publishes a stale branch without

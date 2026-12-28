@@ -328,8 +328,7 @@ pub(crate) struct Control {
     /// a seek or a load.
     pub(crate) output_failure_asked: AtomicBool,
     /// What:
-    ///     `callback_asks: AtomicU64` counts the buffers the open output asked the
-    ///     realtime callback to fill.
+    ///     `callback_asks: AtomicU64` counts the buffers the open output asked the realtime callback to fill.
     /// Why:
     ///     A stream the system silently stops calling is told apart from a live one
     ///     by whether this counter still moves while a track plays.
@@ -540,5 +539,34 @@ impl Control {
         // return bitsToF32(Atomics.load(this.volumeBits, 0));
         // ```
         return f32::from_bits(self.volume_bits.load(Ordering::Relaxed));
+    }
+}
+
+/// Polls the engine state without locking.
+impl super::Engine {
+    /// What:
+    ///      `pub fn play_when_ready(&self) -> bool`.
+    ///  A read-only-borrow poller returning a plain `bool`:
+    ///  the last play INTENT Kotlin asked for (its `playWhenReady`),
+    ///           true from a play / load-and-play request until a pause.
+    /// Why:
+    ///       Lets Kotlin distinguish "the user wants playback" from "audio is actually
+    ///           sounding" (which `is_playing` reports).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// playWhenReady(): boolean { ... }
+    /// ```
+    pub fn play_when_ready(&self) -> bool {
+        // What:     `self.play_intent`. Read the plain (non-atomic) boolean field directly.
+        //           No trailing `;`, so this bare field access is the tail expression and
+        //           the return value.
+        // Why:      Hand back the stored intent unchanged.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.playIntent;
+        // ```
+        return self.play_intent;
     }
 }

@@ -2042,8 +2042,7 @@ what it measured and what a cache would cost:
 Every job of the push checks downloads the whole tree,
 56,231 files and 930 MB of contents,
 in 38 to 73 s.
-The answer "The per-push checkouts fetch only what each check reads"
-was built for small jobs only,
+The answer "The per-push checkouts fetch only what each check reads" was built for small jobs only,
 so the larger ones were measured next.
 
 A rented machine (2 processors,

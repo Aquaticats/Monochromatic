@@ -27,13 +27,11 @@ Plan and grill record:
 - `src/fuzz-budget.ts`:
    the two run layers (bounded in `test:unit`,
    time-budgeted in `fuzz`) keyed on `LOGGER_FUZZ_BUDGET_MS`;
-   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through
-   `params.plugins`,
+   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through `params.plugins`,
    because fast-check 5 ignores the retired runner parameters
    (`doc/troubleshooting/fast-check-5-ignores-retired-interrupt-runner-parameters.md`).
 - `src/fuzz-budget.unit.test.ts`:
-   the probe that the campaign budget interrupts a property settling in
-   microtasks alone.
+   the probe that the campaign budget interrupts a property settling in microtasks alone.
 - `src/fake-sink.ts`:
    a `Sink` driven by a per-hook script of outcomes,
    each hook a per-call sequence with a repeating tail,
@@ -144,10 +142,8 @@ and the coordinating session has not reviewed it.
    unapproved and non-final:
    issue 653 moved the shared buffered-sink members into
    `src/sink/buffered-sink.ts` (150 covered lines) and the web storage
-   engines' eviction walk into `src/sink/web-storage-eviction.ts` (144 covered
-   lines),
-   lowering the six moved-from files by the moved lines while adding those two
-   files,
+   engines' eviction walk into `src/sink/web-storage-eviction.ts` (144 covered lines),
+   lowering the six moved-from files by the moved lines while adding those two files,
    the previously unrecorded `src/sink/stderr.ts` (38 covered lines),
    and one line in `src/sink/index.ts`.
    The baseline holds 45 files and 5719 covered lines,

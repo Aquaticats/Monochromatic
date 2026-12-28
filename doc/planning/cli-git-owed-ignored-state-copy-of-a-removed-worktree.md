@@ -25,25 +25,25 @@ the source in its worktree and the records it cites.
 
 ## The order these questions are answered in
 
-1.  **Question 1 comes first,
-    before any work starts on the rule.**
+1.  Question 1 comes first,
+    before any work starts on the rule.
     It asks what happens to a stage folder whose maker is proved gone.
     The rule for that is built in `main` and published in `0.6.1-alpha.56`.
     This checkout still runs `0.6.1-alpha.55`,
     so the folders here stand.
     Nothing is built for a later folder until the answer is given.
-2.  **Question 2 can be answered in the same breath,
-    and its second half follows from Question 1.**
+2.  Question 2 can be answered in the same breath,
+    and its second half follows from Question 1.
     It asks what the command says about a worktree that is gone.
     Its recommended answer deletes no record while a stage stands,
     so it stands whichever way Question 1 goes.
     Its third answer keeps the folder and drops the only record that names it,
     which is worse the more of Question 1's first answer the owner keeps.
-3.  **Questions 3 and 4 can wait.**
+3.  Questions 3 and 4 can wait.
     Question 3 changes words only.
     Question 4 asks about folders of a kind no command has seen standing.
-4.  **Five things are not questions at all,
-    and this page treats them as work.**
+4.  Five things are not questions at all,
+    and this page treats them as work.
     Four are this page's own to correct or file.
     They are the owed line for a destination no registration names,
     the wording that turned "settle" into a deletion of the folder,
@@ -445,8 +445,8 @@ fourteen folders.
 It said that reading of its own was of the source and not of a run.
 
 Verdict:
-**held,
-and the release half is now overtaken.**
+held,
+and the release half is now overtaken.
 The rule is in `main`,
 and it is published in `0.6.1-alpha.56`,
 which is an ancestor of nothing this checkout installs:
@@ -472,7 +472,7 @@ and every directory of every stage at mode `0700` against `0755` in the source.
 That is what its clause "the same mode" asks for.
 
 Verdict:
-**held.**
+held.
 This round measured the same population by name and metadata,
 with no file opened:
 six of the thirteen stages beside a live source hold entries the source no longer holds at the same kind and size,
@@ -498,7 +498,7 @@ It cited the reaping's test of whether the `.add` record stands beside the claim
 and the branch that removes a stage with no such record on the private-directory check alone.
 
 Verdict:
-**held.**
+held.
 The page now says in the words of each answer that it deletes no record while a stage stands.
 The base change this page recommends skips the owed line and deletes nothing.
 The reader's reading of the code is right:
@@ -517,7 +517,7 @@ and that a comparison plus a once-per-folder line is the natural "both,
 in this order".
 
 Verdict:
-**held.**
+held.
 The options are re-cut.
 There is one answer per question,
 and "both,
@@ -538,7 +538,7 @@ then `:567`,
 which asks `destination_registration` first and settles the journal when the destination is `Unregistered`.
 
 Verdict:
-**held.**
+held.
 The page quotes that branch,
 and the recommended change is the one it points at:
 skip the owed line when the destination is unregistered,
@@ -555,7 +555,7 @@ It found all fourteen claims naming a gone,
 unregistered worktree.
 
 Verdict:
-**held.**
+held.
 This round's reading agrees:
 14 claims,
 14 destination records,
@@ -576,7 +576,7 @@ recorded the owner's rules from `doc/planning/cli-git-owed-copy-off-other-comman
 and said the option puts a walk of a stage on every command's recovery path.
 
 Verdict:
-**held.**
+held.
 The number 20 000 was the fixture's.
 This host's largest stage holds 39 472 entries and takes 5 334.9 MiB.
 The page states the owner's rule,
@@ -593,7 +593,7 @@ It found `git monochromatic-git-policy-cli worktree-copy --list` absent from the
 and the sample's figures invented.
 
 Verdict:
-**held.**
+held.
 Option 2 is re-cut as Question 1's third answer,
 and the page says its command needs a proof,
 and names the three proofs that exist:
@@ -610,7 +610,7 @@ It showed the stage is named by the claim in the journal root,
 a file separate from the destination record.
 
 Verdict:
-**held.**
+held.
 Option 3 is withdrawn,
 and the reason is stronger than the reader put it:
 the option as written would lose the stage's only name,
@@ -628,7 +628,7 @@ It found the listings unkept,
 and the 62 lines printed on `0.6.1-alpha.44` while every other measurement was of a fresh build.
 
 Verdict:
-**held.**
+held.
 Every figure the page now rests on is in the evidence file,
 with the commit and the instant,
 and the 62 lines are gone from the page.
@@ -648,7 +648,7 @@ Question 4 answered in code,
 and Question 5 a fact.
 
 Verdict:
-**held.**
+held.
 All five are replaced.
 Each of the four questions below says what it asks in plain words,
 and each names the record it rests on.
@@ -669,7 +669,7 @@ it said "the quoted block starts at `:142`" for the citation the proposal gave a
 and listed the old and new number of every citation that moved.
 
 Verdict:
-**held.**
+held.
 Every citation was re-read in this worktree at `09fec67cb8`,
 and a script checks each `path:line` this page cites against its file.
 The quoted block that started at `:146` is quoted from the line it starts on.
@@ -681,7 +681,7 @@ it said the sample lines of Options 1 and 5 tell a person that `rm -r` removes a
 and that `rm -r` "can fail on a stage's read-only directories".
 
 Verdict:
-**held.**
+held.
 The lines are quoted from the source that prints them,
 and the page's advice is `chmod -R u+w --` then `rm -r --`,
 or `btrfs subvolume delete`,
@@ -699,7 +699,7 @@ asked as three",
 and "The effort to build each is stated".
 
 Verdict:
-**held.**
+held.
 The figures are replaced by one reading with its instant,
 which is 14 folders and 26 654.8 MiB allocated,
 and every number the page uses is a count or a size a command printed.
@@ -712,7 +712,7 @@ it said the entries the proposal called journals are directories named `settleme
 and that no journal stood at its listing.
 
 Verdict:
-**held.**
+held.
 The page calls them directories named `settlement.lock.<identifier>.pending`,
 and the evidence file records that no journal stood.
 
@@ -723,7 +723,7 @@ it named Option 3's sentence that a worktree removed by `rm -rf` "leaves its adm
 `git worktree prune`".
 
 Verdict:
-**held.**
+held.
 `git help worktree` on this machine,
 Git 2.56.1,
 says a working tree deleted without `git worktree remove` has its administrative files removed automatically after
@@ -740,7 +740,7 @@ which the proposal called "the shape of the same pass under load",
 is one run with no control arm.
 
 Verdict:
-**held.**
+held.
 The page keeps the reading as what it is,
 a one-time reading on `0.6.1-alpha.47`,
 and this round's runs of the same shape on two arms did not reproduce it:
@@ -753,7 +753,7 @@ it named Option 1's second sample,
 which mixes a real identifier with "an entry of the disposable fixture".
 
 Verdict:
-**held.**
+held.
 Every block the page shows as a command's output is copied from a run of 2026-11-29 in a disposable repository,
 with `…` standing for the fixture root.
 No sample names a folder of this checkout beside content from the fixture.
@@ -917,7 +917,7 @@ The walk of each stage against the source its record names is in the evidence fi
 
 ### Question 1: what happens to a stage folder whose maker is proved gone
 
-**In plain words.**
+In plain words.
 The wrapper records the process that makes a stage folder.
 When that process is gone and no marker says another command is filling the folder,
 `main` deletes the whole folder.
@@ -933,7 +933,7 @@ until the owner answers.
 
 #### Answer 1a: keep the rule as built
 
-**How it works.**
+How it works.
 The reaping removes a stage whole when the maker is proved gone.
 It reads the `.maker` record,
 or the claim's own owner line for a claim an older release wrote,
@@ -942,18 +942,18 @@ A marker of a live command keeps the folder.
 A name that is not a private directory of this account keeps the folder.
 The line names the process and what proved it gone.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing new.
 The folder and everything in it is gone,
 and the records that named it go after it.
 The rule is published in `0.6.1-alpha.56`.
 
-**What it gives up.**
+What it gives up.
 A file that exists only in a stage folder,
 when the source worktree is gone or has changed since.
 And a file a person put into a folder after its maker died.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 The fourteen folders in this checkout,
 and the one the issue is about.
 `e34a3581`,
@@ -967,7 +967,7 @@ The owner's answer of 2026-11-29 chose this answer for those fourteen.
 
 #### Answer 1b: keep it, and compare the stage with its source first
 
-**How it works.**
+How it works.
 Before the folder goes,
 every entry of its `payload` must stand at the same path in the source with the same kind and the same bytes.
 One entry that differs keeps the folder,
@@ -983,12 +983,12 @@ and that a stage over the copy's own ceiling is left alone and named.
 Both of those are this proposal's picks,
 and the owner may veto either.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing durable.
 The folder goes only when every byte in it is in the source too,
 so a later folder that holds something unique stays and is named.
 
-**What it gives up.**
+What it gives up.
 Space.
 On this checkout's real population the answer removes none of the fourteen as the first writing worded it,
 and seven if directory modes are ignored:
@@ -997,7 +997,7 @@ A source that keeps moving,
 by builds and caches,
 makes a folder fail the comparison more as time passes.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 The same fourteen,
 measured:
 six of the thirteen beside a live source have entries the source no longer holds at the same kind and size,
@@ -1007,7 +1007,7 @@ and it is the folder issue 6557 was opened about.
 
 #### Answer 1c: delete only at a person's command
 
-**How it works.**
+How it works.
 The reaping keeps every stage folder and only names it.
 One management command lists the folders,
 with their size,
@@ -1018,17 +1018,17 @@ which is the `registration` record the copy writes before its first file,
 or the `.maker` record,
 or the `.made` record.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 A durable "already said" mark if the line is to be said once.
 The folder stays until a person acts,
 and the person's word is the only deletion.
 
-**What it gives up.**
+What it gives up.
 Automatic reclamation.
 On this machine that is 26 654.8 MiB that stood from 2026-11-27 until 2026-11-29,
 and a machine nobody reads keeps every folder for ever.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 This checkout kept its fourteen folders from 2026-11-27 until the owner's answer of 2026-11-29.
 The release it runs prints the pair on every command in a linked worktree,
 as this round measured on that same checkout's folders in a disposable repository.
@@ -1036,20 +1036,20 @@ That is the state this answer makes permanent until somebody runs the command.
 
 #### Ranking: 1a > 1b > 1c, by what each delivers for a folder nobody watched
 
-**1a above 1b.**
+1a above 1b.
 1a reclaims every folder without a person's step,
 which is the half a person who did not watch the add cannot do for themselves.
 1b reclaims seven of this checkout's fourteen as measured and loads the first command after a removal with a walk.
 It buys safety only where a folder holds something the source lacks,
 and on this checkout that was build output and four older file versions.
 
-**1b above 1c.**
+1b above 1c.
 Both keep what the source lacks.
 1b reclaims what it can prove without a person,
 and 1c leaves 26 654.8 MiB standing on a machine nobody reads,
 which is the state the issue was opened about.
 
-**A note the ranking has to carry.**
+A note the ranking has to carry.
 The owner's rule about a person's data says a command that could destroy it is refused,
 with an opt-out.
 1a destroys what a folder holds without a refusal.
@@ -1059,7 +1059,7 @@ It is not this round's claim about which the owner's own rule requires.
 
 ### Question 2: what the command says about a worktree that is gone
 
-**In plain words.**
+In plain words.
 The owed line names a worktree that no longer exists,
 and it comes again from every command in every linked worktree for as long as the claim stands.
 On `main` the claim stands while the stage stands,
@@ -1071,7 +1071,7 @@ What should the wrapper say then?
 
 #### Answer 2a: stop the owed line when the destination is gone and unregistered
 
-**How it works.**
+How it works.
 The owed pass asks the destination's registration,
 as the journal branch of the same file already does.
 `Unregistered` settles the journal's line and would settle this one.
@@ -1079,16 +1079,16 @@ No record is deleted while a stage stands.
 The stage's own line stays,
 and the folder keeps its claim and its name.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing durable.
 The person reads one line about the folder instead of two lines about a worktree that is not there.
 
-**What it gives up.**
+What it gives up.
 The worktree's name in the owed line.
 A reader no longer learns which worktree a kept folder was made for from that line,
 and the folder's name carries the identifier instead.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 Measured on `main`:
 after the removal,
 one command of 20 printed the owed line,
@@ -1099,57 +1099,57 @@ and nothing settled.
 
 #### Answer 2b: leave both lines as they are
 
-**How it works.**
+How it works.
 Nothing changes.
 The owed line and the stage line both come again from every command in a linked worktree,
 for as long as the claim and the stage stand.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing.
 
-**What it gives up.**
+What it gives up.
 The end of a line about a worktree that is gone,
 for every folder the reaping keeps.
 Both days this checkout kept its fourteen folders,
 that was the pair on every command.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 The control arm of this round's runs:
 20 commands of 20 printed both lines,
 and the last one printed them as the first did.
 
 #### Answer 2c: settle the claim and delete its record while the folder stays
 
-**How it works.**
+How it works.
 The claim,
 its destination record and its marker go,
 and the folder is left where it is.
 The line stops because nothing names the folder any more.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 The folder becomes a folder nothing names.
 The next command cannot report it,
 list it or account for it.
 
-**What it gives up.**
+What it gives up.
 The only record that names the folder.
 This is the con that sank the first writing's Option 3,
 and the code agrees:
 a stage with no destination record beside its claim is read as a copy's own,
 so the next command removes it whole on the private-directory check alone.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 `e34a3581` holds an `.env.local.json` among 30 932 entries.
 A folder that nothing names is a folder nobody finds.
 
 #### Ranking: 2a > 2b > 2c, by what each delivers for a reader who did not watch the add
 
-**2a above 2b.**
+2a above 2b.
 Both keep every folder and every record that names one.
 2a ends a line about something that is not there,
 and for a folder the reaping keeps that is the only thing it changes.
 
-**2b above 2c.**
+2b above 2c.
 2b leaves the line,
 and the folder stays named and findable.
 2c stops the line by losing the only name the folder has,
@@ -1157,7 +1157,7 @@ and then the next command removes the folder on a proof nobody asked for.
 
 ### Question 3: a line that repeats for a stage the wrapper keeps
 
-**In plain words.**
+In plain words.
 For a folder the reaping keeps,
 which is a folder whose maker still runs,
 or a maker nothing can judge,
@@ -1170,39 +1170,39 @@ as it is now?
 
 #### Answer 3a: say it once per folder
 
-**How it works.**
+How it works.
 A marker beside the claim records that the line was said.
 The line names the folder and what kept it,
 and it does not come again until something changes.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 One durable mark per kept folder,
 which has to be kept in step with the claim it describes.
 
-**What it gives up.**
+What it gives up.
 The repetition that tells a person the folder is still there.
 A machine left alone shows the line once,
 in whatever command happened to run.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 This checkout holds fourteen folders.
 Were all fourteen kept,
 this answer would spare a reader thirteen of the fourteen lines a command in a linked worktree now prints.
 
 #### Answer 3b: say it every time, as now
 
-**How it works.**
+How it works.
 Nothing changes.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing.
 
-**What it gives up.**
+What it gives up.
 One extra line per kept folder per command.
 With this checkout's fourteen,
 that would be fourteen lines in every command run in a linked worktree.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 `SPEC.md:3399` states that repetition as the promise the recovery keeps.
 This round's control arm printed the pair in 20 commands of 20 for one folder,
 and the last command printed what the first did.
@@ -1218,23 +1218,23 @@ It can wait behind Question 1.
 
 ### Question 4: a folder that no claim and no journal names
 
-**In plain words.**
+In plain words.
 Today nothing sweeps for a folder of the stage kind that no record names.
 Should the wrapper look for one?
 
 #### Answer 4a: do not sweep
 
-**How it works.**
+How it works.
 Nothing changes.
 A folder is reported only while a claim or a journal names it.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 Nothing.
 
-**What it gives up.**
+What it gives up.
 A folder whose claim was settled while a journal named it stays until a person finds it.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 No such folder stood at this round's readings:
 14 claims,
 14 destination records and 14 folders.
@@ -1245,20 +1245,20 @@ where a command does not sweep by design.
 
 #### Answer 4b: sweep for the stage prefix
 
-**How it works.**
+How it works.
 A pass lists the names beside the worktrees that start with the stage prefix,
 and reports or removes each one nothing names.
 Every removal goes through the private-path check.
 
-**What it stores or changes for good.**
+What it stores or changes for good.
 A pass that reads a folder no record tells it about,
 and one more reason to keep the private-path check strict.
 
-**What it gives up.**
+What it gives up.
 The guarantee that only a record can cause a folder to be removed.
 A folder a person made with that prefix is a folder the pass has to judge.
 
-**An example from this repository's own history.**
+An example from this repository's own history.
 No instance stands.
 The prefix is `.cli-git-worktree-copy-`,
 which a person can type.

@@ -47,8 +47,9 @@ import {
 } from './capture-step-playing.ts';
 
 /**
- Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search and
- Settings, then the copy notice, File details, the other modes, Search with no results and the paused deck.
+ Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search,
+ then the copy notice, File details, the other modes, Search with no results and the paused deck. The Settings-list
+ views belong to the taller `two-pane-tall` window instead.
 
  The track menu acts on the row the track list has the ring on, and opening a track from Search leaves the list with no
  ring at all (`ring_track: -1`), so the menu key does nothing: the first full capture of the gallery timed out on
@@ -111,7 +112,6 @@ export function twoPaneSteps(): readonly CaptureStep[] {
       key: 'ctrl',
     },
     ...searchSteps(),
-    ...settingsAndLicensesSteps(),
     ...trackMessageSteps(),
     ...modeSteps(),
     ...searchNoneSteps(),
@@ -125,6 +125,25 @@ export function twoPaneSteps(): readonly CaptureStep[] {
   ];
 }
 
+
+/**
+ The Settings-list views of the taller two-pane window: the Settings list, the Text size page, the Memory page and the
+ Licenses page, all shot at 916 px so the Permissions row the Settings picture names stays in view below the 116 px
+ taller list of D194.
+
+ @returns the steps, in order
+
+ @example
+ ```ts
+ settingsViewsSteps();
+ ```
+ */
+export function settingsViewsSteps(): readonly CaptureStep[] {
+  return [
+    ...playingSteps(),
+    ...settingsAndLicensesSteps(),
+  ];
+}
 
 /**
  The views a shape other than the two-pane window shows: its player and its Search page, which is what the owner asked

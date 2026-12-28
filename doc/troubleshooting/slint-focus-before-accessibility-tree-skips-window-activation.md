@@ -202,8 +202,7 @@ while Orca was already running.
 The fault did not reproduce there.
 
 Harness:
-a CachyOS container built from `package/nested-wayland-session/cli/Containerfile`
-with the `kwin` package added,
+a CachyOS container built from `package/nested-wayland-session/cli/Containerfile` with the `kwin` package added,
 run with `--device /dev/udmabuf` and `--cap-add SYS_NICE` and no `/dev/dri` render node,
 so KWin drew in software.
 Each start ran in a fresh `dbus-run-session` with its own home and `XDG_RUNTIME_DIR`,
@@ -218,8 +217,7 @@ Control,
 in the same software KWin and Orca:
 `window:activate for [frame: 'Qt Browser Picker']` at `22:02:26.802647`,
 then `SPEECH OUTPUT: 'Qt Browser Picker'` at `22:02:26.843792`.
-A GTK 4 `zenity --info` dialog under KWin with `/dev/dri` also announced
-`GTK Control Window dialog` and `OK button`.
+A GTK 4 `zenity --info` dialog under KWin with `/dev/dri` also announced `GTK Control Window dialog` and `OK button`.
 
 `slint-viewer` fixture,
 ten starts under the software KWin.
@@ -331,8 +329,7 @@ Under KWin 6.8.4 the fault did not fire,
 so our Slint programs opened with their titles announced there;
 `browser-selector` announced only its title because no accessible row held focus.
 If a compositor does focus a Slint window before its tree,
-the fault reaches every program that opens a Slint winit window with Slint's AccessKit
-support:
+the fault reaches every program that opens a Slint winit window with Slint's AccessKit support:
 `package/terminal/app`,
 `package/ide/app`,
 `package/music-player/desktop-app`,
@@ -361,7 +358,7 @@ and no draft is kept.
 
 The filing check:
 
-- **Is it upstream's fault?**
+- Is it upstream's fault?
   No.
   Slint and AccessKit preserve the winit host-focus flag in the initial tree
   and emit a focused state for the focused node;
@@ -370,14 +367,14 @@ The filing check:
   so the ordering at our boundary produced the loss.
   The hidden KWin 6.8.4 runs did not put focus before the tree,
   so that check does not move the fault upstream.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable while constraint 1 fails;
   upstream could choose to synthesize an activation on a focused initial tree,
   but that would change the API contract for every client.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Slint supports AT-SPI through AccessKit and Orca supports Slint windows once a `window:activate` event arrives;
   the supported path is keeping focus ordering at the compositor boundary.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   The workaround at our boundary is built and verified in this package;
   no upstream patch is proposed.
 

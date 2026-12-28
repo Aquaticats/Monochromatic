@@ -26,6 +26,7 @@ import {
   carryTokenOf,
   CHECK_CATALOGUE,
   CONTAINER_TEST_EXEMPTIONS,
+  CONTAINER_TEST_EXTRA_TASKS,
   CONTAINER_TEST_NEEDS,
   containerRedReasonOf,
   containerSummaryLinesOf,
@@ -118,6 +119,7 @@ const APP_BUILD = [
   targetText({ name: '_test.guards_step_0', programs: ['//:podman',], },),
   targetText({ name: 'test.all', after: [':test.wrap',], script: '', },),
   targetText({ name: 'test.host', },),
+  targetText({ name: 'inspect.probe', },),
   targetText({ name: 'test', programs: ['//:podman',], },),
   targetText({ name: 'test.unit', programs: ['//:podman',], },),
   targetText({ name: 'test.wayland', programs: ['//:podman',], },),
@@ -553,6 +555,55 @@ await describe({
               '//package/a/app:test.shell',
               '//package/a/other:test.container',
             ],);
+          },
+        },),
+        it({
+          name: 'takes an extra task its name and BUILD entry do not choose, and leaves it out when another check or an exemption names it',
+          fn: async () => {
+            /**
+             The extra tasks a stand-in offers.
+             */
+            const extraTasks = [
+              {
+                address: '//package/a/app:inspect.probe',
+                reason: 'stand-in',
+              },
+              {
+                address: '//package/a/app:gone',
+                reason: 'stand-in',
+              },
+            ];
+            /**
+             A package whose only task is an inspection no rule chooses.
+             */
+            const buildFiles = new Map([[
+              'package/a/app',
+              ['files(name="sources", sources=["**/*"])', targetText({ name: 'inspect.probe', },),].join('\n',),
+            ],],);
+            expect([...testableContainerTasksOf({
+              buildFiles,
+              rootBuildText: ROOT_BUILD,
+              otherChecksTasks: [],
+              exemptions: [],
+              extraTasks,
+            },).tested.keys(),],).toStrictEqual(['//package/a/app:inspect.probe',],);
+            expect([...testableContainerTasksOf({
+              buildFiles,
+              rootBuildText: ROOT_BUILD,
+              otherChecksTasks: ['//package/a/app:inspect.probe',],
+              exemptions: [],
+              extraTasks,
+            },).tested.keys(),],).toStrictEqual([],);
+            expect([...testableContainerTasksOf({
+              buildFiles,
+              rootBuildText: ROOT_BUILD,
+              otherChecksTasks: [],
+              exemptions: [{
+                address: '//package/a/app:inspect.probe',
+                reason: 'stand-in',
+              },],
+              extraTasks,
+            },).tested.keys(),],).toStrictEqual([],);
           },
         },),
         it({
@@ -1011,6 +1062,20 @@ await describe({
           },
         },),
         it({
+          name: 'runs the extra tasks its extra list names, which no BUILD entry chooses',
+          fn: async () => {
+            /**
+             The tasks of this checkout the check runs.
+             */
+            const tested = checkoutTasks(CONTAINER_TEST_EXEMPTIONS,).tested;
+            expect(CONTAINER_TEST_EXTRA_TASKS.filter(function notRun(task,) {
+              return !tested.has(task.address,);
+            },).map(function addressOf(task,) {
+              return task.address;
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'exempts only tasks the check would otherwise run, so a renamed or removed target drops its exemption',
           fn: async () => {
             /**
@@ -1086,7 +1151,7 @@ await describe({
               needs: CONTAINER_TEST_NEEDS,
             },),).toStrictEqual({
               tools: [],
-              libraries: ['ripgrep',],
+              libraries: ['bubblewrap', 'ripgrep',],
             },);
           },
         },),

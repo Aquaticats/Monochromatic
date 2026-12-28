@@ -938,7 +938,7 @@ Other locations the owner could choose,
 with their mechanism,
 storage and cost:
 
-- **Keep pCloud through pcloudcc (the Steps).**
+- Keep pCloud through pcloudcc (the Steps).
   Mechanism:
   pcloudcc mounts the pCloud account at `/mnt/pcloud` over FUSE,
   its SQLite database and cache stay in `~/.pcloud` (the symlink to `/mnt/encrypted/pcloud`)
@@ -961,7 +961,7 @@ storage and cost:
   though the root cause was not proven.
   Pro:
   keeps every existing snapshot and the configuration with no data movement.
-- **Mount the existing pCloud account with rclone.**
+- Mount the existing pCloud account with rclone.
   Mechanism:
   the installed rclone 1.76.1 already has a `pcloud:` remote;
   `rclone mount pcloud: /mnt/pcloud --daemon --vfs-cache-mode writes` exposes it over FUSE,
@@ -980,7 +980,7 @@ storage and cost:
   Pro:
   uses an installed,
   maintained tool and needs no old client binary.
-- **Move the repository to a new bucket on the Garage S3 store.**
+- Move the repository to a new bucket on the Garage S3 store.
   Mechanism:
   Kopia's native S3 backend (`kopia repository create s3` or `connect s3`,
   whose flags include `--bucket`,
@@ -1003,7 +1003,7 @@ storage and cost:
   a native Kopia backend with no FUSE mount,
   no abandoned client
   and no mount to keep up.
-- **Move to a different S3-compatible provider.**
+- Move to a different S3-compatible provider.
   Mechanism:
   the same Kopia S3 backend with another provider's endpoint and bucket
   (`kopia repository connect s3 --help` lists `--endpoint`,

@@ -70,8 +70,7 @@ use crate::cmd_doctor_rules::{
     check_service,
 };
 /// What:
-///     `crate::environment::{ Environment, ReadAnswer }` are the machine boundary and the service's
-///     three-way reply.
+///     `crate::environment::{ Environment, ReadAnswer }` are the machine boundary and the service's three-way reply.
 /// Why:
 ///     Doctor inspects setup and asks the service through the trait,
 ///     and `answers_or_unknown` turns a refusal or silence into an error string.

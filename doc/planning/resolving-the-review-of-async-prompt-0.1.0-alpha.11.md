@@ -49,8 +49,7 @@ each with a test that failed on the source of `0.1.0-alpha.11`.
   The new speed test found it.
 - An outside review of the fixes
   (Pi's reviewer,
-  from another model vendor than the author)
-  found that a reused process number could still freeze fish,
+  from another model vendor than the author) found that a reused process number could still freeze fish,
   that a worker killed between two steps of its clean-up left its folder,
   and that text added between the characters of an account left it readable.
   All three are fixed.
@@ -81,7 +80,7 @@ With four or eight shells held to two processors and Enter pressed every 120 ms:
   The reviewer would drop it;
   the owner chose it on 2026-12-20,
   and the README describes the blank row.
-- **"EXTREMELY UNSTABLE" stays at the top of the README.**
+- "EXTREMELY UNSTABLE" stays at the top of the README.
   The reviewer would take it off for bash on Linux.
   Asked on 2026-12-23,
   the owner chose to wait for a week of daily use of `0.1.0-alpha.12`.
@@ -94,8 +93,8 @@ With four or eight shells held to two processors and Enter pressed every 120 ms:
 - **A result that cannot be written** makes the worker ask fish again without end,
   with pauses that double:
   fewer than twenty signals in an hour.
-- **A rewrite that replaces something is a mask,
-  whatever is left to read.**
+- A rewrite that replaces something is a mask,
+  whatever is left to read.
   `@` replaced by ` at ` keeps an address readable,
   and no check can judge every wording;
   the person wrote that rule.

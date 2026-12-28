@@ -31,8 +31,7 @@ so those blocks were right.
 Others promised an action for when a running job finished,
 or checked a result that another running job or agent would produce,
 so those blocks were false.
-The named right blocks at `16:18:26.146Z` (`leaves_open_work`)
-and `21:18:00.744Z` (`waits_on_user`) remained right.
+The named right blocks at `16:18:26.146Z` (`leaves_open_work`) and `21:18:00.744Z` (`waits_on_user`) remained right.
 
 The candidate at session `ca643bcc`,
 `2026-12-17T04:29:28.414Z` was judged right,
@@ -66,8 +65,7 @@ situation is `announces_own_next_step` or `waits_on_background_work`,
 including a block that came from the actionable-work rescue.
 An answer below 0.60,
 an `independent` or `none` answer,
-and every other situation
-keep the ordinary decision.
+and every other situation keep the ordinary decision.
 The answer is logged as `stepDependency` and does not make a second provider call.
 The question constants and threshold measurement are in
 `package/claude-code-plugin/source/src/handler/stop-reminder/evidence-questions.ts`
@@ -91,13 +89,11 @@ before or after the change.
 Before the change,
 each message received two independent batches of ten calls,
 with the same question text and host state.
-The batch-to-batch block-rate difference reached 0.30
-on two false messages,
+The batch-to-batch block-rate difference reached 0.30 on two false messages,
 and at most 0.10 on the right-block messages.
 The blocked stop above scored `announces_own_next_step` between 0.61 and 0.71 across its calls.
 After the change,
-the same message's `step_dependency` answer was `dependent`
-in every call,
+the same message's `step_dependency` answer was `dependent` in every call,
 between 0.62 and 0.78.
 A difference smaller than the unchanged-input spread is not treated as a difference below.
 
@@ -191,7 +187,6 @@ and one initial credential probe used 1 call.
 The measured set is small and selected from logged blocks,
 so its rates describe those messages,
 not live accuracy.
-The dependency answer still misses some false blocks whose wording does not
-state the dependency clearly,
+The dependency answer still misses some false blocks whose wording does not state the dependency clearly,
 and it sometimes puts a dependent-looking but available work message near the cutoff.
 The hook still makes one provider call and uses the same 0.60 threshold.

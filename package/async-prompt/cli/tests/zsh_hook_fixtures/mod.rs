@@ -7,8 +7,7 @@
 //! process-group readers and a real `zsh -d -i` session on a pseudo-terminal.
 //! Why:
 //! No test writes under `/tmp` or touches a real home,
-//! and only a real interactive zsh with a controlling terminal shows whether the hook
-//! starts and ends workers,
+//! and only a real interactive zsh with a controlling terminal shows whether the hook starts and ends workers,
 //! repaints its prompt with `zle -F` and works beside `before-enter`.
 
 /// Import the shared fixture search path builder.
@@ -110,8 +109,7 @@ use std::os::fd::{
 /// code that runs in the child between fork and exec.
 /// Why:
 /// The runtime folder is owner-only,
-/// the shell finds the built programs by links in its own `bin`
-/// folder,
+/// the shell finds the built programs by links in its own `bin` folder,
 /// and zsh needs its own session and controlling terminal.
 ///
 /// In TS you'd write (pseudocode):

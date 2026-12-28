@@ -212,7 +212,7 @@ which is the defect this work closes where it can.
    Guaranteed.
 - `monochromatic-git-policy-cli/work/{done,failed}`.
    Written by `work_item.rs` `settle` when a consumer finishes or abandons an item.
-   **Nothing removes them.**
+   Nothing removes them.
    Measured 6058 done and 173 failed records.
    Gap,
   and the smallest honest addition is a retention bound over them:
@@ -223,7 +223,7 @@ which is the defect this work closes where it can.
   342 and 19 entries.
    Written by a release before the 2026-11-04 rename;
   this release neither reads nor writes them.
-   **Nothing removes them.**
+   Nothing removes them.
    Gap:
   2.1M in total,
   harmless in bytes,
@@ -232,7 +232,7 @@ which is the defect this work closes where it can.
   40 directories,
   41M.
    The same earlier release's add records.
-   **Nothing removes them.**
+   Nothing removes them.
    Gap.
 - `cli-git-captures`,
   `cli-git-transactions`,

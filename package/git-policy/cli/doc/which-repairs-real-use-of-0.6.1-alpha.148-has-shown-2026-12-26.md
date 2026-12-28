@@ -25,8 +25,7 @@ no record shows a named repair in place and its fault returning.
 
 - An add typed in a linked worktree takes the quick clone route (task 265).
   Three records at 21:03:04,
-  21:28:17 and 21:40:44 read
-  `"typedFrom":"linked worktree"`,
+  21:28:17 and 21:40:44 read `"typedFrom":"linked worktree"`,
   `"route":"clones"` and `"cloneMade":"yes"`.
   One later add at 22:50 fell to `Git's checkout`,
   which is the documented exclusion.
@@ -35,8 +34,7 @@ no record shows a named repair in place and its fault returning.
   stands at 20:13:07, and the same line for `ci-short-runs-more-legs` at 20:33:59.
   Both plans were finished and no second removal began beside them.
 - The record of a cut-off add goes when nothing of that add is left (task 223).
-  The 39 `.swept` marks under `.git/monochromatic-git-policy-cli/worktree-clones/v1/`
-  were all written at 19:00:19,
+  The 39 `.swept` marks under `.git/monochromatic-git-policy-cli/worktree-clones/v1/` were all written at 19:00:19,
   right after the install
   (first `a-cut-off-add-for-issue-7002.swept`,
   last `pi-the-small-web-programs-log-and-fail-the-same-way.swept`).
@@ -58,8 +56,7 @@ no record shows a named repair in place and its fault returning.
 - The two slow looks run beside the repository's other work (task 295).
   21 lines read `the unfinished add settle: process <pid> is trying the unfinished adds,
   so this pass does not` (first at 20:33:40),
-  and 47 lines read
-  `the look left 1 push record waiting for the programs of the command that asked for their push`;
+  and 47 lines read `the look left 1 push record waiting for the programs of the command that asked for their push`;
   no two passes of one kind ran at once.
 
 ## Not met in this window
@@ -242,7 +239,7 @@ Only adds and commits of the main checkout and its worktrees are counted.
 
 ## Possible new defects
 
-- **No defect:**
+- No defect:
   looked up on 2026-12-27,
   a merge parked on a conflict seemed to land by itself at the next merge.
   The coordinating session had settled the conflict three seconds before the commit,

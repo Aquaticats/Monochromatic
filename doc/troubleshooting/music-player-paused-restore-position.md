@@ -51,8 +51,7 @@ If the saved MP4 could not open,
 the existing skip policy selected a 15-second WAV.
 The deck carried the MP4's 97.5-second resume position to that different file.
 
-In `e37a5c05ef5` the restore branch of
-`package/music-player/desktop-app/src/controller/command_dispatch.rs:505`
+In `e37a5c05ef5` the restore branch of `package/music-player/desktop-app/src/controller/command_dispatch.rs:505`
 checks `self.queue.current_index() == saved_position` with a present saved index before seeking.
 With FFmpeg absent,
 the alternate track then started paused at zero.

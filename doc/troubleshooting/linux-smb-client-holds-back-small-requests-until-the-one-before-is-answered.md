@@ -1,14 +1,13 @@
 # Linux 7.0 SMB client holds back a small request until the one before is answered, so two concurrent folder questions gain nothing over a distant share
 
-**Written by Claude.**
+Written by Claude.
 Unapproved and non-final;
 nothing here was accepted by the owner.
 
 ## Symptom
 
 On an SMB 3.1.1 share about 90 ms away,
-a folder walk that asks one folder at a time and the same
-walk asking two folders at a time take about the same time:
+a folder walk that asks one folder at a time and the same walk asking two folders at a time take about the same time:
 
 - 16 folders of 5 audio files,
   one question per folder,
@@ -20,11 +19,9 @@ walk asking two folders at a time take about the same time:
   mean 1002 ms per folder.
 
 Each question takes twice as long as soon as a second question is out,
-while eight at once still
-gain about 3 times over one.
+while eight at once still gain about 3 times over one.
 Mounting the same share with `tcpnodelay` removes the wait:
-with two
-threads each question then takes 428 ms and the total is 3426 ms.
+with two threads each question then takes 428 ms and the total is 3426 ms.
 
 ## Measured
 
@@ -34,10 +31,8 @@ a rented Google Cloud machine with its own kernel (the image printed
 `trace-1.log`),
 Ubuntu 24.04,
 Samba `2:4.19.5+dfsg-4ubuntu9.12` (`4.19.5+dfsg-4ubuntu9.12`),
-SMB 3.1.1 over the
-loopback with `tc netem delay 45ms` in each direction (90 ms round trip),
-mounted with
-`-o guest,vers=3.1.1`.
+SMB 3.1.1 over the loopback with `tc netem delay 45ms` in each direction (90 ms round trip),
+mounted with `-o guest,vers=3.1.1`.
 Log:
 `cause-run-3.log` in the same scratch folder as this round's report.
 
@@ -134,27 +129,19 @@ S>C t=1774ms len=980
 ```
 
 Samba answered 45 ms after each request it received;
-two requests sent together under
-`tcpnodelay` were answered together.
+two requests sent together under `tcpnodelay` were answered together.
 The player's threads show the same timing as the probe,
-so
-the cause is not in the player.
-What the imitation adds is only the loopback delay around real
-Samba;
+so the cause is not in the player.
+What the imitation adds is only the loopback delay around real Samba;
 the kernel SMB client and Samba are the same programs a real distant SMB share uses,
-so a
-real share on the same mount options is expected to behave the same (not measured against a real
-share).
+so a real share on the same mount options is expected to behave the same (not measured against a real share).
 
 ## Root cause
 
-The kernel SMB client disables Nagle's algorithm on its TCP socket only when the mount option
-`tcpnodelay` is given.
+The kernel SMB client disables Nagle's algorithm on its TCP socket only when the mount option `tcpnodelay` is given.
 Without it,
-the socket's Nagle algorithm holds each small write while the
-previous segment is unacknowledged:
-the client's request leaves only after the server's reply
-arrives one round trip later.
+the socket's Nagle algorithm holds each small write while the previous segment is unacknowledged:
+the client's request leaves only after the server's reply arrives one round trip later.
 
 - `fs_context.c` registers `tcpnodelay` as a yes/no file system parameter at
   [`fs_context.c:126`](https://github.com/torvalds/linux/blob/f34f528bf1e2b44b4a728a792dfca78f3da4474f/fs/smb/client/fs_context.c#L126):
@@ -184,8 +171,7 @@ arrives one round trip later.
   [`ctx = kzalloc_obj(struct smb3_fs_context);`](https://github.com/torvalds/linux/blob/f34f528bf1e2b44b4a728a792dfca78f3da4474f/fs/smb/client/fs_context.c#L1964),
   so the bit starts zero (off).
   No other line in `fs_context.c`,
-  `fs_context.h` or `connect.c`
-  sets it true;
+  `fs_context.h` or `connect.c` sets it true;
   the mount option `tcpnodelay` (or its `notcpnodelay` negation) is the only way.
   It is not the default anywhere in this client.
 
@@ -223,13 +209,11 @@ node package/imitated-storage/core/src/walk-bench-temporary.ts cause /path/to/mu
 ```
 
 It mounts `smb-distant` once without and once with `MP_CIFS_OPTIONS=tcpnodelay`,
-lists 16 folders
-with 1,
+lists 16 folders with 1,
 2,
 3,
 4 and 8 threads using `read_folder_listing`,
-and records `tcpdump` on port 445 for a
-walk with two folders asked at once.
+and records `tcpdump` on port 445 for a walk with two folders asked at once.
 The command to reproduce the packet timing by hand:
 
 ```sh
@@ -240,23 +224,20 @@ sudo tcpdump -i lo -n -tt -s 0 -l 'tcp port 445'
 Patterns that fail:
 
 - Two folder questions at once with `-o guest,vers=3.1.1`:
-  the second request leaves 90 ms after
-  the first,
+  the second request leaves 90 ms after the first,
   each question takes about twice as long (462 to 1002 ms),
   total time does not fall
   (7393 to 8200 ms for 16 folders).
 - 3,
   4 and 8 at once still wait for the previous reply for each request;
-  throughput rises only as
-  more requests are queued in one segment.
+  throughput rises only as more requests are queued in one segment.
 
 Patterns that work cleanly:
 
 - One question at a time with either mount:
   7393 and 7394 ms.
 - Two and more questions at once with `-o guest,vers=3.1.1,tcpnodelay`:
-  two requests leave in the
-  same millisecond,
+  two requests leave in the same millisecond,
   each question keeps its single-thread time (428 ms),
   total halves (3426 ms),
   and at 8 at once the total is 722 ms.
@@ -270,36 +251,30 @@ Patterns that work cleanly:
   so more
   and smaller packets cross the link;
   the client sets `TCP_NODELAY` on the one SMB socket.
-  This is
-  the kernel's own mount option;
+  This is the kernel's own mount option;
   it changes no file data or protocol semantics.
 - In the player,
   the folder walk's search tries more folders at once after a trial that brought
   nothing when the drive is slow to answer (see `package/music-player/desktop-app/src/measure/how_many_readers.rs` and `folders_read_ahead.rs`).
   Tradeoff:
-  more requests are in flight on the
-  share simultaneously,
+  more requests are in flight on the share simultaneously,
   so on a drive that serves one request at a time the extra readers queue;
   the search returns to one when a trial gains nothing or falls,
   and asks more than two folders at once only while no song file is open on the drive.
-  A person cannot set a mount's
-  options from the player,
+  A person cannot set a mount's options from the player,
   so this is the player-side workaround.
 
 ## What does not work
 
 - Asking only two folders at once without `tcpnodelay`:
-  the second request is held back by the
-  first one's ACK,
+  the second request is held back by the first one's ACK,
   so the pair takes as long as one after the other.
 - Expecting Samba to answer sooner:
   the server replies 45 ms after receiving each request,
-  which
-  is the configured one-way delay;
+  which is the configured one-way delay;
   it answers two requests sent together together.
 - The `tcpnodelay` option is not on by default:
-  `kzalloc_obj` leaves the bit zero and only the
-  mount option parses it true;
+  `kzalloc_obj` leaves the bit zero and only the mount option parses it true;
   a plain `-o guest,vers=3.1.1` mount stays off.
 
 ## Upstream filing decision
@@ -307,18 +282,15 @@ Patterns that work cleanly:
 Nothing is reported upstream and no draft is kept,
 per this round's instructions;
 nothing is planned.
-`.out-of-scope/`
-holds no Linux kernel exemption.
+`.out-of-scope/` holds no Linux kernel exemption.
 
 1. Upstream's fault:
    not established as a defect.
-   The option exists and is documented in the
-   kernel source for cases where corking is not enough;
+   The option exists and is documented in the kernel source for cases where corking is not enough;
    the default is a performance tradeoff.
 2. Upstream could change it:
    possibly by defaulting `TCP_NODELAY` on,
-   but that costs more small
-   packets;
+   but that costs more small packets;
    not attempted.
 3. Use case supported:
    SMB over a high-latency link is a normal SMB use case.
@@ -334,13 +306,10 @@ holds no Linux kernel exemption.
 
 - Linux `7.0.0-1022-gcp` (Google Cloud instance image,
   own kernel;
-  `trace-1.log` line 3084 of the
-  previous round's log on the same image).
+  `trace-1.log` line 3084 of the previous round's log on the same image).
 - Samba `4.19.5+dfsg-4ubuntu9.12` (Ubuntu 24.04 package `2:4.19.5+dfsg-4ubuntu9.12`,
-  installed by
-  apt in `cause-run-3.log` line 3501).
+  installed by apt in `cause-run-3.log` line 3501).
 - The client lines above are from `torvalds/linux` at commit
   `f34f528bf1e2b44b4a728a792dfca78f3da4474f` (`fs_context.c`,
-  2026-12-18) and
-  `c1a388a3cbab277bd5751f6782b075611de59fc2` (`connect.c`,
+  2026-12-18) and `c1a388a3cbab277bd5751f6782b075611de59fc2` (`connect.c`,
   2026-12-19).

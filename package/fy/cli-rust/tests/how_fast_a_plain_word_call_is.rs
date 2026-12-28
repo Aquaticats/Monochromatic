@@ -418,8 +418,7 @@ impl TimeASide for ACallAndTrue {
 
 /// What:
 ///     `#[test]` registers this function as a test;
-///     it fails when one plain-word call takes
-///     more processor time than the bound allows beside `true`.
+///     it fails when one plain-word call takes more processor time than the bound allows beside `true`.
 /// Why:
 ///     A slower call is a slower answer for the person at the shell.
 ///

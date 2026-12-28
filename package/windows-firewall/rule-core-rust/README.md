@@ -146,8 +146,7 @@ After the change,
 five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
 n4-standard-4,
 16 GiB,
-Intel Xeon Platinum 8581C CPU @ 2.10 GHz)
-measured 3.70 to 3.96 times for four times the rules.
+Intel Xeon Platinum 8581C CPU @ 2.10 GHz) measured 3.70 to 3.96 times for four times the rules.
 
 ## Stored file
 
@@ -469,8 +468,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_put_back_declined_screen()`,
   `takeover_put_back_doctor_reason()`,
   `takeover_put_back_doctor_detail()`,
-  `takeover_untouched_doctor_reason()` and
-  `takeover_untouched_doctor_detail()`:
+  `takeover_untouched_doctor_reason()` and `takeover_untouched_doctor_detail()`:
   the cut-off take-over question that asks to finish putting the older version back,
   its non-terminal and declined screens and doctor words for put-back and untouched older versions.
 - `takeover_starting_screen()`,
@@ -489,8 +487,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_run_failed_screen(report, program)`,
   `takeover_plan_changed_screen(program)`,
   `takeover_service_changed_screen(program)`,
-  `takeover_interrupted_screen(program)` and
-  `takeover_unknown_ending_screen(older, program)`:
+  `takeover_interrupted_screen(program)` and `takeover_unknown_ending_screen(older, program)`:
   the running take-over's and put-back's progress,
   counted service-start waiting and heartbeat lines,
   the done and put-back-finished screens,
@@ -502,8 +499,7 @@ The answer and emphasis helpers are `Question::interpret`,
   one started program as a typable command,
   quoted when its path contains spaces.
 - `TakeoverFailureReason`,
-  `TakeoverFailureReport.reason` and
-  `TakeoverFailureReport.going_back_reason`:
+  `TakeoverFailureReport.reason` and `TakeoverFailureReport.going_back_reason`:
   the structured why below `What failed` and a differing reason why putting back failed,
   naming an open file and its holders,
   a service start failure,
@@ -520,8 +516,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `TAKEOVER_ENDING_WHAT`,
   `format_takeover_ending_line`,
   `TakeoverEndingDetails`,
-  `parse_takeover_ending_details` and
-  `parse_takeover_ending_line`:
+  `parse_takeover_ending_details` and `parse_takeover_ending_line`:
   every structured take-over ending name,
   its JSON line and its reader.
 - `FileFingerprint`,
@@ -532,14 +527,12 @@ The answer and emphasis helpers are `Question::interpret`,
   `INSTALL_LAYOUT_TAKEOVER_TEXT`,
   `InstallMarker`,
   `classify_install_marker`,
-  `install_marker_leads_to_plan` and `KEPT_OLDER_SUFFIX`
-  naming the install marker states and kept older files.
+  `install_marker_leads_to_plan` and `KEPT_OLDER_SUFFIX` naming the install marker states and kept older files.
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:
   the plain older-version plan value with its own `rolling_back` field and the plain problem kinds.
-- `SetupStep::TakeOverOlder { plan, service_fingerprint }` and
-  `SetupStep::PutOlderBack { plan, service_fingerprint }`:
+- `SetupStep::TakeOverOlder { plan, service_fingerprint }` and `SetupStep::PutOlderBack { plan, service_fingerprint }`:
   the confirmed setup steps that carry the numbers and checked service bytes the person saw.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,

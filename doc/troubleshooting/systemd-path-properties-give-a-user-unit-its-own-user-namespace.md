@@ -21,13 +21,13 @@ the three Git commands that exited 0 having recorded nothing now record;
 a start is refused only when the manager does not answer (21 ms where it was refused);
 a refusal after the worktree leaves a record;
 the page lists every hole.
-**By nine measured variants,
+By nine measured variants,
 any path property of a user unit puts it in a user namespace of its own mapping one uid,
 so `podman` and `newuidmap` fail inside whatever else is set,
 and each writable folder is its own mount,
-so `link` and `rename` across them end `EXDEV`.**
+so `link` and `rename` across them end `EXDEV`.
 It did not choose and laid the arrangements out.
-**A measurement of this session's at 17:29:13 widens them:**
+A measurement of this session's at 17:29:13 widens them:
 a transient service started with `systemd-run --user --wait --pipe` from inside a unit that has `ReadOnlyPaths=` reads `0 0 4294967295` in `/proc/self/uid_map`,
 where the unit itself reads `1000 1000 1`.
 That is all that was measured:

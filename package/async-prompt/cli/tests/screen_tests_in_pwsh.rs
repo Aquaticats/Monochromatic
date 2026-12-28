@@ -128,8 +128,7 @@ use crate::first_prompt_keeps_known_rows_fixtures::wait_for_first_prompt_with_ty
 /// `Duration` is a time span.
 /// Why:
 /// PowerShell startup and rendering take longer than bash's,
-/// and a stuck shell or missing result
-/// must still fail with its screen instead of waiting forever.
+/// and a stuck shell or missing result must still fail with its screen instead of waiting forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

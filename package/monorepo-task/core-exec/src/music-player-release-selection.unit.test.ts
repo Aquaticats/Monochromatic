@@ -462,6 +462,7 @@ await describe({
           fn: async function jobSwitches() {
             const plan = planOf({ request: ['windows-arm64', 'linux-musl-x64',], changedPaths: [], },);
             expect(plan.jobs,).toEqual({
+              'build-linux-x64': false,
               'build-desktop': true,
               'build-flatpak': false,
               'build-android': false,
@@ -473,6 +474,7 @@ await describe({
           fn: async function flatpakAlone() {
             const plan = planOf({ request: ['linux-flatpak-x64',], changedPaths: [], },);
             expect(plan.jobs,).toEqual({
+              'build-linux-x64': false,
               'build-desktop': false,
               'build-flatpak': true,
               'build-android': false,

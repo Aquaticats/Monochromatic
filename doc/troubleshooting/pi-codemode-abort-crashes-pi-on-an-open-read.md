@@ -693,34 +693,44 @@ and the model loses the structured tool result it would otherwise get.
 
 ## What does not work
 
-- **Catching it in the driver or a wrapper process.**
-  The uncaught exception happens inside the `pi` CLI process;
-  a parent that spawned it can only observe exit status 1,
-  and no extension hook runs at that point.
-- **`signal?.throwIfAborted()` immediately before `createReadStream`.**
-  It only covers a check with no `await` between the check and the stream,
-  and the abort lands inside `fsOpen()`/`handle.stat()`.
-  Upstream considered and rejected this in pull request #12025.
-- **A no-op `'error'` listener on the stream.**
-  It stops this crash and hides every real stream error.
-  Upstream rejected it for that reason.
-- **`autoClose: true` with the signal kept.**
-  The stream and the generator would both own and close the `FileHandle`,
-  and it relies on an internal branch of Node's iterator cleanup.
-  Upstream rejected it.
-- **Patching the installed bundle (`pnpm patch`,
-  a `sed` on `dist/core/tools/read.js`).**
-  Mechanically it works,
-  since the fix is two lines,
-  but it edits third-party code,
-  the file is minified,
-  and the patch must be re-applied on every install.
-  This repository's troubleshooting rules put local workarounds at our own boundary,
-  and the prototype in section `What does not work` lives only in `~/temp/agent`.
-- **Reproducing the crash on `1.5.0`.**
-  Not a defect to chase:
-  `1.5.0` has no streaming read,
-  and the harness in section `What does not work` exits 0 there.
+### Catching it in the driver or a wrapper process
+
+The uncaught exception happens inside the `pi` CLI process;
+a parent that spawned it can only observe exit status 1,
+and no extension hook runs at that point.
+
+### `signal?.throwIfAborted()` immediately before `createReadStream`
+
+It only covers a check with no `await` between the check and the stream,
+and the abort lands inside `fsOpen()`/`handle.stat()`.
+Upstream considered and rejected this in pull request #12025.
+
+### A no-op `'error'` listener on the stream
+
+It stops this crash and hides every real stream error.
+Upstream rejected it for that reason.
+
+### `autoClose: true` with the signal kept
+
+The stream and the generator would both own and close the `FileHandle`,
+and it relies on an internal branch of Node's iterator cleanup.
+Upstream rejected it.
+
+### Patching the installed bundle (`pnpm patch`, a `sed` on `dist/core/tools/read.js`)
+
+Mechanically it works,
+since the fix is two lines,
+but it edits third-party code,
+the file is minified,
+and the patch must be re-applied on every install.
+This repository's troubleshooting rules put local workarounds at our own boundary,
+and the prototype in section `What does not work` lives only in `~/temp/agent`.
+
+### Reproducing the crash on `1.5.0`
+
+Not a defect to chase:
+`1.5.0` has no streaming read,
+and the harness in section `What does not work` exits 0 there.
 
 ## Upstream filing artifact
 
@@ -731,21 +741,21 @@ all of them hold,
 and the conclusion is still to post nothing,
 because the report and the fix already exist upstream.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     It is a regression from upstream's own streaming read (pull request #11750,
     merged 2026-11-04),
     reproduced above on the shipped 1.5.2 artifacts,
     and stated as such by the change's author in issue #11956.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     and they did:
     `ef9361ab` (pull request #12025) removes the signal from the stream and needs nothing new in the architecture.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Streaming reads ship with their own test file,
     and the fix adds a regression test for exactly this abort window.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes,
     within a gate that matters here.
     `CONTRIBUTING.md` says issues and pull requests from new contributors are auto-closed by default
@@ -756,13 +766,13 @@ because the report and the fix already exist upstream.
     Pull requests need an `lgtm` from a maintainer first.
     No ban on AI-assisted reports was found,
     but a fifth duplicate from an unapproved account is exactly the traffic that gate exists for.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Already fixed,
     and a repository member (`davidbrai`,
     association `MEMBER`) replied in issue #12118
     that the fix came after v1.5.2,
     so it "will be in the next release".
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Not ours to write:
     upstream's own fix exists (`ef9361ab`),
     it is absent from 1.5.2,

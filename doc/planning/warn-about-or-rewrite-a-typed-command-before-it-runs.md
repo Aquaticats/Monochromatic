@@ -604,8 +604,7 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   whether the rewritten line runs at once or is held.
   The owner (2026-12-16T22:47:26-05:00):
   "the best result is both the original line and the rewritten line are displayed."
-- A rule with `notify` also posts a desktop notification
-  through `package/desktop-notification/core-rust`,
+- A rule with `notify` also posts a desktop notification through `package/desktop-notification/core-rust`,
   from a second process of the program,
   and the check does not wait for it.
   Without a desktop,

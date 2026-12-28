@@ -35,11 +35,14 @@ on:
         default: ''
       packages:
         description: >-
-          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
-          least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
-          rust-lint, container-tests or fuzz, the last two of which also take a task's address, as
-          //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named check that cannot be narrowed to packages
-          runs whole.
+          Either the one word "changed", or package folders separated by spaces, that the checks named in "checks"
+          look at instead of every package. "changed" selects for each named check, or for every check that such a
+          push would start when "checks" is empty, exactly the packages a push of this branch to main from its merge
+          base would select; it cannot be combined with a package folder and reuses no recorded pass. Package folders
+          need at least one of the checks package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
+          rust-lint, container-tests, fuzz, windows-firewall-tests or windows-crate-tests, the container and fuzz
+          checks also taking a task's address, as //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named
+          check that cannot be narrowed to packages runs whole.
         required: false
         type: string
         default: ''
@@ -50,6 +53,14 @@ on:
         required: false
         type: string
         default: ''
+      machines:
+        description: >-
+          Which machines package-tests and oxlint-packages run on: github, the default, or namespace, which takes a
+          Namespace machine when the run is started by hand and the plan runs there. Packages whose tests need what the
+          Namespace image lacks stay on GitHub. Ignored for every event other than a hand-started run.
+        required: false
+        type: string
+        default: github
       no-enforce-download-speed:
         description: >-
           Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
@@ -92,6 +103,14 @@ env:
   GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
+# A whole run nobody waits for, the schedule and a manual dispatch over the whole tree, holds at most 12 of GitHub's
+# 20 machines at once and leaves 8 for push runs, branch checks, releases and other repositories of the account. The
+# plan's bounded output is true only for those runs; a branch check for chosen checks or packages is unbounded and every
+# job after the plan takes a unique run group, as push, pull request and merge group jobs do. The bound and the numbered
+# slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's Windows job
+# called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that starts it
+# shares 11 slots. The plan itself holds no slot; fixed single-job slots and counted matrix slots both start at 0, with
+# the long single jobs on slots 8 to 10 and short single jobs on 0 to 7, and a Namespace leg takes no slot.
 jobs:
   plan:
     name: plan the push checks
@@ -107,6 +126,7 @@ jobs:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
       event: ${{ steps.plan.outputs.event }}
+      bounded: ${{ steps.plan.outputs.bounded }}
       head: ${{ steps.plan.outputs.head }}
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
@@ -425,6 +445,13 @@ jobs:
       check-windows-firewall-tests-carry: ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
       check-windows-firewall-tests-fail: ${{ steps.plan.outputs.check-windows-firewall-tests-fail }}
       check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
+      check-windows-crate-tests-runs: ${{ steps.plan.outputs.check-windows-crate-tests-runs }}
+      check-windows-crate-tests-since: ${{ steps.plan.outputs.check-windows-crate-tests-since }}
+      check-windows-crate-tests-packages: ${{ steps.plan.outputs.check-windows-crate-tests-packages }}
+      check-windows-crate-tests-record: ${{ steps.plan.outputs.check-windows-crate-tests-record }}
+      check-windows-crate-tests-carry: ${{ steps.plan.outputs.check-windows-crate-tests-carry }}
+      check-windows-crate-tests-fail: ${{ steps.plan.outputs.check-windows-crate-tests-fail }}
+      check-windows-crate-tests-reason: ${{ steps.plan.outputs.check-windows-crate-tests-reason }}
     steps:
       - name: Take the checkout the last plan left
 # A Namespace machine keeps the folder on its cache volume, so a plan fetches only what is new: the job took 10 seconds
@@ -471,6 +498,7 @@ jobs:
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
+          CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -553,6 +581,9 @@ jobs:
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
+      - name: record windows-crate-tests ci-push-checks-windows-crate-tests-v1 ${{ steps.plan.outputs.check-windows-crate-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-windows-crate-tests-carry != '' }}
+        run: echo windows-crate-tests carried forward its last pass at this commit
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
@@ -623,6 +654,10 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-carry != '' }}
         run: echo unit-toml-edit-core carried forward its last pass at this commit
   quick:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
+      cancel-in-progress: false
+      queue: max
     name: quick checks
     needs: plan
     runs-on: ubuntu-latest
@@ -883,11 +918,17 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'oxlint-packages', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The linter is its own job, so no other check and no heavy job waits behind it; the last job still reads its outcome.
     if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
+# (ci-push-checks-where-the-typescript-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-oxlint-packages-with-file-times"]') }}
     timeout-minutes: 30
 # The plan sizes the shard count from the measured per-package times in the job log of run 50496832081: 206 packages
 # took 1,680.5 s of package work and 81.8 s of setup, so four round-robin shards hold at most 508.1 s of package work
@@ -897,13 +938,21 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-oxlint-packages-matrix) }}
     outputs:
-      oxlint-packages-outcome: ${{ steps.oxlint-packages.outcome }}
+      oxlint-packages-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-3: ${{ matrix.namespace == true && matrix.shard == 3 && steps.oxlint-packages.outcome || '' }}
+      oxlint-packages-outcome-4: ${{ matrix.namespace == true && matrix.shard == 4 && steps.oxlint-packages.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the Oxlint check runs
@@ -927,19 +976,28 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-record != 'never' && needs.plan.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
-# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, each Namespace leg
+# publishes the check's own outcome under its shard number, and the status job turns the run red by the check's own answer.
+# On GitHub's machines the job conclusion answers for every leg.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'package-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
     if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
+# (ci-push-checks-where-the-typescript-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-package-tests-with-file-times"]') }}
 # The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts) and divides a
 # package over the target into parts by its files' measured times (ci-push-checks-tested-package-file-times.data.ts). A leg
 # stops starting packages and parts after START_LIMIT_MINUTES and carries the rest to the next push, so its record step
@@ -950,13 +1008,33 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-package-tests-matrix) }}
     outputs:
-      package-tests-outcome: ${{ steps.package-tests.outcome }}
+      package-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-3: ${{ matrix.namespace == true && matrix.shard == 3 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-4: ${{ matrix.namespace == true && matrix.shard == 4 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-5: ${{ matrix.namespace == true && matrix.shard == 5 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-6: ${{ matrix.namespace == true && matrix.shard == 6 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-7: ${{ matrix.namespace == true && matrix.shard == 7 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-8: ${{ matrix.namespace == true && matrix.shard == 8 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-9: ${{ matrix.namespace == true && matrix.shard == 9 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-10: ${{ matrix.namespace == true && matrix.shard == 10 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-11: ${{ matrix.namespace == true && matrix.shard == 11 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-12: ${{ matrix.namespace == true && matrix.shard == 12 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-13: ${{ matrix.namespace == true && matrix.shard == 13 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-14: ${{ matrix.namespace == true && matrix.shard == 14 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-15: ${{ matrix.namespace == true && matrix.shard == 15 && steps.package-tests.outcome || '' }}
+      package-tests-outcome-16: ${{ matrix.namespace == true && matrix.shard == 16 && steps.package-tests.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Give the runner what this leg's packages need before their tests start
@@ -964,6 +1042,7 @@ jobs:
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          GROUP: ${{ matrix.group }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
       - name: Install the pinned forbidden-strings scanner for the packages that need it
 # The install runs before the tests for a leg whose packages name the scanner runner need, and its failure ends the leg
@@ -991,6 +1070,7 @@ jobs:
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          GROUP: ${{ matrix.group }}
           START_LIMIT_MINUTES: '30'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
 # As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
@@ -1008,13 +1088,20 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, each Namespace leg
+# publishes the check's own outcome under its shard number, and the status job turns the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   browser-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'browser-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: browser tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Each selected package's *.browser.test.ts files in three browsers and *.e2e.test.ts files in two, after what their pages
@@ -1073,6 +1160,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-lint:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-lint', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Rust Clippy and rustfmt (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Each selected crate's format.rust.check and lint.clippy through Pants, in a job of its own with a record of its own, so
@@ -1089,7 +1180,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-lint-matrix) }}
     outputs:
-      rust-lint-outcome: ${{ steps.rust-lint.outcome }}
+# Only a leg on a Namespace machine hides a red from the job, so each job publishes an outcome for each of its at most
+# MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
+      rust-lint-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-lint.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1140,8 +1234,10 @@ jobs:
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.rust-lint.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-record != 'never' && needs.plan.outputs.check-rust-lint-runs == 'true' && steps.rust-lint.outputs.record-state != '' }}
         run: echo The Rust lint check recorded its state at this commit
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each Namespace leg publishes the check's own outcome under its shard number. The status job asks for every
+# Namespace leg the plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's
+# machines change nothing: their red leg turns the job red for the status job's job conclusion.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}
@@ -1150,6 +1246,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'closure-rust', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
@@ -1233,6 +1333,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   rust-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Rust crate tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # Every selected crate's own test target, one crate after another, so no other check waits behind them. Then the window
@@ -1254,7 +1358,14 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-tests-matrix) }}
     outputs:
-      rust-tests-outcome: ${{ steps.rust-tests.outcome }}
+# Only a leg on a Namespace machine hides a red from the job, so each job publishes an outcome for each of its at most
+# MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
+      rust-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-tests.outcome || '' }}
+    env:
+# Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
+# disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1266,6 +1377,7 @@ jobs:
         with:
           caches: 'true'
           containers: 'true'
+          control-group: 'true'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Say what this leg's crates need of the runner
@@ -1299,7 +1411,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
-          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+          key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
@@ -1316,7 +1428,7 @@ jobs:
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
-          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+          key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.rust-tests.outputs.record-state }}
@@ -1333,8 +1445,10 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each Namespace leg publishes the check's own outcome under its shard number. The status job asks for every
+# Namespace leg the plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's
+# machines change nothing: their red leg turns the job red for the status job's job conclusion.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}
@@ -1343,6 +1457,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   container-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'container-tests', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: container tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The test tasks that need nothing but Podman, at night and in a manual run that names them. The tasks of one package run
@@ -1383,6 +1501,9 @@ jobs:
           PACKAGES: ${{ needs.plan.outputs.check-container-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
+      - name: Install the language server the source navigator's language inspections run
+        if: ${{ contains(steps.needs.outputs.libraries, 'bubblewrap') }}
+        run: rustup component add rust-analyzer
       - name: Install the repository tools this leg's tasks run
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -1411,6 +1532,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fuzz:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'fuzz', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: fuzz runs (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The fuzz and smoke tasks of the .fuzz packages, at night and in a manual run that names them. The tasks of one package
@@ -1475,6 +1600,20 @@ jobs:
       - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.fuzz.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-fuzz-record != 'never' && needs.plan.outputs.check-fuzz-runs == 'true' && steps.fuzz.outputs.record-state != '' }}
         run: echo The fuzz check recorded its state at this commit
+# The input that broke a target, and what the target said about it: another run may not find the same input again. A
+# package keeps them in its artifacts folder, or in a folder for each target of its campaign. The corpora stay behind,
+# because they are large and the next run starts from the package's seeds.
+      - name: Keep what a red fuzz run found
+        if: ${{ !cancelled() && steps.fuzz.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: fuzz-findings-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: |
+            package/*/*.fuzz/artifacts/
+            package/*/*.fuzz/target/verification/*/*/artifacts/
+            package/*/*.fuzz/target/verification/*/*/*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1482,6 +1621,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   guard-inspections:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'guard-inspections', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: guard inspections (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The guard inspections of the source navigator, at night and in a manual run that names them. The plan sizes
@@ -1531,6 +1674,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
+      cancel-in-progress: false
+      queue: max
     name: heavy Linux checks
     needs: plan
 # The heavy Linux checks that fit in ten minutes run in this job, which holds the checks the publish to the private registry
@@ -1705,6 +1852,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   build-monochromatic-lint:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'build-monochromatic-lint') }}
+      cancel-in-progress: false
+      queue: max
     name: linter release build
     needs: plan
 # The linter's release build is a fast-subset task whose compile takes longer beside every other check of heavy-linux than
@@ -1740,6 +1891,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   cargo-shadow-suite:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 10)) || format('push-checks-{0}-{1}', github.run_id, 'cargo-shadow-suite') }}
+      cancel-in-progress: false
+      queue: max
     name: cargo-shadow suite
     needs: plan
 # The cargo-shadow suite is the only check that needs a lingering user manager, delegated control groups and unprivileged
@@ -1806,6 +1961,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   host-evidence-linux:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 1)) || format('push-checks-{0}-{1}', github.run_id, 'host-evidence-linux') }}
+      cancel-in-progress: false
+      queue: max
     name: Linux host evidence checks
     needs: plan
 # The four small Linux host-evidence checks share one checkout and one setup, and keep one record each: any one of them
@@ -1862,6 +2021,7 @@ jobs:
       - name: record fs-id-linux ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.plan.outputs.check-fs-id-linux-record == 'on-success' && needs.plan.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on linux at this commit
+      # The unit tests of search-fetch's packages run in package-tests, which gives them fish, zsh, pwsh, sops and age.
       - name: run the env-local-json reader tests against real sops and age
         id: env-local-json-host
         if: ${{ !cancelled() && needs.plan.outputs.check-env-local-json-host-runs == 'true' }}
@@ -1873,10 +2033,7 @@ jobs:
             //package/env-local-json/core:build
             //package/env-local-json/core:test:unit
             //package/search-fetch/core:build
-            //package/search-fetch/core:test:unit
-            //package/search-fetch/mcp:buildAndTest
             //package/search-fetch/pi-plugin:verify:extension
-            //package/search-fetch/cli:buildAndTest
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
       - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-env-local-json-host-record == 'on-success' && needs.plan.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
@@ -1900,6 +2057,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-macos:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 2)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-macos') }}
+      cancel-in-progress: false
+      queue: max
     name: readonly semantic bridge host evidence (macos)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-semantic-bridge-macos-runs == 'true') }}
@@ -1928,6 +2089,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-windows:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 3)) || format('push-checks-{0}-{1}', github.run_id, 'semantic-bridge-windows') }}
+      cancel-in-progress: false
+      queue: max
     name: readonly semantic bridge host evidence (windows)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-semantic-bridge-windows-runs == 'true') }}
@@ -1959,6 +2124,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-macos:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 4)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-macos') }}
+      cancel-in-progress: false
+      queue: max
     name: filesystem identity host evidence (macos)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-fs-id-macos-runs == 'true') }}
@@ -1992,6 +2161,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-windows:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 5)) || format('push-checks-{0}-{1}', github.run_id, 'fs-id-windows') }}
+      cancel-in-progress: false
+      queue: max
     name: filesystem identity host evidence (windows)
     needs: plan
     if: ${{ !cancelled() && (needs.plan.outputs.check-fs-id-windows-runs == 'true') }}
@@ -2025,15 +2198,19 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'music-player-android-app', matrix.shard) }}
+      cancel-in-progress: false
+      queue: max
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
-# file outside them their sources name, Cargo's and Clippy's configuration and the tools' lock rows. Build outputs such as
-# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed.
+# file outside them their sources name, Cargo's and Clippy's configuration and the app's BUILD. Build outputs such as
+# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed. The lock rows the tasks use are
+# digested into the key by ci-push-checks-android-app-rust-key.ts, so another tool's row changing does not move it.
     env:
       ANDROID_APP_RUST_INPUTS: |-
         .cargo/config.toml
-        chromapm.lock.json
         clippy.toml
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
@@ -2117,8 +2294,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TOOLS: ${{ matrix.tools }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# The digest of the chromapm.lock.json rows build.native and lint.clippy use, which their two keys hold beside hashFiles
+# of ANDROID_APP_RUST_INPUTS, so a change of another tool's lock row leaves both keys where they are.
+      - name: Name the Android app's Rust tool lock rows
+        id: android-rust-key
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-rust-key.ts
 # The build outputs build.native makes, plus its mark: a cache hit lets build.native skip its cross-compile and leaves the
-# libraries in place for the APK build. hashFiles names the key, with no program of ours in it.
+# libraries in place for the APK build. hashFiles of the rest and the tool-row digest name the key.
       - name: Restore the Android app's Rust build
         id: android-rust-build-restore
         if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
@@ -2128,7 +2311,7 @@ jobs:
           path: |
             package/music-player/android-app/app/src/main/jniLibs
             package/music-player/android-app/app/build/android-app-rust-part-build.native.txt
-          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # The mark lint.clippy left: a cache hit skips compiling the same crates for Clippy, and the task prints the cached-pass
 # line its evidence reads.
       - name: Restore the Android app's Clippy mark
@@ -2138,7 +2321,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
-          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # Before the app's checks on the leg that holds the linter, so that the linter's verdict is in the log early and a job
 # that reaches its time limit has given it. The linter runs on the detekt leg so both share the linter Gradle build.
       - name: Test the Kotlin linter
@@ -2237,6 +2420,10 @@ jobs:
     with:
       machines: github
   music-player-desktop-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: Judge the desktop player tests
     needs:
       - plan
@@ -2276,6 +2463,10 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: Windows firewall tests
     needs: plan
 # The tests of the crates of package/windows-firewall, whose Windows code compiles and runs nowhere else. The plan selects
@@ -2302,7 +2493,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 # The crates, the programs of the steps, the actions and Cargo's configuration. A crate that comes to depend on a folder
-# outside this list makes the test of the sparse list in ci-push-checks-windows-firewall.unit.test.ts fail.
+# outside this list makes the test of the sparse list in ci-push-checks-windows-crate-tests-selection.unit.test.ts fail.
           sparse-checkout: |
             .cargo/
             .github/actions/
@@ -2329,10 +2520,89 @@ jobs:
         continue-on-error: true
         env:
           PACKAGES: ${{ needs.plan.outputs.check-windows-firewall-tests-packages }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts
+          SWITCH_FIREWALL_ON: 'true'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.windows-firewall-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-windows-firewall-tests-record != 'never' && needs.plan.outputs.check-windows-firewall-tests-runs == 'true' && steps.windows-firewall-tests.outputs.record-state != '' }}
         run: echo The Windows firewall tests check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+# In a bounded whole-tree run this job shares slot 7 with the Windows firewall tests job, so the two run one after the
+# other and the run still holds at most twelve GitHub machines.
+  windows-crate-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-crate-tests') }}
+      cancel-in-progress: false
+      queue: max
+    name: Windows crate tests
+    needs: plan
+# The tests of package/putting-a-hook-into-every-shell/core-rust, package/async-prompt/cli and
+# package/forbidden-strings/cli, whose Windows tests run nowhere else. The plan selects the crates a push can have changed
+# and the red ones, so this Windows job starts on the push and never on the daily run. Unlike the firewall job, its step
+# leaves the runner's firewall as it is.
+    if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-runs == 'true' }}
+    runs-on: windows-latest
+# package/forbidden-strings/cli alone took 12 minutes 23 seconds built cold, in run 52148732573 on 2026-12-27, so 30
+# leaves room for the three crates.
+    timeout-minutes: 30
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
+    outputs:
+      windows-crate-tests-outcome: ${{ steps.windows-crate-tests.outcome }}
+    steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
+      - name: Check out what this job reads
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+# The crates and every crate they use, the programs of the steps, the actions and Cargo's configuration. A crate that
+# comes to depend on a folder outside this list makes the test of the sparse list in
+# ci-push-checks-windows-crate-tests-selection.unit.test.ts fail.
+          sparse-checkout: |
+            .cargo/
+            .github/actions/
+            chromapm.lock.json
+            forbidden-strings.append.txt
+            package/async-prompt/cli/
+            package/download-retry/core/
+            package/forbidden-strings/cli/
+            package/forbidden-strings/core/
+            package/jsonc-edit/core-rust/
+            package/monorepo-task/core-exec/src/
+            package/putting-a-hook-into-every-shell/core-rust/
+            package/reading-a-shells-screen/core-rust/
+            package/rewrite-template/core-rust/
+            package/speed-comparison-in-turns/core-rust/
+            package/time-growth-with-input-size/core-rust/
+          sparse-checkout-cone-mode: false
+      - name: Set up node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Install cargo-nextest at the version the lock records
+# `bash` puts Git's curl, sha256sum, tar and cygpath on PATH for the program.
+        shell: bash
+        run: node package/monorepo-task/core-exec/src/windows-nextest-setup.ts
+# No `if`: it runs only when every setup step passed, so a failed setup records nothing and the next push tries again.
+      - name: Test the selected Windows crates
+        id: windows-crate-tests
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.plan.outputs.check-windows-crate-tests-packages }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts
+      - name: record windows-crate-tests ci-push-checks-windows-crate-tests-v1 ${{ steps.windows-crate-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-record != 'never' && needs.plan.outputs.check-windows-crate-tests-runs == 'true' && steps.windows-crate-tests.outputs.record-state != '' }}
+        run: echo The Windows crate tests check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2347,6 +2617,10 @@ jobs:
 # check of a package the package tests leave to others, after the jobs of those checks. Each only starts the workflow, with a
 # token that may do that, and runs none of the repository's code.
   start-publish-after-package-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-package-tests') }}
+      cancel-in-progress: false
+      queue: max
     name: start the registry publish
     needs:
       - plan
@@ -2368,6 +2642,10 @@ jobs:
         run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
 
   start-publish-after-the-other-package-checks:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'start-publish-after-the-other-package-checks') }}
+      cancel-in-progress: false
+      queue: max
     name: start the registry publish
     needs:
       - plan
@@ -2391,6 +2669,10 @@ jobs:
         run: gh workflow run pnpr-publish.yml --repo "$REPOSITORY" --ref main --raw-field commit="$COMMIT" --raw-field run="$CHECKS_RUN_ID"
 
   status:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'status') }}
+      cancel-in-progress: false
+      queue: max
     name: one status for this commit
     needs:
       - plan
@@ -2416,6 +2698,7 @@ jobs:
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
+      - windows-crate-tests
       - start-publish-after-package-tests
       - start-publish-after-the-other-package-checks
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
@@ -2495,6 +2778,8 @@ jobs:
           SEMANTIC_BRIDGE_WINDOWS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-windows.outputs) }}
           WINDOWS_FIREWALL_TESTS_RESULT: ${{ needs.windows-firewall-tests.result }}
           WINDOWS_FIREWALL_TESTS_OUTPUTS: ${{ toJSON(needs.windows-firewall-tests.outputs) }}
+          WINDOWS_CRATE_TESTS_RESULT: ${{ needs.windows-crate-tests.result }}
+          WINDOWS_CRATE_TESTS_OUTPUTS: ${{ toJSON(needs.windows-crate-tests.outputs) }}
           START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
           START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts

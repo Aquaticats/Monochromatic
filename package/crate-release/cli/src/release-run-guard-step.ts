@@ -13,6 +13,7 @@ import type { CrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import { readPackageVersion } from './package-version.ts';
 import { verifyReleaseRun } from './release-run-guard.ts';
+import type { RepositoryReleaseFiles } from './repository-release-files.ts';
 import {
   type ProgramCall,
   type ProgramResult,
@@ -127,6 +128,8 @@ async function readVersionIn({
 
  @param crate - the crate the dispatch names
 
+ @param repositoryFiles - repository snapshot read once for the run, when the caller already has one
+
  @throws CrateReleaseError when a required environment variable is absent or the run is refused
 
  @example
@@ -138,10 +141,12 @@ export async function verifyReleaseRunFromEnvironment({
   root,
   registry,
   crate,
+  repositoryFiles,
 }: {
   readonly root: string;
   readonly registry: CrateRegistry;
   readonly crate: string;
+  readonly repositoryFiles?: RepositoryReleaseFiles;
 }): Promise<void> {
   /**
    The reference of the run.
@@ -167,6 +172,7 @@ export async function verifyReleaseRunFromEnvironment({
       rehearsal: environment(dryRunVariable) === 'true',
       crate,
       ...(entry === undefined ? {} : { entry }),
+      ...(repositoryFiles === undefined ? {} : { repositoryFiles }),
       readVersion: async function readVersion(): Promise<string> {
         return await readVersionIn({
           root,

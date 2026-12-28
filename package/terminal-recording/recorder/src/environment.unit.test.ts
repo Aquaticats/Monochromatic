@@ -5,6 +5,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   stat,
   writeFile,
@@ -25,6 +26,8 @@ import {
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,
   buildPodmanRunArguments,
+  buildPreparationExecArguments,
+  buildRecorderExecArguments,
   CAPTURED_ENVIRONMENT_VARIABLES,
   DEFAULT_CONTAINER_LIMITS,
   environmentWithoutGithubToken,
@@ -105,6 +108,63 @@ await describe({
             expect(RECORDED_SHELL_COMMAND,).toContain('recording-bashrc',);
           },
         },),
+        it({
+          name: 'uses the shell command the scenario names',
+          fn: async () => {
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo title',
+              shell: 'fish',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            const args = buildAsciinemaArguments({
+              scenario,
+              castPath: '/recording/output/demo.cast',
+            },);
+            const command = valueAfter(args, '--command',);
+            expect(command.startsWith('/usr/bin/fish ',),).toBe(true,);
+            expect(command,).toContain('--init-command',);
+            expect(command,).toContain('/recording/input/recording-fish',);
+          },
+        },),
+        it({
+          name: 'uses the zsh command with its staged ZDOTDIR and no global rcs',
+          fn: async () => {
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo title',
+              shell: 'zsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            const args = buildAsciinemaArguments({
+              scenario,
+              castPath: '/recording/output/demo.cast',
+            },);
+            const command = valueAfter(args, '--command',);
+            expect(command,).toBe(
+              'ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive',
+            );
+          },
+        },),
+        it({
+          name: 'uses the pwsh command with its staged XDG_CONFIG_HOME and no logo',
+          fn: async () => {
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo title',
+              shell: 'pwsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            const args = buildAsciinemaArguments({
+              scenario,
+              castPath: '/recording/output/demo.cast',
+            },);
+            const command = valueAfter(args, '--command',);
+            expect(command,).toBe(
+              'XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive',
+            );
+          },
+        },),
       ],
     },),
     describe({
@@ -169,6 +229,60 @@ await describe({
           },
         },),
         it({
+          name: 'sets SHELL to the executable of the shell the scenario names',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              shell: 'fish',
+            },);
+            const envValues = args.flatMap(function envAfter(argument, index,): string[] {
+              return argument === '--env' ? [args[index + 1] ?? '',] : [];
+            },);
+            expect(envValues,).toContain('SHELL=/usr/bin/fish',);
+          },
+        },),
+        it({
+          name: 'sets SHELL to /usr/bin/zsh when the scenario names zsh',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              shell: 'zsh',
+            },);
+            const envValues = args.flatMap(function envAfter(argument, index,): string[] {
+              return argument === '--env' ? [args[index + 1] ?? '',] : [];
+            },);
+            expect(envValues,).toContain('SHELL=/usr/bin/zsh',);
+          },
+        },),
+        it({
+          name: 'sets SHELL to /usr/local/bin/pwsh when the scenario names pwsh',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              shell: 'pwsh',
+            },);
+            const envValues = args.flatMap(function envAfter(argument, index,): string[] {
+              return argument === '--env' ? [args[index + 1] ?? '',] : [];
+            },);
+            expect(envValues,).toContain('SHELL=/usr/local/bin/pwsh',);
+          },
+        },),
+        it({
           name: 'gives each concurrent replay its own container name, mounts and no published port',
           fn: async () => {
             const names = ['/cache/staging-one', '/cache/staging-two',];
@@ -212,6 +326,90 @@ await describe({
                 expect(args,).not.toContain(flag,);
               }
             }
+          },
+        },),
+        it({
+          name: 'starts a requested systemd container detached with a writable root and its own start command',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              container: {
+                serviceManager: 'systemd',
+                beforeRecording: [
+                  { program: '/usr/bin/true', arguments: [], },
+                ],
+              },
+            },);
+            expect(args.slice(0, 3,),).toEqual(['run', '--detach', '--rm',],);
+            expect(args,).toContain('--systemd=always',);
+            expect(args,).toContain('--cgroupns=private',);
+            expect(args,).toContain('--cap-add=SYS_ADMIN',);
+            expect(args,).toContain('--network=none',);
+            expect(args,).not.toContain('--read-only',);
+            expect(valueAfter(args, '--user',),).toBe('0:0',);
+            expect(valueAfter(args, '--hostname',),).toBe(INVENTED_IDENTITY.hostname,);
+            expect(args,).toContain('/run:rw',);
+            expect(args.indexOf('--entrypoint',),).toBeGreaterThan(-1,);
+            expect(args.at(-1,),).toContain('/etc/machine-id',);
+            expect(args.at(-1,),).toContain('/sbin/init',);
+            expect(args,).not.toContain('run-in-container',);
+          },
+        },),
+        it({
+          name: 'builds podman exec arguments for preparation and the recorder',
+          fn: async () => {
+            const recorded = buildPreparationExecArguments({
+              containerName: 'terminal-recording-demo',
+              step: { program: '/recording/input/bin/secret', arguments: ['status',], },
+              recordedUser: '1000:1000',
+            },);
+            expect(recorded,).toEqual([
+              'exec',
+              '--user',
+              '1000:1000',
+              'terminal-recording-demo',
+              '/recording/input/bin/secret',
+              'status',
+            ],);
+            const rootStep = buildPreparationExecArguments({
+              containerName: 'terminal-recording-demo',
+              step: {
+                program: '/usr/bin/tee',
+                arguments: ['/home/recorder/rules.jsonc',],
+                asRoot: true,
+              },
+              recordedUser: '1000:1000',
+            },);
+            expect(rootStep.slice(0, 4,),).toEqual([
+              'exec',
+              '--user',
+              '0:0',
+              'terminal-recording-demo',
+            ],);
+            expect(buildRecorderExecArguments({
+              containerName: 'terminal-recording-demo',
+              castFileName: 'demo.cast',
+              recordedUser: '1000:1000',
+            },),).toEqual([
+              'exec',
+              '--user',
+              '1000:1000',
+              '--workdir',
+              '/home/recorder',
+              'terminal-recording-demo',
+              '/usr/local/bin/node',
+              '/recording/input/recorder.mjs',
+              'run-in-container',
+              '--scenario',
+              '/recording/input/scenario.ts',
+              '--cast',
+              '/recording/output/demo.cast',
+            ],);
           },
         },),
         it({
@@ -360,6 +558,157 @@ await describe({
             expect(failures[0],).toContain('plain file name',);
             expect(failures[1],).toContain('repeats a command name',);
             expect(failures[2],).toContain('cannot be combined',);
+          },
+        },),
+        it({
+          name: 'stages the start file of the shell the scenario names',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-fish-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'fish.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'fish',
+              title: 'Fish',
+              shell: 'fish',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const inputFiles = await readdir(join(stagingDirectory, 'input',),);
+            expect(inputFiles,).toContain('recording-fish',);
+            expect(inputFiles,).not.toContain('recording-bashrc',);
+            const startup = await readFile(
+              join(stagingDirectory, 'input', 'recording-fish',),
+              'utf8',
+            );
+            expect(startup,).toContain('function fish_prompt',);
+            expect(startup,).toContain('$HOME/.config/fish/config.fish',);
+          },
+        },),
+        it({
+          name: 'stages the pwsh profile under the XDG_CONFIG_HOME the command names',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-pwsh-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'pwsh.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'pwsh',
+              title: 'PowerShell',
+              shell: 'pwsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const inputFiles = await readdir(join(stagingDirectory, 'input',),);
+            expect(inputFiles,).toContain('recording-pwsh',);
+            expect(inputFiles,).not.toContain('recording-bashrc',);
+            const startup = await readFile(
+              join(
+                stagingDirectory,
+                'input',
+                'recording-pwsh',
+                'powershell',
+                'Microsoft.PowerShell_profile.ps1',
+              ),
+              'utf8',
+            );
+            expect(startup,).toContain('function prompt',);
+            expect(startup,).toContain('-PredictionSource None',);
+            expect(startup,).toContain(
+              '$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1',
+            );
+          },
+        },),
+        it({
+          name: 'stages the zsh start file under the ZDOTDIR the command names',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-zsh-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'zsh.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'zsh',
+              title: 'Zsh',
+              shell: 'zsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const inputFiles = await readdir(join(stagingDirectory, 'input',),);
+            expect(inputFiles,).toContain('recording-zsh',);
+            expect(inputFiles,).not.toContain('recording-bashrc',);
+            const startup = await readFile(
+              join(stagingDirectory, 'input', 'recording-zsh', '.zshrc',),
+              'utf8',
+            );
+            expect(startup,).toContain("PROMPT='recorder@recording:%~$ '");
+            expect(startup,).toContain('unsetopt PROMPT_SP',);
+            expect(startup,).toContain('source "$HOME/.zshrc"',);
           },
         },),
       ],

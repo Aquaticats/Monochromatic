@@ -41,8 +41,7 @@ use std::path::{
 
 /// What:
 /// `const NOT_A_REGULAR_FILE: &str = ...` is the error text for a pipe,
-/// socket or device standing where an ignore
-/// file belongs.
+/// socket or device standing where an ignore file belongs.
 /// Why:
 /// The report's note names the file and why it could not be read,
 /// and opening such a file for reading can wait forever or return no end.
@@ -188,8 +187,7 @@ pub(super) fn read_regular_file(path: &Path) -> RegularFileRead {
 
 /// What:
 /// `fn first_line(bytes: &[u8]) -> &[u8]` returns the bytes before the first newline,
-/// without a trailing carriage
-/// return.
+/// without a trailing carriage return.
 /// Why:
 /// A `.git` file and a `commondir` file hold one text line per pointer,
 /// and the ignore crate reads only that line.

@@ -13,7 +13,6 @@ import { isRecord, } from './json-value.ts';
 import {
   parseCommitScope,
   parseCrateName,
-  parseManifestPath,
   parseRepositoryPath,
 } from './validate.ts';
 
@@ -31,17 +30,9 @@ export type CrateEntry = {
    */
   readonly scope: string;
   /**
-   Repository-relative manifests that pin the crate exactly.
-   */
-  readonly pinFiles: readonly string[];
-  /**
    Binaries the check builds; empty to check the whole crate.
    */
   readonly checkBins: readonly string[];
-  /**
-   Repository-relative directories whose lockfile records the changed version of a workspace member.
-   */
-  readonly lockDirectories: readonly string[];
   /**
    The command a real release of this crate waits for before the workflow is started at all, run from the crate's own
    directory. Absent when the crate has no such gate.
@@ -91,9 +82,7 @@ const entryKeys: readonly string[] = [
   'crateDir',
   'scope',
   'dispatchGate',
-  'pinFiles',
   'checkBins',
-  'lockDirs',
   ...publishSettingKeys,
 ];
 
@@ -174,7 +163,7 @@ function requiredText({
 
  @example
  ```ts
- textList({ entry, label: 'crate "a"', key: 'pinFiles' });
+ textList({ entry, label: 'crate "a"', key: 'checkBins' });
  ```
  */
 function textList({
@@ -317,17 +306,6 @@ function parseCrateEntry({
         key: 'scope'
       })
     }),
-    pinFiles: textList({
-      entry,
-      label,
-      key: 'pinFiles'
-    })
-      .map(function parsePinFile(value) {
-        return parseManifestPath({
-          option: `${registryFileName} ${label} "pinFiles"`,
-          value
-        });
-      }),
     checkBins: textList({
       entry,
       label,
@@ -336,17 +314,6 @@ function parseCrateEntry({
       .map(function parseCheckBin(value) {
         return parseCrateName({
           option: `${registryFileName} ${label} "checkBins"`,
-          value
-        });
-      }),
-    lockDirectories: textList({
-      entry,
-      label,
-      key: 'lockDirs'
-    })
-      .map(function parseLockDirectory(value) {
-        return parseRepositoryPath({
-          option: `${registryFileName} ${label} "lockDirs"`,
           value
         });
       }),

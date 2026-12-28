@@ -101,18 +101,18 @@ Browser and end-to-end tests run on Playwright (in Podman for reproducibility).
 
 Alternatives rejected:
 
-1. **Vitest**:
+1. Vitest:
     not an adoption candidate.
     Pulls in Vite's transform pipeline,
     which we do not want as a test-time dependency now that Vite is removed from the build path.
 
-1. **WebdriverIO**
+1. WebdriverIO
    - Firefox ESR support
    - No `prefers-contrast`/`prefers-reduced-motion` emulation
    - No Firefox user.js/Chrome flags support
    - Host configuration breaks reproducibility
 
-1. **Playwright standalone**
+1. Playwright standalone
    - No unit testing
 
 ## Code search: Agentic search > Semantic search

@@ -43,11 +43,14 @@
 /// Imports what this module uses from `std::io`:
 /// `Write`,
 /// the trait that gives a stream its `write` method,
-/// and `ErrorKind`,
-/// the enum that says why a write was refused.
+/// `ErrorKind`,
+/// the enum that says why a write was refused,
+/// and `IsTerminal`,
+/// the trait that says whether a stream belongs to a terminal a person reads.
 /// Why:
 /// The writer below is one loop over `Write::write`,
-/// so a stream that answers "not now" can be told from one that refuses for good.
+/// so a stream that answers "not now" can be told from one that refuses for good,
+/// and the one question about standard output being a terminal stays here rather than naming the stream elsewhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,6 +58,7 @@
 /// ```
 use std::io::{
     ErrorKind,
+    IsTerminal,
     Write,
 };
 /// Imports `AtomicBool` and `Ordering` from `std::sync::atomic`,
@@ -604,6 +608,27 @@ pub(crate) fn say_lines_on(
         let words: String = the_line_and_its_end(line);
         write_the_words(stream, words.as_bytes(), ran_out);
     }
+}
+
+/// What:
+/// Answers whether standard output is a terminal a person reads.
+/// Why:
+/// `init SHELL` prints the hook text to a pipe a start file reads,
+/// and explains the line only to a person who typed the command at a terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdout.isTTY === true`.
+/// ```
+pub fn standard_output_is_a_terminal() -> bool {
+    // What: asks the process's standard output whether a terminal stands behind it.
+    // Why: the caller chooses between the hook text and the explanation of its line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return process.stdout.isTTY === true;
+    // ```
+    return std::io::stdout().is_terminal();
 }
 
 /// What:

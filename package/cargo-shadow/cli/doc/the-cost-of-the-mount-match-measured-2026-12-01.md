@@ -1,6 +1,6 @@
 # What a pass's match against the record of mount points costs
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 Measured on 2026-12-01 on this workstation,
 by the round whose branch is

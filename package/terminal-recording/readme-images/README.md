@@ -47,11 +47,7 @@ Run the command on a cast already at `package/.../asset/readme/<stem>.cast`:
 
 ```sh
 # Repository root
-pants --no-pantsd run //:node -- \
-  package/terminal-recording/readme-images/bin/readme-images.ts \
-  package/example/cli/asset/readme/demo.cast \
-  'Running the example command' \
-  2.5
+pants --no-pantsd run //:node -- package/terminal-recording/readme-images/bin/readme-images.ts package/example/cli/asset/readme/demo.cast 'Running the example command' 2.5
 ```
 
 The command writes the four pictures beside the cast and prints the snippet to standard output.
@@ -125,8 +121,7 @@ hostile descriptions and terminal text,
 palette colors,
 wide characters,
 and reversed text keeping its background in both themes.
-Its real asg tests use
-`package/terminal-recording/player-page/src/fixtures/real-recording-by-asciinema-3.2.1.cast`
+Its real asg tests use `package/terminal-recording/player-page/src/fixtures/real-recording-by-asciinema-3.2.1.cast`
 and the small casts in `src/fixtures/casts/`.
 `src/fixtures/browser-pictures/` holds the four pictures the browser test serves;
 they were generated from `colors.cast` by this package's command with asg 2.1.0.

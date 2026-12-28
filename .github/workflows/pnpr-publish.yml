@@ -58,6 +58,9 @@ env:
   # npm_config_dedupe_direct_deps are ignored. Job-wide, because build tasks can
   # re-run pnpm install and would otherwise restore the deduplicated layout.
   pnpm_config_dedupe_direct_deps: 'false'
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 # A rebuild check never publishes and takes long, so it does not hold publishes in the queue.
 concurrency:

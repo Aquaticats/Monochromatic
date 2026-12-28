@@ -354,8 +354,7 @@ use windows::Win32::System::Threading::{
 /// What:
 /// `CreateToolhelp32Snapshot`,
 /// `Process32FirstW`,
-/// `Process32NextW` and `PROCESSENTRY32W`
-/// walk every process to find one process's parent number.
+/// `Process32NextW` and `PROCESSENTRY32W` walk every process to find one process's parent number.
 /// Why:
 /// A slow segment helper's parent is the `async-prompt` worker,
 /// so the test learns the worker's number.
@@ -443,8 +442,7 @@ pub const GRANDCHILD_VARIABLE: &str = "ASYNC_PROMPT_WINDOWS_PWSH_TEST_GRANDCHILD
 /// The prefix the result helper prints before its configured result text.
 /// Why:
 /// The test binary's own harness also prints lines,
-/// so the configuration's output pattern
-/// picks only the text after this prefix.
+/// so the configuration's output pattern picks only the text after this prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

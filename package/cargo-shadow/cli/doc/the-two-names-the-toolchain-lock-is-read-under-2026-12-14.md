@@ -1,6 +1,6 @@
 # The two names the toolchain lock and its environment record are read under
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is an agent's record of what the cargo shadow reads at `2026-12-14`,
 and only the owner declares the work complete.
 

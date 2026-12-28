@@ -111,7 +111,7 @@ impossible cannot pass on this machine because its program asks for `/dev/dri`,
 a parent Wayland or X11 display,
 or a hardware Vulkan adapter.
 
-**Impossible says how a task is written today and not what such a machine can do.**
+Impossible says how a task is written today and not what such a machine can do.
 The crate's own window test runs in the push checks with neither a card nor a desktop:
 `test.wayland` builds the `cpu-vulkan-for-tests` feature,
 which lets the program draw with Mesa's CPU driver (`src/gpu_device/adapter.rs`),
@@ -312,8 +312,7 @@ but every summary read `accepted=0 rejected=0`,
 `bin/inspect-idle-cost.ts` did not import `bin/inspect-idle-cost.samples-results.ts`,
 so no session or measurement ran and no `results.json` was written.
 Commit `cd4240f28cb` restored that import on 2026-12-26,
-which commit `c9b8fae67f1` had dropped while moving the results list
-into `bin/inspect-idle-cost.sample-records.ts`.
+which commit `c9b8fae67f1` had dropped while moving the results list into `bin/inspect-idle-cost.sample-records.ts`.
 The stand-in test `bin/inspect-idle-cost.test.ts` runs the script without a desktop
 and proves the measurement loop is called and that a run with no accepted sample ends red.
 The real measurement has not run since the mend;
@@ -789,8 +788,7 @@ The guard scripts share `bin/guard-inspection-container.ts`,
 which mounts the crate path dependencies with `pathDependencyVolumeArguments`,
 chooses the hardware GPU arguments only when the `/dev/dri/renderD128` render node exists
 and the `MONOCHROMATIC_GUARD_RENDER_MODE` environment variable does not force `cpu-vulkan-for-tests`,
-and otherwise builds `cpu-vulkan-for-tests` with
-`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
+and otherwise builds `cpu-vulkan-for-tests` with `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 Each script prints `GUARD_RENDER_MODE=...`;
 these runs printed `GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri)`.
 With a card the shared runner takes `bin/gpu-arguments.ts` and builds no feature.
@@ -817,8 +815,7 @@ green on a machine with no graphics card and no desktop.
 
 First window case `hint-stamp-native`:
 its baseline passed with status 0,
-then the script ended with
-`Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
+then the script ended with `Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
 The window test now runs without a card;
 the case's anchor no longer occurs in `src/annotation/blocks.rs` (stale case).
 
@@ -857,8 +854,7 @@ green without a graphics card.
 First case that names a window test,
 `model-replacement-click`,
 is a lifecycle control with no removal:
-its baseline passed with status 0 and the task ended
-`Search guard controls passed: ... (1 of 17 guards)`.
+its baseline passed with status 0 and the task ended `Search guard controls passed: ... (1 of 17 guards)`.
 The next window guard,
 `pending-open-focus`,
 passed baseline with status 0,
@@ -1055,5 +1051,125 @@ so it does not fit under three minutes,
 and eight other guard runs together took 208 s.
 Tasks that still ask for a hardware adapter or a parent display are impossible on this machine,
 so their run time here is not the time a GPU machine would pay.
+
+## Ten container tasks measured on a rented machine on 2026-12-28
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-28,
+no review by another vendor has read it.
+
+One rented Google Cloud machine ran the ten tasks of `package/ide/app` one after another,
+with 4 vCPUs,
+16 GiB of memory,
+and a 50 GiB disk (39.8 GiB free at the start).
+It was a `c3-standard-4` running the mvm dev-tools image,
+with the Rust toolchain the lock pins,
+`bubblewrap`,
+`ripgrep`,
+`rust-analyzer`,
+and `/run/user/0` as `XDG_RUNTIME_DIR`.
+The image built cold in 213 s,
+`fetch` took 19 s,
+and `runtime` took 681 s (263,956 KiB peak RSS);
+the tasks ran after those shared needs.
+The mvm command ran as root;
+the GitHub container-tests job runs as the non-root runner user,
+so the root-only remount probe of `inspect.language-confinement` needs the GitHub run to confirm its verdict.
+
+The GitHub run 52202846482 of 2026-12-28 was green for `inspect.find-regex`,
+`inspect.language-lifecycle`,
+`inspect.search-runtime`,
+`lint.release` and `test.nextest-config`,
+which run at night since then.
+It was red for two,
+each with one check:
+
+- `inspect.language`:
+  "rust:
+  dependency definition is flagged outside project";
+- `inspect.language-confinement`:
+  "the acquisition check can see type acquisition when it is not switched off",
+  a control that has to see something and saw nothing.
+
+These two stay out until both checks see on a hosted runner what they see on a rented machine.
+All ten together used about 12.4 GiB of disk,
+leaving 26.0 GiB free.
+
+- `inspect.find-regex`:
+green,
+8 s after cold `runtime` (4 s on a warm template),
+204,800 KiB peak RSS,
+about 54 MiB of disk;
+it ran one `find_reference` nextest test and passed.
+Put in the nightly check.
+- `inspect.language`:
+green after the mend in `bin/inspect-language.leftovers-and-summary.ts`,
+38 s,
+206,320 KiB peak RSS,
+about 46 MiB of disk.
+Before the mend it ended red with `Language inspection FAILED` and every case's `no process is left in the fixture` failed because `leftovers()` returned an array of promises rather than strings.
+Put in the nightly check.
+- `inspect.language-confinement`:
+158 s on the root-run rented machine,
+647,572 KiB peak RSS,
+about 97 MiB of disk.
+Its `undo.direct-remount-rw` probe succeeded because the mvm command runs as root,
+which changed the project mount and caused the later write probes to pass;
+on a non-root runner the same probe is expected to fail.
+Put in the nightly check,
+  subject to the GitHub container run.
+- `inspect.language-lifecycle`:
+green after a 10 s bounded wait for processes still ending after a quiet shutdown,
+30 s,
+207,088 KiB peak RSS,
+about 46 MiB of disk.
+Before the mend the TypeScript quiet shutdown failed `no server or sandbox process is left` on three lingering processes.
+Put in the nightly check.
+- `inspect.language-toolchain`:
+red in 4 s with `This check needs the installed chromapm link at .../.cache/chromapm-bin/chromapm`.
+With `chromapm install` run by hand it then fails `the provisioned toolchain has no node`,
+because the node row is a `systemPackage` row and `chromapm bin --json` lists no node link.
+`chromapm install` also installs every locked tool (about four and a half minutes on the rented machine).
+Left out with that reason.
+- `inspect.listview-algorithm`:
+red in 2 s with `missing required argument source`;
+it needs the path of Slint's repeater source.
+Left out with that reason.
+- `inspect.search-runtime`:
+green in 3 s with `rg` on `PATH`,
+203,868 KiB peak RSS,
+about 56 MiB of disk;
+it ran `rg --version` in the image and judges its exit status.
+Put in the nightly check,
+  with `tool:ripgrep` for its root `rg` system binary.
+- `inspect.server-watches`:
+green in 209 s,
+216,388 KiB peak RSS,
+about 168 MiB of disk;
+it writes measurements only and asserts nothing.
+Left out with that reason.
+- `lint.release`:
+green in 193 s cold (18 s on a warm template),
+230,180 KiB peak RSS,
+about 1.05 GiB of disk;
+`cargo clippy --release --bin monochromatic-ide -- --deny warnings` passed.
+Put in the nightly check.
+- `test.nextest-config`:
+red in 3 s with `invalid container path "--volume", must be an absolute path` because the script wrapped the already flag-bearing `pathDependencyVolumeArguments` in another `--volume`;
+after the mend it is green in 15.2 s,
+204,536 KiB peak RSS.
+Put in the nightly check.
+
+The seven tasks put in the nightly check add 1,358,210 ms (about 22.6 minutes) to the planner's estimate,
+from 232.9 to 255.6 minutes.
+The ide/app package's estimate rises from 33.9 to 56.6 minutes;
+the package still fits in one leg.
+The shard count stays 6 (below the limit of 12 machines) because 15,333,636 ms over the 2,580,000 ms budget after setup still rounds to 6.
+The cold image build (213 s),
+`fetch` (19 s) and `runtime` (681 s) are 913 s of that addition.
+The peak task memory is 647,572 KiB,
+well inside 16 GiB;
+the fresh run used about 12.4 GiB of disk against GitHub's about 20 GiB free.
 
 [no-job-list]: ../../package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts

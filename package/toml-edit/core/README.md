@@ -121,10 +121,10 @@ which emits unmutated regions verbatim from the source.
 
 `tomlSet` handles five resolution outcomes:
 
-- **Existing key-value or array element**:
+- Existing key-value or array element:
    replaces the value bytes canonically.
    Style and raw spelling are preserved for unchanged primitives.
-- **Existing `[foo]` table or top-level**:
+- Existing `[foo]` table or top-level:
    replaces the body's key-values with the entries of the supplied JS object.
    Sub-tables (`[foo.sub]`) and top-level table headers are preserved.
    The JS value must be a plain object;
@@ -132,13 +132,13 @@ which emits unmutated regions verbatim from the source.
    scalars,
    and `Date` throw `TomlTypeError`.
    Pass `{}` to clear the body.
-- **Missing path with the deepest parent present**:
+- Missing path with the deepest parent present:
    inserts a fresh entry.
    Multi-segment tails become dotted-key inserts (`a.b.c = 42` at top-level,
    `b.c = 42` inside `[a]`).
    Inline tables are extended in place (`foo = {}` -> `foo = { x = 1 }`).
    Path-create through a scalar or `TOMLArray` throws.
-- **Existing array-of-tables collection (`[[foo]]`)**:
+- Existing array-of-tables collection (`[[foo]]`):
    requires an array value `[{...}, {...}, ...]`;
    one `[[foo]]` block is emitted per element.
    Pass `[]` to clear every instance.
@@ -153,11 +153,11 @@ which emits unmutated regions verbatim from the source.
 
 `tomlDelete` handles four resolution outcomes:
 
-- **A key-value**:
+- A key-value:
    removes the entire line plus its trailing inline comment.
-- **A `[foo]` table header**:
+- A `[foo]` table header:
    removes the full block (header line + all body key-values + interleaved comments + trailing newline).
-- **An array-of-tables collection**:
+- An array-of-tables collection:
    removes every matched table block.
    Path `['foo']` against multiple `[[foo]]` instances clears them all;
    `['a']` against `[a.b]` + `[a.c]` removes both sub-tables.
@@ -249,15 +249,11 @@ neither function can return a node or bytes;
 ## Nesting depth limit
 
 TOML values nest at most `MAX_VALUE_DEPTH` (512) arrays and inline tables deep.
-A document or JavaScript value nested past that bound is rejected with
-`TomlEditError`:
+A document or JavaScript value nested past that bound is rejected with `TomlEditError`:
 the package's value walkers name the maximum,
-and input deep
-enough to exhaust the parser still comes back as `TomlEditError` wrapping the
-parser's `RangeError`.
+and input deep enough to exhaust the parser still comes back as `TomlEditError` wrapping the parser's `RangeError`.
 The deepest value in this repository's tracked TOML
-files was three containers deep when measured over the tracked `.toml` files on
-2026-12-16.
+files was three containers deep when measured over the tracked `.toml` files on 2026-12-16.
 
 ## Key quoting normalization
 

@@ -203,6 +203,9 @@ impl TextArena {
             .expect("a search arena holds under four gibibytes of text");
         u32::try_from(total).expect("a search arena holds under four gibibytes of text");
         self.buf.push_str(&other.buf);
+        // Count the entries this arena copy carries in a test build.
+        #[cfg(test)]
+        crate::search_counted_work::note_text_entries_copied(other.ends.len());
         for end in &other.ends {
             self.ends.push(end + shift);
         }

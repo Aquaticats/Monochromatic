@@ -1634,7 +1634,7 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
 
 ## Corrections to prior research
 
-1.  **"Task spawning into cgroups is repository-written `unsafe` code" is wrong.**
+1.  "Task spawning into cgroups is repository-written `unsafe` code" is wrong.
     A re-executed launcher that writes its own PID with `std::fs::write` and then calls the safe `CommandExt::exec`
     places the task before its code runs,
     fails closed,
@@ -1645,7 +1645,7 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
 2.  **The `pre_exec` design forced `fork` of the daemon;
     the launcher keeps `posix_spawn`
     and costs 0.8 to 0.9 ms median per spawn** (verified).
-3.  **The systemd D-Bus route and the `zbus` incumbent were not surveyed.**
+3.  The systemd D-Bus route and the `zbus` incumbent were not surveyed.
     The host's user manager exposes `StartTransientUnit`,
     `FreezeUnit`,
     `ThawUnit`,
@@ -1658,14 +1658,14 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
 4.  **The `cgroups-rs` cull stands but for requirement reasons**,
     with two more findings:
     a hard-coded `/sys/fs/cgroup` root and a system-bus-only systemd manager (verified).
-5.  **`libcgroups`,
+5.  `libcgroups`,
     `processkit`,
-    and `command-fds` were not considered.**
+    and `command-fds` were not considered.
     Each keeps repository code free of `unsafe`,
     with the trade-offs recorded under C1 (blocking APIs,
     limits that fail under a scope,
     or a hidden `pre_exec`).
-6.  **The `libc` constant finding is version-specific.**
+6.  The `libc` constant finding is version-specific.
     `libc 1.0.0-alpha.4` and `linux-raw-sys 0.12.1` declare `CLONE_INTO_CGROUP` as a 64-bit value (verified);
     only `0.2.189` overflows.
 7.  **The watcher survey missed the incumbent `notify-debouncer-mini`**,
@@ -1676,10 +1676,10 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
     but did not test whether it changes the kernel mask,
     which it does.
     The nested-directory bug and missing recursive exclusion are confirmed in rc.5 (verified).
-9.  **"`jsonrpsee` cannot speak newline-delimited JSON-RPC" is incomplete.**
+9.  "`jsonrpsee` cannot speak newline-delimited JSON-RPC" is incomplete.
     `RpcModule::raw_json_request` serves methods and subscriptions over any framing (verified);
     its real problems are the shared connection ID and missing batch support (verified).
-10. **Documentation-only culls are reversed under the user's decision:**
+10. Documentation-only culls are reversed under the user's decision:
     `tokio::process`,
     `tokio::signal::ctrl_c`,
     `tokio_util::codec::LinesCodec`,
@@ -1689,16 +1689,16 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
     `LinesCodec`'s behavior after an overlong line was measured (`Err`,
     `None`,
     resume).
-11. **"btrfs subvolume operations need hand-written `#[repr(C)]` ioctls" is wrong.**
+11. "btrfs subvolume operations need hand-written `#[repr(C)]` ioctls" is wrong.
     `btrfs-uapi` 0.13.0 provides safe wrappers and builds on this host (verified).
 12. **Unprivileged fanotify was not evaluated**;
     it cannot mark a filesystem or mount without `CAP_SYS_ADMIN`
     (verified).
-13. **"Repository-written `unsafe`" is not new to the repository**:
+13. "Repository-written `unsafe`" is not new to the repository:
     25 Rust files already contain `unsafe`,
     for example `package/wg/cli-quicker-exempt/src/keeper_process.rs:120`
     (verified).
-14. **The Rust and TypeScript schema yike has a generator candidate**:
+14. The Rust and TypeScript schema yike has a generator candidate:
     `yerpc` generates TypeScript types from Rust through `typescript-type-def` (verified in source;
     output unverified).
 15. The design doc's summary,
@@ -1753,15 +1753,15 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
 Ranked by severity,
 most severe first.
 
-1.  **Cgroup migration into a new task cgroup,
+1.  Cgroup migration into a new task cgroup,
     freezing,
-    and killing are unexercised on this host.**
+    and killing are unexercised on this host.
     The launcher probe proved ordering and fail-closed behavior only against the probe's own cgroup,
     and systemd units were never started.
-2.  **Delegation is still a prerequisite.**
+2.  Delegation is still a prerequisite.
     Self-delegation through `StartTransientUnit` with `Delegate=yes` is unexercised,
     and whether CI runners provide a user systemd session is unverified.
-3.  **Watch correctness remains repository code.**
+3.  Watch correctness remains repository code.
     No surveyed crate combines directory exclusion,
     observable watch failures,
     no `OPEN` flood,
@@ -1772,7 +1772,7 @@ most severe first.
     and batch remain repository code** in every JSON-RPC option.
 5.  **The Rust and TypeScript event schema can drift**;
     `yerpc`'s TypeScript generation is a candidate but unevaluated.
-6.  **The launcher re-executes the daemon binary.**
+6.  The launcher re-executes the daemon binary.
     Running `/proc/self/exe` after a rebuild replaces the file on disk is expected to run the original image
     (inference,
     unverified).
@@ -1782,7 +1782,7 @@ most severe first.
     unchanged).
 9.  **`btrfs-uapi` needs `libclang` at build time**,
     present on this host and unverified on CI.
-10. **Documentation problems remain in chosen dependencies**:
+10. Documentation problems remain in chosen dependencies:
     `tokio::process` and `ctrl_c` pages,
     `LinesCodec`,
     `reflink-copy` if used,

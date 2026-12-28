@@ -30,6 +30,11 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   asks,
   and records that this computer allows the list,
   while `forbid` takes that allowance back.
+- `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
+  or prints it for one shell,
+  and `doctor` reports a shell without that line,
+  a line whose `chromapm` a new terminal cannot find,
+  or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -231,8 +236,7 @@ a `*` matches only existing folders.
 What this computer allows is kept in the person's state folder,
 `${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/allowed-lists`.
 For a checkout whose physical path is `/home/me/project`,
-its allowed copy is the file
-`.../allowed-lists/home/me/project/list`.
+its allowed copy is the file `.../allowed-lists/home/me/project/list`.
 The physical path of the checkout is laid out as folders below `allowed-lists`,
 with its leading `/` left out,
 and the file inside that folder is named `list`.
@@ -268,34 +272,93 @@ so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
 which can change the list or the allowed copy itself.
 
-## Hooks in fish, bash and zsh
+## Hooks in fish, bash, zsh and PowerShell
 
-`chromapm hook bash`,
-`chromapm hook zsh` and `chromapm hook fish` print the shell text that
+`chromapm init` shows the shells of this computer in a list,
+and the shells you tick get one comment and one line in the file they read at start.
+`chromapm init --every-shell` does that for all of them without a question,
+and `chromapm init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(chromapm init bash)"`,
+counts as there,
+and a line with the old `chromapm hook` command is replaced by the new line.
+`chromapm init bash`,
+`chromapm init zsh`,
+`chromapm init fish` and `chromapm init pwsh` print the shell text that
 puts a checkout's folders on `PATH` while the shell is inside that checkout.
-Load it in the shell's start file:
+PowerShell means version 7 or newer.
+When no shell has the line yet,
+`chromapm doctor` offers the list once to a person at a terminal,
+and an agent or script gets one sentence with `chromapm init --every-shell` in it.
+Other commands stay quiet,
+including `chromapm allow`,
+`chromapm forbid` and `chromapm install`.
 
-```bash
-# ~/.bashrc
-eval "$(chromapm hook bash)"
-```
+Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm` to the newest installed copy,
+`<data home>/monochromatic-dev/toolchain/chromapm/current/chromapm`,
+when no `chromapm` is found among the folders a new terminal begins with.
+Folders of a checkout do not count there,
+even when the process that runs `init` already has them.
+A `chromapm` that stands at `~/.local/bin/chromapm` and can be started,
+such as the account-wide one of `chromapm install --global`,
+stays and is used.
+Any other file there is never replaced;
+it is named instead.
+Running it a second time changes nothing.
+When `~/.local/bin` is not among the folders a new terminal begins with either,
+the start-file line puts it at the end of `PATH`,
+so no program in it takes the place of one you have already,
+and the answer names the start files that add it.
+Where the folder is on `PATH`,
+the line stays without that part.
+`chromapm init --no-shell` leaves the link in place,
+because the program may be used without the hook,
+and says so when the link is there.
+On Windows this link is not built yet;
+the code names that place.
 
-```zsh
-# ~/.zshrc
-eval "$(chromapm hook zsh)"
-```
+`chromapm doctor` also reports a shell whose start file has `chromapm`'s line
+while `chromapm` is not found on the `PATH` that shell begins with,
+and says what to type.
 
-```fish
-# ~/.config/fish/config.fish
-chromapm hook fish | source
-```
+`chromapm doctor` also names a start-file line that loads `.cache/path.bash`
+or `.cache/path.fish`,
+the files `file-enforcer` no longer writes,
+and says that the line can be taken out,
+naming the file and the lines of its block.
+It names `chromapm init` only for a shell that has no line of `chromapm` yet.
+It also says whose folders are on `PATH` where you stand,
+and why.
 
-The hook walks up from the current folder to the nearest folder that holds
-`.chromapm/environment.list`,
-and stops at a folder holding `.git`.
-So a worktree inside a checkout uses its own list,
-and the outer checkout's list does not apply inside it.
-It compares the checkout's list with the allowed copy byte for byte,
+The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
+or `.git`.
+A folder whose `.git` is a file counts as a linked Git worktree only when that file names
+`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
+A submodule,
+a relative gitdir,
+and a downloaded folder that claims another checkout's worktree are not linked worktrees.
+What applies in a linked worktree:
+
+- When the worktree's own folders list is allowed on its own path,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed
+  and the worktree's own list has the same bytes as that allowed copy,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed,
+  the hook uses the main checkout's allowed folders.
+  If the worktree has a list of its own that differs,
+  a person's shell gets the `chromapm allow` hint once on entering,
+  and an agent's shell gets no hint for this case.
+- When the main checkout's list is not allowed,
+  nothing is added and the hint behaves as before.
+
+`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
+so neither the worktree's list nor the main checkout's counts there;
+`chromapm allow` or `chromapm install` there takes the marker away again.
+
+The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
 no regular expression,
 no `jq` and no other program.
@@ -313,19 +376,21 @@ and adds what its own folder needs;
 a recorded folder no longer on `PATH` is ignored,
 and nothing outside the record is taken away.
 `cd project && command`,
-`pushd` and `popd` work in all three shells,
+`pushd` and `popd` work in all four shells,
 and the next command after `chromapm allow`,
-`chromapm forbid` or `chromapm install` sees the change
-without another `cd`.
+`chromapm forbid` or `chromapm install` sees the change without another `cd`.
 The hook works with `set -e`,
 `set -u` and `pipefail` in bash,
-keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+keeps a person's own `PROMPT_COMMAND`,
+`fish_prompt` and PowerShell prompt function,
 keeps the person's own `cd`,
 `pushd` and `popd` functions in bash,
+keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
-A list that is not allowed adds no folder,
-and the hook says what to type each time you enter the project,
+A list that is not allowed adds no folder of its own,
+and when no main checkout's folders count there either,
+the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
 `chromapm allow`.
@@ -340,13 +405,21 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-For a bash that is not interactive,
+That holds in a linked worktree too,
+with the folders that count there.
+The hook counts in shells without a prompt too.
+fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
+A bash that is not interactive,
 such as an agent's `bash -c 'cd project && command'`,
-put `eval "$(chromapm hook bash)"` in the file `BASH_ENV` names,
-or pass its functions with `export -f` from a shell that loaded the hook.
-For a zsh that is not interactive,
-load the hook from `~/.zshenv` instead of `~/.zshrc`.
-fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+reads the start file only when `BASH_ENV` names it or a program reads it itself.
+Many systems begin `~/.bashrc` with a line that ends it for a shell without a prompt
+(`[[ $- != *i* ]] && return` or a `case $- in` block);
+the hook's line stands below that and does not count there,
+unless you move it above.
+Such a shell keeps the `PATH` it was started with.
+A zsh that is not interactive reads `~/.zshrc` only when it is sourced.
+A PowerShell that is not interactive loads no profile;
+a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.
@@ -371,7 +444,7 @@ See [the published versions and checks](../../../doc/decision/static-musl-releas
 
 On an Apple silicon Mac,
 use the `macos-arm64` archive,
-named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on GitHub's arm64 `macos-latest` runner.
+named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on the arm64 Mac `nscloud-macos-sequoia-arm64-6x14` of Namespace.
 No Intel Mac archive is built or recorded
 (`AGENTS.md` rule `IMB`,
 [No Intel Macs](../../../doc/decision/no-intel-mac.md)).
@@ -624,8 +697,7 @@ or a Java major line such as `21`).
   a setuid or setgid mode,
   a truncated member and a package with more than one `data.tar` are refused.
   The `session-manager-plugin@latest` request reads Amazon's
-  `latest/VERSION` file and hashes the `ubuntu_64bit` and `ubuntu_arm64` packages
-  the plugin documentation names.
+  `latest/VERSION` file and hashes the `ubuntu_64bit` and `ubuntu_arm64` packages the plugin documentation names.
 - A `cargo-binstall` row's `options` settle how its crate is built when no prebuilt archive fits
   and the run was given `--compile-on-this-computer`.
   `cargoFeatures` names the features to activate,
@@ -1146,7 +1218,7 @@ for example `cargo:cargo-fuzz@0.13.2`).
 and every `options` field except `cargoGit` (replaced by `git:<url>@<revision>`)
 and `assetPattern` (renamed `asset`) carry over unchanged.
 
-**The `{version}` placeholder is required.**
+The `{version}` placeholder is required.
 Where a field must equal the resolved version,
 the converter must write `{version}`,
 never today's literal:
@@ -1873,9 +1945,8 @@ A tool's `env` block names environment variables the tool needs in every process
 `RUSTUP_TOOLCHAIN` for the Rust toolchain,
 `JAVA_HOME` for the JDK,
 `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the Android SDK.
-Nothing exports them by itself:
-`install` writes them into a generated JSON declaration,
-and the environment launcher reads that declaration for every child it starts.
+Nothing exports them into a terminal by itself:
+`install` writes them into a generated JSON declaration for the programs that read it.
 
 - The repository scope writes `.cache/chromapm.env.json` in the worktree.
   The `.cache` folder is gitignored,
@@ -1888,7 +1959,7 @@ and the environment launcher reads that declaration for every child it starts.
   The hand-written global `config.toml` is never edited.
 - The file is a JSON object mapping each variable name to its resolved string value,
   with members in name order and a trailing newline.
-  A process that does not run through the environment launcher does not read it.
+  A process that does not read this file does not see them from it.
 - A value with a `/` is relative to the repository scope's toolchain root
   (`<data home>/monochromatic-dev/toolchain`) and is written as an absolute path:
   `android-sdk/23.0` becomes `<toolchain root>/android-sdk/23.0`.
@@ -1922,8 +1993,12 @@ and the environment launcher reads that declaration for every child it starts.
   the variable and the remedy,
   and leaves the declaration of the last good run as it was.
   JSON string escaping carries quotes and backslashes back unchanged.
-- The variables reach a process only when the environment launcher computes its environment;
-  the launcher itself is the subject of `package/environment/launcher`.
+- A terminal gets them from the settings of the account,
+  not from this file:
+  `JAVA_HOME` names `<data home>/monochromatic-dev/toolchain/java/current`,
+  `ANDROID_HOME` and `ANDROID_SDK_ROOT` name `<data home>/monochromatic-dev/toolchain/android-sdk/current`,
+  links that `install` makes,
+  and rustup's default toolchain names Rust's.
 
 For each row whose `env` block has a value naming its own version folder
 (`JAVA_HOME: "java/{version}"` for `java`,
@@ -1945,8 +2020,7 @@ and only after the new version's install finished.
 Several checkouts share one toolchain root and can lock different versions.
 The link never moves back to an older version while the newer one it leads to is there.
 A link that leads nowhere is moved to the version that was just installed.
-So a checkout whose lock pins an older version still declares that older version in its own
-`.cache/chromapm.env.json`,
+So a checkout whose lock pins an older version still declares that older version in its own `.cache/chromapm.env.json`,
 while the shared `current` link can keep leading to the newer version another checkout installed.
 A directory or ordinary file already named `current` that chromapm did not make stays,
 and that `install` prints one warning line naming it.
@@ -2247,7 +2321,7 @@ The entry the command writes carries the three fields a request and its route se
   and the file's own order.
   A comment beside the last entry stays with that entry:
   the comma goes in front of it and the new entry after it.
-- **It lands without the comment that says why the tool is there.**
+- It lands without the comment that says why the tool is there.
   Only a person knows that,
   so the command prints
   `chromapm install: no comment says why <id> is there; write one beside its entry in <plan file>`;
@@ -2295,7 +2369,7 @@ No other row moves,
 exactly as with `chromapm update <those ids>`,
 and the report prints `chromapm install: locked <id> <version> ...` for each.
 
-- **Frozen:**
+- Frozen:
   with `--frozen-lockfile`,
   or when a CI environment is detected,
   `install` resolves nothing into an existing lock:
@@ -2317,7 +2391,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `CONTINUOUS_INTEGRATION`,
   `RUN_ID`,
   or a CI vendor's own variable (for example `GITHUB_ACTIONS`) means CI.
-- **`--no-frozen-lockfile`:**
+- `--no-frozen-lockfile`:
   resolves even in CI,
   like pnpm's `--no-frozen-lockfile`.
   The two switches cannot be combined.
@@ -2339,7 +2413,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   so a lock written without one would install everything except the entry that started the run
   (a plain `update` holds instead,
   see "A tool whose lookup fails is held").
-- **Offline-fixable edits:**
+- Offline-fixable edits:
   a plan that differs from the lock only in what `install --lockfile-only --offline` fixes
   (`bins`,
   `env`,
@@ -2384,8 +2458,7 @@ Without it:
   `go`,
   `make`,
   `cmake`,
-  `ninja` and the other
-  compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
+  `ninja` and the other compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
   each write one line naming the refused program and exit 127,
   and sets `CC`,
   `CXX`,
@@ -2396,8 +2469,7 @@ Without it:
   `GO`,
   `MAKE`,
   `CMAKE`,
-  `NINJA` and the rest of that
-  module's compiler variables to those stand-ins.
+  `NINJA` and the rest of that module's compiler variables to those stand-ins.
   uv 0.14.0's isolated build environment inherits the process's own `PATH`
   (`crates/uv-build-frontend/src/lib.rs` reads `env::var_os(EnvVars::PATH)` into `modified_path` and sets it on the
   backend with `.env(EnvVars::PATH, modified_path)` in `PythonRunner::run_script`,
@@ -3745,15 +3817,14 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the version that runs,
   and the path of the lock file it compared,
   which is the lock its own record names.
-  The launcher also rewrites its own record to name the program it started (atomically,
+  The launcher also rewrites its own record to name the program it started
+  (atomically,
   only that field),
-  because the shadows behind it (`cargo-shadow`,
+  so the shadows behind it (`cargo-shadow`,
   `pnpm-shadow`,
-  `search-shadow`) skip a `PATH` candidate only when its record leads back to them,
-  and a record that names a deleted folder cannot be resolved:
-  without the rewrite `cargo-shadow` took the launcher for the real `cargo`,
-  started it again,
-  and its recursion guard stopped the run.
+  `search-shadow`) skip a `PATH` candidate whose record leads back to them;
+  a record that names a deleted folder cannot be resolved
+  ([the defect that needed it](../../../doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md#third-layer-the-shadow-behind-the-launcher-took-the-launcher-for-the-real-tool)).
   A record that cannot be rewritten is one warning line on standard error and the program still runs.
 - A launcher never starts itself.
   Before it replaces itself with the program it chose,
@@ -3833,10 +3904,10 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
-  The environment launcher puts the tree's own `.cache/*-bin` directories first on `PATH` for `launcher exec`,
-  `launcher shell` and every program it starts,
-  so a task started that way runs the tree's own launchers,
-  and a process started from another checkout's shell without the environment launcher (an agent session begun in the main checkout,
+  chromapm's shell hook puts the tree's own `.cache/*-bin` directories first on `PATH` in agent shells,
+  and puts them behind the person's own folders in a person's shell,
+  so a task started in that tree runs the tree's own launchers.
+  A process started from another checkout's shell (an agent session begun in the main checkout,
   for one) finds that checkout's `.cache/*-bin` first.
   Both run the same newest copy;
   they differ only in which lock the older-lock warning compares,
@@ -3862,8 +3933,8 @@ and what it removes.
 Three records decide it,
 and they are not one rule:
 
-- **Any tool keeps its two newest finished versions and every version a known lock pins,
-  and at most those wherever the pass can place every name it holds.**
+- Any tool keeps its two newest finished versions and every version a known lock pins,
+  and at most those wherever the pass can place every name it holds.
   That is the owner's answer of 2026-11-15,
   a limit:
   "Only keep the newest 2 of any tool",
@@ -3872,14 +3943,14 @@ and they are not one rule:
   "Newest two plus pinned",
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 25 to 29.
-- **A crate this repository publishes,
+- A crate this repository publishes,
   while a known lock names it,
   keeps every version that is not older than its newest finished copy,
   an unfinished one among them,
   and every older one goes,
   pinned or not;
   it keeps every version when none of them finished,
-  and none when no known lock names it.**
+  and none when no known lock names it.
   "stale versions are deleted immediately after a new version is provisioned",
   at `doc/decision/chromapm-adoption.md`,
   lines 366 to 370;
@@ -3925,8 +3996,8 @@ which landed as commit `ca42afc97e` on 2026-12-04T10:00:21-05:00.
 So a copy no known lock names and outside the tool's two newest finished versions goes,
 and a copy whose install did not finish takes no place among the two and is judged as it was before.
 
-**A name the version order cannot place is ordered by the number it ends with,
-and one it still cannot place is kept and named in one line.**
+A name the version order cannot place is ordered by the number it ends with,
+and one it still cannot place is kept and named in one line.
 A name is compared as a version first (`compare_versions`),
 and that order answers Equal for many names that are not dotted numbers:
 `b1391` and `b1399` are one version to it,
@@ -3970,7 +4041,7 @@ it carries the `current` link that names the version that runs,
 so its own release archives keep the newest finished version alone,
 which is the stricter record the bullet above states.
 
-**A version stays only on readable evidence that a process uses it.**
+A version stays only on readable evidence that a process uses it.
 The owner decided on 2026-12-23 that the store cleanup follows evidence rather than program identity:
 no program list,
 name,
@@ -4026,7 +4097,7 @@ and a hidden process that uses a copy without leaving readable evidence may see 
 The store keeps the `current` link and the run instructions that name the newest version,
 so a program started from `current` after the pass uses the copy that stays.
 
-**A downloaded archive stays only while a readable process record names it.**
+A downloaded archive stays only while a readable process record names it.
 The owner decided on 2026-12-23 that an archive that was downloaded and unpacked is no copy a program can be using,
 so every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
 and every flat file directly inside `<toolchain root>/downloads` is removed or listed by `store prune`
@@ -4045,7 +4116,7 @@ and `a_version_download_directory_a_process_names_stays` shows a version's downl
 process record names its archive.
 The unpacked version directory is what programs run and map.
 
-**A pass that deleted nothing says how much room the versions it kept take.**
+A pass that deleted nothing says how much room the versions it kept take.
 When the report's empty sentence is printed and a version no known lock names stays because readable evidence shows a
 running process uses it,
 the sentence names the total bytes those versions take,
@@ -4053,8 +4124,8 @@ so a person learns why the store still holds copies the keep rule would otherwis
 The room is measured before the deletions from the copies the process check keeps,
 and the count appears for a dry run and a real pass alike.
 
-**The known locks are read again immediately before each deletion,
-and a version a lock names by then stays.**
+The known locks are read again immediately before each deletion,
+and a version a lock names by then stays.
 That is the owner's answer of 2026-11-15,
 "Read again before each deletion (Recommended)",
 at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
@@ -4419,9 +4490,8 @@ from one list in the code.
   the mount table does not name a file system there,
   and the record names no lock below it,
   so the fifth question above answers "not empty" and the rule says the lock names nothing.
-  The owner chose the smaller of two answers on 2026-11-30
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "How `chromapm` closes the state of a mounted config folder that is away"):
+  On 2026-11-30 the owner chose this answer
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)):
   `install --global` records the lock it writes,
   as one line in the record that already exists,
   so the third question above finds that line and every install the lock may name stays,
@@ -4443,10 +4513,12 @@ from one list in the code.
     and no longer that it has read one,
     because the run that wrote this lock never read it.
     Those words are the owner's to veto.
-- The answer the owner did not take is a record of seen mounts,
+- The other answer was a record of seen mounts,
   as `cargo-shadow` keeps for its build folder:
   a file of its own listing the mount points this tool has seen a file system at,
   so that a folder the mount table does not name and that file does would be read as a file system that is away.
+  The owner chose to record the lock instead
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)).
   This tool keeps no such file;
   the record it keeps names the locks a run read or wrote,
   and the run that writes the machine-wide lock is the one that adds it.
@@ -5340,9 +5412,9 @@ which of them was this tool's and which was a person's is exactly what the missi
 
 ### Old copies of this repository's tools
 
-The rule,
-in the owner's words:
-"No older repo-maintained tools should ever exist when newer is present."
+Only the newest copy of a repository-maintained tool is kept:
+no older copy of one of this repository's tools exists while a newer one is present
+([the owner's rule and decision](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
 An old copy is a regular file in the shared cargo bin directory (`$CARGO_HOME/bin`,
 default `~/.cargo/bin`) that is named like a bin the scope's lock declares for a repository-published tool and that chromapm did not install.
 Repository-published has the meaning of the section "Cargo tool installs":
@@ -5368,15 +5440,13 @@ as the headings of this section describe.
 
 #### The order
 
-The owner chose "Re-point,
-then remove":
-"After its own newest copy is installed:
-links in known places (~/.local/bin,
-every checkout's .cache/*-bin,
-the global farm) that target an old copy are re-pointed to the managed copy;
-then the old copy and its cargo record are removed,
-each action printed."
-The cost the owner accepted:
+After its own newest copy is installed,
+`install` re-points links in known places (`~/.local/bin`,
+every checkout's `.cache/*-bin` and the global farm) that target an old copy to the managed copy,
+then removes the old copy and its cargo record,
+printing each action
+([the owner's choice and cost](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
+The cost accepted:
 chromapm edits links it did not create,
 but only links that resolve to an old copy of this repository's own tool.
 Every `install`,

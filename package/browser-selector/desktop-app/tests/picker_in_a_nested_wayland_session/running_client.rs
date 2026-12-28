@@ -402,8 +402,7 @@ impl Desk {
     /// What:
     ///     Asks the listening server to leave,
     ///     as a client of another build does:
-    ///     it stops listening at once and
-    ///     ends when its windows are closed.
+    ///     it stops listening at once and ends when its windows are closed.
     /// Why:
     ///     A test ends the servers it had the client start without sending them a signal.
     ///
@@ -440,8 +439,7 @@ impl Desk {
 /// What:
 ///     Ends what a test that failed midway left:
 ///     the server leaves once the clients are dropped,
-///     which happens
-///     first,
+///     which happens first,
 ///     and a server whose compositor ends goes too.
 /// Why:
 ///     A server waits three hours without a window.

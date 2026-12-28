@@ -83,9 +83,9 @@ as policy generations:
    0.349 dB,
    0.50 dB (227901 s).
 - bucket table with FLAC bones (the decided dial):
-   **17 clamps,
+   17 clamps,
    0.367 dB,
-   0.50 dB**
+   0.50 dB
   (227748 s,
    24.84% of the corpus).
 

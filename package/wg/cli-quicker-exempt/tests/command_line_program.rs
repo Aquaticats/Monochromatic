@@ -822,8 +822,7 @@ mod how_fast_listing_targets_is {
     ///     waits for it to end and answers the processor time it and its waited-for children used.
     /// Why:
     ///     `bwrap` starts the program as its own child and waits for it,
-    ///     so `wait4` on `bwrap`
-    ///     reports the sandbox's and the program's processor time together.
+    ///     so `wait4` on `bwrap` reports the sandbox's and the program's processor time together.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -557,22 +557,26 @@ but no issue about Set or Map clone-plus-mutate exceptions.
 
 ### Constraint check
 
-**Is it really upstream's fault?**
+#### Is it really upstream's fault?
+
 Yes.
 The diagnostic is emitted by oxlint's built-in rule,
 and the source classifies Set and Map constructors without considering constructor argument shape.
 
-**Can upstream fix it?**
+#### Can upstream fix it?
+
 Yes.
 The Rust prototype records whether folding would require a spread temp and keeps existing array-literal reports.
 
-**Are they supporting this use case?**
+#### Are they supporting this use case?
+
 Soft yes.
 The rule explicitly supports Set and Map mutation shapes,
 and the requested exception stays within that same rule surface.
 The docs do not state that avoiding an intermediate iterable allocation is a non-goal.
 
-**Would the repo welcome our contribution?**
+#### Would the repo welcome our contribution?
+
 Yes with care.
 `CONTRIBUTING.md` says,
 "We welcome and appreciate any form of contributions.
@@ -585,14 +589,16 @@ command,
 config,
 and reproduction.
 
-**Will they likely fix it?**
+#### Will they likely fix it?
+
 Soft yes.
 No duplicate or maintainer rejection was found.
 The rule is already implemented upstream and listed in the linter area.
 The docs say an auto-fix is planned but not implemented,
 which shows continued rule maintenance.
 
-**Have we prototyped a minimal fix compatible with their architecture?**
+#### Have we prototyped a minimal fix compatible with their architecture?
+
 Yes.
 The prototype patch changes one Rust rule file,
 adds pass cases to the existing test vector,

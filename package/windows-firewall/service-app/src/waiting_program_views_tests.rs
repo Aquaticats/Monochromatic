@@ -1,8 +1,7 @@
 //! Controls for turning listening rows into the read channel's waiting-program value.
 
 /// What:
-///     `super::*` brings the waiting-program mapper of `waiting_program_views.rs` into this
-///     test file:
+///     `super::*` brings the waiting-program mapper of `waiting_program_views.rs` into this test file:
 ///     `listening_protocol_matches` and `waiting_program_views`,
 ///     private names included.
 /// Why:

@@ -6,7 +6,7 @@ links below that keep `Aquaticat/Monochromatic` name the owner of their time,
 and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is a proposal for the project owner to decide from.
 It was written by an agent in the Pi harness on 2026-11-27,
 in the worktree of the branch `fix/cargo-shadow-cli-issue-6578-scope-that-no-retire-follows-is-found-and-closed`.
@@ -560,7 +560,7 @@ Add "stop loaded `cargo-shadow-*.scope` units with no member" to the pass the se
 
 ## Ranking
 
-**D > A > E > C > B.**
+D > A > E > C > B.
 
 - D above A:
   D names the unit from the run's own record and cannot touch another run's scope;

@@ -1,8 +1,7 @@
 //! The built program's own command line,
 //! under its `lean` subcommand.
 //! Only dry runs:
-//! a removing pass would judge this computer's own pause
-//! processes;
+//! a removing pass would judge this computer's own pause processes;
 //! whole passes are tested over stand-ins in `src/lean/pass_tests.rs`.
 
 use std::process::{
@@ -50,6 +49,17 @@ fn help_says_first_what_the_program_removes_and_what_each_exit_status_means() {
     ] {
         assert!(text.contains(wanted), "{wanted}: {text}");
     }
+    assert!(
+        !text.contains("service-install"),
+        "service-install is gone: {text}"
+    );
+}
+
+#[test]
+fn the_removed_service_install_is_refused_with_status_two() {
+    let folder: tempfile::TempDir = folder_of_this_test();
+    let output: Output = run(&["service-install"], folder.path());
+    assert_eq!(output.status.code(), Some(2));
 }
 
 #[test]

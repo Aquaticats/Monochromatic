@@ -28,8 +28,7 @@ Image index 1 has display name `Windows Server 2025 Standard Evaluation`,
 installation type `Server Core`,
 edition ID `ServerStandardEval`
 and version `10.0.26100.1742`.
-Image index 2 has display name
-`Windows Server 2025 Standard Evaluation (Desktop Experience)`,
+Image index 2 has display name `Windows Server 2025 Standard Evaluation (Desktop Experience)`,
 installation type `Server`,
 the same edition ID and version.
 `windows-desktop` installs image index 2 from the same pinned evaluation ISO
@@ -38,8 +37,7 @@ so one cached ISO serves both images and no second download happens.
 
 ## What the image changes
 
-- [The registry](../src/registry.ts) gives `windows-desktop` its own
-`template-windows-desktop.qcow2` name,
+- [The registry](../src/registry.ts) gives `windows-desktop` its own `template-windows-desktop.qcow2` name,
 `desktopExperience: true`,
   `imageIndex: 2`,
   the same SHA-256 pin,
@@ -61,28 +59,21 @@ and turn off the screen saver for the current user and the default hive.
 
 ## The baked desktop template
 
-The bake ran with the worktree CLI on 2026-12-23 UTC
-against the cached evaluation ISO,
+The bake ran with the worktree CLI on 2026-12-23 UTC against the cached evaluation ISO,
 VirtIO ISO and WinFsp MSI.
-It started at `01:35:50.558Z` and saved the standalone template at
-`01:45:01.902Z`,
+It started at `01:35:50.558Z` and saved the standalone template at `01:45:01.902Z`,
 551 seconds (about 9 minutes 11 seconds).
-The first guest agent took 404 seconds (6 minutes 44 seconds) to answer
-from `01:36:15.456Z` to `01:42:59.931Z`;
+The first guest agent took 404 seconds (6 minutes 44 seconds) to answer from `01:36:15.456Z` to `01:42:59.931Z`;
 the remaining time was VirtIO driver verification,
 shutdown and conversion.
-The cached file is
-`~/.cache/mvm/images/template-windows-desktop-2026-12-23T01-35-50.564Z.qcow2`.
+The cached file is `~/.cache/mvm/images/template-windows-desktop-2026-12-23T01-35-50.564Z.qcow2`.
 `qemu-img info` reports virtual size 64 GiB and disk size 8.75 GiB,
 and its file length is 12,090,736,640 bytes (11.3 GiB).
 
-Creating `wfwc-desktop-check` from that cached template took 10 seconds wall
-time,
+Creating `wfwc-desktop-check` from that cached template took 10 seconds wall time,
 from `01:46:20.846Z` to `01:46:29.999Z`,
-including the guest agent
-answering in about 7 seconds.
-A first create attempt started while the package unit suite was running
-failed on a missing guest folder;
+including the guest agent answering in about 7 seconds.
+A first create attempt started while the package unit suite was running failed on a missing guest folder;
 the rerun from the cached template succeeded and made no second bake.
 
 ## What the guest answered
@@ -105,18 +96,15 @@ and `user` was a member of `Users`.
 `mvm create`,
 `mvm exec`,
 `mvm push`,
-`mvm screenshot` and `mvm destroy`
-worked on the guest.
-Destroy took about 1 second (`02:01:54.729Z` to `02:01:55.883Z`)
-and left the baked template in the cache.
+`mvm screenshot` and `mvm destroy` worked on the guest.
+Destroy took about 1 second (`02:01:54.729Z` to `02:01:55.883Z`) and left the baked template in the cache.
 
 ## Signing in and the consent window
 
 A new guest auto-signs in `Administrator` with password `mvm`
 and shows the desktop with a taskbar,
 with Server Manager closed.
-An Explorer-launched process in that session reported
-`Mandatory Label\Medium Mandatory Level`,
+An Explorer-launched process in that session reported `Mandatory Label\Medium Mandatory Level`,
 `BUILTIN\Administrators` as `Group used for deny only`,
 and `IsInRole(Administrator)` false.
 The screen saver was inactive.
@@ -124,13 +112,10 @@ The screen saver was inactive.
 A `Start-Process ... -Verb RunAs` from that signed-in Administrator opened
 the `User Account Control` consent window on the secure desktop.
 `mvm screenshot` captured it,
-including the dimmed desktop and the Yes and No
-buttons.
-Sending `input-send-event` through
-`virsh --connect qemu:///session qemu-monitor-command mvm-wfwc-desktop-check`
+including the dimmed desktop and the Yes and No buttons.
+Sending `input-send-event` through `virsh --connect qemu:///session qemu-monitor-command mvm-wfwc-desktop-check`
 moved focus from No to Yes and then activated Yes,
-after which the elevated command wrote its result as
-`TEMPLATE-SETUP\Administrator`.
+after which the elevated command wrote its result as `TEMPLATE-SETUP\Administrator`.
 
 To reach the ordinary user,
 log off the console session from an agent command
@@ -143,25 +128,19 @@ only `Users` and no administrator role,
 and Explorer owned by `TEMPLATE-SETUP\user`.
 A `Start-Process ... -Verb RunAs` from `user` opened the UAC credential prompt;
 typing `mvm` and Enter through `input-send-event` elevated the command.
-Logging off still shows Windows' secure sign-in screen requiring
-Ctrl+Alt+Delete;
+Logging off still shows Windows' secure sign-in screen requiring Ctrl+Alt+Delete;
 the lock-screen policy did not remove that screen.
 
 ## Windows Terminal and limits
 
-Windows Terminal is present as AppX package `Microsoft.WindowsTerminal`
-version `1.18.10301.0`,
-with the per-user alias
-`%LOCALAPPDATA%\Microsoft\WindowsApps\wt.exe` for both signed-in accounts.
+Windows Terminal is present as AppX package `Microsoft.WindowsTerminal` version `1.18.10301.0`,
+with the per-user alias `%LOCALAPPDATA%\Microsoft\WindowsApps\wt.exe` for both signed-in accounts.
 Running `wt.exe` from the user desktop opened Windows Terminal.
 It is not on the SYSTEM account's `PATH`,
-so `mvm exec` as SYSTEM does not
-resolve it without the full alias path.
+so `mvm exec` as SYSTEM does not resolve it without the full alias path.
 
-The desktop settings were verified in the registry and by screenshots after
-headless boots and sign-ins.
+The desktop settings were verified in the registry and by screenshots after headless boots and sign-ins.
 A long idle wait to observe a lock screen was not run,
-and the DC power settings keep their defaults because the libvirt guest runs
-on AC power.
+and the DC power settings keep their defaults because the libvirt guest runs on AC power.
 The package unit suites,
 `//package/mvm/cli:lint` and `//package/mvm/cli:lint.types` passed on 2026-12-23 UTC.

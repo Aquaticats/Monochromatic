@@ -25,13 +25,11 @@ Implementation plan and status:
 - `src/fuzz-budget.ts`:
    the two run layers (bounded in `test:unit`,
    time-budgeted in `fuzz`) keyed on `TOML_EDIT_FUZZ_BUDGET_MS`;
-   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through
-   `params.plugins`,
+   campaign mode passes fast-check's `interruptAfterTimeLimit` plugin through `params.plugins`,
    because fast-check 5 ignores the retired runner parameters
    (`doc/troubleshooting/fast-check-5-ignores-retired-interrupt-runner-parameters.md`).
 - `src/fuzz-budget.unit.test.ts`:
-   the probe that the campaign budget interrupts a property settling in
-   microtasks alone.
+   the probe that the campaign budget interrupts a property settling in microtasks alone.
 - `src/arb-*.ts`,
    `src/escape.ts`,
    `src/mutators.ts`,
@@ -39,8 +37,7 @@ Implementation plan and status:
    grammar-complete generators with an independent string escaper,
    structure-aware corruption mutators,
    and the committed-fixture and live-repository corpus loader.
-   The committed fixtures live in the workspace package
-   `@monochromatic-dev/test-fixture-toml-edit`,
+   The committed fixtures live in the workspace package `@monochromatic-dev/test-fixture-toml-edit`,
    declared as a workspace dependency so Pants carries them into the test sandbox.
 - `src/equality.ts`:
    the semantic-equality oracle over the parser's static-value projection.
@@ -50,8 +47,7 @@ Implementation plan and status:
    never the runtime package's source.
 - `src/coverage-driver.ts` and the other `src/coverage-*.ts` modules:
    the fixed-seed reachability driver over the runtime package's `/ts` source;
-   `src/coverage-report.ts` calls the shared
-   `@monochromatic-dev/fuzz-coverage-gate` for the V8 line-coverage projector
+   `src/coverage-report.ts` calls the shared `@monochromatic-dev/fuzz-coverage-gate` for the V8 line-coverage projector
    and baseline gate with this sidecar's title and test exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;

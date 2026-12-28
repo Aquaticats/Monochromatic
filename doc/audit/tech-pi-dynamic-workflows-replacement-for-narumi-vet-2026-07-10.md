@@ -933,8 +933,8 @@ a repository prompt injection can influence the parent model's generated workflo
 so "guided-LLM" does not make
 that body trusted.
 The script can reach ambient process environment and host networking.
-**Security-boundary hard gate:
-fail.**
+Security-boundary hard gate:
+fail.
 
 #### Hard failure: agent tool allowlists do not constrain the real Pi session
 
@@ -976,8 +976,8 @@ The candidate tests verify that a filtered array reaches a fake agent runner.
 They do not inspect the real session's active registry.
 `CONTRIBUTING.md` correctly warns that real SDK behavior differs from mocks,
 but the current implementation does not apply the SDK boundary.
-**Read-only and no-ambient-extension hard gate:
-fail.**
+Read-only and no-ambient-extension hard gate:
+fail.
 
 #### No covert network or telemetry path found
 
@@ -1012,8 +1012,8 @@ If worktree isolation was active,
 the outer `finally` can remove the worktree while the timed-out session still uses it.
 The timeout unit test at `tests/agent.test.ts:607-632` checks only the early `null` result;
 it does not assert cancellation or absence of later side effects.
-**Per-child hard timeout gate:
-fail.**
+Per-child hard timeout gate:
+fail.
 
 The incumbent uses a detached subprocess group and sends `SIGTERM`,
 then `SIGKILL` after a grace period at `extensions/pi-subagents/src/subagents.ts:370-397` and `:482-497`;
@@ -1028,8 +1028,8 @@ The in-process child has no Zellij,
 tmux,
 terminal pane,
 or child TUI for direct human interaction.
-**Every-child user-interruption gate:
-fail.**
+Every-child user-interruption gate:
+fail.
 
 #### Hard failure: observable history is intentionally incomplete
 
@@ -1041,8 +1041,8 @@ Persisted run state stores that compact array,
 not the underlying in-memory Pi session.
 Open pull request
 <https://github.com/QuintinShaw/pi-dynamic-workflows/pull/54> independently proposes durable subagent transcripts.
-**Complete observable child activity gate:
-fail.**
+Complete observable child activity gate:
+fail.
 
 ### Replacement parity
 

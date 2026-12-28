@@ -13,9 +13,9 @@ From lines 45051 to 45062 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**Owner,
+Owner,
 2026-11-19,
-on a quota-free reviewer:**
+on a quota-free reviewer:
 "Also check Synthetic's infinite:small:vision for reviewer.
 It's the same model as deepseek v4.1 flash 1017,
 just much slower,
@@ -37,8 +37,8 @@ the `infinite:small:vision` arm and a second Qwen arm as the same-model control;
 each run's wall time,
 turns and output tokens,
 read as ratios to the control arm of its own round.
-**Round 1 (2026-11-19,
-from the feeds' own offsets):**
+Round 1 (2026-11-19,
+from the feeds' own offsets):
 the Qwen arm answered in 14.5 s (prompt sent at 3.6 s,
 settled at 18.1 s) and `infinite:small:vision` in 322.7 s,
 both in three turns:
@@ -51,10 +51,10 @@ From lines 45378 to 45385 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**Reviewer speed result (2026-11-19,
+Reviewer speed result (2026-11-19,
 four interleaved rounds,
 model time from the feeds' prompt-sent to settled,
-`keep/runs.jsonl`):**
+`keep/runs.jsonl`):
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

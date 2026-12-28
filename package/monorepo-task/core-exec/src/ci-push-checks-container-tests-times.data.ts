@@ -1,9 +1,11 @@
 /**
  How long each container task took on a hosted runner, which sizes the matrix jobs of the container tests check: the
- `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each on a
- runner that had built nothing. A task that was red when it was measured may take longer once it passes. A time covers the task and what was needed first that no earlier task of the same job had
- done, so the first task of a package carries its images, and `test.processors` carries the run of
- `test.processors.slice`. A task no run has measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
+ `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each
+ on a runner that had built nothing. The scanner's tasks and those of `zfs/request-to-openzfs-kernel-device` are from
+ the nightly run 52099269565 of 2026-12-27. A task that was red when it was measured may take longer once it passes. A
+ time covers the task and what was needed first that no earlier task of the same job had done, so the first task of a
+ package carries its images, and `test.processors` carries the run of `test.processors.slice`. A task no run has
+ measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
 
  @module
  */
@@ -18,13 +20,17 @@ export const DEFAULT_CONTAINER_TEST_MILLISECONDS = 600_000;
  */
 export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/dependency-catalog/cli-tighten.matrix:test.matrix': 45_690,
-  '//package/forbidden-strings/cli:test.container': 10_199,
-  '//package/forbidden-strings/cli:test.guards.container': 3_322,
-  '//package/forbidden-strings/cli:test.guards.observe.container': 2_205,
-  '//package/forbidden-strings/cli:test.release.container': 3_291,
+  '//package/forbidden-strings/cli:test.container': 689_300,
+  '//package/forbidden-strings/cli:test.guards.container': 895_900,
+  '//package/forbidden-strings/cli:test.guards.observe.container': 863_100,
+  '//package/forbidden-strings/cli:test.release.container': 364_300,
   '//package/git-policy/cli:native.test.container': 1_939_296,
   '//package/git-policy/cli:test.download-control': 179_119,
   '//package/git-policy/cli:test.git-image': 62_153,
+  '//package/ide/app:inspect.find-regex': 839_196,
+  '//package/ide/app:inspect.language-lifecycle': 31_475,
+  '//package/ide/app:inspect.search-runtime': 3_424,
+  '//package/ide/app:lint.release': 199_755,
   '//package/ide/app:test.annotations': 1_103_712,
   '//package/ide/app:test.cli': 792_618,
   '//package/ide/app:test.find': 18_682,
@@ -32,6 +38,7 @@ export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/ide/app:test.ignored': 10_113,
   '//package/ide/app:test.language': 26_407,
   '//package/ide/app:test.minimap': 5_975,
+  '//package/ide/app:test.nextest-config': 14_361,
   '//package/ide/app:test.open': 7_792,
   '//package/ide/app:test.reader-lifecycle': 9_514,
   '//package/ide/app:test.search': 10_513,
@@ -59,5 +66,6 @@ export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/search-shadow/cli:test.container': 24_176,
   '//package/terminal-recording/recorder:test.container': 157_888,
   '//package/upstream-fork/conf:test.container': 43_236,
-  '//package/zfs/request-to-openzfs-kernel-device:test.tooling': 145_094,
+  '//package/zfs/request-to-openzfs-kernel-device:test.gate-image': 270_100,
+  '//package/zfs/request-to-openzfs-kernel-device:test.tooling': 183_200,
 };

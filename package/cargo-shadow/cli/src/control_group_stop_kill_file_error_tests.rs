@@ -7,6 +7,7 @@
 //! Reproduce the write and the observation independently.
 //! A directory in place of the file gives a real write error.
 //! A test switch supplies the kernel's `ENODEV` at that same write.
+//! A second switch supplies it at the open of `cgroup.events`.
 //! A child runs the real stop so its parent can read standard error.
 //!
 //! In TS you'd write (pseudocode):
@@ -81,6 +82,8 @@ use crate::test_scratch::scratch;
 const FIXTURE_DIRECTORY: &str = "CARGO_SHADOW_STOP_FIXTURE";
 /// Only a child started with this switch sees the kernel's missing-device error.
 const INJECT_NO_DEVICE: &str = "CARGO_SHADOW_NO_DEVICE_AT_KILL";
+/// Only a child started with this switch sees the missing-device error at the events open.
+const INJECT_NO_DEVICE_AT_OPEN: &str = "CARGO_SHADOW_NO_DEVICE_AT_OPEN";
 /// The two records the kernel supplies in `cgroup.events`.
 const EMPTY: &str = "populated 0\n";
 /// The kernel still sees a member.
@@ -198,6 +201,9 @@ fn stop_in_child(expect_wait: bool) -> io::Result<StopReport> {
     if std::env::var(INJECT_NO_DEVICE).as_deref() == Ok("yes") {
         arm(Point::KillFileNoDevice);
     }
+    if std::env::var(INJECT_NO_DEVICE_AT_OPEN).as_deref() == Ok("yes") {
+        super::events_open::arm_events_open_no_device();
+    }
     let reading = Observation {
         events: scope.directory().join("cgroup.events"),
         at: Instant::now(),
@@ -233,6 +239,34 @@ fn hear_stop(
 }
 
 /// What:
+/// Read the stop's diagnostic when the open of its events file meets the kernel's missing-device error.
+/// Why:
+/// The kernel removes a group at the same moment it takes its files away,
+/// so the open can meet the race the kill write meets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stderr = await runChild({ directory, injectOpenNoDevice: true });
+/// ```
+fn hear_stop_at_open(
+    root: &Path,
+    no_device_at_kill: bool,
+) -> String {
+    let directory = root
+        .to_str()
+        .expect("the test's temporary directory is text");
+    let mode = if no_device_at_kill { "yes" } else { "no" };
+    return the_same_test_in_a_child(
+        STATE_WAIT,
+        &[
+            (FIXTURE_DIRECTORY, directory),
+            (INJECT_NO_DEVICE, mode),
+            (INJECT_NO_DEVICE_AT_OPEN, "yes"),
+        ],
+    );
+}
+
+/// What:
 /// Check the OS error and path independently of the code that formats the line.
 /// Why:
 /// The diagnostic can change without affecting the stop's result.
@@ -260,6 +294,85 @@ fn check_failure(
         scope.directory().display()
     );
     assert_eq!(heard.matches(&prefix).count(), 1, "{heard}");
+}
+
+/// What:
+/// A group the kernel removes while its events file is opened is answered gone.
+/// Why:
+/// A run met the kernel taking the group apart between the kill write and the open,
+/// and a stop that passed that error on refused a command that did nothing wrong.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await stopWithOpenNoDevice()).toEqual(goneReport)
+/// ```
+#[test]
+fn a_group_removed_while_its_events_file_is_opened_counts_as_gone() {
+    if is_the_child() {
+        let report = stop_in_child(false).expect("a group removed at the open is gone");
+        let root = std::env::var_os(FIXTURE_DIRECTORY).expect("the parent supplied a group");
+        let scope = scope_in(Path::new(&root));
+        let said: String = report.sentence(scope.directory());
+        assert!(
+            report.empty(),
+            "the stop did not answer the group gone: {said}"
+        );
+        assert!(
+            said.contains("was gone when the stop looked"),
+            "the report does not say the group was gone: {said}"
+        );
+        return;
+    }
+    for no_device_at_kill in [false, true] {
+        let root = scratch();
+        let scope = refuse_kill(root.path());
+        fs::write(scope.directory().join("cgroup.events"), EMPTY)
+            .expect("write the events of a group that was there");
+        let heard = hear_stop_at_open(root.path(), no_device_at_kill);
+        if no_device_at_kill {
+            assert!(!heard.contains("cgroup.kill"), "{heard}");
+        } else {
+            check_failure(&heard, &scope, false);
+        }
+        assert!(!heard.contains(FALLBACK), "{heard}");
+    }
+}
+
+/// What:
+/// Another error at the open of the events file still refuses the stop.
+/// Why:
+/// Only the deactivation of the group's node says the group is gone,
+/// and a file that cannot be opened for another reason leaves it unproven.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await expect(stopWithUnreadableEvents()).rejects.toThrow(loopError)
+/// ```
+#[test]
+fn another_error_at_the_open_of_the_events_file_still_refuses_the_stop() {
+    if is_the_child() {
+        let refused = match stop_in_child(false) {
+            Err(error) => error,
+            Ok(_report) => {
+                panic!(
+                    "a link loop is not a group the kernel removed, and the stop answered it empty"
+                )
+            }
+        };
+        assert_eq!(
+            refused.raw_os_error(),
+            Some(Errno::LOOP.raw_os_error()),
+            "the stop refused the open with another error than the file gave: {refused}"
+        );
+        return;
+    }
+    let root = scratch();
+    let scope = refuse_kill(root.path());
+    std::os::unix::fs::symlink("cgroup.events", scope.directory().join("cgroup.events"))
+        .expect("make the events file a link to itself");
+    let heard = hear_stop(root.path(), false);
+    check_failure(&heard, &scope, false);
+    assert!(!heard.contains(FALLBACK), "{heard}");
 }
 
 /// What:

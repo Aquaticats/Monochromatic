@@ -19,8 +19,7 @@ The notification service and Android are outside this failure.
 Use a private notification bus and a disposable player profile.
 The desktop tests start a private `dbus-daemon`.
 Run the notifier and controller tests in `package/music-player/desktop-app` through nextest.
-The test `unplayable_history_survives_restart_and_releases_a_changed_file`
-sends a failure for one file,
+The test `unplayable_history_survives_restart_and_releases_a_changed_file` sends a failure for one file,
 restarts the notifier and reports that file together with a new one.
 In `80f8cbc0b41` the result was "2 files can't be played,
 including first.mp4."

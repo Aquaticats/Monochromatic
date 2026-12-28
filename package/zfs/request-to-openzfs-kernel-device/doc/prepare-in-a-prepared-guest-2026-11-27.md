@@ -1,7 +1,7 @@
 # `prepare` in a guest that is already prepared
 
-**Non-final,
-unapproved.**
+Non-final,
+unapproved.
 This records what an agent ran and what a guest answered;
 it is not the project's acceptance of the change,
 and the owner alone decides that.
@@ -362,8 +362,8 @@ its states and the guest runs are in the section after this one.
 
 ## The template guest's prepare, issue 6644
 
-**Non-final,
-unapproved.**
+Non-final,
+unapproved.
 Recorded on 2026-11-27,
 the host's own day,
 between 21:40 and 22:15 by the log files' own times.

@@ -12,7 +12,7 @@ installed in the correct order,
 from three different sources,
 none of which tell you about the others.
 
-1. **viofs kernel driver**:
+1. viofs kernel driver:
     from the virtio-win ISO,
     installed via `pnputil`
 2. **VirtioFsSvc** (user-mode service):
@@ -22,7 +22,7 @@ none of which tell you about the others.
    not included anywhere on the virtio-win ISO,
     not mentioned in any Red Hat documentation
    that you will find in the first 30 minutes of searching
-4. **QEMU guest agent**:
+4. QEMU guest agent:
     from `qemu-ga-x86_64.msi` on the virtio-win ISO,
    needed so the host can actually talk to the guest to verify any of this worked
 
@@ -152,8 +152,8 @@ Start-Process -FilePath "$env:TEMP\vc_redist.x64.exe" -ArgumentList "/install","
 
 ## Finding the executable path on Windows
 
-`launcher exec -- node --version` runs the repository's Node
-with the computed environment.
+`node --version` in the checkout runs the repository's Node
+when the checkout's folders are on `PATH`.
 On Windows,
 ask the program itself for its full path:
 `$env:PATH = (Split-Path (Get-Command node).Source) + ";" + $env:PATH`.

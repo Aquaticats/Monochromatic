@@ -32,6 +32,11 @@ adhoc_tool(
         "../../pattern-for-the-whole-text/core-rust/LICENSES/**",
         "../../pattern-for-the-whole-text/core-rust/README.md",
         "../../pattern-for-the-whole-text/core-rust/src/**",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.lock",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.toml",
+        "../../putting-a-hook-into-every-shell/core-rust/LICENSES/**",
+        "../../putting-a-hook-into-every-shell/core-rust/README.md",
+        "../../putting-a-hook-into-every-shell/core-rust/src/**",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -68,6 +73,11 @@ adhoc_tool(
         "../../pattern-for-the-whole-text/core-rust/LICENSES/**",
         "../../pattern-for-the-whole-text/core-rust/README.md",
         "../../pattern-for-the-whole-text/core-rust/src/**",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.lock",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.toml",
+        "../../putting-a-hook-into-every-shell/core-rust/LICENSES/**",
+        "../../putting-a-hook-into-every-shell/core-rust/README.md",
+        "../../putting-a-hook-into-every-shell/core-rust/src/**",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -104,6 +114,11 @@ adhoc_tool(
         "../../pattern-for-the-whole-text/core-rust/LICENSES/**",
         "../../pattern-for-the-whole-text/core-rust/README.md",
         "../../pattern-for-the-whole-text/core-rust/src/**",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.lock",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.toml",
+        "../../putting-a-hook-into-every-shell/core-rust/LICENSES/**",
+        "../../putting-a-hook-into-every-shell/core-rust/README.md",
+        "../../putting-a-hook-into-every-shell/core-rust/src/**",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -140,6 +155,11 @@ adhoc_tool(
         "../../pattern-for-the-whole-text/core-rust/LICENSES/**",
         "../../pattern-for-the-whole-text/core-rust/README.md",
         "../../pattern-for-the-whole-text/core-rust/src/**",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.lock",
+        "../../putting-a-hook-into-every-shell/core-rust/Cargo.toml",
+        "../../putting-a-hook-into-every-shell/core-rust/LICENSES/**",
+        "../../putting-a-hook-into-every-shell/core-rust/README.md",
+        "../../putting-a-hook-into-every-shell/core-rust/src/**",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -173,4 +193,24 @@ adhoc_tool(
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
+)
+
+# task //package/folder-variables/cli:release
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release",
+    command="exec node ../../crate-release/cli/bin/dispatch-release.ts --crate monochromatic-folder-variables \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)
+
+# task //package/folder-variables/cli:release:wait
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release.wait",
+    command="exec node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-folder-variables --asset-template '{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz' --asset-template '{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz' --asset-template '{crate}-{version}-x86_64-unknown-linux-musl.tar.gz' --asset-template '{crate}-{version}-aarch64-unknown-linux-musl.tar.gz' --asset-template '{crate}-{version}-sha256sums.txt' \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
 )

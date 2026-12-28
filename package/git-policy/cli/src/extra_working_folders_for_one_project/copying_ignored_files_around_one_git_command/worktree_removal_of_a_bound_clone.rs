@@ -71,6 +71,22 @@
 //! const ending = theRemovalOfABoundClone({ target, commonDir, force, reads, cleanliness, sources }); // undefined leaves the removal to Git
 //! ```
 
+use super::worktree_removal_of_a_bound_clone_proof::{
+    pending_removal_refusal,
+    the_removals_reading,
+    with_set_aside_line,
+};
+use super::worktree_removal_of_a_bound_clone_set_aside::{
+    SetAsideStep,
+    set_aside_unmounted_slots_entries,
+    settle_a_set_aside_clones_binding,
+};
+use super::worktree_removal_of_a_bound_clone_types::{
+    BoundSlotRemovalAnswer,
+    RemovalReads,
+    TheRemovalsReadings,
+    TheSlotRemoval,
+};
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 // A pending add first records the clone identity at the cloned phase.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -80,45 +96,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     read_mount_rows,
     slot_mount_of,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-};
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
-    DatasetReader,
-    ZfsDatasetReader,
-};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
-    IntentReading,
-    MountOperation,
-};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_name,
-    home_folder,
-};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::{
-    SetAsideOutcome,
-    SetAsideRefusal,
-    mount_a_clone_at_its_slot,
-    set_aside_entries_below_unmounted_clone,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reading::read_the_removal;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
-    LiveRemovalReads,
-    RemovalPoolReads,
 };
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
@@ -133,14 +115,11 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     read_binding_reading,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_bound_slots_removal_sentences::{
-    a_set_aside_clones_unforced_removal_sentence,
     an_unmounted_clones_sentence,
-    an_unproved_clones_absence_sentence,
     unproved_slot_sentence,
     unreadable_record_sentence,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
-use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::{
     TheOpeningLinesArm,
     TheRemovalSaidBeforeItRuns,
@@ -149,121 +128,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
     the_opening_line,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use std::path::{
-    Path,
-    PathBuf,
-};
-
-/// What:
-///  How one command's refusal reads the pool.
-/// Why:
-///  The release answer opens the kernel's ZFS device,
-///  and a control answers the same three reads without one,
-///  so the reading a person meets and the reading a control proves are the same call over one seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Reads = { kind: 'live' } | { kind: 'scripted'; pool } | { kind: 'unreadable'; reason };
-/// ```
-pub enum RemovalReads<'a> {
-    /// The release answer:
-    /// the device behind the start-time compatibility gate.
-    Live,
-    /// A pool a control scripts.
-    Scripted(&'a dyn RemovalPoolReads),
-    /// A pool a control scripts whose dataset reader answers separately.
-    ScriptedWithProbe {
-        /// The pool's identity and listing answers.
-        pool: &'a dyn RemovalPoolReads,
-        /// The reader that proves one clone's absence.
-        probe: &'a dyn DatasetReader,
-    },
-    /// A pool that cannot be read,
-    /// with the reason its reader answered.
-    Unreadable(&'a str),
-}
-
-/// What:
-///  What one `git worktree remove` of a bound slot names,
-///  and the two readings the forwarded path makes over this machine.
-/// Why:
-///  The command names the worktree and its repository,
-///  the force count decides which refusals it passes,
-///  and the cleanliness is Git's own reading of the files a destroy would take.
-///  A control hands in a cleanliness of its own,
-///  so no control reads a person's files.
-///
-///  The arm arrives here because the crate root builds it and threads it down
-///  every frame a forwarded run passes through,
-///  and only a removal carrying two forces ever asks it anything.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheSlotRemoval = { target, commonDir, force, cleanliness, forcedArm };
-/// ```
-pub struct TheSlotRemoval<'a> {
-    /// The worktree the command names,
-    /// in every spelling Git accepts.
-    pub target: &'a Path,
-    /// The common Git directory of the command's repository.
-    pub common_dir: &'a Path,
-    /// How many forces the command carried,
-    /// counted the way Git counts them.
-    pub force: RemovalForce,
-    /// Git's own reading of the files at the slot,
-    /// which a removal without force refuses to take.
-    pub cleanliness: &'a dyn TheSlotsCleanliness,
-    /// The arm a removal carrying two forces hands its holders to.
-    pub forced_arm:
-        &'a dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
-    /// The cleanup of the comparison clone an interrupted proof left behind,
-    /// called under the slot's claim before the removal unmounts or destroys anything.
-    pub(crate) compare_clone_cleanup: &'a dyn Fn(&Path, &str) -> Result<(), String>,
-}
-
-/// What:
-///  The pool and the slot readings one decision of a bound slot is made over:
-///  the release's live readings,
-///  or the ones a host control answers.
-/// Why:
-///  A control may open neither this machine's ZFS device nor read its mounts,
-///  and the release reads both,
-///  so the two arrive together as one value and no caller can pair a scripted
-///  pool with the live mount table by mistake.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheRemovalsReadings = { reads, sources };
-/// ```
-pub struct TheRemovalsReadings<'a> {
-    /// The pool reads this command may make.
-    pub reads: RemovalReads<'a>,
-    /// The mount table and the clone's intent.
-    pub sources: &'a SlotReadingSources<'a>,
-}
-
-/// What:
-///  What one removal of a bound clone answers instead of running Git:
-///  the lines the person reads and the status the command ends in.
-/// Why:
-///  A finished removal is no failure and no refusal,
-///  and the forwarded command path has one shape for "this step answered and Git does not run",
-///  so the status travels with the lines
-///  (`what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward`,
-///  `ForwardedRun::Failed`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type BoundSlotRemovalAnswer = { stderr: string; code: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct BoundSlotRemovalAnswer {
-    /// The lines the person reads.
-    pub stderr: String,
-    /// The status the command ends in,
-    /// which is `0` for a removal that finished and `1` for one that did not.
-    pub code: i32,
-}
+use std::path::PathBuf;
 
 /// What:
 ///  What one `git worktree remove` of a slot a whole managed clone is bound to does,
@@ -378,41 +243,11 @@ pub fn the_removal_with(
     // Why:  that clone is no longer this slot's, so the slot holds this add's half-filled checkout;
     //  without force the removal refuses and changes nothing,
     //  while with force the binding is dropped and the ordinary removal takes the slot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (binding.kind === 'record' && isAGivenUpClone(commonDir, binding.record.cloneDataset)) {
-    //   if (!force) return refused(aSetAsideClonesUnforcedRemovalSentence(slot));
-    //   dropBinding(home, slot); binding = { kind: 'absent' };
-    // }
-    // ```
-    let records_a_set_aside_clone: bool = match &binding {
-        BindingReading::Record(record) => {
-            is_a_given_up_clone(request.common_dir, record.clone_dataset.as_str())
-        }
-        _other => false,
-    };
-    if records_a_set_aside_clone {
-        if !request.force.is_given() {
-            return Some(BoundSlotRemovalAnswer {
-                stderr: format!(
-                    "{}\n",
-                    a_set_aside_clones_unforced_removal_sentence(slot.as_str())
-                ),
-                code: REFUSED_EXIT_CODE,
-            });
-        }
-        if let BindingReading::Record(record) = &binding
-            && let Err(said) =
-                drop_a_set_aside_clones_binding(home.as_path(), slot.as_str(), record)
-        {
-            return Some(BoundSlotRemovalAnswer {
-                stderr: format!("{said}\n"),
-                code: REFUSED_EXIT_CODE,
-            });
-        }
-        binding = BindingReading::Absent;
-    }
+    binding =
+        match settle_a_set_aside_clones_binding(request, home.as_path(), slot.as_str(), binding) {
+            Ok(settled) => settled,
+            Err(answer) => return Some(answer),
+        };
     let mut at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
         request.common_dir,
         slot.as_str(),
@@ -464,95 +299,19 @@ pub fn the_removal_with(
         return None;
     }
     let mut set_aside_line: Option<String> = None;
-    if request.target.is_dir() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
-        let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
-            Ok(recorded) => recorded,
-            Err(stop) => {
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!("{}\n", stop.message()),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
-        };
-        let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
-        let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
-            Ok(claim) => claim,
-            Err(stop) => {
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!(
-                        "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
-                        stop.message()
-                    ),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
-        };
-        match set_aside_entries_below_unmounted_clone(
-            checkout,
-            request.common_dir,
-            slot.as_str(),
-            recorded.slot_path.as_path(),
-        ) {
-            Ok(SetAsideOutcome::NothingToMove) => {}
-            Ok(SetAsideOutcome::Moved {
-                folder,
-            }) => {
-                if let Err(said) = mount_a_clone_at_its_slot(
-                    request.common_dir,
-                    recorded.clone_dataset.as_str(),
-                    recorded.clone_guid,
-                    recorded.slot_path.as_path(),
-                ) {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: format!(
-                            "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
-                            folder.display()
-                        ),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-                at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
-                    request.common_dir,
-                    slot.as_str(),
-                    request.target,
-                    readings.sources.mounts,
-                    readings.sources.intents,
-                );
-                unmounted_clone = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
-                set_aside_line = Some(format!(
-                    "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
-                    folder.display()
-                ));
-                if !matches!(&at.state, SlotRouteState::MountedManagedClone { .. }) {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: format!(
-                            "{}The clone `{slot}` still does not read as mounted at its slot after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
-                            set_aside_line.as_deref().unwrap_or("")
-                        ),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-            }
-            Err(refusal) => {
-                let said: String = match refusal {
-                    SetAsideRefusal::InUse {
-                        why,
-                    } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
-                    ),
-                    SetAsideRefusal::Refused {
-                        said,
-                    } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
-                    ),
-                };
-                return Some(BoundSlotRemovalAnswer {
-                    stderr: format!("{said}\n"),
-                    code: REFUSED_EXIT_CODE,
-                });
-            }
+    at = match set_aside_unmounted_slots_entries(request, readings, slot.as_str(), &at) {
+        SetAsideStep::Unchanged => at,
+        SetAsideStep::Changed {
+            at: after,
+            unmounted_clone: still_unmounted,
+            set_aside_line: line,
+        } => {
+            unmounted_clone = still_unmounted;
+            set_aside_line = Some(line);
+            *after
         }
-    }
+        SetAsideStep::Refused(answer) => return Some(answer),
+    };
     let clone_being_removed: Option<&str> = match &at.state {
         SlotRouteState::MountedManagedClone {
             clone_dataset,
@@ -575,93 +334,25 @@ pub fn the_removal_with(
         ),
         None => false,
     };
-    let with_set_aside = |message: String| -> String {
-        return match &set_aside_line {
-            Some(line) => format!("{line}{message}\n"),
-            None => format!("{message}\n"),
-        };
-    };
     if !request.force.is_given() && unmounted_clone {
         return Some(BoundSlotRemovalAnswer {
-            stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
+            stderr: with_set_aside_line(
+                &set_aside_line,
+                an_unmounted_clones_sentence(slot.as_str()),
+            ),
             code: REFUSED_EXIT_CODE,
         });
     }
-    if !request.force.is_given()
-        && matches!(&at.state, SlotRouteState::PendingRemoval { .. })
-        && !mounted_at_slot
-    {
-        let standing_plan = match &binding {
-            BindingReading::Record(record) => match record.clone_guid {
-                Some(guid) => read_an_existing_plan(request.common_dir, guid)
-                    .ok()
-                    .flatten(),
-                None => None,
-            },
-            _other => None,
-        };
-        let standing_is_the_plans_unmount: bool = match (&binding, standing_plan.as_ref()) {
-            (BindingReading::Record(record), Some(plan)) => match readings
-                .sources
-                .intents
-                .intent_of(record.clone_dataset.as_str())
-            {
-                Ok(IntentReading::Request(intent)) => {
-                    intent.operation == MountOperation::Unmount
-                        && intent.nonce == plan.facts.unmount_nonce
-                }
-                _ => false,
-            },
-            _other => false,
-        };
-        let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
-            return matches!(
-                plan.head,
-                HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
-            );
-        });
-        if !standing_is_the_plans_unmount || plan_names_a_head_that_may_be_gone {
-            let pending: Option<(&str, DatasetGuid)> = match (&at.state, &binding) {
-                (
-                    SlotRouteState::PendingRemoval {
-                        clone_dataset,
-                        ..
-                    },
-                    BindingReading::Record(record),
-                ) => record
-                    .clone_guid
-                    .map(|guid| return (clone_dataset.as_str(), guid)),
-                _other => None,
-            };
-            let absence: ProvedCloneAbsence = match pending {
-                Some((clone_dataset, clone_guid)) => {
-                    proved_clone_absence(&readings.reads, clone_dataset, clone_guid)
-                }
-                None => ProvedCloneAbsence::Unproved(String::from(
-                    "the slot's binding record names no clone GUID to prove the clone gone",
-                )),
-            };
-            match absence {
-                ProvedCloneAbsence::Gone => {}
-                ProvedCloneAbsence::Stands => {
-                    if !standing_is_the_plans_unmount {
-                        return Some(BoundSlotRemovalAnswer {
-                            stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
-                            code: REFUSED_EXIT_CODE,
-                        });
-                    }
-                }
-                ProvedCloneAbsence::Unproved(reason) => {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: with_set_aside(an_unproved_clones_absence_sentence(
-                            slot.as_str(),
-                            reason.as_str(),
-                        )),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-            }
-        }
+    if let Some(answer) = pending_removal_refusal(
+        request,
+        readings,
+        slot.as_str(),
+        &at,
+        &binding,
+        mounted_at_slot,
+        &set_aside_line,
+    ) {
+        return Some(answer);
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
     //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone found mounted at
@@ -680,7 +371,7 @@ pub fn the_removal_with(
         )
     {
         return Some(BoundSlotRemovalAnswer {
-            stderr: with_set_aside(a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)),
+            stderr: with_set_aside_line(&set_aside_line, a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)),
             code: REFUSED_EXIT_CODE,
         });
     }
@@ -758,181 +449,6 @@ pub fn the_removal_with(
             })
         }
     };
-}
-
-/// What:
-///  Drop the add's binding record whose clone already stands in the set-aside folder.
-/// Why:
-///  The slot's half checkout is Git's to remove once the add no longer owns a clone there,
-///  and the set-aside copy's records stay where the commit service reads them.
-///
-/// # Errors
-/// The record file stands and cannot be removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function dropASetAsideClonesBinding(home: string, slot: string, record: BindingRecord): void
-/// ```
-fn drop_a_set_aside_clones_binding(
-    home: &Path,
-    slot: &str,
-    record: &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord,
-) -> Result<(), String> {
-    let path: PathBuf = home.join(binding_name(slot));
-    // What: `remove_file` deletes one file, and `NotFound` means the record is already gone.
-    // Why:  a record that no longer stands needs no second removal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { await rm(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    // ```
-    return match std::fs::remove_file(path.as_path()) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!(
-            "the binding record {} names the clone `{}` that was set aside for the commit service, and the record could not be dropped ({error}), so the removal did not run. Ways forward: fix what the error names and run `git worktree remove` again",
-            path.display(),
-            record.clone_dataset
-        )),
-    };
-}
-
-/// What:
-///  What one pool answered about whether the clone a standing plan names still stands.
-/// Why:
-///  A pending removal's request rule holds only while the pool does not prove the clone gone,
-///  and a failed or unreadable answer proves nothing either way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProvedCloneAbsence = { kind: 'gone' } | { kind: 'stands' } | { kind: 'unproved'; reason: string };
-/// ```
-enum ProvedCloneAbsence {
-    /// The pool answered and the recorded object is absent.
-    Gone,
-    /// The pool answered with the recorded clone or another object under its name.
-    Stands,
-    /// No answer proves the clone gone.
-    Unproved(String),
-}
-
-/// What:
-///  Prove one clone's absence from the pool the command reads.
-/// Why:
-///  A removal may take the slot only when the pool itself answers that the clone is gone;
-///  an absent device,
-///  an unanswered read,
-///  or an exported pool leaves the refusal standing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const absence = provedCloneAbsence(reads, clone, guid);
-/// ```
-fn proved_clone_absence(
-    reads: &RemovalReads<'_>,
-    clone_dataset: &str,
-    clone_guid: DatasetGuid,
-) -> ProvedCloneAbsence {
-    let live: Option<ZfsDatasetReader> = match reads {
-        RemovalReads::Live => match ZfsDatasetReader::open() {
-            Ok(reader) => Some(reader),
-            Err(error) => return ProvedCloneAbsence::Unproved(error.to_string()),
-        },
-        _other => None,
-    };
-    if let RemovalReads::Unreadable(reason) = reads {
-        return ProvedCloneAbsence::Unproved(String::from(*reason));
-    }
-    let probe: &dyn DatasetReader = match reads {
-        RemovalReads::Live => match &live {
-            Some(reader) => reader as &dyn DatasetReader,
-            None => {
-                return ProvedCloneAbsence::Unproved(String::from("the pool device is not open"));
-            }
-        },
-        RemovalReads::Scripted(_pool) => {
-            return ProvedCloneAbsence::Unproved(String::from(
-                "this control's pool answers no dataset absence read",
-            ));
-        }
-        RemovalReads::ScriptedWithProbe {
-            probe,
-            ..
-        } => *probe,
-        RemovalReads::Unreadable(reason) => {
-            return ProvedCloneAbsence::Unproved(String::from(*reason));
-        }
-    };
-    return match the_clone_absence(probe, clone_dataset, clone_guid) {
-        Ok(CloneAbsence::Gone) => ProvedCloneAbsence::Gone,
-        Ok(CloneAbsence::There {
-            ..
-        })
-        | Ok(CloneAbsence::Reused {
-            ..
-        }) => ProvedCloneAbsence::Stands,
-        Err(stop) => ProvedCloneAbsence::Unproved(stop.message()),
-    };
-}
-
-/// What:
-///  The lines a control's own pool answer prints about the removal that was not made:
-///  what its proof matched and what it would lose,
-///  or the check that stopped it,
-///  or the pool that could not be read.
-/// Why:
-///  Every arm ends with the same promise,
-///  that nothing was written and nothing was deleted,
-///  and each names the step a person's next command belongs to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = theRemovalsReading(commonDir, slot, reads);
-/// ```
-fn the_removals_reading(
-    common_dir: &Path,
-    slot: &str,
-    reads: &RemovalReads<'_>,
-) -> String {
-    let entry: RemovalEntry<'_> = RemovalEntry {
-        common_dir,
-        slot,
-    };
-    let reading: Result<_, String> = match reads {
-        RemovalReads::Scripted(pool)
-        | RemovalReads::ScriptedWithProbe {
-            pool,
-            ..
-        } => match read_the_removal(&entry, *pool) {
-            Ok(reading) => Ok(reading),
-            Err(stop) => Err(stop.message()),
-        },
-        RemovalReads::Unreadable(reason) => return unreadable_pool(reason),
-        RemovalReads::Live => match LiveRemovalReads::open() {
-            Ok(live) => match read_the_removal(&entry, &live) {
-                Ok(reading) => Ok(reading),
-                Err(stop) => Err(stop.message()),
-            },
-            Err(reason) => return unreadable_pool(reason.as_str()),
-        },
-    };
-    return match reading {
-        Ok(proved) => {
-            let mut lines: Vec<String> = proved.lines();
-            lines.push(String::new());
-            format!("{}\n", lines.join("\n"))
-        }
-        Err(sentence) => format!(
-            "the removal's own checks stopped it before anything was written:\n{sentence}\n"
-        ),
-    };
-}
-
-/// The lines one refusal prints when the pool raised no proof at all.
-fn unreadable_pool(reason: &str) -> String {
-    return format!(
-        "the removal's lineage proof could not run, because {reason}\nNothing was unmounted and nothing was written, so every snapshot, bookmark, record and registration still stands.\n"
-    );
 }
 
 /// Controls stay out of the release executable.

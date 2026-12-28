@@ -9,6 +9,7 @@ import {
   readdir,
   writeFile
 } from 'node:fs/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { spawnProcess } from './async-child-process.ts';
 import {
   isBareShutdownError,
@@ -47,6 +48,14 @@ import {
 function assertLifecycleEvent(value: unknown): value is LifecycleEvent {
   return isJsonObject(value);
 }
+/**
+ How long the server and sandbox processes of a quiet shutdown may take to end after the application exited.
+ */
+const SHUTDOWN_GRACE_MILLISECONDS = 10_000;
+/**
+ How often the wait looks for them again.
+ */
+const SHUTDOWN_POLL_MILLISECONDS = 100;
 /**
  region part 1: open, one request, close, and the worker's own shutdown.
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
@@ -236,9 +245,17 @@ for (const item of cases) {
     ))
       .some(function somePath(path) { return path.endsWith(item.server); });
   /**
-   The left value.
+   The left value; the processes may still be ending just after the application exited.
    */
-  const left = (await marked(marker));
+  let left = (await marked(marker));
+  /**
+   When the wait for them to end stops.
+   */
+  const leftDeadline = Date.now() + SHUTDOWN_GRACE_MILLISECONDS;
+  while ((left.length > 0) && (Date.now() < leftDeadline)) {
+    await wait(SHUTDOWN_POLL_MILLISECONDS);
+    left = (await marked(marker));
+  }
   (await record({
     name: `${item.name  } quiet shutdown`,
     checks: [

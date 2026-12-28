@@ -165,8 +165,7 @@ section `Versions change only by manual bumps` says how such a version rises.
 
 Asked how the versions of this registry should rise,
 the owner chose "At once with every commit",
-which the question described as
-"The Git wrapper raises the number in the same commit that changes a package."
+which the question described as "The Git wrapper raises the number in the same commit that changes a package."
 The ways that were compared,
 with what each costs,
 stand in [`how-the-versions-of-the-registry-could-rise-by-themselves.md`][versions-page];

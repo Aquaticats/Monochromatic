@@ -22,7 +22,7 @@ A screen after a command shows the result after wfwc reads the rules back.
 
 ## Sources the screens draw on
 
-- **Refusal log**:
+- Refusal log:
   Security event log events with id 5157 for Filtering Platform Connection failures,
   read through the Windows Event Log API.
   Each event gives the time,
@@ -33,7 +33,7 @@ A screen after a command shows the result after wfwc reads the rules back.
   Reading it needs the background service or an elevated reader,
   and failure recording must be switched on.
   A refusal event has no field naming a Windows service.
-- **Windows rules**:
+- Windows rules:
   every firewall rule read through the Windows Firewall API,
   with each rule's unique `InstanceID` read from the firewall's management provider,
   WMI class `MSFT_NetFirewallRule`.
@@ -48,43 +48,42 @@ A screen after a command shows the result after wfwc reads the rules back.
   profiles,
   enabled state,
   and description.
-- **File details**:
+- File details:
   the executable's version resource gives ProductName,
   FileDescription,
   and CompanyName.
   Authenticode verification says whether Windows trusts the signature and who signed it.
-- **Listeners and processes**:
+- Listeners and processes:
   the TCP and UDP listener tables give local port,
   protocol,
   listening address,
   and owning process id.
   The process list gives each process's full image path.
   The service manager gives active service names running in a process.
-- **Networks and policy**:
+- Networks and policy:
   NetworkListManager gives connected networks and their category.
   The firewall API gives each profile's default inbound and outbound action and the firewall on or off state.
-- **App Paths**:
+- App Paths:
   registry keys under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths` and `HKCU`.
   A key named for an executable has the program path as its default value.
-- **Start menu shortcuts**:
+- Start menu shortcuts:
   shortcut files in the current user's and all users' Start menu folders.
   Their targets are read through the Windows shell link API.
-- **Service state and recording**:
-  the Service Control Manager says whether wfwc's background service is
-  installed and running.
+- Service state and recording:
+  the Service Control Manager says whether wfwc's background service is installed and running.
   An audit policy query says whether refused connections are being recorded.
-- **Clock and event times**:
+- Clock and event times:
   the current system time and each event's own timestamp.
-- **wfwc's last change**:
+- wfwc's last change:
   the single snapshot file in `%ProgramData%\wfwc` written by a changing command.
   It holds the time and the rules that command changed.
   There is no other change history.
-- **Folder contents**:
+- Folder contents:
   the folder path from the command or rule and the program files found by walking
   that folder through the file system.
   Each candidate file is checked for a valid Windows executable header.
   The wall clock supplies creation times.
-- **Folder updates**:
+- Folder updates:
   filesystem notifications delivered to the background service,
   a slow periodic check by the service for missed notifications,
   and the service's own record of the last program it added to each folder rule.
@@ -97,7 +96,7 @@ A screen after a command shows the result after wfwc reads the rules back.
   follow condition,
   folder membership when it covers a folder,
   and the single path it last moved from.
-- **wfwc's own text**:
+- wfwc's own text:
   command names,
   prompts,
   option labels,
@@ -330,8 +329,7 @@ Sources of each fact:
 - `ShareX`:
   the ProductName from the file's version resource.
 - `many Windows services share this file; the refusal did not name one`:
-  the service manager lists
-  multiple active services from that `svchost.exe`,
+  the service manager lists multiple active services from that `svchost.exe`,
   and refusal events have no service field.
 - The example commands:
   wfwc's command syntax and the short names shown in this list.
@@ -379,8 +377,7 @@ Sources of each fact:
 - `Allowed` and `Added`:
   read-back of the rule through the Windows Firewall API.
 - `No other rule blocks cargo.exe from the internet`:
-  a full rule read after the add found no
-  enabled outbound block rule covering this file.
+  a full rule read after the add found no enabled outbound block rule covering this file.
 - `If Cargo is open now`:
   advice built into wfwc;
   the line makes no claim about whether the program is running.
@@ -427,18 +424,15 @@ Sources of each fact:
 - `waiting for visitors`:
   the listener table shows a TCP listener on that local port on a non-loopback address.
 - `Incoming connections are blocked unless a rule allows them`:
-  the firewall API's default inbound
-  action for the active profile is block.
+  the firewall API's default inbound action for the active profile is block.
 - `no rule allows java.exe on port 25565 now`:
-  a full rule read found no enabled inbound allow rule
-  covering that program and port.
+  a full rule read found no enabled inbound allow rule covering that program and port.
 - `Windows' own rule "Java"`,
   its action,
   direction,
   port,
   and profiles:
-  the rule's fields from the
-  Windows Firewall API.
+  the rule's fields from the Windows Firewall API.
   Its group field references a Windows resource rather than wfwc.
 - Which exact rule is meant:
   the rule's `InstanceID` from the firewall's management provider.
@@ -448,11 +442,9 @@ Sources of each fact:
 - `Removed` and `Added`:
   read-back through the Windows Firewall API after the change.
 - `No rule blocks visitors on port 25565 now`:
-  a full rule read after the change found no matching
-  inbound block rule.
+  a full rule read after the change found no matching inbound block rule.
 - `This covers visitors on your home network only`:
-  the added rule's LocalSubnet remote scope and
-  private and domain profiles.
+  the added rule's LocalSubnet remote scope and private and domain profiles.
 - The router line:
   a general network fact about the LocalSubnet scope;
   wfwc read no router.
@@ -795,8 +787,7 @@ Sources of each fact:
 - `Blocked`,
   `One rule now covers the folder`,
   and `Windows has 266 rules`:
-  read-back of the Windows
-  rules through the firewall API,
+  read-back of the Windows rules through the firewall API,
   grouped by the folder path carried in their metadata.
 - `The background service covers new programs`:
   the installed service state and its filesystem notification design.
@@ -859,8 +850,7 @@ C:\Program Files\Adobe
 Sources of each fact:
 
 - `267 programs`:
-  the count of Windows rules carrying this folder path in their metadata after the
-  service added the new file.
+  the count of Windows rules carrying this folder path in their metadata after the service added the new file.
 - `blocked from the internet`:
   the action and direction fields of those Windows rules.
 - `Windows has one rule for each program file`:
@@ -901,8 +891,7 @@ C:\Program Files\Adobe   265 programs, blocked from the internet
 Sources of each fact:
 
 - That the file is inside the folder rule:
-  the file path lies under the folder path of the rule found
-  in the Windows rules.
+  the file path lies under the folder path of the rule found in the Windows rules.
 - The folder's action and scope:
   the folder rule's Windows rule fields.
 - Precedence of a file rule over the folder that contains it:
@@ -1149,8 +1138,7 @@ Sources of each fact:
   and Authenticode,
   as in E1 situation 1.
 - `many Windows services share this file; the refusal did not name one`:
-  the service manager and the
-  absence of a service field in refusal events.
+  the service manager and the absence of a service field in refusal events.
 - `saved rule: none`:
   the wfwc saved-rules file has no rule matching that program path.
 - The example commands:
@@ -1199,8 +1187,7 @@ Sources of each fact:
 - `Windows rule added`:
   read-back of the rule through the Windows Firewall API.
 - `No Windows rule blocks cargo.exe from the internet now`:
-  a full rule read after the add found no
-  enabled outbound block rule covering this file.
+  a full rule read after the add found no enabled outbound block rule covering this file.
 - `If Cargo is open now`:
   advice built into wfwc;
   the line makes no claim about whether the program is running.
@@ -1257,8 +1244,7 @@ Sources of each fact:
 - `Windows' own rule "Java"`,
   its fields,
   and its `InstanceID`:
-  the Windows Firewall API and the
-  firewall management provider.
+  the Windows Firewall API and the firewall management provider.
 - `wfwc keeps no saved rule for this port`:
   the wfwc saved-rules file has no rule covering that program and port.
 - The plan lines:
@@ -1266,14 +1252,11 @@ Sources of each fact:
 - `Removed`,
   `Saved a rule`,
   and `Windows rule added`:
-  read-back of the Windows rules and the
-  saved-rules file after the change.
+  read-back of the Windows rules and the saved-rules file after the change.
 - `No rule blocks visitors on port 25565 now`:
-  a full rule read after the change found no matching
-  inbound block rule.
+  a full rule read after the change found no matching inbound block rule.
 - `This covers visitors on your home network only`:
-  the added rule's LocalSubnet remote scope and
-  private and domain profiles.
+  the added rule's LocalSubnet remote scope and private and domain profiles.
 - The router line:
   a general network fact about the LocalSubnet scope;
   wfwc read no router.
@@ -1377,8 +1360,7 @@ Sources of each fact:
 - `Took back`,
   `Removed the saved rule`,
   and `Removed its Windows rule`:
-  read-back of the saved-rules
-  file and the Windows rules after the undo.
+  read-back of the saved-rules file and the Windows rules after the undo.
 - `wfwc delete acrobat`:
   the command built from the snapshot's stored rule and file name.
   The snapshot is the single last change,
@@ -1612,8 +1594,7 @@ Sources of each fact:
   the Windows Firewall rule model,
   where a rule names one exact program file.
 - `read this folder once` and the count 266:
-  the file system walk of that folder finding finished
-  Windows executable files,
+  the file system walk of that folder finding finished Windows executable files,
   stored in the saved rule's folder membership.
 - `Saved rule`:
   read-back of the wfwc saved-rules file.
@@ -1737,8 +1718,7 @@ Sources of each fact:
 - `not covered by this rule` and `it has its own saved rule`:
   the folder rule's membership and the file rule's fields.
 - The Windows rules:
-  read-back of the removed folder rule for that file and the added file rule
-  through the firewall API.
+  read-back of the removed folder rule for that file and the added file rule through the firewall API.
 
 #### E2 a folder with hundreds of programs
 
@@ -1760,8 +1740,7 @@ Sources of each fact:
 - `266 programs`,
   `kept by wfwc`,
   and `Windows has one rule for each program file`:
-  the saved rule's
-  folder membership and the matching Windows rule count from the read.
+  the saved rule's folder membership and the matching Windows rule count from the read.
 - `blocked from the internet`:
   the saved rule's action and direction fields.
 - No folder walk in this command:

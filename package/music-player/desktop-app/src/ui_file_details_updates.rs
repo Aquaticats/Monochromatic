@@ -97,11 +97,14 @@ pub(crate) fn refresh_details(window: &AppWindow) {
     #[cfg(test)]
     DETAILS_REFRESHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     for group in groups {
-        if group.heading != "Sound" {
+        if group.heading != "Sound" && group.heading != "File" {
             continue;
         }
         for row in group.rows {
-            if matches!(row.label.as_str(), "Bit rate" | "Duration" | "True peak") {
+            if matches!(
+                row.label.as_str(),
+                "Bit rate" | "Bit rate with the picture" | "Duration" | "True peak"
+            ) {
                 update_fact_value(window, &row.label, &row.value);
             }
         }

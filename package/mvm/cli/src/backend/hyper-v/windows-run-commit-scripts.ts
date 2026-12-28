@@ -11,6 +11,11 @@ import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { windowsMachineCommandBody, } from './windows-machine-scripts.ts';
 import type { CommitSource, } from '../run-commit/commit-source.ts';
 
+export {
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
+  WINDOWS_RUN_COMMIT_SETUP_PATH,
+} from '../../windows-guest-paths.ts';
+
 //region Constants
 
 /**
@@ -22,16 +27,6 @@ export const WINDOWS_RUN_COMMIT_REPOSITORY_DIR: string = String.raw`C:\mvm-run-c
  Empty global Git configuration file one run gives its checkout and command.
  */
 export const WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH: string = String.raw`C:\mvm-run-commit\gitconfig`;
-
-/**
- Guest path the setup script is pushed to and runs from.
- */
-export const WINDOWS_RUN_COMMIT_SETUP_PATH: string = String.raw`C:\s.ps1`;
-
-/**
- Guest path the command script is pushed to and runs from.
- */
-export const WINDOWS_RUN_COMMIT_COMMAND_PATH: string = String.raw`C:\c.ps1`;
 
 //endregion Constants
 

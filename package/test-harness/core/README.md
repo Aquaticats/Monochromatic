@@ -36,17 +36,14 @@ The extracted packages do not import the runner in production.
 
 `@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts` is the Node-only subpath module every
 package's tests import to run Git in a throwaway repository without this account's commit service.
-It gives a fixture's
-child the standing Git search path,
+It gives a fixture's child the standing Git search path,
 no `DBUS_SESSION_BUS_ADDRESS` or `XDG_RUNTIME_DIR` of this account (set to absent so a
 spawner that merges `process.env` cannot restore them),
 and no user Git configuration.
-It is not re-exported from
-`index.ts`,
+It is not re-exported from `index.ts`,
 for the same browser-neutral reason as `scratch-root.ts`.
 `package/git-policy/cli/bin/fixture-git-environment-for-tests.ts` re-exports this module,
-so both paths answer one
-definition.
+so both paths answer one definition.
 
 ## Text contrast in a browser test
 
@@ -59,8 +56,7 @@ following slots and shadow roots and mixing translucent backgrounds.
 It reads background colours only,
 and refuses an element with nothing opaque behind it.
 
-`@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts`
-is for tests that start a server:
+`@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts` is for tests that start a server:
 `addressPrintedAfter` reads its output up to the line that names the address,
 keeps reading afterwards,
 fails with everything printed when the server ends first,
@@ -116,20 +112,16 @@ while neither package's TypeScript project includes the other package's folder.
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
-module that owns where fixtures live and how temporary directories are
-created and removed.
+module that owns where fixtures live and how temporary directories are created and removed.
 `scratchRoot()` returns the canonical root under the user cache directory,
 moved by `MONOCHROMATIC_TEST_SCRATCH`,
 never the system temporary directory.
 `usingTempDirectory({ prefix, parent?, canonicalize? })` creates a private
-directory under that root and removes it recursively with `force` when the
-`await using` scope ends;
-`usingTempDirectorySync()` is its synchronous variant for callers whose
-store API is synchronous.
+directory under that root and removes it recursively with `force` when the `await using` scope ends;
+`usingTempDirectorySync()` is its synchronous variant for callers whose store API is synchronous.
 
 Removal failures propagate to the caller;
-nothing in the helper swallows a
-failed `rm` or emits a bare shutdown error.
+nothing in the helper swallows a failed `rm` or emits a bare shutdown error.
 Pass `canonicalize: true` when the path is compared with real paths or comes
 from a symlinked parent such as macOS `/var` to `/private/var`;
 directories created under `scratchRoot()` already have a canonical parent.
@@ -140,8 +132,7 @@ the shipped tool helper:
 a test fixture root must stay outside every checkout,
 honours `MONOCHROMATIC_TEST_SCRATCH`,
 and canonicalises the path,
-while the shipped helper may place a tool's scratch under the nearest project
-`node_modules/.monochromatic`.
+while the shipped helper may place a tool's scratch under the nearest project `node_modules/.monochromatic`.
 The shipped helper cannot depend on the test harness,
 and this published harness cannot depend on the private scratch-parent package.
 
@@ -191,27 +182,20 @@ a glob of that depth lists fewer folders than asking Git for new files.
 `@monochromatic-dev/test-harness-core/process-state` is the Node-only subpath
 module for process-global state that must be put back when a scope ends.
 Every helper snapshots the state it replaces,
-restores it when the scope
-exits through a value or an error,
-and restores absence when the state was
-not set before.
+restores it when the scope exits through a value or an error,
+and restores absence when the state was not set before.
 
 - `withEnvironmentVariable(change)` and `withEnvironmentVariables({ changes })`
   set a value or delete the variable when `value` is omitted,
   restoring the previous value or absence in reverse order.
-- `withProcessArguments({ append })` appends arguments and restores the whole
-  argument vector from before the scope,
-  so another writer's changes do not
-  leave the appended arguments behind.
-- `withWorkingDirectory({ path })` enters a directory and returns to the
-  previous working directory on disposal.
+- `withProcessArguments({ append })` appends arguments and restores the whole argument vector from before the scope,
+  so another writer's changes do not leave the appended arguments behind.
+- `withWorkingDirectory({ path })` enters a directory and returns to the previous working directory on disposal.
 - `replacePropertyValue({ target, name, value })` replaces one property value
   and restores its previous own descriptor,
-  or removes it again when no own
-  property existed.
+  or removes it again when no own property existed.
 - `disposableWithEffect({ effect, dispose })` returns a disposable whose
-  `disposalEffect` states whether disposal `releases` a shared membership or
-  `cancels` work,
+  `disposalEffect` states whether disposal `releases` a shared membership or `cancels` work,
   so callers can read the contract instead of guessing it.
 
 The built artifact is published as `./process-state`.
@@ -220,8 +204,7 @@ The built artifact is published as `./process-state`.
 
 `@monochromatic-dev/test-harness-core/ts/fuzz-run-count.ts` is the Node-only
 subpath module every fuzz sidecar reads its per-property run budget through.
-`fuzzRunCount({ variable, defaultRuns })` returns `defaultRuns` when the
-environment variable is missing,
+`fuzzRunCount({ variable, defaultRuns })` returns `defaultRuns` when the environment variable is missing,
 empty,
 or whitespace-only,
 returns a plain positive integer override verbatim,
@@ -234,8 +217,7 @@ The built artifact is published as `./fuzz-run-count`.
 
 A fast drive hides disk work,
 so a test counts it and never judges it by a time.
-`@monochromatic-dev/test-harness-core/ts/expect-disk-work-of-a-run.ts` holds
-`expectDiskWorkOfRunWithin`,
+`@monochromatic-dev/test-harness-core/ts/expect-disk-work-of-a-run.ts` holds `expectDiskWorkOfRunWithin`,
 which runs a command under [`strace`](https://man7.org/linux/man-pages/man1/strace.1.html),
 counts opens,
 failed opens,
@@ -297,8 +279,7 @@ when its `NODE_OPTIONS` carries `--permission-audit` or `--permission`
 explains why Node writes none).
 `nodeV8CoverageChildEnvironment({ coverageDirectory, environment })` sets
 `NODE_V8_COVERAGE` on a new environment object and appends `--allow-inspector`
-to the child's `NODE_OPTIONS` only when a permission flag is present and the
-grant is missing.
+to the child's `NODE_OPTIONS` only when a permission flag is present and the grant is missing.
 It keeps the audit and every other session flag,
 and leaves the parent environment untouched;
 the tradeoff is one `[PERM0004]` security warning on that child's stderr.
@@ -449,14 +430,14 @@ so the first failing suite kills the process and **all subsequent suites are ski
 The wrapper pattern runs children through `Promise.allSettled`,
 guaranteeing every suite executes regardless of earlier failures.
 
-**Derive `name` from the tested export.**
+Derive `name` from the tested export.
 When the test file exercises a single named export,
 derive the suite name from the export itself rather than hardcoding a string literal:
 
-- **Functions**:
+- Functions:
   use `.name`:
   `name: myFunction.name` (stays in sync with renames)
-- **Objects**:
+- Objects:
   use `.constructor.name`:
   `name: myObj.constructor.name` (reflects the class or constructor that created it)
 
@@ -470,10 +451,10 @@ multi-export modules).
 Executes a single test case.
 `fn` receives a `TestContext` containing:
 
-- **`expect`**:
+- `expect`:
   scoped expect with assertion counting (`expect.assertions(n)`,
   `expect.hasAssertions()`)
-- **`sinon`**:
+- `sinon`:
   attempt-owned Sinon sandbox for stubs,
   spies,
   and fake timers.
@@ -511,55 +492,55 @@ Throws `Error(name, { cause })` on failure or timeout.
 
 Jest-style matchers backed by chai:
 
-- **Equality**:
+- Equality:
   `toBe` (strict `===`),
   `toEqual` (deep),
   `toStrictEqual` (deep,
   alias for `toEqual`:
   same Chai deep equality)
-- **Truthiness**:
+- Truthiness:
   `toBeTruthy`,
   `toBeFalsy`,
   `toBeNull`,
   `toBeUndefined`,
   `toBeDefined`,
   `toBeNaN`
-- **Numeric**:
+- Numeric:
   `toBeGreaterThan`,
   `toBeGreaterThanOrEqual`,
   `toBeLessThan`,
   `toBeLessThanOrEqual`,
   `toBeCloseTo`
-- **Strings**:
+- Strings:
   `toMatch` (regex or string)
-- **Collections**:
+- Collections:
   `toContain` (reference equality),
   `toContainEqual` (deep equality),
   `toHaveLength`,
   `toHaveProperty`,
   `toMatchObject`
-- **Errors**:
+- Errors:
   `toThrow` (bare,
   message,
   regex,
   or class)
-- **Types**:
+- Types:
   `toBeInstanceOf`,
   `toBeTypeOf` (Chai type-detect check,
   not native `typeof`;
   `'object'` rejects arrays and `null`,
   while Chai accepts `'array'` and `'null'` at runtime even though the TypeScript parameter union omits them)
-- **Predicates**:
+- Predicates:
   `toSatisfy` (custom predicate function)
-- **All-equal collections**:
+- All-equal collections:
   `toAllBe` (every array element strictly equals the first,
   mirrors `toBe`),
   `toAllEqual` (deep,
   mirrors `toEqual`),
   `toSatisfyAll` (predicate holds for every element)
-- **Negation**:
+- Negation:
   `expect(x).not.toBe(y)`
-- **Async errors**:
+- Async errors:
   await first,
   then assert on the caught error (see "Async error assertions")
 - **Promise rejection** (legacy):
@@ -707,7 +688,7 @@ have no verdict tag.
 
 ### What each level emits
 
-- **`info`**:
+- `info`:
   per-suite `[outer] [inner] [PASS] childA, childB, ... (<duration>)`,
   listing every passed child plus suite wall-clock duration,
   and `[outer] [inner] [SKIP] skipped: ...` or `[SKIP] all skipped: ...` naming the skipped ones.
@@ -715,11 +696,11 @@ have no verdict tag.
   so passing siblings stay visible alongside error-level `[FAIL]` rollup.
   `[SKIP]` records from tests and suites are also `info`.
   Visible by default.
-- **`error`**:
+- `error`:
   `[chain...] [FAIL] (<duration>)` for each failing test,
   plus rollup for each suite with failing children.
   Always visible.
-- **`debug`**:
+- `debug`:
   per-test `[chain...] [PASS] (<duration>)` for each passing test,
   per-suite `[chain...] start (concurrency: N)` traces,
   and verdict for empty-name suites.
@@ -754,7 +735,7 @@ so no log file holds it.
 
 What the line counts:
 
-- **Tests**:
+- Tests:
   the `it` calls that ran and did what they were expected to,
   a `fails: true` test that threw among them.
   A test counts once however often it,
@@ -762,15 +743,15 @@ What the line counts:
   repeats.
   An `it` or `describe` that a test body runs itself is what that test is about,
   and is not counted.
-- **Skipped tests**:
+- Skipped tests:
   `, 1 skipped`.
   A file where everything is skipped passes,
   with `0 tests, 1 skipped`.
-- **Skipped suites**:
+- Skipped suites:
   `, 1 suite skipped`.
   The tests of a skipped suite are never looked at,
   so they cannot be counted one by one.
-- **Failures the file caught**:
+- Failures the file caught:
   `, 1 failure the file caught`,
   when a test failed and the file caught the error of its suite and still ends with status 0.
 
@@ -1202,7 +1183,7 @@ it({
 **Assert that something hangs**,
 in two forms.
 
-**Loose form**:
+Loose form:
 combine the `timeout` and `fails` options.
 `runItAttempt` wraps `fn` in `withTimeout` from `@monochromatic-dev/async-time-core`,
 which throws when the timer expires;
@@ -1225,7 +1206,7 @@ If the fn throws synchronously for a different reason,
 the test still passes
 and the real bug is hidden.
 
-**Strict form**:
+Strict form:
 call `withTimeout` directly inside the fn,
 catch the rejection,
 and assert on the error class and message.
@@ -1804,22 +1785,22 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`test.only` / `describe.only`**:
+- `test.only` / `describe.only`:
   everything is eager execution;
    there is no central runner to filter through.
   Pipe test output to `rg` to focus on a specific test name.
-- **`describe.shuffle`**:
+- `describe.shuffle`:
   randomizing test order is a workaround for shared-state bugs.
   Concurrent-by-default execution already surfaces those immediately;
   if tests pass concurrently,
    order is irrelevant.
-- **`test.extend` / fixtures**:
+- `test.extend` / fixtures:
   adds a fixtures system with automatic setup/teardown.
   Plain functions called explicitly in each test serve the same purpose without hiding control flow.
-- **`test.scoped` / `test.override`**:
+- `test.scoped` / `test.override`:
    fixture-related;
    same reasoning as `test.extend`
-- **`bench`**:
+- `bench`:
    benchmarking is a separate concern;
    use dedicated benchmarking tools
 
@@ -1840,7 +1821,7 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`onTestFinished` / `onTestFailed`**:
+- `onTestFinished` / `onTestFailed`:
   use try/catch or `await using` within the test body for cleanup-on-failure patterns.
   No implicit hook system means no hidden execution order.
 
@@ -1848,45 +1829,45 @@ or **omitted** (intentional gap with rationale).
 
 **Supported** (direct 1:1 equivalents):
 
-- **Equality**:
+- Equality:
    `toBe`,
    `toEqual`,
    `toStrictEqual` (alias for `toEqual`)
-- **Truthiness**:
+- Truthiness:
    `toBeTruthy`,
    `toBeFalsy`,
    `toBeNull`,
    `toBeDefined`,
    `toBeUndefined`,
    `toBeNaN`
-- **Numeric**:
+- Numeric:
    `toBeGreaterThan`,
    `toBeGreaterThanOrEqual`,
    `toBeLessThan`,
    `toBeLessThanOrEqual`,
    `toBeCloseTo`
-- **Type**:
+- Type:
    `toBeInstanceOf`,
    `toBeTypeOf` (Chai type detection,
    not native `typeof`)
-- **String/pattern**:
+- String/pattern:
    `toMatch`
-- **Collections**:
+- Collections:
    `toContain`,
    `toContainEqual`,
    `toHaveLength`,
    `toHaveProperty`,
    `toMatchObject`
-- **Error**:
+- Error:
    `toThrow` (bare,
    message string,
    regex,
    error class)
-- **Predicate**:
+- Predicate:
    `toSatisfy`
-- **Negation**:
+- Negation:
    `not` modifier
-- **Promise**:
+- Promise:
    `resolves`,
    `rejects` modifiers (legacy;
    prefer awaiting first;
@@ -1895,10 +1876,10 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`toBeNullable`**:
+- `toBeNullable`:
   `expect(x).toSatisfy(v => v === null || v === undefined)` covers this.
   Not common enough to warrant a dedicated matcher.
-- **`toBeOneOf`**:
+- `toBeOneOf`:
   `expect([a, b, c]).toContain(actual)` or `toSatisfy` with `includes` achieves the same check.
 - **Snapshot matchers** (`toMatchSnapshot`,
    `toMatchInlineSnapshot`,
@@ -1931,7 +1912,7 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`toHaveBeenCalledBefore` / `toHaveBeenCalledAfter`**:
+- `toHaveBeenCalledBefore` / `toHaveBeenCalledAfter`:
   sinon tracks `callCount` and call ordering natively;
   compare `spy.calledBefore(otherSpy)` directly in a `toSatisfy` if needed.
 - **`toHaveResolved*`** (`toHaveResolved`,
@@ -1957,7 +1938,7 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`expect.closeTo`**:
+- `expect.closeTo`:
   our asymmetric matchers are sinon matchers,
    so `closeTo` would only work inside `toHaveBeenCalledWith` but not inside `toEqual`;
   an inconsistency that would confuse users expecting Vitest behavior.
@@ -1967,7 +1948,7 @@ or **omitted** (intentional gap with rationale).
    `expect.not.objectContaining(...)`,
    etc.
   Too niche to justify the added API surface.
-- **`expect.schemaMatching`**:
+- `expect.schemaMatching`:
   Standard Schema v1 validation is a separate concern;
    validate before asserting.
 - **`expect.toBeOneOf`** (asymmetric):
@@ -1986,25 +1967,25 @@ or **omitted** (intentional gap with rationale).
 **Omitted:
 **
 
-- **`expect.unreachable(message?)`**:
+- `expect.unreachable(message?)`:
   `throw new Error(message)` is equivalent and more explicit.
-- **`expect.soft`**:
+- `expect.soft`:
   soft assertions collect all failures instead of short-circuiting.
   Since suites already run children concurrently and report all failures
   via `AggregateError`,
    the benefit is narrow;
   it only matters within a single `it` with many assertions.
-- **`expect.poll`**:
+- `expect.poll`:
   retry-based assertions belong in application code (`waitFor` patterns),
   not in the assertion library.
   For duration and hang assertions specifically,
   see [Duration and hang assertions](#duration-and-hang-assertions).
-- **`expect.extend`**:
+- `expect.extend`:
   custom matchers add framework-specific API surface.
   Use `toSatisfy` with a predicate function instead.
-- **`expect.addSnapshotSerializer`**:
+- `expect.addSnapshotSerializer`:
    snapshot testing is omitted entirely
-- **`expect.addEqualityTesters`**:
+- `expect.addEqualityTesters`:
    chai's deep equality is sufficient;
   custom equality logic belongs in the comparison function,
    not the test framework
@@ -2087,32 +2068,32 @@ The `TestContext.sinon` sandbox auto-restores after each test.
   which contradicts the no-magic,
    no-custom-module-resolution design.
   Restructure code to accept dependencies as parameters instead.
-- **`vi.importActual` / `vi.importMock`**:
+- `vi.importActual` / `vi.importMock`:
    module mocking infrastructure
-- **`vi.hoisted`**:
+- `vi.hoisted`:
    module mocking infrastructure
-- **`vi.mocked`**:
+- `vi.mocked`:
    TypeScript narrowing helper for `vi.fn`;
    sinon types are already correct
-- **`vi.mockObject`**:
+- `vi.mockObject`:
    deep object mocking;
    create stubs explicitly for the methods needed
-- **`vi.stubEnv` / `vi.unstubAllEnvs`**:
+- `vi.stubEnv` / `vi.unstubAllEnvs`:
    set `process.env` directly;
    restore in afterEach
-- **`vi.stubGlobal` / `vi.unstubAllGlobals`**:
+- `vi.stubGlobal` / `vi.unstubAllGlobals`:
    assign to `globalThis` directly;
    restore in afterEach
-- **`vi.resetModules`**:
+- `vi.resetModules`:
    module mocking infrastructure
-- **`vi.dynamicImportSettled`**:
+- `vi.dynamicImportSettled`:
    module mocking infrastructure
-- **`vi.waitFor` / `vi.waitUntil`**:
+- `vi.waitFor` / `vi.waitUntil`:
    retry/polling utilities belong in application code,
   not the test framework
-- **`vi.setConfig` / `vi.resetConfig`**:
+- `vi.setConfig` / `vi.resetConfig`:
    no per-file configuration to change
-- **`vi.defineHelper`**:
+- `vi.defineHelper`:
    error stack trace rewriting;
    our plain `Error` cause chains already provide clear traceability
 
@@ -2128,7 +2109,7 @@ The `TestContext.sinon` sandbox auto-restores after each test.
 **Omitted:
 **
 
-- **`assertType`**:
+- `assertType`:
    requires Vitest's `--typecheck` mode.
   `expectTypeOf` covers the same use cases without a special runner mode.
 
@@ -2264,27 +2245,27 @@ Conventions for adding property tests here:
 
 ## Dependencies
 
-- **chai**:
+- chai:
    assertion engine
-- **chai-as-promised**:
+- chai-as-promised:
    registered as a chai plugin for users who prefer chai's `.eventually` syntax
    over the built-in `rejects`/`resolves` API
-- **expect-type**:
+- expect-type:
    compile-time type assertions,
    re-exported as `expectTypeOf`
-- **sinon**:
+- sinon:
    stubs,
    spies,
    sandboxes (exposed via `TestContext.sinon`)
-- **sinon-chai**:
+- sinon-chai:
    chai plugin for sinon matchers
-- **@monochromatic-dev/logger-core**:
+- @monochromatic-dev/logger-core:
    tagged logger
-- **@monochromatic-dev/async-time-core**:
+- @monochromatic-dev/async-time-core:
    `withTimeout` for test and suite deadlines
-- **@monochromatic-dev/numeric-format-core**:
+- @monochromatic-dev/numeric-format-core:
    `formatDuration` for reported durations
-- **p-limit**:
+- p-limit:
    bounded concurrency for `describe`
 
 `fast-check` belongs to `module-test-diagnostic`'s development dependencies.

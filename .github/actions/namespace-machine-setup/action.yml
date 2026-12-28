@@ -9,8 +9,10 @@ description: >
   with `[build] fingerprint = "content"` and checksum freshness, keeps only the build cache of the Rust toolchain
   `chromapm.lock.json` records, gives the job an `XDG_RUNTIME_DIR`, installs the Ubuntu packages a GitHub machine has
   that the Namespace image lacks (`ninja-build` and `strace`, and with `containers` `podman`, `crun`, `fuse-overlayfs`,
-  `uidmap`, `passt` and `slirp4netns`), and with `containers` makes `/dev/net/tun` ready and names the
-  `namespace-features:container.privileged=true` label a machine without it lacks. A missing or almost full `/cache`
+  `uidmap`, `passt` and `slirp4netns`), with `containers` makes `/dev/net/tun` ready and names the
+  `namespace-features:container.privileged=true` label a machine without it lacks, and with `control-group` makes a
+  control group of the job's own under `/sys/fs/cgroup` (a writable mount needs that same label), gives it to the
+  job's account and moves the job's processes into its `worker` child. A missing or almost full `/cache`
   volume is one line and never a failure. The cache keeps a list in `~/.cargo/file-times.json` mapping each
   tracked file's path and Git content id to the time that content was first seen, and gives unchanged files their
   listed time and changed files the present time, so Cargo rebuilds only crates whose sources changed; a build
@@ -44,6 +46,17 @@ inputs:
     required: false
     default: 'false'
 
+  control-group:
+    description: >
+      Whether the job needs a control group of its own rather than the Namespace machine's root group `/`. `true` makes
+      `/sys/fs/cgroup/github-job` with its `worker` child, moves every process of the root group into `worker`, turns
+      the controllers on at the root and for the job's group, and gives the group and its writable files to the job's
+      account, so a test that reads `/proc/<pid>/cgroup` finds a group and rootless Podman and the systemd in its
+      container find a delegated control group. The machine needs `namespace-features:container.privileged=true` for
+      its `/sys/fs/cgroup` to be mounted writable. `false` leaves the control-group tree alone.
+    required: false
+    default: 'false'
+
 runs:
   using: composite
   steps:
@@ -55,4 +68,5 @@ runs:
       env:
         CACHES: ${{ inputs.caches }}
         CONTAINERS: ${{ inputs.containers }}
+        CONTROL_GROUP: ${{ inputs.control-group }}
       run: node package/monorepo-task/core-exec/src/namespace-machine-setup.ts

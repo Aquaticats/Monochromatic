@@ -1,8 +1,7 @@
 //! Controls for the last-change view built from the service undo record.
 
 /// What:
-///     `super::*` brings `last_change_view` and `change_description` from `undo_view.rs`
-///     into this test file,
+///     `super::*` brings `last_change_view` and `change_description` from `undo_view.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls build undo records and call the view builder and description helpers.
@@ -38,8 +37,7 @@ use wfwc_rule_core::ReplacedRule;
 /// What:
 ///     `UndoneChange` names what undo changes,
 ///     such as `ProgramAllowed`;
-///     `RuleChoice` is the
-///     earlier decision choice (blocked,
+///     `RuleChoice` is the earlier decision choice (blocked,
 ///     allowed,
 ///     port allowed,
 ///     nobody decided).

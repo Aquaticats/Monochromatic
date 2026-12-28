@@ -123,8 +123,7 @@ pub trait Rule: Send + Sync {
     ///  Whether this kind writes the whole content of each path it owns.
     /// Why:
     ///  `outputs` reports it per path,
-    /// so a reader can tell a file the tool entirely generates
-    /// from a hand-written file whose keys,
+    /// so a reader can tell a file the tool entirely generates from a hand-written file whose keys,
     /// lines or permission bits the tool only partly owns.
     ///
     /// In TS you'd write (pseudocode):

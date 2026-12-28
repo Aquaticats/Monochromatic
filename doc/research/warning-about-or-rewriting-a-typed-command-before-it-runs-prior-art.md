@@ -1,8 +1,7 @@
 # Warning about or rewriting a typed command before it runs: prior art and measurements
 
 Gathered 2026-12-16T20:02:23-05:00
-for a proposed tool that matches a typed command line against regular expressions from `.jsonc` files
-in bash,
+for a proposed tool that matches a typed command line against regular expressions from `.jsonc` files in bash,
 fish and zsh,
 then warns about the line or rewrites it.
 Nothing here is a decision.

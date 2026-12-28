@@ -173,6 +173,10 @@ pub mod launcher_source;
 /// Where tools install and how their binaries are found.
 pub mod layout;
 
+/// The link `~/.local/bin/chromapm` makes to the newest installed copy,
+/// and the folders a new terminal begins with.
+pub mod the_link_that_puts_chromapm_on_a_new_terminals_path;
+
 /// Reading a scope's plan and lock together.
 pub mod load;
 
@@ -303,13 +307,21 @@ pub mod scope;
 pub mod status_cmd;
 
 /// What:
-/// The three shell texts `chromapm hook` prints,
+/// The four shell texts `chromapm init <shell>` prints,
 /// one for bash,
-/// one for fish and one for zsh.
+/// one for fish,
+/// one for PowerShell 7 and one for zsh.
 /// Why:
 /// The shell hooks read the folder list and the allowed copy without a program,
 /// and their text lives in files with each shell's own extension.
 pub mod the_shell_hooks_of_a_checkouts_folder_list;
+
+/// What:
+/// What `chromapm` hands the package that puts its hook into start files.
+/// Why:
+/// Every rule about start files stands in that package,
+/// and this module names the tool and the commands that may offer the list.
+pub mod offering_to_every_shell;
 
 /// What:
 /// The one list of folders a checkout adds to `PATH`,
@@ -327,6 +339,34 @@ pub mod the_folders_a_checkout_adds_to_path;
 /// `allow` asks and copies one,
 /// and `forbid` removes the copy and the empty folders around it.
 pub mod the_lists_a_person_allowed;
+
+/// What:
+/// The mark that `chromapm forbid` leaves for a linked worktree.
+/// Why:
+/// A worktree may use its main checkout's folders,
+/// and the mark is what ends that.
+pub mod the_worktrees_a_person_forbade;
+
+/// What:
+/// Where the allowed copies and the marks of forbidden worktrees stand.
+/// Why:
+/// Both are written below one private folder in the person's state folder.
+pub mod where_a_persons_allowances_stand;
+
+/// What:
+/// Finds the main checkout of a linked Git worktree from its `.git` file and back pointer.
+/// Why:
+/// The folder-list rules let a worktree use its own allowed list or fall back to an allowed main checkout,
+/// and only a proven linked worktree may borrow an allowed checkout's folders.
+pub mod the_linked_worktree_of_a_checkout;
+
+/// What:
+/// Says which folder-list rule holds at the folder a person stands in.
+/// Why:
+/// `doctor` reports whether the folders on PATH come from the checkout's own allowed list,
+/// a worktree's matching list,
+/// or the main checkout's allowed list.
+pub mod the_rule_that_holds_where_a_person_stands;
 
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;

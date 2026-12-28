@@ -3,8 +3,7 @@
 //! only `chromapm-bin` and `chromapm-launchers`.
 //! Why:
 //! Step two of the owner's decision retires the older names,
-//! so a fresh checkout gets neither link and nothing in an
-//! install names them.
+//! so a fresh checkout gets neither link and nothing in an install names them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

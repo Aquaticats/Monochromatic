@@ -89,7 +89,7 @@ The ones that held are below,
 with the source that decides each,
 and the sentence each corrects in the body above.
 
-- **The headline claimed more than the sources give.**
+- The headline claimed more than the sources give.
   The Status said "no decision of the project standing behind the departure",
   and the record's own section "The reading that a decision amended it" says one decision bears on the order.
   The owner's answer of 2026-11-28,
@@ -108,8 +108,8 @@ and the sentence each corrects in the body above.
   The Status now says that,
   and the owner has since answered the question itself
   ("The order as it is built now").
-- **The pre-move scan is a veto-open default of the accepted design,
-  and this record never named it.**
+- The pre-move scan is a veto-open default of the accepted design,
+  and this record never named it.
   The design adopts "at every scan under the force word,
   beginning with the pre-move scan and its preflight",
   with the alternatives step 16's scans only,
@@ -126,8 +126,8 @@ and the sentence each corrects in the body above.
   which is V4's named alternative that the owner did not take.
   Nothing in the body above is withdrawn by this;
   what it adds is whose choice the departure is.
-- **The first-ranked way contradicts the text of an answered question,
-  and the record did not say so.**
+- The first-ranked way contradicts the text of an answered question,
+  and the record did not say so.
   Way one,
   which the ranking in section `What this record got wrong, and the source of each correction` puts first,
   needs "the act ... to run before the plan exists",
@@ -137,8 +137,8 @@ and the sentence each corrects in the body above.
   and then ranked way one first.
   A reader could take that ranking as the answer's own,
   which it is not.
-- **The commonest holder is understated,
-  and it is the answer's own case.**
+- The commonest holder is understated,
+  and it is the answer's own case.
   The record said the design "would have named the holder before the unmount was tried".
   The design ends it:
   its signal stage comes before its unmount stage,
@@ -152,7 +152,7 @@ and the sentence each corrects in the body above.
   before any fork (`src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`,
   its own doc says so).
   The record's sentence about what the design "would have" done is corrected there.
-- **Way one's example was stale for two forces.**
+- Way one's example was stale for two forces.
   It refused a rootless container's locked copy with `holder-locked`.
   Under two forces a locked holder is no refusal at all:
   `src/native/worktree_clone_forced_removal/holder_endings.rs` gives that kind   `end-blockers-then-unmount`,
@@ -163,8 +163,8 @@ and the sentence each corrects in the body above.
   a blind read,
   or a holder proved unendable.
   The example in the body is replaced by one of those.
-- **"Would refuse every removal" was wrong,
-  and the harder obstacle was missing.**
+- "Would refuse every removal" was wrong,
+  and the harder obstacle was missing.
   `HolderScan` keeps `own_mounts`,
   the mounts in the reader's own namespace,
   apart from `holders`,
@@ -186,7 +186,7 @@ and the sentence each corrects in the body above.
   So a read made by the account cannot be the design's preflight,
   and the record never said who reads.
   It says so now.
-- **"Either finishes or changes nothing" overstates the design.**
+- "Either finishes or changes nothing" overstates the design.
   The design has a third refusal state,
   where a kernel refusal in the middle of the structural stage leaves the namespaces before it changed
   (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:2262-2267`),
@@ -196,7 +196,7 @@ and the sentence each corrects in the body above.
   a plan standing,
   and a sentence that says nothing changed,
   for a removal that then refuses.
-- **Two accepted records that speak to the order were not cited.**
+- Two accepted records that speak to the order were not cited.
   The destruction-plan design puts the forced removal's request inside the verified unmount,
   "A forced removal also writes its request to the root handler here"
   (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md:1272`),
@@ -210,8 +210,8 @@ and the sentence each corrects in the body above.
   `holder-locked` and `holder-unendable`,
   both of them preflight refusals
   (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md:135-160`).
-- **The order and the unbuilt read are two defects,
-  and the record called them one.**
+- The order and the unbuilt read are two defects,
+  and the record called them one.
   The design's pre-move read belongs to the root handler's unmount turn,
   and that turn makes no scan:
   `src/native/worktree_clone_unmount/unmount_turn.rs` lists its checks,
@@ -223,7 +223,7 @@ and the sentence each corrects in the body above.
   (`src/native/worktree_clone_mount_handler/holder_mode_dispatch.rs`).
   Ordering what is built is therefore not the whole repair,
   and the round that wrote this section built only the ordering.
-- **A built sentence was false under the built order.**
+- A built sentence was false under the built order.
   The act's unit guard refused with   "Nothing was changed and nothing was ended:
   the clone,
   its snapshots and the Git registration are as they were"
@@ -234,7 +234,7 @@ and the sentence each corrects in the body above.
   and the controls name its two clauses
   (`the_refusal_sentences_tests.rs`,
   `the_unit_a_two_force_removal_reads_tests.rs`).
-- **Three smaller slips.**
+- Three smaller slips.
   The specification's clause "before the first holder scan or destroy" was its line 7118,
   not the 7113 this record's last section gave,
   and the round that wrote this section removed that clause with the sentence it belonged to.
@@ -261,7 +261,7 @@ Used as it stands:
   and the two sides' first mount change before the first holder read**,
   including the root handler's own unmount turn making no scan.
   Both are re-read here at `252ca004e9`.
-- **The finding that the act's unit guard printed a sentence that was false after the plan.**
+- The finding that the act's unit guard printed a sentence that was false after the plan.
   That is the last finding above,
   and a control now holds each of the sentence's two states.
 - **The count of three sets of records that disagree**,
@@ -272,28 +272,28 @@ Used as it stands:
   end after the plan.
   The second pass called it way 3 and ranked it first;
   this record's own two ways did not contain it.
-- **The root handler's own pre-move read as the later stage of the same answer.**
+- The root handler's own pre-move read as the later stage of the same answer.
   It is what the owner's answer leaves unbuilt,
   and what the issue still owes.
 
 Rejected,
 with the reading that rejects it:
 
-- **That the second pass's reading of the record's conclusion changes what is put to the owner.**
+- That the second pass's reading of the record's conclusion changes what is put to the owner.
   It was put,
   and the owner answered on 2026-11-30,
   so the question this section would have re-opened is closed.
   What stays open is the half the answer did not cover:
   the handler's read,
   and the clone a process of the command's own namespace stops.
-- **Its reading of what the design's `holder-locked` refusal still does.**
+- Its reading of what the design's `holder-locked` refusal still does.
   The second pass asked for a surviving refusal to replace the stale example,
   and named "a holder it proves cannot be ended" among them;
   the table gives both kinds this build weighs an ending that ends their blockers,
   so that refusal is asked of no holder.
   The example this record now uses is a blind read,
   which the table neither ends nor excuses.
-- **Its count of the specification's wrong clause as a second finding of the first rank.**
+- Its count of the specification's wrong clause as a second finding of the first rank.
   The clause was one line,
   and the round that wrote this section removed the sentence that held it,
   so it is recorded here as a slip and closed.
@@ -608,20 +608,20 @@ and the searches are in `commits-that-touched-the-order-sentence.txt`.
   The sentence described an order the code has never had:
   the entry writes the plan after the unmount,
   so no force at 02:19 could have made the act run before the first unmount request.
-  **No decision stands behind it.**
+  No decision stands behind it.
   It described the code wrongly,
   and the correction moved it to what the code does.
 - `7b5179e175`,
   2026-11-30T02:19:22-05:00,
   wrote the act's controls,
   and its description of the order in the same words.
-  **No decision stands behind it.**
+  No decision stands behind it.
 - `648bfc72bf`,
   2026-11-30T02:22:43-05:00,
   and `82ae61e6c7`,
   2026-11-30T02:44:10-05:00,
   put the same sentence into the two-forces design's paragraph for that round.
-  **No decision stands behind it.**
+  No decision stands behind it.
 - `d61309e6e9`,
   2026-11-30T06:22:21-05:00,
   rewrote the sentence in `SPEC.md` (both places),
@@ -629,7 +629,7 @@ and the searches are in `commits-that-touched-the-order-sentence.txt`.
   Its own message says the earlier sentence was wrong and that it "held" as a finding:
   the records "put the act 'before the removal's first unmount request';
   the entry's `unmount_and_write_the_plan` asks the unmount first and publishes the plan last".
-  **No decision stands behind the change.**
+  No decision stands behind the change.
   The commit is unapproved and non-final,
   and it says so.
   It also added the sentence a person now reads at the unmount's refusal,
@@ -638,7 +638,7 @@ and the searches are in `commits-that-touched-the-order-sentence.txt`.
   2026-11-30T06:23:09-05:00,
   made the same correction in the two-forces design,
   and its revisions list records the round.
-  **No decision stands behind the change.**
+  No decision stands behind the change.
 - `7bcc73c8e4`,
   2026-11-30T06:25:42-05:00,
   kept the second pass's findings,
@@ -682,7 +682,7 @@ which quoted it into `holder_preflight.rs` without changing it.
 
 ## Which of the three readings holds
 
-**The build departs from the accepted design.**
+The build departs from the accepted design.
 The evidence is the two orders above:
 the design forbids a mount change before the read,
 and the build's first mount change,
@@ -776,7 +776,8 @@ Three states follow from the built order.
 Each is read from the sentences the wrapper prints and from the calls above;
 none was produced by a run.
 
-**An unmount that a holder refuses.**
+### An unmount that a holder refuses
+
 A process of the command's own mount namespace whose working directory or open file is inside the clone
 makes the unmount refuse.
 What the person reads for that holder is the removal's own cancellation,
@@ -849,7 +850,8 @@ and not only named it,
 is the correction at "What this record got wrong,
 and the source of each correction".
 
-**A holder met after the unmount has succeeded.**
+### A holder met after the unmount has succeeded
+
 The clone has left its slot and stands in the staging folder,
 the plan is written,
 and only then does the read run.
@@ -873,7 +875,8 @@ and the cancellation writes a `mount` request and settles the staged folder befo
 its module doc);
 it restores none of the processes the act ended.
 
-**A holder whose copy survives its task.**
+### A holder whose copy survives its task
+
 If the act ends a holder's task and the copy still stands in that namespace,
 the read before the destroy sees it again and the removal stops:
 
@@ -986,9 +989,9 @@ with today's read and no set-aside,
 the same removal would refuse itself on its own attach,
 and with the design's read the same shell would be named before the unmount was tried.
 
-**Ranking:
+Ranking:
 way one,
-then way two.**
+then way two.
 Way one delivers what the person typed two forces for:
 a removal that changes nothing it cannot finish with,
 and a holder named while the worktree still stands.
@@ -1030,27 +1033,27 @@ no open or closed issue named this order.
 
 ## What this record did not verify
 
-- **No removal was run,
-  on this host or in a guest.**
+- No removal was run,
+  on this host or in a guest.
   That the built calls run in the order above is read from the source,
   not watched at a terminal.
   The brief for the round said to read the source at `main` and to compile nothing of the wrapper crate,
   and this host's pool is not a run's to change.
-- **The two-forces design was not read whole.**
+- The two-forces design was not read whole.
   Its order paragraph,
   its round paragraph,
   its preflight refusals and its child paragraph were read whole,
   and the rest of its 5,008 lines (`wc -l`) were not read.
   The accepted design's step list and preflight section were read whole,
   and its order passages twice.
-- **What a person meets is read from the shipped sentences,
-  not from a run.**
+- What a person meets is read from the shipped sentences,
+  not from a run.
   Which of the three states a given removal meets depends on the holder and the kernel;
   no state here was produced.
   In particular,
   that a holder's copy can outlive its task is the design's own premise,
   and no measurement on this host tested it.
-- **The root channel was not examined.**
+- The root channel was not examined.
   The accepted design's step list is a handler's order,
   and the build's read is the wrapper's;
   whether the handler could keep the design's order was not read.
@@ -1065,9 +1068,9 @@ no open or closed issue named this order.
 
 ## What this round chose that the brief did not decide
 
-- **The record's home:
+- The record's home:
   `doc/troubleshooting/`,
-  not `doc/planning/`.**
+  not `doc/planning/`.
   What was found is a defect with a diagnosis and an issue,
   which is what this family holds (rule `DL3`);
   the mending proposal inside it is a proposal and says so.
@@ -1077,7 +1080,7 @@ no open or closed issue named this order.
   Cost of what was taken:
   a proposal now sits in a diagnosis record,
   and a planning record will have to restate it if the owner asks for one.
-- **The quotations are checked by a copy of the precedent checker**
+- The quotations are checked by a copy of the precedent checker
   (`doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see-evidence/check-the-quotations.py`)
   rather than by a new format.
   Way not taken:
@@ -1085,7 +1088,7 @@ no open or closed issue named this order.
   Cost:
   two copies of one script to keep,
   and the copied one is unmodified.
-- **The departure is reported for the head-present paths only**
+- The departure is reported for the head-present paths only
   (a fresh entry and a resumed plan),
   because those are the two that unmount and then read.
   The head-gone path reads no holder and unmounts nothing,

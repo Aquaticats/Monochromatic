@@ -39,7 +39,35 @@ const LOGGER_FUZZ = idOf({ id: 'logger-fuzz', },);
 const TOML_FUZZ = idOf({ id: 'toml-edit-fuzz', },);
 const PLUGIN_BUNDLES = idOf({ id: 'plugin-bundles', },);
 const OXLINT = idOf({ id: 'oxlint-packages', },);
+const PACKAGE_TESTS = idOf({ id: 'package-tests', },);
 const FSD = idOf({ id: 'fs-id-macos', },);
+const RUST_LINT = idOf({ id: 'rust-lint', },);
+const RUST_TESTS = idOf({ id: 'rust-tests', },);
+
+/**
+ The checks whose job publishes every matrix leg's outcome under its shard number.
+ */
+const RUST_CHECKS: readonly string[] = [RUST_LINT, RUST_TESTS,];
+
+/**
+ The plan's matrix for two Namespace legs of either Rust job.
+ */
+const TWO_NAMESPACE_LEGS = '[{"shard":1,"shards":2,"namespace":true},{"shard":2,"shards":2,"namespace":true}]';
+
+/**
+ The plan's matrix for one Namespace machine of either Rust job.
+ */
+const ONE_NAMESPACE_LEG = '[{"shard":1,"shards":1,"namespace":true}]';
+
+/**
+ The plan's matrix for two GitHub legs of either Rust job.
+ */
+const TWO_GITHUB_LEGS = '[{"shard":1,"shards":2},{"shard":2,"shards":2}]';
+
+/**
+ The plan's matrix for one GitHub machine of either Rust job.
+ */
+const ONE_GITHUB_LEG = '[{"shard":1,"shards":1}]';
 
 /**
  The status a step and a job report when their own work carried through.
@@ -139,12 +167,14 @@ function planOf2({
   outcomes,
   checked = true,
   sharded = [],
+  matrices = {},
 }: {
   readonly planned: readonly string[];
   readonly reported: readonly string[];
   readonly outcomes: Readonly<Record<string, string>>;
   readonly checked?: boolean;
   readonly sharded?: readonly string[];
+  readonly matrices?: Readonly<Record<string, string>>;
 },): Readonly<Record<string, string>> {
   /**
    The answers being built, which start with the run's own facts.
@@ -164,6 +194,7 @@ function planOf2({
     plan[`check-${check.id}-reason`] = `the reason for ${check.id}`;
   }
   for (const id of sharded) plan[`check-${id}-matrix`] = '[{"shard":1,"shards":2},{"shard":2,"shards":2}]';
+  for (const [id, matrix,] of Object.entries(matrices,)) plan[`check-${id}-matrix`] = matrix;
   for (const [id, outcome,] of Object.entries(outcomes,)) plan[`${id}-outcome`] = outcome;
   return plan;
 }
@@ -184,16 +215,21 @@ function jobOf2({
   job,
   result,
   outcomes = {},
+  legOutcomes = {},
 }: {
   readonly job: string;
   readonly result: string;
   readonly outcomes?: Readonly<Record<string, string>>;
+  readonly legOutcomes?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 },): JobAnswer {
   /**
-   The outcomes as the job publishes them, under `<id>-outcome`.
+   The outcomes as the job publishes them, under `<id>-outcome`, and under `<id>-outcome-<shard>` for the two Rust jobs.
    */
   const outputs: Record<string, string> = {};
   for (const [id, outcome,] of Object.entries(outcomes,)) outputs[`${id}-outcome`] = outcome;
+  for (const [id, byShard,] of Object.entries(legOutcomes,)) {
+    for (const [shard, outcome,] of Object.entries(byShard,)) outputs[`${id}-outcome-${shard}`] = outcome;
+  }
   return {
     job,
     result,
@@ -320,6 +356,49 @@ function verdictOfCheck({
     if (check.id === id) return check;
   }
   throw new Error(`the report holds no check named ${id}`,);
+}
+
+/**
+ One Rust check's answer for a plan that names its matrix and a job that publishes the given leg outcomes.
+
+ @param options - the check's id, the matrix the plan names, the outcomes its job published, and the job's result
+
+ @returns the check's answer
+
+ @example
+ ```ts
+ rustLegReportOf({ id: RUST_TESTS, matrix: TWO_NAMESPACE_LEGS, outcomes: { '1': SUCCEEDED, '2': SUCCEEDED } });
+ ```
+ */
+function rustLegReportOf({
+  id,
+  matrix,
+  outcomes,
+  result = SUCCEEDED,
+}: {
+  readonly id: string;
+  readonly matrix: string;
+  readonly outcomes: Readonly<Record<string, string>>;
+  readonly result?: string;
+},) {
+  return verdictOfCheck({
+    report: verdictOf({
+      input: inputOf2({
+        plan: planOf2({
+          planned: [id,],
+          reported: [],
+          outcomes: {},
+          matrices: { [id]: matrix, },
+        },),
+        named: [jobOf2({
+          job: jobOfCheck({ id, },),
+          result,
+          legOutcomes: { [id]: outcomes, },
+        },),],
+      },),
+    },),
+    id,
+  },);
 }
 
 //endregion The words the fixtures use
@@ -539,6 +618,136 @@ await describe({
           },
         },),
         it({
+          name: 'answers passed when both Namespace legs of each Rust job published success, though the job stays green',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: TWO_NAMESPACE_LEGS,
+                outcomes: { '1': SUCCEEDED, '2': SUCCEEDED, },
+              },);
+              expect(report.verdict,).toBe('passed',);
+            }
+          },
+        },),
+        it({
+          name: 'answers failed when the first Namespace leg is red and the job stayed green',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: TWO_NAMESPACE_LEGS,
+                outcomes: { '1': FAILED, '2': SUCCEEDED, },
+              },);
+              expect(report.verdict,).toBe('failed',);
+              expect(report.detail,).toContain('leg 1 ended "failure"',);
+            }
+          },
+        },),
+        it({
+          name: 'answers failed when the second Namespace leg is red and the job stayed green',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: TWO_NAMESPACE_LEGS,
+                outcomes: { '1': SUCCEEDED, '2': FAILED, },
+              },);
+              expect(report.verdict,).toBe('failed',);
+              expect(report.detail,).toContain('leg 2 ended "failure"',);
+            }
+          },
+        },),
+        it({
+          name: 'answers failed when one Namespace leg of a two-leg matrix wrote no outcome, though the job stayed green',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: TWO_NAMESPACE_LEGS,
+                outcomes: { '1': SUCCEEDED, },
+              },);
+              expect(report.verdict,).toBe('failed',);
+              expect(report.detail,).toContain('leg 2 ended "unreported"',);
+            }
+          },
+        },),
+        it({
+          name: 'answers passed on one Namespace machine only when its one leg succeeded, and failed when that leg is red with the job left green',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const passed = rustLegReportOf({
+                id,
+                matrix: ONE_NAMESPACE_LEG,
+                outcomes: { '1': SUCCEEDED, },
+              },);
+              expect(passed.verdict,).toBe('passed',);
+              const red = rustLegReportOf({
+                id,
+                matrix: ONE_NAMESPACE_LEG,
+                outcomes: { '1': FAILED, },
+              },);
+              expect(red.verdict,).toBe('failed',);
+              expect(red.detail,).toContain('leg 1 ended "failure"',);
+            }
+          },
+        },),
+        it({
+          name: 'answers GitHub\'s legs by the job conclusion, without asking for per-leg outcomes',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const one = rustLegReportOf({
+                id,
+                matrix: ONE_GITHUB_LEG,
+                outcomes: {},
+              },);
+              expect(one.verdict,).toBe('passed',);
+              const two = rustLegReportOf({
+                id,
+                matrix: TWO_GITHUB_LEGS,
+                outcomes: {},
+              },);
+              expect(two.verdict,).toBe('passed',);
+              const red = rustLegReportOf({
+                id,
+                matrix: TWO_GITHUB_LEGS,
+                outcomes: {},
+                result: FAILED,
+              },);
+              expect(red.verdict,).toBe('failed',);
+              expect(red.detail,).toContain('ended "failure"',);
+            }
+          },
+        },),
+        it({
+          name: 'names a matrix that could not be read instead of passing the check',
+          fn: async () => {
+            for (const id of RUST_CHECKS) {
+              const report = rustLegReportOf({
+                id,
+                matrix: '{not json',
+                outcomes: {},
+              },);
+              expect(report.verdict,).toBe('failed',);
+              expect(report.detail,).toContain('could not be read',);
+            }
+          },
+        },),
+        it({
+          name: 'answers failed when an Oxlint or package-tests Namespace leg is red though the job stayed green',
+          fn: async () => {
+            for (const id of [OXLINT, PACKAGE_TESTS,]) {
+              const red = rustLegReportOf({
+                id,
+                matrix: ONE_NAMESPACE_LEG,
+                outcomes: { '1': FAILED, },
+              },);
+              expect(red.verdict,).toBe('failed',);
+              expect(red.detail,).toContain('leg 1 ended "failure"',);
+            }
+          },
+        },),
+        it({
           name: 'answers unreadable for a heavy check whose record could not be read, which the plan refuses to run blind',
           fn: async () => {
             /**
@@ -715,6 +924,7 @@ await describe({
               'rust-tests',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
+              'windows-crate-tests',
               'windows-firewall-tests',
             ],);
             for (const job of allJobs()) expect(job,).not.toBe('quick',);

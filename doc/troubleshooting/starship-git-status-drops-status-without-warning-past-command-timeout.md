@@ -358,20 +358,20 @@ under gitoxide as the reason its author switched to `use_git_executable`.
 
 ## What does not work
 
-- **Relying on `STARSHIP_LOG=trace` to reveal the discarded status.**
+- Relying on `STARSHIP_LOG=trace` to reveal the discarded status.
   The trace run writes trace and debug lines but zero `[WARN]` lines;
   no line says the status was reset.
-- **A surviving ahead or behind value or stash symbol is not proof the scan finished.**
+- A surviving ahead or behind value or stash symbol is not proof the scan finished.
   The reset copies ahead and behind back,
   and the stash count comes from `get_stashed` separately.
-- **Attributing the 524 ms incident to the concurrent checkout search.**
+- Attributing the 524 ms incident to the concurrent checkout search.
   The overlap was observed,
   but three later runs with that search running finished in 91 to 118 ms with the right status;
   the cause of the 524 ms scan remains unestablished.
-- **`use_git_executable = true` to keep the status when the timeout is exceeded.**
+- `use_git_executable = true` to keep the status when the timeout is exceeded.
   The harness shows the status is still absent;
   only the warning appears.
-- **Waiting for a later prompt to show status.**
+- Waiting for a later prompt to show status.
   Later runs did show the status in the incident,
   but the run that printed `[$]` had already hidden it without any diagnostic.
 
@@ -469,23 +469,23 @@ An additive comment draft for the pull request is kept in section `Additive comm
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     The default in-process path clears every status count on timeout
     and logs nothing,
     while the external path warns through `exec_timeout`.
     The behavior is an unintended silent loss of status,
     not a documented limit.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The warning fits inside the existing reset block,
     as the prototype in section `Prototype at v1.28.1` and pull request #7796 show.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `git_status` is on by default with `use_git_executable = false`,
     and `command_timeout` is a documented global setting.
     Large repositories and untracked-file trees are the reported cases.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not from this run.
     `AI_POLICY.md` requires disclosure of AI-assisted pull requests
     ([line 13][ai-policy-disclosure]),
@@ -502,12 +502,12 @@ An additive comment draft for the pull request is kept in section `Additive comm
     ([lines 17-19][contributing-philosophy]).
     No trust list,
     blocklist or other filing ban was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Likely.
     Pull request #7796 is under maintainer review and has already received changes requested from a maintainer,
     and no maintainer declined a timeout warning.
     It was still open on 2026-12-20.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
     A fresh disposable container cloned Starship at tag `v1.28.1`
     (commit `0403b337f33fd8c73a4528ff58fb1f2b2ebaa02b`,
@@ -587,20 +587,20 @@ and this record makes no recommendation to file.
 Checked on 2026-12-20 against release tags `v1.28.0` and `v1.28.1`
 and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
 
-1.  **Reproduce on the latest release and every other maintained major line.**
+1.  Reproduce on the latest release and every other maintained major line.
     The release list read from GitHub on 2026-12-20
     names `v1.28.1` as the latest release and `v1.28.0` as the prior one.
     The harness reproduced the failure on 1.28.0;
     the unpatched container build reproduced it on 1.28.1.
     Releases older than 1.28.0 were not run.
-2.  **Read prior art in the code the bug touches.**
+2.  Read prior art in the code the bug touches.
     Read pull request #6476 and its task list,
     issue #6840 with both 2026-10-12 comments,
     issue #6262,
     pull request #7796 with comments,
     reviews and diff,
     and the recent commits on `src/modules/git_status.rs`.
-3.  **Fit the target's intake.**
+3.  Fit the target's intake.
     Read `.github/ISSUE_TEMPLATE/Bug_report.md`
     ([template][bug-report-template]),
     `.github/ISSUE_TEMPLATE/config.yml`
@@ -615,7 +615,7 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     terminal emulator,
     operating system) that only the poster can answer,
     and blank issues are disabled.
-4.  **Read what automation does to a new filing.**
+4.  Read what automation does to a new filing.
     All workflow files under `.github/workflows/`
     ([directory][workflows-tree]) were read on 2026-12-20 at the head commit.
     They trigger on push,
@@ -626,13 +626,13 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     labeler or trust-list workflow was found.
     Pull request #7796 shows the automated reviewer `cubic-dev-ai[bot]` commenting on pull requests,
     and human review from `davidkna`.
-5.  **Re-run the duplicate and work-in-progress searches and check trust lists.**
+5.  Re-run the duplicate and work-in-progress searches and check trust lists.
     The queries and results are in section `Duplicate and work-in-progress search` and section `Risk to the poster`.
     The cited source still has the reset block on the default branch at `0b9c6b0643738603475aed2a887e0be8e620d217`.
-6.  **Run the draft's reproduction exactly as written.**
+6.  Run the draft's reproduction exactly as written.
     The harness in section `Harness` was run as written,
     and its output is recorded there.
-7.  **Make the reproduction runnable by others.**
+7.  Make the reproduction runnable by others.
     Run on 2026-12-20.
     The reproduction repository:
     [`starship-git-status-drops-status-without-warning-past-command-timeout-reproduction`][repro-repo]
@@ -686,7 +686,7 @@ and default branch head `0b9c6b0643738603475aed2a887e0be8e620d217`.
     `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
     and they hold only the reproduction.
     Nothing was posted to `starship/starship`.
-8.  **State the verdict with its evidence.**
+8.  State the verdict with its evidence.
     The verdict is not ready to file by this run.
     Item 7 is run:
     the public reproduction repository exists,

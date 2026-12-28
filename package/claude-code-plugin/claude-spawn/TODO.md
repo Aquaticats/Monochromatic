@@ -250,7 +250,7 @@ Steps:
 
 ### Effort and cost estimate
 
-**Implementation time**:
+Implementation time:
 realistically ~1 month of intermittent work.
 The optimistic 3-5 day estimate assumes everything works on first try.
 In practice,
@@ -263,7 +263,7 @@ Debugging requires push-to-CI round-trips with no screen to look at:
 need `grim` screenshot capture for remote debugging,
 which is yet another component.
 
-**Per-run cost**:
+Per-run cost:
 $0.05-0.10 (parent:
 3-5 tool calls,
 child:

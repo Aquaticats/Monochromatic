@@ -100,11 +100,11 @@ ag).
 This entry exists for our own future sessions,
 not because ripgrep is at fault.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. `--glob` filters file inclusion;
    `-l` filters by content match.
    Each option does what its `--help` text says.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Both operations are supported;
    the user's question was misframed.
 

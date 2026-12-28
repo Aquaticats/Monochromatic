@@ -43,122 +43,130 @@ not an empirical verdict on the lesson.
 
 ## What primary sources establish
 
-- **General instructional guidance,
-  bounded to school settings:**
-  The Education Endowment Foundation (EEF) describes effective feedback as information relative
-  to learning goals that gives specific ways to improve,
-  including feedback when work is correct.
-  Its implementation guidance calls for assessing understanding,
-  explaining what succeeded or failed
-  and why,
-  and giving pupils an opportunity to act on feedback
-  ([EEF feedback toolkit][eef-feedback]).
-  Its teacher-feedback guide covers teacher-delivered feedback for ages 5 to 18 in school subjects,
-  so applying it to an adult,
-  an AI tutor,
-  or a recipe is a design inference,
-  not a tested effect
-  ([EEF teacher-feedback guidance][eef-feedback-guide]).
-- **General strategy,
-  not a universal script:**
-  EEF advises explicitly modelling and scaffolding how pupils plan,
-  monitor,
-  and evaluate their work,
-  using subject-specific self-questioning or success criteria rather than a detached thinking-skills lesson.
-  It cautions that a task should challenge pupils without preventing them from applying the strategy
-  ([EEF metacognition toolkit][eef-metacognition],
-  [EEF metacognition guidance][eef-metacognition-guide]).
-  The proposed step-local check and recovery route are one application of that advice;
-  EEF does not prescribe an identical checkpoint after every step.
-- **Original,
-  domain-specific comparison:**
-  McLaren,
-  Adams,
-  and Mayer randomly assigned middle-school pupils to an interactive decimals
-  lesson using erroneous examples or supported problem solving.
-  Both conditions received correctness feedback;
-  the erroneous-example condition asked pupils to identify,
-  explain,
-  and fix mistakes,
-  then solve practice problems.
-  Among the 390 analysed pupils,
-  the groups did not differ significantly on the immediate test,
-  while delayed-test gains favoured erroneous examples (reported effect size `d = .33`).
-  The erroneous-example condition took longer and included more explanation prompts;
-  the study did not isolate which component caused the difference.
-  Its misconception-awareness analysis did not show a general condition advantage,
-  so it does **not** prove that the intervention taught pupils to detect their own mistakes
-  ([authors' published study][decimals-study],
-  Methods,
-  Results,
-  and Limitations).
-  This supports testing a supported find,
-  explain,
-  correct opportunity,
-  not mandating deliberately wrong examples in every subject.
-- **Physical-domain criterion,
-  not a generic sensory cue:**
-  University of Minnesota Extension says colour and texture alone cannot establish whether cooked food is safe;
-  a food thermometer checks internal temperature.
-  It describes placement in the thickest part of whole-muscle poultry without touching bone
-  ([Extension thermometer guidance][thermometer]).
-  This shows why a recipe's oven setting and elapsed time are not themselves the learner's
-  criterion for a safely finished chicken.
-  It does not identify the intended dish,
-  appliance,
-  recipe,
-  or particular safe endpoint
-  for the recorded “rotated chicken” request.
+### General instructional guidance, bounded to school settings
+
+The Education Endowment Foundation (EEF) describes effective feedback as information relative
+to learning goals that gives specific ways to improve,
+including feedback when work is correct.
+Its implementation guidance calls for assessing understanding,
+explaining what succeeded or failed
+and why,
+and giving pupils an opportunity to act on feedback
+([EEF feedback toolkit][eef-feedback]).
+Its teacher-feedback guide covers teacher-delivered feedback for ages 5 to 18 in school subjects,
+so applying it to an adult,
+an AI tutor,
+or a recipe is a design inference,
+not a tested effect
+([EEF teacher-feedback guidance][eef-feedback-guide]).
+
+### General strategy, not a universal script
+
+EEF advises explicitly modelling and scaffolding how pupils plan,
+monitor,
+and evaluate their work,
+using subject-specific self-questioning or success criteria rather than a detached thinking-skills lesson.
+It cautions that a task should challenge pupils without preventing them from applying the strategy
+([EEF metacognition toolkit][eef-metacognition],
+[EEF metacognition guidance][eef-metacognition-guide]).
+The proposed step-local check and recovery route are one application of that advice;
+EEF does not prescribe an identical checkpoint after every step.
+
+### Original, domain-specific comparison
+
+McLaren,
+Adams,
+and Mayer randomly assigned middle-school pupils to an interactive decimals
+lesson using erroneous examples or supported problem solving.
+Both conditions received correctness feedback;
+the erroneous-example condition asked pupils to identify,
+explain,
+and fix mistakes,
+then solve practice problems.
+Among the 390 analysed pupils,
+the groups did not differ significantly on the immediate test,
+while delayed-test gains favoured erroneous examples (reported effect size `d = .33`).
+The erroneous-example condition took longer and included more explanation prompts;
+the study did not isolate which component caused the difference.
+Its misconception-awareness analysis did not show a general condition advantage,
+so it does **not** prove that the intervention taught pupils to detect their own mistakes
+([authors' published study][decimals-study],
+Methods,
+Results,
+and Limitations).
+This supports testing a supported find,
+explain,
+correct opportunity,
+not mandating deliberately wrong examples in every subject.
+
+### Physical-domain criterion, not a generic sensory cue
+
+University of Minnesota Extension says colour and texture alone cannot establish whether cooked food is safe;
+a food thermometer checks internal temperature.
+It describes placement in the thickest part of whole-muscle poultry without touching bone
+([Extension thermometer guidance][thermometer]).
+This shows why a recipe's oven setting and elapsed time are not themselves the learner's
+criterion for a safely finished chicken.
+It does not identify the intended dish,
+appliance,
+recipe,
+or particular safe endpoint
+for the recorded “rotated chicken” request.
 
 ## Falsifiable contrasts for the proposed check
 
-- **Cooking near miss:**
-  After the dish and equipment are clarified,
-  a hypothetical recipe supplies sourced ingredients,
-  measured seasoning,
-  an oven unit,
-  and a valid shopping route.
-  It then says “cook for the stated time and serve” without a check of the food itself.
-  A surface scan for quantity,
-  unit,
-  access,
-  and target might miss this;
-  the existing requirement to check food-safety sources already counts against it.
-  The proposed refinement makes the learner's own safety observation explicit because
-  time or appearance does not supply the cited criterion
-  ([Extension thermometer guidance][thermometer]).
-  A contrasting lesson identifies the appropriate sourced internal-temperature criterion,
-  teaches how the available thermometer is used and what to do if the reading is not yet adequate,
-  and does not authorize serving on an unverified cue.
-  This is a design test,
-  **not** a replacement recipe or an invented temperature.
-  If no thermometer or applicable safety source is available,
-  the teacher cannot claim
-  that appearance proves safe completion;
-  the task needs a verified safe path first.
-- **Promise near miss:**
-  A novice follows an executable reference showing a successful send,
-  but their independent preview stays at “Waiting…” or reports an unhandled rejection.
-  Neither display alone proves whether the underlying operation is still pending.
-  A status label and correct reference trace do not explain the learner's own different result;
-  “try again” without distinguishing operation start,
-  settlement,
-  and UI observation fails this candidate check.
-  A contrasting exercise gives a fixture-specific expected observation,
-  guides inspection of those separate boundaries,
-  and offers a bounded next step or a request
-  for help when the signal cannot diagnose the cause.
-  This is a proposed teaching case,
-  not a claim that the current Promise lesson lacks those aids.
-- **Countercase:**
-  A short explanation of what an unfamiliar term means,
-  with no learner action or consequential decision,
-  needs no fabricated sensor reading,
-  error tree,
-  or retry.
-  A self-check becomes useful when it bears on a real action or inference;
-  forcing one after every sentence would not follow the EEF's subject-embedded strategy
-  ([EEF metacognition toolkit][eef-metacognition]).
+### Cooking near miss
+
+After the dish and equipment are clarified,
+a hypothetical recipe supplies sourced ingredients,
+measured seasoning,
+an oven unit,
+and a valid shopping route.
+It then says “cook for the stated time and serve” without a check of the food itself.
+A surface scan for quantity,
+unit,
+access,
+and target might miss this;
+the existing requirement to check food-safety sources already counts against it.
+The proposed refinement makes the learner's own safety observation explicit because
+time or appearance does not supply the cited criterion
+([Extension thermometer guidance][thermometer]).
+A contrasting lesson identifies the appropriate sourced internal-temperature criterion,
+teaches how the available thermometer is used and what to do if the reading is not yet adequate,
+and does not authorize serving on an unverified cue.
+This is a design test,
+**not** a replacement recipe or an invented temperature.
+If no thermometer or applicable safety source is available,
+the teacher cannot claim
+that appearance proves safe completion;
+the task needs a verified safe path first.
+
+### Promise near miss
+
+A novice follows an executable reference showing a successful send,
+but their independent preview stays at “Waiting…” or reports an unhandled rejection.
+Neither display alone proves whether the underlying operation is still pending.
+A status label and correct reference trace do not explain the learner's own different result;
+“try again” without distinguishing operation start,
+settlement,
+and UI observation fails this candidate check.
+A contrasting exercise gives a fixture-specific expected observation,
+guides inspection of those separate boundaries,
+and offers a bounded next step or a request
+for help when the signal cannot diagnose the cause.
+This is a proposed teaching case,
+not a claim that the current Promise lesson lacks those aids.
+
+### Countercase
+
+A short explanation of what an unfamiliar term means,
+with no learner action or consequential decision,
+needs no fabricated sensor reading,
+error tree,
+or retry.
+A self-check becomes useful when it bears on a real action or inference;
+forcing one after every sentence would not follow the EEF's subject-embedded strategy
+([EEF metacognition toolkit][eef-metacognition]).
 
 ## Applying the contrast without inventing a learner failure
 
@@ -173,7 +181,7 @@ a reference trace,
 raw diagnostic,
 and generic hint can coexist with an independent task whose unexpected result lacks a usable decision path.
 
-- **Hypothetical cooking completion A:**
+- Hypothetical cooking completion A:
   A clarified recipe names ingredients,
   units,
   access,
@@ -184,18 +192,18 @@ and generic hint can coexist with an independent task whose unexpected result la
   requirement to check food-safety sources.
   The refinement makes a learner-usable criterion for their own result explicit,
   not a new permission to ignore safety.
-- **Hypothetical cooking completion B:**
+- Hypothetical cooking completion B:
   The same recipe adds a sourced internal-temperature criterion,
   thermometer placement for the applicable food,
   and a safe next step when its reading has not met that criterion.
   No numerical endpoint is supplied in this comparison.
-- **Hypothetical Promise completion A:**
+- Hypothetical Promise completion A:
   “The reference worked;
   if your preview still says Waiting or shows an error,
   try again.”
   It treats display text as an explanation of the
   underlying Promise and supplies no comparison with the learner's attempt.
-- **Hypothetical Promise completion B:**
+- Hypothetical Promise completion B:
   Give the exercise's expected observation;
   if its display still says Waiting,
   inspect whether Send started an operation,

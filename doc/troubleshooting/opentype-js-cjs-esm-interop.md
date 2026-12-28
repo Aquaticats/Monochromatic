@@ -311,7 +311,7 @@ than disabling the rule package-wide.
    fails harder,
   a load-time `SyntaxError`,
    because named bindings go through the same empty lexer-detected export list as the namespace import (Verification).
-- **Declaring only a default export in `env.d.ts` and dropping the named exports entirely**:
+- Declaring only a default export in `env.d.ts` and dropping the named exports entirely:
    breaks the two sibling files
   (`build-font-paths.ts`,
    `build-font-paths-stroked.ts`) that use `import type * as opentype from 'opentype.js';` for `opentype.Path` as a
@@ -327,18 +327,18 @@ than disabling the rule package-wide.
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      Yes.
      `opentype.js` already builds a correct,
      working ESM file (`dist/opentype.mjs`,
      confirmed by the direct prototype in section `Upstream filing decision`) but never routes Node's native `import` resolution to it,
     because `package.json` has no `"exports"` field and relies on the bundler-only `"module"` convention instead.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Yes.
      The prototype in section `Upstream filing decision` is a two-file,
     sub-20-line change:
      add an `"exports"` map and add a matching `export default` to the ESM source so the previously-documented default-import usage keeps working too.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes.
      The README documents all three import styles as supported npm usage
     (`README.md:56-60`,
@@ -352,7 +352,7 @@ than disabling the rule package-wide.
 
     Only the first of these three documented forms is reliable in plain Node today;
      the prototype fixes all three (see Verification of the prototype).
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      No ban found.
      Checked `.github/ISSUE_TEMPLATE.md`,
      `.github/PULL_REQUEST_TEMPLATE.md`,
@@ -360,7 +360,7 @@ than disabling the rule package-wide.
      standard fork/PR workflow,
      no AI-disclosure restriction,
      no statement against external contributions.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Soft yes.
      Upstream issue [opentypejs/opentype.js#836](https://github.com/opentypejs/opentype.js/issues/836)
     is open (filed 2026-05-04) and covers the same root defect from a
@@ -369,7 +369,7 @@ than disabling the rule package-wide.
      `Jolg42`) and a reporter (`z3dev`) are actively discussing packaging/build-format tradeoffs
     there as of 2026-05-19,
      with no consensus yet and no stated won't-fix.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
      see section `Upstream filing decision`.
 

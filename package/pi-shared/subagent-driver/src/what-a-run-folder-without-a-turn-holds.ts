@@ -9,6 +9,7 @@
  @module
  */
 
+import { stat, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { linesOfAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import { RUN_FEED_FILE_NAME, } from './names-in-a-run-folder.ts';
@@ -273,6 +274,17 @@ export async function whatAFolderWithoutARunHolds({
     runFolder,
     named,
   );
+  /**
+   What that entry is, which decides whether it can be read as a note.
+   */
+  const found = await stat(file,);
+  if (!found.isFile()) {
+    /**
+     What the entry is instead of a note a reader could quote.
+     */
+    const kind = found.isDirectory() ? 'a folder' : 'not an ordinary file';
+    return `${runFolder} holds ${namedEntriesOf(entries,)} and no ${RUN_FEED_FILE_NAME} and no ${SUMMARY_FILE_NAME}, so the driver never wrote a run; ${file} is ${kind}`;
+  }
   /**
    What that file held.
    */

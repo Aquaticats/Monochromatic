@@ -521,8 +521,7 @@ it is broken here to fit.
 Loaded means that the processor,
 the memory,
 the disk space of the work's folder or of the home folder,
-or the busy share of a disk below them
-is at or above the line of rule `LXO`.
+or the busy share of a disk below them is at or above the line of rule `LXO`.
 The readings and the line are the shared package (`package/computer-load/core`),
 so the number stands in one place.
 The graphics card is not read,

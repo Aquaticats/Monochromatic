@@ -107,15 +107,12 @@ The single domain object is a **rule**:
   the `Profiles` bitmask in code.
 
 Identity stays the proven scheme ([rule-identity][identity]):
-every rule `wfwc` writes carries the group tag
-`wfwc` and a 12-hex id in its display name,
+every rule `wfwc` writes carries the group tag `wfwc` and a 12-hex id in its display name,
 plus a JSON blob in the description.
 A folder rule's materialized rules carry the folder rule's id as a back-pointer,
-so the reconciler knows which
-concrete rules belong to which folder rule.
+so the reconciler knows which concrete rules belong to which folder rule.
 `wfwc` reads every rule on the machine but only modifies rules it created,
-unless the person names a foreign rule
-explicitly.
+unless the person names a foreign rule explicitly.
 The three-way classification (foreign,
 orphan,
 managed) is kept.
@@ -123,8 +120,7 @@ managed) is kept.
 Ownership of nested folders stays deepest-root-first,
 one owner per executable ([nesting-precedence][nesting]).
 Junctions are always followed and resolved to the canonical path for the rule,
-while ownership is judged on the
-logical path ([junctions][junctions]).
+while ownership is judged on the logical path ([junctions][junctions]).
 A version bump repoints a junction;
 the next sweep moves the rule,
 with no special "version" logic.
@@ -179,8 +175,7 @@ each a standalone Cargo workspace as the repository requires
   the `wfwc-svc` background reconciler.
 
 "Make it a workspace package" means these are full monorepo packages:
-committed `BUILD` files with Pants targets
-mirroring siblings,
+committed `BUILD` files with Pants targets mirroring siblings,
 dependencies from `rust-catalog.toml`,
 `file-enforcer` managed `Cargo.toml`,
 a `README.md`,
@@ -189,8 +184,7 @@ and tests covering every exported path.
 The `wfwc` binary is installable through the repository's tool installer like other workspace CLIs.
 The build target is `x86_64-pc-windows-gnu`;
 the host cannot link Windows programs,
-so build and test run on
-Windows ([cli BUILD][build]).
+so build and test run on Windows ([cli BUILD][build]).
 
 ### Where Windows-specific code lives
 
@@ -254,8 +248,7 @@ Replace that with one renderer:
   with and without color.
 
 This is what makes "each command formats its own output" impossible by construction,
-and what lets the screens
-in this file be tested as exact strings.
+and what lets the screens in this file be tested as exact strings.
 
 ### Testing without a real firewall
 
@@ -389,20 +382,17 @@ The firewall's nouns (rule,
 watch,
 profile,
 default) never appear as commands;
-they appear only as plain words
-inside answers.
+they appear only as plain words inside answers.
 Diagnosis is fused into the fix,
 so the person never runs a diagnosis and then a separate command.
 
 C1 refuses:
 a full-screen interface;
 exposing internal nouns as commands;
-making the person diagnose then fix in
-two steps;
+making the person diagnose then fix in two steps;
 alphabetical help;
 an error that does not say how to recover;
-counting things without naming what to
-act on.
+counting things without naming what to act on.
 
 ### Command surface
 
@@ -910,8 +900,7 @@ and refuses an ambiguous match with a short ranked choice rather than guessing.
 There is no intent layer and no feed layer.
 `why` calls `reach::judge`;
 `list` calls the same engine and renders;
-`allow`/`block` call `compose` then
-`confirm`;
+`allow`/`block` call `compose` then `confirm`;
 `set` dispatches to `policy`,
 rule state,
 or `journal`.
@@ -940,8 +929,7 @@ path,
 port,
 direction,
 addresses) into the new rule,
-so the rule is right by construction and the person never has to know
-the firewall's nouns.
+so the rule is right by construction and the person never has to know the firewall's nouns.
 The rule list is a derived list,
 reached with `wfwc rules`.
 Each feed entry already shows why it was refused;
@@ -1148,8 +1136,7 @@ Take it back: wfwc undo
 ```
 
 The home feed reads the security log through the background helper,
-so it does not ask when the helper
-is installed;
+so it does not ask when the helper is installed;
 without it,
 `wfwc` asks once and says so plainly.
 `wfwc rules` never asks.
@@ -1173,8 +1160,7 @@ Check now: wfwc set sync now
 
 C3 adds a **feed projection** layer and an **evidence** type.
 The feed is materialized from the security log (`blocked`),
-grouped by program with a stable short code per
-group.
+grouped by program with a stable short code per group.
 Each entry carries an `Evidence` record (program,
 canonical path,
 port,
@@ -1185,23 +1171,19 @@ count).
 `allow <n>` looks up the entry,
 re-resolves its evidence at apply time,
 and passes it to `compose`,
-so the rule
-matches what was actually refused.
+so the rule matches what was actually refused.
 `rules` is a projection over the unified rule list,
 labeled by origin (feed choice,
 folder rule,
 manual).
 The feed entry's "Why" line is `reach::judge` rendered inline;
-`wfwc why <thing>` uses the same engine for
-proactive questions.
-The feed replaces the current per-entry 6-hex code (`blocked::code`) with a short stable code per program
-group,
+`wfwc why <thing>` uses the same engine for proactive questions.
+The feed replaces the current per-entry 6-hex code (`blocked::code`) with a short stable code per program group,
 and reads the security log through `wfwc-svc` over IPC so the home screen does not elevate.
 This is more than C2 (a projection and an evidence type) but less task logic than C1.
 The risk it must control is staleness:
 a feed number is only valid for the window shown,
-so `allow <n>`
-re-resolves rather than trusting a cached index,
+so `allow <n>` re-resolves rather than trusting a cached index,
 and an out-of-window number is refused with the recovery path.
 
 ## Which I would pick, and what each loses
@@ -1212,8 +1194,7 @@ because the stated aim is the smallest tool with the fewest commands and concept
 
 C2 over C1:
 C2 has one noun and a closed verb set with one uniform grammar,
-so there is less to learn and less surface
-to maintain;
+so there is less to learn and less surface to maintain;
 C1's task verbs are friendlier to a novice but add verbs and put task logic in the CLI that
 duplicates the engine's judgment.
 C1 over C3:
@@ -1221,8 +1202,7 @@ C1 makes proactive goals (`serve`,
 `cut`) first-class tasks with fused diagnosis,
 while C3's home is the feed and its proactive paths (`why`,
 `cut`) are secondary;
-C3 also carries a feed
-staleness risk and an extra projection layer that C1 does not.
+C3 also carries a feed staleness risk and an extra projection layer that C1 does not.
 
 What each loses:
 
@@ -1237,8 +1217,7 @@ What each loses:
   so more code to keep correct.
 - C3 loses simplicity.
   The feed is excellent for "what did it refuse" and "cannot connect" on a busy PC,
-  and `why` and `cut` cover
-  the proactive cases,
+  and `why` and `cut` cover the proactive cases,
   but it adds a projection and an evidence type,
   and it must control feed staleness.
 
@@ -1272,8 +1251,7 @@ in this order:
   it must reproduce the fault on the old logic and fix it on the new.
 - Prototype the refusal feed grouping and code stability on real refusal volume.
   Assert codes are stable across runs and `allow <n>` re-resolves evidence at apply time.
-- Prototype a junction version bump (a mise-style repoint) and measure time to re-protect with the service
-  running,
+- Prototype a junction version bump (a mise-style repoint) and measure time to re-protect with the service running,
   and the gap without it.
   This pins scenario k and the "unprotected until next sweep" consequence.
 - Golden-screen tests for every scenario at 100 columns,
@@ -1287,40 +1265,33 @@ in this order:
 
 Uncertain and needing a real run,
 not inference:
-whether the relaxed `compile_error!` gate lets the engine
-unit-test on the host cleanly;
+whether the relaxed `compile_error!` gate lets the engine unit-test on the host cleanly;
 whether `set`'s broad grammar stays learnable;
-whether routing refusal reads
-through the service keeps the home feed fast and correct without elevation.
+whether routing refusal reads through the service keeps the home feed fast and correct without elevation.
 
 ## Questions for the owner
 
 These are choices no measurement settles,
-labeled per the brief's rule that a design may argue against a
-decision only as a question.
+labeled per the brief's rule that a design may argue against a decision only as a question.
 
 - C2 versus C1:
   the aim here is the smallest tool,
   which picks C2;
-  but the owner's emphasis on novice UX may
-  prefer C1's task verbs and fused diagnose-and-fix.
+  but the owner's emphasis on novice UX may prefer C1's task verbs and fused diagnose-and-fix.
   Which weighs more:
   fewest concepts (C2) or novice task-language (C1)?
 - Relax the crate-wide `compile_error!` so the engine unit-tests on the host,
-  gating only COM and OS probes
-  behind `#[cfg(windows)]`?
+  gating only COM and OS probes behind `#[cfg(windows)]`?
   This changes build behavior;
   the recommendation is yes.
 - Keep the three-crate split (`core-rust`,
   `cli`,
-  `windows-service`) as the repository's standalone-workspace
-  convention requires,
+  `windows-service`) as the repository's standalone-workspace convention requires,
   rather than consolidating into one Cargo workspace?
   The recommendation is keep,
   to stay within [cargo-toml-file-enforcer][fe].
 - Lockdown confirmation by typing the word "lockdown",
-  with an automatic posture backup and `set lockdown off`
-  to restore:
+  with an automatic posture backup and `set lockdown off` to restore:
   is that the right danger gate,
   or should it require a stronger phrase?
 

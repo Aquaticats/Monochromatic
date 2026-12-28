@@ -4,12 +4,10 @@ Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T02:30:00-05:00,
 updated 2026-12-22T14:15:04-05:00 for `run-commit`,
-updated 2026-12-25 for the notification posted through
-`@monochromatic-dev/desktop-notification-core`,
+updated 2026-12-25 for the notification posted through `@monochromatic-dev/desktop-notification-core`,
 and its report cites no owner acceptance.
 What is done:
-the `auto` virtual provider tries this workstation under the `LXO`
-lines,
+the `auto` virtual provider tries this workstation under the `LXO` lines,
 then every fitting cloud offer with a zero quota wait,
 cheapest first,
 and spends the caller's quota wait when no offer is left,
@@ -17,8 +15,7 @@ records the provider in `provider-records/<name>.json`,
 routes follow-ups through that record,
 adopts or reconciles crashed creates,
 sweeps all three providers on destroy and cleanup,
-and tells the owner by a desktop notification plus a refusal record line when
-all three refuse for capacity.
+and tells the owner by a desktop notification plus a refusal record line when all three refuse for capacity.
 Its `run-commit` applies the same kind filter:
 a container job tries this workstation's Podman under the `LXO` probe,
 then the cheapest offer,

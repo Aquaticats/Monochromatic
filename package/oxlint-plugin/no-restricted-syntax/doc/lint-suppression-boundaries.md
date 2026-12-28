@@ -99,8 +99,7 @@ not suppressions of live code.
     `package/wg/cli-quicker/src/opensnitch-rule-operator-compile.ts`,
     `package/pi-shared/subagent-driver/src/shell-assignments-of-a-start-up-file.ts`,
     and `package/advisor/evidence-size/src/size-refusal-numbers.ts`.
-  - Fixed template file name tails and digest suffixes in
-    `package/mvm/cli/src/dev-tools-recipe.unit.test.ts`,
+  - Fixed template file name tails and digest suffixes in `package/mvm/cli/src/dev-tools-recipe.unit.test.ts`,
     `package/mvm/cli/src/dev-tools-template-create.unit.test.ts`,
     and `package/mvm/cli/src/dev-tools-ubuntu-template.unit.test.ts`:
     anchored patterns over one short path with bounded digits and no nested quantifier.

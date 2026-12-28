@@ -91,17 +91,20 @@ shelly build --reviewed --no-confirm PKGBUILD
 makepkg
 ```
 
-- **Fails.**
-  CachyOS Shelly `3.2.1-1` and the official Shelly `v3.3.0` CLI both returned the same `StepFailed` from `package`,
-  with native exit code `1` and the same installer message.
-- **Works.**
-  `makepkg` produced `browsers-bin-0.8.6-1-x86_64.pkg.tar.zst`.
-  `pacman --upgrade` installed it into a disposable root with `LocalFileSigLevel = Optional`,
-  matching the host's policy
-  for local archives.
-  The package query returned `browsers-bin 0.8.6-1`.
-  The installed desktop entry passed `desktop-file-validate`,
-  and `browsers --no-gui https://example.org/` listed Firefox Developer Edition.
+### Fails
+
+CachyOS Shelly `3.2.1-1` and the official Shelly `v3.3.0` CLI both returned the same `StepFailed` from `package`,
+with native exit code `1` and the same installer message.
+
+### Works
+
+`makepkg` produced `browsers-bin-0.8.6-1-x86_64.pkg.tar.zst`.
+`pacman --upgrade` installed it into a disposable root with `LocalFileSigLevel = Optional`,
+matching the host's policy
+for local archives.
+The package query returned `browsers-bin 0.8.6-1`.
+The installed desktop entry passed `desktop-file-validate`,
+and `browsers --no-gui https://example.org/` listed Firefox Developer Edition.
 
 ## Verified workaround
 
@@ -160,29 +163,29 @@ Running `arch-update` applies pending upgrades after confirmation.
 
 ## Upstream filing decision
 
-- **Attribution.**
+- Attribution.
   The failure requires the recipe's external UID gate and Shelly's selected metadata wrappers.
   The existing Shelly issue about `chown` and related ownership operations reaches a different error path,
   `PrivilegedPackageOperationUnsupported`.
   [Shelly issue 2025][ownership-issue]
-- **Fixability.**
+- Fixability.
   An explicit staging interface in the Browsers installer could make the AUR recipe independent of simulated identity.
   Full process-level fakeroot compatibility is a separate Shelly design choice.
-- **Supported use.**
+- Supported use.
   The builder documents simulation of common ownership operations.
   The inspected code supplies wrappers for those operations and leaves identity checks to the underlying process.
   [Builder design notes][builder-design]
-- **Intake.**
+- Intake.
   Shelly's contribution guide and issue forms were inspected.
   No AI-specific intake policy was found there on `2026-11-17`.
-- **Maintenance.**
+- Maintenance.
   Tracker searches for `fakeroot`,
   `browsers-bin`,
   `fakechroot`,
   and `EUID` found no exact duplicate.
   The latest released CLI still reproduces the failure.
   A maintainer position on this case is unknown.
-- **Prototype.**
+- Prototype.
   The `makepkg` workaround was exercised end to end in a disposable root.
   An upstream compatibility patch was outside this installation diagnosis and was not built or tested.
 

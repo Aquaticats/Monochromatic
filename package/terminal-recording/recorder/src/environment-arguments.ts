@@ -18,35 +18,27 @@ import {
   type ContainerRequirements,
 } from './container-requirements.ts';
 import {
+  SYSTEMD_CONTAINER_PODMAN_ARGUMENTS,
+  SYSTEMD_CONTAINER_START_COMMAND,
+} from './container-service-manager-commands.ts';
+import {
+  INVENTED_IDENTITY,
+  INVENTED_RUNTIME_DIRECTORY,
+} from './invented-recording-identity.ts';
+import {
   recordingContainerName,
 } from './recording-container-name.ts';
+import {
+  recordedShellOf,
+  type RecordedShellName,
+} from './recorded-shell.ts';
 import type { Scenario, } from './scenario.ts';
 
-/**
- The invented identity every recording shows: user, host name, home folder
- and shell. None of it comes from the host.
- */
-export const INVENTED_IDENTITY = {
-  user: 'recorder',
-  hostname: 'recording',
-  home: '/home/recorder',
-  shell: '/bin/bash',
-} as const;
-
-/**
- Prompt the invented shell shows, with `\w` expanding to the current folder
- and `\$` to `$` for the invented non-root user.
- */
-export const INVENTED_PROMPT: string = String.raw`recorder@recording:\w\$ `;
-
-/**
- Runtime folder the invented user owns inside the throwaway home.
-
- Programs that keep runtime sockets or private per-run folders, such as shell
- prompts, expect an absolute `XDG_RUNTIME_DIR` that exists and belongs to the
- user. The recording shell start-up creates it with owner-only permissions.
- */
-export const INVENTED_RUNTIME_DIRECTORY = '/home/recorder/.run';
+export {
+  INVENTED_IDENTITY,
+  INVENTED_PROMPT,
+  INVENTED_RUNTIME_DIRECTORY,
+} from './invented-recording-identity.ts';
 
 /**
  Default image the recorder runs inside.
@@ -185,6 +177,8 @@ export function isSafeCommandName(name: string,): boolean {
 
  @param container - extra rights the scenario asks for, absent for none
 
+ @param shell - shell the scenario names, or absent for bash
+
  @returns the complete argument list after the `podman` program name
 
  @example
@@ -199,6 +193,7 @@ export function buildPodmanRunArguments({
   castFileName,
   limits,
   container,
+  shell,
 }: {
   readonly image: string;
   readonly imageReference: string;
@@ -206,7 +201,19 @@ export function buildPodmanRunArguments({
   readonly castFileName: string;
   readonly limits: ContainerLimits;
   readonly container?: ContainerRequirements;
+  readonly shell?: RecordedShellName;
 },): readonly string[] {
+  /**
+   Executable path the recorded shell uses, also exported as SHELL.
+   */
+  /**
+   Shell entry the scenario names, or the default bash entry.
+   */
+  const recordedShell = recordedShellOf(shell,);
+  /**
+   Executable path recorded as the container's SHELL variable.
+   */
+  const shellExecutable = recordedShell.executable;
   /**
    Host input folder mounted read-only inside the container.
    */
@@ -243,17 +250,10 @@ export function buildPodmanRunArguments({
    Writable output mount path inside the container.
    */
   const outputMount = `${outputDirectory}:/recording/output:rw`;
-  return [
-    'run',
-    '--rm',
-    '--name',
-    recordingContainerName(stagingDirectory,),
-    '--network=none',
-    '--read-only',
-    ...containerRequirementArguments(container,),
-    userNamespace,
-    '--user',
-    containerUser,
+  /**
+   Options shared by both container modes after the user choice.
+   */
+  const sharedOptions: readonly string[] = [
     '--hostname',
     INVENTED_IDENTITY.hostname,
     ...containerLimitArguments(limits,),
@@ -264,7 +264,7 @@ export function buildPodmanRunArguments({
     '--env',
     `LOGNAME=${INVENTED_IDENTITY.user}`,
     '--env',
-    `SHELL=${INVENTED_IDENTITY.shell}`,
+    `SHELL=${shellExecutable}`,
     '--env',
     `XDG_RUNTIME_DIR=${INVENTED_RUNTIME_DIRECTORY}`,
     '--env',
@@ -285,6 +285,40 @@ export function buildPodmanRunArguments({
     outputMount,
     '--workdir',
     INVENTED_IDENTITY.home,
+  ];
+  if (container?.serviceManager === 'systemd') {
+    return [
+      'run',
+      '--detach',
+      '--rm',
+      '--name',
+      recordingContainerName(stagingDirectory,),
+      '--network=none',
+      ...SYSTEMD_CONTAINER_PODMAN_ARGUMENTS,
+      ...containerRequirementArguments(container,),
+      userNamespace,
+      '--user',
+      '0:0',
+      ...sharedOptions,
+      '--entrypoint',
+      '/bin/sh',
+      image,
+      '-c',
+      SYSTEMD_CONTAINER_START_COMMAND,
+    ];
+  }
+  return [
+    'run',
+    '--rm',
+    '--name',
+    recordingContainerName(stagingDirectory,),
+    '--network=none',
+    '--read-only',
+    ...containerRequirementArguments(container,),
+    userNamespace,
+    '--user',
+    containerUser,
+    ...sharedOptions,
     image,
     '/usr/local/bin/node',
     '/recording/input/recorder.mjs',

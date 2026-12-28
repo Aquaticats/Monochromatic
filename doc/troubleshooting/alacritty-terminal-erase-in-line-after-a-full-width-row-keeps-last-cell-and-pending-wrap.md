@@ -589,19 +589,19 @@ Tradeoffs:
 
 ## What does not work
 
-- **Expecting `alacritty_terminal` screen tests to show OdyTTY's lost last column.**
+- Expecting `alacritty_terminal` screen tests to show OdyTTY's lost last column.
   The crate's early return leaves the full row intact for the alpha.7 sequence,
   so a screen test using it cannot see the lost digit OdyTTY showed.
-- **Clearing the pending wrap in OdyTTY alone.**
+- Clearing the pending wrap in OdyTTY alone.
   The OdyTTY note's section [What does not work][odytty-what-does-not-work]
   shows why clearing `pending_wrap` alone still blanks the last cell in OdyTTY.
-- **Changing `CSI K` at a pending wrap to erase the last cell without clearing the flag.**
+- Changing `CSI K` at a pending wrap to erase the last cell without clearing the flag.
   OdyTTY's failing test in [odytty-doc][] still sees the next character wrap to the next row.
   Upstream also deliberately chose the opposite cell behavior in PR #6624.
-- **Relying on `damage_cursor_movements` or the committed `erase_in_line` reference test to catch this defect.**
+- Relying on `damage_cursor_movements` or the committed `erase_in_line` reference test to catch this defect.
   Both pass on unpatched 0.26.0;
   the reference test encodes the current wrapped placement.
-- **Waiting for a newer release alone.**
+- Waiting for a newer release alone.
   The early return is present in the latest release 0.26.0 and still in `master` at `407c3980`;
   no open pull request changes `clear_line`,
   `LineClearMode`,
@@ -686,14 +686,14 @@ There is nothing to add as a comment to an existing thread.
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for the pending wrap remaining set after a right erase.
     DEC STD 070 D.6.1 says ERASE IN LINE resets the Last Column Flag,
     and xterm's `ClearRight` calls `ResetWrap` ([the reference behaviour][odytty-reference]).
     `alacritty_terminal` 0.26.0 returns before touching the flag.
     The last cell staying present is a deliberate deviation from DEC STD 070 and xterm made in PR #6624 to match Kitty;
     this report does not ask upstream to change that part.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     One assignment in the existing `clear_line` right-erase arm clears `input_needs_wrap`
     while keeping the early return and the last cell.
@@ -702,12 +702,12 @@ There is nothing to add as a comment to an existing thread.
     and passes the targeted existing tests
     after updating the one committed reference grid.
     This is not an architectural limitation.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes with a soft caveat.
     Alacritty is a terminal emulator with an ANSI parser and reference tests for sequences such as `erase_in_line`;
     `CONTRIBUTING.md` asks for bug reports and tests for changed terminal behavior.
     The caveat is that the committed `erase_in_line` reference test pins the current wrapped placement.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No.
     At default branch commit `407c3980`,
     `CONTRIBUTING.md:161-165` says:
@@ -727,7 +727,7 @@ There is nothing to add as a comment to an existing thread.
     ([`.github/pull_request_template.md:1`][alacritty-pr-template]).
     An agent-written issue or patch cannot truthfully satisfy this policy,
     and a human filing this agent-written draft would also carry language-model-generated content.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unlikely or leaning no for the flag change unless argued as a narrow correction.
     The maintainers deliberately made the current early return in issue #6159 and PR #6624,
     choosing Kitty's behavior in which `\e[0K` is ignored at the last column and the wrapline flag stays set.
@@ -736,7 +736,7 @@ There is nothing to add as a comment to an existing thread.
     No maintainer has declined a later request for this exact flag change,
     and no documented won't-fix entry was found;
     the finding is a deliberate merged choice rather than an open issue.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
     The diff in section `Minimal fix prototype` changes one existing arm in `clear_line`.
     The new test fails before the patch and passes after it;

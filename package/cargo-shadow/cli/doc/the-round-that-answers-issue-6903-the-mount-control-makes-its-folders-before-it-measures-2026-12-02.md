@@ -357,22 +357,27 @@ each pushed as it was made:
 
 ## What is not verified, and why
 
-- **The control on this workstation's own ZFS.**
-  Not run here:
-  this workstation may not mount,
-  and its pool is not this round's to change
-  (`doc/decision/cli-git-zfs-start-probe.md`).
-  The btrfs arm stands in for it because both file systems make a directory's size follow its entries,
-  which the positive control in each btrfs log measured.
-  The round that merges this branch runs the whole suite on the ZFS host,
-  and that run is where this control's green on ZFS is seen.
-- **Any file system other than btrfs and ext4.**
-  Two were measured.
-  XFS has a directory size that does not follow its entries either,
-  and it was not run.
-- **The suite as a whole on the machine.**
-  Only the one control was run there:
-  four arms of one run each,
-  because a whole suite there would have needed the `node` and `mise`
-  that the preparation did not install,
-  and because nothing else of the crate changed.
+### The control on this workstation's own ZFS
+
+Not run here:
+this workstation may not mount,
+and its pool is not this round's to change
+(`doc/decision/cli-git-zfs-start-probe.md`).
+The btrfs arm stands in for it because both file systems make a directory's size follow its entries,
+which the positive control in each btrfs log measured.
+The round that merges this branch runs the whole suite on the ZFS host,
+and that run is where this control's green on ZFS is seen.
+
+### Any file system other than btrfs and ext4
+
+Two were measured.
+XFS has a directory size that does not follow its entries either,
+and it was not run.
+
+### The suite as a whole on the machine
+
+Only the one control was run there:
+four arms of one run each,
+because a whole suite there would have needed the `node` and `mise`
+that the preparation did not install,
+and because nothing else of the crate changed.

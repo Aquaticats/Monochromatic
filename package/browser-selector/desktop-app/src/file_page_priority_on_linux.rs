@@ -1,5 +1,4 @@
-//! Decides which of the server's file pages are offered to helpers first
-//! by the paths of the files:
+//! Decides which of the server's file pages are offered to helpers first by the paths of the files:
 //! the server's program file first,
 //! then fonts and caches,
 //! then other files,

@@ -2,8 +2,7 @@
 //!  a corpus row that breaks a track invariant is rejected with its corpus path
 //!  before any report math runs.
 //! Why:
-//!  an empty bin list used to panic inside the probe slicing and a zero bin width
-//!  divided by zero in the scoring,
+//!  an empty bin list used to panic inside the probe slicing and a zero bin width divided by zero in the scoring,
 //!  while the operator saw a generic error that did not name the corpus file.
 
 use std::fs;

@@ -9,7 +9,8 @@ and infrastructure automation.
 
 ## Highlights
 
-**Minimal MCP server**:
+### Minimal MCP server
+
 [`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol revision 2026-07-28 over stdio,
 with three runtime dependencies:
 one workspace module,
@@ -26,7 +27,8 @@ this package implements only JSON-RPC 2.0,
 `tools/list`,
 and `tools/call`.
 
-**Coding-agent infrastructure**:
+### Coding-agent infrastructure
+
 [`claude-code-plugin`](package/claude-code-plugin/) packages Claude Code hooks and plugins
 (guardrail,
 statusline,
@@ -42,7 +44,8 @@ usage projection,
 shell-command analysis,
 terminal titles) lives in [`agent-harness-shared`](package/agent-harness-shared/).
 
-**Unified linter**:
+### Unified linter
+
 [`linter/monochromatic-lint`](package/linter/monochromatic-lint/) is one Rust executable
 that lints Rust,
 Markdown,
@@ -55,7 +58,8 @@ under the root `monochromatic-lint.config.jsonc`,
 from `pants --no-pantsd export-codegen //:lint` and `//:format`.
 A sibling Gradle-based Kotlin linter lives in [`linter/kotlin`](package/linter/kotlin/).
 
-**Policy-aware git tooling**:
+### Policy-aware git tooling
+
 [`git-policy-cli`](package/git-policy/cli/) wraps git with policy guards
 (rejecting bulk staging and pathspec-less commits,
 guarding worktree removal) as a native Rust executable configured by data in the settings file,
@@ -64,7 +68,8 @@ guarding worktree removal) as a native Rust executable configured by data in the
 for banned tokens and leaked credentials,
 with a coverage-guided [`cargo-fuzz` harness](package/forbidden-strings/cli.fuzz/).
 
-**Custom Oxlint plugins**:
+### Custom Oxlint plugins
+
 [`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness across 20+ rules with fixture-based tests,
 replacing the slow eslint-plugin-jsdoc integration that previously required ESLint.
 [`oxlint-no-restricted-syntax`](package/oxlint-plugin/no-restricted-syntax/)
@@ -76,7 +81,8 @@ alongside [`stylistic`](package/oxlint-plugin/stylistic/),
 [`prefer-readonly-parameter-type`](package/oxlint-plugin/prefer-readonly-parameter-type/),
 and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 
-**Wayland-native desktop applications**:
+### Wayland-native desktop applications
+
 [`system-monitor/app`](package/system-monitor/app/) draws everything the computer reports as line graphs on one page,
 the used space of ZFS pools included.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
@@ -91,7 +97,8 @@ and [`paired-text`](package/music-player/paired-text/) to fit long folder and tr
 The desktop app also uses [`search-core`](package/music-player/search-core/) for its library search;
 Android does not depend on it yet.
 
-**Security-audited dependency selection**:
+### Security-audited dependency selection
+
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
 for every non-trivial dependency.
 Framework selection rejected Elysia after discovering an RCE vulnerability chain
@@ -100,13 +107,15 @@ through `new Function()` code generation
 and measuring a 45x performance regression (3,853 vs 175,951 req/s) when AOT compilation was disabled.
 See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full analysis of h3 vs Elysia vs Hono.
 
-**Monorepo-aware CSS build tool**:
+### Monorepo-aware CSS build tool
+
 [`build-tool-css`](package/css/cli/) resolves `@import` through `package.json` exports mappings and `node_modules`,
 processes custom `@mixin`/`@apply` syntax,
 and generates CSS strings for Shadow DOM injection,
 all without native binaries.
 
-**OpenTofu firewall automation**:
+### OpenTofu firewall automation
+
 [`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges from 7 CDN sources (Cloudflare,
 CloudFront,
 Fastly,
@@ -117,13 +126,15 @@ Coolify),
 summarizes them to minimize Hetzner firewall rule count,
 and caches ASN lookups for 30 days with graceful fallback to expired cache on fetch failure.
 
-**Custom typeface from SVG geometry**:
+### Custom typeface from SVG geometry
+
 [`typeface-aquaticat`](package/typeface/aquaticat/) parses a master glyph strip SVG,
 expands stroked outlines into filled contours using polygon offset math,
 assembles an OpenType font via opentype.js,
 and converts to WOFF2 through fonttools.
 
-**Inference canary (paused)**:
+### Inference canary (paused)
+
 [`inference-canary`](package-paused/dev-script/inference-canary/) runs five
 code-generation probes against LLM models in parallel,
 each executing inside a locked-down Podman container (no network,
@@ -214,7 +225,28 @@ The initial install provides Node,
 `file-enforcer`,
 Pants and the managed `chromapm` executable.
 Its checkout link lives in `.cache/chromapm-bin`.
-Put that folder on `PATH` for the checkout's tools.
+
+Let `chromapm` put the checkout's folders on `PATH` whenever you `cd` into it.
+The first command writes one line into the start file of each of your shells
+(fish,
+bash,
+zsh and PowerShell 7),
+and links `~/.local/bin/chromapm` to the newest installed copy when no `chromapm` is on your `PATH`,
+so a new terminal finds the program the line starts.
+The second one says that this checkout may do it:
+
+```sh
+./.cache/chromapm-bin/chromapm init --every-shell
+./.cache/chromapm-bin/chromapm allow
+```
+
+Then open a new terminal in the checkout.
+Its tools are commands there,
+and they are gone when you leave the folder.
+When your `PATH` lacks `~/.local/bin`,
+the answer says so and names the start-file lines that put it there in each shell.
+[How the list of folders works](package/chromapm/cli/README.md#folders-a-checkout-adds-to-path).
+
 In an existing checkout,
 run the following command to install the locked versions.
 
@@ -228,40 +260,18 @@ it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
 Then install dependencies and build all packages in two steps,
-because the build starts package tools from `node_modules/.bin`,
-and load the checkout's environment variables before Pants runs the build:
+because the build starts package tools from `node_modules/.bin`:
 
 ```sh
 pants --no-pantsd export-codegen //:prepare.pnpm
-export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
-# bash; in fish run: ./node_modules/.bin/launcher shell --shell fish | source
-eval "$(./node_modules/.bin/launcher shell --shell bash)"
 pants --no-pantsd run //:prepareAndBuild
 ```
 
-The build's Android,
-Kotlin and Rust tasks read `ANDROID_HOME`,
-`JAVA_HOME` and `RUSTUP_TOOLCHAIN` from that environment.
-
-That install writes the environment launcher's pnpm shim at `node_modules/.bin/launcher`.
-From the checkout root,
-run one program with the checkout's computed `PATH` and variables through it:
-
-```sh
-./node_modules/.bin/launcher exec -- node --version
-```
-
-A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
-A systemd user unit names the checkout in `WorkingDirectory` and starts the launcher with `node` by name,
-which systemd resolves in its fixed search path:
-
-```ini
-[Service]
-WorkingDirectory=/path/to/Monochromatic
-ExecStart=node /path/to/Monochromatic/package/environment/launcher/bundle/node/bin.mjs exec -- pants --version
-```
-
-[The launcher README](package/environment/launcher/README.md) explains each form.
+The build's Android and Kotlin tasks read `JAVA_HOME`,
+`ANDROID_HOME` and `ANDROID_SDK_ROOT` from the settings of the account,
+which name the links `<data home>/monochromatic-dev/toolchain/java/current` and
+`<data home>/monochromatic-dev/toolchain/android-sdk/current` that `chromapm install` makes.
+The Rust tasks use rustup's default toolchain.
 
 ### Tool inventory and drift
 
@@ -293,13 +303,12 @@ installation routes and cleanup previews.
 
 All builds and tasks use Pants over the committed `BUILD` files.
 From the checkout root,
-run one program with the checkout's computed `PATH` and variables through the environment launcher:
-`./node_modules/.bin/launcher exec -- <program>`.
-Load them into the current shell before the bare `pants` commands below with
-`eval "$(./node_modules/.bin/launcher shell --shell bash)"`
-(or `./node_modules/.bin/launcher shell --shell fish | source` in fish).
-A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher bundle,
-as shown in the [launcher README](package/environment/launcher/README.md).
+the checkout's folders are on `PATH`,
+so the bare `pants` commands below find the locked programs.
+A program started without a shell,
+such as a systemd user unit,
+needs the full path to the program it starts,
+because systemd's fixed search path does not hold the checkout's tools.
 Never invoke raw tools (`tsrs`,
 `tsdown`,
 `bun test`,
@@ -394,46 +403,46 @@ package-deprecated/         Deprecated packages retained for reference
 
 ## Technical stack
 
-- **Task runner**:
+- Task runner:
   [Pants](doc/runbook/pants.md) over the committed `BUILD` files,
   with Node inline scripts for cross-platform task logic,
-  and the environment launcher (`package/environment/launcher`) for the checkout's `PATH` and variables
+  and chromapm's shell hook for the checkout's folders on `PATH`
 - **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
   locked tool versions,
   per-worktree links and account-wide installations.
-- **Runtime**:
+- Runtime:
   [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.
   Bun stays installed only for explicit Bun islands,
   such as the runtime-error fixtures.
-- **Package manager**:
+- Package manager:
   [pnpm](https://pnpm.io/) workspaces with catalog dependency management and isolated node_modules
-- **Bundler**:
+- Bundler:
   [tsdown](https://tsdown.dev/) (Rolldown-based)
-- **Languages**:
+- Languages:
   TypeScript 7 with `tsrs` for type checking;
   Rust on the nightly toolchain as standalone crates without a root Cargo workspace
   (see [`doc/decision/no-root-cargo-workspace.md`](doc/decision/no-root-cargo-workspace.md));
   Kotlin on Gradle for the Android app,
   IntelliJ plugin,
   and Kotlin linter
-- **Linters**:
+- Linters:
   Oxlint (with custom JS plugins for TSDoc and restricted syntax),
   the in-repo pluggable Rust linter plus Clippy,
   detekt,
   Harper (prose)
-- **Formatter**:
+- Formatter:
   dprint (orchestrates all formatters including oxlint auto-fix)
-- **Testing**:
+- Testing:
   `@monochromatic-dev/test-harness-core` unit files executed through Pants targets,
   Playwright in Podman for browser and e2e tests,
   `cargo-fuzz` for coverage-guided fuzzing
-- **HTTP framework**:
+- HTTP framework:
   [h3](https://h3.dev/) for server applications
-- **Desktop UI**:
+- Desktop UI:
   GTK4,
   Slint,
   and Electron
-- **Infrastructure**:
+- Infrastructure:
   OpenTofu,
   Hetzner Cloud,
   Caddy,

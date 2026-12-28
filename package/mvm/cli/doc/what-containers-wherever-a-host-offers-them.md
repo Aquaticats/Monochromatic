@@ -26,11 +26,9 @@ and the refusal names every passed-over offer and suggests `--needs-vm`.
 A container request that names an image or location is told that leaving the
 flag out brings Beam back when the offer plan excludes it.
 What is checked:
-the unit tests in
-`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`,
+the unit tests in `src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`,
 `src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`
-and
-`src/backend/asks-each-place-in-turn/plan-cloud-offers-beam-container-notes.unit.test.ts`,
+and `src/backend/asks-each-place-in-turn/plan-cloud-offers-beam-container-notes.unit.test.ts`,
 the existing price-list,
 virtual-provider and MCP suites,
 `lint.types` and `lint` for `package/mvm/cli` and `package/mcp/mvm`,
@@ -40,8 +38,7 @@ with each host's listing read after the destroy showed none of mvm's stood.
 The real Beam sandbox probe behind `run-commit` preparation is recorded in
 [what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md).
 What is open:
-no live run was made of a container through `auto` itself
-beyond the direct route runs above,
+no live run was made of a container through `auto` itself beyond the direct route runs above,
 no full live `run-commit` ran through `auto`,
 and AWS has no mvm backend yet,
 so no AWS container route exists.
@@ -59,8 +56,7 @@ asked whether another company's cheaper machine may take a job before a containe
 "Cheapest first."
 The record is
 [the owner answers of 2026-12-19](../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
-sections "Work that can run in a container never runs in a virtual machine" and
-"Cutting waste is automatic".
+sections "Work that can run in a container never runs in a virtual machine" and "Cutting waste is automatic".
 
 ## What a job declares
 
@@ -71,8 +67,7 @@ and `needs` on a create request declare a need only a virtual machine meets:
 `own-kernel`,
 `kernel-modules`,
 `kvm`,
-`nested-podman` and
-`container-kernel-missing-system-call`.
+`nested-podman` and `container-kernel-missing-system-call`.
 With none declared a container can run the job,
 and the virtual provider gives it to the cheapest offer of either kind.
 A local-only request
@@ -80,8 +75,7 @@ A local-only request
 a Windows image,
 `--screen on`,
 `--network none`,
-a local custom template)
-is also one only a virtual machine meets.
+a local custom template) is also one only a virtual machine meets.
 
 The wrapper's guest recipe declares `kernel-modules` on its creates,
 and the ZFS binding's guest recipe declares `kernel-modules` on its creates.
@@ -109,10 +103,8 @@ A container job's offers are:
   0.2800 USD per hour at those floors,
   where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance),
   in region `global`;
-- Google Cloud Run jobs at the smallest allowed Cloud Run size meeting the
-  floors (at least 1 vCPU and 512 MiB;
-  the allowed vCPU values and their
-  memory ceilings come from
+- Google Cloud Run jobs at the smallest allowed Cloud Run size meeting the floors (at least 1 vCPU and 512 MiB;
+  the allowed vCPU values and their memory ceilings come from
   <https://cloud.google.com/run/docs/configuring/jobs/cpu> and
   <https://cloud.google.com/run/docs/configuring/jobs/memory-limits>,
   read 2026-12-20),
@@ -121,8 +113,7 @@ A container job's offers are:
   (`services/152E-C115-5142/skus`,
   the `Jobs CPU in <region>` and `Jobs Memory in <region>` rows,
   read 2026-12-20:
-  for example `us-central1` CPU 0.000018 USD per vCPU-second and memory
-  0.000002 USD per GiB-second,
+  for example `us-central1` CPU 0.000018 USD per vCPU-second and memory 0.000002 USD per GiB-second,
   which is 0.0648 and 0.0072 USD per hour).
 
 A virtual-machine job's offers are unchanged from round 4a:
@@ -142,7 +133,7 @@ A name-taken or request refusal stops the create.
 
 ## The container routes
 
-- **`podman`**:
+- `podman`:
   `podman create --name mvm-<name> --label mvm=true ...`,
   `podman start`,
   `podman exec <name> /bin/sh -c <line>`,
@@ -151,32 +142,29 @@ A name-taken or request refusal stops the create.
   and `podman rm --force`.
   `MVM_PODMAN_COMMAND` names a stand-in command.
   The default image is `docker.io/library/alpine:latest`.
-- **`beam-container`**:
+- `beam-container`:
   `beam container create --name mvm-<name> --cpu ... --memory ... --ttl 900 --format json`,
   `beam container exec <id> -- /bin/sh -c <line>`,
   `beam container cp`,
   `beam container list --format json`,
   and `beam container stop <id>`.
   The route never asks for a VM-backed sandbox.
-  It stores the container identifier in
-  `~/.local/share/mvm/container-routes/beam-container/<name>.json`
+  It stores the container identifier in `~/.local/share/mvm/container-routes/beam-container/<name>.json`
   (moved by `MVM_CONTAINER_ROUTES_DIR`).
   Beam's container CLI takes no image reference and no location,
   so both are refused there.
-- **`gcloud-run`**:
+- `gcloud-run`:
   `gcloud run jobs create mvm-<name> --image=... --region=... --cpu=... --memory=...Mi --command=/bin/sh,-c --labels=mvm=true,mvm-name=<name>`,
   `gcloud run jobs execute mvm-<name> --region=... --args=<line> --wait`,
   reading logs through `gcloud logging read`,
   `gcloud run jobs list --region=...`,
   and `gcloud run jobs delete --region=...`.
   The region comes from the offer or `us-central1`,
-  and the job's region and name live in
-  `~/.local/share/mvm/container-routes/gcloud-run/<name>.json`.
+  and the job's region and name live in `~/.local/share/mvm/container-routes/gcloud-run/<name>.json`.
   A plain `run` or `exec` prints the command's own standard output and error
   and ends with the command's own exit code once its execution ends,
   read from Cloud Logging entries with both streams apart.
-  A command line holding a comma is refused because Cloud Run passes its
-  command through a comma-separated flag.
+  A command line holding a comma is refused because Cloud Run passes its command through a comma-separated flag.
   File push and pull are refused because a job has no standing filesystem,
   so `run-commit` has no port for this route.
 
@@ -196,20 +184,15 @@ it has no container route.
 
 ## What rests on what
 
-The stand-in tests in
-`src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`
-show:
+The stand-in tests in `src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts` show:
 a container job takes a Beam container on the spot tier before Beam's machine of the same price,
 a cheaper machine of another company before that container,
 and the next cheapest offer when one has no room or its quota is full,
 this workstation's Podman first while `LXO` admits it,
-a virtual-machine job takes the cheapest virtual-machine offer and never a
-container,
+a virtual-machine job takes the cheapest virtual-machine offer and never a container,
 and a Cloud Run job is taken only after every cheaper machine refused.
-The fixture Cloud Run rates in
-`src/backend/price-lists/fixture.price-lists.ts` are copied from the Cloud
+The fixture Cloud Run rates in `src/backend/price-lists/fixture.price-lists.ts` are copied from the Cloud
 Billing Catalog response read on 2026-12-20,
 and no claim about the live service rests on them.
 The real runs are recorded in the run's report and kept logs;
-their listing reads after destroy are the evidence that no container of mvm's
-stood.
+their listing reads after destroy are the evidence that no container of mvm's stood.

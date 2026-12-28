@@ -30,12 +30,12 @@ the syscall duration sum is the kernel time the trace reports for each call.
 
 ## Where the time went
 
-- **Startup,
-  Git directory lookup and the start's own record**:
+- Startup,
+  Git directory lookup and the start's own record:
   71 traced calls,
   3.876 ms wall span,
   0.564 ms syscall duration sum.
-- **The walk of Git directories**:
+- The walk of Git directories:
   511 directory paths opened,
   1,022 `getdents64` calls,
   2,555 traced calls,
@@ -46,8 +46,8 @@ the syscall duration sum is the kernel time the trace reports for each call.
   `fstat` 2.745 ms,
   `close` 2.448 ms).
   It read no `.git/rr-cache` folder and no record folder.
-- **The record folder window,
-  its record reads and its sweep**:
+- The record folder window,
+  its record reads and its sweep:
   6 `getdents64` calls of the folder,
   512 distinct record files opened,
   4,343 traced calls,
@@ -61,8 +61,8 @@ the syscall duration sum is the kernel time the trace reports for each call.
   `unlinkat` 1 call for 0.255 ms,
   `newfstatat` 1 call for 0.007 ms).
   The sweep removed one record.
-- **After the pass,
-  before the real Git start**:
+- After the pass,
+  before the real Git start:
   3,073 traced calls,
   110.101 ms wall span,
   21.639 ms syscall duration sum.

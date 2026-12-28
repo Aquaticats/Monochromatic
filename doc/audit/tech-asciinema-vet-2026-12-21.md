@@ -1105,7 +1105,7 @@ Evidence limits:
 
 ## Result and conditions
 
-**Usable with named conditions.**
+### Usable with named conditions
 
 Lock version `3.2.1` and these release artifacts through `chromapm`:
 

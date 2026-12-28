@@ -34,8 +34,7 @@ use crate::podman_words::{
 /// Why:
 /// A bound is needed so nothing waits without end;
 /// one `podman ps --quiet` answers in well under this on a loaded computer,
-/// and the refusal only needs to tell
-/// zero containers from some.
+/// and the refusal only needs to tell zero containers from some.
 const LIST_LIMIT: Duration = Duration::from_secs(120);
 
 /// The command words for a system command as a person would type them after `podman`.

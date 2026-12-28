@@ -7,8 +7,7 @@ The owner told Codex,
 Please pick up everything relevant."
 
 Asked how the [pause on older issues][pause] applies within that scope,
-the owner chose
-"A.
+the owner chose "A.
 Reopen relevant older issues,
 prioritize active breakage,
 and respect separate holds (recommended)."
@@ -16,8 +15,7 @@ This resumes work on outstanding issues in these areas.
 The assignment does not change the status of unrelated projects or reopen completed GitHub tickets.
 
 Asked about [Windows guests][guests],
-the owner chose
-"A.
+the owner chose "A.
 Include mvm Windows guests and keep native Windows and Mac work on hold (recommended)."
 This includes guest transfers in issue 7137 and guest agent verification in issue 1109.
 (The hold on native Windows and Mac work ended on 2026-12-25:
@@ -33,9 +31,7 @@ The [handover][queue] records current work and the evidence needed to finish it.
 
 ## Starting the shared daemon at 2026-12-21T14:22:38-05:00
 
-For [issue 7156](https://github.com/Aquaticats/Monochromatic/issues/7156)
-the owner chose
-"A.
+For [issue 7156](https://github.com/Aquaticats/Monochromatic/issues/7156) the owner chose "A.
 Allow only mvm’s exact standard daemon command,
 arguments and memory ceiling.
 Keep the guard for every other job.
@@ -49,8 +45,7 @@ The driver's slice and user manager checks still apply.
 
 ## Stopping verified test services recorded at 2026-12-20T23:27:24-05:00
 
-For the merged prompt worktrees in issue 7135 the owner chose
-"A.
+For the merged prompt worktrees in issue 7135 the owner chose "A.
 Stop only verified orphaned test services after checking identity,
 inactivity and pending work,
 then retry normal removal (recommended)."
@@ -65,15 +60,13 @@ Codex [verified the holders and retried normal removal][holders].
 
 ## One private registry command recorded at 2026-12-21T11:45:37-05:00
 
-For issue 6660 the owner first chose
-"A.
+For issue 6660 the owner first chose "A.
 Ship both built commands in the private registry package and test them without source files.
 This adds two release entry points to maintain.
 (Recommended)"
 
 Asked about the scan,
-the owner then chose
-"A.
+the owner then chose "A.
 Replace `mvm-scan-a-branch` with `mvm scan-a-branch` everywhere.
 This leaves one command to install.
 Outside scripts using the old name would need updating.
@@ -126,22 +119,19 @@ This check cites no owner sign-off on the implementation.
 Codex recorded the decisions on [image and installer verification][verify-guests].
 The owner answered each question on [issue 194](https://github.com/Aquaticats/Monochromatic/issues/194).
 
-For old cache entries the answer was
-"A.
+For old cache entries the answer was "A.
 Verify old downloads before use.
 If the original digest is unavailable,
 fetch and verify a replacement when online.
 Offline use can be blocked for an old file.
 (Recommended)"
 
-For the Windows Server and VirtIO ISOs the answer was
-"A.
+For the Windows Server and VirtIO ISOs the answer was "A.
 Compare both cached ISOs to fresh HTTPS downloads and pin matching copies in the repository.
 This costs about 6.9 GB of downloads and requires review when a file changes.
 (Recommended)"
 
-For the moving ReactOS build the answer was
-"A.
+For the moving ReactOS build the answer was "A.
 Keep following nightlies.
 Identify the first download as unverified,
 then record its digest for later corruption checks.
@@ -159,15 +149,13 @@ Codex asked about [the sharing options][share-plan].
 The [guest commands issue][guest-commands-issue] concerns `mvm`,
 `vmsync` and the mvm MCP server.
 
-The owner chose
-"A.
+The owner chose "A.
 Keep separate commands and packages,
 with one shared name checker.
 This keeps the releases independent and adds a small shared dependency.
 (Recommended)"
 
-For the backend boundary the owner chose
-"A.
+For the backend boundary the owner chose "A.
 Share validation,
 transfer operations,
 result handling and ready messages.
@@ -175,8 +163,7 @@ Keep provider-specific steps and the existing MCP byte counts.
 This leaves some repeated command structure.
 (Recommended)"
 
-For the [Pi readers][readers] the owner chose
-"A.
+For the [Pi readers][readers] the owner chose "A.
 Share a lightweight configuration package under `agent-harness-shared`.
 Preserve explicit home overrides and project precedence.
 Each reader gains a workspace dependency.
@@ -210,9 +197,7 @@ This answer does not request a transfer of path generation from file-enforcer to
 The [execution plan][pi-entry] records the distinction between lookup and limits.
 There is no acceptance of the implementation here.
 
-For [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584)
-the owner chose
-"A.
+For [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584) the owner chose "A.
 Count once per session and event in Pi.
 More repetitions are visible and old rows may be trimmed sooner.
 (Recommended)"

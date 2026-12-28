@@ -354,7 +354,7 @@ and three more worth acting on.
 All four are fixed (`7e7738b6d`,
 `ae52ca975`):
 
--   **Distinctness was the wrong invariant.**
+-   Distinctness was the wrong invariant.
     Every relation in the version 2 reader joins BY POSITION,
     so a ledger naming slice 1 then slice 0 agrees with its own permuted evidence,
     with the other lane under the same permutation,
@@ -366,7 +366,7 @@ All four are fixed (`7e7738b6d`,
     and gaps are still increasing.
     Now strictly increasing,
     measured on `prepareDocumentPair` first.
--   **A label is not a shape.**
+-   A label is not a shape.
     The schema guard read `artifactSchemaVersion` and never the body,
     so a version 1 artifact relabelled as version 2 passed it,
     was skipped by the scheduler,
@@ -376,7 +376,7 @@ All four are fixed (`7e7738b6d`,
     so three unversioned generations collapsed into one
     phrase and a corrupt file collapsed with a sound artifact of an unreadable generation,
     which is how a refusal could tell an operator to preserve a corrupt file.
--   **The refusal order offered a remedy that does not work**:
+-   The refusal order offered a remedy that does not work:
     the build guard ran first,
     told the operator to set the drift opt-in,
     and the schema guard then refused anyway while the run logged a resume that never happened.

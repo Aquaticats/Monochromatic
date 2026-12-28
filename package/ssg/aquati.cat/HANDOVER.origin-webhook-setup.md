@@ -1,6 +1,6 @@
 # Setting up the origin's release webhook
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written 2026-12-05 by the session that built it;
 the owner has not run it yet.
 
@@ -151,15 +151,15 @@ TODO
 7.  Create the webhook in the browser,
     at `https://github.com/Aquaticats/aquati.cat-builds/settings/hooks/new`:
 
-    1.  **Payload URL**:
+    1.  Payload URL:
         `https://aquati.cat/hooks/aquati-cat-sysupdate`
-    2.  **Content type**:
+    2.  Content type:
         `application/json`
-    3.  **Secret**:
+    3.  Secret:
         the 40 hex characters from step 4
-    4.  **SSL verification**:
-        **Enable SSL verification**
-    5.  **Which events would you like to trigger this webhook?**:
+    4.  SSL verification:
+        Enable SSL verification
+    5.  Which events would you like to trigger this webhook?:
         **Let me select individual events.**,
         then tick **Releases** alone
     6.  **Active** ticked,
