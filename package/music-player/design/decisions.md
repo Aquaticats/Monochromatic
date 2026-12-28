@@ -6548,7 +6548,7 @@ wherever it runs.
 Narrowed on 2026-12-28 by the owner:
 "Change the alpha rule(s) to say auto publish only triggers for critical bug fix/perf work."
 Any other alpha is asked about first
-(`AGENTS.md` rule `ALR`).
+(`AGENTS.md` rule `WNR`).
 What an alpha leaves out,
 as told here,
 holds on.

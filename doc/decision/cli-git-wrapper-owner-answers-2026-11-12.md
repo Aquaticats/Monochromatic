@@ -258,7 +258,7 @@ Each pick is quoted as the owner gave it.
 - Narrowed on 2026-12-28:
   the owner lets only alphas for critical bug fix/perf work go out unasked,
   for these tools as for everything else
-  (`AGENTS.md` rule `ALR`).
+  (`AGENTS.md` rule `WNR`).
 - Widened on 2026-11-30 (written 2026-11-30T06:39:53-05:00):
   the owner chose "Release both,
   add them (Recommended)",

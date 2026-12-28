@@ -2159,7 +2159,11 @@ Older entries of agents were tagged on the same day.
 No record says which model wrote those,
 so their tag says only that an agent did.
 
-#### When to release: which alphas on GitHub need no question (ALR)
+#### When to release: which releases need no question (WNR)
+
+Alphas had a rule of their own,
+`ALR`,
+from 2026-12-26 to 2026-12-28.
 
 On 2026-12-26 a release of the music player had failed twice on tests that are red now and then,
 and the owner wrote to the session that ran it:
@@ -2180,7 +2184,25 @@ and then narrowed the rule:
 
 Every other alpha is asked about first,
 which is how **Claude** read the words.
-The rule speaks of GitHub releases only:
+
+Minutes later the owner asked what Claude thought of `WNR`,
+which since 2026-12-13 had said "Release only at a milestone,
+for a critical fix,
+or when the component has no planned changes",
+so that planned changes share one release and its compute.
+Claude answered that nobody had said what a milestone is,
+that "no planned changes" lets a release out only because nothing else is coming,
+and that no rule in `AGENTS.md` said a plain release is asked about,
+though the owner had answered so on 2026-11-23
+([the answer](../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)).
+It proposed one rule in place of both,
+word for word as it stands now.
+The owner:
+
+> Do it.
+
+Asking once the planned changes are in keeps the batching.
+What goes out unasked is a GitHub release only:
 a store,
 a package registry and a version without `-alpha.N` are as before.
 What such a release leaves out is a rule of its own,
