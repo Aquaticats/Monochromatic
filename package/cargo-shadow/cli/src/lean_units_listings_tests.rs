@@ -167,6 +167,7 @@ fn the_listings_text_for_a_thousand_trees_round_trips() {
 
 #[test]
 fn a_second_pass_asks_nothing_below_an_unchanged_target_folder() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (checkout, target, profile) = target_world(root.path());
     let deadline: Deadline = a_deadline_that_does_not_pass();
@@ -213,6 +214,7 @@ fn a_second_pass_asks_nothing_below_an_unchanged_target_folder() {
 
 #[test]
 fn a_profile_directory_that_appears_later_is_found_once_the_target_memory_ends() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (checkout, target, _profile) = target_world(root.path());
     let deadline: Deadline = a_deadline_that_does_not_pass();
@@ -259,6 +261,7 @@ fn a_profile_directory_that_appears_later_is_found_once_the_target_memory_ends()
 
 #[test]
 fn a_target_that_changed_is_walked_again_within_the_six_hours() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (checkout, target, _profile) = target_world(root.path());
     let deadline: Deadline = a_deadline_that_does_not_pass();
@@ -291,6 +294,7 @@ fn a_target_that_changed_is_walked_again_within_the_six_hours() {
 
 #[test]
 fn a_removed_target_leaves_the_record_after_the_next_pass() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (checkout, target, _profile) = target_world(root.path());
     let deadline: Deadline = a_deadline_that_does_not_pass();
@@ -321,6 +325,7 @@ fn a_removed_target_leaves_the_record_after_the_next_pass() {
 
 #[test]
 fn a_unit_that_became_old_enough_is_removed_while_the_target_memory_stands() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (checkout, target, profile) = target_world(root.path());
     let stale: Vec<PathBuf> = add_old_unit(
