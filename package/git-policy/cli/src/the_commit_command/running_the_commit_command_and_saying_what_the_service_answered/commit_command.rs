@@ -181,6 +181,16 @@ fn run_timed<F: RepositoryFacts>(
     // Every Git of this commit runs where the caller's `-C` chain already reached, with those tokens dropped, so one of
     //  them reaches no start twice (`where_the_commit_runs`).
     let (context, cwd): (GitContext, PathBuf) = where_the_commit_runs(command);
+    // PLANTED FAULT: one lookup of every tracked file in the commit path.
+    if let Ok(bytes) = std::fs::read(cwd.join(".git/index"))
+        && let Some(index) = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(bytes.as_slice(), 20)
+    {
+        use std::os::unix::ffi::OsStrExt as _;
+        for entry in index.entries {
+            let path = cwd.join(std::ffi::OsStr::from_bytes(entry.path.as_slice()));
+            let _ = std::fs::symlink_metadata(path);
+        }
+    }
     let invocation: CommitInvocation<'_> = CommitInvocation {
         context: &context,
         environment: command.environment,
