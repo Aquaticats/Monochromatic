@@ -31,7 +31,6 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     refuse_a_message_for,
     tell_unavailable,
 };
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::{
     Job,
     send,
@@ -131,35 +130,26 @@ pub(crate) async fn answer_request(
             git_dir,
             review_key,
             push_programs,
-        }) => {
-            if is_stopping() {
-                tell_unavailable(write_half).await;
-            } else {
-                match is_foreign(shared, git_dir.clone()).await {
-                    Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
-                    Some(false) => {
-                        // What: The programs and transport settings of the command that wrote these push records are held here, for the
-                        //  records it named.
-                        // Why:  Nothing of them is written (the two command lines can hold a password), and the round that runs a push
-                        //  looks them up by its record's id, so each push speaks and searches with the values of the command that asked
-                        //  for it (`push_record_waiting_for_its_programs`).
-                        for (id, programs) in push_programs {
-                            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
-                                git_dir.as_path(),
-                                id.as_str(),
-                                programs,
-                            );
-                        }
-                        if shared.work.send((git_dir, review_key)).is_ok() {
-                            let _touched = shared.queue.send(Job::Activity);
-                        } else {
-                            tell_unavailable(write_half).await;
-                        }
-                    }
-                    None => tell_unavailable(write_half).await,
+        }) => match is_foreign(shared, git_dir.clone()).await {
+            Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
+            Some(false) => {
+                // What: The programs and transport settings of the command that wrote these push records are held here, for the
+                //  records it named.
+                // Why:  Nothing of them is written (the two command lines can hold a password), and the round that runs a push
+                //  looks them up by its record's id, so each push speaks and searches with the values of the command that asked
+                //  for it (`push_record_waiting_for_its_programs`).
+                for (id, programs) in push_programs {
+                    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
+                        git_dir.as_path(),
+                        id.as_str(),
+                        programs,
+                    );
                 }
+                let _queued = shared.work.send((git_dir, review_key));
+                let _touched = shared.queue.send(Job::Activity);
             }
-        }
+            None => tell_unavailable(write_half).await,
+        },
         // What: The push records this command settled or removed can no longer run, so the values held against them are given
         //  up here.
         // Why:  A record the committing wrapper removed leaves nothing the service could learn it from, and one of the values
