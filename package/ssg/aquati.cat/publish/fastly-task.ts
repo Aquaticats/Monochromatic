@@ -50,6 +50,8 @@ const APP_DIRECTORY = 'fastly-serve';
 
 /**
  The publisher's own CLI, installed by that app.
+
+ Relative to the package directory, where {@link runStep} starts it.
  */
 const CLI = join(
   APP_DIRECTORY,
@@ -346,6 +348,9 @@ async function readManifestBuild({ build }: { readonly build: string; },): Promi
 /**
  Runs one publisher step, whose own output a person reads as it happens.
 
+ It starts in the package directory and not where this task was started: the CLI's path and `--project-dir` are both
+ relative to that directory, and the workflow starts every task at the repository root.
+
  @param arguments_ - the publisher's own words for this step
 
  @param env - child environment carrying the token when the task environment lacks it
@@ -368,6 +373,7 @@ async function runStep({
       CLI,
       arguments_,
       {
+        cwd: PACKAGE_ROOT,
         stdio: 'inherit',
         env,
       },

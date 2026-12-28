@@ -297,7 +297,7 @@
     "nothing-takes-time": "it holds changelog markdown only, so nothing in it takes time."
   },
   "package/music-player/design": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
+    "nothing-takes-time": "it holds the design drafts, comparison pages and decisions of the player only; no app loads them, so nothing in it takes a user's time."
   },
   "package/music-player/help": {
     "nothing-takes-time": "it holds help markdown only, so nothing in it takes time."

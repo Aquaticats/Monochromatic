@@ -160,7 +160,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: [
       '//package/git-policy/cli.container-tests:test.release-bins',
       '//package/linter/monochromatic-lint:test.{host,layout,property,syntax-only}',
-      '//package/mutation-test/cli-cargo-mutants:rust.test',
     ],
   },
   {
