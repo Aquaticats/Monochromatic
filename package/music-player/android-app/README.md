@@ -1346,7 +1346,7 @@ notification or another app,
 reads the kept value before its first sample.
 Every target is at least 48 dp high;
 a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
-TalkBack reads it as a slider named **Volume** with its percentage.
+TalkBack reaches the slider once and reads it as a slider named **Volume** with its percentage.
 
 ## Memory for track levels in Settings
 
@@ -2258,6 +2258,12 @@ tint,
 state layer,
 bold or size change;
 hover and press keep their own state layers.
+The deck's position slider and the Settings volume slider are one TalkBack stop each,
+at the slider node itself:
+the position slider says **Track position** and its elapsed and total time,
+such as **0:03 of 0:12**,
+and the volume slider says **Volume** and its percentage.
+A TalkBack slider step moves the position by a twentieth of the song and the volume in whole percentages.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
 a spec of widths,
 gap and square-corner radius,

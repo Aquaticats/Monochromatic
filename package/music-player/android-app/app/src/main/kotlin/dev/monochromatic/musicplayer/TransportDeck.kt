@@ -63,6 +63,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -110,8 +111,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 
 // What:     Imports from `androidx.compose.ui` bring in modifiers, colors, vectors, text
-//           measurement, density, layout direction, and semantics.
-// Why:      The mode control measures labels and publishes radio semantics for each segment.
+//           measurement, density, layout direction, focus handles, and semantics.
+// Why:      The mode control measures labels and publishes radio semantics for each segment,
+//           and the seek slider repeats the focus and progress semantics clearing removes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -124,17 +126,26 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.requestFocus
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -757,6 +768,19 @@ internal fun progressFractionFor(positionSec: Double, durationSec: Double): Floa
     return fraction.coerceIn(0f, 1f)
 }
 
+// What:     `internal fun seekStateDescription(...)` words the slider's current and total time as one phrase.
+// Why:      TalkBack reads the slider's state after its name, and its own fraction of a unitless range says nothing
+//           about the song; the deck's two clocks say the same times in a form a listener knows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const seekStateDescription = (positionSec: number, durationSec: number): string =>
+//   `${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}`;
+// ```
+/** Returns the seek slider's spoken state, such as `0:03 of 0:12`, from the same clocks the deck shows. */
+internal fun seekStateDescription(positionSec: Double, durationSec: Double): String =
+    "${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}"
+
 // What:     `private fun deckIcon(...)` builds one 24dp glyph from a single path string.
 // Why:      The check, play, pause, and skip glyphs need no extended icon artifact in production.
 //
@@ -866,19 +890,71 @@ private fun seekRow(positionSec: Double, durationSec: Double, enabled: Boolean, 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
         )
+        // What:     `fraction` is the playhead as 0..1; `sliderState` mirrors it for the thumb; `sliderSource`,
+        //           `sliderFocusRequester` and `sliderFocused` serve the ring and the repeated semantics.
+        // Why:      the deck passes a position in seconds, while the Material slider moves in a fraction;
+        //           clearing the slider's semantics removes its focus state and action, which the block repeats.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fraction = progressFractionFor(positionSec, durationSec);
+        // const sliderState = useSliderState({ value: fraction });
+        // const sliderSource = useInteractionSource();
+        // const sliderFocusRequester = useRef<HTMLElement>(null);
+        // const sliderFocused = useFocusState(sliderSource);
+        // ```
+        /** Fraction of the track the playhead stands at. */
+        val fraction: Float = progressFractionFor(positionSec, durationSec)
         /** Slider state whose thumb is re-pinned to the playback fraction on every recomposition. */
         val sliderState = rememberSliderState()
-        sliderState.value = progressFractionFor(positionSec, durationSec)
+        sliderState.value = fraction
         /** Source the slider and its thumb share, so the thumb can show the focus ring (D117). */
         val sliderSource = remember { MutableInteractionSource() }
+        /** Requests keyboard focus for the slider from its screen-reader focus action. */
+        val sliderFocusRequester: FocusRequester = remember { FocusRequester() }
+        /** Whether the slider holds keyboard focus, read from its shared interaction source. */
+        val sliderFocused: Boolean by sliderSource.collectIsFocusedAsState()
+        // What:     `Slider(...)` with `clearAndSetSemantics` on its own modifier, repeating the range, progress,
+        //           disabled and focus semantics that clearing removes.
+        // Why:      Material 3 1.5.0's `progressSemantics` makes the slider merge descendants, while its thumb
+        //           carries a semantics child; Compose's `SemanticsNode.emitFakeNodes` then puts content
+        //           description on a separate fake child, so TalkBack stops at the value and then at the name.
+        //           Clearing descendants leaves one node with the name, time and range, and the repeated focus
+        //           action keeps keyboard focus through the slider's own `focusable`.
         Slider(
             enabled = enabled,
             state = sliderState,
-            onValueChange = { fraction -> onSeek(fraction.toDouble() * durationSec) },
+            onValueChange = { value -> onSeek(value.toDouble() * durationSec) },
             modifier = Modifier
                 .weight(1f)
-                .semantics {
+                .focusRequester(sliderFocusRequester)
+                .clearAndSetSemantics {
                     contentDescription = "Track position"
+                    stateDescription = seekStateDescription(positionSec, durationSec)
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f, 0)
+                    setProgress { requested ->
+                        /** Fraction a screen reader asked for, inside the slider's range. */
+                        val target: Float = requested.coerceIn(0f, 1f)
+                        if (target != fraction) {
+                            onSeek(target.toDouble() * durationSec)
+                        }
+                        true
+                    }
+                    if (enabled) {
+                        // What: republishes whether the slider holds keyboard focus.
+                        // Why: `clearAndSetSemantics` drops the focus state that `focusable` supplies.
+                        focused = sliderFocused
+                        // What: republishes the screen reader's RequestFocus action.
+                        // Why: keyboard focus must still reach the slider when TalkBack asks for it.
+                        requestFocus {
+                            sliderFocusRequester.requestFocus()
+                            true
+                        }
+                    } else {
+                        // What: republishes the disabled state.
+                        // Why: `clearAndSetSemantics` drops the disabled property of the Material slider.
+                        disabled()
+                    }
                 },
             interactionSource = sliderSource,
             thumb = {
