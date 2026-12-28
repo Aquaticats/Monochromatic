@@ -39,6 +39,10 @@ use slint::{
 use crate::AppWindow;
 /// Imports the host trait that the recording host implements.
 use crate::ui_host::Host;
+/// Imports the accessibility string property that the focused item reports.
+use i_slint_core::accessibility::AccessibleStringProperty;
+/// Imports the accessibility role that the focused item reports.
+use i_slint_core::items::AccessibleRole;
 /// Imports the projection and the state updater of the screen.
 use crate::ui_screen::{
     project,
@@ -459,4 +463,26 @@ pub(crate) fn tab_labels(
             return focus_label(app);
         })
         .collect();
+}
+
+/// What:
+/// `focused_accessible` asks the item that itself holds keyboard focus for its accessible role and name.
+/// Why:
+/// a name left on a pointer area beside the focus stop answers an element search but is not what a screen reader
+/// hears while the keyboard is on the stop;
+/// only the focused item's own role and label prove it.
+pub(crate) fn focused_accessible(app: &AppWindow) -> (AccessibleRole, Option<String>) {
+    let window = app.window();
+    let inner = i_slint_core::window::WindowInner::from_pub(&window);
+    let label = app.global::<crate::Focus>().get_label().to_string();
+    let focus = inner
+        .focus_item
+        .borrow()
+        .upgrade()
+        .unwrap_or_else(|| panic!("no focused item while the focus label is {label:?}"));
+    let role = focus.accessible_role();
+    let label = focus
+        .accessible_string_property(AccessibleStringProperty::Label)
+        .map(|label| return label.to_string());
+    return (role, label);
 }

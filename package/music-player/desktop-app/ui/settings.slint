@@ -693,9 +693,6 @@ export component SettingsPage inherits Rectangle {
             width: 56px;
             height: 56px;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Back";
-            accessible-action-default => { root.back(); }
             clicked => {
                 Focus.ring-visible = false;
                 root.back();
@@ -706,6 +703,7 @@ export component SettingsPage inherits Rectangle {
         }
         back-stop := FocusStop {
             label: "settings-back";
+            spoken-name: "Back";
             x: 16px;
             y: 4px;
             width: 56px;
@@ -747,6 +745,7 @@ export component SettingsPage inherits Rectangle {
         // Settings list zone (8), which the window's key scope leaves to the list.
         list-focus := FocusStop {
             label: "settings-list";
+            accessible-role: none;
             zone: 8;
             activates: false;
             x: 0px;
@@ -877,8 +876,6 @@ export component SettingsPage inherits Rectangle {
                                         width: parent.width;
                                         height: parent.height;
                                         mouse-cursor: pointer;
-                                        accessible-role: button;
-                                        accessible-label: "Unlock";
                                         clicked => {
                                             Focus.ring-visible = false;
                                             root.unlock-keyring();
@@ -886,6 +883,7 @@ export component SettingsPage inherits Rectangle {
                                     }
                                     unlock-stop := FocusStop {
                                         label: "settings-keyring-unlock";
+                                        spoken-name: "Unlock";
                                         activated => { root.unlock-keyring(); }
                                     }
                                     FocusRing {

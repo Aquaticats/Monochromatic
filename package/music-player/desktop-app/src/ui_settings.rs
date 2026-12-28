@@ -29,7 +29,6 @@ use slint::ComponentHandle;
 /// the projection and the state accessors of the screen.
 use crate::ui_screen::{
     model_of,
-    project,
     read_screen,
     write_screen,
 };
@@ -286,14 +285,12 @@ fn wire_editor(app: &AppWindow) {
             );
         }
     });
-    let focus_weak = app.as_weak();
     app.on_editor_focus_changed(move |focused| {
-        if let Some(window) = focus_weak.upgrade() {
-            if let Some(editor) = current_editor() {
-                store_editor(editor.with_focus(focused));
-            }
-            project(&window);
+        if let Some(editor) = current_editor() {
+            store_editor(editor.with_focus(focused));
         }
+        // No window value depends on the field's focus, and reprojecting here would replace the editor's field model
+        // and destroy the Insert button that just took focus from the field.
     });
     let insert_weak = app.as_weak();
     app.on_editor_insert_field(move |index| {

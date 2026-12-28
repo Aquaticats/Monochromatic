@@ -317,6 +317,7 @@ export component FolderPickerPane inherits Rectangle {
     // window's key scope; this element only holds focus and reports the zone.
     list-stop := PlayerStop {
         label: "folder-list";
+        accessible-role: none;
         zone: 1;
         activates: false;
         gained => {

@@ -504,6 +504,7 @@ fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
         ] {
             let (app, watch, _done) = played_page(width, system, Permission::Refused);
             let row = only(&app, "PermissionsPage::notifications-touch");
+            let stop = only(&app, "PermissionsPage::notifications-stop");
             assert!(row.size().height >= TARGET_SIZE);
             assert!(row.absolute_position().x + row.size().width <= width);
             for (answer, word) in [
@@ -515,7 +516,7 @@ fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
                 app.set_notifications_status(status_words(answer).into());
                 settle();
                 assert_eq!(
-                    row.accessible_description().as_deref(),
+                    stop.accessible_description().as_deref(),
                     Some(format!("{sentence} {word}").as_str())
                 );
             }

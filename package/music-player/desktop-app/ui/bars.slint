@@ -84,8 +84,6 @@ component IconTarget inherits Rectangle {
         pressed: touch.pressed;
     }
     touch := TouchArea {
-        accessible-role: button;
-        accessible-label: root.label;
         mouse-cursor: pointer;
         clicked => {
             Focus.ring-visible = false;
@@ -97,6 +95,7 @@ component IconTarget inherits Rectangle {
     }
     stop := PlayerStop {
         label: root.stop-name;
+        spoken-name: root.label;
         activated => {
             root.clicked();
         }
@@ -184,8 +183,6 @@ component OpenPill inherits Rectangle {
         }
     }
     open-touch := TouchArea {
-        accessible-role: button;
-        accessible-label: "Open folder";
         mouse-cursor: pointer;
         clicked => {
             Focus.ring-visible = false;
@@ -197,6 +194,7 @@ component OpenPill inherits Rectangle {
     }
     open-stop := PlayerStop {
         label: "open-pill";
+        spoken-name: "Open folder";
         activated => {
             root.clicked();
         }
@@ -285,13 +283,6 @@ export component CoverTopRow inherits Rectangle {
             y: 12px;
         }
         trigger-touch := TouchArea {
-            accessible-role: button;
-            accessible-label: "Folder: " + root.folder-title;
-            accessible-expandable: true;
-            accessible-expanded: root.picker-open;
-            accessible-action-default => {
-                root.toggle-picker();
-            }
             mouse-cursor: pointer;
             clicked => {
                 Focus.ring-visible = false;
@@ -303,6 +294,9 @@ export component CoverTopRow inherits Rectangle {
         }
         trigger-stop := PlayerStop {
             label: "folder-trigger";
+            spoken-name: "Folder: " + root.folder-title;
+            accessible-expandable: true;
+            accessible-expanded: root.picker-open;
             activated => {
                 root.toggle-picker();
             }

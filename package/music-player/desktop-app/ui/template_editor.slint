@@ -174,8 +174,6 @@ export component TemplateEditor inherits Rectangle {
             width: 56px;
             height: 56px;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Back";
             clicked => {
                 Focus.ring-visible = false;
                 root.back();
@@ -186,6 +184,7 @@ export component TemplateEditor inherits Rectangle {
         }
         back-stop := FocusStop {
             label: "editor-back";
+            spoken-name: "Back";
             x: 16px;
             y: 4px;
             width: 56px;
@@ -243,9 +242,6 @@ export component TemplateEditor inherits Rectangle {
         }
         reset-touch := TouchArea {
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Reset to default";
-            accessible-action-default => { root.reset(); }
             clicked => {
                 Focus.ring-visible = false;
                 root.reset();
@@ -256,6 +252,7 @@ export component TemplateEditor inherits Rectangle {
         }
         reset-stop := FocusStop {
             label: "reset";
+            spoken-name: "Reset to default";
             activated => { root.reset(); }
         }
         FocusRing {
@@ -405,6 +402,7 @@ export component TemplateEditor inherits Rectangle {
                         y: 0px;
                         height: 16px;
                         text: "Template";
+                        accessible-role: none;
                         font-size: Theme.body-small;
                         vertical-alignment: center;
                         color: root.mistake-lines.length > 0 ? Theme.error : Theme.on-surface-variant;
@@ -418,6 +416,8 @@ export component TemplateEditor inherits Rectangle {
                     y: field-box.y + 8px;
                     width: field-box.width - 32px;
                     height: field-box.height - 16px;
+                    accessible-role: text-input;
+                    accessible-label: "Template";
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
                     single-line: false;
@@ -597,8 +597,6 @@ export component TemplateEditor inherits Rectangle {
                     width: parent.width;
                     height: 64px;
                     mouse-cursor: pointer;
-                    accessible-role: button;
-                    accessible-label: "Insert " + field.insert;
                     clicked => {
                         Focus.ring-visible = false;
                         root.insert-field(index);
@@ -606,6 +604,7 @@ export component TemplateEditor inherits Rectangle {
                 }
                 field-stop := FocusStop {
                     label: "insert-field-" + index;
+                    spoken-name: "Insert " + field.insert;
                     x: 0px;
                     y: 0px;
                     width: parent.width;

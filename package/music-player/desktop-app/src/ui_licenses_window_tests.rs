@@ -420,7 +420,7 @@ fn the_page_announces_its_list_and_its_back_button() {
     let list = only(&app, "LicensesPage::notice-list");
     assert_eq!(list.accessible_label().as_deref(), Some("License notices"));
     assert_eq!(list.accessible_role(), Some(AccessibleRole::List));
-    let back = only(&app, "LicensesPage::back-touch");
+    let back = only(&app, "LicensesPage::back-stop");
     assert_eq!(back.accessible_role(), Some(AccessibleRole::Button));
     assert_eq!(back.accessible_label().as_deref(), Some("Back"));
 }
@@ -503,7 +503,7 @@ fn escape_leaves_the_detail_on_narrow_windows_and_closes_wide_settings() {
 fn the_back_arrow_returns_to_settings_and_the_keyboard_is_on_the_licenses_row() {
     let app = open_settings_at(443.0);
     open_licenses_by_keyboard(&app);
-    only(&app, "LicensesPage::back-touch").invoke_accessible_default_action();
+    only(&app, "LicensesPage::back-stop").invoke_accessible_default_action();
     settle();
     assert_eq!(app.get_route(), Route::Settings.to_int());
     // Enter acts on the focused row: it is the Licenses row again, so the page opens a second time.

@@ -799,7 +799,11 @@ fn reset_to_default_sits_in_the_header_and_only_while_the_template_differs() {
         y + height <= 64.0 + 0.5,
         "Reset is in the 64 px header, at y {y}, not below the fields"
     );
-    reset.invoke_accessible_default_action();
+    let reset_action = elements(&app, "TemplateEditor::reset-stop")
+        .into_iter()
+        .next()
+        .expect("Reset carries the accessible action");
+    reset_action.invoke_accessible_default_action();
     advance(32);
     assert_eq!(
         app.get_editor_text().as_str(),

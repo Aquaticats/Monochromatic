@@ -99,8 +99,6 @@ component ModeSegment inherits Rectangle {
     in property <length> check-slot;
     // Horizontal padding on each side of the content, passed from the deck.
     in property <length> content-pad;
-    // Spoken label for assistive technology, with the full folder name in the shuffle segment.
-    in property <string> spoken;
     // Content color of the segment's surface, which tints the hover and pressed layer of an unselected segment.
     property <color> layer-tint: Theme.on-surface;
     // Opacity of the hover or pressed layer of an unselected segment: 8 percent on hover and 12 percent while pressed,
@@ -255,10 +253,6 @@ component ModeSegment inherits Rectangle {
     // Whole segment is the touch target, never smaller than 48px tall because the parent sets the height.
     segment-touch := TouchArea {
         mouse-cursor: pointer;
-        accessible-role: radio-button;
-        accessible-label: root.spoken;
-        accessible-checkable: true;
-        accessible-checked: root.selected;
         clicked => {
             Focus.ring-visible = false;
             root.activated();
@@ -757,11 +751,6 @@ export component TransportDeck inherits Rectangle {
         width: root.slider-w;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: slider;
-        accessible-label: "Track position";
-        accessible-value: root.elapsed-label;
-        accessible-value-minimum: 0;
-        accessible-value-maximum: root.duration-seconds;
         pointer-event(event) => {
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
                 root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
@@ -781,6 +770,11 @@ export component TransportDeck inherits Rectangle {
     seek-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "seek";
+        spoken-name: "Track position";
+        accessible-role: slider;
+        accessible-value: root.elapsed-label;
+        accessible-value-minimum: 0;
+        accessible-value-maximum: root.duration-seconds;
         zone: 3;
         activates: false;
         x: root.slider-x;
@@ -841,9 +835,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: "Previous track";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.previous();
@@ -886,6 +877,8 @@ export component TransportDeck inherits Rectangle {
     prev-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "previous";
+        spoken-name: "Previous track";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x;
         y: root.transport-y;
@@ -916,9 +909,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: root.playing ? "Pause" : "Play";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.toggle-play();
@@ -972,6 +962,8 @@ export component TransportDeck inherits Rectangle {
     play-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "play";
+        spoken-name: root.playing ? "Pause" : "Play";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x + root.target + root.control-gap;
         y: root.transport-y;
@@ -999,9 +991,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: "Next track";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.next();
@@ -1044,6 +1033,8 @@ export component TransportDeck inherits Rectangle {
     next-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "next";
+        spoken-name: "Next track";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x + 2 * (root.target + root.control-gap);
         y: root.transport-y;
@@ -1233,6 +1224,11 @@ export component TransportDeck inherits Rectangle {
         mode-stop := PlayerStop {
             enabled: Focus.player-active && !DeckState.disabled;
             label: "mode-group";
+            spoken-name: root.mode == 0 ? "Repeat track" : root.mode == 1 ? "Play in order"
+                : root.mode == 2 ? "Shuffle " + root.shuffle-folder-label : "Shuffle all folders";
+            accessible-role: radio-button;
+            accessible-checkable: true;
+            accessible-checked: true;
             zone: 4;
             activates: false;
             extra-key(event) => {
@@ -1266,7 +1262,6 @@ export component TransportDeck inherits Rectangle {
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;
-            spoken: "Repeat track";
             font-family: root.font-family;
             radius-tl: root.outer-r;
             radius-tr: root.rows == 4 ? root.outer-r : 0px;
@@ -1288,7 +1283,6 @@ export component TransportDeck inherits Rectangle {
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;
-            spoken: "Play in order";
             font-family: root.font-family;
             radius-tr: root.rows == 2 ? root.outer-r : 0px;
             activated => {
@@ -1310,7 +1304,6 @@ export component TransportDeck inherits Rectangle {
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;
-            spoken: "Shuffle " + root.shuffle-folder-label;
             font-family: root.font-family;
             radius-bl: root.rows == 2 ? root.outer-r : 0px;
             activated => {
@@ -1330,7 +1323,6 @@ export component TransportDeck inherits Rectangle {
             label-size: root.font-label;
             check-slot: root.check-slot;
             content-pad: root.content-pad;
-            spoken: "Shuffle all folders";
             font-family: root.font-family;
             radius-tr: root.rows == 1 ? root.outer-r : 0px;
             radius-br: root.outer-r;

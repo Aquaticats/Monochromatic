@@ -20,7 +20,7 @@ use std::path::{
     PathBuf,
 };
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use music_player::folder_chooser::{
     ChooserFailure,
     failure_message,
@@ -150,11 +150,14 @@ fn draw(
         let play = ElementHandle::find_by_accessible_label(app, "Play")
             .next()
             .or_else(|| {
-                return ElementHandle::find_by_element_type_name(app, "TouchArea").find(|area| {
-                    return area
-                        .accessible_label()
-                        .is_some_and(|label| return label.starts_with("Playback controls."));
-                });
+                return ElementQuery::from_root(app)
+                    .match_descendants()
+                    .match_predicate(|element| {
+                        return element
+                            .accessible_label()
+                            .is_some_and(|label| return label.starts_with("Playback controls."));
+                    })
+                    .find_first();
             })
             .map(|button| return box_of(&button))
             .expect("the Play button or the round button is drawn");

@@ -80,9 +80,6 @@ export component LicensesPage inherits Rectangle {
                 width: 56px;
                 height: 56px;
                 mouse-cursor: pointer;
-                accessible-role: button;
-                accessible-label: "Back";
-                accessible-action-default => { root.back(); }
                 clicked => {
                     Focus.ring-visible = false;
                     root.back();
@@ -93,6 +90,7 @@ export component LicensesPage inherits Rectangle {
             }
             back-stop := FocusStop {
                 label: "licenses-back";
+                spoken-name: "Back";
                 x: 16px;
                 y: 4px;
                 width: 56px;
@@ -125,6 +123,7 @@ export component LicensesPage inherits Rectangle {
     // It is a button zone, so Enter and Space are left alone and the window's shortcuts keep working.
     text-focus := FocusStop {
         label: "licenses-text";
+        accessible-role: none;
         zone: 6;
         activates: false;
         x: 0px;

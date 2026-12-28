@@ -134,6 +134,11 @@ mod ui_states_window_tests;
 #[path = "ui_first_run_window_tests.rs"]
 mod ui_first_run_window_tests;
 
+/// Window tests of the roles and names of the controls that take keyboard focus (D197).
+#[cfg(test)]
+#[path = "ui_control_names_window_tests.rs"]
+mod ui_control_names_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,

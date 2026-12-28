@@ -169,8 +169,6 @@ export component SearchPage inherits Rectangle {
             width: Theme.touch-target;
             height: Theme.touch-target;
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Back";
             clicked => {
                 Focus.ring-visible = false;
                 root.back();
@@ -181,6 +179,7 @@ export component SearchPage inherits Rectangle {
         }
         back-stop := FocusStop {
             label: "search-back";
+            spoken-name: "Back";
             x: root.content-start-x;
             y: (parent.height - Theme.touch-target) / 2;
             width: Theme.touch-target;
@@ -201,6 +200,8 @@ export component SearchPage inherits Rectangle {
             y: (parent.height - Theme.touch-target) / 2;
             width: root.width - root.content-start-x - Theme.touch-target - Theme.touch-target - root.end-inset;
             height: Theme.touch-target;
+            accessible-role: text-input;
+            accessible-label: "Search music";
             font-size: Theme.body-large;
             color: Theme.on-surface;
             single-line: true;
@@ -240,6 +241,7 @@ export component SearchPage inherits Rectangle {
             width: field.width;
             height: field.height;
             text: "Search music";
+            accessible-role: none;
             font-size: Theme.body-large;
             color: Theme.on-surface-variant;
             vertical-alignment: center;
@@ -277,8 +279,6 @@ export component SearchPage inherits Rectangle {
             height: Theme.touch-target;
             visible: field.text != "";
             mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Clear";
             clicked => {
                 Focus.ring-visible = false;
                 field.text = "";
@@ -287,11 +287,13 @@ export component SearchPage inherits Rectangle {
         }
         clear-stop := FocusStop {
             label: "search-clear";
+            spoken-name: "Clear";
             x: root.width - root.end-inset - Theme.touch-target;
             y: (parent.height - Theme.touch-target) / 2;
             width: Theme.touch-target;
             height: Theme.touch-target;
             enabled: field.text != "";
+            accessible-enabled: field.text != "";
             activated => {
                 field.text = "";
                 root.clear();

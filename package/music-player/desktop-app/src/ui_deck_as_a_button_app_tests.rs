@@ -13,7 +13,7 @@
 /// ```ts
 /// import { screen } from '@testing-library/dom';
 /// ```
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{ElementHandle, ElementQuery};
 /// What:
 ///     `ComponentHandle` gives a window its `window` and `global` methods.
 /// Why:
@@ -105,13 +105,14 @@ fn named(
     start: &str,
 ) -> Vec<ElementHandle> {
     let wanted = start.to_owned();
-    return ElementHandle::find_by_element_type_name(app, "TouchArea")
-        .filter(move |element| {
+    return ElementQuery::from_root(app)
+        .match_descendants()
+        .match_predicate(move |element| {
             return element
                 .accessible_label()
                 .is_some_and(|label| return label.starts_with(&wanted));
         })
-        .collect();
+        .find_all();
 }
 
 /// The button,
