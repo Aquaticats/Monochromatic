@@ -117,6 +117,7 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 ENV CARGO_HOME=/cargo
+ENV CARGO_BUILD_BUILD_DIR=/cargo/build
 # Name the Slint experimental language features the UI compiles, so build, check,
 # clippy, test, and run all agree. Slint 1.19.0 reads a comma-separated list of
 # kebab-case names and rejects any other value, '1' included (the boolean switch

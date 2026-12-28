@@ -1,6 +1,6 @@
 /**
  The shared download retry policy: how many times and how long a retry waits, the `curl` flags for a byte-checked
- download and for an existence question, and the retrying `fetch`.
+ download and for an existence question, the retrying `fetch`, and a retry with growing waits within a bound.
  */
 
 export {
@@ -9,6 +9,8 @@ export {
   curlDownloadRetryFlags,
   curlExistenceRetryFlags,
   fetchDownloadWithRetries,
+  retryWithGrowingWaits,
   type CurlRetryOptions,
   type FetchDownloadOptions,
+  type GrowingWaitRetryOptions,
 } from './download-retry.ts';

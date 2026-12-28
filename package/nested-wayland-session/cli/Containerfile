@@ -112,4 +112,5 @@ RUN arch="$(uname -m)" \
       | tar zxf - -C /usr/local/bin
 
 ENV CARGO_HOME=/cargo
+ENV CARGO_BUILD_BUILD_DIR=/cargo/build
 WORKDIR /work

@@ -208,3 +208,98 @@ export async function fetchDownloadWithRetries(
 }
 
 //endregion A fetch download
+
+//region Retrying a question with growing pauses
+
+/**
+ Options for {@link retryWithGrowingWaits}: how long the first pause is, the bound on all pauses together, how fast each
+ pause grows, and the wait a test may replace.
+ */
+export type GrowingWaitRetryOptions<T> = {
+  /**
+   The question; its rejection is a failed attempt and its zero-based attempt number is passed in.
+   */
+  readonly operation: (attempt: number) => Promise<T>;
+  /**
+   Milliseconds the first pause lasts.
+   */
+  readonly firstWaitMilliseconds: number;
+  /**
+   Longest total of all pauses together, in milliseconds. The retry stops when the next pause would pass it.
+   */
+  readonly maximumTotalWaitMilliseconds: number;
+  /**
+   Factor each pause grows by, `2` by default.
+   */
+  readonly growthFactor?: number;
+  /**
+   The wait to call, `node:timers/promises.setTimeout` by default; a test hands in one that records or shortens it.
+   */
+  readonly waitImpl?: (milliseconds: number) => Promise<void>;
+};
+
+/**
+ Runs a question that can fail transiently, asking again after pauses that double until the total pause bound is reached.
+
+ The operation receives the zero-based attempt number. The first wait after a failed attempt is
+ `firstWaitMilliseconds`, and each later wait is multiplied by `growthFactor`. A pause that would carry the total past
+ `maximumTotalWaitMilliseconds` is not taken, and the last failure is thrown instead.
+
+ @param operation - The question; its rejection is a failed attempt
+
+ @param firstWaitMilliseconds - Milliseconds the first pause lasts
+
+ @param maximumTotalWaitMilliseconds - Longest total of all pauses together
+
+ @param growthFactor - Factor each pause grows by, 2 by default
+
+ @param waitImpl - The wait to call, `node:timers/promises.setTimeout` by default
+
+ @returns What the first successful attempt returned
+
+ @throws {@link RangeError} When the first wait is not positive, the total bound is negative, or the growth factor is not above one
+
+ @throws The last failure when the pause bound is reached
+
+ @example
+ ```ts
+ const answer = await retryWithGrowingWaits({
+   operation: () => askServer(),
+   firstWaitMilliseconds: 2_000,
+   maximumTotalWaitMilliseconds: 120_000,
+ });
+ ```
+ */
+export async function retryWithGrowingWaits<T>({
+  operation,
+  firstWaitMilliseconds,
+  maximumTotalWaitMilliseconds,
+  growthFactor = 2,
+  waitImpl = wait,
+}: GrowingWaitRetryOptions<T>,): Promise<T> {
+  if (!(firstWaitMilliseconds > 0)) throw new RangeError('firstWaitMilliseconds must be positive',);
+  if (maximumTotalWaitMilliseconds < 0)
+    throw new RangeError('maximumTotalWaitMilliseconds must not be negative',);
+  if (!(growthFactor > 1)) throw new RangeError('growthFactor must be greater than one',);
+  for (
+    let attempt = 0, pauseMilliseconds = firstWaitMilliseconds, waitedMilliseconds = 0;
+    ;
+    attempt += 1
+  ) {
+    try {
+      // Attempts run one after another by definition, so each waits for the previous one's answer.
+      // oxlint-disable-next-line eslint/no-await-in-loop -- attempts run one after another by definition.
+      return await operation(attempt,);
+    }
+    catch (error) {
+      if ((waitedMilliseconds + pauseMilliseconds) > maximumTotalWaitMilliseconds) throw error;
+      // A failed attempt waits before the next one, timed by a test with a short wait handed in.
+      // oxlint-disable-next-line eslint/no-await-in-loop -- attempts run one after another by definition.
+      await waitImpl(pauseMilliseconds,);
+      waitedMilliseconds += pauseMilliseconds;
+      pauseMilliseconds *= growthFactor;
+    }
+  }
+}
+
+//endregion Retrying a question with growing pauses

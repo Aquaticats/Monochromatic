@@ -34,7 +34,12 @@ such as `@monochromatic-dev/download-retry-core/ts`.
   requests one address with `fetch`,
   trying again only when `fetch` rejects with a failed connection or an aborted transfer,
   never when it resolves with an HTTP error answer such as a 404.
-- `CurlRetryOptions` and `FetchDownloadOptions`:
+- `retryWithGrowingWaits(options)`:
+  asks a question again after pauses that grow by a factor,
+  until the total pause bound is reached,
+  then throws the last failure.
+- `CurlRetryOptions`,
+  `FetchDownloadOptions` and `GrowingWaitRetryOptions`:
   the options these functions take,
   including a test's shorter count or wait.
 

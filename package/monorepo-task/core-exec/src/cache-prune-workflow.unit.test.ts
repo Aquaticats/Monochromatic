@@ -70,6 +70,15 @@ await describe({
   name: 'cache-prune workflow families',
   children: [
     it({
+      name: 'groups git-apt-packages-v1 keys under one family across Git, Ubuntu and image releases',
+      fn: async () => {
+        expect(familyOfKey(`git-apt-packages-v1-2.56.0-resolute-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
+        expect(familyOfKey(`git-apt-packages-v1-2.57.0-resolute-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
+        expect(familyOfKey(`git-apt-packages-v1-2.56.0-questing-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
+        expect(familyOfKey(`git-apt-packages-v1-2.56.0-resolute-${'b'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
+      },
+    },),
+    it({
       name: 'groups nested-compositor-v1 digests under one family for each runner operating system and architecture',
       fn: async () => {
         for (const runner of [
