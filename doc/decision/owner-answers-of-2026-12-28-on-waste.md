@@ -170,3 +170,24 @@ So no line is called large before the whole bill is added up.
 
 > Agents blocked on me - don't count,
 > I'd be probably doing human things like eating or sleeping or something.
+
+## No work starts by itself because there is room
+
+Asked whether wishes may be started when there is room,
+the owner said:
+
+> there is no good way to do this.
+> First,
+> my plans have limits.
+> Second,
+> everything needs to be agreed upon.
+> Third,
+> context switching for me is costly.
+> Fourth,
+> this cannot be enforced because if enforced one master agent must be persistent
+> and agents are bad at dealing with many topics at once.
+
+So free slots are not free room.
+Nothing starts from the list of issues by itself,
+a session keeps to one topic,
+and the questions of a topic come together with no other topic in between.
