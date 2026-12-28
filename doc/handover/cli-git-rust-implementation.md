@@ -53,13 +53,20 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   for the next release:
   a typed push asks again when the remote moved (task 258);
   the relink tools of a new worktree run side by side,
-  and the add waits a quarter of a second for a busy commit service in place of two seconds (task 114).
+  and the add waits a quarter of a second for a busy commit service in place of two seconds (task 114);
+  the relink has a lane of its own in the commit service,
+  so no housekeeping stands before it,
+  and a stopping service says that it takes no work in place of closing without a word (task 369);
+  `cancel-worktree-removal` no longer calls a removal cancelled that never was,
+  a fault since `0.6.1-alpha.149` that the first run of an unused test found (task 362).
   For the checks:
   a try on a rented machine runs the second test package too,
   tests that took a minute take seconds,
   and the Git packages of the push checks come from a cache.
-- The push check of `main` is red for one test of the IDE since 2026-12-28 12:26 (issue 7373),
-  and green in everything else.
+- The push check of `main` is green since 2026-12-28 14:13.
+  Every ZFS guest test that had no program to start it has one now,
+  except eleven modules that need a service,
+  a reboot or an archive of the library.
   The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
 - `mvm`.
   `auto` is the combined provider of this computer,
@@ -96,25 +103,14 @@ The items of the wrapper's releases hold the state of 2026-12-28 13:45.
 
 ### With authors
 
-They are joined into one state with one whole run and one ZFS suite.
+What several authors finish is joined into one state with one whole run and one ZFS suite.
 
 - A file written into a worktree that is still being made is set aside and named
   (task 368,
   branch `fix/git-policy-cli-an-add-keeps-what-was-written-while-it-ran`).
-- A relink has a lane of its own in the commit service
-  (task 369,
-  branch `fix/git-policy-cli-the-service-takes-a-relink-while-it-keeps-house`,
-  read and accepted).
-- ZFS guest tests that no program started
-  (task 362,
-  branches `fix/git-policy-cli-guest-tests-that-no-program-starts`
-  and `fix/git-policy-cli-two-zfs-tests-that-never-ran-and-the-program-agree`).
-- Tests that fail on a slow machine
-  (task 370,
-  branch `test/git-policy-cli-ten-tests-hold-on-a-very-slow-machine`).
-- An IDE test that keeps `main` red
-  (issue 7373,
-  branch `fix/ide-app-the-source-tile-worker-answers-an-edit-during-a-re-center`).
+- What real use of `0.6.1-alpha.150` has shown is read from the journals
+  (branch `docs/git-policy-cli-which-repairs-real-use-of-alpha-150-has-shown`);
+  it closes the items of "What closes with one real use" or names the ones that failed.
 
 ### For the owner, asked when the owner is there
 
