@@ -288,7 +288,7 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     assert!(note.contains("in pwsh type `'a\tb'` instead"), "{note}");
     assert_eq!(shell_quote(b"a\\b"), "'a\\b'");
     assert!(printed_word_is_for_pwsh(b"a\\b"));
-    assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\'b'");
+    assert_eq!(shell_quote(b"a\\\\b"), "'a'\\\\\\\\'b'");
     assert!(!printed_word_is_for_pwsh(b"a\\\\b"));
     assert!(!printed_word_is_for_pwsh(b"--%"));
     // What: the fallback word for an apostrophe and a dollar sign, which no common spelling holds.
@@ -315,10 +315,10 @@ fn an_apostrophe_uses_double_quotes_when_double_quotes_are_literal_and_the_note_
     // ```
     let impossible: String = shell_quote(b"n-\xfe-note");
     assert!(!printed_word_is_for_pwsh(b"n-\xfe-note"));
-    let note: String =
+    let impossible_note: String =
         pwsh_note_for_line(impossible.as_str()).expect("the note for a non-UTF-8 word");
     assert!(
-        note.contains("Not for pwsh, which cannot pass this name."),
-        "{note}"
+        impossible_note.contains("Not for pwsh, which cannot pass this name."),
+        "{impossible_note}"
     );
 }

@@ -266,10 +266,7 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
     let mut at: usize = 0;
     while at < bytes.len() {
         if bytes[at] == b'\\' {
-            let next: &u8 = match bytes.get(at + 1) {
-                Some(byte) => byte,
-                None => return None,
-            };
+            let next: &u8 = bytes.get(at + 1)?;
             if matches!(*next, b'\\' | b'\'' | b'\n' | b'\t') {
                 return None;
             }
@@ -467,7 +464,7 @@ fn remember_fallback(
     // const registry = fallbackSpellings; // already a Map here
     // ```
     let registry: &std::sync::Mutex<Vec<(String, Option<String>)>> =
-        FALLBACK_SPELLINGS.get_or_init(|| std::sync::Mutex::new(Vec::new()));
+        FALLBACK_SPELLINGS.get_or_init(|| return std::sync::Mutex::new(Vec::new()));
     // What: the list behind the lock, or the list a panicking holder left.
     // Why:  one panic while holding the lock must not make every later printed command fail.
     //
@@ -527,10 +524,7 @@ pub fn pwsh_note_for_line(line: &str) -> Option<String> {
     // ```ts
     // const registry = fallbackSpellings; if (registry === undefined) return undefined;
     // ```
-    let registry = match FALLBACK_SPELLINGS.get() {
-        Some(registry) => registry,
-        None => return None,
-    };
+    let registry = FALLBACK_SPELLINGS.get()?;
     // What: the registered spellings, or the list a panicking holder left.
     // Why:  a poisoned lock still holds every spelling the process printed.
     //
