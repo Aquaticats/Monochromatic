@@ -2821,7 +2821,14 @@ The mechanisms
   `deps`,
   `build` and `incremental` directories,
   and the first second at which a unit's grace or age can make the answer differ.
+  It also remembers each tree and checkout target walk with the metadata keys of the directories the walk visited,
+  and each unreadable fingerprint directory with its metadata key:
+  an unchanged walk needs only those directory stats,
+  and a stable refusal is read again only when its own directory changed.
+  A profile directory whose build locks are held or queued on is skipped without reading it,
+  and a due profile directory whose rules remove nothing is read once for all of them.
   A pass reads a profile directory only when its key changed,
+  an unreadable fingerprint directory changed,
   that due second has passed,
   the digest of the pinned toolchain names changed,
   free room is below the drive's bound,

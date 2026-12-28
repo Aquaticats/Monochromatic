@@ -79,7 +79,8 @@ fn read_cost_fixture_entry() {
 }
 
 fn opens_in_profile(profile: &Path, state: &Path, scenario: &str) -> usize {
-    let log: PathBuf = scratch().path().join(format!("strace-{scenario}.log"));
+    let log_directory = scratch();
+    let log: PathBuf = log_directory.path().join(format!("strace-{scenario}.log"));
     let status = std::process::Command::new("strace")
         .args([
             "-f",
