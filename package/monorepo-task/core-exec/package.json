@@ -109,6 +109,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "@monochromatic-dev/download-retry-core": "workspace:*",
+    "@monochromatic-dev/environment-checkout-folders-on-search-path": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "string-dedent": "catalog:",
     "@monochromatic-dev/const-core": "workspace:*",
@@ -119,7 +120,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.423",
+  "version": "0.0.424",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

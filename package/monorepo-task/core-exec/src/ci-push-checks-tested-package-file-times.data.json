@@ -684,14 +684,6 @@
     "src/model-profile.unit.test.ts": 0,
     "src/providers.unit.test.ts": 0
   },
-  "package/environment/launcher": {
-    "src/cli-arguments.unit.test.ts": 1000,
-    "src/cli.unit.test.ts": 2000,
-    "src/declaration.unit.test.ts": 1000,
-    "src/environment.unit.test.ts": 0,
-    "src/exec.unit.test.ts": 0,
-    "src/how-much-disk-a-launcher-start-takes.unit.test.ts": 1000
-  },
   "package/figma/kiwi": {
     "src/binary-reader.unit.test.ts": 0,
     "src/canvas.unit.test.ts": 0,

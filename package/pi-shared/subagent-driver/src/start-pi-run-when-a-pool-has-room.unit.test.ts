@@ -316,6 +316,8 @@ async function makeBareFolder({
   // The stand-in git names the folder's own `.git`, which is where a real checkout keeps its Git directory, so the launcher's
   // canonical reading of these folders finds it.
   await mkdir(join(path, '.git',),);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   await mkdir(bins,);
   await mkdir(runs,);
   await mkdir(processes,);
@@ -481,17 +483,6 @@ async function writeStandIns({
   },);
   await writeProgram({
     folder,
-    name: 'launcher',
-    body: [
-      'case "$*" in',
-      `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,
-      `  *'command -v node'*) printf '%s\\n' "$(command -v node)" ;;`,
-      '  *) exit 0 ;;',
-      'esac',
-    ].join('\n',),
-  },);
-  await writeProgram({
-    folder,
     name: 'systemd-run',
     body: 'exit 0',
   },);
@@ -601,12 +592,12 @@ function recordedGateUnitWords({
   /**
    The session `PATH` every unit of the run is given.
    */
-  const runPath = [
+  const runPath = [...new Set([
     join(runFolder, 'bin',),
     folder.bins,
     dirname(process.execPath,),
     '/usr/bin',
-  ].join(delimiter,);
+  ],),].join(delimiter,);
   return [
     'systemd-run',
     '--user',
@@ -717,7 +708,6 @@ function fixtureEnvironmentOf({
     HOME: folder.path,
     FAKE_LOG: folder.log,
     FAKE_CHECKOUT: folder.path,
-    FAKE_PATH: path,
     FAKE_UNITS: '',
     FAKE_EXEC_START: '',
     PI_RUNS_PROCESS_FOLDER: folder.processes,

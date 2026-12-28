@@ -415,6 +415,8 @@ the others that of 2026-12-25 13:20.
   whose `podman` is a link to `package/podman-shadow/cli/target/release/podman-shadow`,
   so a red names the shadow;
   that session gets the result.
+  The environment launcher has since been deleted,
+  and the rented machines prepare without it.
   The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
   and goes through the same run.
 - ZFS suites starve each other at Google:

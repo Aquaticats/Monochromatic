@@ -100,6 +100,8 @@ async function makeBareFolder(): Promise<BareFolder> {
   // The folder marks itself as a checkout, so the launcher reads its checkout folder from the marker rather than walking up to this
   // machine's own checkout: every worktree the stand-in `git worktree add` makes lands inside the folder this test throws away.
   await mkdir(join(path, '.git',),);
+  await mkdir(join(path, '.chromapm',), { recursive: true, },);
+  await writeFile(join(path, '.chromapm', 'environment.list',), '',);
   return {
     path,
     bins,
@@ -182,17 +184,6 @@ async function writeStandIns({ folder }: { readonly folder: string }): Promise<v
       `  *'worktree add'*) for word in "$@"; do case "$word" in "$FAKE_CHECKOUT"/*) mkdir --parents "$word" ;; esac; done ;;`,
       `  *'symbolic-ref'*) printf 'refs/heads/feat/a\\n' ;;`,
       `  *'status --porcelain'*) exit 0 ;;`,
-      '  *) exit 0 ;;',
-      'esac',
-    ].join('\n',),
-  },);
-  await writeProgram({
-    folder,
-    name: 'launcher',
-    body: [
-      'case "$*" in',
-      `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,
-      `  *'command -v node'*) printf '%s\\n' "$(command -v node)" ;;`,
       '  *) exit 0 ;;',
       'esac',
     ].join('\n',),
@@ -293,7 +284,6 @@ async function runTheBatch({
         HOME: folder.path,
         FAKE_LOG: folder.log,
         FAKE_CHECKOUT: folder.path,
-        FAKE_PATH: path,
         PI_RUNS_PROCESS_FOLDER: folder.processes,
         PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
       },
