@@ -58,11 +58,20 @@ const NEXTEST_RUNNER_MODE = 0o755;
 export async function buildAddTestsArchiveHere(options: Options,): Promise<void> {
   if (options.addTestsBuildDir === undefined)
     throw new Error('step \'zfs-add-archive\' needs --add-tests-build-dir <directory>',);
+  /**
+   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   */
   const buildDirectory = resolve(options.addTestsBuildDir,);
+  /**
+   The wrapper crate this job builds the archive from, so the archive matches the checked-out commit.
+   */
   const crateDirectory = join(
     resolve(options.wrapperCrate,),
     ADD_TESTS_CRATE_FOLDER,
   );
+  /**
+   The stripped workspace the staged archive needs, because the archive carries no repository config.
+   */
   const workspaceDirectory = join(
     buildDirectory,
     ZFS_ADD_TESTS_WORKSPACE_NAME,
@@ -74,27 +83,46 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     ),
     { recursive: true, },
   );
+  /**
+   The nextest archive the shares download and unpack, named so the build and the upload agree.
+   */
   const archivePath = join(
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   );
+  /**
+   The JSON test list the plan step reads to divide the suite, written by the same run that built the archive.
+   */
   const listPath = join(
     buildDirectory,
     PULLED_LIST_JSON,
   );
+  /**
+   The pinned nextest runner copied beside the archive, so shares run the version the lock records.
+   */
   const nextestPath = join(
     buildDirectory,
     ZFS_ADD_TESTS_NEXTEST_NAME,
   );
+  /**
+   The shell whose steps build the archive from the crate folder, kept as one text so its log reads in order.
+   */
   const script = [
     'set -eu',
-    'export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}"',
+    String.raw`export CARGO_TARGET_DIR="\${CARGO_TARGET_DIR:-target}"`,
     `rm --force ${shellQuote(archivePath,)}`,
     `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
     `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset 'test(zfs_add_guest::)' --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
-    `cp Cargo.toml ${shellQuote(join(workspaceDirectory, 'Cargo.toml',),)}`,
-    `cp .config/nextest.toml ${shellQuote(join(workspaceDirectory, '.config', 'nextest.toml',),)}`,
+    `cp Cargo.toml ${shellQuote(join(
+      workspaceDirectory,
+      'Cargo.toml',
+    ),)}`,
+    `cp .config/nextest.toml ${shellQuote(join(
+      workspaceDirectory,
+      '.config',
+      'nextest.toml',
+    ),)}`,
   ].join('\n',);
   host({
     options,

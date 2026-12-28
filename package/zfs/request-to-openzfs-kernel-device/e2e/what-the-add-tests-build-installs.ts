@@ -73,7 +73,12 @@ export async function installZfsAddTestsBuild({
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
-  if (options.backend.local === true) {
+  if (options.backend
+    .local
+    === true) {
+    /**
+     The same-machine copy of the archive, removed after install so the checkout keeps no build folder.
+     */
     const stagingFolder = join(
       options.logDir,
       'add-tests-shared',
@@ -82,12 +87,21 @@ export async function installZfsAddTestsBuild({
       stagingFolder,
       { recursive: true, },
     );
-    for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-      await copyFile(
-        file.localPath,
-        join(stagingFolder, file.sharedName,),
-      );
-    }
+    await Promise.all(zfsAddTestsBuildFiles({ buildDirectory, },)
+      .map(
+      async function copyOne(file: {
+        readonly localPath: string;
+        readonly sharedName: string;
+      },): Promise<void> {
+        await copyFile(
+          file.localPath,
+          join(
+            stagingFolder,
+            file.sharedName,
+          ),
+        );
+      },
+      ));
     await guest({
       options,
       script: zfsAddTestsGuestInstallLines({
@@ -100,7 +114,10 @@ export async function installZfsAddTestsBuild({
     },);
     await rm(
       stagingFolder,
-      { recursive: true, force: true, },
+      {
+        recursive: true,
+        force: true,
+      },
     );
     return;
   }
