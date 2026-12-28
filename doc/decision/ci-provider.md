@@ -36,9 +36,21 @@ Not every job of a release goes there:
 "I only said most of them probably should be",
 the owner added,
 so each one is judged by that measure.
-The code does not measure the entire run yet:
-`takesNamespaceMachine` in `package/monorepo-task/core-exec/src/ci-push-checks-where-the-rust-jobs-run.ts`
-compares the summed time of one check with the twelve minutes.
+For the push checks,
+`whichChecksTakeNamespace` in
+`package/monorepo-task/core-exec/src/ci-push-checks-which-checks-take-namespace.ts`
+gets every selected check's end on GitHub's machines (its longest shard and setup included)
+and on Namespace machines,
+and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
+The run ends with its last check;
+checks whose machine is fixed count with the time they end,
+and after each move the check that now ends last is asked about.
+The plan decides once,
+hands the answer to each shard matrix,
+and logs the run's end on GitHub's machines,
+its end with the moved checks,
+the checks that moved,
+and any time it could not know with what it assumed.
 
 A job asks for such a machine in its `runs-on`,
 and the workflow,
@@ -57,7 +69,7 @@ What runs there:
   (run 51948310189).
 - Clippy,
   the closure rule and the tests over the Rust crates,
-  whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
+  whenever the whole run is over at least twelve minutes sooner with them on Namespace machines.
   Each takes one machine of 16 processors,
   which keeps what the last run built.
   The Rust lint and Rust tests checks run up to six crates beside each other there,

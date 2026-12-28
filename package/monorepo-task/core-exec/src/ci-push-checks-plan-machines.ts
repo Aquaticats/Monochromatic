@@ -1,0 +1,313 @@
+/**
+ Which checks of a planned run take Namespace machines: the one answer made where every selected check is known, then
+ handed to each shard matrix and written into the plan's log line.
+
+ @module
+ */
+
+import { type CheckEnds, } from './ci-push-checks-check-ends-shared.ts';
+import {
+  closureRustEndsOf,
+  rustLintEndsOf,
+  rustTestsEndsOf,
+} from './ci-push-checks-rust-check-ends.ts';
+import {
+  oxlintPackagesEndsOf,
+  packageTestsEndsOf,
+} from './ci-push-checks-typescript-check-ends.ts';
+import {
+  fixedJobEndsOf,
+  type FixedJobCheck,
+} from './ci-push-checks-fixed-job-ends.ts';
+import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
+import type {
+  CheckDecision,
+  PushCheck,
+} from './ci-push-checks-types.ts';
+import {
+  whichChecksTakeNamespace,
+  type CheckEndOnMachines,
+} from './ci-push-checks-which-checks-take-namespace.ts';
+import { takesNamespaceMachineForTheTypeScriptJobs, } from './ci-push-checks-where-the-typescript-jobs-run.ts';
+import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
+
+/**
+ How many milliseconds one minute holds.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ A shard matrix whose answer waits until every selected check is known.
+ */
+export type PendingMatrix = {
+  /**
+   Where the check's decision stands in the plan's list.
+   */
+  readonly decisionIndex: number;
+  /**
+   The check's id.
+   */
+  readonly checkId: string;
+  /**
+   The function that writes the check's matrix from the answer.
+   */
+  readonly matrixOf: PackagePlanner['matrixOf'];
+};
+
+/**
+ The plan's decisions with their matrices and the line its log says about the run's end.
+ */
+export type PlannedMachines = {
+  /**
+   Every check's decision, with each shard matrix filled in.
+   */
+  readonly decisions: readonly CheckDecision[];
+  /**
+   The plan's log line naming the run's end on GitHub's machines, with the moved checks, and what moved.
+   */
+  readonly log: string;
+};
+
+/**
+ A time in seconds and minutes, for the plan's log line.
+
+ @param milliseconds - the time
+
+ @returns the text
+
+ @example
+ ```ts
+ durationTextOf(1_200_000); // '1200.0 s (20.0 min)'
+ ```
+ */
+function durationTextOf(milliseconds: number,): string {
+  return `${(milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s (${(milliseconds / MILLISECONDS_PER_MINUTE).toFixed(1,)} min)`;
+}
+
+/**
+ The checks the plan may move from GitHub's machines to Namespace machines.
+ */
+const MOVABLE_CHECK_IDS: ReadonlySet<string> = new Set([
+  'closure-rust',
+  'oxlint-packages',
+  'package-tests',
+  'rust-lint',
+  'rust-tests',
+],);
+
+/**
+ When one movable check ends on both machines.
+
+ @param id - the check's id
+
+ @param packages - the plan's package list
+
+ @param runnerName - the runner the plan runs on
+
+ @returns the check's ends and assumptions
+ */
+function movableEndsOf({
+  id,
+  packages,
+  runnerName,
+}: {
+  readonly id: string;
+  readonly packages: string;
+  readonly runnerName: string;
+},): CheckEnds {
+  /**
+   Whether this run may send a Rust check to Namespace machines.
+   */
+  const canTakeNamespace = runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,);
+  if (id === 'rust-tests') return rustTestsEndsOf({
+    packages,
+    canTakeNamespace,
+  },);
+  if (id === 'rust-lint') return rustLintEndsOf({
+    packages,
+    canTakeNamespace,
+  },);
+  if (id === 'closure-rust') return closureRustEndsOf({
+    packages,
+    canTakeNamespace,
+  },);
+  if (id === 'package-tests') return packageTestsEndsOf({ packages, },);
+  return oxlintPackagesEndsOf({ packages, },);
+}
+
+/**
+ Fill every pending shard matrix from the plan's one answer and write the line its log says about the run's end.
+
+ @param decisions - each check's decision before its matrix is filled
+
+ @param checks - every check the workflow runs
+
+ @param pending - each package-by-package check's matrix function, with where its decision stands
+
+ @param runnerName - the name of the runner the plan runs on
+
+ @param machines - the machine choice a hand-started run asked for
+
+ @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, when they were read
+
+ @returns the decisions with matrices filled and the plan's log line
+
+ @example
+ ```ts
+ await planMachinesOf({ decisions, checks, pending, runnerName: 'nsc-runner-1', machines: 'github' });
+ ```
+ */
+export async function planMachinesOf({
+  decisions,
+  checks,
+  pending,
+  runnerName,
+  machines,
+  lintedFolders,
+}: {
+  readonly decisions: readonly CheckDecision[];
+  readonly checks: readonly PushCheck[];
+  readonly pending: readonly PendingMatrix[];
+  readonly runnerName: string;
+  readonly machines: string;
+  readonly lintedFolders?: Iterable<string>;
+},): Promise<PlannedMachines> {
+  /**
+   Every check by id.
+   */
+  const checkById = new Map(checks.map(function entryOf(check: PushCheck,): readonly [string, PushCheck] {
+    return [check.id, check,];
+  },),);
+  /**
+   The checks that run, in the order the plan lists them.
+   */
+  const selected = decisions.map(function selectedAt(decision: CheckDecision,) {
+    return {
+      decision,
+      check: checkById.get(decision.id,),
+    };
+  },)
+    .filter(function runs(entry,): boolean {
+      return entry.decision.run && (entry.check !== undefined);
+    },);
+  /**
+   When each movable check ends, by id.
+   */
+  const movableEnds = new Map<string, CheckEnds>();
+  /**
+   The selected checks whose machine is fixed.
+   */
+  const fixedEntries: FixedJobCheck[] = [];
+  for (const entry of selected) {
+    if ((entry.check === undefined) || (!entry.decision.run)) continue;
+    if (MOVABLE_CHECK_IDS.has(entry.decision.id,)) {
+      movableEnds.set(
+        entry.decision.id,
+        movableEndsOf({
+          id: entry.decision.id,
+          packages: entry.decision.packages ?? '',
+          runnerName,
+        },),
+      );
+      continue;
+    }
+    fixedEntries.push({
+      id: entry.check.id,
+      job: entry.check.job,
+      packages: entry.decision.packages ?? '',
+    },);
+  }
+  /**
+   When each fixed job ends, by job id.
+   */
+  const fixedJobEnds = fixedJobEndsOf({ entries: fixedEntries, },);
+  /**
+   Each selected check's end on both machines, in plan order.
+   */
+  const endings: CheckEndOnMachines[] = [];
+  /**
+   The assumed times the plan names in its log line.
+   */
+  const assumptions = new Set<string>();
+  for (const entry of selected) {
+    if ((entry.check === undefined) || (!entry.decision.run)) continue;
+    if (MOVABLE_CHECK_IDS.has(entry.decision.id,)) {
+      /**
+       The movable check's ends.
+       */
+      const ends = movableEnds.get(entry.decision.id,);
+      if (ends === undefined) continue;
+      endings.push({
+        id: entry.decision.id,
+        githubEndMilliseconds: ends.githubEndMilliseconds,
+        ...(ends.namespaceEndMilliseconds === undefined ? {} : { namespaceEndMilliseconds: ends.namespaceEndMilliseconds, }),
+      },);
+      for (const line of ends.assumptions) assumptions.add(line,);
+      continue;
+    }
+    /**
+     The fixed job's end.
+     */
+    const jobEnd = fixedJobEnds.get(entry.check.job,);
+    if (jobEnd === undefined) continue;
+    endings.push({
+      id: entry.decision.id,
+      githubEndMilliseconds: jobEnd.endMilliseconds,
+    },);
+  }
+  for (const jobEnd of fixedJobEnds.values()) {
+    for (const line of jobEnd.assumptions) assumptions.add(line,);
+  }
+  /**
+   The plan's one answer about which checks take Namespace machines.
+   */
+  const choice = whichChecksTakeNamespace({ checks: endings, },);
+  /**
+   The checks that take Namespace machines.
+   */
+  const moved = new Set(choice.moved,);
+  /**
+   The decisions with each pending matrix filled in.
+   */
+  const next = [...decisions,];
+  for (const entry of pending) {
+    /**
+     The decision whose matrix this fills.
+     */
+    const decision = next[entry.decisionIndex];
+    if (decision === undefined) continue;
+    /**
+     Whether this hand-started run asks the TypeScript checks for Namespace machines.
+     */
+    const forcedTypeScript = ((entry.checkId === 'package-tests') || (entry.checkId === 'oxlint-packages'))
+      && takesNamespaceMachineForTheTypeScriptJobs({
+        runnerName,
+        machines,
+      },);
+    /**
+     Whether this check takes Namespace machines.
+     */
+    const takesNamespaceMachine = moved.has(entry.checkId,) || forcedTypeScript;
+    next[entry.decisionIndex] = {
+      ...decision,
+      matrix: await entry.matrixOf({
+        packages: decision.packages ?? '',
+        takesNamespaceMachine,
+        ...(lintedFolders === undefined ? {} : { lintedFolders, }),
+      },),
+    };
+  }
+  /**
+   The plan's log line about the run's end and what moved.
+   */
+  const log = `run end: ${durationTextOf(choice.githubEndMilliseconds,)} on GitHub's machines, ${durationTextOf(choice.namespaceEndMilliseconds,)} with the moved checks; moved: ${choice.moved.length === 0 ? 'none' : choice.moved.join(' ',)}${assumptions.size === 0 ? '' : `; assumed: ${[...assumptions,].join('; ',)}`}`;
+  return {
+    decisions: next,
+    log,
+  };
+}

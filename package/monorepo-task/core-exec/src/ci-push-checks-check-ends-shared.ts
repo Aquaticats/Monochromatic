@@ -1,0 +1,142 @@
+/**
+ The shared pieces of a check's end on both machines: its result, selected folders, assumption line and longest shard.
+
+ @module
+ */
+
+import {
+  listedFoldersOf,
+  type PackageShard,
+} from './ci-push-checks-per-package-shards.ts';
+import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+
+/**
+ One check's end on both machines and what the plan had to assume to get it.
+ */
+export type CheckEnds = {
+  /**
+   When the check ends on GitHub's machines, longest shard and setup included.
+   */
+  readonly githubEndMilliseconds: number;
+  /**
+   When the check would end on Namespace machines, longest leg and setup included, or absent when it may not move.
+   */
+  readonly namespaceEndMilliseconds?: number;
+  /**
+   What the plan assumed for a time the measured lists do not hold.
+   */
+  readonly assumptions: readonly string[];
+};
+
+/**
+ The selected folders of a package list, each once, in path order.
+
+ @param packages - the plan's space-separated package list
+
+ @returns the selected folders
+
+ @example
+ ```ts
+ selectedFoldersOf({ packages: 'package/b/core package/a/core' }); // ['package/a/core', 'package/b/core']
+ ```
+ */
+export function selectedFoldersOf({ packages, }: { readonly packages: string; },): readonly string[] {
+  return orderedFoldersOf(listedFoldersOf({ packages, },),);
+}
+
+/**
+ The assumption line for selected items that no measured list names, or none when every one has a time.
+
+ @param id - the check's id
+
+ @param items - the selected folders
+
+ @param measured - the table of measured times, by folder
+
+ @param defaultMilliseconds - the time one unmeasured item counts as
+
+ @returns the assumption line, or an empty list
+
+ @example
+ ```ts
+ unmeasuredAssumptionOf({ id: 'rust-tests', items: ['package/a/core'], measured: {}, defaultMilliseconds: 30_000 });
+ ```
+ */
+export function unmeasuredAssumptionOf({
+  id,
+  items,
+  measured,
+  defaultMilliseconds,
+}: {
+  readonly id: string;
+  readonly items: readonly string[];
+  readonly measured: Readonly<Record<string, number>>;
+  readonly defaultMilliseconds: number;
+},): readonly string[] {
+  /**
+   The selected items with no measured time.
+   */
+  const missing = items.filter(function hasNoTime(folder: string,): boolean {
+    return measured[folder] === undefined;
+  },);
+  if (missing.length === 0) return [];
+  return [`${id}: ${String(missing.length,)} of ${String(items.length,)} selected items have no measured time, assumed ${String(defaultMilliseconds,)} ms each`];
+}
+
+/**
+ How many legs a matrix's JSON names.
+
+ @param matrix - the matrix text the plan writes
+
+ @returns the number of legs
+
+ @example
+ ```ts
+ legCountOf('[{"shard":1,"shards":2},{"shard":2,"shards":2}]'); // 2
+ ```
+ */
+export function legCountOf(matrix: string,): number {
+  return (JSON.parse(matrix,) as readonly unknown[]).length;
+}
+
+/**
+ The longest GitHub shard of a check with the given shards and work per shard.
+
+ @param shards - how many shards the matrix has
+
+ @param setupMilliseconds - what each leg spends before its first item
+
+ @param workOfShard - the work of one shard
+
+ @returns the longest leg's end in milliseconds
+
+ @example
+ ```ts
+ longestShardEndOf({ shards: 1, setupMilliseconds: 100, workOfShard: () => 50 }); // 150
+ ```
+ */
+export function longestShardEndOf({
+  shards,
+  setupMilliseconds,
+  workOfShard,
+}: {
+  readonly shards: number;
+  readonly setupMilliseconds: number;
+  readonly workOfShard: (shard: PackageShard,) => number;
+},): number {
+  /**
+   The latest leg end seen so far.
+   */
+  let latest = 0;
+  for (let index = 1; index <= shards; index += 1) {
+    /**
+     This leg's end beside its setup.
+     */
+    const end = setupMilliseconds + workOfShard({
+      index,
+      total: shards,
+    },);
+    if (end > latest) latest = end;
+  }
+  return latest;
+}

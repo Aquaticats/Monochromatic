@@ -56,6 +56,10 @@ import {
   requireNameablePackages,
 } from './ci-push-checks-plan-named-packages.ts';
 import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
+import {
+  planMachinesOf,
+  type PendingMatrix,
+} from './ci-push-checks-plan-machines.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import {
   type ChangedPaths,
@@ -287,6 +291,25 @@ export type PlanInput = {
  ```
  */
 export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[]> {
+  return (await planDetailsOf(input,)).decisions;
+}
+
+/**
+ Every check's answer for one run and the line the plan's log says about the run's end.
+
+ @param input - the kind of run, this head, the anchors, the checks and the reads
+
+ @returns each check's decision and the plan's machine log line
+
+ @example
+ ```ts
+ await planDetailsOf({ kind: 'push-main', headCommit, baseCommit: '', dayStart: '', checks, graph, recordOf, changedPathsFrom });
+ ```
+ */
+export async function planDetailsOf(input: PlanInput,): Promise<{
+  readonly decisions: readonly CheckDecision[];
+  readonly log: string;
+}> {
   /**
    Each anchor's range, kept because several checks usually anchor at the same commit and one read answers them all.
    */
@@ -413,6 +436,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
    Each of this run's answers, taken one check at a time so a read is never repeated for the same anchor.
    */
   const decisions: CheckDecision[] = [];
+  /**
+   The shard matrices that wait until every selected check is known.
+   */
+  const pendingMatrices: PendingMatrix[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
     if ((named.size > 0) && (!named.has(check.id,))) {
@@ -488,15 +515,13 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         record: stored,
         headCommit: input.headCommit,
       },);
+      pendingMatrices.push({
+        decisionIndex: decisions.length,
+        checkId: check.id,
+        matrixOf: planner.value.matrixOf,
+      },);
       decisions.push({
         ...recorded,
-        matrix: await planner.value
-          .matrixOf({
-            packages: recorded.packages,
-            runnerName: input.runnerName ?? '',
-            machines: input.machines ?? 'github',
-            ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
-          },),
         ...(carry === '' ? {} : { carry, }),
       },);
       continue;
@@ -551,7 +576,21 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  return withAndroidAppShardMatrix({ decisions, },);
+  /**
+   The decisions with their shard matrices filled from the plan's one machine answer.
+   */
+  const machines = await planMachinesOf({
+    decisions,
+    checks: input.checks,
+    pending: pendingMatrices,
+    runnerName: input.runnerName ?? '',
+    machines: input.machines ?? 'github',
+    ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
+  },);
+  return {
+    decisions: withAndroidAppShardMatrix({ decisions: machines.decisions, },),
+    log: machines.log,
+  };
 }
 
 //endregion Assembling the plan

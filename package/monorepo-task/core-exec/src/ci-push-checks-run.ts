@@ -38,7 +38,7 @@ import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 import { recordsOfRun, } from './ci-push-checks-run-records.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
-  planOf,
+  planDetailsOf,
   runKindOf,
 } from './ci-push-checks-plan.ts';
 import { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
@@ -511,7 +511,7 @@ export async function decideRun({
   /**
    Every check's answer for this run.
    */
-  const decisions = await planOf({
+  const planned = await planDetailsOf({
     kind,
     headCommit: head,
     baseCommit: kind === 'request' ? compared.commit : '',
@@ -530,6 +530,10 @@ export async function decideRun({
     namedCases,
     ...packageInputs,
   },);
+  /**
+   Every check's answer for this run.
+   */
+  const decisions = planned.decisions;
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
    */
@@ -591,6 +595,7 @@ export async function decideRun({
     : '';
   return [
     `planned ${String(decisions.length,)} checks for a ${event} run at ${head}${changedDetail}; ${records.detail}`,
+    planned.log,
     ...checkLines,
   ].join('\n',);
 }
