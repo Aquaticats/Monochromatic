@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 11:10 (UTC-05:00).
+State of 2026-12-27 22:23 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -56,16 +56,26 @@ with every fix we know of
 2026-12-27).
 What is left of that:
 
-- Five branches of the fork mend FLAC,
-  what Matroska files are refused,
-  Matroska encodings and delays,
-  seeking in Matroska,
-  and the readers of MP4,
+- The fork's `main` holds the mends for FLAC,
+  for Matroska files that were refused,
+  packed or had no usable index,
+  and for the readers of MP4,
   WAV and Ogg.
-  The coordinating session reads each and brings it to the fork's `main`.
-- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork.
-- Then the workarounds and the entries for FFmpeg go that the fork makes unnecessary.
-- Nobody brings the makers' newer commits into the fork by itself yet.
+- Two branches there are still open:
+  `fix/mp4-lead-in-and-tail` cuts the lead-in and the padding of AAC in MP4,
+  and `fix/mkv-seeking-back-without-cues` jumps back in a Matroska file without an index.
+  The coordinating session reads each and brings it to `main`.
+- The branch `feat/music-player-symphonia-from-our-fork` here switches both apps to the fork
+  and takes out the workarounds and the entries for FFmpeg that the fork makes unnecessary.
+- The branch `fix/music-player-songs-end-where-the-file-says` follows it:
+  neither app cut the padding at the end of Opus songs,
+  and both have to play the M4A cuts right.
+- Then come the whole checks of both apps and the next alpha.
+- The fork merges the makers' newest commits once a day by itself
+  (its workflow `take-in-the-makers-newest-commits.yml`),
+  and only when every test passes.
+  A run with something new to merge has not happened yet:
+  look at the first one.
 
 ## Before a change lands
 
