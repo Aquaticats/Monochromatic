@@ -83,9 +83,11 @@ what the check finds is fix work for the next alpha.
 - The stages of the release check and the ZFS suite run in the same workflow,
   and once a night.
   An alpha is published without waiting for them.
-- `0.6.1-alpha.150` is still published the old way:
-  its tests run before the dispatch,
-  because this workflow does not exist yet.
+- This workflow comes before `0.6.1-alpha.150`,
+  which is the first release published through it.
+  A plan to publish that alpha the old way once more got the owner's answer
+  "no,
+  fix the workflow first" at about 01:54.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
   For the jobs beside a release both kinds of machine are timed once,
