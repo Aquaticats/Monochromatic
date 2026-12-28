@@ -239,7 +239,7 @@ pub(crate) fn decision_for(
             std::time::Instant::now()
                 + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
         while std::time::Instant::now() < until {
-            std::thread::sleep(crate::the_background_commit_helper::landing_commits::service_land_reference_lock::REFERENCE_LOCK_POLL);
+            crate::the_background_commit_helper::landing_commits::service_land_reference_lock::pause_between_reference_lock_looks();
             let now: String = current_value(git, intent)?;
             if now != intent.old {
                 current = now;
