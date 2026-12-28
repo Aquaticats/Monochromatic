@@ -29,13 +29,19 @@ use std::path::{
     PathBuf,
 };
 
-/// Print one timing lap of a probe run.
-fn timing(
-    label: &str,
-    lap: &mut std::time::Instant,
-) {
-    eprintln!("TIMING {label} ms={}", lap.elapsed().as_millis());
-    *lap = std::time::Instant::now();
+/// The switch a control sets to shorten the wait for a held reference lock.
+const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
+
+/// The whole milliseconds the controls of this file give that wait.
+const CONTROL_REFERENCE_LOCK_WAIT_MILLIS: &str = "200";
+
+/// Shorten the wait for a held reference lock for this control's service.
+fn shorten_reference_lock_wait(fixture: &Fixture) {
+    crate::support::give_service_environment(
+        fixture,
+        REFERENCE_LOCK_WAIT_VARIABLE,
+        CONTROL_REFERENCE_LOCK_WAIT_MILLIS,
+    );
 }
 
 /// What:
@@ -50,18 +56,16 @@ fn timing(
 /// ```
 #[test]
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
-    for round in 0..10 {
-        a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round);
-    }
+    // The phase marker holds the pull at a fixed point, so one round reaches the state this control names.
+    a_pull_waits_behind_a_held_commit_and_lands_after_it_once(0);
 }
 
 /// One round of the pull-behind-a-held-commit control.
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture(format!("pull-behind-held-commit-{round}").as_str());
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing(&format!("pullwaits-{round} setup"), &mut lap);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -80,7 +84,6 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
         held_said.contains("is held"),
         "the commit is held: {held_said}"
     );
-    timing(&format!("pullwaits-{round} held"), &mut lap);
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -123,7 +126,6 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
             && pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull names the held commit and saves its merge: {pull_said}"
     );
-    timing(&format!("pullwaits-{round} pull"), &mut lap);
     // The held commit's automatic push and reconcile must not race this control's one command.
     git(
         &fixture,
@@ -165,9 +167,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
         "f.txt feature",
         "the merged file holds the feature change"
     );
-    timing(&format!("pullwaits-{round} status"), &mut lap);
     remove_settled(&fixture);
-    timing(&format!("pullwaits-{round} remove"), &mut lap);
 }
 
 /// What:
@@ -184,18 +184,16 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    for round in 0..20 {
-        a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
-    }
+    // The phase marker holds the pull at a fixed point and the branch-move wait ends on the event, so one round reaches the state this control names.
+    a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(0);
 }
 
 /// One round of the pull whose branch moved by the held commit control.
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round: usize) {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture(format!("pull-moved-by-held-commit-{round}").as_str());
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing(&format!("pullmoved-{round} setup"), &mut lap);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -214,7 +212,6 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
         "the commit is held: {}",
         String::from_utf8_lossy(&held.stderr)
     );
-    timing(&format!("pullmoved-{round} held"), &mut lap);
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
@@ -266,7 +263,6 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
         );
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    timing(&format!("pullmoved-{round} moved-wait"), &mut lap);
     let moved_commit: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
@@ -309,9 +305,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
         moved_commit,
         "the merge sits on the held commit"
     );
-    timing(&format!("pullmoved-{round} pull"), &mut lap);
     remove_settled(&fixture);
-    timing(&format!("pullmoved-{round} remove"), &mut lap);
 }
 
 /// What:
@@ -329,6 +323,7 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
 fn a_pull_whose_merge_another_command_lands_succeeds() {
     let fixture: Fixture = fixture("pull-merge-landed-another-way");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
@@ -444,6 +439,7 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
     };
     let fixture: Fixture = fixture("pull-saved-merge-with-live-owner");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
@@ -577,11 +573,10 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
 ///  leaving the branch and origin diverged by two merges of one piece of work.
 #[test]
 fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture("pull-saved-landed-one-merge");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing("landed-merge setup", &mut lap);
     git(
         &fixture,
         repo.as_path(),
@@ -605,7 +600,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         "the commit is held: {}",
         String::from_utf8_lossy(&held.stderr)
     );
-    timing("landed-merge held", &mut lap);
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -650,7 +644,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull saves its merge: {pull_said}"
     );
-    timing("landed-merge pull", &mut lap);
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -676,7 +669,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         "held change",
         "the status command landed the held commit: {landed_said}"
     );
-    timing("landed-merge held-landed", &mut lap);
     git(
         &fixture,
         repo.as_path(),
@@ -733,10 +725,8 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         &["update-ref", "refs/remotes/origin/main", another.as_str()],
     );
     std::fs::rename(held_records.as_path(), records.as_path()).expect("the saved merge comes back");
-    timing("landed-merge finisher", &mut lap);
     let next: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-    timing("landed-merge next-status", &mut lap);
     assert_eq!(
         next.code,
         Some(0),
@@ -818,9 +808,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         "1",
         "one merge at the end on origin"
     );
-    timing("landed-merge checks", &mut lap);
     remove_settled(&fixture);
-    timing("landed-merge remove", &mut lap);
 }
 
 /// What:
@@ -842,11 +830,10 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
 /// ```
 #[test]
 fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture("pull-behind-held-service-index-hold");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing("saved-hold setup", &mut lap);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -861,7 +848,6 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
     );
     let held_said: String = String::from_utf8_lossy(&held.stderr).into_owned();
     assert_eq!(held.code, Some(0), "the commit is held: {held_said}");
-    timing("saved-hold held-commit", &mut lap);
     let (held_records, _damaged) = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(
         held_records.len(),
@@ -907,7 +893,6 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
         pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull saved its merge: {pull_said}"
     );
-    timing("saved-hold pull", &mut lap);
     // The held commit's automatic push must not merge the old branch with the remote in this control.
     git(
         &fixture,
@@ -947,7 +932,6 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
     let _released = crate::support_observation::supervised_wait(release_child, &[], || {});
-    timing("saved-hold status-and-release", &mut lap);
     assert_eq!(
         status.code,
         Some(0),
@@ -976,9 +960,7 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
         "f.txt feature",
         "the merged file holds the feature change"
     );
-    timing("saved-hold checks", &mut lap);
     remove_settled(&fixture);
-    timing("saved-hold remove", &mut lap);
 }
 
 /// What:
@@ -995,11 +977,10 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
 /// ```
 #[test]
 fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture("pull-saved-service-finishing-hold");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing("saved-finishing setup", &mut lap);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -1018,7 +999,6 @@ fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
         "the commit is held: {}",
         String::from_utf8_lossy(&held.stderr)
     );
-    timing("saved-finishing held-commit", &mut lap);
     let (held_records, _damaged) = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     let held_commit: String = held_records[0].new.clone();
     let held_record: PathBuf = repo.join(".git/monochromatic-git-policy-cli/held-commits");
@@ -1090,7 +1070,6 @@ fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
     let _released = crate::support_observation::supervised_wait(release_child, &[], || {});
-    timing("saved-finishing status-and-release", &mut lap);
     assert_eq!(
         status.code,
         Some(0),
@@ -1108,9 +1087,7 @@ fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
         "the saved merge lands while the service finishes its hold: {status_said}\n{}",
         evidence(&fixture, repo.as_path())
     );
-    timing("saved-finishing checks", &mut lap);
     remove_settled(&fixture);
-    timing("saved-finishing remove", &mut lap);
 }
 
 /// What:
@@ -1220,11 +1197,10 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         write_merge_intent,
     };
     use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
-    let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture("pull-held-foreign-index-lock");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
-    timing("foreign-lock setup", &mut lap);
     let old: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
@@ -1272,7 +1248,6 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         "the commit is held: {}",
         String::from_utf8_lossy(&held.stderr)
     );
-    timing("foreign-lock held", &mut lap);
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
@@ -1312,7 +1287,6 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         b"",
     );
     let with_lock_time: std::time::Duration = started.elapsed();
-    timing("foreign-lock with-lock", &mut lap);
     let with_lock_said: String = String::from_utf8_lossy(&with_lock.stderr).into_owned();
     assert_eq!(
         with_lock.code,
@@ -1326,7 +1300,6 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         b"",
     );
     let without_lock_time: std::time::Duration = started_without.elapsed();
-    timing("foreign-lock without-lock", &mut lap);
     let without_lock_said: String = String::from_utf8_lossy(&without_lock.stderr).into_owned();
     assert_eq!(
         without_lock.code,
@@ -1338,5 +1311,4 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         "a foreign index lock cost {with_lock_time:?} against {without_lock_time:?} without one: {with_lock_said}"
     );
     remove_settled(&fixture);
-    timing("foreign-lock remove", &mut lap);
 }

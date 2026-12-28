@@ -1179,7 +1179,10 @@ fn flow_call_count(
     let mut lap: std::time::Instant = std::time::Instant::now();
     let fixture: Fixture = fixture(format!("count-{}", flow.name).as_str());
     let repo: PathBuf = (flow.setup)(&fixture);
-    timing(&format!("flowcount {} {syscall} setup"), &mut lap);
+    timing(
+        &format!("flowcount {} {syscall} setup", flow.name),
+        &mut lap,
+    );
     let trace: PathBuf = fixture.root.join("wrapper-trace.txt");
     let output: Output = run_watched(
         &fixture,
@@ -1200,13 +1203,16 @@ fn flow_call_count(
         flow.name,
         String::from_utf8_lossy(output.stderr.as_slice())
     );
-    timing(&format!("flowcount {} {syscall} run"), &mut lap);
+    timing(&format!("flowcount {} {syscall} run", flow.name), &mut lap);
     let count: usize = busiest_count(
         std::fs::read_to_string(&trace).unwrap_or_default().as_str(),
         syscall,
     );
     remove_settled(&fixture);
-    timing(&format!("flowcount {} {syscall} remove"), &mut lap);
+    timing(
+        &format!("flowcount {} {syscall} remove", flow.name),
+        &mut lap,
+    );
     return count;
 }
 
