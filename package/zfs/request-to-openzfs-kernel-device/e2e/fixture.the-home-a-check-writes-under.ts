@@ -21,20 +21,14 @@
 //        (`host` and `hostCapture` in `host-commands.ts`), so the subject inherits this process's environment, and this
 //        module is where a check changes it.
 
-/* oxlint-disable no-restricted-syntax/no-sync -- folder removal runs in the process exit handler, where Node can only run synchronous calls. */
-
-import {
-  chmodSync,
-  lstatSync,
-  readdirSync,
-  rmdirSync,
-  rmSync,
-  type Dirent,
-} from 'node:fs';
+import type { Dirent, } from 'node:fs';
 import {
   chmod,
+  lstat,
   mkdir,
   readdir,
+  rm,
+  rmdir,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
@@ -214,12 +208,20 @@ function processNumberInCheckFolderName(name: string,): number | typeof NO_PROCE
 }
 
 /**
- Print one line naming a folder that could not be removed, never throwing.
+ Print one line naming a folder that could not be removed and why, never throwing.
 
  @param folder - the folder a removal was asked to take
+
+ @param caught - what the removal threw
  */
-function printOneRemovalFailure({ folder, }: { readonly folder: string },): void {
-  console.error(`could not remove ${folder}`,);
+function printOneRemovalFailure({
+  folder,
+  caught,
+}: {
+  readonly folder: string;
+  readonly caught: unknown;
+},): void {
+  console.error(`could not remove ${folder}: ${String(caught,)}`,);
 }
 
 /**
@@ -250,54 +252,69 @@ function aProcessIsGone(pid: number,): boolean {
 }
 
 /**
+ Give a folder and every folder in its tree back their owner's read, write and search permission.
+
+ Folders beside each other are opened at the same time. An entry is told by its own kind, so a symbolic link is never
+ followed.
+
+ @param folder - a real folder, never a link
+
+ @throws What the file system answers when a folder cannot be changed or read.
+ */
+async function openTheTreeForItsOwner({ folder, }: { readonly folder: string },): Promise<void> {
+  /**
+   The permission bits the folder has now.
+   */
+  const { mode, } = await lstat(folder,);
+  await chmod(
+    folder,
+    (mode & 0o7777) | OWNER_FOLDER_MODE,
+  );
+  /**
+   What the folder holds, with the kind of each entry.
+   */
+  const entries = await readdir(
+    folder,
+    { withFileTypes: true, },
+  );
+  await Promise.all(
+    entries.filter(function isAFolder(entry: Readonly<Dirent>,): boolean {
+      return entry.isDirectory();
+    },)
+      .map(async function openOne(entry: Readonly<Dirent>,): Promise<void> {
+        await openTheTreeForItsOwner({
+          folder: join(
+            folder,
+            entry.name,
+          ),
+        },);
+      },),
+  );
+}
+
+/**
  Remove one folder and its tree, giving the folders of that tree back their owner's write permission first.
 
- Symbolic links are never followed: the walk reads each entry with `lstat`, changes the mode of a real folder only,
- and `rm` removes a link itself rather than anything it names. A removal that fails prints one line and returns.
+ Symbolic links are never followed: only a real folder is opened, and `rm` removes a link itself rather than anything it
+ names. A removal that fails prints one line and returns.
 
  @param folder - the folder to remove, which may hold folders without write permission
 
  @example
  ```ts
- removeACheckFolder({ folder: '/a/check/folder' });
+ await removeACheckFolder({ folder: '/a/check/folder' });
  ```
  */
-export function removeACheckFolder({ folder, }: { readonly folder: string },): void {
+export async function removeACheckFolder({ folder, }: { readonly folder: string },): Promise<void> {
   try {
     /**
      The folder's own entry, read without following a link.
      */
-    const root = lstatSync(folder,);
+    const root = await lstat(folder,);
     if (!root.isDirectory())
       return;
-    /**
-     Every folder whose entries still have to be visited, as a work stack rather than recursion.
-     */
-    const pending: string[] = [folder,];
-    while (pending.length > 0) {
-      /**
-       The next folder to make writable and read.
-       */
-      const each = pending.pop();
-      if (each === undefined)
-        continue;
-      /**
-       The folder's own entry, read again without following a link.
-       */
-      const stat = lstatSync(each,);
-      if (!stat.isDirectory())
-        continue;
-      chmodSync(
-        each,
-        (stat.mode & 0o7777) | OWNER_FOLDER_MODE,
-      );
-      for (const entry of readdirSync(each,))
-        pending.push(join(
-          each,
-          entry,
-        ),);
-    }
-    rmSync(
+    await openTheTreeForItsOwner({ folder, },);
+    await rm(
       folder,
       {
         recursive: true,
@@ -308,7 +325,10 @@ export function removeACheckFolder({ folder, }: { readonly folder: string },): v
   catch (caught) {
     if (isNotThere({ caught, },))
       return;
-    printOneRemovalFailure({ folder, },);
+    printOneRemovalFailure({
+      folder,
+      caught,
+    },);
   }
 }
 
@@ -317,9 +337,9 @@ export function removeACheckFolder({ folder, }: { readonly folder: string },): v
 
  @param parent - the place holding the check folders
  */
-function removeThePlaceIfEmpty({ parent, }: { readonly parent: string },): void {
+async function removeThePlaceIfEmpty({ parent, }: { readonly parent: string },): Promise<void> {
   try {
-    rmdirSync(parent,);
+    await rmdir(parent,);
   }
   catch (caught) {
     if (isNotThere({ caught, },)
@@ -327,7 +347,88 @@ function removeThePlaceIfEmpty({ parent, }: { readonly parent: string },): void 
         && ('code' in caught)
         && (caught.code === 'ENOTEMPTY')))
       return;
-    printOneRemovalFailure({ folder: parent, },);
+    printOneRemovalFailure({
+      folder: parent,
+      caught,
+    },);
+  }
+}
+
+/**
+ The entries of a place, or none when the place is not there yet or cannot be read.
+
+ @param parent - the place holding the folders of earlier runs
+
+ @returns the entries with their kinds
+ */
+async function entriesOfThePlace({ parent, }: { readonly parent: string },): Promise<readonly Dirent[]> {
+  try {
+    return await readdir(
+      parent,
+      { withFileTypes: true, },
+    );
+  }
+  catch (caught) {
+    if (!isNotThere({ caught, },))
+      printOneRemovalFailure({
+        folder: parent,
+        caught,
+      },);
+    return [];
+  }
+}
+
+/**
+ Remove one entry of a check-folder place when it is a folder of an earlier run whose process is gone and which is older
+ than one day.
+
+ @param parent - the place holding the entry
+
+ @param entry - the entry with its kind
+
+ @param now - the current time in milliseconds
+ */
+async function removeOneStaleCheckFolder({
+  parent,
+  entry,
+  now,
+}: {
+  readonly parent: string;
+  readonly entry: Readonly<Dirent>;
+  readonly now: number;
+},): Promise<void> {
+  if (!entry.isDirectory())
+    return;
+  /**
+   The process number the folder's name ends with, or the absent marker for another name.
+   */
+  const pid = processNumberInCheckFolderName(entry.name,);
+  if (pid === NO_PROCESS_NUMBER)
+    return;
+  /**
+   The folder the entry names.
+   */
+  const folder = join(
+    parent,
+    entry.name,
+  );
+  try {
+    /**
+     The entry's own stat, read without following a link.
+     */
+    const stat = await lstat(folder,);
+    if ((!stat.isDirectory())
+      || ((now - stat.mtimeMs) <= ONE_DAY_MILLISECONDS)
+      || (!aProcessIsGone(pid,)))
+      return;
+    await removeACheckFolder({ folder, },);
+  }
+  catch (caught) {
+    if (!isNotThere({ caught, },))
+      printOneRemovalFailure({
+        folder,
+        caught,
+      },);
   }
 }
 
@@ -343,66 +444,45 @@ function removeThePlaceIfEmpty({ parent, }: { readonly parent: string },): void 
 
  @example
  ```ts
- removeStaleCheckFolders({ parent: '/a/target/check-homes' });
+ await removeStaleCheckFolders({ parent: '/a/target/check-homes' });
  ```
  */
-export function removeStaleCheckFolders({
+export async function removeStaleCheckFolders({
   parent,
   now = Date.now(),
 }: {
   readonly parent: string;
   readonly now?: number;
-},): void {
+},): Promise<void> {
   /**
-   The entries of the place, or nothing when the place is not there yet.
+   The entries of the place, none when it is not there yet.
    */
-  const entries: readonly Dirent[] = (function readEntries(): readonly Dirent[] {
-    try {
-      return readdirSync(
-        parent,
-        { withFileTypes: true, },
-      );
-    }
-    catch (caught) {
-      if (!isNotThere({ caught, },))
-        printOneRemovalFailure({ folder: parent, },);
-      return [];
-    }
-  })();
-  for (const entry of entries) {
-    if (!entry.isDirectory())
-      continue;
-    /**
-     The process number the folder's name ends with, or the absent marker for another name.
-     */
-    const pid = processNumberInCheckFolderName(entry.name,);
-    if (pid === NO_PROCESS_NUMBER)
-      continue;
-    /**
-     The folder the entry names.
-     */
-    const folder = join(
+  const entries = await entriesOfThePlace({ parent, },);
+  await Promise.all(entries.map(async function removeOne(entry: Readonly<Dirent>,): Promise<void> {
+    await removeOneStaleCheckFolder({
       parent,
-      entry.name,
-    );
-    try {
-      /**
-       The entry's own stat, read without following a link.
-       */
-      const stat = lstatSync(folder,);
-      if (!stat.isDirectory())
-        continue;
-      if ((now - stat.mtimeMs) <= ONE_DAY_MILLISECONDS)
-        continue;
-      if (!aProcessIsGone(pid,))
-        continue;
-      removeACheckFolder({ folder, },);
-    }
-    catch (caught) {
-      if (!isNotThere({ caught, },))
-        printOneRemovalFailure({ folder, },);
-    }
-  }
+      entry,
+      now,
+    },);
+  },),);
+}
+
+/**
+ Remove the folder of a green run and then its place when that left it empty; neither step throws.
+
+ @param folder - the folder the run owned
+
+ @param parent - the place holding it
+ */
+async function removeTheFolderAndItsEmptyPlace({
+  folder,
+  parent,
+}: {
+  readonly folder: string;
+  readonly parent: string;
+},): Promise<void> {
+  await removeACheckFolder({ folder, },);
+  await removeThePlaceIfEmpty({ parent, },);
 }
 
 /**
@@ -411,7 +491,8 @@ export function removeStaleCheckFolders({
 
  The folder is named `<name>-<number>` with this process's number, so an earlier run's folder whose process is gone
  and which is older than one day can be told apart from a live or young one. A red run keeps its folder for a reader;
- a removal that fails prints one line and never changes the check's status.
+ a removal that fails prints one line and never changes the check's status. The removal runs at Node's `beforeExit`,
+ which can still wait for it and which neither a crash nor `process.exit` reaches, so both keep the folder.
 
  @param name - what the folder is for, in the words of the check that asks for it
 
@@ -446,7 +527,7 @@ export async function useACheckFolder({
     targetFolder,
     place,
   );
-  removeStaleCheckFolders({ parent, },);
+  await removeStaleCheckFolders({ parent, },);
   /**
    The folder this check owns, which holds the process's number so two runs never share it.
    */
@@ -459,12 +540,13 @@ export async function useACheckFolder({
     { recursive: true, },
   );
   process.once(
-    'exit',
+    'beforeExit',
     function removeTheFolderOfAGreenRun(code: number,): void {
-      if (code !== 0)
-        return;
-      removeACheckFolder({ folder, },);
-      removeThePlaceIfEmpty({ parent, },);
+      if (code === 0)
+        void removeTheFolderAndItsEmptyPlace({
+          folder,
+          parent,
+        },);
     },
   );
   return folder;
