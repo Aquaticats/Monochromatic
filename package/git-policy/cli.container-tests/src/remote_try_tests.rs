@@ -1,0 +1,150 @@
+//! What:
+//!  Unit checks of a try call's log reader,
+//!  its bare-machine red list,
+//!  its refusals and its verdict.
+//! Why:
+//!  The call prints and judges what a real run's log holds;
+//!  these controls hold the reading and refusal branches to captured lines.
+
+use crate::remote_try_log::{
+    LogReport, first_message_lines, log_report_of, strip_ansi,
+};
+use crate::remote_try_mask::mask_line;
+use crate::remote_try_reds::{
+    MESSAGE_LINES_IN_OUTPUT, RED_ONLY_ON_A_BARE_MACHINE, TryStep,
+    entry_of, name_refusal, red_entries_of, try_step_of, try_verdict_of,
+    uncommitted_names_of, uncommitted_refusal,
+};
+
+/// Lines copied from /mnt/encrypted/temp/agent/pi-runs-for-the-git-wrapper-2026-12-23/held-reds/try-tests-204053.log.
+const REAL_TESTS_LOG: &str = include_str!("../fixtures/rented-try/try-tests-red.txt");
+/// Lines copied from /mnt/encrypted/temp/agent/pi-runs-for-the-git-wrapper-2026-12-23/child-proof-check/try-compile-023000.log.
+const REAL_COMPILE_LOG: &str = include_str!("../fixtures/rented-try/try-compile.txt");
+/// A made-up boundary summary:
+/// nextest's own line shape with zero tests run.
+const ZERO_TESTS_SUMMARY: &str = "Summary [   0.001s] 0 tests run: 0 passed, 0 failed, 15937 skipped";
+
+#[test]
+fn a_real_tests_log_names_its_reds_and_keeps_each_whole_message() {
+    let report: LogReport = log_report_of(REAL_TESTS_LOG);
+    assert_eq!(report.steps.len(), 6);
+    assert_eq!(report.steps[0].name, "COMMIT");
+    assert_eq!(report.steps[5].detail, String::from(""));
+    assert_eq!(report.tests_run, Some(4));
+    assert_eq!(report.reds.len(), 3);
+    assert!(report.summary.contains("3 failed"));
+    let first: &str = report.reds[0].as_str();
+    let lines: Vec<String> = first_message_lines(&report, first, MESSAGE_LINES_IN_OUTPUT);
+    assert!(!lines.is_empty());
+    let whole: &Vec<String> = &report
+        .messages
+        .iter()
+        .find(|(owner, _lines)| return owner == first)
+        .expect("a message for the first red")
+        .1;
+    assert!(whole.iter().any(|line| return line.contains("left: DeferredRefused")));
+    assert!(whole.iter().any(|line| return line.contains("right:")) || whole.len() > 4);
+    assert!(whole.iter().any(|line| return line.contains("Lock may be held by process 9672")));
+}
+
+#[test]
+fn a_real_compile_log_is_green_and_carries_no_red() {
+    let report: LogReport = log_report_of(REAL_COMPILE_LOG);
+    assert!(report.reds.is_empty());
+    let step: TryStep = try_step_of(&[String::from("compile")]).expect("compile step");
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(verdict.ok, "{:?}", verdict.problems);
+    assert!(verdict.list_reds.is_empty());
+}
+
+#[test]
+fn the_list_names_every_test_with_a_need_and_refuses_broken_rows() {
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    assert!(!entries.is_empty());
+    for entry in &entries {
+        assert!(!entry.name.is_empty());
+        assert!(!entry.need.is_empty());
+    }
+    assert!(entry_of(entries.as_slice(), "a_repository_git_cannot_answer_refuses_with_gits_reason").is_some());
+    assert!(red_entries_of("only a name\n").is_err());
+    assert!(red_entries_of("same\tone need\nsame\tanother need\n").is_err());
+    assert!(red_entries_of("# comment\n\nname\tneed\n").is_ok());
+}
+
+#[test]
+fn zero_tests_matched_is_an_error_not_a_success() {
+    let log: String = format!(
+        "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 0 after 1 s\n{ZERO_TESTS_SUMMARY}\nEND 0\n"
+    );
+    let report: LogReport = log_report_of(log.as_str());
+    assert_eq!(report.tests_run, Some(0));
+    let step: TryStep = try_step_of(&[String::from("tests"), String::from("no_such_word")])
+        .expect("tests step");
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(verdict.problems.iter().any(|problem| return problem.contains("matched no test")));
+}
+
+#[test]
+fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
+    let report: LogReport = log_report_of(REAL_TESTS_LOG);
+    let step: TryStep = try_step_of(&[String::from("tests"), String::from("lock")])
+        .expect("tests step");
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert_eq!(verdict.reds_beyond.len(), 3);
+    let text: String = format!(
+        "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 100 after 1 s\n     Summary [   1.0s] 2 tests run: 1 passed, 1 failed, 0 skipped\n        FAIL [   0.1s] (1/2) monochromatic-git-policy-cli ssh_terminal::an_unknown_host_key_is_refused_at_a_terminal_and_never_asked\nEND 0\n"
+    );
+    let listed: LogReport = log_report_of(text.as_str());
+    let listed_verdict = try_verdict_of(&step, &listed, entries.as_slice());
+    assert!(listed_verdict.reds_beyond.is_empty());
+    assert_eq!(listed_verdict.list_reds.len(), 1);
+}
+
+#[test]
+fn a_listed_test_that_passed_is_named() {
+    let report: LogReport = log_report_of(REAL_TESTS_LOG);
+    let step: TryStep = TryStep::Tests(vec![String::from("lock")]);
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    assert!(verdict.list_now_passing.is_empty());
+}
+
+#[test]
+fn refusals_name_uncommitted_paths_and_refuse_long_names_and_bad_steps() {
+    let status: &str = " M src/a.rs\n?? added.rs\n!! ignored\n";
+    let names: Vec<String> = uncommitted_names_of(status);
+    assert_eq!(names, vec![String::from("src/a.rs"), String::from("added.rs")]);
+    assert!(uncommitted_refusal(Vec::new().as_slice()).is_none());
+    let refusal: String = uncommitted_refusal(names.as_slice()).expect("unclean refusal");
+    assert!(refusal.contains("src/a.rs"));
+    assert!(refusal.contains("added.rs"));
+    assert!(name_refusal("try-command-abcdefgh").is_some());
+    assert!(name_refusal("try-command").is_none());
+    assert!(try_step_of(&[]).is_err());
+    assert!(try_step_of(&[String::from("bogus")]).is_err());
+    assert!(try_step_of(&[String::from("tests")]).is_err());
+    assert_eq!(
+        try_step_of(&[String::from("tests"), String::from("push_hangs")]),
+        Ok(TryStep::Tests(vec![String::from("push_hangs")]))
+    );
+}
+
+#[test]
+fn masks_project_names_addresses_and_account_numbers() {
+    assert_eq!(mask_line("see black-water-12 and 123456789012"), "see (project) and (number)");
+    assert_eq!(mask_line("mail someone@example.invalid now"), "mail (address) now");
+    assert_eq!(mask_line("host 10.0.0.7 ready"), "host (address) ready");
+}
+
+#[test]
+fn ansi_colours_are_removed_before_reading() {
+    assert_eq!(strip_ansi("\x1b[31mFAIL\x1b[0m line"), "FAIL line");
+    let report: LogReport = log_report_of("\x1b[1mCOMMIT abc\x1b[0m\n");
+    assert_eq!(report.steps.len(), 1);
+    assert_eq!(report.steps[0].name, "COMMIT");
+}

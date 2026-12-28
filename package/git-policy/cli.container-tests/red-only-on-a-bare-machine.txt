@@ -1,0 +1,24 @@
+# Tests always red on a bare rented machine, one per line: test name, a tab, and the need that machine lacks.
+# The names come from the bare-machine list of 2026-12-27; the needs come from the failures in /mnt/encrypted/temp/agent/pi-runs-for-the-git-wrapper-2026-12-23/accepted-joined-2/try-whole-050609.log.
+a_caller_that_names_only_its_git_still_gets_in_process_answers	a writable cache folder for the fact the wrapper records about the real Git
+a_configuration_from_the_environment_reaches_the_child_in_both_spellings	an environment without the GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM the rented shell exports
+a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
+a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
+an_inherited_command_scope_does_not_override_the_callers_newer_setting	an environment without the GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM the rented shell exports
+an_unknown_host_key_is_refused_at_a_terminal_and_never_asked	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
+an_unstartable_git_fails_every_fact	a working directory outside the rented checkout's own Git repository
+a_query_that_leaves_its_input_to_a_descendant_answers_with_that_said	a /usr/bin/setsid that keeps the query's input open for its descendant
+a_repository_git_cannot_answer_refuses_with_gits_reason	a working directory outside the rented checkout's own Git repository
+a_tool_that_holds_a_connection_open_is_stopped_at_the_window_the_limits_state	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+a_transfer_that_meets_the_floor_is_work_however_slow	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+a_trickle_below_the_floor_is_ended_at_the_connected_window	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
+a_window_with_no_bytes_is_bounded_by_the_connected_window_and_no_sooner	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+failures_report_git_and_leave_the_index_alone	a real Git at /usr/bin/git whose add starts from a fixture
+signals_reach_git_in_the_same_process	a real Git whose executable path is /usr/bin/git (a symlink resolves to /usr/local/bin/git)
+the_cache_place_a_request_names_wins_over_the_one_this_process_names	a writable cache folder for the fact the wrapper records about the real Git
+the_callers_pairs_survive_the_pair_the_wrapper_adds_for_itself	an environment without the GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM the rented shell exports
+the_same_trickle_without_a_floor_is_progress	a shell whose /dev/tcp opens a TCP connection (the machine's sh is dash)
+the_status_needs_the_real_git_to_name_the_worktree	a working directory outside the rented checkout's own Git repository
+uninterpretable_answers_are_failures	a working directory outside the rented checkout's own Git repository
+uninterpretable_identity_output_stops	a working directory outside the rented checkout's own Git repository
