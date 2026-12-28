@@ -125,13 +125,13 @@ adds no preference:
 go on comparing.
 
 OVC:
-Owner questions or corrects X:
-answer,
-then change all it makes wrong,
-more only with good reason.
-Keep their earlier asks.
-Doubt about X is no order to drop X.
-Propose bigger changes first.
+Owner questions X:
+answer;
+a question alone is no order to change or drop X.
+Owner corrects X:
+fix X and what rests on the same mistake.
+Fit the change to the remark,
+keep their earlier asks.
 
 SRC:
 Before saying a file (`AGENTS.md`,
