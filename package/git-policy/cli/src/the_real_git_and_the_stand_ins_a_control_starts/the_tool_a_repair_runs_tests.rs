@@ -241,6 +241,7 @@ fn stops_a_program_that_shows_no_sign_of_work_for_its_window() {
 ///   a library that read the program's ceiling would name a program that is not beside it.
 ///  The stand-in opens a connection to a listener this control holds and then says nothing,
 ///  so a look at the tree finds one connection open and no work.
+///  Its script runs under `bash` because `/dev/tcp` is a bash feature and `sh` is dash on some machines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +265,7 @@ fn a_tool_that_holds_a_connection_open_is_stopped_at_the_window_the_limits_state
     // The stand-in opens the connection and then says nothing, for longer than the window it is judged at.
     executable(
         program.as_path(),
-        format!("#!/bin/sh\nexec 3<>/dev/tcp/127.0.0.1/{port}\nexec sleep {SLOW_SECONDS}\n")
+        format!("#!/bin/bash\nexec 3<>/dev/tcp/127.0.0.1/{port}\nexec sleep {SLOW_SECONDS}\n")
             .as_bytes(),
     );
     let command: ToolCommand = ToolCommand {

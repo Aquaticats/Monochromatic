@@ -12,6 +12,9 @@
  other checks before, and the nightly renewal corrects them from the Rust tests check's own runs.
  The entry of `package/fy/cli-rust` is the time its suite took in the job `heavy-linux` of run 51761382025 on
  2026-12-25, because the Rust tests check ran it under the removed `rust-cli-fy` check before.
+ The entry of `package/git-policy/cli` is the `measured-time rust-tests package/git-policy/cli 846986` line of
+the job `Rust crate tests (1/1)` of run 52211180476 on 2026-12-28, the crate's first passing push check after
+it gained its `test` target.
 
  @module
  */
