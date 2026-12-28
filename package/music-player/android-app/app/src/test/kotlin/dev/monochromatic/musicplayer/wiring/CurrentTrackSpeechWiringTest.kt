@@ -149,12 +149,8 @@ class CurrentTrackSpeechWiringTest {
         assertTrue("the current row keeps its title: $texts", texts.contains(titleOf(1)))
         assertTrue("the current row keeps its supporting line: $texts", texts.contains(SUPPORTING_LINE))
         assertTrue(
-            "no other row says a state" + describeTree(tree),
-            tree.none { node ->
-                node.id != current.id &&
-                    node.info.stateDescription != null &&
-                    subtreeTexts(tree, node).any { text -> text == titleOf(0) || text == titleOf(2) }
-            },
+            "no other node says a state" + describeTree(tree),
+            tree.all { node -> node.id == current.id || node.info.stateDescription == null },
         )
         assertTrue(
             "no row is reported selected or checkable" + describeTree(tree),
