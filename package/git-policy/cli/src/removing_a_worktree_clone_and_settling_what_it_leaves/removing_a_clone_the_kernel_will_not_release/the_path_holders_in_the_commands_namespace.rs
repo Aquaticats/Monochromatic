@@ -62,7 +62,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Every path holder of this command's own mount namespace,
