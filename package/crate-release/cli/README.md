@@ -512,6 +512,42 @@ What the record does not say:
   It stays a workflow artifact,
   and no release holds it.
 
+## What a release preparation prints about the last checks
+
+A crate whose registry entry names `releaseChecks` gets one line per check when its release is prepared,
+from `bin/report-last-checks.ts`,
+from `bin/prepare-release.ts`,
+and from the release command.
+Each line names the commit and creation time of the check's last finished GitHub run,
+how many commits touching the crate's directory came after that commit,
+and either `nothing red` or the red test and stage names,
+with the run's link.
+The last finished run is the newest completed run of the check's workflow or of its jobs called inside a `cargo-publish.yml` run.
+A cancelled newest run is reported as cancelled and is not skipped for an older finished one.
+
+Names come from what each run keeps:
+
+- the release check's two log artifacts,
+  `git-wrapper-release-check-gate-logs` and `git-wrapper-release-check-checks-logs`,
+  because the verdict job's log names only Pants tasks while those logs hold nextest's `FAIL` and `Summary` lines
+  and the gate's stage and PID-namespace control failure lines;
+- the ZFS run's `check every share and test` job log,
+  because its share artifacts carry guest logs and no artifact holds that check job's log,
+  whose nextest `FAIL` and `Summary` lines name the red tests.
+
+The report never stops a preparation:
+no finished run,
+a cancelled run,
+GitHub not reachable,
+or a log artifact or job log that is gone
+is each said in one plain line.
+It bounds its own GitHub asking at 30 seconds and 24 requests
+(`defaultLastChecksGithubSeconds` and `lastChecksRequestLimit` in `src/constants.ts`).
+Run it alone,
+read-only,
+with
+`node package/crate-release/cli/bin/report-last-checks.ts --crate <name> [--commit <sha>]`.
+
 ## Labels and crates.io
 
 The owner's rule of 2026-11-07,
@@ -757,6 +793,15 @@ all optional:
   crates whose required version the publish job waits to see in the crates.io index.
 - `heldWhenADependencyStateFails`:
   whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
+
+`releaseChecks` is optional:
+the GitHub checks whose last finished run a release preparation reports.
+Each entry names the check,
+its workflow file,
+the job names it has when called from `cargo-publish.yml`,
+and where a red run keeps its test and stage names.
+Only `monochromatic-git-policy-cli` names it,
+so every other crate asks GitHub nothing for this report.
 
 The wait commands read `keepsOlderVersions`,
 optional:
