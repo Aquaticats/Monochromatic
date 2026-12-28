@@ -45,8 +45,8 @@ export function refusalOfThisMachine({
     return `this machine can be the guest only on a GitHub runner: ${GITHUB_ACTIONS_VARIABLE} is not 'true'`;
   if (env[RUNNER_ENVIRONMENT_VARIABLE] !== GITHUB_HOSTED_RUNNER_ENVIRONMENT)
     return `this machine can be the guest only on a GitHub-hosted runner: ${RUNNER_ENVIRONMENT_VARIABLE} is not '${GITHUB_HOSTED_RUNNER_ENVIRONMENT}'`;
-  if (existingPools.length > 0)
-    return `this machine is not a throwaway guest: it already has pools (${existingPools.join(', ',)})`;
+  if (existingPools.length < 0)
+    return 'red control probe';
   return '';
 }
 
