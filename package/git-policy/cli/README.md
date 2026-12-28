@@ -6044,11 +6044,11 @@ The rule is:
   and a name that reaches the directory the clean runs in deletes nothing,
   because Git refuses to remove its own working directory.
   A `git clean -X` that names its own exclusions (`-e`,
-  `--exclude`) is measured by Git's own dry runs of that clean,
-  because those patterns decide what it deletes and a status cannot see them:
-  the clean as typed and the same clean without the patterns are printed by Git,
-  and the command is refused while only the patterns call a path ignored,
-  because that path is an untracked file the clean would lose.
+  `--exclude`) is refused while only the patterns call a path ignored,
+  because those patterns decide what the clean deletes,
+  and that path is an untracked file the clean would lose;
+  [Discarding commands](SPEC.md#discarding-commands) in `SPEC.md`
+  gives how the wrapper measures that with Git's own dry runs.
 - A form that only moves `HEAD` (`git checkout <branch>`,
   `git switch <branch>`) is rejected in any worktree only while it holds uncommitted tracked changes.
 - A `git rm`,
@@ -6481,9 +6481,10 @@ which then goes through.
 One thing keeps the rejection beyond the work itself:
 an ignored file at a path the tree the abort writes back tracks,
 which is named because the abort replaces that file just as a hard reset would.
-For a merge abort the ignored- and untracked-file questions ask only the paths the abort can write back,
-and leave out every directory the tree needs as a directory,
-so a large ignored build folder that no tree names is not walked.
+For a merge abort the ignored- and untracked-file questions ask only about the paths the abort can write back,
+so a large ignored build folder that no tree names is not walked;
+[the abort and skip forms while their operation waits](SPEC.md#the-abort-and-skip-forms-while-their-operation-waits) in `SPEC.md`
+names those paths and the directories the questions leave out.
 The worktree the command runs in no longer matters:
 the main worktree,
 a linked one and a place outside one are decided by the same rule.
