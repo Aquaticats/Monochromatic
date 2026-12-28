@@ -28,7 +28,6 @@ import {
   writeBackgroundMessage,
 } from './background-process.ts';
 import { createTimeLimitMsOf, } from './create-timeout.ts';
-import { removeLocalRunCommitBackingLinksOfGoneMachine, } from './libvirt/run-commit-template-use.ts';
 import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
@@ -265,8 +264,7 @@ export async function sweepEndedRunMachines({
     kind,
     records,
   },);
-  if (onThisComputer.length === 0)
-    return;
+  if (onThisComputer.length === 0) return;
   /**
    Whether any record has an owner that is no longer alive.
    */
@@ -278,8 +276,7 @@ export async function sweepEndedRunMachines({
     state.hasEndedOwner = true;
     break;
   }
-  if (!state.hasEndedOwner)
-    return;
+  if (!state.hasEndedOwner) return;
   /**
    Folder holding per-provider worker locks.
    */
@@ -308,8 +305,7 @@ export async function sweepEndedRunMachines({
       throw error;
     }
   })();
-  if (running)
-    return;
+  if (running) return;
   /**
    Script of the mvm command, which the detached worker runs again.
    */
@@ -464,8 +460,16 @@ export async function workOnEndedRunMachines({
       || (current.owner !== 'run'))
       continue;
     if (!stands) {
-      // oxlint-disable-next-line no-await-in-loop -- one machine's stale backing links at a time
-      if (current.provider === 'libvirt') await removeLocalRunCommitBackingLinksOfGoneMachine({ machineName: current.name, },);
+      if (current.provider === 'libvirt') {
+        /**
+         Libvirt module removing gone machines' stale backing links, loaded only
+         for a libvirt record so other commands load no libvirt code.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- load the remover once, then remove one machine's links at a time
+        const { removeLocalRunCommitBackingLinksOfGoneMachine, } = await import('./libvirt/run-commit-template-use.ts');
+        // oxlint-disable-next-line no-await-in-loop -- one machine's stale backing links at a time
+        await removeLocalRunCommitBackingLinksOfGoneMachine({ machineName: current.name, },);
+      }
       if (current.state === 'creating') {
         /**
          When the record's create began, in milliseconds since the Unix epoch.
