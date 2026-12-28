@@ -2376,7 +2376,8 @@ the copied Git administration and the directories the add set aside until the wo
 and the manifest still records the copied administration for the add's resume proof.
 A copied worktree set aside whole carries its own ignored files into that same trash by the one rename;
 [What it does](README.md#what-it-does) in `README.md` says they stay there until the worktree is removed,
-and that the trash parent is excluded from every commit.
+and that the trash parent is excluded from every commit,
+so they are expected state of the worktree.
 The manifest records that copied administration apart from the set-aside entries,
 and counts apart any leading entries moved out of an earlier add's trash the source carried:
 those are not what this add set aside,

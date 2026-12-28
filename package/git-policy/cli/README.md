@@ -5481,8 +5481,8 @@ and in `--help`.
 
 ### Converting nested worktrees to subvolumes
 
-`git monochromatic-git-policy-cli convert-worktree-to-subvolume [--dry-run | --abandon] [--jobs <count>] (--all | <worktree>...)` turns a linked
-worktree that is an ordinary directory into a btrfs subvolume at the same path,
+`git monochromatic-git-policy-cli convert-worktree-to-subvolume [--dry-run | --abandon] [--jobs <count>] (--all | <worktree>...)` turns a registered
+linked worktree that is an ordinary directory into a btrfs subvolume at the same path,
 several worktrees side by side.
 A snapshot of the main checkout shows a nested worktree that is a subvolume as an empty directory,
 so converting the ones
@@ -5566,7 +5566,7 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   `git var GIT_ATTR_SYSTEM`,
   learned once per executable and cached).
   Where no real Git is found,
-  such a worktree is still skipped with that reason,
+  such a worktree is still skipped with the reason the Git configuration cannot be read without running Git,
   which is the safe side.
   [The system files](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
   give how the command learns them,
