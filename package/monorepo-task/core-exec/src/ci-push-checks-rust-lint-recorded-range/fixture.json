@@ -9,7 +9,7 @@
     "doc/decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md",
     "doc/decision/owner-answers-of-2026-12-25-on-each-report-to-another-project.md",
     "doc/handover/ci-defects-and-the-work-that-fixes-them.md",
-    "doc/handover/music-player-what-is-left-before-the-next-release.md",
+    "doc/handover/music-player-current-state-and-open-work.md",
     "doc/handover/reports-to-other-projects.md",
     "doc/planning/finding-prose-that-says-the-same-thing-twice.md",
     "doc/planning/music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts",

@@ -1,4 +1,4 @@
-# Music player: release 0.2.0 and what is left after it
+# Music player: current state and open work
 
 State of 2026-12-28 03:25 (UTC-05:00).
 Written by the coordinating session,
