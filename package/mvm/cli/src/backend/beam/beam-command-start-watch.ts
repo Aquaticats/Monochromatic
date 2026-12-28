@@ -384,6 +384,67 @@ export function createBeamStartWatch({
     return sending;
   }
   /**
+   One look at the sending: waits for output or the wait's bound, then asks the
+   machine whether the start claim exists and answers what to do next.
+
+   @param claimPath - guest file the phase claims exclusively
+
+   @returns `done` when the watch finishes, or `again` for another look
+   */
+  async function watchStep(claimPath: string,): Promise<'again' | 'done'> {
+    /**
+     Whether a change or the wait's bound ended this look.
+     */
+    const wait = await waitForChange(startWaitMs,);
+    if (state.settled || state.started)
+      return 'done';
+    if (streams.sawOutput) {
+      state.started = true;
+      return 'done';
+    }
+    if (wait === 'changed')
+      return 'again';
+    /**
+     The machine's answer whether the start claim file exists.
+     */
+    const mark = await askBeamMachine({
+      deadlineMs: questionTimeoutMs,
+      name,
+      words: [`test -e ${posixQuotedWord(claimPath,)}`,],
+    },);
+    if (state.settled || state.started)
+      return 'done';
+    if (streams.sawOutput) {
+      state.started = true;
+      return 'done';
+    }
+    if ((mark.kind === 'answered') && (mark.result
+      .exitCode
+      === 0)) {
+      state.started = true;
+      return 'done';
+    }
+    if ((mark.kind === 'answered') && (mark.result
+      .exitCode
+      === 1)) {
+      if (sendings.length >= PHASE_SENDING_LIMIT) {
+        failResult(new Error(
+          `the command did not start in the beam machine after ${String(PHASE_SENDING_LIMIT,)} sendings: `
+            + `the machine answered that its start mark was absent after each ${wholeSecondsOf(startWaitMs,)} seconds without output or the mark`,
+        ),);
+        return 'done';
+      }
+      report.info(`the command did not start within ${wholeSecondsOf(startWaitMs,)} seconds, so it is sent again`,);
+      spawnSending();
+      return 'again';
+    }
+    if (!state.noAnswerReported) {
+      state.noAnswerReported = true;
+      report.info(NO_ANSWER_SENTENCE,);
+    }
+    return 'again';
+  }
+  /**
    Watches for output or the start claim, asks the machine when neither came,
    sends the phase again when the claim is absent, and keeps waiting when the
    question got no answer.
@@ -398,57 +459,12 @@ export function createBeamStartWatch({
         return;
       }
       /**
-       Whether a change or the wait's bound ended this look.
+       What this look at the sending decided.
        */
-      // oxlint-disable-next-line no-await-in-loop -- one wait at a time decides when to ask the machine next
-      const wait = await waitForChange(startWaitMs,);
-      if (state.settled || state.started)
+      // oxlint-disable-next-line no-await-in-loop -- one watch step at a time decides when to ask the machine next
+      const step = await watchStep(claimPath,);
+      if (step === 'done')
         return;
-      if (streams.sawOutput) {
-        state.started = true;
-        return;
-      }
-      if (wait === 'changed')
-        continue;
-      /**
-       The machine's answer whether the start claim file exists.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded question to the machine at a time
-      const mark = await askBeamMachine({
-        deadlineMs: questionTimeoutMs,
-        name,
-        words: [`test -e ${posixQuotedWord(claimPath,)}`,],
-      },);
-      if (state.settled || state.started)
-        return;
-      if (streams.sawOutput) {
-        state.started = true;
-        return;
-      }
-      if ((mark.kind === 'answered') && (mark.result
-        .exitCode
-        === 0)) {
-        state.started = true;
-        return;
-      }
-      if ((mark.kind === 'answered') && (mark.result
-        .exitCode
-        === 1)) {
-        if (sendings.length >= PHASE_SENDING_LIMIT) {
-          failResult(new Error(
-            `the command did not start in the beam machine after ${String(PHASE_SENDING_LIMIT,)} sendings: `
-              + `the machine answered that its start mark was absent after each ${wholeSecondsOf(startWaitMs,)} seconds without output or the mark`,
-          ),);
-          return;
-        }
-        report.info(`the command did not start within ${wholeSecondsOf(startWaitMs,)} seconds, so it is sent again`,);
-        spawnSending();
-        continue;
-      }
-      if (!state.noAnswerReported) {
-        state.noAnswerReported = true;
-        report.info(NO_ANSWER_SENTENCE,);
-      }
     }
   }
   /**
