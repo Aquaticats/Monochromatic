@@ -162,7 +162,18 @@ pub struct SuitePwshHost {
     pub note: Option<String>,
 }
 
-/// Decide the suite's PowerShell arguments for one resolved host pwsh binary.
+/// What:
+///  `suite_pwsh_host_of` decides the suite's PowerShell arguments for one resolved host pwsh binary.
+/// Why:
+///  `/usr/bin`,
+///  `/bin` and `/usr/local/bin` are refused because a mount of one of them would shadow the image's own
+///  programs in the same folder;
+///  every other folder,
+///  including another system folder such as `/usr/sbin`,
+///  `/sbin` or `/usr/lib`,
+///  or a folder with thousands of programs,
+///  is mounted and sits **last** on the container's `PATH`,
+///  so the image's folders are searched first and nothing in the mounted folder can hide a program of the image.
 pub fn suite_pwsh_host_of(real_pwsh: &Path) -> SuitePwshHost {
     let folder: String = match real_pwsh.parent() {
         Some(parent) => parent.to_string_lossy().into_owned(),
@@ -238,10 +249,7 @@ pub fn suite_pwsh_arguments() -> Vec<String> {
         eprintln!(
             "no PowerShell 7 program was found at /opt/pwsh/pwsh or on PATH, so pwsh is missing from the suite container"
         );
-        return vec![
-            String::from("--env"),
-            format!("PATH={SUITE_PATH_WITHOUT_PWSH}"),
-        ];
+        return Vec::new();
     };
     let host = suite_pwsh_host_of(real_pwsh.as_path());
     if let Some(note) = &host.note {
@@ -256,9 +264,14 @@ pub fn suite_pwsh_arguments_from(host_folder: &str) -> Vec<String> {
 }
 
 /// Find the host folder holding `pwsh` on one search path and answer the suite's mount arguments.
-/// An empty list means the host has no pwsh to mount.
+/// An empty list means the host has no pwsh to mount,
+/// the same empty answer `suite_pwsh_arguments` gives when it finds none:
+/// both callers let the image's own PATH stand in that case.
 pub fn host_pwsh_suite_arguments(environment: Option<&BTreeMap<String, String>>) -> Vec<String> {
     let Some(real_pwsh) = resolved_pwsh_on_path(environment) else {
+        eprintln!(
+            "no PowerShell 7 program was found on PATH, so pwsh is missing from the suite container"
+        );
         return Vec::new();
     };
     let host = suite_pwsh_host_of(real_pwsh.as_path());
