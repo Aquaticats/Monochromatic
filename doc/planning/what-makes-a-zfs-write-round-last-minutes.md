@@ -936,6 +936,45 @@ it reduces future entries (20,767 blocks against 1,821,483 unfiltered) but leave
 destroy and unlink rounds unbound,
 and a person's first build waits 215 s from empty against 76 s filled.
 
+## How often it hits an add, and what is built
+
+**Written by Claude** on 2026-12-28 at 12:43 (`-05:00`):
+nothing is built now.
+The step `zfsSnapshot` of a worktree add waits for the write round that is open,
+so the timing log of the adds shows how often a long round met one
+(`.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl` with its generations,
+days in UTC):
+
+- 2026-12-25:
+  363 adds,
+  71 waited over 20 s,
+  12 over a minute,
+  80.9 min together.
+- 2026-12-26:
+  344 adds,
+  36 over 20 s,
+  4 over a minute,
+  38.5 min together.
+- 2026-12-27:
+  444 adds,
+  58 over 20 s,
+  24 over a minute,
+  80.5 min together.
+- 2026-12-28 until 17:41 UTC:
+  162 adds,
+  3 over 20 s,
+  1 over a minute (202.7 s),
+  6.0 min together.
+
+Several things changed before the last of these days,
+`zfs_bclone_wait_dirty` set to 0 among them;
+which of them made the waits rare was not measured.
+One add of 162 does not pay for a dataset and a mount in every worktree,
+nor for one serial order over every program that clones or removes files.
+Option B is the one to take up when a day looks like 2026-12-27 again.
+Loading the table ahead is no option:
+it does not shorten the longest round.
+
 ## What is not known
 
 - The per-round `brtstats` deltas of `1072595`,
