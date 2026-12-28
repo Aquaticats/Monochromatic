@@ -33,6 +33,7 @@ use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
     focus_label,
+    focused_accessible,
     fresh_window_at,
     load_library,
     settle,
@@ -504,6 +505,7 @@ fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
         ] {
             let (app, watch, _done) = played_page(width, system, Permission::Refused);
             let row = only(&app, "PermissionsPage::notifications-touch");
+            let stop = only(&app, "PermissionsPage::notifications-stop");
             assert!(row.size().height >= TARGET_SIZE);
             assert!(row.absolute_position().x + row.size().width <= width);
             for (answer, word) in [
@@ -515,7 +517,7 @@ fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
                 app.set_notifications_status(status_words(answer).into());
                 settle();
                 assert_eq!(
-                    row.accessible_description().as_deref(),
+                    stop.accessible_description().as_deref(),
                     Some(format!("{sentence} {word}").as_str())
                 );
             }
@@ -555,6 +557,11 @@ fn the_keyboard_presses_the_row() {
         played_page(NARROW_WIDTH, PermissionSystem::Windows, Permission::Allowed);
     press(&app, "Tab");
     assert_eq!(focus_label(&app), "permissions-notifications");
+    assert_eq!(
+        focused_accessible(&app),
+        (AccessibleRole::Button, Some("Notifications".to_owned())),
+        "the focused notification row gives its role and name"
+    );
     for key in ["\n", " "] {
         press(&app, key);
         assert_eq!(next(&done), "read");

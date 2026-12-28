@@ -181,12 +181,6 @@ export component TextSizePage inherits Rectangle {
                 width: 56px;
                 height: 56px;
                 mouse-cursor: pointer;
-                accessible-role: button;
-                accessible-label: "Back";
-                accessible-action-default => {
-                    root.commit-number-editing();
-                    root.back();
-                }
                 clicked => {
                     Focus.ring-visible = false;
                     root.commit-number-editing();
@@ -198,6 +192,7 @@ export component TextSizePage inherits Rectangle {
             }
             back-stop := FocusStop {
                 label: "text-size-back";
+                spoken-name: "Back";
                 x: 16px;
                 y: 4px;
                 width: 56px;
@@ -356,6 +351,9 @@ export component TextSizePage inherits Rectangle {
                     }
                     reset-stop := FocusStop {
                         label: "reset-text-sizes";
+                        spoken-name: "Reset text sizes";
+                        accessible-description: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
+                        accessible-enabled: !root.text-sizes-default;
                         zone: 6;
                         activates: false;
                         x: 0px;
@@ -364,6 +362,12 @@ export component TextSizePage inherits Rectangle {
                         height: root.row-height;
                         gained(reason) => {
                             root.reveal(sizes-group.y + self.y, self.height);
+                        }
+                        activated => {
+                            if (!root.text-sizes-default) {
+                                root.cancel-tick += 1;
+                                root.reset-text-sizes();
+                            }
                         }
                         extra-key(event) => {
                             if (event.text == Key.Return || event.text == " ") {
@@ -383,16 +387,6 @@ export component TextSizePage inherits Rectangle {
                         height: parent.height;
                         enabled: !root.text-sizes-default;
                         mouse-cursor: root.text-sizes-default ? default : pointer;
-                        accessible-role: button;
-                        accessible-label: "Reset text sizes";
-                        accessible-description: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
-                        accessible-enabled: !root.text-sizes-default;
-                        accessible-action-default => {
-                            if (!root.text-sizes-default) {
-                                root.cancel-tick += 1;
-                                root.reset-text-sizes();
-                            }
-                        }
                         clicked => {
                             Focus.ring-visible = false;
                             root.cancel-tick += 1;

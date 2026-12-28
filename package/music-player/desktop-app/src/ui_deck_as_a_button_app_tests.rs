@@ -13,7 +13,10 @@
 /// ```ts
 /// import { screen } from '@testing-library/dom';
 /// ```
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    ElementHandle,
+    ElementQuery,
+};
 /// What:
 ///     `ComponentHandle` gives a window its `window` and `global` methods.
 /// Why:
@@ -105,13 +108,14 @@ fn named(
     start: &str,
 ) -> Vec<ElementHandle> {
     let wanted = start.to_owned();
-    return ElementHandle::find_by_element_type_name(app, "TouchArea")
-        .filter(move |element| {
+    return ElementQuery::from_root(app)
+        .match_descendants()
+        .match_predicate(move |element| {
             return element
                 .accessible_label()
                 .is_some_and(|label| return label.starts_with(&wanted));
         })
-        .collect();
+        .find_all();
 }
 
 /// The button,
@@ -522,26 +526,45 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
     advance(SETTLED_MS);
     // Each control the keyboard goes to scrolls into the window.
     // The mode control is higher than this card, so it shows the segment that is selected, which the arrows move.
-    for (stop, mode, control) in [
-        ("next", 1, "Next"),
-        ("mode-group", 3, "Shuffle all folders"),
-        ("mode-group", 0, "Repeat track"),
-        ("mode-group", 2, "Shuffle "),
-        ("mode-group", 1, "Play in order"),
-        ("previous", 1, "Previous"),
-        ("play", 1, "Play"),
+    for (stop, mode, control, segment) in [
+        ("next", 1, "Next", None),
+        (
+            "mode-group",
+            3,
+            "Shuffle all folders",
+            Some("TransportDeck::seg-3"),
+        ),
+        (
+            "mode-group",
+            0,
+            "Repeat track",
+            Some("TransportDeck::seg-0"),
+        ),
+        ("mode-group", 2, "Shuffle ", Some("TransportDeck::seg-2")),
+        (
+            "mode-group",
+            1,
+            "Play in order",
+            Some("TransportDeck::seg-1"),
+        ),
+        ("previous", 1, "Previous", None),
+        ("play", 1, "Play", None),
     ] {
         while focus_label(&app) != stop {
             tap(&app, "Tab");
         }
         app.set_playback_mode(mode);
         advance(SETTLED_MS);
-        let (_, top, _, tall) = box_of(
-            &named(&app, control)
+        let drawn = match segment {
+            Some(id) => ElementHandle::find_by_element_id(&app, id)
+                .next()
+                .unwrap_or_else(|| panic!("{control} is drawn")),
+            None => named(&app, control)
                 .into_iter()
                 .next()
                 .unwrap_or_else(|| panic!("{control} is drawn")),
-        );
+        };
+        let (_, top, _, tall) = box_of(&drawn);
         assert!(
             top >= -0.5 && top + tall <= 240.5,
             "{control}: {top} {tall}"
@@ -565,24 +588,32 @@ fn the_open_deck_leaves_the_top_row_uncovered_where_it_would_fill_the_window() {
     open(&app);
     // The keyboard goes round the five stops, and each control scrolls into the card.
     // Here the whole mode control fits the card, so every segment of it shows at once.
-    for (stop, control) in [
-        ("next", "Next"),
-        ("mode-group", "Repeat track"),
-        ("mode-group", "Shuffle all folders"),
-        ("seek", "Track position"),
-        ("previous", "Previous"),
-        ("play", "Play"),
+    for (stop, control, segment) in [
+        ("next", "Next", None),
+        ("mode-group", "Repeat track", Some("TransportDeck::seg-0")),
+        (
+            "mode-group",
+            "Shuffle all folders",
+            Some("TransportDeck::seg-3"),
+        ),
+        ("seek", "Track position", None),
+        ("previous", "Previous", None),
+        ("play", "Play", None),
     ] {
         while focus_label(&app) != stop {
             tap(&app, "Tab");
         }
         advance(SETTLED_MS);
-        let (_, top, _, tall) = box_of(
-            &named(&app, control)
+        let drawn = match segment {
+            Some(id) => ElementHandle::find_by_element_id(&app, id)
+                .next()
+                .unwrap_or_else(|| panic!("{control} is drawn")),
+            None => named(&app, control)
                 .into_iter()
                 .next()
                 .unwrap_or_else(|| panic!("{control} is drawn")),
-        );
+        };
+        let (_, top, _, tall) = box_of(&drawn);
         assert!(
             top >= TOP_ROW - 0.5 && top + tall <= 360.5,
             "{control}: {top} {tall}"

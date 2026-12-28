@@ -254,6 +254,7 @@ export component TrackListPane inherits Rectangle {
     // the window's key scope; this element only holds focus and reports the zone.
     list-stop := PlayerStop {
         label: "track-list";
+        accessible-role: none;
         zone: 2;
         activates: false;
         gained(reason) => {

@@ -46,6 +46,10 @@ use crate::ui_screen::{
 };
 /// Imports the screen state that tests fill.
 use crate::ui_screen_view::ScreenState;
+/// Imports the accessibility string property that the focused item reports.
+use i_slint_core::accessibility::AccessibleStringProperty;
+/// Imports the accessibility role that the focused item reports.
+use i_slint_core::items::AccessibleRole;
 /// File details model helpers (`src/ui_test_file_details.rs`).
 #[path = "ui_test_file_details.rs"]
 mod file_details;
@@ -459,4 +463,33 @@ pub(crate) fn tab_labels(
             return focus_label(app);
         })
         .collect();
+}
+
+/// What:
+/// `focused_accessible` asks the item that itself holds keyboard focus for its accessible role and name.
+/// Why:
+/// a name left on a pointer area beside the focus stop answers an element search but is not what a screen reader
+/// hears while the keyboard is on the stop;
+/// only the focused item's own role and label prove it.
+pub(crate) fn focused_accessible(app: &AppWindow) -> (AccessibleRole, Option<String>) {
+    let window = app.window();
+    let inner = i_slint_core::window::WindowInner::from_pub(&window);
+    let label = app.global::<crate::Focus>().get_label().to_string();
+    let focus = inner
+        .focus_item
+        .borrow()
+        .upgrade()
+        .unwrap_or_else(|| panic!("no focused item while the focus label is {label:?}"));
+    // AccessKit reports the nearest accessible item, or the accessible descendant Slint's delegate focus selects.
+    let parent = i_slint_core::accessibility::nearest_accessible_item(focus);
+    let delegated = i_slint_core::accessibility::accessible_focus_delegate_position(&parent)
+        .and_then(|position| {
+            return i_slint_core::accessibility::accessible_descendents(&parent).nth(position);
+        });
+    let focus = delegated.unwrap_or(parent);
+    let role = focus.accessible_role();
+    let label = focus
+        .accessible_string_property(AccessibleStringProperty::Label)
+        .map(|label| return label.to_string());
+    return (role, label);
 }

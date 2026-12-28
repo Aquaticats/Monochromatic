@@ -223,6 +223,7 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         action-stop := FocusStop {
                             label: "feedback-action";
+                            accessible-role: none;
                             in-message: true;
                             activated => { root.action(item.id); }
                             gained => {
@@ -297,6 +298,7 @@ export component FeedbackOverlay inherits Rectangle {
                         }
                         dismiss-stop := FocusStop {
                             label: "feedback-dismiss";
+                            accessible-role: none;
                             in-message: true;
                             activated => { root.dismiss(item.id); }
                             gained => {

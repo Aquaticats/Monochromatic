@@ -405,7 +405,7 @@ fn the_glyph_only_button_keeps_its_tooltip_and_its_spoken_name() {
         "the pill keeps a tooltip in both forms"
     );
     assert!(
-        pill.contains("accessible-label: \"Open folder\";"),
+        pill.contains("spoken-name: \"Open folder\";"),
         "the pill keeps its spoken name in both forms"
     );
     assert!(

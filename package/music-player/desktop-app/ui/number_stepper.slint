@@ -67,6 +67,8 @@ component NumberStepButton inherits Rectangle {
     }
     stop := FocusStop {
         label: root.focus-label;
+        spoken-name: root.description;
+        accessible-enabled: root.available;
         zone: 6;
         enabled: root.available;
         x: 0px;
@@ -93,14 +95,6 @@ component NumberStepButton inherits Rectangle {
     touch := TouchArea {
         enabled: root.available;
         mouse-cursor: root.available ? pointer : default;
-        accessible-role: button;
-        accessible-label: root.description;
-        accessible-enabled: root.available;
-        accessible-action-default => {
-            if (root.available) {
-                root.clicked();
-            }
-        }
         clicked => {
             Focus.ring-visible = false;
             root.clicked();
@@ -313,6 +307,7 @@ export component NumberStepper inherits Rectangle {
         }
         number-stop := FocusStop {
             label: root.focus-prefix + "-number";
+            spoken-name: root.full-label;
             zone: 6;
             activates: false;
             focus-on-tab-navigation: !root.editing;
@@ -321,7 +316,6 @@ export component NumberStepper inherits Rectangle {
             width: root.number-width;
             height: 48px;
             accessible-role: spinbox;
-            accessible-label: root.full-label;
             accessible-value: root.spoken-text;
             accessible-value-minimum: root.minimum;
             accessible-value-maximum: root.maximum;
@@ -392,7 +386,8 @@ export component NumberStepper inherits Rectangle {
             vertical-alignment: center;
             selection-background-color: Theme.primary;
             selection-foreground-color: Theme.on-primary;
-            accessible-role: none;
+            accessible-role: text-input;
+            accessible-label: root.label;
             key-pressed(event) => {
                 if (event.text == Key.Escape) {
                     root.cancel-editing();
