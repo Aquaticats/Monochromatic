@@ -75,20 +75,21 @@ const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const service = spawnOwned(tailFollowingNothing());
+/// const service = spawnOwned(blockingShellOnAPipe());
 /// ```
 fn a_process_group_of_this_controls_own(name: &str) -> Child {
-    // What: `tail --follow=name --retry /dev/null` waits for a name that never appears, so the child stays alive until this control ends it.
-    // Why:  a stand-in that outlives its use is a group the control reads as untouched, and a `/bin/sleep` here would outlive this control under an enforced profile.
+    // What: `/bin/sh -c 'read _'` blocks on its standard input, whose write end this child's handle keeps open.
+    // Why:  the child stays alive until this control ends it without calling `/bin/sleep` or `/usr/bin/tail`,
+    //       and a copied multicall coreutils binary under another name would refuse its unknown program name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const command = spawnCommand('/usr/bin/tail', ['--follow=name', '--retry', '/dev/null']);
+    // const command = spawnCommand('/bin/sh', ['-c', 'read _']).stdin('piped');
     // ```
-    let mut command: std::process::Command = std::process::Command::new("/usr/bin/tail");
+    let mut command: std::process::Command = std::process::Command::new("/bin/sh");
     command
-        .args(["--follow=name", "--retry", "/dev/null"])
-        .stdin(std::process::Stdio::null())
+        .args(["-c", "read _"])
+        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).unwrap_or_else(|error| {
@@ -498,7 +499,8 @@ fn a_manager_s_start_that_made_nothing_answer_is_ended_through_the_worktree_s_no
         StartAttempt::Greeted,
         "the greeting the control started answers the wait: {attempt:?}"
     );
-    let service_ended: bool = matches!(service.try_wait(), Ok(Some(_status)));
+    let waited: std::io::Result<Option<std::process::ExitStatus>> = service.try_wait();
+    let service_ended: bool = matches!(waited.as_ref(), Ok(Some(_status)));
     if !service_ended {
         let _killed: std::io::Result<()> = service.kill();
         let _reaped: std::io::Result<std::process::ExitStatus> =
@@ -510,7 +512,7 @@ fn a_manager_s_start_that_made_nothing_answer_is_ended_through_the_worktree_s_no
     std::mem::forget(greeter);
     assert!(
         service_ended,
-        "the service this worktree's note proves is the one that was ended, so the address could be bound by what greets: {took:?}"
+        "the service this worktree's note proves is the one that was ended, so the address could be bound by what greets (wait: {waited:?}): {took:?}"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

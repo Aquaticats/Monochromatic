@@ -942,21 +942,19 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
    so the lead-in and padding an M4A file cuts (its edit list or `iTunSMPB` comment)
    and a short last sample of a fixed-block track are not played.
 - libopus (the `opus` crate) for Opus,
-   fed raw packets from symphonia's Ogg demuxer.
+   fed raw packets from symphonia's Ogg,
+   Matroska and MP4 demuxers.
    The symphonia meta-crate exposes no Opus decoder
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
    The encoder pre-skip and each packet's start and end trims are applied,
-   so an Opus song ends where the file says
-   (the Ogg granule position or Matroska `DiscardPadding`).
+   so an Opus song ends where the file says:
+   to the sample in Ogg and MP4,
+   to the millisecond in WebM and Matroska.
 - If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
   even when video comes first.
-- There is no refusal list:
-  the fork's Symphonia reads the Matroska,
-  WAV IMA ADPCM and FLAC files that were listed before,
-  and no answer or file fact sends a file to FFmpeg.
 
 ### Play an HE-AAC file
 
@@ -994,6 +992,12 @@ Ogg Vorbis,
 Opus,
 AAC-LC and ALAC over the committed `fixture/` tones,
 plus seeking to the first frame of `offset.opus`.
+The Opus end tests use `fixture/tone-opus.mp4` and the `fixture/tone-short-2.5.*` files
+in Ogg,
+Matroska and MP4,
+beside `tone.opus`,
+`tone.mka`,
+`tone.mkv` and `tone.webm`.
 The HE-AAC test uses `fixture/tone.he-aac.m4a`,
 a synthetic stereo tone with a change in level.
 It checks playback,

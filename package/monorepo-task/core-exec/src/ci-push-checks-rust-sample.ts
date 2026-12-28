@@ -23,6 +23,7 @@ import { RUNS_ALONE_NEED, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   CRATE_TEST_RUNNER_NEEDS,
   FIREFOX_NEED,
+  GIT_NEED_MARK,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { CRATE_TEST_MILLISECONDS, } from './ci-push-checks-rust-tests-times.data.ts';
 import { isRecord, } from './package-test-kinds-manifests.ts';
@@ -370,6 +371,9 @@ export function rustTestsSampleOf({
           // The two needs the job's steps do not share are ways of their own under their own names.
           if ((word === RUNS_ALONE_NEED) || (word === FIREFOX_NEED)) ways.add(word,);
           else if (word.startsWith('crates:',) || word.startsWith('crates-without-lock:',)) ways.add('crates:',);
+          // A newer Git comes through APT, and the one crate that asks for it is the longest of all, so no sample runs it for
+          // that alone; the step that installs it has tests of its own.
+          else if (word.startsWith(GIT_NEED_MARK,)) ways.add(runnerNeedWayOf('apt:git',),);
           else ways.add(runnerNeedWayOf(word,),);
         }
       }

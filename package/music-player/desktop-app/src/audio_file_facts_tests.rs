@@ -9,7 +9,9 @@ use monochromatic_audio_file_facts::{
     KnownByTheApp,
     ordered_groups,
 };
-/// Import the path types.
+/// Import the path type of the stand-in program,
+/// a shell script that only Unix systems start.
+#[cfg(unix)]
 use std::path::PathBuf;
 
 /// What the app knows for these reader tests.
@@ -83,6 +85,13 @@ fn mended_invented_files_read_their_facts_from_symphonia() {
             Some("2 (stereo)"),
             "{name} names its channels"
         );
+        if name == "invented-matroska.mka" {
+            assert_eq!(
+                find_row(&groups, "", "Title").map(|row| return row.value.as_str()),
+                Some("Invented title"),
+                "{name} shows its tags"
+            );
+        }
     }
 }
 

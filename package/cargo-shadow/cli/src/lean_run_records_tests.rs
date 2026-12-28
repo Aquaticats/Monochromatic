@@ -29,10 +29,12 @@ use crate::lean_identity::{
     now_seconds,
 };
 use crate::lean_run_records::{
+    RecordScan,
     RecordsOutcome,
     RetentionPolicy,
     is_record_name,
     sweep_run_records,
+    sweep_run_records_with_scan,
 };
 use crate::lean_test_support::{
     DAY,
@@ -678,4 +680,32 @@ fn a_record_whose_scan_the_deadline_stopped_is_not_removed() {
     let whole: RecordsOutcome = sweep(&directory, &POLICY);
     assert_eq!(whole.removed, 1, "{whole:?}");
     assert!(!kept.exists(), "the record was removed by the control");
+}
+
+#[test]
+fn with_nothing_due_no_process_table_is_looked_at() {
+    let root = scratch();
+    let directory: PathBuf = root.path().join("verification");
+    fs::create_dir_all(&directory).expect("verification directory");
+    let _fresh: PathBuf = record(&directory, "test-fresh", 10, 0);
+    let deadline: Deadline = Deadline::after(Duration::from_secs(60));
+    let environment: crate::lean_guard::GuardEnvironment = real_environment();
+    let mut scan: RecordScan = RecordScan::new(vec![directory.as_path()], &environment, &deadline);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: RecordsOutcome = sweep_run_records_with_scan(
+        &directory,
+        &POLICY,
+        &real_environment(),
+        NOW,
+        false,
+        &deadline,
+        length_bytes,
+        &mut log,
+        &mut scan,
+    );
+    assert_eq!(outcome.removed, 0);
+    assert!(
+        !scan.looked(),
+        "a pass with nothing due looked at the process table"
+    );
 }

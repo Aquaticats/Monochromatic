@@ -27,6 +27,10 @@ use tokio::sync::mpsc::{
     UnboundedSender,
 };
 
+/// Starts a blocking program named `git` in `repo`.
+/// Why:
+///  A copy of `/bin/sh` named `git` carries Git's command name and blocks reading a pipe this control keeps open;
+///  a copy of `/usr/bin/sleep` named `git` would refuse its unknown program name on Ubuntu 26.04's uutils coreutils.
 fn start_git_sleeper(
     root: &Path,
     repo: &Path,
@@ -34,15 +38,15 @@ fn start_git_sleeper(
     let folder: PathBuf = root.join("stand-in-git");
     std::fs::create_dir_all(folder.as_path()).expect("the stand-in's folder");
     let program: PathBuf = folder.join("git");
-    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
+    std::fs::copy("/bin/sh", program.as_path()).expect("a copy named git");
     let mut attempt: usize = 0;
     let child: Child = loop {
         attempt += 1;
         let mut command: Command = Command::new(program.as_path());
         command
-            .arg("300")
+            .args(["-c", "read _"])
             .current_dir(repo)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         match spawn_owned(&mut command) {

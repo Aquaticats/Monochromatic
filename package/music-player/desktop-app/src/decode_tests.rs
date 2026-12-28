@@ -151,9 +151,40 @@ fn decodes_opus() {
     check_fixture("tone.opus");
 }
 
-// What:     `#[test]` Opus songs end at the tone's length in Ogg and Matroska.
+// One tick of a Matroska track in frames at `rate`, from its own time base.
+fn frames_per_tick(
+    path: &Path,
+    rate: u32,
+) -> usize {
+    let file = std::fs::File::open(path).expect("the fixture opens for its time base");
+    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = symphonia::core::formats::probe::Hint::new();
+    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
+        hint.with_extension(extension);
+    }
+    let format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            stream,
+            symphonia::core::formats::FormatOptions::default(),
+            symphonia::core::meta::MetadataOptions::default(),
+        )
+        .expect("the fixture probes for its time base");
+    let track = format
+        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
+        .expect("the fixture has an audio track");
+    let time_base = track.time_base.expect("Matroska has a time base");
+    let frames =
+        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
+    return usize::try_from(frames.max(1)).expect("a tick covers frames");
+}
+
+// What:     `#[test]` Opus songs end at the tone's length in Ogg, Matroska and MP4.
 // Why:      Pre-skip and each container's padding are dropped, so the decoded
 //           sound stops where the file says instead of at the decoder's padded end.
+//           FFmpeg decodes every one of these fixtures to the same frames as tone.wav.
+//           Ogg and MP4 are exact to the sample; Matroska states times in its own ticks,
+//           so its end can differ by less than one tick and is not shorter by one.
 #[test]
 fn opus_songs_end_where_the_file_says() {
     let reference = crate::test_fixture::fixture("tone.wav");
@@ -176,22 +207,31 @@ fn opus_songs_end_where_the_file_says() {
             spec.channels, reference_spec.channels,
             "{name}: channel count"
         );
-        // A Matroska track carries times in ticks of its timebase, 1 ms by default, so a
-        // DiscardPadding under one tick loses its remainder; allow at most one tick there.
-        let is_matroska =
-            name.ends_with(".mka") || name.ends_with(".mkv") || name.ends_with(".webm");
-        let allowed_extra_frames = if is_matroska {
-            usize::try_from(spec.rate / 1_000).expect("a rate whose milliseconds are frames")
+        let matroska = name.ends_with(".mka") || name.ends_with(".mkv") || name.ends_with(".webm");
+        if matroska {
+            let channels = usize::from(spec.channels);
+            let tick_frames = frames_per_tick(&path, spec.rate);
+            let frames = samples.len() / channels;
+            let reference_frames = reference_samples.len() / channels;
+            let difference = i64::try_from(frames).expect("frames fit")
+                - i64::try_from(reference_frames).expect("frames fit");
+            let tick = i64::try_from(tick_frames).expect("a tick fits");
+            assert!(
+                difference.abs() < tick,
+                "{name}: {difference} frames from the reference, a tick is {tick_frames}"
+            );
+            assert!(
+                difference > -tick,
+                "{name}: shorter than the reference by a tick or more"
+            );
+            // The padding rounds down here, so the difference is zero or positive and no sound is cut.
+        } else {
+            assert_eq!(
+                samples.len(),
+                reference_samples.len(),
+                "{name}: decoded frames match the tone's end"
+            );
         }
-        else {
-            0
-        };
-        let difference_frames = samples.len().abs_diff(reference_samples.len())
-            / usize::from(spec.channels);
-        assert!(
-            difference_frames <= allowed_extra_frames,
-            "{name}: decoded frames differ from the tone's end by {difference_frames} frames"
-        );
     }
 }
 

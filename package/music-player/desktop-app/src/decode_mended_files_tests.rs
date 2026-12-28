@@ -494,26 +494,76 @@ fn matroska_with_junk_before_tracks_is_read_by_symphonia() {
 
 /// A Matroska file with junk after an unknown-size Segment header.
 fn matroska_with_junk_before_tracks(base: &[u8]) -> Vec<u8> {
-    // Offsets inside SeekHead and Cues would be stale after the junk insertion,
-    // and the Segment length grows by the inserted junk.
+    // A recording that was never finished has a Segment of unknown size.
+    // Offsets inside SeekHead and Cues would be stale after the junk insertion.
     let without_pointers = bytes_without(&bytes_without(base, SEEK_HEAD), CUES);
     assert_eq!(&without_pointers[40..44], &[0x18, 0x53, 0x80, 0x67]);
-    let (segment_size, size_length, unknown) = read_element_size(&without_pointers, 44);
+    let (_, size_length, unknown) = read_element_size(&without_pointers, 44);
     assert!(
         !unknown && size_length == 8,
         "the fixture has an 8-byte Segment size"
     );
     let junk: Vec<u8> = std::iter::repeat_n(0x0a, 134).collect();
-    let grown = segment_size + u64::try_from(junk.len()).expect("junk length fits");
-    let mut size_bytes: Vec<u8> = Vec::new();
-    size_bytes.push(0x01);
-    size_bytes.extend_from_slice(&grown.to_be_bytes()[1..]);
     let mut bytes = Vec::new();
     bytes.extend_from_slice(&without_pointers[..44]);
-    bytes.extend_from_slice(&size_bytes);
+    bytes.extend_from_slice(&[0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
     bytes.extend_from_slice(&junk);
     bytes.extend_from_slice(&without_pointers[52..]);
+    let (_, _, still_unknown) = read_element_size(&bytes, 44);
+    assert!(
+        still_unknown,
+        "the junk fixture has an unknown-size Segment"
+    );
     return bytes;
+}
+
+/// A place in the second complete cluster of the unfinished recording.
+const UNFINISHED_FORWARD_PLACE_SECS: f64 = 0.3;
+/// A place in the first complete cluster of the unfinished recording.
+const UNFINISHED_BACK_PLACE_SECS: f64 = 0.1;
+
+/// An unfinished recording plays,
+/// jumps forward and back,
+/// and ends without an error.
+#[test]
+fn unfinished_matroska_plays_jumps_and_ends_without_an_error() {
+    let path = crate::test_fixture::fixture("unfinished-matroska.mka");
+    let bytes = std::fs::read(&path).expect("the unfinished recording fixture");
+    probe_symphonia_bytes(bytes, "mkv").expect("Symphonia opens the unfinished recording");
+    let mut source = open(&path).expect("the unfinished recording opens");
+    assert!(!source.prefers_sequential_analysis());
+    let spec = source.spec();
+    assert_eq!((spec.rate, spec.channels), (8_000, 1));
+    assert!(
+        !source
+            .next_chunk()
+            .expect("the unfinished recording plays")
+            .is_empty(),
+        "the unfinished recording gives sound at its start"
+    );
+    source
+        .seek(UNFINISHED_FORWARD_PLACE_SECS)
+        .expect("a jump forward lands");
+    let after_forward = source
+        .next_chunk()
+        .expect("the unfinished recording plays after the forward jump");
+    assert!(!after_forward.is_empty());
+    source
+        .seek(UNFINISHED_BACK_PLACE_SECS)
+        .expect("a jump back lands");
+    let after_back = source
+        .next_chunk()
+        .expect("the unfinished recording plays after the back jump");
+    assert!(!after_back.is_empty());
+    loop {
+        let chunk = source
+            .next_chunk()
+            .expect("the unfinished recording ends without an error");
+        if chunk.is_empty() {
+            break;
+        }
+        assert!(chunk.iter().all(|sample| return sample.is_finite()));
+    }
 }
 
 /// A WAV with IMA ADPCM 3 bits plays through Symphonia.
@@ -530,6 +580,13 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     let peak = decode_peak(source.as_mut());
     assert!(peak > 0.0 && peak <= 1.0);
     drop(source);
+    let mut seeking = open(&path).expect("IMA 3 bits opens again for its seek");
+    seeking
+        .seek(spec.duration_secs / 2.0)
+        .expect("IMA 3 bits seeks");
+    let after_seek = rest(seeking.as_mut());
+    assert!(!after_seek.is_empty());
+    assert!(after_seek.iter().all(|sample| return sample.is_finite()));
     let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
     let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
     assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
@@ -537,7 +594,7 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     let truncated = bytes[..200].to_vec();
     let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
     let played = match open(&damaged) {
-        Ok(mut source) => match source.next_chunk() {
+        Ok(mut opened) => match opened.next_chunk() {
             Ok(chunk) => !chunk.is_empty(),
             Err(_) => false,
         },
@@ -545,6 +602,9 @@ fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     };
     assert!(!played, "a truncated IMA WAV gives no playable sound");
 }
+
+/// The number FFmpeg gives the one sound track of a FLAC file.
+const FLAC_STREAM_ID: u32 = 0;
 
 /// The committed loud 32-bit mid-side stereo FLAC fixture.
 fn flac_32_bit_fixture() -> PathBuf {
@@ -597,8 +657,7 @@ fn flac_32_bit_plays_without_ffmpeg() {
     }
     let mut reference = super::ffmpeg::open(
         &path,
-        // FFmpeg numbers the audio streams of one input from zero.
-        super::ffmpeg::Selection::container_track("flac", 0, spec.duration_secs),
+        super::ffmpeg::Selection::container_track("flac", FLAC_STREAM_ID, spec.duration_secs),
         super::PlayerError::Unsupported("the 32-bit FLAC reference".to_string()),
     )
     .expect("FFmpeg opens the 32-bit FLAC reference");
