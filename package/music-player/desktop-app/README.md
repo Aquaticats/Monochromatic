@@ -3089,7 +3089,12 @@ Microsoft YaHei,
 Microsoft JhengHei UI and SimSun after Slint's own fallback families for Han characters,
 so simplified Chinese names render with them while Japanese,
 Korean and traditional Chinese names keep the fallback they already had (Written by Claude;
-the addition is tested against a font collection on every system and has not yet been seen on a real Windows).
+seen on a Windows Server 2025 guest on 2026-12-28,
+where simplified Chinese names drew every character under both renderers,
+the Japanese,
+Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
+and the startup log named the added families;
+see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
