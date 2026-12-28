@@ -257,7 +257,7 @@ of which `repairPnpm` 44.3 s and `repairToolchain` 29.8 s ran in turn.
 The cause:
 one lane of the service ran the relink and the housekeeping,
 and a housekeeping item that had begun ran for minutes.
-Branch `fix/git-policy-cli-the-service-takes-a-relink-while-it-keeps-house` gives the relink a lane of its own.
+The relink has a lane of its own since 2026-12-28.
 
 ## What takes the time in `zfsFinish`, and the change built
 
@@ -500,7 +500,7 @@ saving one of the four calls at most.
    It removes 59.0 s of the 113.8 s of `zfsFinish` since `07:59`
    and 43.5 s of 84.7 s since `10:49`,
    and 49.3 s of `zfsFinish` remains on the 17 adds whose service did not claim the record.
-2. Built on branch `fix/git-policy-cli-the-service-takes-a-relink-while-it-keeps-house`:
+2. Built on 2026-12-28:
    have the commit service claim the relink record,
    as it did in 6 adds within 79 ms.
    Claimed within that time,

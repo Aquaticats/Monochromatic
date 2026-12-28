@@ -108,9 +108,13 @@ What several authors finish is joined into one state with one whole run and one 
 - A file written into a worktree that is still being made is set aside and named
   (task 368,
   branch `fix/git-policy-cli-an-add-keeps-what-was-written-while-it-ran`).
-- What real use of `0.6.1-alpha.150` has shown is read from the journals
-  (branch `docs/git-policy-cli-which-repairs-real-use-of-alpha-150-has-shown`);
-  it closes the items of "What closes with one real use" or names the ones that failed.
+- An add typed in a linked worktree copies ignored files for minutes
+  (task 375,
+  branch `perf/git-policy-cli-an-add-typed-in-a-worktree-copies-at-once-only-what-it-needs`).
+- A stand-in of the fault tests waits for a service the command itself started
+  (task 363;
+  seen once with two tests for each processor,
+  run 52379576314).
 
 ### For the owner, asked when the owner is there
 
