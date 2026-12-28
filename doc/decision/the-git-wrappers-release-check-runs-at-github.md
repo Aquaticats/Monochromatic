@@ -33,6 +33,16 @@ and at about 01:50:
 So the check beside a release runs on Namespace machines,
 although an alpha does not wait for it.
 
+At about 01:52,
+on the plan to run every test and GitHub's check first and to publish afterwards,
+the owner asked:
+
+> shouldn't this be all in one publishing workflow at gh ci?
+
+It is the rule the other products follow already
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md)).
+So one dispatch starts everything a wrapper release needs.
+
 Asked whether `0.6.1-alpha.150` waits for the release check and the ZFS run,
 the owner chose "Don't wait (Recommended)".
 That keeps [the answer of 2026-11-11](wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md) for alphas,
@@ -58,9 +68,17 @@ what the check finds is fix work for the next alpha.
 ## What has to be built
 
 - The tests of the target `native_binary` run in `push-checks.yml` when the wrapper changed.
-- The stages of the release check run as part of publishing a wrapper release,
+- `cargo-publish.yml` runs the tests of the wrapper beside its builds,
+  the tests of `native_binary` among them.
+  An alpha is published only when they are green.
+  The builds of `0.6.1-alpha.149` took 11 minutes,
+  so tests that take no longer do not delay it.
+- The stages of the release check and the ZFS suite run in the same workflow,
   and once a night.
   An alpha is published without waiting for them.
+- `0.6.1-alpha.150` is still published the old way:
+  its tests run before the dispatch,
+  because this workflow does not exist yet.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
   The run beside a release takes Namespace machines,
