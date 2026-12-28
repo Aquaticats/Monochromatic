@@ -38,9 +38,7 @@ import {
 } from './release-branch-names.ts';
 import {
   completedStatus,
-  isReleaseDecidingJobName,
-  passingConclusions,
-  type RunOutcome,
+  decidingJobsPassedAndOnlyChecksOpen,
 } from './run-outcome.ts';
 import type {
   ProgramCall,
@@ -153,56 +151,6 @@ function isBranchOfCrate({
   });
   return branch.startsWith(rehearsalPrefix)
     && isReleaseVersion(branch.slice(rehearsalPrefix.length));
-}
-
-/**
- Whether every job of a run that decides its release ended and passed, leaving only a check still open.
-
- @param outcome - what the run says about itself
-
- @returns true when the run may be cancelled for the next release of its crate
- */
-function decidingJobsPassedAndOnlyChecksOpen(outcome: RunOutcome): boolean {
-  /**
-   Every job of the run.
-   */
-  const { jobs } = outcome;
-  /**
-   Jobs whose result decides whether the release is out.
-   */
-  const deciding = jobs.filter(function decidesRelease(job) {
-    return isReleaseDecidingJobName(job.name);
-  });
-  /**
-   The long checks beside the release.
-   */
-  const checks = jobs.filter(function isCheck(job) {
-    return !isReleaseDecidingJobName(job.name);
-  });
-  /**
-   The last job, which needs every other deciding job.
-   */
-  const last = jobs.find(function isMerge(job) {
-    return job.name === mergeJobName;
-  });
-  if ((last === undefined)
-    || (last.status !== completedStatus)
-    || (!passingConclusions.includes(last.conclusion)))
-    return false;
-  /**
-   Whether every listed deciding job ended and passed.
-   */
-  const decidingPassed = (deciding.length > 0)
-    && deciding.every(function endedPassed(job) {
-      return (job.status === completedStatus) && passingConclusions.includes(job.conclusion);
-    });
-  /**
-   Whether a check is still open.
-   */
-  const checkOpen = checks.some(function isOpen(job) {
-    return job.status !== completedStatus;
-  });
-  return decidingPassed && checkOpen;
 }
 
 /**

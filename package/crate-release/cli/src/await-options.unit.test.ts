@@ -106,12 +106,20 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
+              waitForChecks: false,
               olderVersions: olderVersionsRuleOf({
                 registry,
                 crateName: 'forbidden-strings',
                 repositoryFiles: await readRepositoryReleaseFiles({ root: '/repo' }),
               }),
             });
+          },
+        }),
+        it({
+          name: 'waits for the long checks too only when --wait-for-checks is given',
+          fn: async () => {
+            expect((await parse(['--crate', 'forbidden-strings', '123456789', '0.6.1'])).waitForChecks).toBe(false);
+            expect((await parse(['--crate', 'forbidden-strings', '--wait-for-checks', '123456789', '0.6.1'])).waitForChecks).toBe(true);
           },
         }),
         it({

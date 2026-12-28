@@ -29,6 +29,11 @@ export type CheckEndOnMachines = {
    When the check would end on Namespace machines, longest leg and setup included, or absent when it may not move.
    */
   readonly namespaceEndMilliseconds?: number;
+  /**
+   Whether the check has an item known, or seen, not to end inside its task's limit on a GitHub machine, which sends it
+   to Namespace machines whatever the run's saving.
+   */
+  readonly overTaskLimit?: boolean;
 };
 
 /**
@@ -196,18 +201,31 @@ export function whichChecksTakeNamespace({
     moved: new Set<string>(),
   },);
   /**
+   The checks whose item cannot end inside its task's limit on GitHub, so they move whatever the twelve minutes say.
+   */
+  const required = new Set(checks
+    .filter(function cannotStayOnGithub(check: CheckEndOnMachines,): boolean {
+      return (check.overTaskLimit === true) && (check.namespaceEndMilliseconds !== undefined);
+    },)
+    .map(function idOf(check: CheckEndOnMachines,): string {
+      return check.id;
+    },));
+  /**
    The checks moved so far and the run's end under them.
    */
   const state = {
-    moved: new Set<string>(),
-    endMilliseconds: githubEndMilliseconds,
+    moved: new Set(required),
+    endMilliseconds: runEndOf({
+      checks,
+      moved: required,
+    },),
   };
   /**
-   The last move that paid: nothing moved at first.
+   The last move that paid: the required checks at first.
    */
   const paid = {
-    moved: new Set<string>(),
-    endMilliseconds: githubEndMilliseconds,
+    moved: new Set(required),
+    endMilliseconds: state.endMilliseconds,
   };
   // Every round moves at least one check more, so there are never more rounds than checks.
   for (;;) {

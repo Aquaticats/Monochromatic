@@ -8,6 +8,7 @@ import type { AwaitOptions } from './await-options.ts';
 import { awaitRelease } from './await-run.ts';
 import {
   failureExitCode,
+  mergeJobName,
   millisecondsPerSecond,
   releaseWorkflow,
   releaseWorkflowName,
@@ -52,6 +53,7 @@ const options: AwaitOptions = {
   userAgent: 'ua',
   maxTimeSeconds: 30,
   shipsReleaseArchives: true,
+  waitForChecks: false,
   olderVersions: { yanked: false, reason: 'the fixture keeps them' },
 };
 
@@ -196,6 +198,10 @@ type Answers = {
    Answer of `gh run view` for every other run.
    */
   readonly publish?: ProgramResult;
+  /**
+   Answers of the publish run's looks, in order; the last one repeats.
+   */
+  readonly publishViews?: readonly ProgramResult[];
   readonly list?: ProgramResult;
   readonly versions?: ReadonlyMap<string, string>;
   readonly curl?: ProgramResult;
@@ -242,10 +248,11 @@ async function record({
   const sleeps: number[] = [];
   const printed: string[] = [];
   const releaseViews = [...(merged.releaseViews ?? [merged.release])];
+  const publishViews = [...(merged.publishViews ?? [merged.publish])];
   const aboutRun = runRequestsFrom(function viewOf(runId) {
     // The publish run is every run this await reads after the release run.
     if (runId !== options.releaseRunId)
-      return merged.publish;
+      return (publishViews.length > 1 ? publishViews.shift() : publishViews[0]) ?? merged.publish;
     return (releaseViews.length > 1 ? releaseViews.shift() : releaseViews[0]) ?? merged.release;
   });
   const status = await awaitRelease({
@@ -779,6 +786,276 @@ await describe({
             expect(result.printed).toContain(
               'job git-wrapper-release-check / release check verdict concluded failure at step "Print and judge the verdict"',
             );
+            expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'ends with 0 as soon as the deciding jobs passed and the release has its files, while the long checks still run',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'in_progress',
+                  conclusion: '',
+                  jobs: [
+                    {
+                      name: 'create-release (forbidden-strings)',
+                      status: 'completed',
+                      conclusion: 'success',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/10',
+                    },
+                    {
+                      name: mergeJobName,
+                      status: 'completed',
+                      conclusion: 'success',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/11',
+                    },
+                    {
+                      name: 'git-wrapper-release-check / release gate stages',
+                      status: 'in_progress',
+                      conclusion: '',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/12',
+                    },
+                    {
+                      name: 'git-wrapper-release-check / release checks beside the gate',
+                      status: 'in_progress',
+                      conclusion: '',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/13',
+                    },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain('cargo-publish.yml run 902: deciding jobs passed, checks still running');
+            expect(result.printed).toContain(
+              'checks still running: git-wrapper-release-check / release gate stages (in_progress) https://github.com/o/r/actions/runs/902/job/12, '
+                + 'git-wrapper-release-check / release checks beside the gate (in_progress) https://github.com/o/r/actions/runs/902/job/13; '
+                + 'wait for them with: crate-release-await --crate forbidden-strings --wait-for-checks 500 0.6.1',
+            );
+            expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'ends red at once when a deciding job is red, also while the long checks still run',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'in_progress',
+                  conclusion: '',
+                  jobs: [
+                    {
+                      name: 'publish-crate (forbidden-strings)',
+                      status: 'completed',
+                      conclusion: 'failure',
+                      steps: [{
+                        name: 'Publish the crate to crates.io',
+                        number: 3,
+                        status: 'completed',
+                        conclusion: 'failure',
+                      }],
+                      url: 'https://github.com/o/r/actions/runs/902/job/10',
+                    },
+                    {
+                      name: 'git-wrapper-release-check / release gate stages',
+                      status: 'in_progress',
+                      conclusion: '',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/12',
+                    },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain(
+              'job publish-crate (forbidden-strings) concluded failure at step "Publish the crate to crates.io"',
+            );
+            expect(result.printed.at(-1)).toContain('PUBLISH CHECK FAILED');
+            expect(result.printed.at(-1)).not.toContain('PUBLISHED');
+          },
+        }),
+        it({
+          name: 'passes when the release is out and a long check is already red, and says plainly that it is red',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'in_progress',
+                  conclusion: '',
+                  jobs: [
+                    {
+                      name: mergeJobName,
+                      status: 'completed',
+                      conclusion: 'success',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/11',
+                    },
+                    {
+                      name: 'git-wrapper-release-check / release check verdict',
+                      status: 'completed',
+                      conclusion: 'failure',
+                      steps: [{
+                        name: 'Print and judge the verdict',
+                        number: 5,
+                        status: 'completed',
+                        conclusion: 'failure',
+                      }],
+                      url: 'https://github.com/o/r/actions/runs/902/job/12',
+                    },
+                    {
+                      name: 'git-wrapper-zfs-worktree-tests / share (0)',
+                      status: 'in_progress',
+                      conclusion: '',
+                      steps: [],
+                      url: 'https://github.com/o/r/actions/runs/902/job/13',
+                    },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain(
+              'checks still running: git-wrapper-zfs-worktree-tests / share (0) (in_progress) https://github.com/o/r/actions/runs/902/job/13; '
+                + 'long checks already red: git-wrapper-release-check / release check verdict (failure) https://github.com/o/r/actions/runs/902/job/12; '
+                + 'wait for them with: crate-release-await --crate forbidden-strings --wait-for-checks 500 0.6.1',
+            );
+            expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'waits for the long checks too with --wait-for-checks, while without it the command ends at the release',
+          fn: async () => {
+            const checksOpen = answer(JSON.stringify({
+              workflowName: 'cargo-publish',
+              createdAt: '2026-11-11T01:00:30Z',
+              status: 'in_progress',
+              conclusion: '',
+              jobs: [
+                {
+                  name: mergeJobName,
+                  status: 'completed',
+                  conclusion: 'success',
+                  steps: [],
+                },
+                {
+                  name: 'git-wrapper-release-check / release check verdict',
+                  status: 'in_progress',
+                  conclusion: '',
+                  steps: [],
+                },
+              ],
+            }));
+            const checksDoneRed = answer(JSON.stringify({
+              workflowName: 'cargo-publish',
+              createdAt: '2026-11-11T01:00:30Z',
+              status: 'completed',
+              conclusion: 'failure',
+              jobs: [
+                {
+                  name: mergeJobName,
+                  status: 'completed',
+                  conclusion: 'success',
+                  steps: [],
+                },
+                {
+                  name: 'git-wrapper-release-check / release check verdict',
+                  status: 'completed',
+                  conclusion: 'failure',
+                  steps: [],
+                },
+              ],
+            }));
+            const early = await record({ answers: { publishViews: [checksOpen, checksDoneRed] } });
+            const waited = await record({
+              awaitOptions: { ...options, waitForChecks: true },
+              answers: { publishViews: [checksOpen, checksDoneRed] },
+            });
+            expect(early.status).toBe(0);
+            expect(early.sleeps).toEqual([]);
+            expect(early.printed.some(function isRunningLine(line) {
+              return line.startsWith('checks still running: ');
+            })).toBe(true);
+            expect(waited.status).toBe(0);
+            expect(waited.sleeps).toEqual([pollSleepMilliseconds]);
+            expect(waited.printed).toContain('cargo-publish.yml run 902: completed with failure');
+            expect(waited.printed.some(function isRunningLine(line) {
+              return line.startsWith('checks still running: ');
+            })).toBe(false);
+            expect(waited.printed).toContain(
+              'long checks already red: git-wrapper-release-check / release check verdict (failure)',
+            );
+            expect(waited.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'waits for a publish run without long checks to end, as before',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publishViews: [
+                  answer(JSON.stringify({
+                    workflowName: 'cargo-publish',
+                    createdAt: '2026-11-11T01:00:30Z',
+                    status: 'in_progress',
+                    conclusion: '',
+                    jobs: [
+                      {
+                        name: 'publish-crate (forbidden-strings)',
+                        status: 'completed',
+                        conclusion: 'success',
+                        steps: [],
+                      },
+                      {
+                        name: mergeJobName,
+                        status: 'completed',
+                        conclusion: 'success',
+                        steps: [],
+                      },
+                    ],
+                  })),
+                  answer(JSON.stringify({
+                    workflowName: 'cargo-publish',
+                    createdAt: '2026-11-11T01:00:30Z',
+                    status: 'completed',
+                    conclusion: 'success',
+                    jobs: [
+                      {
+                        name: 'publish-crate (forbidden-strings)',
+                        status: 'completed',
+                        conclusion: 'success',
+                        steps: [],
+                      },
+                      {
+                        name: mergeJobName,
+                        status: 'completed',
+                        conclusion: 'success',
+                        steps: [],
+                      },
+                    ],
+                  })),
+                ],
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([pollSleepMilliseconds]);
+            expect(result.printed.some(function isCheckLine(line) {
+              return line.includes('checks still running') || line.includes('checks already red');
+            })).toBe(false);
             expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
           },
         }),

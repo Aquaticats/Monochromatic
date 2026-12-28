@@ -25,9 +25,11 @@ import {
   longestShardEndOf,
   selectedFoldersOf,
   sumOf,
+  overTaskLimitOf,
   unmeasuredAssumptionOf,
   type CheckEnds,
 } from './ci-push-checks-check-ends-shared.ts';
+import { PART_LIMIT_MILLISECONDS, } from './ci-push-checks-package-tests-task.ts';
 import {
   crateTestMillisecondsOf,
   RUST_TESTS_SETUP_MILLISECONDS,
@@ -167,6 +169,11 @@ export function rustTestsEndsOf({
       measured: CRATE_TEST_MILLISECONDS,
       defaultMilliseconds: DEFAULT_CRATE_TEST_MILLISECONDS,
     },),
+    overTaskLimit: overTaskLimitOf({
+      items: folders,
+      millisecondsOf: crateMillisecondsOf,
+      limitMilliseconds: PART_LIMIT_MILLISECONDS,
+    },),
   };
 }
 
@@ -251,6 +258,11 @@ export function rustLintEndsOf({
       measured: RUST_LINT_MILLISECONDS,
       defaultMilliseconds: DEFAULT_RUST_LINT_MILLISECONDS,
     },),
+    overTaskLimit: overTaskLimitOf({
+      items: folders,
+      millisecondsOf: lintMillisecondsOf,
+      limitMilliseconds: PART_LIMIT_MILLISECONDS,
+    },),
   };
 }
 
@@ -318,6 +330,11 @@ export function closureRustEndsOf({
       items: folders,
       measured: CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
       defaultMilliseconds: CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+    },),
+    overTaskLimit: overTaskLimitOf({
+      items: folders,
+      millisecondsOf: closureMillisecondsOf,
+      limitMilliseconds: PART_LIMIT_MILLISECONDS,
     },),
   };
 }

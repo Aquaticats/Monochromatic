@@ -126,16 +126,27 @@ export async function checkSkippedTestsAreRefusedByName({
    The missing-step sentences for that set.
    */
   const missing: readonly string[] = allowedNotRunWithMissingStep(withoutAccount,);
-  strictEqual(missing.length, 1,);
-  strictEqual(missing[0]?.includes(asAccount,) ?? false, true,);
-  strictEqual(missing[0]?.includes('zfs-add-arm-account',) ?? false, true,);
+  strictEqual(
+    missing.length,
+    1,
+  );
+  strictEqual(
+    missing[0]
+      ?.includes(asAccount,)
+      ?? false,
+    true,
+  );
+  strictEqual(
+    missing[0]
+      ?.includes('zfs-add-arm-account',)
+      ?? false,
+    true,
+  );
   /**
    The recipe's own source text.
    */
   const recipeText: string = await theRecipesOwnText({
-    keeps: function keepsAll(): boolean {
-      return true;
-    },
+    keeps: keepsAll,
   },);
   strictEqual(
     textHoldsCode({
@@ -152,9 +163,18 @@ export async function checkSkippedTestsAreRefusedByName({
 //region The list names every test the sources hold
 
 /**
+ A recipe text reader that keeps every line.
+
+ @returns whether the text is kept
+ */
+function keepsAll(): boolean {
+  return true;
+}
+
+/**
  The checkout this recipe lives in, which is the one its build pushes.
  */
-const thisCheckout = join(
+export const thisCheckout: string = join(
   import.meta.dirname,
   '../../../..',
 );
@@ -162,7 +182,7 @@ const thisCheckout = join(
 /**
  The folder of the wrapper's binary tests.
  */
-const testFolder = join(
+export const testFolder: string = join(
   thisCheckout,
   'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses',
 );
@@ -181,7 +201,7 @@ const testFolder = join(
  namesInSource({ source, module: '', });
  ```
  */
-function namesInSource({
+export function namesInSource({
   source,
   module,
 }: {
@@ -189,7 +209,10 @@ function namesInSource({
   readonly module: string;
 },): {
   readonly tests: readonly string[];
-  readonly nested: readonly { readonly file: string; readonly name: string }[];
+  readonly nested: readonly {
+    readonly file: string;
+    readonly name: string
+  }[];
 } {
   /**
    The test names found in the source's own lines.
@@ -198,7 +221,10 @@ function namesInSource({
   /**
    The modules declared in files of their own.
    */
-  const nested: { readonly file: string; readonly name: string }[] = [];
+  const nested: {
+    readonly file: string;
+    readonly name: string
+  }[] = [];
   /**
    The pending attribute state: whether a test attribute waits for its function, and the path an attribute waits to declare.
    */
@@ -219,10 +245,15 @@ function namesInSource({
       state.pendingPath = quoted.split('"',)[0] ?? '';
       continue;
     }
-    if (state.pendingPath !== '' && line.startsWith('mod ',) && line.endsWith(';',)) {
+    if ((state.pendingPath !== '') && line.startsWith('mod ',)
+      && line.endsWith(';',)) {
       nested.push({
         file: state.pendingPath,
-        name: line.slice('mod '.length, -1,).trim(),
+        name: line.slice(
+          'mod '.length,
+          -1,
+        )
+          .trim(),
       },);
       state.pendingPath = '';
       continue;
@@ -238,7 +269,10 @@ function namesInSource({
        The function name before any generic list or argument list.
        */
       const afterFn: string = line.slice('fn '.length,);
-      tests.push(`${module}${afterFn.split('(',)[0]?.split('<',)[0]?.trim() ?? ''}`);
+      tests.push(`${module}${afterFn.split('(',)[0]
+        ?.split('<',)[0]
+        ?.trim()
+        ?? ''}`);
       state.pendingTest = false;
     }
   }
@@ -282,7 +316,8 @@ async function testsOf({
   ))
     .split('\n',)
     .filter(function notComment(line: string,): boolean {
-      return !line.trimStart().startsWith('//',);
+      return !line.trimStart()
+        .startsWith('//',);
     },)
     .join('\n',);
   /**
@@ -293,20 +328,27 @@ async function testsOf({
     module,
   },);
   strictEqual(
-    found.tests.length,
-    source.split('#[test]',).length - 1,
+    found.tests
+      .length,
+    source.split('#[test]',)
+      .length
+      - 1,
     `a test of ${file} is written in a form this check cannot read`,
   );
   /**
    The tests of the modules the file declares in files of their own.
    */
   const nested: readonly (readonly string[])[] = await Promise.all(
-    found.nested.map(function childTests(declared: { readonly file: string; readonly name: string },): Promise<readonly string[]> {
-      return testsOf({
-        file: declared.file,
-        module: `${module}${declared.name}::`,
-      },);
-    },),
+    found.nested
+      .map(function childTests(declared: {
+        readonly file: string;
+        readonly name: string
+      },): Promise<readonly string[]> {
+        return testsOf({
+          file: declared.file,
+          module: `${module}${declared.name}::`,
+        },);
+      },),
   );
   return [
     ...found.tests,
@@ -345,6 +387,8 @@ export async function checkTheListNamesEveryTest(): Promise<void> {
 
 //endregion The list names every test the sources hold
 
+
+
 //region The build reads one checkout only
 
 /**
@@ -359,11 +403,11 @@ export async function checkTheListNamesEveryTest(): Promise<void> {
  await checkTheBuildReadsOneCheckout({ folder });
  ```
  */
-export async function checkTheBuildReadsOneCheckout({
+export function checkTheBuildReadsOneCheckout({
   folder,
 }: {
   readonly folder: string;
-},): Promise<void> {
+},): void {
   for (const step of [
     'zfs-add',
     'zfs-add-arm',
@@ -378,7 +422,8 @@ export async function checkTheBuildReadsOneCheckout({
       throw new Error(`step ${step} accepted the other checkout`,);
     } catch (error) {
       strictEqual(
-        String(error,).includes('cannot build',),
+        String(error,)
+          .includes('cannot build',),
         true,
         `step ${step} refuses another checkout: ${String(error,)}`,
       );

@@ -35,6 +35,7 @@ import {
   type ListedMachine,
   machinesListedIn,
 } from './host-commands.ts';
+import { useACheckFolder, } from './fixture.the-home-a-check-writes-under.ts';
 
 //region The fixture's own folder
 
@@ -42,13 +43,10 @@ import {
  The folder one run works in, which is this process's own so two checks running at once never share a stand-in, a
  control or a machine store.
  */
-const WORK = join(
-  import.meta.dirname,
-  '..',
-  'target',
-  'create-the-machine-step-check',
-  String(process.pid,),
-);
+const WORK = await useACheckFolder({
+  name: 'create-the-machine-step-check',
+  place: 'create-the-machine-step-check',
+},);
 
 /**
  The stand-in `mvm` this fixture puts on a `PATH` of its own.

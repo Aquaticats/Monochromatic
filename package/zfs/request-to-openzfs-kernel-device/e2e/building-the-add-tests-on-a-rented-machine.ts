@@ -18,6 +18,12 @@ import {
 import { join, } from 'node:path';
 
 import {
+  addSuiteListFilterset,
+} from './the-add-suite-selected-modules.ts';
+import {
+  shellQuote,
+} from './the-command-a-guest-is-sent.ts';
+import {
   requireCompleteZfsAddTestsBuild,
   ZFS_ADD_TESTS_ARCHIVE_NAME,
   ZFS_ADD_TESTS_NEXTEST_NAME,
@@ -152,7 +158,7 @@ async function runArchiveCommand({
 
 /**
  The shell script the rented machine runs inside its checkout of the pushed commit.
- It builds the same archive selection the host container route builds, then lists the `zfs_add_guest` tests so the
+ It builds the same archive selection the host container route builds, then lists the add-suite modules' tests so the
  suite step can share every listed test between guests.
 
  @returns the shell script text
@@ -168,7 +174,7 @@ export function rentedAddTestsBuildScript(): string {
     'cd package/git-policy/cli',
     'export CARGO_TARGET_DIR=/root/add-tests-target',
     'cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /root/add-tests.tar.zst',
-    'cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset \'test(zfs_add_guest::)\' --message-format json > /root/add-tests-list.json',
+    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > /root/add-tests-list.json`,
     'cp "$(command -v cargo-nextest)" /root/add-tests-cargo-nextest',
     'cp Cargo.toml /root/add-tests-Cargo.toml',
     'cp .config/nextest.toml /root/add-tests-nextest.toml',

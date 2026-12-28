@@ -43,6 +43,10 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is checking whether the checkout can supply a ZFS clone",
     ),
     (
+        "zfsClaim",
+        "it is taking the slot's claim and waiting for a settle that holds it to let go",
+    ),
+    (
         "zfsRegistration",
         "it is checking or making Git's registration for the clone",
     ),

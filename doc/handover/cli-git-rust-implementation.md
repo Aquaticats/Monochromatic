@@ -833,43 +833,47 @@ The old Mise hold ended with the reboot of 2026-12-19.
   Why that journal was silent is found and reproduced,
   and [its page][silent-journal] has a remedy tried in a guest;
   it is not installed on this computer.
-- `0.6.1-alpha.150` is merged into `main` since 2026-12-28 07:27,
-  and [the one publishing workflow][one-workflow] releases it:
-  run 52294985708 of `crate-release.yml`.
-  The trial of that workflow (run 52284996993) had every native test,
-  every test in the container and every ZFS test green.
-  Open for this release:
-  - Install it for the account (`chromapm`),
-    then ask the owner for one touch of the key for two things:
-    the root half,
-    and the drop-in of [the silent journal's page][silent-journal],
-    section "Mount /var/log before the flush".
-  - Read the two long checks of its publishing run,
-    the release check and the ZFS suite.
-    They hold no release back.
-- Finished and waiting to land after `0.6.1-alpha.150`,
-  each behind the newest `main` and with its checks read again:
-  - `feat/crate-release-the-publishing-workflow-calls-both-checks-of-the-wrapper`:
-    a newer release cancels an older run only when the last job of that release has passed.
-  - `feat/crate-release-a-preparation-names-what-the-last-check-found-red`:
-    the preparation of a release names the red tests of the last long checks.
-- Authors at work since 2026-12-28 07:05,
-  one worktree each:
-  - `fix/git-policy-cli-an-unchanged-inherited-file-keeps-no-finished-worktree` (task 354).
+- `0.6.1-alpha.150` is out since 2026-12-28 07:52 and installed for the account.
+  It went through [the one publishing workflow][one-workflow],
+  its release check at GitHub is green,
+  and the ZFS suite on `main` had all its tests green (run 52296356357).
+  Open:
+  one touch of the owner's key for two things,
+  the root half (still 149)
+  and the drop-in of [the silent journal's page][silent-journal],
+  section "Mount /var/log before the flush".
+  It was asked on 2026-12-28 at 08:00 and not answered;
+  ask again when the owner is there,
+  and only when no other work waits,
+  because the question holds this session.
+- The push checks of `main` were red after that release for two reasons,
+  both repaired on `main` since 10:10:
+  the wrapper's tests did not end within their limit on a GitHub machine (task 355),
+  and the fuzz copy missed a file.
+  Read the first push check and the next nightly run with them.
+- Ready and tested together on
+  `fix/zfs-request-to-openzfs-kernel-device-every-guest-test-of-an-add-runs-in-the-suite`,
+  for the next release:
+  - an ignored file that came with a worktree and was never changed keeps no finished worktree (task 354);
     Claude chose this without asking,
     because the owner's [answers on waste][waste-answers] say that some routine data loss is expected
-    and is not a reason to ask.
-    A file changed after the add still keeps the worktree.
-  - `fix/git-policy-cli-a-merge-git-resolved-itself-is-not-in-the-way`:
-    `git merge --abort` is refused after Git resolved a conflict from a recorded resolution,
-    and a second merge beside such an open one ends with 128
-    although it said it would be saved.
-  - `docs/planning-where-a-worktree-add-spends-its-time`:
-    one add takes about twelve seconds,
-    three at once took more than two minutes.
-  - `fix/monorepo-task-core-exec-the-plan-gives-no-test-a-machine-it-cannot-finish-on` (task 355):
-    the push checks put the wrapper's tests on a GitHub machine where they cannot end within their limit,
-    so a push check of `main` that runs all of them can be red for that alone.
+    and is not a reason to ask;
+  - a merge that Git resolved from a recorded resolution can be aborted,
+    and a second merge beside it is saved (task 356);
+  - the ZFS guest tests that nothing ran are in the suite (task 358);
+  - the wait for a release ends when the release is out (task 359);
+  - the checks of the ZFS package remove the folders they make (task 357).
+- Authors at work since 2026-12-28 10:08,
+  one worktree each:
+  the run folders of Pants (task 360),
+  builds inside the main checkout (task 361),
+  guest tests no workflow starts (task 362),
+  the time of the wrapper's tests at GitHub (task 363),
+  and a typed push that meets the service's push of the same branch (task 258).
+  The first two shorten every new worktree;
+  the page `where-a-worktree-add-spends-its-time.md` in `doc/planning/`,
+  which lands with the changes for the next release,
+  has the measurements.
 - The starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
   [What to check after the owner's next reboot][next-reboot] lists the checks.
 - The misuse work stands in [its survey][misuse-survey];
