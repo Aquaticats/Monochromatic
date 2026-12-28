@@ -114,16 +114,14 @@ fn run_generator(
     fs::copy("/bin/sh", bin.join("sh")).expect("own shell copy");
     write_program(
         &bin.join("awk"),
-        "#!/bin/sh
+        r#"#!/bin/sh
 while IFS= read -r line; do
-  case "" in *[![:space:]]*) printf '%s\n' ""; exit 0;; esac
+  case "$line" in *[![:space:]]*) printf '%s\n' "$line"; exit 0;; esac
 done
 exit 0
-",
+"#,
     );
-    write_program(&bin.join("date"), "#!/bin/sh
-echo 1798363021
-");
+    write_program(&bin.join("date"), "#!/bin/sh\necho 1798363021\n");
     let log_path = scratch.path().join("gate.log");
     let script: String = {
         let mut lines: Vec<String> = vec![String::from("set -eu")];
