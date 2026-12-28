@@ -55,6 +55,18 @@ pub mod remote_prepare_kernel_source_lines;
 #[path = "remote_prepare_prepare_script.rs"]
 pub mod remote_prepare_prepare_script;
 
+/// The preparation script of a GitHub runner that runs the release check.
+#[path = "remote_prepare_runner_prepare_script.rs"]
+pub mod remote_prepare_runner_prepare_script;
+
+/// The gate and checks scripts a GitHub runner runs on its checked-out tree.
+#[path = "remote_prepare_gate_runner_scripts.rs"]
+pub mod remote_prepare_gate_runner_scripts;
+
+/// The verdict helpers of the release check on GitHub runners.
+#[path = "github_release_check_verdict.rs"]
+pub mod github_release_check_verdict;
+
 /// The locked tool releases read from chromapm.lock.json.
 #[path = "remote_prepare_machine_pins.rs"]
 pub mod remote_prepare_machine_pins;
