@@ -355,7 +355,7 @@ fn stage_into(
     let staged_entries: Vec<WorktreeCopyEntry> = settled.entries;
     let stamps: Vec<Option<FileStamp>> = settled.stamps;
     let (copied_files, copied_bytes) =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::staged_files_and_bytes(&staged_entries, &stamps);
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::staged_files_and_bytes(stage_root, &staged_entries)?;
     note("copyIgnoredFiles", copied_files.to_string().as_str());
     note("copyIgnoredBytes", copied_bytes.to_string().as_str());
     // The names the copy found in another kind are the entries no worktree can hold, like the ones the walk left out,
