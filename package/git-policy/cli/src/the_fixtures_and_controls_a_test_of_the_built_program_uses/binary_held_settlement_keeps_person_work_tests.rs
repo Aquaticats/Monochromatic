@@ -183,19 +183,38 @@ fn held_record_of(
     return records[0].clone();
 }
 
+/// What:
+///  A held commit whose file is taken back to its old bytes still lands its version,
+///  whether the person typed its absolute path or climbed to it with `..` from a sub-folder.
+/// Why:
+///  The commit's prepared tree has no difference on that file,
+///  and a refused or misnormalized name would leave the earlier held commit's version on the branch.
 fn take_back_lands(
     name: &str,
     typed_from_a_sub_folder: bool,
     absolute_path: bool,
 ) {
     let mut scene: Scene = scene_stalled(name, None, "");
-    std::fs::write(
-        scene.repo.join("g.txt"),
-        "base g
-",
-    )
-    .expect("g");
-    git(&scene.fixture, &scene.repo, &["add", "--", "g.txt"]);
+    std::fs::write(scene.repo.join("g.txt"), "base g\n").expect("g");
+    if typed_from_a_sub_folder {
+        std::fs::write(
+            scene.repo.join("monochromatic-git-policy-cli.config.jsonc"),
+            b"{ \"policies\": { \"require-root\": \"off\" } }\n",
+        )
+        .expect("settings");
+        git(
+            &scene.fixture,
+            &scene.repo,
+            &[
+                "add",
+                "--",
+                "g.txt",
+                "monochromatic-git-policy-cli.config.jsonc",
+            ],
+        );
+    } else {
+        git(&scene.fixture, &scene.repo, &["add", "--", "g.txt"]);
+    }
     git(
         &scene.fixture,
         &scene.repo,
@@ -203,26 +222,11 @@ fn take_back_lands(
     );
     let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
-    std::fs::write(
-        scene.repo.join(FILE),
-        "first
-",
-    )
-    .expect("first edit");
+    std::fs::write(scene.repo.join(FILE), "first\n").expect("first edit");
     let (code, said) = command(&scene, &["commit", "--quiet", "-m", "first", "--", FILE]);
     assert_eq!(code, Some(0), "the first commit is held: {said}");
-    std::fs::write(
-        scene.repo.join(FILE),
-        "base
-",
-    )
-    .expect("taken back");
-    std::fs::write(
-        scene.repo.join("g.txt"),
-        "second g
-",
-    )
-    .expect("g edit");
+    std::fs::write(scene.repo.join(FILE), "base\n").expect("taken back");
+    std::fs::write(scene.repo.join("g.txt"), "second g\n").expect("g edit");
     let cwd: PathBuf = if typed_from_a_sub_folder {
         let sub: PathBuf = scene.repo.join("sub");
         std::fs::create_dir_all(sub.as_path()).expect("sub folder");
@@ -269,15 +273,11 @@ fn take_back_lands(
     let (status_code, status_said) = command(&scene, &["status"]);
     assert_eq!(status_code, Some(0), "the settlement runs: {status_said}");
     wait_for("the take-back commit to land", || {
-        return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"])
-            == "second
-";
+        return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"]) == "second\n";
     });
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["log", "-2", "--format=%s"]),
-        "second
-first
-"
+        "second\nfirst\n"
     );
     assert_eq!(
         git_text(
@@ -285,12 +285,12 @@ first
             &scene.repo,
             &["show", format!("HEAD:{FILE}").as_str()]
         ),
-        "base",
+        "base\n",
         "the person's take-back version is on the branch"
     );
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["show", "HEAD:g.txt"]),
-        "second g"
+        "second g\n"
     );
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["status", "--porcelain=v1"]),
