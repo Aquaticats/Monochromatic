@@ -126,6 +126,8 @@ a single watched Source Root and broad codec coverage.
    a staged next track and a reload start at their own gain at once;
    a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
    up or down.
+   A track whose level is not yet known starts at -3 dB,
+   so its first play can go over the ceiling.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -266,7 +268,9 @@ a single watched Source Root and broad codec coverage.
    A track start never waits for the cache actor.
    A start that finds its saved gain in the table begins at that gain and asks the cache for the cached peak
    by message so the deck line still shows it.
-   On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
+   On a table miss it starts at once at the unknown-level start gain,
+   -3 dB,
+   while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level.
@@ -1413,7 +1417,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/peak_swap.rs`:
    current-track peak swap orchestration.
    Cache hits return the measured gain immediately;
-   cache misses set the temporary ceiling gain,
+   cache misses set the temporary unknown-level start gain,
    spawn a current-track worker,
    and expose a pending result that the controller polls before decoding.
 - `src/controller.rs`:

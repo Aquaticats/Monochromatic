@@ -540,7 +540,7 @@ object SessionStore {
         val base: String = "${selected.orEmpty()}\n${selectedDisplay.orEmpty()}"
         // What:     `if (selected == null || selectedGain == null) return base` omits the gain line when no track is
         //           selected or no gain is known.
-        // Why:      An unmeasured track started at the ceiling must not save that ceiling as a measurement.
+        // Why:      An unmeasured track started at the unknown level must not save that level as a measurement.
         //
         // In TS you'd write (pseudocode):
         // ```ts

@@ -306,6 +306,19 @@ mod opening_probe;
 #[cfg(test)]
 mod picture_room_tests;
 
+/// What:
+///      `mod android_start_gain_matches_kotlin_tests;` declares the check that Kotlin's
+///      unknown-level start gain equals the shared Rust constant.
+/// Why:
+///      Kotlin keeps its own compile-time literal,
+///      and a drift would start Android songs at another level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a test file of its own
+/// ```
+#[cfg(test)]
+mod android_start_gain_matches_kotlin_tests;
 /// The check that no test of this crate is left out of the host's test run.
 #[cfg(test)]
 mod every_test_in_the_sources_runs_on_the_host_tests;

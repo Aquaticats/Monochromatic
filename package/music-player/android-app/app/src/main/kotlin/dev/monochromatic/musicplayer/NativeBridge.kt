@@ -458,8 +458,8 @@ object NativeBridge {
     // What:     `external fun nativeResolveGain(handle: Long, fd: Int, fingerprint: Long): Float`
     //           resolves the FOREGROUND normalization gain for the current track: a cache hit returns
     //           its stored gain, a miss decodes the `fd` (probe-or-full per the shared policy), caches
-    //           the decision, and returns its gain. NEVER negative: any error falls back to the safe
-    //           -1 dBTP ceiling gain.
+    //           the decision, and returns its gain. NEVER negative: any error falls back to the
+    //           safe -3 dB unknown-level start gain.
     // Why:      The gain math and the cache now live natively, so Kotlin no longer computes gain or
     //           stores peaks; it just applies whatever gain this returns.
     //

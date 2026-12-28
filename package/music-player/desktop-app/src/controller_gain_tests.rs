@@ -35,7 +35,7 @@ use ringbuf::traits::{
     Split,
 };
 // What:     `use crate::peak_swap::{PeakGainResult, PendingPeakMeasurement, fallback_track_gain};`.
-// Why:      The manual late result and the ceiling gain are the test's inputs.
+// Why:      The manual late result and the unknown-level start gain are the test's inputs.
 use crate::peak_swap::{
     PeakGainResult,
     PendingPeakMeasurement,
@@ -44,12 +44,13 @@ use crate::peak_swap::{
 // What:     `use crate::pump_sound_for_tests::pump_all;`. Pump until the ring is full and no part of a song is awaited.
 // Why:      The next track is read by a thread of its own, which has to have its turn before it can be staged.
 use crate::pump_sound_for_tests::pump_all;
-// What:     `use truepeak_core::{CEILING, Decision, DecisionKind};`. Shared gain and decision types.
-// Why:      Tests compare the ceiling and build placeholder decisions.
+// What:     `use truepeak_core::{UNMEASURED_START_GAIN, Decision, DecisionKind};`. Shared gain and
+//           decision types.
+// Why:      Tests compare the unknown-level start gain and build placeholder decisions.
 use truepeak_core::{
-    CEILING,
     Decision,
     DecisionKind,
+    UNMEASURED_START_GAIN,
 };
 
 // What:     `const RATE: u32 = 8_000;`. The test stream rate.
@@ -298,14 +299,17 @@ fn a_measured_track_starts_at_its_gain_with_no_later_change() {
 }
 
 #[test]
-fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_second() {
+fn an_unmeasured_track_starts_at_the_unknown_level_and_moves_by_at_most_one_db_per_second() {
     let dir = temp_cache("movement");
     let cache = CacheHandle::open_at(dir.join("peak-cache"));
     let mut controller = controller_with_cache(cache);
     for target in [0.5_f32, 1.0_f32] {
         controller.peak_generation = 1;
         controller.audio.start_track(RATE, 1, fallback_track_gain());
-        assert!(approx_eq(controller.audio.current_gain(), CEILING));
+        assert!(approx_eq(
+            controller.audio.current_gain(),
+            UNMEASURED_START_GAIN
+        ));
         // What:     Play one frame before the measurement arrives.
         // Why:      Only a level that has been heard moves slowly; before any sound the gain is taken at once.
         //
@@ -1094,7 +1098,7 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
 ///     then seeks once with the gain in the table and once with an empty table.
 /// Why:
 ///     Staging retires the old track's measurement,
-///     and without a new lookup it would play at the ceiling gain to its end.
+///     and without a new lookup it would play at the unknown-level start gain to its end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

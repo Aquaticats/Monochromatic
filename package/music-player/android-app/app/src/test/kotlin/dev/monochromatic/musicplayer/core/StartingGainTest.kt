@@ -2,7 +2,7 @@
 // Every URI and gain here is invented.
 
 // What:     `package dev.monochromatic.musicplayer.core` places this test beside the rules it checks.
-// Why:      The rules and `CEILING` are `internal` in the same package and need no Android runtime.
+// Why:      The rules and the gain constants are `internal` in the same package and need no Android runtime.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -20,7 +20,7 @@ package dev.monochromatic.musicplayer.core
 import org.junit.Assert.assertEquals
 
 // What:     `import org.junit.Assert.assertTrue` brings in JUnit's boolean assertion.
-// Why:      The no-gain cases assert the ceiling is below full level.
+// Why:      The no-gain cases assert the unknown-level start gain is below full level.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -118,17 +118,17 @@ class StartingGainTest {
         assertEquals(OPENING_GAIN, startingGain(tableGain = null, gainFoundWhileOpening = stored), 0.0f)
     }
 
-    /** With no table gain and no answer yet, the track starts at the ceiling and never at full level. */
+    /** With no table gain and no answer yet, the track starts at the unknown-level gain and never at full level. */
     @Test
-    fun noGainStartsAtTheCeiling() {
+    fun noGainStartsAtTheUnknownLevelStartGain() {
         /** Starting gain with no saved and no opening answer. */
         val gain: Float = startingGain(tableGain = null, gainFoundWhileOpening = null)
-        assertEquals(CEILING, gain, 0.0f)
-        assertTrue("the ceiling stays below full level", gain < 1.0f)
+        assertEquals(UNMEASURED_START_GAIN, gain, 0.0f)
+        assertTrue("the unknown level stays below full level", gain < 1.0f)
         assertTrue("a table miss asks the cache", gainLookupNeeded(tableGain = null))
     }
 
-    /** A lookup that could not run changes no track, so the track stays at its ceiling start. */
+    /** A lookup that could not run changes no track, so the track stays at its unknown-level start. */
     @Test
     fun aFailedLookupChangesNothing() {
         /** Action chosen for a null answer while the file opens. */
@@ -242,7 +242,7 @@ class StartingGainTest {
         assertTrue("a table hit asks the cache nothing further", !gainLookupNeeded(tableGain = TABLE_GAIN))
     }
 
-    /** The sources rank table, then saved session, then opening answer, then the ceiling. */
+    /** The sources rank table, then saved session, then opening answer, then the unknown-level start. */
     @Test
     fun theSourcesRankTableThenSavedSessionThenOpeningThenNone() {
         assertEquals("table", startingGainSourceLabel(TABLE_GAIN, SAVED_GAIN, OPENING_GAIN))
@@ -252,7 +252,7 @@ class StartingGainTest {
         assertEquals("cache-while-opening", startingGainSourceLabel(null, null, OPENING_GAIN))
         assertEquals(OPENING_GAIN, startingGain(null, null, OPENING_GAIN), 0.0f)
         assertEquals("none", startingGainSourceLabel(null, null, null))
-        assertEquals(CEILING, startingGain(null, null, null), 0.0f)
+        assertEquals(UNMEASURED_START_GAIN, startingGain(null, null, null), 0.0f)
     }
 
     /** A start from the saved session still asks the cache, and a table miss reads the table once more. */
@@ -276,11 +276,11 @@ class StartingGainTest {
         assertEquals("saved-session", resolved.source)
     }
 
-    /** A track that plays at the ceiling because it is unmeasured is known to have no gain. */
+    /** A track that plays at the unknown-level start because it is unmeasured is known to have no gain. */
     @Test
     fun anUnmeasuredTrackIsKnownToHaveNoGain() {
         assertEquals(null, knownStartingGain(tableGain = null, savedGain = null, gainFoundWhileOpening = null))
-        assertEquals(CEILING, startingGain(tableGain = null, savedGain = null, gainFoundWhileOpening = null), 0.0f)
+        assertEquals(UNMEASURED_START_GAIN, startingGain(tableGain = null, savedGain = null, gainFoundWhileOpening = null), 0.0f)
         assertEquals("none", startingGainSourceLabel(tableGain = null, savedGain = null, gainFoundWhileOpening = null))
         /** Resolution of a load with no gain from any source. */
         val resolved: StartGainResolution = resolveStartGain(
