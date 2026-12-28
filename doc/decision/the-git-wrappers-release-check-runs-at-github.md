@@ -94,8 +94,22 @@ what the check finds is fix work for the next alpha.
   from the start of the entire run to its end.
   A job takes a Namespace machine where that ends the run at least twelve minutes sooner,
   which the owner expects of most of them.
-- The ZFS suite is tried first:
-  whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.
+- The ZFS suite runs in guests that QEMU starts on the machine of the job,
+  on Namespace and on GitHub machines alike.
+  Tried on 2026-12-28 (runs 52243395191,
+  52244041093 and 52244153422):
+  an Ubuntu 26.04 guest with its own kernel loaded ZFS,
+  made a pool and a clone,
+  started `zed` and enforced an AppArmor profile,
+  35 seconds after the job began on Namespace and 42 at GitHub.
+  Every Ubuntu image of Namespace (22.04,
+  24.04,
+  26.04) has `/dev/kvm`,
+  with and without `container.privileged`,
+  and none has a ZFS module for its own kernel 7.1.4.
+  GitHub's machines can also load ZFS without a guest.
+  OpenZFS tests itself in QEMU guests on GitHub machines too
+  ([its workflow](https://github.com/openzfs/zfs/blob/master/.github/workflows/zfs-qemu.yml)).
   At Beam the guests stop in `apparmor_parser` on that provider's kernel.
 - A red run names its tests where the next release is prepared,
   since no release waits for it.
