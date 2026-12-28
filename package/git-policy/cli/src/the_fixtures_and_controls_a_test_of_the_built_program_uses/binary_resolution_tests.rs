@@ -278,7 +278,7 @@ fn time_bound_detects_a_forwarding_loop() {
     // ```
     // What: the harness's own wait keeps the bound this command carries, ending the whole group with `SIGKILL` at it.
     // Why:  no outside `timeout` stands in front, because uutils coreutils' `timeout` exits 124 where GNU's dies by `SIGKILL`.
-    let line: crate::support_observation_bound::LineBound =
+    let line: crate::support_observation_bound_what_the_wait_answers_with::LineBound =
         crate::support_observation_bound::line_bound_of(&command);
     command
         .stdin(std::process::Stdio::null())
