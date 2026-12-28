@@ -215,10 +215,9 @@ and 4 lost their mend in a later change.
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.
   The app keeps itself from such a call.
-  A patch and a text for upstream were prepared in that session's scratch folder,
-  which removed them after a day:
-  they have to be made again.
-  Nothing is sent before the owner has read the text.
+  [The page](../troubleshooting/uniffi-jni-closed-object-refuses-calls.md) has the cause,
+  a patch with its tests and a text for upstream;
+  nothing is sent before the owner has read the text.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
@@ -250,11 +249,8 @@ when 0.2.1-alpha.5 and 0.2.1-alpha.6 were installed the volume stood at 0 alread
 0.2.1-alpha.6 is on the phone and on the computer.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured the next time songs are measured
-  (the script for it,
-  `measure-9.sh`,
-  went with that session's scratch folder;
-  [what it counted](../../package/music-player/design/plan-the-levels-file-on-a-cloud-drive.md) is written down):
+  What that saves there is measured the next time songs are measured,
+  with [the program beside the first measurement](../audit/music-player-what-writing-levels-costs-on-the-owners-phone-2026-12-25.md):
   the version that takes Symphonia from the fork measures every song once more.
 
 ## To look at once
