@@ -436,7 +436,7 @@ checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
 [[package]]
 name = "symphonia"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "lazy_static",
  "symphonia-bundle-flac",
@@ -458,7 +458,7 @@ dependencies = [
 [[package]]
 name = "symphonia-bundle-flac"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -469,7 +469,7 @@ dependencies = [
 [[package]]
 name = "symphonia-bundle-mp3"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "lazy_static",
  "log",
@@ -479,7 +479,7 @@ dependencies = [
 [[package]]
 name = "symphonia-codec-aac"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "lazy_static",
  "log",
@@ -490,7 +490,7 @@ dependencies = [
 [[package]]
 name = "symphonia-codec-adpcm"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-core",
@@ -499,7 +499,7 @@ dependencies = [
 [[package]]
 name = "symphonia-codec-alac"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -509,7 +509,7 @@ dependencies = [
 [[package]]
 name = "symphonia-codec-pcm"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-core",
@@ -518,7 +518,7 @@ dependencies = [
 [[package]]
 name = "symphonia-codec-vorbis"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -528,7 +528,7 @@ dependencies = [
 [[package]]
 name = "symphonia-common"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-core",
@@ -537,7 +537,7 @@ dependencies = [
 [[package]]
 name = "symphonia-core"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "bitflags",
  "bytemuck",
@@ -551,7 +551,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-caf"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -561,7 +561,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-isomp4"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -572,7 +572,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-mkv"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "lazy_static",
  "log",
@@ -583,7 +583,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-ogg"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "log",
  "symphonia-common",
@@ -594,7 +594,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-riff"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "extended",
  "log",
@@ -605,7 +605,7 @@ dependencies = [
 [[package]]
 name = "symphonia-metadata"
 version = "0.6.1"
-source = "git+https://github.com/Aquaticat/Symphonia?rev=7d22260ffaa46f6529efd5948ed17c68ac58e47b#7d22260ffaa46f6529efd5948ed17c68ac58e47b"
+source = "git+https://github.com/Aquaticat/Symphonia?rev=ceea220e0654dfa5cb8d1e277242473dc0e1147a#ceea220e0654dfa5cb8d1e277242473dc0e1147a"
 dependencies = [
  "lazy_static",
  "log",
