@@ -34,16 +34,6 @@ export const CONTAINER_TEST_EXTRA_TASKS: readonly ContainerTestExtraTask[] = [
       + 'its target declares no podman program',
   },
   {
-    address: '//package/ide/app:inspect.language',
-    reason: 'builds ide-language-inspect in the source navigator image and runs it against disposable TypeScript and Rust '
-      + 'projects; its name starts the inspect family and its target declares no podman program',
-  },
-  {
-    address: '//package/ide/app:inspect.language-confinement',
-    reason: 'builds ide-language-inspect and ide-scripted-lsp in the source navigator image and runs the write-confinement '
-      + 'checks; its name starts the inspect family and its target declares no podman program',
-  },
-  {
     address: '//package/ide/app:inspect.language-lifecycle',
     reason: 'builds ide-language-inspect in the source navigator image and runs the language server lifecycle checks; its '
       + 'name starts the inspect family and its target declares no podman program',
