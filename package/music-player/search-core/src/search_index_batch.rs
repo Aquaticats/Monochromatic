@@ -33,8 +33,11 @@ use crate::search_index_text::{
     TextArena,
     normalize_title_into,
 };
-/// Imports the characters that separate words in a name.
-use crate::search_matcher::WORD_SEPARATORS;
+/// Imports the shared rule for where a term may begin and the test for a word separator.
+use crate::search_matcher_term_start::{
+    is_word_separator,
+    may_term_begin,
+};
 /// Imports the title that a track shows.
 use crate::track_entries::track_title_for;
 
@@ -98,11 +101,11 @@ pub struct PreparedBatch {
 
 /// What:
 ///      `fn word_start_keys(norm: &str, firsts: &mut Vec<char>, pairs: &mut Vec<(char, char)>)`.
-///  Lists the distinct word-start keys of one normalized title.
+///  Lists the distinct start keys of one normalized title.
 /// Why:
-///       A query term can match only where a word starts,
+///       A query term can match only where the shared start rule allows it,
 /// so a track belongs in the bucket of each first character
-///  and first character pair found at a word start.
+///  and first character pair found at an allowed start.
 /// A separator never starts a bucket key.
 fn word_start_keys(
     norm: &str,
@@ -114,14 +117,12 @@ fn word_start_keys(
     let mut previous: Option<char> = None;
     let mut characters = norm.chars().peekable();
     while let Some(character) = characters.next() {
-        let starts_word: bool = match previous {
-            Some(before) => WORD_SEPARATORS.contains(&before),
-            None => true,
-        };
-        if starts_word && !WORD_SEPARATORS.contains(&character) {
+        // Ask the shared rule whether a term may begin at this character.
+        let starts_word: bool = may_term_begin(previous, character);
+        if starts_word && !is_word_separator(character) {
             firsts.push(character);
             if let Some(next) = characters.peek()
-                && !WORD_SEPARATORS.contains(next)
+                && !is_word_separator(*next)
             {
                 pairs.push((character, *next));
             }

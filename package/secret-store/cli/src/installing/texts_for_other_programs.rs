@@ -125,6 +125,18 @@ const HOOK: &str = include_str!("texts/container_hook.json");
 pub const FIRST_RULES: &str = include_str!("texts/first_rules.jsonc");
 
 /// What:
+/// The text of the ignore file that Kopia reads beside the master keys.
+/// Why:
+/// Kopia runs as the person and may not read the keys,
+/// so it ends with an error unless it leaves the whole folder out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import KOPIA_IGNORE from './texts/kopiaignore' with { type: 'text' };
+/// ```
+pub const KOPIA_IGNORE: &str = include_str!("texts/kopiaignore");
+
+/// What:
 /// Fills the places in a text.
 /// Why:
 /// A place that was forgotten would end up in the settings of another program,

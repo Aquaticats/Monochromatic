@@ -6545,6 +6545,14 @@ wherever it runs.
 
 ### D185. Alphas come out without being asked about (2026-12-26T04:22:00-05:00)
 
+Narrowed on 2026-12-28 by the owner:
+"Change the alpha rule(s) to say auto publish only triggers for critical bug fix/perf work."
+Any other alpha is asked about first
+(`AGENTS.md` rule `WNR`).
+What an alpha leaves out,
+as told here,
+holds on.
+
 The owner:
 "I'm granting you standing authorization to release alphas."
 And a moment later,
@@ -7214,3 +7222,26 @@ Neighbouring songs of a folder in the owner's library differ by 0.46 dB in the m
 by more than one decibel in 1,150 of 4,022 pairs,
 and by 7.57 dB at most.
 One level for each folder would have made half of the songs at least 1.28 dB quieter.
+
+### D200. The work after 0.2.1-alpha.6 gets no release of its own (2026-12-28T04:56:20-05:00)
+
+The owner:
+"No release for this stretch - too insignificant even for an alpha."
+
+The stretch is the work that began on 2026-12-28 after 0.2.1-alpha.6:
+Search inside Chinese,
+Japanese and Korean names,
+the start at -3 dB,
+what a screen reader hears on the desktop,
+and Chinese characters on an English Windows.
+
+This is **written by Claude**:
+
+- It lands on `main` as it is finished,
+  and no version is raised for it.
+- The standing permission for alphas covers only critical bug fix/perf work since the same day (D185).
+- Issues it mends stay open,
+  because no release has the mend.
+- D197 stands:
+  1.0 still waits for the same pieces.
+  When a release comes is the owner's word.

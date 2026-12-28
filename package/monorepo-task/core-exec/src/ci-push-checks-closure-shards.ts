@@ -23,7 +23,6 @@ import {
   shardMatrixOf,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
-import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -488,7 +487,7 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
 
  @param packages - the plan's package list, or empty when nothing is selected
 
- @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+ @param takesNamespaceMachine - whether the plan chose a Namespace machine for the check
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -500,16 +499,12 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
  */
 export function closureShardMatrixOf({
   packages,
-  runnerName = '',
+  takesNamespaceMachine = false,
 }: {
   readonly packages: string;
-  readonly runnerName?: string;
+  readonly takesNamespaceMachine?: boolean;
 },): string {
-  if (takesNamespaceMachine({
-    estimatedMilliseconds: estimatedMillisecondsOf({ packages, },),
-    timesFaster: CLOSURE_TIMES_FASTER_ON_NAMESPACE,
-    runnerName,
-  },)) return namespaceMachineMatrix();
+  if (takesNamespaceMachine) return namespaceMachineMatrix();
   return shardMatrixOf({ shards: closureShardCountOf({ packages, },), },);
 }
 

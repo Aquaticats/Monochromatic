@@ -232,6 +232,21 @@ pub struct Options {
     /// cargoNoDefaultFeatures: boolean;
     /// ```
     pub cargo_no_default_features: bool,
+    /// What:
+    /// Whether a machine-global `rustup-toolchain` row makes its toolchain rustup's default toolchain.
+    /// Why:
+    /// A person may have chosen a default toolchain themselves,
+    /// so an install changes the account's default only when the row asks for it.
+    /// A boolean rather than the `Option<Vec<String>>` its siblings take,
+    /// because the option is a switch that names no value;
+    /// `false` reads the same as the field being absent,
+    /// and a checkout refuses the option rather than reading it here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rustupDefault: boolean;
+    /// ```
+    pub rustup_default: bool,
     /// Release-asset glob that picks one asset when a repository's asset names are ambiguous.
     pub asset: Option<String>,
     /// Tag prefix that selects one program's releases in a repository that tags several programs

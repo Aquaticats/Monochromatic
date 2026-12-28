@@ -81,6 +81,8 @@ type Fixture = {
   readonly plan: string;
   readonly counts: string;
   readonly ghLog: string;
+  readonly systemdRunPlan: string;
+  readonly systemdRunLog: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -160,6 +162,118 @@ async function writeStandInGh({ folder, }: { readonly folder: string },): Promis
 }
 
 /**
+ The stand-in `systemd-run`: it records its words, then plays the plan a test wrote: refuse, start the one unit under a lock, and
+ write a renewed list when the start works. It never reaches a real user manager.
+
+ @example
+ ```ts
+ await writeStandInSystemdRun({ folder: fixture.bins, });
+ ```
+ */
+const STAND_IN_SYSTEMD_RUN_BODY = [
+  "const fs = require('node:fs');",
+  "const path = require('node:path');",
+  "const args = process.argv.slice(2);",
+  String.raw`fs.appendFileSync(process.env.STAND_IN_SYSTEMD_RUN_LOG, JSON.stringify(args) + '\n');`,
+  "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_SYSTEMD_RUN_PLAN, 'utf8'));",
+  "const finish = () => {",
+  "  if (plan.lock !== undefined) {",
+  "    try { fs.mkdirSync(plan.lock); } catch (error) {",
+  String.raw`      if (error.code === 'EEXIST') { process.stderr.write('Failed to start transient service unit: Unit keep-the-list-of-github-runs.service was already loaded or has a fragment file.\n'); process.exit(1); }`,
+  "      throw error;",
+  "    }",
+  "  }",
+  String.raw`  if (plan.startMarker !== undefined) { fs.appendFileSync(plan.startMarker, 'started\n'); }`,
+  "  if (plan.refusal !== undefined) {",
+  "    if (plan.updateListOnRefusal && plan.updateList !== undefined) { fs.mkdirSync(path.dirname(plan.updateList.file), { recursive: true }); fs.writeFileSync(plan.updateList.file, plan.updateList.text); }",
+  "    process.stderr.write(plan.refusal); process.exit(plan.status ?? 1);",
+  "  }",
+  "  if (plan.updateList !== undefined) {",
+  "    fs.mkdirSync(path.dirname(plan.updateList.file), { recursive: true });",
+  "    fs.writeFileSync(plan.updateList.file, plan.updateList.text);",
+  "  }",
+  "  process.exit(0);",
+  "};",
+  "if (plan.delayMilliseconds !== undefined) { setTimeout(finish, plan.delayMilliseconds); } else { finish(); }",
+  '',
+].join('\n');
+
+/**
+ Writes the stand-in `systemd-run` as a Node program.
+
+ @param folder - the folder the stand-in is written in
+
+ @example
+ ```ts
+ await writeStandInSystemdRun({ folder: fixture.bins, });
+ ```
+ */
+async function writeStandInSystemdRun({ folder, }: { readonly folder: string },): Promise<void> {
+  /**
+   The stand-in's path.
+   */
+  const file = join(
+    folder,
+    'systemd-run',
+  );
+  await writeFile(
+    file,
+    `#!/usr/bin/env node\n${STAND_IN_SYSTEMD_RUN_BODY}`,
+  );
+  await chmod(
+    file,
+    0o700,
+  );
+}
+
+/**
+ The stand-in `systemctl`: it answers the plan's `systemctl` state, inactive by default, so a refused start asks whether the
+ writer unit stands already without reaching a real user manager.
+
+ @example
+ ```ts
+ await writeStandInSystemctl({ folder: fixture.bins, });
+ ```
+ */
+const STAND_IN_SYSTEMCTL_BODY = [
+  "const fs = require('node:fs');",
+  "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_SYSTEMD_RUN_PLAN, 'utf8'));",
+  String.raw`const answer = plan.systemctl ?? { stdout: 'inactive\n', status: 3 };`,
+  "if (answer.stderr) { process.stderr.write(answer.stderr); }",
+  "if (answer.stdout !== undefined) { process.stdout.write(answer.stdout); }",
+  "process.exit(answer.status ?? 0);",
+  '',
+].join('\n');
+
+/**
+ Writes the stand-in `systemctl` as a Node program.
+
+ @param folder - the folder the stand-in is written in
+
+ @example
+ ```ts
+ await writeStandInSystemctl({ folder: fixture.bins, });
+ ```
+ */
+async function writeStandInSystemctl({ folder, }: { readonly folder: string },): Promise<void> {
+  /**
+   The stand-in's path.
+   */
+  const file = join(
+    folder,
+    'systemctl',
+  );
+  await writeFile(
+    file,
+    `#!/usr/bin/env node\n${STAND_IN_SYSTEMCTL_BODY}`,
+  );
+  await chmod(
+    file,
+    0o700,
+  );
+}
+
+/**
  Makes a fixture folder with its stand-in `gh`, its folders and empty plan.
 
  @returns the fixture and how to remove it
@@ -224,6 +338,20 @@ async function makeFixture(): Promise<Fixture> {
     path,
     'gh.log',
   );
+  /**
+   The plan the stand-in `systemd-run` serves.
+   */
+  const systemdRunPlan = join(
+    path,
+    'systemd-run-plan.json',
+  );
+  /**
+   The file the stand-in `systemd-run` logs its words into.
+   */
+  const systemdRunLog = join(
+    path,
+    'systemd-run.log',
+  );
   await Promise.all([
     mkdir(bins,),
     mkdir(home,),
@@ -231,12 +359,22 @@ async function makeFixture(): Promise<Fixture> {
     mkdir(counts,),
   ],);
   await writeStandInGh({ folder: bins, },);
+  await writeStandInSystemdRun({ folder: bins, },);
+  await writeStandInSystemctl({ folder: bins, },);
   await writeFile(
     plan,
     JSON.stringify({ list: [], runs: {}, },),
   );
   await writeFile(
     ghLog,
+    '',
+  );
+  await writeFile(
+    systemdRunPlan,
+    '{}',
+  );
+  await writeFile(
+    systemdRunLog,
     '',
   );
   return {
@@ -248,6 +386,8 @@ async function makeFixture(): Promise<Fixture> {
     plan,
     counts,
     ghLog,
+    systemdRunPlan,
+    systemdRunLog,
     async [Symbol.asyncDispose]() {
       await rm(path, { recursive: true, force: true, },);
     },
@@ -473,7 +613,63 @@ function environmentOf(fixture: Fixture,): Readonly<Record<string, string>> {
     STAND_IN_GH_PLAN: fixture.plan,
     STAND_IN_GH_COUNTS: fixture.counts,
     STAND_IN_GH_LOG: fixture.ghLog,
+    STAND_IN_SYSTEMD_RUN_PLAN: fixture.systemdRunPlan,
+    STAND_IN_SYSTEMD_RUN_LOG: fixture.systemdRunLog,
   };
+}
+
+/**
+ Writes what the stand-in `systemd-run` plays and reads the words it logged.
+
+ @param fixture - the fixture whose stand-in plays the plan
+
+ @param plan - the refusal, lock, delay or renewed list the stand-in answers with
+
+ @example
+ ```ts
+ await setSystemdRunPlan({ fixture, plan: { refusal: 'no manager\\n' }, });
+ ```
+ */
+async function setSystemdRunPlan({
+  fixture,
+  plan,
+}: {
+  readonly fixture: Fixture;
+  readonly plan: Readonly<Record<string, unknown>>;
+},): Promise<void> {
+  await writeFile(
+    fixture.systemdRunPlan,
+    JSON.stringify(plan,),
+  );
+}
+
+/**
+ Reads the words each `systemd-run` call logged.
+
+ @param fixture - the fixture whose stand-in logged them
+
+ @returns one array of words per call
+
+ @example
+ ```ts
+ const calls = await systemdRunCallsOf(fixture);
+ ```
+ */
+async function systemdRunCallsOf(fixture: Fixture,): Promise<readonly (readonly string[])[]> {
+  /**
+   The log's text.
+   */
+  const shown = await readFile(
+    fixture.systemdRunLog,
+    { encoding: 'utf8', },
+  );
+  return shown.split('\n',)
+    .filter(function notEmpty(line,) {
+      return line !== '';
+    },)
+    .map(function wordsIn(line,) {
+      return JSON.parse(line,) as readonly string[];
+    },);
 }
 
 /**
@@ -1141,6 +1337,7 @@ await describe({
                 `--file=${fixture.list}`,
                 '--deadline-seconds=30',
                 '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
               ],
             },);
             expect(ran.status,).toBe(2,);
@@ -1189,13 +1386,333 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=0.12',
+                '--deadline-seconds=1',
                 '--period-seconds=0.03',
               ],
             },);
             expect(ran.status,).toBe(3,);
             expect(ran.stderr,).toContain('the deadline passed',);
             expect(ran.stderr,).toContain('holds no line',);
+            expect(ran.stderr,).toContain('is absent; started it with systemd-run',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'starts the writer when the list is stale and finds a run the writer renews',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                updateList: {
+                  file: fixture.list,
+                  text: [
+                    `# asked ${new Date()
+                      .toISOString()}${HEADER_SUFFIX}`,
+                    lineOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    '',
+                  ].join('\n',),
+                },
+              },
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${lineOf({
+              id: 100,
+              status: 'completed',
+              conclusion: 'success',
+            },)}\n`,);
+            expect(ran.stderr,).toContain('started it with systemd-run',);
+            /**
+             The one systemd-run call's words.
+             */
+            const calls = await systemdRunCallsOf(fixture,);
+            expect(calls.length,).toBe(1,);
+            const words = calls[0] ?? [];
+            expect(words,).toContain('--user',);
+            expect(words,).toContain('--unit=keep-the-list-of-github-runs',);
+            expect(words,).toContain(`--setenv=HOME=${fixture.home}`,);
+            expect(words.find(function isPath(word,) {
+              return word.startsWith('--setenv=PATH=',);
+            },),).toContain('.cache/chromapm-bin:/usr/bin',);
+            expect(words.some(function isWriterEntry(word,) {
+              return word.endsWith('keep-the-list-of-github-runs.ts',) || word.endsWith('keep-the-list-of-github-runs.mjs',);
+            },),).toBe(true,);
+            expect(words,).toContain(`--file=${fixture.list}`,);
+          },
+        },),
+        it({
+          name: 'starts one writer when two waits find the list stale together and finds the writer unit standing after a refusal',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            /**
+             The lock the first stand-in systemd-run makes and the second finds.
+             */
+            const lock = join(
+              fixture.path,
+              'writer.lock',
+            );
+            /**
+             The file the one winning start marks.
+             */
+            const startMarker = join(
+              fixture.path,
+              'writer-starts.txt',
+            );
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                lock,
+                startMarker,
+                delayMilliseconds: 1_200,
+                systemctl: { stdout: 'active\n', status: 0 },
+                updateList: {
+                  file: fixture.list,
+                  text: [
+                    `# asked ${new Date()
+                      .toISOString()}${HEADER_SUFFIX}`,
+                    lineOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    '',
+                  ].join('\n',),
+                },
+              },
+            },);
+            /**
+             The words both waits are given.
+             */
+            const words = [
+              '--run=100',
+              `--file=${fixture.list}`,
+              '--deadline-seconds=5',
+              '--period-seconds=0.02',
+              '--seconds-between-asks=0.05',
+            ];
+            const both = await Promise.all([
+              runWaiter({ fixture, words, }),
+              runWaiter({ fixture, words, }),
+            ],);
+            expect(both.map(function statusOf(ran,) {
+              return ran.status;
+            },),).toStrictEqual([0, 0,],);
+            for (const ran of both) {
+              expect(ran.stderr,).toContain('started it with systemd-run',);
+            }
+            /**
+             How many starts the winner marked.
+             */
+            const starts = (await readFile(
+              startMarker,
+              { encoding: 'utf8', },
+            )).split('\n',)
+              .filter(function notEmpty(line,) {
+                return line !== '';
+              },);
+            expect(starts.length,).toBe(1,);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(2,);
+          },
+        },),
+        it({
+          name: 'takes an activating writer unit after a refused start as the wait\'s writer',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                refusal: 'Failed to start transient service unit: Unit keep-the-list-of-github-runs.service was already loaded or has a fragment file.\n',
+                status: 1,
+                systemctl: { stdout: 'activating\n', status: 3 },
+                updateListOnRefusal: true,
+                updateList: {
+                  file: fixture.list,
+                  text: [
+                    `# asked ${new Date()
+                      .toISOString()}${HEADER_SUFFIX}`,
+                    lineOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    '',
+                  ].join('\n',),
+                },
+              },
+            },);
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=2',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stderr,).toContain('started it with systemd-run',);
+          },
+        },),
+        it({
+          name: 'shows a refused systemd-run with its words and ends refused when the writer unit is not active',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                refusal: 'the stand-in systemd-run refused: the manager is away\n',
+                status: 1,
+                systemctl: { stdout: 'inactive\n', status: 3 },
+              },
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(2,);
+            expect(ran.stderr,).toContain('the stand-in systemd-run refused: the manager is away',);
+            expect(ran.stderr,).toContain('systemd-run --user --unit=keep-the-list-of-github-runs',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'ends stale as today when a guarded run\'s stand-in refuses systemd-run',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                refusal: '`systemd-run --user` is refused, and nothing was sent: a guard refusal\n',
+                status: 77,
+                systemctl: { stderr: 'a guarded systemctl refusal\n', status: 77 },
+              },
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(2,);
+            expect(ran.stderr,).toContain('a guard refusal',);
+            expect(ran.stderr,).toContain('systemd-run --user --unit=keep-the-list-of-github-runs',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'counts the list stale again only after the new writer\'s grace has passed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(2,);
+            expect(ran.stderr,).toContain('started it with systemd-run',);
+            expect(ran.stderr,).toContain('2026-12-26T21:01:00.000Z',);
+            expect(ran.stderr,).toContain('start it with systemd-run --user --unit=keep-the-list-of-github-runs',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'starts nothing when the list is fresh',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({ id: 100, }),],
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=0.15',
+                '--period-seconds=0.03',
+                '--seconds-between-asks=1',
+              ],
+            },);
+            expect(ran.status,).toBe(3,);
+            expect(ran.stderr,).not.toContain('started it with',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(0,);
           },
         },),
       ],

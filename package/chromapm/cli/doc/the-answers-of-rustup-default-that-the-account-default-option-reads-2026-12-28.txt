@@ -1,0 +1,29 @@
+# Captured answers of rustup 1.29.4 for the account-default option, 2026-12-28
+# A throwaway HOME and RUSTUP_HOME, RUSTUP_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0.
+# The dated channel nightly-2026-10-30 was installed and custom links mine and other were made there.
+## `rustup default` with no default configured (fresh home)
+$ rustup default
+error: no default toolchain is configured
+exit: 1
+## `rustup default` with default set to a dated channel
+$ rustup default nightly-2026-10-30
+info: using existing install for nightly-2026-10-30-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-10-30-x86_64-unknown-linux-gnu
+
+  nightly-2026-10-30-x86_64-unknown-linux-gnu unchanged - rustc 1.101.0-nightly (92b5b8c87 2026-10-29)
+
+exit: 0
+$ rustup default
+nightly-2026-10-30-x86_64-unknown-linux-gnu (default)
+exit: 0
+## `rustup default` with default set to a custom linked toolchain
+$ rustup default mine
+info: default toolchain set to mine
+exit: 0
+$ rustup default
+mine (default)
+exit: 0
+## `rustup default` of a toolchain that is not installed
+$ rustup default no-such-toolchain
+error: toolchain 'no-such-toolchain' is not installed
+exit: 1

@@ -373,6 +373,18 @@ pub mod search_index_top;
 pub mod search_matcher;
 
 /// What:
+/// `pub(crate) mod search_matcher_term_start;` carries the single rule for where a term may begin.
+/// Why:
+/// the matcher,
+/// the index keys and the tier search must ask the same start rule so they never disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as termStart from "./search_matcher_term_start";
+/// ```
+pub(crate) mod search_matcher_term_start;
+
+/// What:
 /// `pub mod search_results;` carries the ranked results and their page states.
 /// Why:
 /// the Search page renders these results and their order and limit are fixed here.
