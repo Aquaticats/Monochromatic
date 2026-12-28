@@ -333,8 +333,9 @@ fn no_shared_build_folder_means_no_unit_is_judged_by_age() {
 fn the_age_rule_reaches_a_checkouts_own_target_directory_and_leaves_its_final_artifacts() {
     // What: a profile directory inside a checkout's own `target/` is judged by age like one in the shared build folder,
     // and a final artifact beside the unit stays.
-    // Why: the owner asked for intermediate builds in a checkout to be cleaned by age and use,
-    // and never a declared output or a running program's file.
+    // Why: Claude decided this from the session brief, resting on the owner's recorded words on build folders
+    // and waste; it takes the earlier decision that a deletion by age inside a working tree was nobody's decision,
+    // and costs the next build in that checkout making the removed units again.
     let state = own();
     let Some((root, build)) = a_build_folder_whose_mount_records_reads() else {
         return;

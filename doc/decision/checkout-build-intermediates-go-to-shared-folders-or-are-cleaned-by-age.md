@@ -1,6 +1,18 @@
 # Checkout build intermediates go to shared folders or are cleaned by age
 
-Recorded 2026-12-28 from the owner's request.
+**Written by Claude.**
+Claude decided this on 2026-12-28 from a session brief about the checkout targets.
+It rests on the owner's recorded words on build folders and on waste:
+"no,
+that just implies cargo-shadow isn't cleaning up aggressively enough" and "once it was not built for a day"
+([answers of 2026-12-23 on the full home drive](owner-answers-of-2026-12-23-on-the-full-home-drive.md),
+"The cleanup of build folders has to be stronger"),
+"remove a build unit whole
+(fingerprint and outputs together) once it was not built for a day"
+([answers of 2026-11-28](owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md)),
+and "Some routine data loss has to be expected for reducing waste."
+([answers of 2026-12-28 on waste](owner-answers-of-2026-12-28-on-waste.md),
+"Some data loss is expected").
 The main checkout's `package/ide/app/target` held about 19,000 folders
 (`debug` 8,117,
 `dylint` 5,116,
@@ -51,6 +63,10 @@ with smaller copies under `package/music-player` and `package/nested-wayland-ses
   It removes only Cargo unit paths,
   never a final artifact beside them or a running program's file.
   The checkout profile walk reaches four levels so a Dylint library profile is listed.
+  This takes the earlier position that "a deletion by age inside a working tree is a decision nobody took".
+  Its cost to a person is that the next build in that checkout makes the removed units again,
+  which the owner's words allow:
+  "Some routine data loss has to be expected for reducing waste."
 
 ## Rejected
 
@@ -60,8 +76,8 @@ with smaller copies under `package/music-player` and `package/nested-wayland-ses
   those hold the programs and task outputs people start,
   including `target/release/monochromatic-ide` and `target/debug/runtime`.
 - Deleting the standing folders by hand in this change:
-  the owner asked that the standing cleanup decide them,
-  under its locks,
+  the session brief said not to remove them here,
+  and the standing cleanup judges them under its locks,
   by age and use.
 
 ## Standing folders not removed here
