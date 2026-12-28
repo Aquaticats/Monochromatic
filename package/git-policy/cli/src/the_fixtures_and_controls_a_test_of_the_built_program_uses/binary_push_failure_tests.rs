@@ -525,7 +525,12 @@ fn a_claim_left_by_a_killed_service_is_pushed_once_its_lease_is_over() {
     let work: PathBuf = work_directory(common_dir(&setup).as_path());
     enqueue(work.as_path(), &item).expect("the push is recorded for the service");
     // The killed service had claimed it, and last renewed its claim a lease minus a few seconds ago.
-    let last_renewal: ClaimTime = ClaimTime::read().rewound(CLAIM_LEASE - Duration::from_secs(4));
+    // Why the wall clock alone: `rewound` moves the monotonic clock too, which sits at a host's uptime
+    // and saturates at zero on a host younger than the age, leaving the claim younger by that uptime.
+    // A reading with no boot ID is judged by the wall clock, which works on a host of any uptime.
+    let last_renewal: ClaimTime = ClaimTime::read()
+        .wall_stepped_back(CLAIM_LEASE - Duration::from_secs(4))
+        .in_boot("");
     let claimed: PathBuf = work.join("claimed").join(claim_file_name(
         item.id().as_str(),
         "0123456789abcdef0123456789abcdef",
