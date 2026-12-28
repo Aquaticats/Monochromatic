@@ -110,6 +110,33 @@ pub fn path_of_a_folder_that_links_only(
 }
 
 /// What:
+///  Write the `.cargo/config.toml` of a Cargo fixture project at `repo` with `build_dir` for intermediate artifacts,
+/// and the fingerprint settings Cargo's defaults give,
+/// so no configuration file in a folder above the fixture reaches it.
+/// Why:
+///  Cargo reads `.cargo/config.toml` from every folder above the one it works in,
+///  and the test runner's folder can hold one with a `build-dir` in a cache and `fingerprint = "content"` and
+///  `[unstable] checksum-freshness = true`;
+///  a nearer file wins over a farther one,
+///  so this file states the layout the fixture means.
+///  A relative path in a config file is relative to the parent of its `.cargo` folder,
+///  and `{workspace-root}` in `build.build-dir` resolves to the workspace root,
+///  so a worktree copied from this one keeps its own `target`.
+pub fn write_cargo_config(
+    repo: &Path,
+    build_dir: &str,
+) {
+    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("Cargo config directory");
+    std::fs::write(
+        repo.join(".cargo/config.toml"),
+        format!(
+            "[build]\nbuild-dir = {build_dir:?}\nfingerprint = \"mtime\"\n[unstable]\nchecksum-freshness = false\n"
+        ),
+    )
+    .expect("cargo config");
+}
+
+/// What:
 ///  Give `command` the bound the harness's own wait keeps for it,
 /// in whole seconds.
 /// Why:
