@@ -13669,6 +13669,8 @@ For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
 The record starts once the wrapper recognizes a managed candidate.
 It includes the source checks,
+the slot claim and any wait for a running settle to give it up (`zfsClaim`,
+with `notes.zfsClaimWaitedFor` naming the process whose claim the add waited for),
 registration,
 snapshot,
 clone,

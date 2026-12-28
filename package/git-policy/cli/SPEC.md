@@ -30127,6 +30127,9 @@ If this route answers,
 `notes.route` is `zfs` and `exitCode` is zero on success or the refusal's own code.
 The steps it reaches are `zfsPreflight`,
 `zfsRegistration`,
+`zfsClaim` (taking the slot claim and waiting for a running try to settle the slot to let it go;
+when it waits,
+`notes.zfsClaimWaitedFor` names the try's process),
 `zfsSnapshot`,
 `zfsClone`,
 `zfsMount`,
