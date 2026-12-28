@@ -4103,7 +4103,8 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
             &target,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
             Some(INSTALL_MARK_WAIT_TEST_CEILING),
-        ),
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+),
     )
     .expect("git");
     let waited = began.elapsed();
@@ -4269,7 +4270,8 @@ fn a_fast_forward_takes_the_mark_of_a_holder_that_died_while_it_waited() {
             &target_for_ff,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
             Some(INSTALL_MARK_WAIT_TEST_CEILING),
-        )
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+)
         .await
         .expect("git");
         killer.await.expect("the dying holder ends");
@@ -4354,7 +4356,8 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
             &target_for_ff,
             &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
             Some(INSTALL_MARK_TWO_HOLDERS_CEILING),
-        )
+crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+)
         .await
         .expect("git");
         dropper.await.expect("the first releaser ends");
