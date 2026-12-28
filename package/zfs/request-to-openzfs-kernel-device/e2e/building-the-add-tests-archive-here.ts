@@ -44,6 +44,19 @@ const NEXTEST_RUNNER_MODE = 0o755;
 //region Making the archive
 
 /**
+ The shell line that names Cargo's target folder: the one the job already has, or `target` beside the crate.
+
+ The shell fills it in, so its dollar sign reaches the shell bare; with a backslash before it, Cargo gets the words of
+ the line as a path.
+
+ @example
+ ```ts
+ THE_TARGET_FOLDER_LINE.startsWith('export CARGO_TARGET_DIR='); // true
+ ```
+ */
+export const THE_TARGET_FOLDER_LINE = `export CARGO_TARGET_DIR="\${CARGO_TARGET_DIR:-target}"`;
+
+/**
  Build the nextest archive and its test list on this machine, in the checkout the commit names.
 
  @param options - run options naming the build folder and the wrapper checkout
@@ -109,7 +122,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
    */
   const script = [
     'set -eu',
-    String.raw`export CARGO_TARGET_DIR="\${CARGO_TARGET_DIR:-target}"`,
+    THE_TARGET_FOLDER_LINE,
     `rm --force ${shellQuote(archivePath,)}`,
     `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
     `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset 'test(zfs_add_guest::)' --message-format json > ${shellQuote(listPath,)}`,

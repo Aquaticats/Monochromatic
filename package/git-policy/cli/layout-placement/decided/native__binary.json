@@ -227,6 +227,12 @@
     "file": "binary_support_observation_bound",
     "why": "The bound one observed command is given, who ended it and the pipes its output came through, so it is test-only and joins the folder of what a test of the built program uses."
   },
+  "native/binary/binary_support_observation_bound_the_exit_and_the_remaining_bound.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_observation_bound_the_exit_and_the_remaining_bound",
+    "why": "The command's own start clock, who ended a command whose exit was read first and the wait that learns the child exited without reaping it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
   "native/binary/binary_support_observation_bound_what_the_wait_answers_with.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",

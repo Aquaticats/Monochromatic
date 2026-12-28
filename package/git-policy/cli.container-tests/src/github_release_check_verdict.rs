@@ -7,22 +7,27 @@
 //!  computes the gate's final status with the same readers,
 //!  and prints the verdict in the command's words.
 
+/// Import the podman shadow verdict reader the gate status needs.
 use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
+/// Import the shells verdict reader the gate status needs.
 use crate::gate_shells_record::shells_verdict_lines_of;
 /// Import the answer record writers and names.
 use crate::gate_verdict_check_answer_names::{
     answers_directory_of,
     named_checks,
 };
+/// Import the answer record names and one check's answer shape.
 use crate::gate_verdict_check_answer_types::{
     CheckAnswer,
     NamedCheck,
 };
+/// Import the answer record writers for a started and ended verdict.
 use crate::gate_verdict_check_answer_write::{
     write_answers_ended,
     write_answers_started,
     write_check_answer_file,
 };
+/// Import the check verdict line reader printed by the command.
 use crate::gate_verdict_check_lines::check_verdict_lines_of;
 /// Import the constants the verdict command prints and returns.
 use crate::gate_verdict_constants::{
@@ -30,8 +35,11 @@ use crate::gate_verdict_constants::{
     GATE_EXIT_STATUS_MARKER,
     RECORDED_CHECK_TASKS,
 };
+/// Import the gate error whose message names a refused verdict.
 use crate::gate_verdict_error::NativeGateError;
+/// Import the gate log reader the bounded wait polls.
 use crate::gate_verdict_log::read_gate_log;
+/// Import the bounded verdict wait and its outcome types.
 use crate::gate_verdict_wait::{
     StillRunningCheck,
     VerdictNoneReason,
@@ -44,18 +52,23 @@ use crate::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
     check_source_name_of,
 };
+/// Import the mark a checks log uses to name the commit it checked.
 use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
+/// Import the checks answer lines and the gate verdict with shells.
 use crate::remote_verdict_verdict::{
     checks_answer_lines_of,
     gate_verdict_with_shells_of,
 };
+/// Import the timed log line reader the checks log is parsed with.
 use crate::rented_options_log_lines::timed_lines_of;
+/// Import the controls and btrfs skip readers the gate verdict uses.
 use crate::rented_options_summary::{
     btrfs_not_run_controls_of,
     pid_namespace_controls_ran,
 };
 /// Import the wall clock and sleep for the bounded wait.
 use std::thread;
+/// Import the wall clock and duration types for the bounded wait.
 use std::time::{
     Duration,
     SystemTime,
@@ -246,6 +259,7 @@ pub struct GithubVerdictInput<'a> {
     pub checks_deadline_seconds: f64,
 }
 
+/// The current wall-clock time in milliseconds since the Unix epoch for the wait's clock.
 fn now_milliseconds() -> u64 {
     return match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
@@ -253,10 +267,13 @@ fn now_milliseconds() -> u64 {
     };
 }
 
+/// Sleep for the requested milliseconds between two polls of the gate log.
 fn sleep_milliseconds(milliseconds: u64) {
     thread::sleep(Duration::from_millis(milliseconds));
 }
 
+/// Whether the log holds a line equal to the marker followed by zero,
+/// meaning the waiting command exited successfully.
 fn exit_status_zero_in(
     log_text: &str,
     marker: &str,
