@@ -30,7 +30,7 @@ use crate::{
 /// overrides and two package patterns.
 const WORKSPACE: &[u8] = br#"packages:
   - 'package/*/*'
-  - 'package/ssg/aquati.cat/fastly-serve'
+  - 'package/ssg/example.org/serve'
 catalog:
   'zod': '>=4.6.7'
 catalogs:
@@ -82,11 +82,11 @@ fn reads_override_target_names() {
 fn reads_the_workspace_membership() {
     let catalog = workspace();
     assert!(catalog.is_member("package.json"));
-    assert!(catalog.is_member("package/mvm/cli/package.json"));
-    assert!(catalog.is_member("package/ssg/aquati.cat/fastly-serve/package.json"));
+    assert!(catalog.is_member("package/example/cli/package.json"));
+    assert!(catalog.is_member("package/ssg/example.org/serve/package.json"));
     assert!(!catalog.is_member("package-paused/webapp-search/exa-search/package.json"));
     assert!(!catalog.is_member("package/only-one/package.json"));
-    assert!(!catalog.is_member("package/mvm/cli/other.json"));
+    assert!(!catalog.is_member("package/example/cli/other.json"));
 }
 
 /// A negated pattern removes a directory the earlier positive pattern selected.
@@ -105,7 +105,7 @@ fn a_missing_packages_block_selects_only_the_root() {
     let catalog: WorkspaceCatalog =
         WorkspaceCatalog::from_yaml(b"catalog:\n  'zod': '>=4.6.7'\n").expect("workspace");
     assert!(catalog.is_member("package.json"));
-    assert!(!catalog.is_member("package/mvm/cli/package.json"));
+    assert!(!catalog.is_member("package/example/cli/package.json"));
 }
 
 /// A catalog reference to a missing entry is a finding naming the manifest,
@@ -115,7 +115,7 @@ fn a_missing_packages_block_selects_only_the_root() {
 fn a_missing_entry_names_manifest_package_catalog_and_override() {
     let catalog = workspace();
     let findings = check_manifest_bytes(
-        "package/mvm/cli/package.json",
+        "package/example/cli/package.json",
         br#"{"dependencies":{"fast-xml-parser":"catalog:"}}"#,
         Some(&catalog),
     );
@@ -123,13 +123,13 @@ fn a_missing_entry_names_manifest_package_catalog_and_override() {
     let finding = &findings[0];
     assert_eq!(finding.kind, FindingKind::MissingCatalogEntry);
     assert_eq!(finding.kind.as_str(), "missing-catalog-entry");
-    assert_eq!(finding.path, "package/mvm/cli/package.json");
+    assert_eq!(finding.path, "package/example/cli/package.json");
     assert_eq!(finding.section.as_deref(), Some("dependencies"));
     assert_eq!(finding.name.as_deref(), Some("fast-xml-parser"));
     assert_eq!(finding.catalog.as_deref(), Some("default"));
     assert!(finding.overridden);
     let text = format!("{finding}");
-    assert!(text.contains("package/mvm/cli/package.json"), "{text}");
+    assert!(text.contains("package/example/cli/package.json"), "{text}");
     assert!(text.contains("fast-xml-parser"), "{text}");
     assert!(text.contains("catalog 'default'"), "{text}");
     assert!(text.contains("overrides"), "{text}");
@@ -205,7 +205,7 @@ fn the_root_manifest_is_judged() {
 fn without_a_workspace_a_catalog_reference_passes_the_syntax_check() {
     assert!(
         check_manifest_bytes(
-            "package/mvm/cli/package.json",
+            "package/example/cli/package.json",
             br#"{"dependencies":{"missing":"catalog:"}}"#,
             None,
         )
