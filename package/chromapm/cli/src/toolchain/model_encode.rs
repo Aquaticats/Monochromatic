@@ -45,6 +45,17 @@ fn options_value(options: &Options) -> Value {
     if let Some(list) = &options.rust_targets {
         map.insert("rustTargets".to_string(), text_array(list));
     }
+    // What: write the `rustupDefault` switch when the row asks for it.
+    // Why: the lock records the option like the row's other options,
+    //  so a lock check sees it and an install reads it from here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (options.rustupDefault) map.rustupDefault = true;
+    // ```
+    if options.rustup_default {
+        map.insert("rustupDefault".to_string(), Value::Bool(true));
+    }
     if let Some(list) = &options.cargo_features {
         map.insert("cargoFeatures".to_string(), text_array(list));
     }
