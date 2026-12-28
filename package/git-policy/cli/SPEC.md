@@ -968,10 +968,13 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
 - Each unfinished ZFS add whose try by the commit service ended `state=stays` for its binding's nonce is named on
   standard error,
   one line each,
-  after the origin cleanup lines,
-  with the whole reason and the `git worktree remove --force` command that removes it;
+  after the origin cleanup lines:
+  `zfs: unfinished add:`,
+  the whole reason,
+  and the `git worktree remove --force` command that removes it;
   [the `Commands` section](README.md#commands) in `README.md` gives the line a person reads.
   A cut-off add record with no binding whose sweep could not settle it is named in the same way,
+  beginning `zfs: cut-off add:`,
   with the reason the sweep wrote.
   Only the record folder is read,
   so the line is printed also where no pool can be read,
