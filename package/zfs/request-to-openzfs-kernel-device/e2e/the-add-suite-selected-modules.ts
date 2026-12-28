@@ -44,10 +44,6 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     sourceFile: 'binary_zfs_doctor_route_guest_tests.rs',
   },
   {
-    name: 'zfs_holder_scan_guest',
-    sourceFile: 'binary_zfs_holder_scan_guest_tests.rs',
-  },
-  {
     name: 'zfs_managed_lock_guest',
     sourceFile: 'binary_zfs_managed_lock_guest_tests.rs',
   },
@@ -119,6 +115,10 @@ export const NOT_YET_JOINED_GUEST_MODULES: readonly {
   {
     name: 'zfs_removal_slot_unmount_guest',
     reason: 'after the handler answers a cut removal unmount, the forced retry refuses with another command still owns the staging claim naming the test process, so the retry the test expects to finish does not',
+  },
+  {
+    name: 'zfs_holder_scan_guest',
+    reason: 'the cached OpenZFS userspace on the GitHub runner has no /sbin/mount.zfs helper, so the holder scan python task fails with FileNotFoundError before the scan runs',
   },
 ];
 

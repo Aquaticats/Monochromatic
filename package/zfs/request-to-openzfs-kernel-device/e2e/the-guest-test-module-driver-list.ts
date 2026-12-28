@@ -92,6 +92,11 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     driver: 'not yet joined: the forced retry refuses while the staging claim still names the test process',
     task: 'not yet joined',
   },
+  {
+    modules: ['zfs_holder_scan_guest',],
+    driver: 'not yet joined: the cached OpenZFS userspace has no /sbin/mount.zfs helper for the holder scan mount',
+    task: 'not yet joined',
+  },
 ];
 
 /**
