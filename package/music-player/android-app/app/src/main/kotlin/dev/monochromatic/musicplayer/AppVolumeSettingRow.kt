@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer
 // import { MutableInteractionSource } from "compose/foundation/interaction";
 // ```
 import androidx.compose.foundation.interaction.MutableInteractionSource
+// What:     `import androidx.compose.foundation.interaction.collectIsFocusedAsState` reads whether the slider has
+//           keyboard focus from its interaction source.
+// Why:      the semantics block repeats the Focused value that clearing the slider's semantics removes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const focused = useFocusState(interactionSource);
+// ```
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 
 // What:     `import androidx.compose.foundation.layout.Column` and `Row` lay out the icon beside the text column.
 // Why:      the row matches the stock Settings row shape and puts the slider under its text.
@@ -155,6 +164,18 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.draw.clip
 
+// What:     `import androidx.compose.ui.focus.FocusRequester` and `focusRequester` name and attach a handle that
+//           asks for keyboard focus.
+// Why:      clearing the slider's semantics removes the focusable's RequestFocus action, and the block adds it back
+//           through this handle so keyboard focus still follows the screen reader's request.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // const ref = useRef<HTMLElement>(null); ref.current.focus();
+// ```
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+
 // What:     `import androidx.compose.ui.input.key.*` names, one by one, the keys and the two halves of a key press.
 // Why:      an arrow key moves the slider by whole percentages and not by places on the bar.
 //
@@ -213,18 +234,24 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 // ```
 import androidx.compose.ui.platform.testTag
 
-// What:     `import androidx.compose.ui.semantics.contentDescription` and `stateDescription` name the slider for
-//           TalkBack with its percentage.
-// Why:      D194 asks for a slider named Volume with its percentage, and the words include the silent state at zero.
+// What:     `import androidx.compose.ui.semantics.clearAndSetSemantics` replaces the slider's semantics with one block
+//           on its own node; `contentDescription` and `stateDescription` name it and give its percentage; `focused`
+//           and `requestFocus` repeat the focus state and action clearing removes; the range, progress and set
+//           actions keep the screen reader's slider gesture.
+// Why:      D194 asks for a slider named Volume with its percentage in one stop. Material 3's slider marks its node
+//           as merging descendants, so its thumb's semantics child made Compose emit a separate content-description
+//           child that TalkBack stopped at too; clearing descendants keeps the name and percentage on the one node.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // aria-label and aria-valuetext
+// // aria-label, aria-valuetext, tabIndex, focus(), aria-valuemin/max/now, setValue()
 // ```
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.requestFocus
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
@@ -411,8 +438,22 @@ internal fun appVolumeSettingRow(
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
     sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp)
+    // What:     `sliderSource` is shared by the slider and its thumb, and `sliderFocusRequester` names the slider for
+    //           a focus request; `sliderFocused` reads whether it holds keyboard focus.
+    // Why:      the thumb draws the focus ring (D117), and the cleared semantics repeat the focus state and action.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sliderSource = useInteractionSource();
+    // const sliderFocusRequester = useRef<HTMLElement>(null);
+    // const sliderFocused = useFocusState(sliderSource);
+    // ```
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
+    /** Requests keyboard focus for the slider from its screen-reader focus action. */
+    val sliderFocusRequester: FocusRequester = remember { FocusRequester() }
+    /** Whether the slider holds keyboard focus, read from its shared interaction source. */
+    val sliderFocused: Boolean by sliderSource.collectIsFocusedAsState()
     Row(
         modifier = Modifier.fillMaxWidth()
             .testTag(APP_VOLUME_ROW_TAG)
@@ -447,11 +488,13 @@ internal fun appVolumeSettingRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
-            // What:     `Slider(...)` with a `semantics` block of its own on the same element.
-            // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it;
-            //           around it they made a second, nameless stop. The outer block wins over what `Slider` says of
-            //           itself, which is the place of the handle and not the percentage. With `mergeDescendants` the
-            //           stop is as large as this element; without it, only as large as the bar inside.
+            // What:     `Slider(...)` with `clearAndSetSemantics` on its own modifier, repeating the focus state and
+            //           request, the range and the progress actions that clearing removes.
+            // Why:      Material 3 1.5.0's `progressSemantics` makes the slider merge descendants, while its thumb
+            //           carries a semantics child; Compose's `SemanticsNode.emitFakeNodes` then puts content
+            //           description on a separate fake child, so TalkBack stops at the value and then at the name.
+            //           Clearing descendants leaves one node with the name and percentage, and the repeated focus
+            //           action keeps the keyboard focus its own `focusable` still handles.
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
@@ -466,8 +509,18 @@ internal fun appVolumeSettingRow(
                     .onSizeChanged { size ->
                         trackWidthDp = size.width / density
                     }
-                    .semantics(mergeDescendants = true) {
+                    .focusRequester(sliderFocusRequester)
+                    .clearAndSetSemantics {
                         contentDescription = APP_VOLUME_TITLE
+                        // What: republishes whether the slider holds keyboard focus.
+                        // Why: `clearAndSetSemantics` drops the focus state that `focusable` supplies.
+                        focused = sliderFocused
+                        // What: republishes the screen reader's RequestFocus action.
+                        // Why: keyboard focus must still reach the slider when TalkBack asks for it.
+                        requestFocus {
+                            sliderFocusRequester.requestFocus()
+                            true
+                        }
                         stateDescription = appVolumePercentText(percent)
                         progressBarRangeInfo = ProgressBarRangeInfo(
                             percent.toFloat(),

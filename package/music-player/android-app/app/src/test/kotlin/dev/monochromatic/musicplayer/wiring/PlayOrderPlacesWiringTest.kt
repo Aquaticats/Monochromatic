@@ -1,0 +1,292 @@
+// Android accessibility-node checks for the four play orders: the place each radio button tells TalkBack, in every
+// arrangement of the control.
+
+// What:     `package ...wiring` places this Robolectric Compose test beside the other voice and screen-reader cases.
+// Why:      It reuses the fixtures and the accessibility-node walk of this package.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer.wiring
+
+import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.TransportDeckActions
+import dev.monochromatic.musicplayer.TransportDeckModel
+import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.transportDeck
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Spoken name of each play order, in the order TalkBack reads them. */
+private val PLAY_ORDER_LABELS: List<String> = listOf(
+    "Repeat track",
+    "Play in order",
+    "Shuffle Album One",
+    "Shuffle all folders",
+)
+
+/** The one play order marked selected by the deck snapshot under test. */
+private const val SELECTED_LABEL: String = "Play in order"
+
+/** Class name Android gives a node whose Compose role is a radio button. */
+private const val RADIO_BUTTON_CLASS: String = "android.widget.RadioButton"
+
+/** Shift of a virtual-child id inside Android's packed child id. */
+private const val VIRTUAL_CHILD_ID_SHIFT: Int = Long.SIZE_BITS - Int.SIZE_BITS
+
+/** Hidden method that returns the packed child id of an Android accessibility node. */
+private const val CHILD_ID_METHOD: String = "getChildId"
+
+/** Width of the rendered deck that leaves room for all four segments in one row. */
+private val ONE_ROW_WIDTH_DP: Dp = 600.dp
+
+/** Window qualifiers wide enough for a deck of [ONE_ROW_WIDTH_DP] in one column, at [PIXELS_PER_DP] pixels per dp. */
+private const val ONE_ROW_QUALIFIER: String = "w891dp-h891dp-xxhdpi"
+
+/** Width of the rendered deck at the reporting phone's width, where the four segments stand in two rows of two. */
+private val TWO_ROW_WIDTH_DP: Dp = 411.dp
+
+/** Width of the rendered deck whose mode control is too narrow for two segments in a row. */
+private val FOUR_ROW_WIDTH_DP: Dp = 220.dp
+
+/** Vertical distance in pixels beyond which two segment centers are in different rows. */
+private const val ROW_CENTER_TOLERANCE_PX: Float = PIXELS_PER_DP * 24f
+
+/** A deck snapshot with an invented song and the play-in-order mode selected. */
+private fun deckModel(): TransportDeckModel = TransportDeckModel(
+    title = "Title",
+    subtitle = "1 of 2",
+    positionSec = 0.0,
+    durationSec = 12.0,
+    playing = false,
+    mode = PlaybackMode.IN_ORDER,
+    shuffleFolderLabel = "Album One",
+    folderLabel = "Album One",
+)
+
+/** Deck actions that change nothing, since these cases read the accessibility tree alone. */
+private fun quietActions(): TransportDeckActions = TransportDeckActions(
+    onSeek = {},
+    onPrevious = {},
+    onTogglePlay = {},
+    onNext = {},
+    onSelectMode = {},
+)
+
+/** Shows the deck at [widthDp] and returns the Compose view Android gives accessibility nodes for. */
+private fun showDeck(
+    rule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
+    widthDp: Dp,
+): View {
+    rule.setContent {
+        playerTheme {
+            transportDeck(
+                model = deckModel(),
+                actions = quietActions(),
+                modifier = Modifier.width(widthDp),
+            )
+        }
+    }
+    rule.waitForIdle()
+    /** Root semantics node of the rendered screen. */
+    val root = rule.onRoot().fetchSemanticsNode()
+    return (root.root as ViewRootForTest).view
+}
+
+/** Returns the virtual ids Android lists as the children of [info], in the order it lists them. */
+private fun virtualChildIds(info: AccessibilityNodeInfo): List<Int> =
+    (0 until info.childCount).map { index ->
+        /** Packed child id Android keeps for this child at [index]. */
+        val packed: Long = info.javaClass
+            .getMethod(CHILD_ID_METHOD, Integer.TYPE)
+            .invoke(info, index) as Long
+        (packed ushr VIRTUAL_CHILD_ID_SHIFT).toInt()
+    }
+
+/** Returns the one node Android gives TalkBack as the four play orders' collection. */
+private fun collectionRootOf(tree: List<TalkBackNode>): TalkBackNode {
+    /** Nodes carrying collection information, which the mode control gives to its one group. */
+    val collections: List<TalkBackNode> = tree.filter { node -> node.info.collectionInfo != null }
+    assertEquals("the deck has one play-order collection", 1, collections.size)
+    return collections.single()
+}
+
+/** Returns the nodes Android lists below [root], in the order it lists them. */
+private fun descendantsOf(root: TalkBackNode, byId: Map<Int, TalkBackNode>): List<TalkBackNode> {
+    /** Nodes found below [root] so far. */
+    val found: MutableList<TalkBackNode> = mutableListOf()
+    /** Virtual ids still to visit. */
+    val pending: ArrayDeque<Int> = ArrayDeque(virtualChildIds(root.info))
+    while (pending.isNotEmpty()) {
+        /** Virtual id of the next child to read. */
+        val id: Int = pending.removeFirst()
+        /** Node Android gives for [id]. */
+        val child: TalkBackNode = byId[id] ?: continue
+        found += child
+        pending.addAll(virtualChildIds(child.info))
+    }
+    return found
+}
+
+/** The one-based place and total items TalkBack speaks for [node], mirroring its collection-state source. */
+// Built the way TalkBack's own source computes the position it speaks: CollectionState.getListItemState in
+// utils/src/main/java/com/google/android/accessibility/utils/monitor/CollectionState.java reads the row or column
+// index by the collection's alignment, and CollectionStateFeedbackUtils.getCollectionListItemPositionDescription in
+// talkback/src/main/java/com/google/android/accessibility/talkback/compositor/CollectionStateFeedbackUtils.java
+// prints that index plus one out of the collection's count on that axis.
+private fun spokenPlaceOf(collectionRoot: TalkBackNode, node: TalkBackNode): Pair<Int, Int>? {
+    /** Collection counts that TalkBack reads from the collection root, a sibling of the node's own counts. */
+    val collection: AccessibilityNodeInfo.CollectionInfo =
+        requireNotNull(collectionRoot.info.collectionInfo) { "the collection root has no collection info" }
+    /** The item's own indices and spans inside that collection. */
+    val item: AccessibilityNodeInfo.CollectionItemInfo =
+        requireNotNull(node.info.collectionItemInfo) { "the radio button has no collection item info" }
+    /** True when TalkBack treats the collection as vertical, as its alignment helper decides. */
+    val vertical: Boolean = collection.rowCount >= collection.columnCount
+    /** Row index TalkBack uses, or -1 when the item spans the collection's whole row count. */
+    val rowIndex: Int = if (item.rowSpan == collection.rowCount) -1 else item.rowIndex
+    /** Column index TalkBack uses, or -1 when the item spans the collection's whole column count. */
+    val columnIndex: Int = if (item.columnSpan == collection.columnCount) -1 else item.columnIndex
+    if (vertical) {
+        if (rowIndex >= 0 && collection.rowCount > 1 && collection.columnCount != -1) {
+            return (rowIndex + 1) to collection.rowCount
+        }
+        return null
+    }
+    if (columnIndex >= 0 && collection.columnCount > 1 && collection.rowCount != -1) {
+        return (columnIndex + 1) to collection.columnCount
+    }
+    return null
+}
+
+/** The wrapper test class for the four play orders' Android accessibility nodes. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = COVER_LIGHT)
+class PlayOrderPlacesWiringTest {
+    /** Compose test rule that hosts each case's deck. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Checks the four play orders' Android nodes at one deck width, where they stand in [rows] rows. */
+    private fun checkPlaces(widthDp: Dp, rows: Int) {
+        /** Compose view Android answers accessibility requests from. */
+        val view: View = showDeck(composeTestRule, widthDp)
+        /** Sorted vertical centers of the four drawn segments, which count the rows they stand in. */
+        val centers: List<Float> = PLAY_ORDER_LABELS.map { label ->
+            /** Placed nodes with this name, leaving out the hidden probe measurements SubcomposeLayout keeps. */
+            val placed = composeTestRule.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
+                .filter { node -> node.layoutInfo.isPlaced }
+            assertEquals("one drawn segment speaks $label", 1, placed.size)
+            placed.single().boundsInRoot.center.y
+        }.sorted()
+        /** Rows counted by a gap larger than [ROW_CENTER_TOLERANCE_PX] between neighbouring centers. */
+        var countedRows: Int = 1
+        /** Last center seen, to compare the next segment with. */
+        var lastCenter: Float = centers.first()
+        for (center in centers.drop(1)) {
+            if (center - lastCenter > ROW_CENTER_TOLERANCE_PX) {
+                countedRows++
+            }
+            lastCenter = center
+        }
+        assertEquals("the four play orders stand in $rows rows", rows, countedRows)
+        /** All nodes Android gives TalkBack at this arrangement. */
+        val tree: List<TalkBackNode> = talkBackNodes(view)
+        /** Nodes by their Android virtual id, so child lists can be followed in Android's own order. */
+        val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
+        /** The collection Android gives TalkBack for the four play orders. */
+        val collectionRoot: TalkBackNode = collectionRootOf(tree)
+        /** The four play-order segment nodes Android lists under the collection, in Android's order. */
+        val orderedSegments: List<TalkBackNode> = virtualChildIds(collectionRoot.info).map { id ->
+            /** Node Android lists as this child. */
+            val child: TalkBackNode = requireNotNull(byId[id]) { "Android lists an unknown play-order child $id" }
+            child
+        }
+        assertEquals("the collection holds the four play orders", PLAY_ORDER_LABELS.size, orderedSegments.size)
+        /** The name TalkBack reads for each segment, taken from the node Android gives for the name. */
+        val segmentNames: List<String?> = orderedSegments.map { segment ->
+            /** Descendants of this segment, where Compose puts the spoken name and role. */
+            val below: List<TalkBackNode> = descendantsOf(segment, byId)
+            /** Nodes below this segment that carry a spoken play-order name. */
+            val named: List<TalkBackNode> = below.filter { node ->
+                node.info.contentDescription?.toString() in PLAY_ORDER_LABELS
+            }
+            assertEquals("one descendant names this play order", 1, named.size)
+            named.single().info.contentDescription?.toString()
+        }
+        assertEquals(
+            "the four play orders are read in their own order",
+            PLAY_ORDER_LABELS,
+            segmentNames,
+        )
+        /** Index in the reading order of the one selected play order. */
+        val selectedIndex: Int = PLAY_ORDER_LABELS.indexOf(SELECTED_LABEL)
+        /** The spoken place and total of each play order, in reading order. */
+        val places: List<Pair<Int, Int>?> = orderedSegments.mapIndexed { index, segment ->
+            /** Spoken name of this segment. */
+            val label: String = PLAY_ORDER_LABELS[index]
+            assertEquals(
+                "one node in the whole tree speaks $label",
+                1,
+                tree.count { node -> node.info.contentDescription?.toString() == label },
+            )
+            assertTrue(
+                "$label reads as a radio button",
+                descendantsOf(segment, byId).any { node ->
+                    node.info.className?.toString() == RADIO_BUTTON_CLASS
+                },
+            )
+            assertEquals(
+                "$label shows its selected state",
+                // Compose 1.13.1 words the state description from its own `selected` and `not_selected` strings
+                // (androidx.compose.ui/platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt, the
+                // Selected block; res/values/values.xml in ui-android-1.13.1.aar).
+                if (index == selectedIndex) "Selected" else "Not selected",
+                segment.info.stateDescription?.toString(),
+            )
+            spokenPlaceOf(collectionRoot, segment)
+        }
+        assertEquals(
+            "every play order tells its place of four",
+            PLAY_ORDER_LABELS.indices.map { index -> (index + 1) to PLAY_ORDER_LABELS.size },
+            places,
+        )
+    }
+
+    /** All four play orders tell places 1 to 4 of 4 when they stand in one row. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = ONE_ROW_QUALIFIER)
+    fun theFourPlayOrdersTellTheirPlacesInOneRow() {
+        checkPlaces(ONE_ROW_WIDTH_DP, 1)
+    }
+
+    /** All four play orders tell places 1 to 4 of 4 when they stand in two rows of two. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theFourPlayOrdersTellTheirPlacesInTwoRows() {
+        checkPlaces(TWO_ROW_WIDTH_DP, 2)
+    }
+
+    /** All four play orders tell places 1 to 4 of 4 when they stand one per row. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theFourPlayOrdersTellTheirPlacesInFourRows() {
+        checkPlaces(FOUR_ROW_WIDTH_DP, 4)
+    }
+}

@@ -142,6 +142,22 @@ class VolumeSettingWiringTest {
                 (hasTestTag(APP_VOLUME_SLIDER_TAG) or hasAnyAncestor(hasTestTag(APP_VOLUME_SLIDER_TAG))),
             useUnmergedTree = true,
         ).assertCountEquals(1)
+        /** The view Android answers accessibility requests from. */
+        val view = (slider().fetchSemanticsNode().root as ViewRootForTest).view
+        /** The single slider node Android gives TalkBack. */
+        val spoken = talkBackNodes(view).seekBars().single().info
+        assertEquals("the slider node itself carries the name", APP_VOLUME_TITLE, spoken.contentDescription?.toString())
+        assertEquals(
+            "the slider node itself carries the percentage",
+            appVolumePercentText(100),
+            spoken.stateDescription?.toString(),
+        )
+        assertEquals("the slider node has no second stop under it", 0, spoken.childCount)
+        setPercent(40f)
+        /** The slider node after the percentage changed. */
+        val changed = talkBackNodes(view).seekBars().single().info
+        assertEquals(APP_VOLUME_TITLE, changed.contentDescription?.toString())
+        assertEquals(appVolumePercentText(40), changed.stateDescription?.toString())
     }
 
     /** A changed percentage is shown and heard at once, and saved through the shared Rust factor. */
