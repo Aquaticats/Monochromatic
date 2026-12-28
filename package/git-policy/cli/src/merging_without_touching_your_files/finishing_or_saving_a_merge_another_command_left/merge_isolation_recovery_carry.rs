@@ -302,13 +302,13 @@ pub(crate) fn the_work_could_not_be_carried(
         }
     };
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
-    let reference: Option<&str> = intent
+    let capture_reference: Option<&str> = intent
         .carried
         .as_ref()
         .and_then(|capture| return capture.reference.as_deref());
-    let kept: String = match reference {
-        Some(reference) => format!(
-            "The edits are kept in the record {} and the capture ref {reference}, whose objects hold their bytes",
+    let kept: String = match capture_reference {
+        Some(found_ref) => format!(
+            "The edits are kept in the record {} and the capture ref {found_ref}, whose objects hold their bytes",
             record.display()
         ),
         None => format!(
