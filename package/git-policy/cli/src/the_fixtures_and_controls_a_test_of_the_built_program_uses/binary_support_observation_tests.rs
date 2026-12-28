@@ -696,6 +696,11 @@ const THE_WAIT: &[(&str, &str, &str)] = &[
         "libc::WNOWAIT",
     ),
     (
+        "binary_support_observation_bound_the_exit_and_the_remaining_bound.rs",
+        include_str!("binary_support_observation_bound_the_exit_and_the_remaining_bound.rs"),
+        "remaining_of(",
+    ),
+    (
         "binary_support_observation_bound_what_the_wait_answers_with.rs",
         include_str!("binary_support_observation_bound_what_the_wait_answers_with.rs"),
         "LineBound",

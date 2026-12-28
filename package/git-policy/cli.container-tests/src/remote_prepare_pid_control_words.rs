@@ -217,18 +217,6 @@ pub fn controls_ran_line_of(passed: usize) -> String {
 /// The folder below the rented btrfs root that the controls alone make their fixtures in.
 pub const PID_CONTROL_FIXTURE_FOLDER: &str = "pid-namespace-controls";
 
-/// What:
-///  `step_environment_words` returns the environment variables every control runs with.
-/// Why:
-///  The controls need the account home,
-///  built Git and OpenSSH,
-///  btrfs fixture root and build folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function stepEnvironmentWords(): string[]
-/// ```
-
 /// The ordinary machine account the controls run as,
 /// read from the environment with ubuntu as the machine default.
 pub fn machine_account_from_environment() -> String {
@@ -243,6 +231,17 @@ pub fn machine_home_from_environment() -> String {
         .unwrap_or_else(|_error| return String::from(RENTED_ACCOUNT_HOME));
 }
 
+/// What:
+///  `step_environment_words` returns the environment variables every control runs with.
+/// Why:
+///  The controls need the account home,
+///  built Git and OpenSSH,
+///  btrfs fixture root and build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stepEnvironmentWords(): string[]
+/// ```
 pub fn step_environment_words() -> Vec<String> {
     let machine_home: String = machine_home_from_environment();
     return vec![

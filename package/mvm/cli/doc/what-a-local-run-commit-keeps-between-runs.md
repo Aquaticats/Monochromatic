@@ -94,8 +94,16 @@ ends the line with `mvm --backend libvirt remove-template <name>`.
 `mvm --backend libvirt destroy --all` reports each kept template as `keeping`
 and deletes none of them,
 because a template is a warm cache and not a machine.
-`mvm --backend libvirt remove-template <name>` removes one kept template that no machine still uses,
-naming the machines that use it and refusing when a disk still names it as its
-backing file or a hidden backing link still stands;
+`mvm --backend libvirt remove-template <name>` removes one kept template that no machine or live run still uses.
+It removes the hidden backing link of a machine that does not exist and that no live run is making,
+then removes the template when no standing machine's disk names it and no live run holds its lock.
+It refuses while a standing machine uses the template or a live run holds the lock,
+naming `mvm --backend libvirt destroy <machine>` for each standing machine and
+`mvm --backend libvirt remove-template <name>` once a live run finishes.
+A run-owned provider record with a living owner process keeps the link and template of a machine being made,
+while a machine name or link age alone keeps neither.
+`mvm --backend libvirt leftovers` names only templates `remove-template` can remove.
+The background sweep of ended runs and the next `run-commit` of the template
+remove a backing link a run killed between linking it and defining its machine left.
 `mvm --backend libvirt destroy <name>` given a template's name says it is a
 template and names that remove-template command.
