@@ -48,9 +48,6 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `fix/git-policy-cli-the-root-modes-read-what-they-checked`
-  (`git-policy-root-reads`):
-  the root modes of the Git wrapper read what they checked.
 - `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`:
   ready,
   and waits for the owner's answer in
@@ -66,6 +63,17 @@ An agent that a restart cut off goes on from the session file its run folder nam
   the Git wrapper's fuzz run joins the nightly check.
   It was left out for its memory on 2026-12-25,
   hours before that was mended.
+  On a machine of GitHub it took 46 minutes on 2026-12-28 (run 52190182330),
+  and one of its 21 targets,
+  `wrapper_controls`,
+  found an input that breaks its check.
+  The branch lands once that is mended.
+- `fix/git-policy-cli-what-the-fuzz-target-wrapper-controls-found`
+  (`wrapper-controls-finding`):
+  what that target found.
+- `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`
+  (`wrapper-own-suite-on-push`):
+  a push that changes the Git wrapper runs the wrapper's own tests.
 - `ci/push-checks-the-source-navigators-container-inspections-run-at-night`
   (`navigator-container-inspections`):
   the source navigator's inspections that need a container run at night.
@@ -178,6 +186,14 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
+- The Git wrapper's own library tests,
+  about 13,800,
+  run before a release and at night,
+  and on no push.
+  A push that changes `git-policy/cli` runs the suites of its five sidecar packages only
+  (seen on 2026-12-28 in run 52190189461),
+  because the crate has no task `test` and its `test.unit` is empty.
+  Being mended on `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`.
 - Two crates have code for another system that Clippy does not read:
   `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
   In each it is a few lines,
