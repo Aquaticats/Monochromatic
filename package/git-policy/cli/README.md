@@ -1882,15 +1882,13 @@ run the real Git unchanged.
      before the leave-out asks Git whether the trash place is ignored,
      the wrapper adds `/.claude/cli-git-trash/` to the repository's common `info/exclude`,
      which no commit writes.
-     Measured with Git 2.56.0:
-     a linked worktree reads that file and never its own worktree's,
-     `git add --all` stages nothing of a trash standing there,
-     and a target commit that ignores nothing under `.claude/`,
-     or that tries to re-include the trash parent,
-     does not change that.
      A directory of that name outside the trash parent is no trash and is never touched.
      When that file cannot be read or written the question falls back to the rules the repository has,
      and a `false` answer removes the directories in the foreground instead.
+     [The exclude rule](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+     name the Git version,
+     the file a linked worktree reads instead of its own,
+     and why no target commit changes that.
    The record the hand-over writes names the new worktree,
      the common directory it is read from,
      the trash and the identities of everything moved into it,
@@ -5299,16 +5297,17 @@ it owns the checkout through a claim file beside the journal
 (`.cli-git-migrate-<name>.owner.<generation>`),
 a second command is refused with the owner's process id,
 and a claim a killed command left needs no cleanup.
-The journal is replaced by writing a sibling file that is created exclusively under a name of its own (the journal's name,
-`.tmp`,
-the process number and a clock reading),
-synchronizing it and renaming it over the journal,
+The journal is replaced under a name of its own,
 so a link or a file planted or left at a fixed name is never followed,
-truncated or written through.
-Releases up to 0.5.20 wrote one fixed sibling name and followed a link planted there.
-The plain files a killed run left under the writer's own names (that fixed name included) are removed once a later write lands;
-a link,
-a directory or any other name beside the journal is left alone.
+truncated or written through;
+the plain files a killed run left there under the writer's own names are removed once a later write lands,
+and a link,
+a directory or anything else beside the journal is left alone.
+[The migration's journal](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+gives how each write is created exclusively,
+synchronized and renamed,
+what releases up to 0.5.20 wrote,
+and why one claim file makes the removal safe.
 
 ```sh
 git monochromatic-git-policy-cli migrate-to-subvolume --dry-run   # preflight and plan; nothing is created
@@ -5326,9 +5325,8 @@ so that a later snapshot of the root holds an empty stub for each;
 copy the tree,
 cloning file data so that the new tree shares every data block with the old one (only metadata is copied);
 repeat the copy as a delta that also deletes what the checkout lost meanwhile;
-hold a marked `index.lock` (Git's own lock for writing an index,
-the one lock that cannot be dropped) for the main index and for every linked worktree's index,
-in the original before the last delta and in the new tree before the swap,
+hold Git's own `index.lock` (the one lock that cannot be dropped) for the main index and for every linked worktree's
+index from the last delta through the index rewrite,
 run the last delta and swap the two directories in one atomic call;
 rename the original to `<root>.before-subvolume`;
 carry over files that are newer in the original (writes that landed there after the swap),
@@ -5337,13 +5335,15 @@ rewrite the stat fields of every Git index of the checkout and its linked worktr
 (`--no-refresh-indexes` leaves them;
 the first `git status` then hashes every file,
 and runs the Git LFS clean filter on LFS files);
-an entry is rewritten only when Git could trust it (its time is earlier than the index file's own) and
-the original file still has the stat fields the entry records,
-so a file edited behind Git's back stays dirty;
 release the locks and verify that the root is a subvolume with a readable `.git/HEAD`.
-A step that fails after the locks are taken gives them back before the command returns,
-so a failed migration leaves no `.git/index.lock` for real Git to trip over;
-a lock that holds another command's text is never removed.
+A step that fails gives back the locks it took,
+so a failed migration leaves no `.git/index.lock` for real Git to trip over.
+[Steps and locks](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+give the token each lock file holds,
+why another command's lock is never taken over,
+exempted or removed,
+how the migration recognises its own when a run resumes,
+and how an entry's stat fields are rewritten.
 A file turned into a named pipe after the folder listing is counted as one that changed and left where it is,
 never waited for,
 so no pass waits for a writer while it holds those locks.
@@ -5360,11 +5360,7 @@ the pass under the locks is the delta pass,
 so they are held for that long,
 for the exchange,
 and now also for the catch-up and the index rewrite.
-Each lock file holds a token that names the migration.
-A lock that another Git command holds when the migration needs it stops the migration with the file named,
-and is never taken over,
-exempted or removed;
-the migration's own locks are recognised by their token when a run resumes.
+A lock that another Git command holds when the migration needs it stops the migration with the file named.
 Every entry is written under a temporary name and renamed into place,
 so a stop never leaves a half-written file under its real name,
 and a file that changes while it is copied is copied again.
@@ -5434,60 +5430,47 @@ so `--rollback` refuses
 while there are any,
 unless `--discard-unreadable` is given with it.
 Both `--remove-old` and `--rollback` refuse when the directory at the checkout path is not the one the migration
-installed
-(its device and inode are recorded with the migration's last step),
-because a checkout moved or replaced by hand since then is one the migration never recorded.
-The carry writes through a descriptor on the directory whose identity was checked,
+installed;
+[the installed identity](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+gives what is recorded,
+with which step,
+and why a manual move or replacement draws no write or exchange.
+The carry writes only through the directory whose identity was checked,
 so a checkout moved aside and another put at its path receives nothing,
 and the old tree is kept when the name no longer leads to that directory.
-Before it deletes the new subvolume,
-`--rollback` compares the identity at that name with the recorded one on every path that reaches the deletion,
-so a run resumed after the exchange was recorded keeps a subvolume another process put there
-and names both identities.
+A subvolume another process put at the new subvolume's name is kept and both identities are named,
+also when a run resumes after the exchange was recorded.
 Before it exchanges the two directories it proves that every byte the checkout still holds stands in the original tree,
-the same reading a deletion makes,
 and moves what it cannot place into `<root>.kept-from-the-deletion` and names it.
-It says which entries the restored tree holds that the checkout no longer does:
-the rollback puts the original directory back as it was and deletes nothing from it,
+The rollback puts the original directory back as it was and deletes nothing from it,
 so every file deleted from the checkout since the migration is there again,
 and the command names those paths (up to ten of them,
 then how many more).
-It also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
-and says the value each of them had:
-Git reads a loose file before a packed value,
-so a `git pack-refs` since the migration would otherwise put a branch back at the commit it held then.
-`--remove-old` first carries into the checkout what was written to the original after the catch-up (files newer than
-their copy,
-and files the checkout lacks that are no older than the catch-up;
-older ones were deleted on purpose),
+It also removes loose ref files of the original tree that the checkout's `.git/packed-refs` lists,
+and says the commit each of them held;
+[Packed-value rule](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+gives the rule of the packed value.
+`--remove-old` first carries into the checkout what was written to the original after the catch-up,
 then deletes the original.
 An entry it left out that way is either a file deleted from the checkout on purpose or a file restored into the original
-tree after the migration (an unpacked backup carries old timestamps),
-and no check can tell the two apart:
+tree after the migration;
 the command counts them,
 writes their relative paths to `.cli-git-migrate-<name>.left-out.txt` beside the checkout,
 names them,
 and deletes nothing until `--discard-left-out` is given with `--remove-old`
 (or you delete the original tree yourself).
 A rollback's carry back leaves an entry out the same way when the original tree holds another kind of entry at its
-path,
-and the new subvolume's directory there is the only copy of what it holds:
+path;
 the rollback names those entries and deletes nothing until `--discard-left-out` is given with `--rollback`
 (or you delete the new subvolume yourself).
 The folder of this program's own lock-holder records,
 `<common git dir>/cli-git-lock-holders/`,
 is left alone whole by that carry
-and never counts as an entry either kind of deletion holds back for:
-those records are this program's bookkeeping of the commands it started in a tree,
-and a record the checkout no longer holds is one a later command of this program swept there,
-never a file you deleted or unpacked
+and never counts as an entry either kind of deletion holds back for
 (issue 6827).
 Before either deletion removes a tree it proves that every byte the tree still holds stands in the tree that is kept,
 by reading the bytes:
 a modification time is not that proof,
-because `touch`,
-`cp --preserve`,
-`tar --extract` and `rsync --archive` all set one,
 so a file put back into the original tree from a backup has an old time and new bytes.
 Every entry the proof cannot place is moved beside the checkout,
 under the path it held,
@@ -5496,17 +5479,16 @@ and the command names each one and finishes;
 nothing deletes that folder later.
 An entry the folder cannot take holds the deletion back,
 and the refusal names it and both ways on.
-The index and its lock,
-this program's partial copy and its lock-holder records are this program's own bookkeeping and are neither proved nor
-kept,
-because a migration rewrites the stat fields of every index on purpose.
-The proof reads a file only when its change time is at or after the moment the migration began,
-and the change time is the kernel's and no program can set it,
-so a quiet checkout is proved without reading it.
 A checkout migrated by a release that has no such proof
 (up to and including `0.6.1-alpha.59`) while other programs were writing into it should be compared against a backup:
 those releases decided by modification time alone,
 and a file whose time went backwards was deleted with the original tree.
+[The deletion's proof](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+gives the identity comparisons,
+which entries the carry leaves out and why no check can tell a restored file from a deleted one,
+which files the proof reads,
+what it treats as bookkeeping,
+and the utilities that set a modification time.
 Both deletions make the directories this user owns writable on the way down,
 so a mode-555 directory does not stop them.
 Both refuse,
@@ -5553,11 +5535,8 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   index,
   claim file and journal),
   so they are converted side by side,
-  as many at once as the host allows:
-  the threads this process may run less an eighth of them (at least one,
-  none when only two),
-  no more than the free memory holds at the measured peak of one conversion,
-  never more than sixteen (the measured point past which the filesystem gains nothing),
+  as many at once as the host allows,
+  never more than sixteen,
   and no more than `--jobs <count>` when it is given.
   The report is the one a run of one worktree after another gives:
   each worktree's name and lines together,
@@ -5566,6 +5545,8 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   whichever finishes first,
   with the lines of the first unfinished worktree shown as they happen.
   A worktree named twice is converted once and then found converted.
+  [The conversion budget](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+  gives the thread and memory limits and the measured point where the filesystem gains nothing.
 - A worktree that fails after its journal began does not stop the others.
   It keeps its journal and says so,
   every other worktree is converted,
@@ -5590,22 +5571,18 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   and a claim a killed command left needs no cleanup.
   A conversion is also refused while a `migrate-to-subvolume` of the main checkout runs,
   and that command is refused while a conversion runs.
-  Then it creates `<path>.cli-git-converting` as a subvolume and records its identity,
-  copies the worktree into it with cloned data,
-  takes the
-  administrative directory's `index.lock` with its own token only for the rest (the long copy runs without it),
-  proves the copy equal with a second pass,
-  swaps the two directories with one exchange,
-  checks that the path is the subvolume it created
-  and has the same `.git` bytes,
-  rewrites the index stat fields so the first `git status` stays fast,
-  gives the `index.lock` back,
+  Then it creates `<path>.cli-git-converting` as a subvolume,
+  swaps it with the worktree,
   and removes the old tree only when it is the directory it recorded and the installed worktree holds all of it.
-  A `cli-git-convert.lock` file that release 0.5.20 or older left is removed when no command holds it,
-  and a conversion
-  that release left unfinished is completed by running the command again.
   The registration never changes:
-  the path and the bytes of the `.git` file are the same.
+  the path and the bytes of the `.git` file are the same,
+  and a conversion an older release left unfinished is completed by running the command again.
+  [The conversion's stages](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+  give the copied data,
+  the index lock and the proving pass,
+  the check of the path and `.git` bytes,
+  the index rewrite that keeps the first `git status` fast,
+  and the old `cli-git-convert.lock` a release up to 0.5.20 left.
 - The old tree is kept,
   and the run says why,
   when a process still holds it,
@@ -5625,22 +5602,19 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
   `ident` or encoding attribute that may apply to a file whose recorded size and times cannot vouch for it,
   makes the command refuse that worktree and name the reason,
   instead of deciding by the file's content.
+  [The attribute proof](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+  name every source and the cases a refusal names.
 - Where Git reads its system configuration file and its system attributes file from is a fact only the real Git the wrapper
   forwards to can give (`git var GIT_CONFIG_SYSTEM`,
   `git var GIT_ATTR_SYSTEM`,
   learned once per executable and cached).
-  The command resolves that Git itself,
-  as every command that forwards does,
-  because the wrapper puts the variable that names it only into the environment of the Git processes it starts,
-  never into its own.
-  Release 0.5.20 and older read their own environment,
-  found no Git named,
-  and skipped every worktree whose index entries the stat data could not vouch for with
-  "the Git configuration cannot be read without running Git";
-  this release judges those worktrees by content.
   Where no real Git is found,
   such a worktree is still skipped with that reason,
   which is the safe side.
+  [The system files](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+  give how the command learns them,
+  what releases up to 0.5.20 did instead,
+  and why this release judges those worktrees by content.
 - Risk you accept by running it:
   it deletes the old directory,
   and it cannot stop another process from changing the worktree
@@ -5834,17 +5808,25 @@ so only a command run there shows it,
 and one command shows it once.
 When that directory cannot be proved to be the worktree the record is about,
 or refuses the words (a read-only administrative directory),
-the line waits in the Git directory of the worktree whose command added the new one instead,
+the line waits in the adding worktree's Git directory instead,
 so a command there shows it;
 it is never left in a Git directory this wrapper made again,
 which no command in that checkout would read.
+[Where the notice goes and what proves its directory](SPEC.md#package-manager-repair-of-a-new-worktree) in `SPEC.md`
+gives the read-only administrative directory,
+how the pointer and registration prove the directory,
+the drained directory the words fall back to,
+and why no Git directory is made again.
 A record whose service was killed on every try has no answer to quote,
-and its line says no answer was kept for it and that the commit service's journal holds the rest,
-rather than guessing at what happened.
+and its line says no answer was kept for it and that the commit service's journal holds the rest.
 If the service is killed between writing that line and giving the record up,
 the next round writes the same line again,
 so you may read it twice;
 you never read a different one.
+[How the notice is written again](SPEC.md#package-manager-repair-of-a-new-worktree) in `SPEC.md`
+gives how the line is published over an earlier telling,
+why the second telling writes the same bytes,
+and that a command shows a notice once and removes it.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
 `--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
@@ -10111,36 +10093,31 @@ and the process that took its name decides it instead:
 the `.maker` record names that process by its number,
 its start,
 its boot,
-its PID namespace and its machine,
-in the spelling and the order every holder of this wrapper is named in,
-so one rule judges a stage's maker as it judges a lock's holder.
-A process of another boot of this machine is gone,
-and one of another PID namespace,
-of another machine,
-or of a boot this command cannot place on its own machine is never taken for dead.
-A claim whose owner lives in another PID namespace is read as a live owner's until that claim is older than the two
-minutes such a record is read as live within,
-so its stage stays and no line is written about it;
-past that age the command stops and names the claim file,
-which is the one thing a person removes for it.
-A claim whose own token names no PID namespace is judged by the number and the start it carries on this command's own
-table,
-and that judgement only decides whether the stage is visited:
-Git checks the `.maker` file or the process identity in the claim when that file is absent.
+its PID namespace and its machine.
+A process of another boot,
+PID namespace or machine,
+or of a boot this command cannot place,
+is never taken for dead.
 Missing or malformed evidence,
 an unknown PID namespace or a claim that now names another folder leaves the stage in place.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.
+[The maker record](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+give the order and spelling of a holder's identity,
+the claim in another PID namespace and the two minutes it is read as live within,
+the case of a claim with no PID namespace,
+and the fallback to the claim's process when no `.maker` record is present.
 The line that says so names the process,
 and anything put into the folder while that process ran goes with it,
 so copy out of a stage whatever you want to keep.
 A stage a live command is filling is never removed,
 whoever the claim's owner line names:
 the first command run in a worktree whose add was interrupted finishes the copy that add owed,
-and it stages into that dead add's own stage name under a `.taking` marker of its own in the common Git directory.
-While that marker's process runs the stage is kept and named,
-and a marker whose command died holds nothing,
-so a stage of a fill that was itself killed becomes removable again.
+and a stage of a fill that was itself killed becomes removable again.
+[The filling marker](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+gives its name in the journal root,
+that one command copies into one destination,
+and that the stage stays and is named while the marker's owner runs.
 A directory whose maker still runs,
 whose identity this command cannot compare,
 whose name does not hold a private directory of this account at its own canonical path,
@@ -10303,17 +10280,15 @@ with `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` 
 `git worktree remove --force <path>` to remove it,
 and names the worktree's `index.lock` first when a Git killed inside the index install left one,
 because that command cannot start while the lock stands.
-The hatch is in that line because the worktree guard reads a checkout that never ran as a worktree
-holding uncommitted changes,
-so it refuses a hard reset there,
-and the line says what the reset discards:
-`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_finish_commands.rs` holds the sentence,
-and the placement ladder's own incomplete-add report prints the same one.
-Every path in those commands is quoted the way a shell reads a word back
-(`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`),
-so a `$`,
+The line says what the reset discards.
+Every path in those commands is quoted so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
+[The hatch and quoting](SPEC.md#cheap-worktree-creation-and-removal-on-btrfs-xfs-overlayfs-and-zfs) in `SPEC.md`
+give why the worktree guard needs it,
+which file holds the sentence and which report prints it,
+its single owner,
+and the shells it is measured in.
 The record stays until the worktree is whole or gone,
 so the same line comes again from every command that runs the recovery,
 except for a worktree whose snapshot was swapped into place before the kill:
