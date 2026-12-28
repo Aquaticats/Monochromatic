@@ -2616,6 +2616,14 @@ The desktop app follows the same rule.
 `PlayerControllerRowTest`,
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
 
+The current song's row tells a screen reader `Current track` as its state (D40),
+so TalkBack reads that state,
+the visible title,
+the line below it and the button role in that order.
+The other rows say no state,
+and a row being opened says `Opening` instead.
+`wiring/CurrentTrackSpeechWiringTest` checks the Android accessibility nodes for it.
+
 ## How the heading fits
 
 The playing folder and title can each wrap to a second line at any text size.

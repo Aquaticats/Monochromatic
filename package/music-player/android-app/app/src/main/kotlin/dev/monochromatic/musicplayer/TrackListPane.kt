@@ -64,7 +64,7 @@ import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 
 // What:     Imports from `androidx.compose.ui` bring in the modifier, color, font weight, semantics, and dp units.
-// Why:      The current row is bold, uses the surface role as its background, and publishes its selected state.
+// Why:      The current row is bold, uses the surface role as its background, and tells TalkBack its state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -82,7 +82,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -277,6 +276,18 @@ internal val LocalOpeningIndex: ProvidableCompositionLocal<Int?> = compositionLo
 
 /** State the waiting row tells a screen reader (proposed wording). */
 internal const val OPENING_STATE_DESCRIPTION: String = "Opening"
+
+// What:     `internal const val CURRENT_TRACK_STATE_DESCRIPTION: String = "Current track"` is the state of the row
+//           that holds the current song.
+// Why:      D40 asks TalkBack to announce the state before the title, supporting line and role, and not to repeat
+//           the title or replace the visible text with one hand-composed sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const CURRENT_TRACK_STATE_DESCRIPTION = "Current track";
+// ```
+/** State the current song's row tells a screen reader (D40). */
+internal const val CURRENT_TRACK_STATE_DESCRIPTION: String = "Current track"
 
 /** Size of the waiting circle on a row, small enough to stand in the row's end inset without moving anything. */
 private val OPENING_INDICATOR_SIZE: Dp = 12.dp
@@ -849,11 +860,14 @@ private fun trackRow(
                     }
                 }
                 .semantics {
-                    selected = row.isCurrent
+                    // What:     The opening state keeps its own words while the current row names its state.
+                    // Why:      The two states can meet on one row, and the opening words still need to reach TalkBack.
                     if (opening) {
                         stateDescription = OPENING_STATE_DESCRIPTION
                         // A screen reader says it also while its focus is elsewhere, such as on Play.
                         liveRegion = LiveRegionMode.Polite
+                    } else if (row.isCurrent) {
+                        stateDescription = CURRENT_TRACK_STATE_DESCRIPTION
                     }
                 }
                 .padding(

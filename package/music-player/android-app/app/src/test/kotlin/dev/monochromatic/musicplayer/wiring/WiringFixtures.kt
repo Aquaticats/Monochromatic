@@ -17,12 +17,15 @@ import android.net.Uri
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.PageEntry
 import dev.monochromatic.musicplayer.core.TrackListEntry
@@ -92,6 +95,32 @@ internal const val FIRST_LIBRARY_INDEX: Int = 1000
 // ```
 /** Title of the invented track with the given number, such as `Track 07`. */
 internal fun titleOf(track: Int): String = "Track " + track.toString().padStart(2, '0')
+
+// What:     `internal fun currentTrackRowState()` matches a node whose state description names the current track.
+// Why:      D40 puts `Current track` on the current row's state, and the wiring cases find the current row by that
+//           state rather than by the removed selected property.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const currentTrackRowState = () => matcher("stateDescription", "Current track");
+// ```
+/** Matches the track row that tells a screen reader it is the current track. */
+internal fun currentTrackRowState(): SemanticsMatcher =
+    SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, CURRENT_TRACK_STATE_DESCRIPTION)
+
+// What:     `internal fun hasNoStateDescription()` matches a node that publishes no state description.
+// Why:      Rows other than the current one say no state at all, so a case can tell an ordinary row from the current
+//           row without the removed selected property.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const hasNoStateDescription = () => matcher((node) => !("stateDescription" in node));
+// ```
+/** Matches a node with no state description. */
+internal fun hasNoStateDescription(): SemanticsMatcher =
+    SemanticsMatcher("has no state description") { node ->
+        !node.config.contains(SemanticsProperties.StateDescription)
+    }
 
 /** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
 internal fun alpha(count: Int): List<Track> = (0 until count).map { track ->

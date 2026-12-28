@@ -22,7 +22,9 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -46,6 +48,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SearchHost
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.focusRingTheme
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
@@ -139,9 +142,9 @@ class AutoPlaySettingWiringTest {
     /** The playback switch stays independent of the appearance switch. */
     private fun switchRow(): SemanticsNodeInteraction = composeTestRule.onNode(isToggleable() and hasText(ROW_TITLE))
 
-    /** The list row titled for [track], which carries a selected state. */
+    /** The list row titled for [track], found inside the track list rather than among the deck's controls. */
     private fun trackRow(track: Int): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(titleOf(track)) and (isSelected() or isNotSelected()))
+        composeTestRule.onNode(hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
 
     /** Taps the row of [track] and waits for the frames the tap causes. */
     private fun tap(track: Int) {
