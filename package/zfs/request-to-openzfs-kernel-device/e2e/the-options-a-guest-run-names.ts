@@ -39,6 +39,14 @@ export type Options = {
    */
   readonly suiteGuests?: number;
   /**
+   The word only tests whose full name holds it run, or `undefined` when every add test runs.
+   */
+  readonly suiteOnly?: string;
+  /**
+   How many times each guest runs its assigned tests, or `undefined` for once.
+   */
+  readonly suiteRepeats?: number;
+  /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
    */
@@ -120,6 +128,30 @@ export function parseSuiteGuestCount(value: string,): number {
 }
 
 /**
+ Read the repeat count `--suite-repeat` names, refusing a word that is no positive whole number.
+
+ @param value - the option's text
+
+ @returns the positive whole repeat count
+
+ @throws Error when the text is not a positive whole number
+
+ @example
+ ```ts
+ parseSuiteRepeatCount('10'); // 10
+ ```
+ */
+export function parseSuiteRepeatCount(value: string,): number {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
+  const count = Number(value,);
+  if ((!Number.isInteger(count,)) || (count < 1))
+    throw new Error(`--suite-repeat must be a positive whole number, and '${value}' was named`,);
+  return count;
+}
+
+/**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
 
  An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
@@ -162,6 +194,8 @@ export function parseFixtureOptions(): Options {
         multiple: true,
       },
       'suite-guests': { type: 'string', },
+      'suite-only': { type: 'string', },
+      'suite-repeat': { type: 'string', },
       vcpus: { type: 'string', },
       'wrapper-repository': { type: 'string', },
     },
@@ -199,6 +233,10 @@ export function parseFixtureOptions(): Options {
     ...((addTestsBuildDir === undefined) ? {} : { addTestsBuildDir: resolve(addTestsBuildDir,), }),
     ...((values['suite-guests'] === undefined) ? {} : {
       suiteGuests: parseSuiteGuestCount(values['suite-guests'],),
+    }),
+    ...((values['suite-only'] === undefined) ? {} : { suiteOnly: values['suite-only'], }),
+    ...((values['suite-repeat'] === undefined) ? {} : {
+      suiteRepeats: parseSuiteRepeatCount(values['suite-repeat'],),
     }),
     ...((values.image === undefined) ? {} : { image: values.image, }),
     ...((values['guest-image'] === undefined) ? {} : { guestImage: values['guest-image'], }),

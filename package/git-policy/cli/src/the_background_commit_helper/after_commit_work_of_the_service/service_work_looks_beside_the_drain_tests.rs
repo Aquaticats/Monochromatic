@@ -218,6 +218,8 @@ struct UpkeepStartingLooks {
     swept: Arc<AtomicBool>,
     /// Whether the trash finished.
     trashed: Arc<AtomicBool>,
+    /// Whether the push finished.
+    pushed: Arc<AtomicBool>,
 }
 
 impl UpkeepStartingLooks {
@@ -236,6 +238,7 @@ impl WorkHandlers for UpkeepStartingLooks {
         &self,
         _items: &[WorkItem],
     ) -> Verdict {
+        self.pushed.store(true, Ordering::SeqCst);
         return Verdict::Done;
     }
 
@@ -301,11 +304,12 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let root: PathBuf = fixture("looks-beside-the-drain");
     let repository_path: PathBuf = repository(root.as_path(), "repo");
     let common: PathBuf = repository_path.join(".git");
-    let kinds: [(WorkKind, &str); 5] = [
+    let kinds: [(WorkKind, &str); 6] = [
         (
             WorkKind::Maintenance,
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         ),
+        (WorkKind::Push, "ffffffffffffffffffffffffffffffffffffffff"),
         (WorkKind::Relink, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
         (
             WorkKind::Prewarm,
@@ -333,12 +337,14 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let prewarmed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let swept: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let trashed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let pushed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let handler: UpkeepStartingLooks = UpkeepStartingLooks {
         real: GitHandlers::new(git_context()),
         relinked: Arc::clone(&relinked),
         prewarmed: Arc::clone(&prewarmed),
         swept: Arc::clone(&swept),
         trashed: Arc::clone(&trashed),
+        pushed: Arc::clone(&pushed),
     };
     let (drained_sender, drained) = std::sync::mpsc::channel::<()>();
     let common_for_drain: PathBuf = common.clone();
@@ -354,7 +360,8 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
         return relinked.load(Ordering::SeqCst)
             && prewarmed.load(Ordering::SeqCst)
             && swept.load(Ordering::SeqCst)
-            && trashed.load(Ordering::SeqCst);
+            && trashed.load(Ordering::SeqCst)
+            && pushed.load(Ordering::SeqCst);
     };
     let deadline: Instant = Instant::now() + Duration::from_secs(30);
     while !all_finished() && Instant::now() < deadline {
@@ -369,11 +376,12 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let _joined = runner.join();
     assert!(
         finished_while_held,
-        "a held look does not hold the relink, prewarm, sweep and trash back: relinked={}, prewarmed={}, swept={}, trashed={}",
+        "a held look does not hold the relink, prewarm, sweep, trash and push back: relinked={}, prewarmed={}, swept={}, trashed={}, pushed={}",
         relinked.load(Ordering::SeqCst),
         prewarmed.load(Ordering::SeqCst),
         swept.load(Ordering::SeqCst),
-        trashed.load(Ordering::SeqCst)
+        trashed.load(Ordering::SeqCst),
+        pushed.load(Ordering::SeqCst)
     );
     assert!(
         held_still,

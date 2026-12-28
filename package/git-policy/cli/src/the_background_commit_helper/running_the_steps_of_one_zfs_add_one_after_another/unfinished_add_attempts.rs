@@ -344,7 +344,7 @@ fn try_one(
     if a_command_asks(home.join(give_way_name(slot)).as_path()) {
         return;
     }
-    // A live command that holds the slot is already working on it, so a try waits for it to end.
+    // A live command that holds the slot is already working on it; the pending record is left for the drain to look at again.
     if matches!(
         live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
         Ok(Some(_))

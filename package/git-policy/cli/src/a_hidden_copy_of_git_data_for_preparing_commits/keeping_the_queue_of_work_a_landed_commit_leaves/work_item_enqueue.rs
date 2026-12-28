@@ -215,6 +215,27 @@ pub(crate) fn enqueue_waiting_for_its_programs(
 ///
 /// A state directory that cannot be made,
 /// or a pending record that cannot be written for a reason other than its id being there already.
+/// Write one record as pending unless a pending,
+/// claimed or recovering record of its id stands,
+/// ignoring any finished or failed record of that id.
+/// Why:
+///  One upkeep record stands for a slot however often a command asks for it,
+///  and a finished record must not stop the next ask for that slot from being queued.
+pub(crate) fn enqueue_again_when_not_held(
+    work_dir: &Path,
+    item: &WorkItem,
+) -> Result<Enqueued, String> {
+    let answers: Vec<Enqueued> =
+        write_the_round(work_dir, std::slice::from_ref(item), None, Some(true))?;
+    let Some(answer) = answers.first() else {
+        return Err(format!(
+            "the round of the one item {} answered nothing",
+            item.id()
+        ));
+    };
+    return Ok(*answer);
+}
+
 fn write_the_round(
     work_dir: &Path,
     items: &[WorkItem],

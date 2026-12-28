@@ -20,6 +20,7 @@ use super::work_item_claim_taking::{
     ClaimsOfALook,
     stamp_modification_time,
     take_entry,
+    unfinished_add_waits_for_slot_claim,
     waiting_push_record,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -67,6 +68,7 @@ pub(crate) fn claim_batch_of(
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
     let mut waiting_for_relink: Vec<String> = Vec::new();
+    let mut waiting_for_slot: Vec<String> = Vec::new();
     // What: whether this look already claimed a landed sweep of this directory.
     // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
     // In TS: `let claimedSweep = false;`
@@ -124,6 +126,10 @@ pub(crate) fn claim_batch_of(
                 waiting_for_relink.push(String::from(id));
                 continue;
             }
+            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str()) {
+                waiting_for_slot.push(String::from(id));
+                continue;
+            }
             if kind != WorkKind::Push && taken >= limit {
                 break;
             }
@@ -158,6 +164,7 @@ pub(crate) fn claim_batch_of(
                 waiting_for_programs,
                 waiting_for_sweep,
                 waiting_for_relink,
+                waiting_for_slot,
             });
         }
     }
@@ -166,5 +173,6 @@ pub(crate) fn claim_batch_of(
         waiting_for_programs,
         waiting_for_sweep,
         waiting_for_relink,
+        waiting_for_slot,
     });
 }

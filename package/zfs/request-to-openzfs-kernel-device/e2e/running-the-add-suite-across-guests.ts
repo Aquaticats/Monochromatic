@@ -11,7 +11,6 @@
 
 import {
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -40,11 +39,17 @@ import {
   accountFailureOf,
 } from './the-add-suite-account-result.ts';
 import {
-  addSuiteTestNamesFromListJson,
   DEFAULT_ADD_SUITE_GUESTS,
   mergeAddSuiteLogs,
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  archiveAndNamesOf,
+  namesOf,
+} from './the-add-suite-archive-names.ts';
+import {
+  narrowAddSuiteTests,
+} from './the-add-suite-narrowing.ts';
 import {
   secondsSince,
 } from './the-add-suite-step-seconds.ts';
@@ -119,72 +124,6 @@ async function archiveOutcomeOf({
   }
 }
 
-/**
- The archive outcome and the test names it listed, or the fallback names when the archive failed.
-
- @param archivePromise - the shared archive build
-
- @param buildDirectory - folder the archive list JSON was written into
-
- @param fallbackNames - names to report when the archive build failed
-
- @returns the archive outcome and every test name to run
- */
-async function archiveAndNamesOf({
-  archivePromise,
-  buildDirectory,
-  fallbackNames,
-}: {
-  readonly archivePromise: Promise<ArchiveOutcome>;
-  readonly buildDirectory: string;
-  readonly fallbackNames: readonly string[];
-}): Promise<{
-  readonly outcome: ArchiveOutcome;
-  readonly names: readonly string[];
-}> {
-  /**
-   What the archive build answered.
-   */
-  const outcome = await archivePromise;
-  if (!outcome.ok)
-    return {
-      outcome,
-      names: fallbackNames,
-    };
-  /**
-   The rented machine's own test list.
-   */
-  const listJson = await readFile(
-    join(
-      buildDirectory,
-      'add-tests-list.json',
-    ),
-    'utf8',
-  );
-  return {
-    outcome,
-    names: addSuiteTestNamesFromListJson(listJson,),
-  };
-}
-
-/**
- Read just the test names out of the archive and names pair.
-
- @param archiveAndNames - the shared archive outcome and names
-
- @returns every listed test name
- */
-async function namesOf(archiveAndNames: Promise<{
-  readonly outcome: ArchiveOutcome;
-  readonly names: readonly string[];
-}>): Promise<readonly string[]> {
-  /**
-   The awaited archive outcome and names.
-   */
-  const answer = await archiveAndNames;
-  return answer.names;
-}
-
 //endregion Archive and names
 
 //region The whole suite
@@ -240,6 +179,10 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     },),
     `zfs_add_guest::${asAccount}`,
   ];
+  narrowAddSuiteTests({
+    allNames: fallbackNames,
+    ...((options.suiteOnly === undefined) ? {} : { only: options.suiteOnly, }),
+  },);
   /**
    The archive outcome and the full test names, awaited by the guests after their prepare and by the summary.
    */
@@ -247,6 +190,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     archivePromise,
     buildDirectory,
     fallbackNames,
+    ...((options.suiteOnly === undefined) ? {} : { suiteOnly: options.suiteOnly, }),
   },);
   /**
    Every listed test name, or the fallback list when the archive build failed.
@@ -364,11 +308,23 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The combined log and its summary.
    */
+  /**
+   Every test the whole suite contains, before narrowing.
+   */
+  const wholeNames: readonly string[] = archiveAndNames.wholeNames;
+  /**
+   How many tests the whole suite contains, before narrowing.
+   */
+  const wholeTestCount: number = wholeNames.length;
+  /**
+   The combined log and its summary.
+   */
   const merged = mergeAddSuiteLogs({
     parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
       return result.log;
     },),
     expectedNames: archiveAndNames.names,
+    wholeTestCount,
     splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
       return arm.name;
     },),

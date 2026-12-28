@@ -21,6 +21,12 @@ import {
   weightOfTest,
 } from './the-add-suite-split-across-guests.ts';
 import {
+  narrowAddSuiteTests,
+} from './the-add-suite-narrowing.ts';
+import {
+  parseSuiteRepeatCount,
+} from './the-options-a-guest-run-names.ts';
+import {
   accountGuestCheckScript,
 } from './the-step-10-add-suite-a-guest-runs.ts';
 import {
@@ -101,6 +107,23 @@ const SAMPLE_RECORD_MISSING = SAMPLE_RECORD_SPLIT.missing;
 //endregion Constants
 
 //region The add-suite claims
+
+/**
+ Whether `run` refuses by throwing.
+
+ @param run - the call expected to refuse
+
+ @returns whether it threw
+ */
+function didRefuse(run: () => void,): boolean {
+  try {
+    run();
+    return false;
+  }
+  catch (error) {
+    return ((typeof error) === 'object');
+  }
+}
 
 /**
  Hold every static claim for the add-suite step, its split and logs, the guest-share claims and the two old faults.
@@ -271,6 +294,63 @@ export async function holdTheAddSuiteClaims({
     holds: cutOffText.includes('Summary [ 3.000s] 1 tests run: 1 passed (0 slow), 0 failed, cut off by the limit, 1 tests never ran',)
       && (cutOffFailedNames.length === 0)
       && (cutOffNeverRanNames.join(',',) === 'zfs_add_guest::b'),
+  },);
+  /**
+   The narrowed combined log.
+   */
+  const narrowed = mergeAddSuiteLogs({
+    parts: [
+      {
+        label: 'part-one',
+        assignedNames: [
+          'zfs_add_guest::a',
+        ],
+        text: SAMPLE_PASS_LOG,
+      },
+    ],
+    expectedNames: narrowAddSuiteTests({
+      allNames: [
+        'zfs_add_guest::a',
+        'zfs_add_guest::b',
+      ],
+      only: '::a',
+    },),
+    wholeTestCount: 2,
+    splitArmNames: [],
+    elapsedSeconds: SAMPLE_ELAPSED_SECONDS,
+  },);
+  /**
+   The narrowed log's whole text.
+   */
+  const narrowedText: string = narrowed.text;
+  /**
+   Whether a word matching no test is refused.
+   */
+  const noTestWordRefused: boolean = didRefuse(function narrowNoMatch(): void {
+    narrowAddSuiteTests({
+      allNames: [
+        'zfs_add_guest::a',
+      ],
+      only: 'no-such-test',
+    },);
+  },);
+  hold({
+    claim: 'a --suite-only word that matches no test is refused',
+    holds: noTestWordRefused,
+  },);
+  /**
+   Whether a repeat count that is no positive whole number is refused.
+   */
+  const badRepeatRefused: boolean = didRefuse(function repeatZero(): void {
+    parseSuiteRepeatCount('0',);
+  },);
+  hold({
+    claim: 'a --suite-repeat count that is no positive whole number is refused',
+    holds: badRepeatRefused && (parseSuiteRepeatCount('10',) === 10),
+  },);
+  hold({
+    claim: 'a narrowed summary says in words that only so many of so many tests ran',
+    holds: narrowedText.includes('only 1 of 2 tests ran'),
   },);
   await holdTheAddSuiteGuestShareClaims({ folder, },);
   await holdTheAddSuiteStopAndBackendClaims({ folder, },);

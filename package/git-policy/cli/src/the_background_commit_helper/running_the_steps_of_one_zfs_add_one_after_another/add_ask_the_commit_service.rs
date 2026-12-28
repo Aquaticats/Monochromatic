@@ -23,7 +23,11 @@
 /// ```ts
 /// import { enqueue } from './work_item_enqueue';
 /// ```
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
+    enqueue,
+    enqueue_again_when_not_held,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
 /// Import the record of the queue and its folder.
 /// What:
 ///  `WorkItem` is one record,
@@ -132,8 +136,14 @@ pub(super) fn ask_the_commit_service(
     context: &GitContext,
 ) -> Result<(), String> {
     let created: String = now_iso_never_the_same_twice();
+    let unfinished_add: bool = reference == UNFINISHED_ADD_REFERENCE;
+    // One record stands for one slot, however often it is asked.
     // `format!` builds a new owned text; `\0` is a byte no name holds.
-    let named: String = format!("{slot}\0{created}");
+    let named: String = if unfinished_add {
+        String::from(slot)
+    } else {
+        format!("{slot}\0{created}")
+    };
     // What: `WorkItem { .. }` builds the record field by field.
     //       `unwrap_or` answers the fallback when a path has no parent,
     //       and `to_path_buf` copies a borrowed path into an owned one.
@@ -149,12 +159,20 @@ pub(super) fn ask_the_commit_service(
         git_dir: common_dir.to_path_buf(),
         branch_ref: String::from(reference),
         oid: hexadecimal_of_bytes(sha1(named.as_bytes()).as_slice()),
-        parent: String::new(),
+        parent: if unfinished_add {
+            String::from(slot)
+        } else {
+            String::new()
+        },
         created,
         tries: 0,
         transport: false,
     };
-    // `?` returns the writer's reason at once.
-    enqueue(work_directory(common_dir).as_path(), &item)?;
+    if unfinished_add {
+        enqueue_again_when_not_held(work_directory(common_dir).as_path(), &item)?;
+    } else {
+        // `?` returns the writer's reason at once.
+        enqueue(work_directory(common_dir).as_path(), &item)?;
+    }
     return wake_the_service(context, common_dir);
 }

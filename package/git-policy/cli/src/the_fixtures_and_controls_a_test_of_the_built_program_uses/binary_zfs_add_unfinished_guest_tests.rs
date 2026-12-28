@@ -140,6 +140,47 @@ fn an_add_cut_off_after_its_clean_step_settles_by_itself() {
     fixture.clear_the_slot(name);
 }
 
+/// A try whose first look meets a live slot claim waits and still makes the held try once the claim is released.
+/// The test process itself holds the slot claim while the waking command's service looks,
+/// then gives it back:
+/// the try is not dropped with the claim still standing.
+#[test]
+fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "unfinished-claim-held";
+    fixture.clear_the_slot(name);
+    an_add_killed_after(&fixture, name, "restore");
+    let home: PathBuf = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(fixture.common().as_path());
+    let mut claim = match git_policy_cli::converting_the_main_checkout::single_owner_claim::take_claim(
+        home.as_path(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(name).as_os_str(),
+    ) {
+        Ok(git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    let release: PathBuf = a_release(name);
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+    assert!(asked.status.success());
+    std::thread::sleep(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT,
+    );
+    claim.release().expect("the test gives the slot claim back");
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the recovery");
+    fixture.serve_the_real_handler_until("the end of the try", &|| {
+        let attempt: String = fixture.the_try_of(name);
+        return attempt.contains("state=done") || attempt.contains("state=stays");
+    });
+    fixture.clear_the_slot(name);
+}
+
 /// A removal a person types succeeds while the service's try is held open.
 #[test]
 fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {

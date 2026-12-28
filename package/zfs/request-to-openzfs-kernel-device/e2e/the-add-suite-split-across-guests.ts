@@ -9,6 +9,13 @@
 import {
   MEASURED_ADD_SUITE_SECONDS,
 } from './measured-add-suite-times.ts';
+import {
+  narrowedWordsOf,
+} from './the-add-suite-narrowing.ts';
+import {
+  isSummaryLine,
+  isSummarySeparator,
+} from './the-add-suite-summary-lines.ts';
 
 //region Constants
 
@@ -252,35 +259,6 @@ export type MergedAddSuiteLog = {
 };
 
 /**
- Whether one line is nextest's separator before the summary.
-
- @param line - one line of a nextest log
-
- @returns whether the line holds only the separator character
- */
-function isSummarySeparator(line: string,): boolean {
-  if (line.length === 0)
-    return false;
-  for (const character of line) {
-    if (character !== SUMMARY_SEPARATOR.charAt(0,))
-      return false;
-  }
-  return true;
-}
-
-/**
- Whether one line is nextest's summary line.
-
- @param line - one line of a nextest log
-
- @returns whether the line starts with nextest's summary marker
- */
-function isSummaryLine(line: string,): boolean {
-  return line.trimStart()
-    .startsWith('Summary [',);
-}
-
-/**
  Read the test name out of one nextest PASS or FAIL row.
 
  @param line - one line of a nextest log
@@ -463,6 +441,7 @@ export function mergeAddSuiteLogs({
   elapsedSeconds,
   accountFailure,
   accountName,
+  wholeTestCount,
 }: {
   readonly parts: readonly AddSuitePartLog[];
   readonly expectedNames: readonly string[];
@@ -470,6 +449,7 @@ export function mergeAddSuiteLogs({
   readonly elapsedSeconds: number;
   readonly accountFailure?: string;
   readonly accountName?: string;
+  readonly wholeTestCount?: number;
 }): MergedAddSuiteLog {
   /**
    Every line of the combined log.
@@ -625,9 +605,16 @@ export function mergeAddSuiteLogs({
    The elapsed seconds formatted for nextest's summary.
    */
   const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+  /**
+   The words a narrowed run adds so it cannot read like a whole one.
+   */
+  const narrowedWords = narrowedWordsOf({
+    expectedCount: expectedNames.length,
+    ...((wholeTestCount === undefined) ? {} : { wholeTestCount, }),
+  },);
   lines.push(
     SUMMARY_SEPARATOR,
-    `     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped`,
+    `     Summary [ ${elapsedText}s] ${runCount} tests run: ${passedNames.length} passed (${slow} slow), ${failedNames.length} failed${cutOffWords}, 0 skipped${narrowedWords}`,
   );
   return {
     text: `${lines.join('\n',)}\n`,

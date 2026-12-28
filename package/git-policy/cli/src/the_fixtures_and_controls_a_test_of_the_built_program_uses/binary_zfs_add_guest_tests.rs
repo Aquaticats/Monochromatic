@@ -1232,6 +1232,49 @@ impl Fixture {
         return folder;
     }
 
+    /// Retire every commit service a control of this guest left running,
+    /// so only the service of the waking command can claim the ask it makes.
+    /// Why:
+    ///  A service lives three hours idle and watches this repository's work queue.
+    ///  An earlier test's service could claim the waking command's maintenance item
+    ///  and settle the add without the hold this arm asked for.
+    fn retire_the_services_of_this_guest(&self) {
+        let mut sockets: Vec<PathBuf> = Vec::new();
+        let mut runtime_dirs: Vec<PathBuf> = vec![self.runtime_folder()];
+        if let Ok(listing) = std::fs::read_dir("/run/cli-git-arm") {
+            for entry in listing.flatten() {
+                runtime_dirs.push(entry.path());
+            }
+        }
+        for runtime in runtime_dirs {
+            let socket_dir: PathBuf = runtime.join("monochromatic-git-policy-cli");
+            let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) else {
+                continue;
+            };
+            for entry in listing.flatten() {
+                if entry.path().extension().is_some_and(|found| {
+                    return found == "sock";
+                }) {
+                    sockets.push(entry.path());
+                }
+            }
+        }
+        for socket in &sockets {
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(
+                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket.clone()),
+            );
+        }
+        let started: Instant = Instant::now();
+        let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+        while started.elapsed() < bound
+            && sockets.iter().any(|socket| {
+                return socket.exists();
+            })
+        {
+            std::thread::sleep(POLL);
+        }
+    }
+
     /// The test build can die at an exact step.
     /// The release excludes those switches.
     /// Only after that step may the guest use a separately verified release for recovery.
@@ -2418,6 +2461,7 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Command {
+        self.retire_the_services_of_this_guest();
         let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
