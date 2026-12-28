@@ -14725,9 +14725,12 @@ adhoc_tool(
 )
 
 # task //package/git-policy/cli:test
-# The library tests on a runner without btrfs or ZFS fixture roots, with both absences acknowledged.
-# It builds in a folder of its own inside the usual build folder, because //package/git-policy/cli:native.build runs
-# "cargo clean" for this crate and would take the test program away before it starts when both run at once.
+# The library tests and the tests of the finished program (the target native_binary) on a runner without btrfs or ZFS
+# fixture roots, with both absences acknowledged.
+# It builds in a folder of its own inside the usual build folder, and puts the finished program into a target folder of
+# its own, because //package/git-policy/cli:native.build runs beside it: that task runs "cargo clean" for this crate and
+# writes a program without the test switches to the usual place. In run 52243477859 it did so 101 seconds after the tests
+# began, and 211 tests of the finished program then started the wrong one.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
@@ -14735,7 +14738,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir=\"{cargo-cache-home}/build/{workspace-path-hash}/library-tests\"', '--locked', '--offline', '--lib', '--test', 'native_binary', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
+        "\nimport { spawnSync } from 'node:child_process'\nconst child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir=\"{cargo-cache-home}/build/{workspace-path-hash}/library-tests\"', '--target-dir', 'target/library-tests', '--locked', '--offline', '--lib', '--test', 'native_binary', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })\nif (child.error !== undefined) throw child.error\nprocess.exit(child.status ?? 1)\n",
     ],
     execution_dependencies=[
         ":sources",
