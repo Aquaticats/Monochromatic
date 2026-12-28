@@ -837,15 +837,21 @@ The old Mise hold ended with the reboot of 2026-12-19.
     In run 52243477859 211 of 16,067 were red:
     the task `native.build` runs beside them,
     and 101 seconds after the tests began it wrote a program without the test switches to the place they started theirs from.
-    They have a target folder of their own since commit f29cfa106b5;
-    run 52255886533 is to show it.
+    They have a target folder of their own since commit f29cfa106b5,
+    and run 52255886533 has 28 red ones left:
+    Ubuntu 26.04 has the coreutils written in Rust,
+    whose `timeout` refuses an argument that is not UTF-8 and ends with 124.
+    An author makes the tests hold there,
+    in the worktree of this branch.
   - Three repairs to join into `fix/git-policy-cli-a-filled-build-folder-stays-small`,
     the collecting branch of the release:
     `fix/git-policy-cli-a-merge-waits-again-when-the-lock-is-taken-first`
     (its author changes what counts as "the merge wrote nothing"),
     `test/git-policy-cli-the-held-try-always-comes`
-    (the pause between two looks is now the time already waited;
-    its tests run),
+    (ready:
+    the pause between two looks is now the time already waited,
+    65 of 65 tests green,
+    the new one red with the old formula),
     and `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`
     (its author writes a ZFS guest test under a profile that denies the read).
   - [The one publishing workflow][one-workflow],
