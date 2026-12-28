@@ -62,7 +62,9 @@ owner's veto is open."
    message of `57a78d9940` says the tree pass kept all 62,259 trees because "deciding about a tree costs a walk of it", and
    `package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs` lines 60-75 (doc of `RUN_ORDER`) record the first run's
    cost: hours for the units pass, "about 700 of several thousand profile directories in 40 minutes"
-   (`package/cargo-shadow/cli/README.md`). Option 2 gives up the speed of one `lstat` and one
+   (`doc/handover/cargo-shadow-lean-build-folders.md` lines 453-455;
+   that page was deleted on 2026-12-28 in `ed41e585713`, and the same first-run figure stands in `package/cargo-shadow/cli/README.md`).
+   Option 2 gives up the speed of one `lstat` and one
    `statvfs` per folder, which matters inside a thirty-minute pass.
 7. Separable decisions are bundled, and Option 2 is a design no record holds. Option 2 invents a free-space trigger inside
    the units pass; no branch, proposal or answer holds it, and the 2026-11-28 record (lines 2562-2566) says the units

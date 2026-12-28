@@ -105,7 +105,10 @@ Verdict:
 in another form**.
 
 What `main` does today:
-the former handover `cargo-shadow-lean-build-folders.md` recorded at lines 591 to 643 that four commits of the branch,
+the handover `cargo-shadow-lean-build-folders.md`
+(deleted on 2026-12-28 in `ed41e585713`;
+the lean behavior stands in [the cargo-shadow README](../../../../package/cargo-shadow/cli/README.md))
+recorded at lines 591 to 643 that four commits of the branch,
 `e50b70ceaf`,
 `02ea358690`,
 `faeb63daca` and `13d65214f5`,

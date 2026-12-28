@@ -119,7 +119,9 @@ profile-directory and process-scan deadlines and the age-first idle-tree orderin
   Tags `monochromatic-cargo-shadow-v0.1.5-alpha.43` through `alpha.54` contain `38f724c8ee`,
   and `chromapm.lock.json:614` to 650 locks `0.1.5-alpha.54`.
 - The installed-release live pass and its measured bound are not recorded.
-  the former handover `cargo-shadow-lean-build-folders.md` said at lines 642 to 643 what the age survey costs on the real base and what a bounded pass frees are "Not measured on `main`".
+  `doc/handover/cargo-shadow-lean-build-folders.md:642` to 643 says what the age survey costs on the real base and what a bounded pass frees are "Not measured on `main`".
+  (That handover page was deleted on 2026-12-28 in `ed41e585713`;
+  the lean behavior and its current limits stand in `package/cargo-shadow/cli/README.md`.)
   I found no later record of a lean pass on an installed release ending at its deadline with a measured bound.
 
 ### Counts and records

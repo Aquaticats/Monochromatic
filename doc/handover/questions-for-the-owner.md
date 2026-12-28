@@ -30,6 +30,20 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Should the Cargo repair carry the keyed build folder or the newer of the two
+
+The wrapper's Cargo repair clones the build directory `cargo metadata` reports
+(`package/git-policy/cli/README.md`).
+Measured on 2026-11-08:
+with the shadow on `PATH` that was the toolchain-keyed folder (929 MiB),
+and with the shadow off `PATH` Cargo's hash-shaped folder (2.0 KiB),
+so without the shadow the repair cannot carry the source checkout's keyed build state.
+The record names two ways:
+this program carrying cargo-shadow's keying rule,
+which crosses the boundary that keeps the rule in cargo-shadow,
+or carrying whichever of the two build folders holds newer state,
+which keeps the rule where it is and still needs this answer.
+
 ## Shall the three videos of `wfwc` be filmed again with PowerShell 7
 
 Asked through the question tool twice on 2026-12-28;
