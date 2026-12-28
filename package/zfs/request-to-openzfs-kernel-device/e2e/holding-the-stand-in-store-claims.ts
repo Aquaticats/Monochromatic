@@ -42,6 +42,24 @@ const CREATE_GATE = 'release-creates';
 
 //endregion Constants
 
+//region Types
+
+/**
+ What one stand-in create process answered.
+ */
+type CreateAnswer = {
+  /**
+   The error text the create wrote, empty when it wrote none.
+   */
+  readonly said: string;
+  /**
+   The create's status as text, or 'signal' when a signal ended it.
+   */
+  readonly status: string;
+};
+
+//endregion Types
+
 //region Reading the call log
 
 /**
@@ -213,19 +231,27 @@ export async function holdTheStandInStoreClaims({
    */
   const claimBase = 'eight stand-in creates started at once all stand in the machine store';
   /**
+   What every create that did not end 0 said, named by its machine.
+   */
+  const failedSaid = answers
+    .flatMap(function failedOne(
+      answer: CreateAnswer,
+      index: number,
+    ): readonly string[] {
+      return (answer.status === '0')
+        ? []
+        : [`${names[index] ?? String(index,)} exited ${answer.status}: ${answer.said}`];
+    },);
+  /**
    Whether every create ended 0 and the store holds every name.
    */
   const allHeld = allAtGate
     && (missing.length === 0)
-    && answers.every(function endedZero(answer: { readonly status: string }): boolean {
-      return answer.status === '0';
-    },);
+    && (failedSaid.length === 0);
   hold({
     claim: allHeld
       ? claimBase
-      : `${claimBase}: atGate=${String(allAtGate,)}, missing=${JSON.stringify(missing,)}, stored=${JSON.stringify(storedNames,)}, statuses=${JSON.stringify(answers.map(function statusOf(answer: { readonly status: string }): string {
-        return answer.status;
-      },),)}`,
+      : `${claimBase}: atGate=${String(allAtGate,)}, missing=${JSON.stringify(missing,)}, stored=${JSON.stringify(storedNames,)}, failed=${JSON.stringify(failedSaid,)}`,
     holds: allHeld,
   },);
 }

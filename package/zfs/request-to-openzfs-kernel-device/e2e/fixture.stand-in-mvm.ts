@@ -21,6 +21,7 @@
 //        Every path it reads is under `MVM_STAND_IN_ROOT`, and the control files a scenario writes are always there:
 //        an empty one is the control a scenario did not set.
 
+import { randomUUID, } from 'node:crypto';
 import {
   appendFile,
   mkdir,
@@ -422,22 +423,25 @@ function lockOwnerRuns(owner: number,): boolean {
 }
 
 /**
- Whether a store lock folder is stale: its owner process is gone, or its owner file never appeared.
+ Whether a store lock folder at one path is stale: its owner process is gone, or its owner file never appeared.
 
  A lock whose directory appeared moments ago and has no owner file yet belongs to a live process that has not written
  its number; the five-second grace period keeps that process from losing its lock. A killed stand-in leaves its lock
- directory behind with the dead process number in 'owner', so the next stand-in removes it.
+ directory behind with the dead process number in 'owner', so the next stand-in removes it. A folder another process
+ already released is never stale: the nonexistent folder is left for the next try to take.
+
+ @param lockPath - the lock folder path to judge
 
  @returns whether the lock can be removed and tried again
  */
-async function storeLockIsStale(): Promise<boolean> {
+async function storeLockIsStaleAt({ lockPath, }: { readonly lockPath: string },): Promise<boolean> {
   try {
     /**
      The process number written in the lock owner file.
      */
     const owner = Number((await readFile(
       join(
-        STORE_LOCK,
+        lockPath,
         STORE_LOCK_OWNER,
       ),
       'utf8',
@@ -458,7 +462,7 @@ async function storeLockIsStale(): Promise<boolean> {
         /**
          What the lock folder reports about when it was last changed.
          */
-        const info = await stat(STORE_LOCK,);
+        const info = await stat(lockPath,);
         return (Date.now() - info.mtimeMs) > STORE_LOCK_NO_OWNER_MS;
       }
       catch (statted: unknown) {
@@ -467,12 +471,70 @@ async function storeLockIsStale(): Promise<boolean> {
             && ('code' in statted)
             && (statted.code === 'ENOENT')
         )
-          return true;
+          return false;
         throw statted;
       }
     }
     throw error;
   }
+}
+
+/**
+ Remove a stale store lock folder by renaming it first, so no fresh lock taken in the same moment is removed.
+
+ @returns whether a stale lock folder was removed
+ */
+async function removeStaleStoreLock(): Promise<boolean> {
+  /**
+   The unique name this removal moves the lock folder to before deleting it.
+   */
+  const moved = `${STORE_LOCK}.stale.${randomUUID()}`;
+  try {
+    await rename(
+      STORE_LOCK,
+      moved,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return false;
+    throw error;
+  }
+  /**
+   Whether the moved folder was still the stale lock this process judged.
+   */
+  const movedWasStale = await storeLockIsStaleAt({ lockPath: moved, },);
+  if (movedWasStale) {
+    await rm(
+      moved,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    return true;
+  }
+  try {
+    await rename(
+      moved,
+      STORE_LOCK,
+    );
+  }
+  catch (error: unknown) {
+    if (
+      !(
+        Error.isError(error,)
+          && ('code' in error)
+          && (error.code === 'EEXIST')
+      )
+    )
+      throw error;
+  }
+  return false;
 }
 
 /**
@@ -542,14 +604,8 @@ async function tryAcquireStoreLock({
       )
     )
       throw error;
-    if (await storeLockIsStale()) {
-      await rm(
-        STORE_LOCK,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+    if (await storeLockIsStaleAt({ lockPath: STORE_LOCK, },)) {
+      await removeStaleStoreLock();
       return await tryAcquireStoreLock({ deadline, },);
     }
     if (Date.now() >= deadline) {
