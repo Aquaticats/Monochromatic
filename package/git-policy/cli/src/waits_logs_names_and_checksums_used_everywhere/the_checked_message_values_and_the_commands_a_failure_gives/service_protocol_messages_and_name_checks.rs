@@ -347,25 +347,24 @@ impl CommitRequest {
 /// ```ts
 /// const namedPathsOfRequest = (value) => value.namedPaths === undefined ? [] : value.namedPaths.map((entry) => readPathField(entry, 'path'));
 /// ```
-pub fn named_paths_of_request(value: &Value) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn named_paths_of_request(value: &Value) -> Vec<PathBuf> {
     let mut named_paths: Vec<PathBuf> = Vec::new();
-    match value.get("namedPaths") {
-        None | Some(Value::Null) => return Ok(named_paths),
-        Some(Value::Array(entries)) => {
-            for entry in entries {
-                let path: PathBuf = path_bytes::read_field(entry, "path")?;
-                if !is_plain_path(path.as_path()) {
-                    return Err(String::from("named path is not acceptable"));
-                }
-                named_paths.push(path);
-            }
+    let Some(entries) = value.get("namedPaths").and_then(Value::as_array) else {
+        return named_paths;
+    };
+    for entry in entries {
+        let Ok(path) = path_bytes::read_field(entry, "path") else {
+            continue;
+        };
+        if !is_plain_path(path.as_path()) {
+            continue;
         }
-        Some(_) => return Err(String::from("namedPaths is not acceptable")),
+        if named_paths.len() >= MAX_CHANGES {
+            break;
+        }
+        named_paths.push(path);
     }
-    if named_paths.len() > MAX_CHANGES {
-        return Err(String::from("number of named paths is not acceptable"));
-    }
-    return Ok(named_paths);
+    return named_paths;
 }
 
 /// The closed list of reasons the service gives for not landing a request.

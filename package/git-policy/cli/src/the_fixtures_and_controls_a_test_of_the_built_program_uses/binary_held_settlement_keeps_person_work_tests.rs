@@ -155,8 +155,16 @@ fn command(
     scene: &Scene,
     arguments: &[&str],
 ) -> (Option<i32>, String) {
+    return command_in(scene, scene.repo.as_path(), arguments);
+}
+
+fn command_in(
+    scene: &Scene,
+    cwd: &Path,
+    arguments: &[&str],
+) -> (Option<i32>, String) {
     let mut command: std::process::Command =
-        wrapped_at_the_settle_bound(&scene.fixture, scene.repo.as_path(), arguments);
+        wrapped_at_the_settle_bound(&scene.fixture, cwd, arguments);
     let ended = observe(&mut command, b"");
     return (
         ended.code,
@@ -173,6 +181,134 @@ fn held_record_of(
     assert_eq!(damaged, Vec::<PathBuf>::new(), "every held record reads");
     assert_eq!(records.len(), 1, "one commit is held");
     return records[0].clone();
+}
+
+/// What:
+///  A held commit whose file is taken back to its old bytes still lands its version,
+///  whether the person typed its absolute path or climbed to it with `..` from a sub-folder.
+/// Why:
+///  The commit's prepared tree has no difference on that file,
+///  and a refused or misnormalized name would leave the earlier held commit's version on the branch.
+fn take_back_lands(
+    name: &str,
+    typed_from_a_sub_folder: bool,
+    absolute_path: bool,
+) {
+    let mut scene: Scene = scene_stalled(name, None, "");
+    std::fs::write(scene.repo.join("g.txt"), "base g\n").expect("g");
+    if typed_from_a_sub_folder {
+        std::fs::write(
+            scene.repo.join("monochromatic-git-policy-cli.config.jsonc"),
+            b"{ \"policies\": { \"require-root\": \"off\" } }\n",
+        )
+        .expect("settings");
+        git(
+            &scene.fixture,
+            &scene.repo,
+            &[
+                "add",
+                "--",
+                "g.txt",
+                "monochromatic-git-policy-cli.config.jsonc",
+            ],
+        );
+    } else {
+        git(&scene.fixture, &scene.repo, &["add", "--", "g.txt"]);
+    }
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=base g"],
+    );
+    let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
+    plant_a_lock(lock.as_path());
+    std::fs::write(scene.repo.join(FILE), "first\n").expect("first edit");
+    let (code, said) = command(&scene, &["commit", "--quiet", "-m", "first", "--", FILE]);
+    assert_eq!(code, Some(0), "the first commit is held: {said}");
+    std::fs::write(scene.repo.join(FILE), "base\n").expect("taken back");
+    std::fs::write(scene.repo.join("g.txt"), "second g\n").expect("g edit");
+    let cwd: PathBuf = if typed_from_a_sub_folder {
+        let sub: PathBuf = scene.repo.join("sub");
+        std::fs::create_dir_all(sub.as_path()).expect("sub folder");
+        sub
+    } else {
+        scene.repo.clone()
+    };
+    let f_argument: String = if absolute_path {
+        scene
+            .repo
+            .join(FILE)
+            .to_str()
+            .expect("UTF-8 fixture path")
+            .to_string()
+    } else if typed_from_a_sub_folder {
+        String::from("../f.txt")
+    } else {
+        String::from(FILE)
+    };
+    let g_argument: &str = if typed_from_a_sub_folder {
+        "../g.txt"
+    } else {
+        "g.txt"
+    };
+    let (second_code, second_said) = command_in(
+        &scene,
+        cwd.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "-m",
+            "second",
+            "--",
+            f_argument.as_str(),
+            g_argument,
+        ],
+    );
+    assert_eq!(
+        second_code,
+        Some(0),
+        "the second commit is held: {second_said}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    let (status_code, status_said) = command(&scene, &["status"]);
+    assert_eq!(status_code, Some(0), "the settlement runs: {status_said}");
+    wait_for("the take-back commit to land", || {
+        return git_text(&scene.fixture, &scene.repo, &["log", "-1", "--format=%s"]) == "second\n";
+    });
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["log", "-2", "--format=%s"]),
+        "second\nfirst\n"
+    );
+    assert_eq!(
+        git_text(
+            &scene.fixture,
+            &scene.repo,
+            &["show", format!("HEAD:{FILE}").as_str()]
+        ),
+        "base\n",
+        "the person's take-back version is on the branch"
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["show", "HEAD:g.txt"]),
+        "second g\n"
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up with the take-back"
+    );
+    end_every_service(&mut scene);
+    remove_settled(&scene.fixture);
+}
+
+#[test]
+fn a_held_take_back_typed_with_an_absolute_path_lands_the_persons_version() {
+    take_back_lands("held-take-back-absolute", false, true);
+}
+
+#[test]
+fn a_held_take_back_typed_with_two_dots_from_a_sub_folder_lands_the_persons_version() {
+    take_back_lands("held-take-back-two-dots", true, false);
 }
 
 /// What:
