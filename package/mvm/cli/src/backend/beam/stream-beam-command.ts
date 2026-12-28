@@ -68,7 +68,7 @@ const COMMAND_START_WAIT_MS = 20_000;
  Environment variable overriding {@link COMMAND_START_WAIT_MS} for tests whose
  stand-in decides the wait's outcome without a real machine.
  */
-export const COMMAND_START_WAIT_ENV = 'MVM_BEAM_COMMAND_START_WAIT_MS';
+export const COMMAND_START_WAIT_ENV: string = 'MVM_BEAM_COMMAND_START_WAIT_MS';
 
 /**
  Milliseconds one short question to the machine may take, for a start-claim
@@ -84,7 +84,7 @@ const MACHINE_QUESTION_TIMEOUT_MS = 15_000;
  Environment variable overriding {@link MACHINE_QUESTION_TIMEOUT_MS} for tests
  that make one question hang without waiting the production bound.
  */
-export const MACHINE_QUESTION_TIMEOUT_ENV = 'MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS';
+export const MACHINE_QUESTION_TIMEOUT_ENV: string = 'MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS';
 
 /**
  How many short questions a silent sending gets before mvm refuses to guess.
@@ -823,7 +823,8 @@ export async function streamBeamCommand({
         unansweredQuestions = 0;
         if (sendings.length >= PHASE_SENDING_LIMIT) {
           failResult(new Error(
-            `the command did not start in the beam machine after ${String(PHASE_SENDING_LIMIT,)} sendings: the machine answered that its start mark was absent after each ${String(startWaitMs / 1_000,)} seconds without output or the mark`,
+            `the command did not start in the beam machine after ${String(PHASE_SENDING_LIMIT,)} sendings: `
+              + `the machine answered that its start mark was absent after each ${String(startWaitMs / 1_000,)} seconds without output or the mark`,
           ),);
           return;
         }

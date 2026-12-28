@@ -19,7 +19,7 @@ import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 
  Only the host sets it; a command script run by hand uses the fallback word.
  */
-export const RUN_COMMIT_CLAIM_TOKEN_ENV = 'MVM_RUN_COMMIT_CLAIM_TOKEN';
+export const RUN_COMMIT_CLAIM_TOKEN_ENV: string = 'MVM_RUN_COMMIT_CLAIM_TOKEN';
 
 /**
  Exit status a sending uses when another sending already holds the claim.
@@ -28,7 +28,7 @@ export const RUN_COMMIT_CLAIM_TOKEN_ENV = 'MVM_RUN_COMMIT_CLAIM_TOKEN';
  duplicate that reached the run-commit core would not be reported as the
  command's own answer and would save no template.
  */
-export const RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS = RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
+export const RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS: number = RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 
 //endregion Constants
 
