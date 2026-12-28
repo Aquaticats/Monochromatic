@@ -44,6 +44,8 @@
 //!   and what its record and side ref say.
 //! - `merge_isolation_recovery_put_back.rs`:
 //!   putting a merge's install back when a reference lock refuses the branch write.
+//! - `merge_isolation_recovery_put_back_before_settle.rs`:
+//!   finishing an interrupted putting back before any lock wait.
 //! - `merge_isolation_recovery_complete.rs`:
 //!   finishing a merge from its record:
 //!   the install and the branch move,
@@ -140,6 +142,8 @@ pub mod merge_isolation_handing_over_finished_merges;
 pub mod merge_isolation_recovery_carry;
 
 /// Putting a merge's install back when a reference lock refuses the branch write.
+pub mod merge_isolation_recovery_put_back_before_settle;
+
 pub mod merge_isolation_recovery_put_back_saving;
 
 pub mod merge_isolation_recovery_put_back;

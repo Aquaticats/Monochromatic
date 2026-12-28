@@ -94,5 +94,11 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "merge_isolation_recovery_saved_merge_helpers",
     "why": "The small answers about a saved merge's commit bytes stand apart from the decision that asks them."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_put_back_before_settle.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_put_back_before_settle",
+    "why": "Finishing an interrupted putting back and the waits before an install stand apart from the settle so both files stay under the line limit."
   }
 }
