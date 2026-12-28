@@ -3,8 +3,7 @@
 **Written by Claude** on 2026-12-28.
 
 The fork [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia) mends this fault on its `main`,
-in the merge whose subject is
-`Merge the mend of times after a jump into the middle of a cluster.`
+in the merge whose subject is `Merge the mend of times after a jump into the middle of a cluster.`
 ([D195](../../package/music-player/design/decisions.md)).
 Symphonia release 0.6.1 and the makers' `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a` still have it.
 
@@ -21,7 +20,7 @@ so the error can be as long as a cluster lasts.
 When the time is too late,
 a consumer that drops sound up to the place asked for drops too little and starts too early.
 A file whose cues have no relative position reads the cluster's `Timestamp` element next and gets the right times,
-as this fault's page on the earlier cue-time fault records.
+as [the Matroska cue seek page](symphonia-matroska-cue-seek-lands-at-zero-timestamp.md) records.
 
 Measured by the coordinating session on 2026-12-28 on six Opus files in WebM and Matroska from files of a real library:
 five had packets after a jump with other times than in reading from the start;
@@ -65,8 +64,7 @@ which may lie anywhere in the cluster.
 `self.iter.seek_to_child(cluster_rel_pos)` then jumps the iterator past the cluster's `Timestamp` element,
 straight to the cued block or block group.
 Without a relative position the next `next_header` answers the `Timestamp` element,
-and its arm updates the cluster state at
-[`symphonia-format-mkv/src/demuxer.rs:495-503`][cluster-timestamp-061]:
+and its arm updates the cluster state at [`symphonia-format-mkv/src/demuxer.rs:495-503`][cluster-timestamp-061]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/demuxer.rs:495-503
@@ -84,8 +82,7 @@ and its arm updates the cluster state at
 With the relative-position jump that `Timestamp` element is skipped,
 so `current_cluster.timestamp` stays at the cue point's time.
 Every `SimpleBlock` or `BlockGroup` then takes `cluster.timestamp` as `cluster_ts`
-and passes it to `extract_frames` at
-[`symphonia-format-mkv/src/demuxer.rs:512-535`][cluster-ts-use-061]:
+and passes it to `extract_frames` at [`symphonia-format-mkv/src/demuxer.rs:512-535`][cluster-ts-use-061]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/demuxer.rs:512-535
@@ -195,8 +192,7 @@ The code of Symphonia 0.6.1 at tag `v0.6.1`
 was read on 2026-12-28;
 neither was built or run here.
 The fork's `main` carries the mend,
-in the merge whose subject is
-`Merge the mend of times after a jump into the middle of a cluster.`
+in the merge whose subject is `Merge the mend of times after a jump into the middle of a cluster.`
 The fork's test in `symphonia-format-mkv/src/demuxer_tests.rs` is
 `frames_after_a_cue_inside_a_cluster_have_their_own_times`.
 The coordinating session ran it on a rented machine on 2026-12-28:
@@ -256,8 +252,7 @@ and nothing was posted anywhere.
 A read-only search of the makers' tracker on 2026-12-28 with `CueRelativePosition`,
 `cluster timestamp seek`,
 `mkv seek timestamps wrong`,
-and `mkv pts wrong after seek` found open issue
-[#568](https://github.com/pdeljanov/Symphonia/issues/568),
+and `mkv pts wrong after seek` found open issue [#568](https://github.com/pdeljanov/Symphonia/issues/568),
 `mkv: seek with CueRelativePosition treats CueTime as nanoseconds; queued frames not cleared on seek`,
 and open pull request [#662](https://github.com/pdeljanov/Symphonia/pull/662),
 `mkv: Handle CueTime as segment ticks on cue-relative seek`,
