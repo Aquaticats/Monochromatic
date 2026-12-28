@@ -31,6 +31,7 @@ import {
 import {
   ADD_SUITE_NO_PROGRESS_SECONDS,
   ADD_SUITE_TRANSPORT_LIMIT_MS,
+  addSuiteFiltersetOf,
 } from './the-add-suite-split-across-guests.ts';
 import {
   secondsSince,
@@ -45,6 +46,12 @@ import type {
  Milliseconds one guest log pull may take.
  */
 const LOG_PULL_TIMEOUT_MS = 300_000;
+
+/**
+ The installed root half path the guest tests replace with a symlink.
+ */
+const INSTALLED_ROOT_HALF_PATH =
+  '/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets';
 
 /**
  The pulled guest log read after host pull.
@@ -114,6 +121,50 @@ export async function runSuiteShare({
     },)
     .join(' ',);
   /**
+   The doctor route tests, which must run before another test replaces the installed root half with a symlink.
+   */
+  const doctorNames = assignedNames.filter(function isDoctor(name: string,): boolean {
+    return name.startsWith('zfs_doctor_route_guest::',);
+  },);
+  /**
+   The tests that stay in the ordinary share when the doctor tests run first.
+   */
+  const remainingNames = assignedNames.filter(function notDoctor(name: string,): boolean {
+    return !name.startsWith('zfs_doctor_route_guest::',);
+  },);
+  /**
+   One nextest run line for a list of assigned names.
+
+   @param names - the assigned nextest test names
+
+   @returns the runner command selecting exactly those names
+   */
+  function runLineOf(names: readonly string[],): string {
+    return `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(addSuiteFiltersetOf(names),)}`;
+  }
+  /**
+   The command the monitor starts, with the doctor tests first when this share holds any.
+   */
+  const suiteCommand = (doctorNames.length === 0)
+    ? (repeats === 1
+      ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > /root/step10-suite.log 2>&1`
+      : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> /root/step10-suite.log 2>&1 || exit $?; done`)
+    : (function doctorFirst(): string {
+      /**
+       One round of the doctor-first run.
+       */
+      const oneRound = [
+        `rm --force ${INSTALLED_ROOT_HALF_PATH}`,
+        `${runLineOf(doctorNames,)} >> /root/step10-suite.log 2>&1 || status=$?`,
+        ...((remainingNames.length === 0)
+          ? []
+          : [`${runLineOf(remainingNames,)} >> /root/step10-suite.log 2>&1 || status=$?`]),
+      ].join('; ',);
+      return (repeats === 1)
+        ? `status=0; ${oneRound}; exit "$status"`
+        : `status=0; for round in ${rounds}; do ${oneRound}; done; exit "$status"`;
+    })();
+  /**
    When this guest's suite share started.
    */
   const suiteStart = Date.now();
@@ -129,7 +180,7 @@ export async function runSuiteShare({
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',
       'rm --force "$marker" "$log"',
-      `setsid sh -c ${shellQuote(repeats === 1 ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > /root/step10-suite.log 2>&1` : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> /root/step10-suite.log 2>&1 || exit $?; done`,)} &`,
+      `setsid sh -c ${shellQuote(suiteCommand,)} &`,
       'pid=$!',
       'last=""',
       'stalled=0',
