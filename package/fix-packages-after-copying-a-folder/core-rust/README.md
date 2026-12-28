@@ -30,7 +30,14 @@ holding the three repairs and the words they print:
   with the files below it that answer one part of it.
 - `quoting_bytes_for_a_shell_command.rs`:
   the one spelling of a path or a word inside a command a person reads,
-  which every file that prints one asks for.
+  which every file that prints one asks for:
+  one single-piece spelling for bash,
+  zsh,
+  ksh,
+  fish and pwsh 7+ when one exists,
+  and otherwise the bash,
+  zsh,
+  ksh and fish form with a sentence naming the pwsh form or that pwsh cannot pass the name.
 
 ## What a caller hands it
 

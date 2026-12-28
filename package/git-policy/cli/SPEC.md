@@ -3868,15 +3868,24 @@ because `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodule
 (`fatal: Unable to create '.../index.lock': File exists`) and `git status` in the worktree still works,
 so nothing else would say why every write to it fails.
 Every path this report prints stands inside a command the person copies,
-so it is quoted the way a shell reads a word back
+so it is quoted the way bash,
+zsh,
+ksh,
+fish and pwsh 7+ read a word back
 (`monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command`,
 the one owner of that spelling,
 `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/quoting_bytes_for_a_shell_command.rs`):
 bare when every byte is one a shell leaves alone,
-single quotes around the rest,
+one pair of single quotes around a printable value with no apostrophe or unsafe backslash,
+one pair of double quotes around an apostrophe with no characters any of the shells expands inside double quotes,
 and `"$(printf '\ooo…')"` for a control byte or a byte that is not UTF-8,
-with a line break printed as the line break itself
-(the four shells that form is measured in are named in the module's own doc).
+with a line break and a tab printed as themselves
+(the shells that form is measured in are named in the module's own doc).
+A word with no spelling all five read takes the bash,
+zsh,
+ksh and fish form,
+and the report line ends with one sentence saying the command is not for pwsh and naming what to type there,
+or that pwsh cannot pass a byte that is not UTF-8.
 A path holding `$`,
 a backquote,
 a quote,
@@ -21384,10 +21393,16 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
 #### Messages as printed
 
 Every line starts with `monochromatic-git-policy-cli: `,
-and every path is quoted for a shell (a plain name as it is,
-other printable names in single quotes with `\'` for a quote and `\\` for a backslash,
-spelled outside them,
-names with a control character or a byte that is not UTF-8 as `"$(printf '\ooo…')"`),
+and every path is quoted for bash,
+zsh,
+ksh,
+fish and pwsh 7+ (a plain name as it is,
+other printable names in one pair of single quotes,
+or one pair of double quotes when an apostrophe stands in them,
+and names with no common spelling in the bash,
+zsh,
+ksh and fish form with a sentence naming the pwsh word or that pwsh cannot pass the name;
+a control character or a byte that is not UTF-8 is written `"$(printf '\ooo…')"`),
 so the command can be pasted and a terminal escape in a file name is never printed raw.
 
 A process's name is not this program's text either:
