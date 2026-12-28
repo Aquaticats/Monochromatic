@@ -44,7 +44,8 @@ and on Namespace machines,
 and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
 The run ends with its last check;
 checks whose machine is fixed count with the time they end,
-and after each move the check that now ends last is asked about.
+and after each move the check that now ends last is asked about:
+it moves too when the run then ends another twelve minutes sooner.
 The plan decides once,
 hands the answer to each shard matrix,
 and logs the run's end on GitHub's machines,

@@ -161,8 +161,9 @@ function allCanMoveOf({
 
  The checks ending last are asked about first. Moving none of them, or moving one that a fixed check or another check
  ending there still holds behind, lowers the run's end by nothing, so that set moves only when every check ending last is
- movable. After a move the question is asked again for the checks that now end last, until the run ends at least the
- saving sooner or no move can lower it. A set that never reaches the saving moves nothing.
+ movable. After a move the question is asked again for the checks that now end last, until no move can lower the end.
+ The moves up to the first end that is the saving sooner are taken; further ones only when the run then ends the saving
+ sooner once more. A set that never reaches the saving moves nothing.
 
  @param checks - every check the plan selected, with its end on GitHub's machines and, when it may move, on Namespace
 
@@ -201,7 +202,15 @@ export function whichChecksTakeNamespace({
     moved: new Set<string>(),
     endMilliseconds: githubEndMilliseconds,
   };
-  while ((githubEndMilliseconds - state.endMilliseconds) < savingMilliseconds) {
+  /**
+   The last move that paid: nothing moved at first.
+   */
+  const paid = {
+    moved: new Set<string>(),
+    endMilliseconds: githubEndMilliseconds,
+  };
+  // Every round moves at least one check more, so there are never more rounds than checks.
+  for (;;) {
     /**
      The checks ending at the run's current end.
      */
@@ -226,21 +235,20 @@ export function whichChecksTakeNamespace({
     },);
     if (nextEnd >= state.endMilliseconds) break;
     state.endMilliseconds = nextEnd;
+    if ((paid.endMilliseconds - nextEnd) >= savingMilliseconds) {
+      paid.moved = new Set(state.moved,);
+      paid.endMilliseconds = nextEnd;
+    }
   }
-  if ((githubEndMilliseconds - state.endMilliseconds) < savingMilliseconds) return {
-    moved: [],
-    githubEndMilliseconds,
-    namespaceEndMilliseconds: githubEndMilliseconds,
-  };
   return {
     moved: checks.filter(function isMoved(check: CheckEndOnMachines,): boolean {
-      return state.moved
+      return paid.moved
         .has(check.id,);
     },)
       .map(function idOf(check: CheckEndOnMachines,): string {
         return check.id;
       },),
     githubEndMilliseconds,
-    namespaceEndMilliseconds: state.endMilliseconds,
+    namespaceEndMilliseconds: paid.endMilliseconds,
   };
 }
