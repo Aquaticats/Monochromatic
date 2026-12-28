@@ -85,7 +85,7 @@ export const ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES = 'without-origin-snapsho
  The gut checkouts the suite makes: the add suite's fixture and the origin snapshot arm's checkout.
  */
 export const ZED_GUEST_CHECKOUT_PATH_PATTERN =
-  '/{home/zfs-step-10-fixture/monochromatic-git-checkout,frozenlooker/Monochromatic,zfs-other-guest-modules/*,root/sweep-*,root/removal-force-arm-*/checkout,root/mount-handler-adoption-*/checkout,root/zfs-doctor-fixture/checkout}';
+  '/{home/zfs-step-10-fixture/monochromatic-git-checkout,home/frozenlooker/Monochromatic,home/zfs-other-guest-modules/*,root/sweep-*,root/removal-force-arm-*/checkout,root/mount-handler-adoption-*/checkout,root/zfs-doctor-fixture/checkout}';
 
 /**
  The account homes the suite's checkouts belong to: root, the delegated account and the origin arm's accounts.
