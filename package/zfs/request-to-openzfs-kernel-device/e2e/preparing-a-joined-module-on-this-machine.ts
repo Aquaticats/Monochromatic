@@ -161,7 +161,6 @@ async function prepareSanoidOnThisMachine(options: Options,): Promise<void> {
     'measured=$(perl /opt/sanoid-2.3.0/sanoid --version)',
     'case "$measured" in *2.3.0*) ;; *) echo "the archive is not 2.3.0: $measured" >&2; exit 1;; esac',
     'echo "measured $measured from the archive" >> /root/sanoid-install.log',
-    'rm --force /usr/sbin/sanoid',
     'tail --lines=6 /root/sanoid-install.log',
   ].join('\n',);
   await guest({
@@ -202,7 +201,7 @@ async function prepareMountProtocolOnThisMachine(options: Options,): Promise<voi
     `zfs snapshot ${STEP7_CLONE_SNAPSHOT}`,
     `zfs clone -o mountpoint=legacy ${STEP7_CLONE_SNAPSHOT} ${STEP7_CLONE}`,
     `mkdir --parents $(dirname ${STEP7_ZEDLET})`,
-    `printf '%s\n' '#!/bin/sh' 'printf "zedlet %s %s %s %s %s\\n" "$(date +%s%N)" "$ZEVENT_CLASS" "$ZEVENT_HISTORY_DSNAME" "$ZEVENT_POOL" "$ZEVENT_HISTORY_INTERNAL_STR" >> ${STEP7_ZEDLET_LOG}.wrong' > ${STEP7_ZEDLET}`,
+    `printf '%s\n' '#!/bin/sh' 'printf "zedlet %s %s %s %s %s\\n" "$(date +%s%N)" "$ZEVENT_CLASS" "$ZEVENT_HISTORY_DSNAME" "$ZEVENT_POOL" "$ZEVENT_HISTORY_INTERNAL_STR" >> ${STEP7_ZEDLET_LOG}' > ${STEP7_ZEDLET}`,
     `chmod 0755 ${STEP7_ZEDLET}`,
     'systemctl stop zfs-zed.service 2>/dev/null || true',
     'systemctl start zfs-zed.service',
@@ -375,7 +374,6 @@ export async function primeJoinedModuleOnThisMachine({
     'wait_for_receipt "$unmounting" /opt/lost-events/pending-unmount',
     'echo "LOST-EVENT pending-unmount=$(cat /opt/lost-events/pending-unmount)"',
     'echo "LOST-EVENT cases-done"',
-    'echo grew > /opt/lost-events/passes-around-dropped',
     'cat /opt/lost-events/delivery.log',
   ].join('\n',);
   await guest({
