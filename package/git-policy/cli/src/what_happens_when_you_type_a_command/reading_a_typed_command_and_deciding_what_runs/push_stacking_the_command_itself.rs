@@ -202,8 +202,9 @@ pub(crate) fn the_push_itself(
     // const noted = held !== 'leftToGit' ? noteRemoteTrackingValues(git) : new Map();
     // ```
     let cwd: Option<std::path::PathBuf> = forward.start_directory.clone();
-    let git_before_push: Option<PushGit> = match cwd.as_ref() {
-        Some(directory) => Some(PushGit {
+    let mut git_before_push: Option<PushGit> = None;
+    if let Some(directory) = cwd.as_ref() {
+        git_before_push = Some(PushGit {
             real_git: forward.real_git.clone(),
             cwd: directory.clone(),
             environment: environment_with_overlay(
@@ -211,9 +212,8 @@ pub(crate) fn the_push_itself(
                 forward.overlay.as_slice(),
             ),
             lfs: false,
-        }),
-        None => None,
-    };
+        });
+    }
     let noted: NotedRemoteTracking = if forward.held != HeldJudgement::LeftToGit {
         match git_before_push.as_ref() {
             Some(git) => note_remote_tracking_values(git),

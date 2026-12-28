@@ -130,7 +130,7 @@ fn refspecs_of_moved_updates(
             return None;
         }
         match remote.as_deref() {
-            Some(seen) if seen != update.remote_name.as_str() => return None,
+            Some(known) if known != update.remote_name.as_str() => return None,
             Some(_) => {}
             None => remote = Some(update.remote_name.clone()),
         }
