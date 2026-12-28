@@ -507,7 +507,7 @@ impl Controller {
     ///      Staging the next track retired the audible track's own measurement.
     ///      Its result may have come in meanwhile and reached only the rows and the table,
     ///      or it is still on its way,
-    ///      and without this the track would play at the ceiling gain to its end.
+    ///      and without this the track would play at the unknown-level start gain to its end.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

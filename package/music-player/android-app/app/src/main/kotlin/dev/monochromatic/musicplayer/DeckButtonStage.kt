@@ -57,6 +57,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+// What:     `import androidx.compose.ui.semantics.traversalIndex` is the number Compose sorts nodes by in the order
+//           it gives Android for TalkBack.
+// Why:      The round button takes the unfolded deck's own number so a screen reader reaches it where the deck stood.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { traversalIndex } from "compose/ui/semantics";
+// ```
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -163,7 +172,7 @@ private data class DeckShape(val pose: DeckPose) : Shape {
  * ```ts
  * function deckStage(props: { state: DeckButtonState; dockShare: number; between: number; face: DeckFace;
  *     modeText: string; deck: () => View; page: (slot: () => View) => View; onOccupied(height: number): void;
- *     paneEnd?: number; keyboard?: Insets }): View
+ *     paneEnd?: number; keyboard?: Insets; faceTraversalIndex?: number | null }): View
  * ```
  *
  * @param state what the button remembers.
@@ -177,6 +186,8 @@ private data class DeckShape(val pose: DeckPose) : Shape {
  * @param paneEnd room the start pane of two keeps free at its end, for the crease.
  * @param keyboard the keyboard's insets where [modifier] lifts the stage above the keyboard, so the bar below it is
  *     not counted a second time.
+ * @param faceTraversalIndex the reading-order number the round button takes in an unfolded page, or null to keep
+ *     geometry order on the folded cover.
  */
 @Composable
 internal fun deckStage(
@@ -190,6 +201,7 @@ internal fun deckStage(
     modifier: Modifier = Modifier,
     paneEnd: Dp = 0.dp,
     keyboard: WindowInsets = WindowInsets(0),
+    faceTraversalIndex: Float? = null,
     page: @Composable (slot: @Composable () -> Unit) -> Unit,
 ) {
     /** Whether the button and the deck may travel, or change places at once (D172). */
@@ -295,7 +307,13 @@ internal fun deckStage(
                     drawPath(path = shown, color = outline, style = Stroke(DeckButtonValues.EDGE_DP.dp.toPx()))
                 }
                 .clickable(role = Role.Button, onClickLabel = "Open the playback controls") { state.open = true }
-                .semantics(mergeDescendants = true) { contentDescription = spoken },
+                .semantics(mergeDescendants = true) {
+                    contentDescription = spoken
+                    // An unfolded page gives the button its deck's place in reading order; the cover keeps none.
+                    if (faceTraversalIndex != null) {
+                        traversalIndex = faceTraversalIndex
+                    }
+                },
         ) {
             deckButtonQuarters(face)
         }

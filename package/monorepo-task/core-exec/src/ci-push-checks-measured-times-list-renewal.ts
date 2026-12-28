@@ -5,13 +5,21 @@
  */
 
 import { MEASURED_TIME_LISTS, } from './ci-push-checks-measured-time.ts';
-import { measurementsOfLog, } from './ci-push-checks-measured-times-log.ts';
+import {
+  measurementsOfLog,
+  stoppedMeasurementsOfLog,
+} from './ci-push-checks-measured-times-log.ts';
 import RENEWAL from './ci-push-checks-measured-times-config.data.json' with { type: 'json', };
 
 /**
  How many leading path parts name a package folder, as in `package/a/core`.
  */
 const PACKAGE_FOLDER_PARTS = 3;
+
+/**
+ How much a stopped task counts past its limit, so it is strictly longer than the limit on every GitHub machine.
+ */
+const STOPPED_TASK_EXTRA_MILLISECONDS = 1;
 
 /**
  One list file's path and renewed text.
@@ -180,6 +188,8 @@ function currentTableOf({
 
  @param measurements - each item's times in the newest runs
 
+ @param stopped - each item's task limit when a newest run stopped its task at that limit
+
  @param pathExists - whether a package or file path still exists in the tree
 
  @returns the renewed table and whether it differs from the current one
@@ -190,11 +200,13 @@ async function renewedTableOf({
   name,
   text,
   measurements,
+  stopped,
   pathExists,
 }: {
   readonly name: string;
   readonly text: string;
   readonly measurements: ReadonlyMap<string, readonly number[]>;
+  readonly stopped: ReadonlyMap<string, number>;
   readonly pathExists: (path: string) => Promise<boolean>;
 },): Promise<{
   readonly table: Map<string, number>;
@@ -215,8 +227,20 @@ async function renewedTableOf({
   for (const key of new Set([
     ...before.keys(),
     ...measurements.keys(),
+    ...stopped.keys(),
   ],)) {
     if (!(await pathExists(key,))) continue;
+    /**
+     The task limit that stopped this item, when a newest run stopped it.
+     */
+    const stoppedLimit = stopped.get(key,);
+    if (stoppedLimit !== undefined) {
+      after.set(
+        key,
+        stoppedLimit + STOPPED_TASK_EXTRA_MILLISECONDS,
+      );
+      continue;
+    }
     /**
      The item's times in the newest runs.
      */
@@ -381,6 +405,43 @@ export async function renewedMeasuredTimeFiles({
    */
   const measurements = measurementsByListOf({ logs, },);
   /**
+   The tasks whose newest GitHub observation is a stop at their limit, by list name and item.
+   */
+  const stopped = new Map<string, Map<string, number>>();
+  /**
+   The list and item pairs already observed in an earlier log, newest first.
+   */
+  const observed = new Set<string>();
+  for (const log of logs) {
+    for (const [list, items,] of stoppedMeasurementsOfLog({ text: log, },)) {
+      /**
+       The stopped items of this list so far.
+       */
+      const stoppedItems = stopped.get(list,) ?? new Map<string, number>();
+      for (const [item, limit,] of items) {
+        /**
+         The key of this list and item.
+         */
+        const key = `${list}\n${item}`;
+        if (observed.has(key,)) continue;
+        observed.add(key,);
+        stoppedItems.set(
+          item,
+          limit,
+        );
+      }
+      stopped.set(
+        list,
+        stoppedItems,
+      );
+    }
+    for (const [list, items,] of measurementsOfLog({ text: log, },)) {
+      for (const item of items.keys()) {
+        observed.add(`${list}\n${item}`,);
+      }
+    }
+  }
+  /**
    Each changed list file.
    */
   const files: MeasuredTimeFile[] = [];
@@ -400,6 +461,7 @@ export async function renewedMeasuredTimeFiles({
       name: spec.name,
       text,
       measurements: measurements.get(spec.name,) ?? new Map<string, readonly number[]>(),
+      stopped: stopped.get(spec.name,) ?? new Map<string, number>(),
       pathExists,
     },);
     if (changed) files.push({

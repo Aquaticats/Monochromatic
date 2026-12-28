@@ -303,6 +303,7 @@ export async function planMachinesOf({
         id: decision.id,
         githubEndMilliseconds: ends.githubEndMilliseconds,
         ...(ends.namespaceEndMilliseconds === undefined ? {} : { namespaceEndMilliseconds: ends.namespaceEndMilliseconds, }),
+        ...(ends.overTaskLimit === true ? { overTaskLimit: true, } : {}),
       },);
       for (const line of ends.assumptions) assumptions.add(line,);
       continue;

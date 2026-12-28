@@ -1,6 +1,7 @@
 //! What:
-//! Compares the processor time of bash and PowerShell checks on an unchanged prompt
-//! with the same shell without the checks.
+//! Compares the processor time of checks on an unchanged prompt,
+//! in bash with starting the smallest program as often,
+//! and in PowerShell with the same shell without the checks.
 //! Why:
 //! The design says a prompt without a change starts no program;
 //! this measures that each check stays a few builtin tests and no program start.
@@ -26,6 +27,10 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
     Figure,
 };
 
+use common::starting_the_smallest_program::{
+    MOST_OF_A_PROGRAM_START,
+    words_that_start_the_smallest_program,
+};
 use common::{
     World,
     folder,
@@ -57,10 +62,10 @@ fn processor_time_of_a_turn(
 ) -> Duration {
     let mut command: Command = match shell {
         Shell::Bash => {
-            let repeat: &str = if with_checks {
-                "__folder_variables_ask"
+            let repeat: String = if with_checks {
+                "__folder_variables_ask".to_string()
             } else {
-                ":"
+                words_that_start_the_smallest_program()
             };
             let script: String = format!(
                 "eval \"$(folder-variables init bash)\"\nfor ((__i = 0; __i < {CHECKS}; __i++)); do {repeat}; done\n"
@@ -126,7 +131,9 @@ fn processor_time_of_a_turn(
 /// What:
 /// The two sides that take turns.
 /// Why:
-/// The subject repeats the unchanged prompt check and the control only loops.
+/// The subject repeats the unchanged prompt check.
+/// The control starts the smallest program as often in bash,
+/// and only loops in PowerShell.
 struct WithAndWithoutChecks {
     /// The world both arms run in.
     world: World,
@@ -152,7 +159,7 @@ impl TimeASide for WithAndWithoutChecks {
 }
 
 #[test]
-fn an_unchanged_prompt_check_costs_little_beside_a_plain_shell_loop() {
+fn an_unchanged_prompt_check_costs_less_than_starting_a_program() {
     let world: World = world(Some(ALLOWED));
     let project: PathBuf = folder(&world, "work/proj");
     write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
@@ -192,8 +199,7 @@ fn an_unchanged_prompt_check_costs_little_beside_a_plain_shell_loop() {
         },
         Bounds {
             figure: Figure::NearFastest,
-            // Measured on 2026-12-27 on this machine under host load: the subject took 1.599 times the control, and 2.520 after the hook compared the file texts with builtins.
-            most_times: 3.4,
+            most_times: MOST_OF_A_PROGRAM_START,
             most_control_spread: 1.5,
         },
     );

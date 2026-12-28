@@ -151,4 +151,5 @@ mod ui_screen_projection;
 pub(crate) use ui_screen_projection::{
     model_of,
     project,
+    rows_in_the_shown_model,
 };

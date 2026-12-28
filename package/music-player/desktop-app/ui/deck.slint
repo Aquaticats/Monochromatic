@@ -76,6 +76,10 @@ component ModeSegment inherits Rectangle {
     in property <string> badge: "";
     // Tooltip text of this segment, with its shortcut.
     in property <string> tip: "";
+    // Spoken label for assistive technology, with the full folder name in the shuffle segment.
+    in property <string> spoken;
+    // Index of this order in the mode control, so assistive technology's delegated focus picks the chosen segment.
+    in property <int> mode-index: 0;
     // Fired when the user presses the segment.
     callback activated();
 
@@ -99,8 +103,6 @@ component ModeSegment inherits Rectangle {
     in property <length> check-slot;
     // Horizontal padding on each side of the content, passed from the deck.
     in property <length> content-pad;
-    // Spoken label for assistive technology, with the full folder name in the shuffle segment.
-    in property <string> spoken;
     // Content color of the segment's surface, which tints the hover and pressed layer of an unselected segment.
     property <color> layer-tint: Theme.on-surface;
     // Opacity of the hover or pressed layer of an unselected segment: 8 percent on hover and 12 percent while pressed,
@@ -255,10 +257,15 @@ component ModeSegment inherits Rectangle {
     // Whole segment is the touch target, never smaller than 48px tall because the parent sets the height.
     segment-touch := TouchArea {
         mouse-cursor: pointer;
+        // Every order is its own radio button for assistive technology, with its checked state and default action.
         accessible-role: radio-button;
         accessible-label: root.spoken;
         accessible-checkable: true;
         accessible-checked: root.selected;
+        accessible-item-index: root.mode-index;
+        accessible-action-default => {
+            root.activated();
+        }
         clicked => {
             Focus.ring-visible = false;
             root.activated();
@@ -351,7 +358,7 @@ export component TransportDeck inherits Rectangle {
     }
     // Where the selected mode's segment ends while the keyboard is on the mode control, else zero, and how high the
     // control is: a card too low for the whole control scrolls that segment into view (D162).
-    out property <length> keyboard-mode-bottom: !mode-stop.has-focus ? 0px : root.mode-y + root.seg-h
+    out property <length> keyboard-mode-bottom: !mode-control.has-focus ? 0px : root.mode-y + root.seg-h
         + (root.mode == 0 ? seg-0.y : root.mode == 1 ? seg-1.y : root.mode == 2 ? seg-2.y : seg-3.y);
     out property <length> mode-control-height: root.mode-h;
 
@@ -444,6 +451,27 @@ export component TransportDeck inherits Rectangle {
     // Rounds a length to the nearest whole pixel, so a box origin built from fractional text widths lands on a pixel.
     function round-px(value: length) -> length {
         return round(value / 1px) * 1px;
+    }
+
+    // Moves the seek bar to `seconds` and gives the screen reader that new time once.
+    function seek-to(seconds: float) {
+        root.spoken-position = seconds;
+        root.time-withheld = true;
+        withheld-time.restart();
+        root.seek(seconds);
+    }
+    // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
+    // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
+    // description that follows an empty one. So the description is empty first and the new time comes after it.
+    property <bool> time-withheld: false;
+    // 150 ms is longer than the pause between two repeats of a held key, so a held key gives one time at its end, and
+    // short enough that the time seems to answer the key.
+    withheld-time := Timer {
+        interval: 150ms;
+        running: root.time-withheld;
+        triggered => {
+            root.time-withheld = false;
+        }
     }
 
     // The confirmed desktop study leaves six logical pixels between the visible
@@ -634,6 +662,31 @@ export component TransportDeck inherits Rectangle {
     property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
     property <string> total-label: DeckLabels.clock(root.duration-seconds);
     property <string> duration-face: DeckLabels.clock-face(root.total-label, root.font-family);
+    // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
+    // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
+    // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
+    // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
+    property <float> spoken-position: 0;
+    // Position before the last change, which tells a jump from a song that plays on.
+    property <float> earlier-position: 0;
+    // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
+    // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
+    // and the seek keys move by five.
+    property <float> jump-seconds: 2;
+    changed position-seconds => {
+        if (!seek-stop.has-focus
+            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
+                && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
+            root.spoken-position = root.position-seconds;
+            if (seek-stop.has-focus) {
+                root.time-withheld = true;
+                withheld-time.restart();
+            }
+        }
+        root.earlier-position = root.position-seconds;
+    }
+    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
+    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
     // Measure the duration as drawn, independent of the changing elapsed time.
     m-time := Text {
         opacity: 0;
@@ -757,11 +810,6 @@ export component TransportDeck inherits Rectangle {
         width: root.slider-w;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: slider;
-        accessible-label: "Track position";
-        accessible-value: root.elapsed-label;
-        accessible-value-minimum: 0;
-        accessible-value-maximum: root.duration-seconds;
         pointer-event(event) => {
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
                 root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
@@ -781,31 +829,42 @@ export component TransportDeck inherits Rectangle {
     seek-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "seek";
+        spoken-name: "Track position";
+        accessible-role: slider;
+        accessible-value: root.spoken-time;
+        // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
+        // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
+        accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: root.duration-seconds;
         zone: 3;
         activates: false;
         x: root.slider-x;
         y: root.seek-y;
         width: root.slider-w;
         height: root.target;
+        lost => {
+            root.spoken-position = root.position-seconds;
+        }
         extra-key(event) => {
             if (root.keeps-tab && event.text == Key.Backtab) {
-                mode-stop.focus();
+                mode-control.focus();
                 return true;
             }
             if (event.text == Key.LeftArrow) {
-                root.seek(max(0, root.position-seconds - 5));
+                root.seek-to(max(0, root.position-seconds - 5));
                 return true;
             }
             if (event.text == Key.RightArrow) {
-                root.seek(min(root.duration-seconds, root.position-seconds + 5));
+                root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
                 return true;
             }
             if (event.text == Key.Home) {
-                root.seek(0);
+                root.seek-to(0);
                 return true;
             }
             if (event.text == Key.End) {
-                root.seek(root.duration-seconds);
+                root.seek-to(root.duration-seconds);
                 return true;
             }
             return false;
@@ -841,9 +900,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: "Previous track";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.previous();
@@ -886,6 +942,8 @@ export component TransportDeck inherits Rectangle {
     prev-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "previous";
+        spoken-name: "Previous track";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x;
         y: root.transport-y;
@@ -916,9 +974,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: root.playing ? "Pause" : "Play";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.toggle-play();
@@ -972,6 +1027,8 @@ export component TransportDeck inherits Rectangle {
     play-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "play";
+        spoken-name: root.playing ? "Pause" : "Play";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x + root.target + root.control-gap;
         y: root.transport-y;
@@ -999,9 +1056,6 @@ export component TransportDeck inherits Rectangle {
         width: root.target;
         height: root.target;
         mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: "Next track";
-        accessible-description: root.output-description;
         clicked => {
             Focus.ring-visible = false;
             root.next();
@@ -1044,6 +1098,8 @@ export component TransportDeck inherits Rectangle {
     next-stop := PlayerStop {
         enabled: Focus.player-active && !DeckState.disabled;
         label: "next";
+        spoken-name: "Next track";
+        accessible-description: root.output-description;
         zone: 5;
         x: root.transport-x + 2 * (root.target + root.control-gap);
         y: root.transport-y;
@@ -1222,34 +1278,35 @@ export component TransportDeck inherits Rectangle {
 
     // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
     // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
-    mode-control := Rectangle {
+    mode-control := PlayerStop {
         x: root.one-line ? root.round-px(root.transport-x + root.transport-w + root.one-gap) : root.pad-x;
         y: root.mode-y;
         width: root.one-line ? root.one-sum : root.avail;
         height: root.mode-h;
-
-        // Keyboard stop of the whole group: one Tab stop. The arrows move the selection, and the ring is drawn on the
-        // selected segment.
-        mode-stop := PlayerStop {
-            enabled: Focus.player-active && !DeckState.disabled;
-            label: "mode-group";
-            zone: 4;
-            activates: false;
-            extra-key(event) => {
-                if (root.keeps-tab && event.text == Key.Tab) {
-                    seek-stop.focus();
-                    return true;
-                }
-                if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
-                    root.select-mode(max(0, root.mode - 1));
-                    return true;
-                }
-                if (event.text == Key.RightArrow || event.text == Key.DownArrow) {
-                    root.select-mode(min(3, root.mode + 1));
-                    return true;
-                }
-                return false;
+        enabled: Focus.player-active && !DeckState.disabled;
+        label: "mode-group";
+        // One Tab stop for the whole group; the arrows move the selection, and the ring is drawn on the selected
+        // segment. Assistive technology sees the group as a radio group whose four options are the segments; delegated
+        // focus reports the chosen segment itself, so the focused node is the current order once and object navigation
+        // still reaches all four orders.
+        accessible-role: radio-group;
+        accessible-delegate-focus: root.mode;
+        zone: 4;
+        activates: false;
+        extra-key(event) => {
+            if (root.keeps-tab && event.text == Key.Tab) {
+                seek-stop.focus();
+                return true;
             }
+            if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
+                root.select-mode(max(0, root.mode - 1));
+                return true;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.DownArrow) {
+                root.select-mode(min(3, root.mode + 1));
+                return true;
+            }
+            return false;
         }
         // Top segment and left column positions per mode, with the shared hairlines removed. In one row the segments fill the
         // control from its left edge, because the Shuffle segment takes the width the others leave (D136).
@@ -1267,6 +1324,7 @@ export component TransportDeck inherits Rectangle {
             check-slot: root.check-slot;
             content-pad: root.content-pad;
             spoken: "Repeat track";
+            mode-index: 0;
             font-family: root.font-family;
             radius-tl: root.outer-r;
             radius-tr: root.rows == 4 ? root.outer-r : 0px;
@@ -1289,6 +1347,7 @@ export component TransportDeck inherits Rectangle {
             check-slot: root.check-slot;
             content-pad: root.content-pad;
             spoken: "Play in order";
+            mode-index: 1;
             font-family: root.font-family;
             radius-tr: root.rows == 2 ? root.outer-r : 0px;
             activated => {
@@ -1311,6 +1370,7 @@ export component TransportDeck inherits Rectangle {
             check-slot: root.check-slot;
             content-pad: root.content-pad;
             spoken: "Shuffle " + root.shuffle-folder-label;
+            mode-index: 2;
             font-family: root.font-family;
             radius-bl: root.rows == 2 ? root.outer-r : 0px;
             activated => {
@@ -1331,6 +1391,7 @@ export component TransportDeck inherits Rectangle {
             check-slot: root.check-slot;
             content-pad: root.content-pad;
             spoken: "Shuffle all folders";
+            mode-index: 3;
             font-family: root.font-family;
             radius-tr: root.rows == 1 ? root.outer-r : 0px;
             radius-br: root.outer-r;
@@ -1352,7 +1413,7 @@ export component TransportDeck inherits Rectangle {
             radius-tr: seg-0.radius-tr;
             radius-br: seg-0.radius-br;
             radius-bl: seg-0.radius-bl;
-            active: mode-stop.ring && root.mode == 0;
+            active: mode-control.ring && root.mode == 0;
         }
         FocusRing {
             x: seg-1.x;
@@ -1363,7 +1424,7 @@ export component TransportDeck inherits Rectangle {
             radius-tr: seg-1.radius-tr;
             radius-br: seg-1.radius-br;
             radius-bl: seg-1.radius-bl;
-            active: mode-stop.ring && root.mode == 1;
+            active: mode-control.ring && root.mode == 1;
         }
         FocusRing {
             x: seg-2.x;
@@ -1374,7 +1435,7 @@ export component TransportDeck inherits Rectangle {
             radius-tr: seg-2.radius-tr;
             radius-br: seg-2.radius-br;
             radius-bl: seg-2.radius-bl;
-            active: mode-stop.ring && root.mode == 2;
+            active: mode-control.ring && root.mode == 2;
         }
         FocusRing {
             x: seg-3.x;
@@ -1385,7 +1446,7 @@ export component TransportDeck inherits Rectangle {
             radius-tr: seg-3.radius-tr;
             radius-br: seg-3.radius-br;
             radius-bl: seg-3.radius-bl;
-            active: mode-stop.ring && root.mode == 3;
+            active: mode-control.ring && root.mode == 3;
         }
         KeyBadge {
             x: parent.width - self.width;

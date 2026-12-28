@@ -108,7 +108,11 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 # "1.18.1" here is Cargo's default caret requirement (">=1.18.1, <2.0.0"), not an
 # exact pin, the same as i-slint-backend-winit and slint-build in this file.
-slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", ] }
+# `unstable-fontique-012` exposes Slint's shared fontique collection so the Windows build can append
+# installed Chinese font families to the Han fallback list (slint-ui/slint#14829). Remove the feature
+# and the call in src/main_startup_backend.rs once a parley release after 0.14.0 (or the Slint release
+# carrying it) includes parley PR #689.
+slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", "unstable-fontique-012", ] }
 symphonia = { workspace = true, features = ["all"] }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
 # and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it

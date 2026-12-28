@@ -19,86 +19,48 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 The owner chose what 1.0 waits for on 2026-12-28
 ([D197](../../package/music-player/design/decisions.md)).
 What is left of it (**Written by Claude**).
-Two branches collect the work,
-and neither is on `main` yet.
+All of it is on `main` since 2026-12-28,
+and no release has it:
 
-1.  `fix/music-player-quieter-unknown-start-chinese-fonts-and-spoken-control-names`,
-    the desktop app and the start at -3 dB.
-    Finished on it:
-    - A song whose level is not known starts at -3 dB in both apps
-      (D198,
-      [7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
-    - An English Windows draws the simplified Chinese characters it left out,
-      seen in a guest
-      ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359)).
-      The start of the player adds the installed Chinese fonts until a `parley` after 0.14.0 carries its own mend
-      (`src/slint_han_fallback_fonts.rs`).
-    - A screen reader hears every control,
-      the time on the seek bar,
-      the messages,
-      and the rows of the song list,
-      the folder names and Search
-      ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348),
-      [7369](https://github.com/Aquaticats/Monochromatic/issues/7369)).
-      Heard with Orca 51.2 in a container.
+- A song whose level is not known starts at -3 dB in both apps
+  (D198,
+  [7341](https://github.com/Aquaticats/Monochromatic/issues/7341)).
+- An English Windows draws the simplified Chinese characters it left out
+  ([7359](https://github.com/Aquaticats/Monochromatic/issues/7359)).
+  The start of the player adds the installed Chinese fonts until a `parley` after 0.14.0 carries its own mend
+  (`src/slint_han_fallback_fonts.rs`).
+- A screen reader hears every page of the desktop app
+  ([7348](https://github.com/Aquaticats/Monochromatic/issues/7348),
+  [7368](https://github.com/Aquaticats/Monochromatic/issues/7368),
+  [7369](https://github.com/Aquaticats/Monochromatic/issues/7369),
+  [7370](https://github.com/Aquaticats/Monochromatic/issues/7370)).
+  Heard with Orca on Linux
+  ([record](../audit/music-player-desktop-every-page-heard-with-orca-2026-12-28.md));
+  Narrator,
+  NVDA and VoiceOver were never heard.
+- What TalkBack said wrong on Android is right
+  ([7362](https://github.com/Aquaticats/Monochromatic/issues/7362),
+  D201,
+  [7363](https://github.com/Aquaticats/Monochromatic/issues/7363),
+  [7364](https://github.com/Aquaticats/Monochromatic/issues/7364),
+  [7365](https://github.com/Aquaticats/Monochromatic/issues/7365),
+  [7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
+  Heard on an emulator after the mends
+  ([record](../audit/music-player-android-the-mends-heard-with-talkback-2026-12-28.md));
+  one mend came after that run and is checked by tests only,
+  that the media Next key makes the position slider say the time of the new song alone.
+- Search finds words inside Chinese,
+  Japanese and Korean names
+  ([7339](https://github.com/Aquaticats/Monochromatic/issues/7339)).
 
-    Being written,
-    each on a branch of its own that starts from this one:
-    - rows as places in a list,
-      because Orca calls every song a toggle button that is not pressed
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-row-the-keyboard-is-on`);
-    - the rows of Settings
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-settings-row-the-keyboard-is-on`);
-    - the menu of a song
-      (`fix/music-player-desktop-app-a-screen-reader-hears-the-song-menu-entry-the-keyboard-is-on`);
-    - Return on the folder button
-      (`fix/music-player-desktop-app-return-on-the-folder-button-puts-the-keyboard-in-the-folder-names`,
-      [7368](https://github.com/Aquaticats/Monochromatic/issues/7368)).
-
-    Then one run with Orca over every page,
-    `push-checks.yml`,
-    one run of `music-player-tests-on-windows-and-mac.yml` for all of it,
-    and the merge.
-2.  `fix/music-player-android-everything-talkback-said-wrong`,
-    what TalkBack said wrong on Android.
-    The pass from item to item was done on 2026-12-28
-    ([record](../audit/music-player-android-heard-with-talkback-item-by-item-2026-12-28.md)).
-    Finished on it:
-    the order on the unfolded screen
-    ([7362](https://github.com/Aquaticats/Monochromatic/issues/7362),
-    D201)
-    and the name of the search field
-    ([7367](https://github.com/Aquaticats/Monochromatic/issues/7367)).
-
-    Being written:
-    - the two sliders,
-      which must stay quiet while a song plays
-      (`fix/music-player-android-talkback-hears-the-name-and-the-time-of-a-slider`,
-      [7363](https://github.com/Aquaticats/Monochromatic/issues/7363));
-    - the count of the play orders
-      (`fix/music-player-android-talkback-counts-the-four-play-orders-right`,
-      [7364](https://github.com/Aquaticats/Monochromatic/issues/7364));
-    - "Current track" on the row of the current song
-      (`fix/music-player-android-talkback-calls-the-current-song-the-current-track`,
-      [7365](https://github.com/Aquaticats/Monochromatic/issues/7365)).
-
-    Then one run with TalkBack on an emulator over the same pages,
-    with ten seconds of rest on the position slider while a song plays
-    and with the hints that come after a pause,
-    then `push-checks.yml` and the merge.
-3.  A plain release with everything the alphas brought,
-    when the owner says so.
-    The work after 0.2.1-alpha.6 gets no release of its own,
-    not even an alpha
-    ([D200](../../package/music-player/design/decisions.md)).
-
-Search finds words inside Chinese,
-Japanese and Korean names on `main` since 2026-12-28
-([7339](https://github.com/Aquaticats/Monochromatic/issues/7339));
-no release has it yet.
+What is left is a plain release with everything the alphas brought,
+when the owner says so.
+The work after 0.2.1-alpha.6 gets no release of its own,
+not even an alpha
+([D200](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
-Those from 7339 to 7369 were each checked in the code or by a run before they were opened on 2026-12-28,
+Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,
 and they name no mend.
 Three of them are closed:
 7344,

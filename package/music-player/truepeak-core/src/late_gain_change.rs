@@ -15,20 +15,29 @@
 //!  Once the target is reached,
 //!  every sample costs one multiplication by the fixed gain times the user's volume.
 
-/// Import the gain of a track whose own gain is not known.
 /// What:
-///     `CEILING` is the linear gain of -1 dBTP,
-///     about `0.891`,
-///     from this crate's gain math.
+///      `pub const UNMEASURED_START_GAIN: f32 = 0.707_945_76;`.
+///  The linear gain a song starts at while its own level is not known:
+///  10^(-3/20),
+///  which is -3 dB,
+///  written as precisely as an `f32` holds it.
+///  `f32` (sibling `f64`) because it is a gain like the measured ones and the samples.
 /// Why:
-///     A starting gain that cannot be used says nothing about the track,
-///     and the start-level design lets no track play at full level unless its measurement says so.
+///      The song plays at once,
+///  below the ceiling of -1 dBTP,
+///  and moves to its own level when that arrives.
+///  A starting gain that cannot be used says nothing about the song either and starts it here.
+/// Gotcha:
+///      It stands here and not beside `CEILING` in `gain.rs`.
+///  That file is in `MEASURING_SOURCES` (`measuring_code.rs`):
+///  a change of it gives the measuring code a new identity,
+///  and then both apps measure every song of every library anew.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CEILING } from './gain.ts';
+/// const UNMEASURED_START_GAIN = 10 ** (-3 / 20); // -3 dB, approximately 0.70794576
 /// ```
-use crate::gain::CEILING;
+pub const UNMEASURED_START_GAIN: f32 = 0.707_945_76;
 
 /// What:
 ///      `pub const MAX_LEVEL_CHANGE_DB_PER_SECOND: f64 = 1.0;`.
@@ -323,14 +332,14 @@ impl LateGainChange {
     ///  even while the track before it was in the middle of a slow level change.
     /// Gotcha:
     ///    A starting gain that is zero,
-    ///      negative or not finite falls back to `CEILING`,
-    ///  the start of a track that was never measured;
+    ///      negative or not finite falls back to `UNMEASURED_START_GAIN`,
+    ///  the start of a track whose level is not known;
     ///  a gain above one is clamped to `1.0`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// startTrack(sampleRate: number, channels: number, startingGain: number): void {
-    ///   const gain = validGain(startingGain) ?? CEILING;
+    ///   const gain = validGain(startingGain) ?? UNMEASURED_START_GAIN;
     ///   this.sampleRate = sampleRate;
     ///   this.channels = channels;
     ///   this.currentGain = gain;
@@ -346,18 +355,18 @@ impl LateGainChange {
         channels: u16,
         starting_gain: f32,
     ) {
-        // What:     `let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(CEILING));`.
-        //           `.unwrap_or(...)` takes the value out of `Some`, or substitutes the ceiling
-        //           gain when `valid_gain` returned `None`, dropping the absent value.
-        //           `f64::from(CEILING)` widens the `f32` constant without losing anything.
-        // Why:      An unusable starting gain starts the track like an unmeasured one, never at
+        // What:     `let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(UNMEASURED_START_GAIN));`.
+        //           `.unwrap_or(...)` takes the value out of `Some`, or substitutes the unknown-level
+        //           start gain when `valid_gain` returned `None`, dropping the absent value.
+        //           `f64::from(UNMEASURED_START_GAIN)` widens the `f32` constant without losing anything.
+        // Why:      An unusable starting gain starts the track like one whose level is not known, never at
         //           full level, and neither poisons the track nor panics.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const settledGain = validGain(startingGain) ?? CEILING;
+        // const settledGain = validGain(startingGain) ?? UNMEASURED_START_GAIN;
         // ```
-        let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(CEILING));
+        let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(UNMEASURED_START_GAIN));
         // What:     Store the new stream shape, the settled level in both gain fields, a
         //           factor of `1.0` so no frame moves it, and a fresh change starting at that
         //           gain after zero frames.

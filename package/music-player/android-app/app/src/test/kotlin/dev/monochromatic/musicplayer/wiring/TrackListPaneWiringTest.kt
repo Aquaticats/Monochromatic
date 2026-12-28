@@ -18,9 +18,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -122,25 +121,25 @@ class TrackListPaneWiringTest {
     private fun countNodesWithText(title: String): Int =
         composeTestRule.onAllNodes(hasText(title)).fetchSemanticsNodes().size
 
-    // What:     `@Test fun onlyThePlayingRowIsMarkedSelected()` checks which row carries the playing marker.
+    // What:     `@Test fun onlyThePlayingRowSaysItIsTheCurrentTrack()` checks which row tells TalkBack it is the current track.
     // Why:      The rows arrive unflagged, so the marker exists only if the pane passes the playing index to
     //           `rowWithPlayingFlag`; dropping the call, or its argument, leaves every row unmarked.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("one marked row", () => { render({ playing: 1003 }); expect(selected("Track 03")).toBe(true); });
+    // test("one marked row", () => { render({ playing: 1003 }); expect(current("Track 03")).toBe(true); });
     // ```
-    /** With the track at position 3 playing, that row is selected and its neighbours are not. */
+    /** With the track at position 3 playing, that row says it is the current track and its neighbours say no state. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun onlyThePlayingRowIsMarkedSelected() {
+    fun onlyThePlayingRowSaysItIsTheCurrentTrack() {
         /** Inputs of a host that is playing the track numbered 3. */
         val inputs = HostInputs()
         inputs.playing.value = libraryIndexOf(3)
         show(flatPage(count = 8), inputs)
-        composeTestRule.onNodeWithText(titleOf(3)).assertIsSelected()
-        composeTestRule.onNodeWithText(titleOf(2)).assertIsNotSelected()
-        composeTestRule.onNodeWithText(titleOf(4)).assertIsNotSelected()
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsNotSelected()
+        composeTestRule.onNodeWithText(titleOf(3)).assert(currentTrackRowState())
+        composeTestRule.onNodeWithText(titleOf(2)).assert(hasNoStateDescription())
+        composeTestRule.onNodeWithText(titleOf(4)).assert(hasNoStateDescription())
+        composeTestRule.onNodeWithText(titleOf(0)).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun theMarkerFollowsTheLibraryIndexNotThePosition()` checks the pane names the playing row by
@@ -150,9 +149,9 @@ class TrackListPaneWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("marker by index", () => { render({ playing: 1005 }); expect(selected("Track 05")).toBe(true); });
+    // test("marker by index", () => { render({ playing: 1005 }); expect(current("Track 05")).toBe(true); });
     // ```
-    /** The playing index 1005 marks the row of track 5, and the row at position 5 of a shifted page is not mistaken. */
+    /** The playing index 1005 says track 5 is the current track, and the row at position 5 of a shifted page is not mistaken. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theMarkerFollowsTheLibraryIndexNotThePosition() {
         /** Inputs of a host that is playing the track numbered 5. */
@@ -162,9 +161,9 @@ class TrackListPaneWiringTest {
         val shifted: List<TrackListEntry> =
             listOf(TrackListEntry.HeaderEntry(name = "Alpha", trackCount = 8)) + flatPage(count = 8)
         show(shifted, inputs)
-        composeTestRule.onNodeWithText(titleOf(5)).assertIsSelected()
-        composeTestRule.onNodeWithText(titleOf(6)).assertIsNotSelected()
-        composeTestRule.onNodeWithText(titleOf(4)).assertIsNotSelected()
+        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
+        composeTestRule.onNodeWithText(titleOf(6)).assert(hasNoStateDescription())
+        composeTestRule.onNodeWithText(titleOf(4)).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun theMarkerMovesWhenThePlayingTrackChanges()` checks a track change moves the marker.
@@ -173,9 +172,9 @@ class TrackListPaneWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("marker moves", () => { render({ playing: 1003 }); setPlaying(1005); expect(selected("Track 05")).toBe(true); });
+    // test("marker moves", () => { render({ playing: 1003 }); setPlaying(1005); expect(current("Track 05")).toBe(true); });
     // ```
-    /** Changing the playing index from track 3 to track 5 moves the selected state between those two rows. */
+    /** Changing the playing index from track 3 to track 5 moves the current-track state between those two rows. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theMarkerMovesWhenThePlayingTrackChanges() {
         /** Inputs of a host that starts on the track numbered 3. */
@@ -183,8 +182,8 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(3)
         show(flatPage(count = 8), inputs)
         change { inputs.playing.value = libraryIndexOf(5) }
-        composeTestRule.onNodeWithText(titleOf(5)).assertIsSelected()
-        composeTestRule.onNodeWithText(titleOf(3)).assertIsNotSelected()
+        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
+        composeTestRule.onNodeWithText(titleOf(3)).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun noPlayingTrackLeavesEveryRowUnmarked()` checks the marker clears when playback is gone.
@@ -193,9 +192,9 @@ class TrackListPaneWiringTest {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("no marker", () => { render({ playing: null, rows: [flagged(2)] }); expect(selected("Track 02")).toBe(false); });
+    // test("no marker", () => { render({ playing: null, rows: [flagged(2)] }); expect(current("Track 02")).toBe(false); });
     // ```
-    /** A row flagged current by its entry is drawn unselected while no track is playing. */
+    /** A row flagged current by its entry says no state while no track is playing. */
     @Test(timeout = CASE_LIMIT_MS)
     fun noPlayingTrackLeavesEveryRowUnmarked() {
         /** Inputs of a host with no track loaded. */
@@ -204,8 +203,8 @@ class TrackListPaneWiringTest {
         val entries: List<TrackListEntry> =
             flatPage(count = 8).mapIndexed { at, entry -> if (at == 2) trackEntry(2, flaggedCurrent = true) else entry }
         show(entries, inputs)
-        composeTestRule.onNodeWithText(titleOf(2)).assertIsNotSelected()
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsNotSelected()
+        composeTestRule.onNodeWithText(titleOf(2)).assert(hasNoStateDescription())
+        composeTestRule.onNodeWithText(titleOf(0)).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun thePageOpensOnThePlayingRow()` checks where a page starts when it holds the playing row.
@@ -224,7 +223,7 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(40)
         show(flatPage(count = 60), inputs)
         awaitRow(titleOf(40))
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assertIsSelected()
+        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assert(currentTrackRowState())
         composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
     }
 
@@ -244,7 +243,7 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(50)
         show(foldedPage(), inputs)
         awaitRow(titleOf(50))
-        composeTestRule.onNodeWithText(titleOf(50)).assertIsDisplayed().assertIsSelected()
+        composeTestRule.onNodeWithText(titleOf(50)).assertIsDisplayed().assert(currentTrackRowState())
         composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
     }
 
@@ -302,7 +301,7 @@ class TrackListPaneWiringTest {
         change { inputs.playing.value = libraryIndexOf(40) }
         change { inputs.reveal.value += 1 }
         awaitRow(titleOf(40))
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assertIsSelected()
+        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assert(currentTrackRowState())
         composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
     }
 
@@ -375,7 +374,7 @@ class TrackListPaneWiringTest {
         assertEquals((0 until 8).map { track -> libraryIndexOf(track) }.toSet(), before.keys)
         change { inputs.playing.value = libraryIndexOf(5) }
         assertEquals(before, reads.toMap())
-        composeTestRule.onNodeWithText(titleOf(5)).assertIsSelected()
+        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
     }
 
     // What:     `@Test fun everyRowShowsItsOwnSupportingLine()` checks the line source reaches the rows.

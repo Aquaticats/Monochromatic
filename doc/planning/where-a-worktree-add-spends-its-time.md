@@ -696,6 +696,30 @@ The specific cases:
 - The remaining smaller areas are the same:
   ordinary writable source or build folders that happened to hold none in these manifests.
 
+## Leftovers in build folders were a third of the walk
+
+Of the 68,532 folders,
+about 24,400 stood in six folders that checks of the wrapper and of the ZFS package had left in `target`
+between 2026-12-21 and 2026-12-26:
+made-up homes and logs,
+one folder for each run,
+which nothing removed and nothing read.
+They were deleted on 2026-12-28 at 07:58 (-05:00).
+The adds after that list about 44,370 folders.
+The first four adds that ran alone took 7.1 s in the median,
+with 0.57 s for the leave-outs;
+the 49 adds alone in the hours before took 14.8 s and 3.77 s.
+Those four also ran `0.6.1-alpha.150`,
+which no longer asks the pool,
+and four adds are few,
+so the two causes are not told apart here.
+The checks now remove what they make
+(`package/zfs/request-to-openzfs-kernel-device/e2e/fixture.the-home-a-check-writes-under.ts`).
+
+What is left in that list:
+about 19,000 folders of builds in `package/ide/app/target`,
+and 5,434 empty run folders of Pants in `.pants.d/workdir`.
+
 ## The quick leave-out list in 0.6.1-alpha.148 and 149
 
 In this page's window,

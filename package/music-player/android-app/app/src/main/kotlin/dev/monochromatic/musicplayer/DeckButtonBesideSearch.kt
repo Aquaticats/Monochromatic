@@ -58,7 +58,19 @@ internal fun deckBesideSearch(
             face = deckFaceOf(deck = model, failed = failed),
             modeText = modeLabelFor(model.mode, model.shuffleFolderLabel),
             onOccupied = { },
-            deck = { paneClearanceProvider(clearance = clearance) { transportDeck(model = model, actions = actions) } },
+            // On the unfolded Search page the deck and its round button come after the retained folder region (D76).
+            deck = {
+                paneClearanceProvider(clearance = clearance) {
+                    transportDeck(
+                        model = model,
+                        actions = actions,
+                        modifier = Modifier.unfoldedTraversalRegion(
+                            index = UNFOLDED_SEARCH_DECK_TRAVERSAL_INDEX,
+                        ),
+                    )
+                }
+            },
+            faceTraversalIndex = UNFOLDED_SEARCH_DECK_TRAVERSAL_INDEX,
             modifier = Modifier.imePadding(),
             paneEnd = clearance.endDp.dp,
             keyboard = WindowInsets.ime,

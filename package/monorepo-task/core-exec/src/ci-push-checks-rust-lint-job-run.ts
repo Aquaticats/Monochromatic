@@ -51,6 +51,7 @@ import {
 } from './github-actions-step-support.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import * as rustTimes from './ci-push-checks-rust-lint-times.data.ts';
+import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
 
 export type {
   CrateBuildReader,
@@ -175,6 +176,8 @@ function lintListedMillisecondsOf(folder: string,): number {
 
  @param job - the job this runs in, empty outside GitHub
 
+ @param runnerName - the runner the crates run on, from the environment when left out
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -203,6 +206,9 @@ export async function lintCrates({
   job = process.env
     .GITHUB_JOB
     ?? '',
+  runnerName = process.env
+    .RUNNER_NAME
+    ?? '',
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -220,6 +226,7 @@ export async function lintCrates({
   readonly runCargo?: CrateCargoRunner;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
   readonly job?: string;
+  readonly runnerName?: string;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateLintOutcome[]> {
@@ -235,6 +242,7 @@ export async function lintCrates({
     runCargo,
     prerequisites,
     job,
+    namespaceMachine: runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,),
     print,
   };
   return await runCratesInBoundedPool<Omit<CrateLintOutcome, 'milliseconds'>>({

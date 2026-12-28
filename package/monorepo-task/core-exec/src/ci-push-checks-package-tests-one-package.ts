@@ -88,6 +88,10 @@ export type PackageTestOutcome = {
    How long its builds, type check and tests took, in milliseconds.
    */
   readonly milliseconds: number;
+  /**
+   The task limit that stopped one of its tasks, absent when every task ended by itself.
+   */
+  readonly stoppedAfterMilliseconds?: number;
 };
 
 //endregion What a package's run answers

@@ -17,8 +17,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -123,7 +121,7 @@ class PlayerHostWiringTest {
     private fun countNodesWithText(text: String): Int =
         composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().size
 
-    // What:     `@Test fun thePlayingRowIsTheOnlySelectedRow()` checks the host's playing index reaches the rows.
+    // What:     `@Test fun thePlayingRowIsTheOnlyCurrentTrackRow()` checks the host's playing index reaches the rows.
     // Why:      The host provides `LocalPlayingIndex provides state.currentIndex`; with any other value the rows get
     //           no marker, because the rows the host builds carry none of their own.
     //
@@ -131,16 +129,16 @@ class PlayerHostWiringTest {
     // ```ts
     // test("one selected row", () => { render(host, { playing: 3 }); expect(selectedRows()).toEqual(["Track 03"]); });
     // ```
-    /** With the fourth track playing, exactly the row titled `Track 03` is selected and its neighbours are not. */
+    /** With the fourth track playing, exactly the row titled `Track 03` says it is the current track and its neighbours say no state. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun thePlayingRowIsTheOnlySelectedRow() {
+    fun thePlayingRowIsTheOnlyCurrentTrackRow() {
         controller.openLibrary(alpha(count = 8))
         controller.playIndex(3)
         showHost()
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and isSelected()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(2)) and isNotSelected()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and isNotSelected()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText("Track", substring = true) and isSelected()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(2)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText("Track", substring = true) and currentTrackRowState()).assertCountEquals(1)
     }
 
     // What:     `@Test fun theMarkerFollowsNextAndPrevious()` checks the host updates the marker on a track change.
@@ -151,18 +149,18 @@ class PlayerHostWiringTest {
     // ```ts
     // test("marker follows next", () => { render(host, { playing: 3 }); next(); expect(selectedRows()).toEqual(["Track 04"]); });
     // ```
-    /** Next moves the selected row from `Track 03` to `Track 04`, and previous moves it back. */
+    /** Next moves the current-track state from `Track 03` to `Track 04`, and previous moves it back. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theMarkerFollowsNextAndPrevious() {
         controller.openLibrary(alpha(count = 8))
         controller.playIndex(3)
         showHost()
         change { controller.next() }
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and isSelected()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and isNotSelected()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(4)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(3)) and hasNoStateDescription()).assertCountEquals(1)
         change { controller.prev() }
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and isSelected()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and isNotSelected()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasText(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
     }
 
     // What:     `@Test fun theHostOpensTheListOnThePlayingRow()` checks the page entry scroll through the whole host.
@@ -180,7 +178,7 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText(titleOf(0)))
     }
@@ -200,14 +198,14 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         change { controller.selectPage(1) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText("Other 00") == 1 }
         assertEquals(0, countNodesWithText("Other 40"))
         change { controller.selectPage(0) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText(titleOf(0)))
     }
@@ -221,7 +219,7 @@ class PlayerHostWiringTest {
     // ```ts
     // test("reveal another folder", () => { show(beta, playing alpha 40); press("Ctrl+g"); expect(visible("Track 40")).toBe(true); });
     // ```
-    /** With track 40 of Alpha playing while Beta is shown, Ctrl+G switches to Alpha and selects the playing row. */
+    /** With track 40 of Alpha playing while Beta is shown, Ctrl+G switches to Alpha and marks the playing row as the current track. */
     @Test(timeout = CASE_LIMIT_MS)
     fun ctrlGShowsThePlayingFolderWhenAnotherFolderIsShown() {
         controller.openLibrary(alpha(count = 60) + beta(count = 60))
@@ -236,7 +234,7 @@ class PlayerHostWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText("Other 00"))
     }
@@ -273,7 +271,7 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         // Three ask about the same tracks side by side: the page's read, the one for the rows on screen and the read
         // ahead that follows it. Once all their questions were asked, none of theirs can follow the clearing below.

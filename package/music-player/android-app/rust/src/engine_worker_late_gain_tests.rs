@@ -79,6 +79,20 @@ fn assert_all_samples_use(
     );
 }
 
+/// A fresh track state before any load starts at the unknown-level gain in both slots and heard false.
+#[test]
+fn a_fresh_track_gain_starts_at_the_unknown_level() {
+    let track = TrackGain::new();
+    assert_eq!(track.norm_gain().to_bits(), UNMEASURED_START_GAIN.to_bits());
+    assert_eq!(
+        track.norm_level().to_bits(),
+        UNMEASURED_START_GAIN.to_bits()
+    );
+    assert!(!track.level_heard());
+    // A const block checks the two constants once, when the test binary is compiled.
+    const { assert!(UNMEASURED_START_GAIN < truepeak_core::CEILING) };
+}
+
 /// A late gain moves the level up and down by at most the owner's limit after a sample was heard.
 #[test]
 fn a_late_gain_moves_the_level_up_and_down_at_no_more_than_one_decibel_per_second() {

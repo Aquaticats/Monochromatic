@@ -13,8 +13,9 @@ package dev.monochromatic.musicplayer.core
 // What:     `internal fun knownStartingGain(tableGain, savedGain, gainFoundWhileOpening)` returns the gain the track
 //           is known to have: the shared table's saved gain, else the saved session's gain, else a gain resolved
 //           while its file opened, or null when no source knew one.
-// Why:      The gain a track is saved with must be one that was known, never the ceiling a tracker played at because
-//           it was unmeasured; a nullable answer tells "known" from "started at the ceiling by default".
+// Why:      The gain a track is saved with must be one that was known, never the unknown-level start a tracker
+//           played at because it was unmeasured; a nullable answer tells "known" from "started at the unknown level by
+//           default".
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -52,10 +53,10 @@ internal fun knownStartingGain(
 }
 
 // What:     `internal fun startingGain(tableGain, savedGain, gainFoundWhileOpening)` returns the gain a track starts
-//           at: what [knownStartingGain] found, else the ceiling `CEILING`.
+//           at: what [knownStartingGain] found, else the unknown-level start gain `UNMEASURED_START_GAIN`.
 // Why:      A start never waits for the cache and never runs at full level without a measurement; the table answer
 //           wins, then the saved session's gain, then an answer that arrived during the open, and a miss starts at
-//           -1 dBTP until a late gain arrives.
+//           -3 dB until a late gain arrives.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -64,7 +65,7 @@ internal fun knownStartingGain(
 //   savedGain: number | null,
 //   gainFoundWhileOpening: number | null,
 // ): number {
-//   return knownStartingGain(tableGain, savedGain, gainFoundWhileOpening) ?? CEILING;
+//   return knownStartingGain(tableGain, savedGain, gainFoundWhileOpening) ?? UNMEASURED_START_GAIN;
 // }
 // ```
 /**
@@ -80,19 +81,19 @@ internal fun startingGain(
     savedGain: Float? = null,
     gainFoundWhileOpening: Float? = null,
 ): Float {
-    // What:     `knownStartingGain(...) ?: CEILING` uses the Elvis operator to fall back to the ceiling when no
-    //           source knew a gain.
-    // Why:      The known gain wins; with none, the ceiling is the safe starting level.
+    // What:     `knownStartingGain(...) ?: UNMEASURED_START_GAIN` uses the Elvis operator to fall back to the
+    //           unknown-level start gain when no source knew a gain.
+    // Why:      The known gain wins; with none, -3 dB is the start level for an unknown song.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return knownStartingGain(tableGain, savedGain, gainFoundWhileOpening) ?? CEILING;
+    // return knownStartingGain(tableGain, savedGain, gainFoundWhileOpening) ?? UNMEASURED_START_GAIN;
     // ```
     return knownStartingGain(
         tableGain = tableGain,
         savedGain = savedGain,
         gainFoundWhileOpening = gainFoundWhileOpening,
-    ) ?: CEILING
+    ) ?: UNMEASURED_START_GAIN
 }
 
 // What:     `internal fun startingGainSourceLabel(tableGain, savedGain, gainFoundWhileOpening)` names where a new
@@ -158,7 +159,7 @@ internal fun startingGainSourceLabel(
         return "cache-while-opening"
     }
     // What:     Return `"none"` when no source supplied a gain.
-    // Why:      The track started at the ceiling until a late gain arrives.
+    // Why:      The track started at the unknown-level start gain until a late gain arrives.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -371,7 +372,7 @@ internal fun resolveStartGain(
         gainFoundWhileOpening = gainFoundWhileOpening,
     )
     // What:     `val knownGain: Float? = knownStartingGain(...)` keeps the known gain or null for an unmeasured start.
-    // Why:      The saved session stores only a known gain, never the ceiling of an unmeasured start.
+    // Why:      The saved session stores only a known gain, never the unknown-level start of an unmeasured song.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -424,7 +425,7 @@ internal fun resolveStartGain(
 internal sealed interface GainDelivery {
     // What:     `data class ForOpening(val gain: Float) : GainDelivery` is the variant carrying a gain for the
     //           load whose descriptor is still opening.
-    // Why:      The load's start uses this gain as its starting gain instead of the ceiling.
+    // Why:      The load's start uses this gain as its starting gain instead of the unknown-level start.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -474,7 +475,7 @@ internal sealed interface GainDelivery {
 // What:     `internal fun gainDelivery(generation: Int, pendingGeneration: Int?, loadedGeneration: Int, gain:
 //           Float?)` decides which track a resolved gain may reach.
 // Why:      The file opening owns answers for its generation; the loaded track owns answers for its generation
-//           while a newer file opens; a null lookup leaves the ceiling; every other answer is dropped so a
+//           while a newer file opens; a null lookup leaves the unknown-level start; every other answer is dropped so a
 //           gain never reaches another track.
 //
 // In TS you'd write (pseudocode):
@@ -502,7 +503,7 @@ internal fun gainDelivery(
 ): GainDelivery {
     // What:     `if (gain == null) { return GainDelivery.Ignore }` treats a lookup that could not run as
     //           "change nothing". Kotlin's `== null` checks the null case of the nullable `Float?`.
-    // Why:      The track already started at the ceiling, so a failed lookup leaves it there.
+    // Why:      The track already started at the unknown-level start gain, so a failed lookup leaves it there.
     //
     // In TS you'd write (pseudocode):
     // ```ts

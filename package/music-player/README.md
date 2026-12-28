@@ -30,7 +30,8 @@ See [which file to install](#install) or [build from source](#build-from-source)
   and answers while a scan is still adding tracks.
 - Every track's true peak is measured automatically,
   and [playback](#playback) only ever attenuates,
-  to a ceiling of `-1 dBTP`.
+  towards a ceiling of `-1 dBTP`;
+  the first play of a song whose level is not yet known starts at `-3 dB` and can go over it.
 - Both apps follow your system colours by default.
   [Invert theme](#appearance) lets you keep the player dark when the rest of the screen is light,
   or the other way around.
@@ -950,9 +951,10 @@ On Android the saved session also keeps the selected track's known gain sealed w
 so a resume by media key and the launch restore start at that gain at once;
 a saved gain still asks the cache,
 and a different answer when the file was replaced arrives as a late gain.
-A track with no measured gain yet starts at the ceiling gain;
-when the measured gain arrives before its first sample was heard it becomes the level the track starts at,
-and once a sample was heard a late gain moves by at most 1 dB per second.
+A song whose level is not known yet starts at `-3 dB`,
+and the first play of such a song can go over the `-1 dBTP` ceiling;
+from there its level moves by at most one decibel a second to the song's own.
+When the measured gain arrives before its first sample was heard it becomes the level the track starts at.
 The shared [`truepeak-core`](truepeak-core) crate owns meter and gain calculations used by both applications.
 
 True-peak analysis is automatic and not optional.
