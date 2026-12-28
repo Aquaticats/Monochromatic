@@ -14,6 +14,7 @@ import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisit
 import {
   CRATE_TEST_RUNNER_NEEDS,
   FIREFOX_NEED,
+  GIT_NEED_MARK,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
 import {
@@ -21,6 +22,7 @@ import {
   present,
   type Absence,
 } from './ci-push-checks-types.ts';
+import { isOlderGit, } from './git-releases-compared.ts';
 
 /**
  The mark of a need that names another crate whose locked dependencies a crate's tests read.
@@ -92,6 +94,10 @@ export type CrateLegNeeds = {
    Whether one needs Firefox on `PATH`.
    */
   readonly firefox: boolean;
+  /**
+   The oldest Git the crates' tests can be compared with, empty when none of them asks for one.
+   */
+  readonly git: string;
   /**
    The repository tools to install.
    */
@@ -226,12 +232,40 @@ export function crateLegNeedsOf({
         .includes(FIREFOX_NEED,);
     },);
   /**
+   The newest of the releases of Git the leg's crates ask for.
+   */
+  const git = needs
+    .filter(function isOfLeg(need: PackageRunnerNeed,): boolean {
+      return folders.includes(need.folder,);
+    },)
+    .flatMap(function releasesOf(need: PackageRunnerNeed,): readonly string[] {
+      return need.needs
+        .filter(function namesGit(word: string,): boolean {
+          return word.startsWith(GIT_NEED_MARK,);
+        },)
+        .map(function releaseOf(word: string,): string {
+          return word.slice(GIT_NEED_MARK.length,);
+        },);
+    },)
+    .reduce(
+      function newer(
+        newest: string,
+        release: string,
+      ): string {
+        return isOlderGit({
+          release: newest,
+          than: release,
+        },) ? release : newest;
+      },
+      '',
+    );
+  /**
    What the crates' tests need beyond their compile.
    */
   const testNeeds = legNeedsOf({
     folders,
-    // A crate to fetch and a crate that runs alone are no needs of the job's steps: the crate loop meets them. Firefox is
-    // a need of the preparing step itself, so it is left out of the shared parser's kinds too.
+    // A crate to fetch and a crate that runs alone are no needs of the job's steps: the crate loop meets them. Firefox
+    // and Git are needs of the preparing step itself, so they are left out of the shared parser's kinds too.
     needs: needs.map(function withoutOwnKinds(need: PackageRunnerNeed,): PackageRunnerNeed {
       return {
         ...need,
@@ -239,7 +273,8 @@ export function crateLegNeedsOf({
           .filter(function isForTheSharedParser(word: string,): boolean {
             return (!namesCrate(word,))
               && (word !== RUNS_ALONE_NEED)
-              && (word !== FIREFOX_NEED);
+              && (word !== FIREFOX_NEED)
+              && (!word.startsWith(GIT_NEED_MARK,));
           },),
       };
     },),
@@ -259,6 +294,7 @@ export function crateLegNeedsOf({
     userManager: testNeeds.userManager,
     userNamespaces: testNeeds.userNamespaces,
     firefox,
+    git,
     tools: [...new Set([
       TEST_RUNNER_TOOL,
       ...testNeeds.tools,
