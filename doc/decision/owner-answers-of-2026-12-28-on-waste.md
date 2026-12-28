@@ -210,3 +210,26 @@ So nothing is proposed for building before three things are known:
 how often the problem happens,
 what building costs,
 and whether somebody already has it.
+
+## Agents need the owner's choices
+
+Asked which questions should reach the owner:
+
+> no.
+> Wrong question again,
+> What often happens is agents really cannot push forward without a choice of mine,
+> and even if they can,
+> they can't push forward effectively;
+> if forced,
+> they frequently go into the wrong rabbit holes.
+
+So the aim is not fewer questions.
+A choice that an agent cannot make well goes to the owner early,
+before the agent digs.
+
+## Everything that costs money ends by itself
+
+> set up auto expiry of everything costing money everywhere.
+
+The owner gave this as one of far more than a hundred things to do against waste.
+How it is done is not agreed yet.
