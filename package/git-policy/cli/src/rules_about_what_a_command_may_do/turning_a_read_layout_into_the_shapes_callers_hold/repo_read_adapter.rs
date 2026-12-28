@@ -17,9 +17,9 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
     SequencerState,
     sequencer_state,
 };
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_git_path_inside_a_layout::git_path;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
-    git_path,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;

@@ -4,6 +4,7 @@
 //!  and every layout it must not guess is declined.
 
 use super::*;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_git_path_inside_a_layout::git_path;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::environment_rules_of_repository_discovery::ENV_CONFIG_ENTRY_LIMIT;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::environment_rules_of_repository_discovery::WRAPPER_ENVIRONMENT_PREFIX;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::environment_rules_of_repository_discovery::env_config_avoids;
