@@ -689,8 +689,8 @@ fn with_nothing_due_no_process_table_is_looked_at() {
     fs::create_dir_all(&directory).expect("verification directory");
     let _fresh: PathBuf = record(&directory, "test-fresh", 10, 0);
     let deadline: Deadline = Deadline::after(Duration::from_secs(60));
-    let mut scan: RecordScan =
-        RecordScan::new(vec![directory.as_path()], &real_environment(), &deadline);
+    let environment: crate::lean_guard::GuardEnvironment = real_environment();
+    let mut scan: RecordScan = RecordScan::new(vec![directory.as_path()], &environment, &deadline);
     let mut log: Vec<String> = Vec::new();
     let outcome: RecordsOutcome = sweep_run_records_with_scan(
         &directory,

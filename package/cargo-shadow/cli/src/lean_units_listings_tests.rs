@@ -4,10 +4,7 @@
 
 use std::{
     fs,
-    path::{
-        Path,
-        PathBuf,
-    },
+    path::PathBuf,
 };
 
 use crate::lean_build_trees::profile_dirs_of_keyed;

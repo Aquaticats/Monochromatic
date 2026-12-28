@@ -7,9 +7,6 @@
 //! It sits in a file of its own so `lean_units_pass.rs` stays under the code-line limit,
 //! while the pass setup and saving stay in one place.
 
-/// The borrowed path type this loop takes.
-use std::path::Path;
-
 /// The age rule of the shared build folder.
 use crate::lean_age_plan::AgeRule;
 /// The process table the guards read.
