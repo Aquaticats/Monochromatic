@@ -2374,9 +2374,9 @@ it leaves the trash directory,
 its manifest,
 the copied Git administration and the directories the add set aside until the worktree is removed,
 and the manifest still records the copied administration for the add's resume proof.
-A copied worktree set aside whole carries its own ignored files into that same trash by the one rename,
-and in a kept trash they stay there until the worktree is removed;
-the trash parent is excluded from every commit,
+A copied worktree set aside whole carries its own ignored files into that same trash by the one rename;
+[What it does](README.md#what-it-does) in `README.md` says they stay there until the worktree is removed,
+and that the trash parent is excluded from every commit,
 so they are expected state of the worktree.
 The manifest records that copied administration apart from the set-aside entries,
 and counts apart any leading entries moved out of an earlier add's trash the source carried:
@@ -2657,9 +2657,12 @@ and grouping the targets into lanes resolves each of them with a synchronous pat
 which a filesystem whose lookup stalls would hold before the future's first await,
 where no timeout can expire.
 
-`git monochromatic-git-policy-cli convert-worktree-to-subvolume [--dry-run | --abandon] [--jobs <count>] (--all | <worktree>...)` converts a registered
-linked worktree that is an ordinary directory into a subvolume at the same path,
-several worktrees side by side.
+`git monochromatic-git-policy-cli convert-worktree-to-subvolume` acts on each registered linked worktree that is still
+an ordinary directory,
+giving it a btrfs subvolume at its own path,
+several at once;
+[Converting nested worktrees to subvolumes](README.md#converting-nested-worktrees-to-subvolumes) in `README.md`
+gives the command's words and options.
 Each worktree has its own administrative directory,
 index,
 claim and journal,
@@ -2719,6 +2722,11 @@ see "The wrapper never starts itself as Git"),
 and the configuration listing reads its environment entries from the same variables the facts were read from.
 With no real Git found the worktree is refused,
 never guessed.
+Releases up to 0.5.20 read their own environment,
+found no Git named,
+and skipped every worktree whose index entries the stat data could not vouch for with
+"the Git configuration cannot be read without running Git";
+this release judges those worktrees by content.
 Attribute lines,
 patterns and paths are read as bytes:
 only space,
@@ -3139,6 +3147,7 @@ still holds Git's own `index.lock` for the main index and for each linked worktr
 never waited for,
 a foreign one stops the migration with the file named),
 from before its last delta pass to the end of the index rewrite,
+in the original before the last delta and in the new tree before the swap,
 because only Git's lock excludes a Git writer from the exchange;
 that reason is written beside the code in `subvolume_lock.rs`,
 `subvolume_index_files.rs` and `subvolume_migrate.rs`.
@@ -3146,8 +3155,17 @@ A step that fails while the migration holds those locks gives back every lock th
 command returns,
 and a lock that holds another command's text stays exactly as it is;
 the conversion takes and gives back its one lock the same way.
+Each lock file holds a token that names the migration,
+and the migration's own locks are recognised by that token when a run resumes;
+another command's lock is never taken over,
+exempted or removed.
 The rewrite of the index stat fields that runs by itself (the worktree add's index,
 a rollback) takes `index.lock` for one index from the read to the rename.
+The migration's rewrite of the stat fields reads them from the copied files
+for the checkout's index and for each linked worktree's index;
+an entry is rewritten only when Git could trust it (its time is earlier than the index file's own) and the original
+file still has the stat fields the entry records,
+so a file edited behind Git's back stays dirty.
 The identity of the installed subvolume is recorded with the `exchange` step itself,
 when the tree is renamed into the checkout's place,
 and the first record wins:
@@ -3204,7 +3222,9 @@ and a difference keeps the old tree,
 names both identities and changes nothing.
 `--remove-old` carries into the checkout what was written to the old tree after the catch-up,
 and that carry leaves out an entry the checkout lacks whose modification time is older than the catch-up,
-because that is also the shape of a file the person deleted from the checkout on purpose.
+because that is also the shape of a file the person deleted from the checkout on purpose,
+and of a file restored into the original tree after the migration (an unpacked backup carries old timestamps),
+so no check can tell the two apart.
 The folder of the program's own lock-holder records,
 `<common git dir>/cli-git-lock-holders/`,
 is left alone whole by that carry:
@@ -3261,9 +3281,9 @@ A file is read only when its change time is at or after the moment the journal r
 which is the kernel's and cannot be set by a program,
 so a quiet checkout is proved without reading it.
 A rollback makes the same comparison of the checkout's bytes before it exchanges the two directories,
-so the subvolume it deletes holds no byte that stands nowhere else,
-and it names the entries the restored tree holds that the checkout no longer does:
-it puts the original directory back as it was and deletes nothing from it.
+so the subvolume it deletes holds no byte that stands nowhere else;
+[what the rollback puts back and names](README.md#converting-the-checkout-to-a-btrfs-subvolume) in `README.md`
+gives the entries the restored tree holds that the checkout no longer does.
 A rollback also removes the loose ref files of the original tree whose name the checkout's `.git/packed-refs` holds,
 and says the value each of them had,
 because Git reads a loose file before a packed value and a branch packed since the migration would otherwise read the
@@ -3674,9 +3694,8 @@ and nothing is changed.
 When the fallback checkout fails,
 the worktree and its registration stay as they are,
 the command fails with Git's status,
-and one report names the path,
-`git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` (retry) and
-`git worktree remove --force <path>`.
+and one report names the path and the two commands that finish or remove it;
+[the recovery line](README.md#state-on-disk) in `README.md` gives their words.
 The reset carries `--no-recurse-submodules` exactly as the ladder's own checkout step does
 (`worktree_ladder_finish.rs`),
 because a person's `submodule.recurse` setting makes Git's reset of a worktree whose checkout never
@@ -3864,7 +3883,8 @@ or where the add that made it is proven dead and no process of this machine hold
 The destination that holds anything else is left exactly as it is,
 and its lock is named first,
 with the condition for removing it (no Git command running in the worktree),
-because `git -C <path> reset --no-enforce-worktree --hard --no-recurse-submodules` cannot start while it stands
+because the reset command [the recovery line](README.md#state-on-disk) in `README.md` gives cannot start while it
+stands
 (`fatal: Unable to create '.../index.lock': File exists`) and `git status` in the worktree still works,
 so nothing else would say why every write to it fails.
 Every path this report prints stands inside a command the person copies,
@@ -10487,6 +10507,8 @@ so the stage is kept and the reason says which part was missing.
 A record another release wrote names the process,
 its start and its PID namespace and no boot,
 and its number and its start decide as they always did.
+When the claim now names a different folder,
+the stage is left in place.
 A process proved gone removes the folder whole,
 in the words that name the process and say the boot or the start that proved it;
 anything a person put there since goes with it,
@@ -10496,7 +10518,11 @@ The project confirmed whole folder removal for a proved dead maker in issue 6296
 The permission does not extend to a stage whose maker cannot be judged.
 A stage a command of this wrapper is filling is never removed,
 whoever the claim beside it names:
-`<identifier>.<owner>.taking` in the journal root names the one command that copies into one destination,
+when a worktree's add was interrupted,
+the first command run in that worktree completes the copy that add owed
+and stages into that dead add's own stage name,
+under `<identifier>.<owner>.taking` in the journal root,
+which names the one command that copies into one destination,
 and while a marker's owner runs,
 the stage it holds is kept and named.
 The marker's name carries its owner,
