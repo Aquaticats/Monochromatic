@@ -241,7 +241,7 @@ export async function step7Arms({
       '> /root/step7-suite.log 2>&1; then status=0; else status=$?; fi',
     'tail --lines=80 /root/step7-suite.log',
     'test "$status" = 0',
-    'if grep --quiet "^SKIP worktree_clone_mount_protocol::" /root/step7-suite.log; then echo "a step 7 arm returned without running"; exit 1; fi',
+    'if grep --quiet "^SKIP mount_protocol_arm_tests::" /root/step7-suite.log; then echo "a step 7 arm returned without running"; exit 1; fi',
     'grep --quiet "^MEASUREMENT mount-protocol event-to-zedlet-us=" /root/step7-suite.log',
     'grep --quiet "^MEASUREMENT mount-protocol event-to-receipt-us=" /root/step7-suite.log',
     'grep --quiet "^MEASUREMENT mount-protocol event-to-answer-us=" /root/step7-suite.log',
