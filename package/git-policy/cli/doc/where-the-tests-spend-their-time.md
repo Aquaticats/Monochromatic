@@ -133,9 +133,10 @@ from the controls' own timing lines:
   13 separate counting runs,
   each `1.01s` to `1.05s` in `flowcount setup` and `0.06s` to `0.13s` in `flowcount run`.
 
-The green run at `f0e6174e9ec` on the same machine `perf-probe` measured the fault controls after these changes:
-see the red and green table in the handover of the round,
-as the final green run ended after this record was written.
+The fault mends at `f0e6174e9ec` did not finish a green run on `perf-probe`:
+the library's test target failed to compile on a unit test that still named `START_WAIT` at `service_server_start_by_the_wrapper_tests.rs:247`.
+The `cfg(test)` import that repairs it is in the commit after it,
+and the fault controls' after times were not measured in this round.
 
 ## What is left
 
@@ -145,7 +146,7 @@ as the final green run ended after this record was written.
 - The built-program tests (`3267.7s`,
   2127 tests) run the program and Git under test;
   their own work is not removable.
-- The fault cases themselves are now bounded by their fixture,
+- The fault cases themselves are expected to be bounded by their fixture,
   commit,
   recovery and removal work rather than by the greeting wait;
-  the measured after times are in the final green run of this round.
+  that after measurement is open.
