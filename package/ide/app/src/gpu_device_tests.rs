@@ -411,8 +411,8 @@ fn a_bad_power_preference_wins_over_every_other_failure() {
 
 #[test]
 fn the_reason_names_the_loader_order_when_no_variable_is_set() {
-    let order = shipped_choice(&integrated_listed_first(), &nothing_set())
-        .expect("hardware is listed");
+    let order =
+        shipped_choice(&integrated_listed_first(), &nothing_set()).expect("hardware is listed");
     let reason = order.why(0, 0);
     for needle in [
         "no variable reordered the adapters",
@@ -521,8 +521,8 @@ fn the_message_with_no_adapter_at_all_says_the_loader_found_no_driver() {
 #[test]
 fn the_message_of_a_refused_device_names_each_adapter_the_order_used_and_every_remedy() {
     let listed = integrated_listed_first();
-    let order = shipped_choice(&listed, &variables(None, Some("high")))
-        .expect("hardware is listed");
+    let order =
+        shipped_choice(&listed, &variables(None, Some("high"))).expect("hardware is listed");
     let report =
         super::SelectionReport::new(&listed, &order.indexes, variables(None, Some("high")));
     let message = GpuDeviceError::DeviceRefused {
