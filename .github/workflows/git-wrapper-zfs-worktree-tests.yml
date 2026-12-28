@@ -209,8 +209,10 @@ jobs:
           printf 'release=' > "$GITHUB_OUTPUT"
           cat /proc/sys/kernel/osrelease >> "$GITHUB_OUTPUT"
 
-      # A share whose kernel differs from the one the module job built misses this cache and builds its own module.
+      # A share whose kernel differs from the one the module job built misses this cache and builds its own module,
+      # then saves it under the same key so the next wave and the next run of this branch find it.
       - name: Restore the built OpenZFS module and userspace
+        id: module-cache-restore
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ${{ runner.temp }}/zfs-module-cache
@@ -223,6 +225,7 @@ jobs:
           path: ${{ runner.temp }}/add-tests-build
 
       - name: Run one share of the ZFS add suite on this machine
+        id: share
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           LOG_DIRECTORY: ${{ runner.temp }}/suite-logs/suite-share-${{ matrix.index }}
@@ -230,6 +233,16 @@ jobs:
           ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
           INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --suite-repeat "$SUITE_REPEAT" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      # The first share whose kernel had no cache saves its build; a concurrent share that loses the reservation is green
+      # and keeps going, because the winner's bytes serve the next wave.
+      - name: Save the built OpenZFS module and userspace
+        if: ${{ steps.module-cache-restore.outputs.cache-hit != 'true' && steps.share.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
       - name: Upload this share's log
         if: ${{ always() }}

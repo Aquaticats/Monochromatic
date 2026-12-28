@@ -8,15 +8,14 @@ import {
 } from 'node:util';
 
 import {
-  access,
-} from 'node:fs/promises';
-import {
-  join,
-} from 'node:path';
-
-import {
   ubuntuGuestZfsDeviceLines,
 } from './expose-the-zfs-device-to-the-delegated-account.ts';
+import {
+  cachedKernelReleases,
+  moduleCacheDirectoryOf,
+  moduleCacheHolds,
+  moduleCacheMissLine,
+} from './preparing-the-module-cache-on-this-machine.ts';
 import {
   shellQuote,
 } from './the-command-a-guest-is-sent.ts';
@@ -120,9 +119,23 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
       release,
     },);
   else {
-    if (cacheDirectory !== '')
-      console.log(`zfs add suite: no cached module for kernel ${release}, so this share builds OpenZFS ${OPENZFS_RELEASE}`,);
+    if (cacheDirectory !== '') {
+      /**
+       The kernel releases the cache already holds modules for, named in the miss line so a reader sees the other flavour.
+       */
+      const cachedReleases = await cachedKernelReleases(cacheDirectory,);
+      console.log(moduleCacheMissLine({
+        release,
+        cachedReleases,
+      },),);
+    }
     await buildThisMachineModule(options,);
+    if (cacheDirectory !== '')
+      await stageModuleIntoCache({
+        options,
+        cacheDirectory,
+        release,
+      },);
   }
 }
 
@@ -150,83 +163,6 @@ async function thisMachineKernelRelease(): Promise<string> {
   if (trimmed === '')
     throw new Error('this machine’s kernel release could not be read: `uname --kernel-release` printed nothing',);
   return trimmed;
-}
-
-/**
- Where an earlier run's built module and userspace are cached, when the environment names one.
-
- @returns the cache folder, or undefined
- */
-function moduleCacheDirectoryOf(): string {
-  /**
-   The environment word exactly as the workflow wrote it, trimmed before it is trusted as a path.
-   */
-  const value = (process.env
-    .ZFS_MODULE_CACHE_DIR
-    ?? '').trim();
-  return value;
-}
-
-/**
- Whether a cached path can be read by this process.
-
- @param path - one cached file or folder
-
- @returns whether the path can be read
-
- @example
- ```ts
- await canReadCachedPath('/opt/openzfs-2.4.4');
- ```
- */
-async function canReadCachedPath(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error) {
-    console.log(`zfs add suite: cached module path ${path} is unreadable: ${String(error,)}`);
-    return false;
-  }
-}
-
-/**
- Whether a cache folder holds the built OpenZFS userspace and the two modules for a kernel release.
-
- @param cacheDirectory - cache folder the workflow restored
- 
- @param release - the running kernel's release
-
- @returns whether the built userspace and both module files are there
- */
-async function moduleCacheHolds({
-  cacheDirectory,
-  release,
-}: {
-  readonly cacheDirectory: string;
-  readonly release: string;
-},): Promise<boolean> {
-  return await canReadCachedPath(join(
-    cacheDirectory,
-    'opt',
-    'openzfs-2.4.4',
-    'sbin',
-    'zfs',
-  ),)
-    && await canReadCachedPath(join(
-      cacheDirectory,
-      'modules',
-      release,
-      'extra',
-      'zfs.ko',
-    ),)
-    && await canReadCachedPath(join(
-      cacheDirectory,
-      'modules',
-      release,
-      'extra',
-      'spl.ko',
-    ),);
 }
 
 /**
