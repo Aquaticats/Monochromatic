@@ -381,7 +381,7 @@ fn a_stopping_services_unavailable_answer_leaves_the_push_hand_over_silent_and_q
                 cause: None,
             },
         );
-        let _written = writeln!(stream, "{refused}");
+        let _answered = writeln!(stream, "{refused}");
     });
     let mut notices: Vec<u8> = Vec::new();
     hand_over(&config, OID, &mut notices)
