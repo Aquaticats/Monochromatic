@@ -156,7 +156,7 @@ The Google Cloud port therefore runs the guest script as
 
 ```sh
 # package/mvm/cli/src/backend/gcloud/run-commit-disk-weight.ts
-sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 -- sh -c <script>
+sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 -- sh -c '<script>'
 ```
 
 with the lowest disk weight `10` that `@monochromatic-dev/container-limit-core`

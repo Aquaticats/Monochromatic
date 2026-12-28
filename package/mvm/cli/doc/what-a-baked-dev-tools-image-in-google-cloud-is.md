@@ -335,7 +335,7 @@ another image or a Cloud Storage tarball,
 with:
 
 ```sh
-gcloud compute images create IMAGE_NAME --source-disk=SOURCE_DISK --source-disk-zone=ZONE [--labels=...]
+gcloud compute images create IMAGE_NAME --source-disk=SOURCE_DISK --source-disk-zone=ZONE '[--labels=...]'
 ```
 
 The page says to stop the VM so it stops writing to the disk for a more reliable image,
