@@ -16,7 +16,7 @@ import {
 } from './the-add-suite-account-result.ts';
 import {
   ACCOUNT_TEST_NAME,
-  addSuiteShareAssignedNamesOf,
+  type AddSuiteShare,
 } from './the-add-suite-share-plan.ts';
 import {
   addSuiteCoverageProblemsOf,
@@ -64,12 +64,16 @@ function isSavedSuitePlan(value: unknown,): value is SavedSuitePlan {
     && ((typeof value.shareCount) === 'number')
     && ('accountSelected' in value)
     && ((typeof value.accountSelected) === 'boolean')
+    && ('suiteRepeats' in value)
+    && ((typeof value.suiteRepeats) === 'number')
     && ('testNames' in value)
     && Array.isArray(value.testNames)
     && ('names' in value)
     && Array.isArray(value.names)
     && ('wholeNames' in value)
-    && Array.isArray(value.wholeNames);
+    && Array.isArray(value.wholeNames)
+    && ('shares' in value)
+    && Array.isArray(value.shares);
 }
 
 /**
@@ -206,43 +210,33 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
     ),
   );
   /**
-   Every share’s part log in share order, so the merged summary follows the matrix.
+   Every test share’s part log in share order, so the merged summary follows the matrix.
    */
-  const parts = await Promise.all(Array.from(
-    { length: saved.shareCount, },
-    async function partOf(
-      _unused: unknown,
-      index: number,
-    ): Promise<AddSuitePartLog> {
-      /**
-       Exactly the tests this share must run, so a missing row is this share’s fault and no other’s.
-       */
-      const assignedNames = addSuiteShareAssignedNamesOf({
-        testNames: saved.testNames,
-        shareIndex: index,
-        accountSelected: saved.accountSelected,
-      },);
+  const parts = await Promise.all(saved.shares
+    .filter(function notAccount(share: AddSuiteShare,): boolean {
+      return share.module !== 'add-account';
+    },)
+    .map(async function partOf(share: AddSuiteShare,): Promise<AddSuitePartLog> {
       /**
        One share log’s text, read from its artifact folder because missing means that share never finished.
        */
       const text = await optionalLogOf(join(
         suiteLogsDir,
-        `suite-share-${String(index,)}`,
+        `suite-share-${String(share.index,)}`,
         'step10-suite.log',
       ),);
       return text === NO_LOG_TEXT
         ? {
-          label: `share-${String(index,)}`,
-          assignedNames,
+          label: `${share.module} (share-${String(share.index,)})`,
+          assignedNames: share.names,
           failureReason: 'its log artifact is missing',
         }
         : {
-          label: `share-${String(index,)}`,
-          assignedNames,
+          label: `${share.module} (share-${String(share.index,)})`,
+          assignedNames: share.names,
           text,
         };
-    },
-  ),);
+    },),);
   /**
    The delegated-account share’s part and failure when the account test is selected.
    */
@@ -290,6 +284,7 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
   const coverageProblems = addSuiteCoverageProblemsOf({
     expectedNames: saved.names,
     ranNames,
+    expectedRuns: saved.suiteRepeats,
   },);
   /**
    The merged log and its failed and never-ran names, the words the check job prints and judges.

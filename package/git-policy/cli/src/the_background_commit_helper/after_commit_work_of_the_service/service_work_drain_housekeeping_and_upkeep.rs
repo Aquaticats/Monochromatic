@@ -210,6 +210,12 @@ const HOUSEKEEPING_NAMES_NAMED: usize = 5;
 static LAST_HOUSEKEEPING_LEFT_LINE: OnceLock<Mutex<BTreeMap<(PathBuf, &'static str), String>>> =
     OnceLock::new();
 
+/// An empty map of the last left lines,
+/// for `OnceLock::get_or_init`.
+fn the_left_lines_map() -> Mutex<BTreeMap<(PathBuf, &'static str), String>> {
+    return Mutex::new(BTreeMap::new());
+}
+
 /// What:
 ///  The line naming the housekeeping a round left,
 ///  with a count and only a few names.
@@ -239,11 +245,11 @@ pub(super) fn housekeeping_left_line(
         shown.join(", ")
     };
     return format!(
-        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
+        "the round leaves {} housekeeping items of {} for a later round, because its {} ms bound decides only what may begin and cannot cut an item that has begun, and it spent {} ms on housekeeping: {}",
         names.len(),
         git_dir.display(),
-        spent_ms,
         bound_ms,
+        spent_ms,
         listed
     );
 }
@@ -274,7 +280,7 @@ pub(super) fn say_the_left_line_once(
     line: &str,
 ) -> bool {
     let last: &Mutex<BTreeMap<(PathBuf, &'static str), String>> =
-        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
+        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(the_left_lines_map);
     let previous: Option<String> = match last.lock() {
         Ok(mut held) => held.insert((git_dir.to_path_buf(), left_where), items.to_owned()),
         Err(poisoned) => poisoned

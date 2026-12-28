@@ -909,17 +909,21 @@ fn zfs_unmount_guest_kill_points() {
             std::fs::File::open(folder_path.as_path()).expect("the staging folder opens");
         // Every state begins with the bind and its propagation change; the last two also move the clone or take both mounts
         // down, which is what a kill at each of the four points leaves.
-        let bind: std::fs::File = LiveStagingCalls
-            .bind_the_folder(
-                &folder,
-                &cache,
-                std::ffi::OsStr::new(staging_name(guid.file_name().as_str()).as_str()),
-            )
-            .expect("the folder binds");
-        LiveStagingCalls
-            .make_private(&bind)
-            .expect("the bind is private");
-        drop(bind);
+        command_ok(
+            "mount",
+            &[
+                "--bind",
+                folder_path.to_str().expect("the folder path is UTF-8"),
+                folder_path.to_str().expect("the folder path is UTF-8"),
+            ],
+        );
+        command_ok(
+            "mount",
+            &[
+                "--make-private",
+                folder_path.to_str().expect("the folder path is UTF-8"),
+            ],
+        );
         if label != "bind-over-slot" {
             // The release that left this state kept the checkout's mount private, and the kernel moves no mount whose
             // parent is shared (`man 2 mount`, `MS_MOVE`).
@@ -928,23 +932,18 @@ fn zfs_unmount_guest_kill_points() {
                 slot_path.as_path(),
                 clone.as_str(),
             );
-            let clone_at_slot: std::fs::File =
-                std::fs::File::open(slot_path.as_path()).expect("the clone's slot opens");
-            let bind_again: std::fs::File = LiveStagingCalls
-                .open_by_name(
-                    &cache,
-                    std::ffi::OsStr::new(staging_name(guid.file_name().as_str()).as_str()),
-                )
-                .expect("the bind opens");
-            LiveStagingCalls
-                .move_clone(&clone_at_slot, &bind_again)
-                .expect("the clone moves onto the bind");
+            command_ok(
+                "mount",
+                &[
+                    "--move",
+                    slot_path.to_str().expect("the slot path is UTF-8"),
+                    folder_path.to_str().expect("the folder path is UTF-8"),
+                ],
+            );
             command_ok(
                 "mount",
                 &["--make-shared", checkout.display().to_string().as_str()],
             );
-            drop(clone_at_slot);
-            drop(bind_again);
             if label == "between-unmounts" || label == "none" {
                 LiveStagingCalls
                     .unmount_top(&folder)

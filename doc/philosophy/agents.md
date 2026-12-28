@@ -1755,7 +1755,7 @@ The owner that day:
 they're not necessarily saying A is the best either.
 The subtleties of English language!"
 
-#### Communication style: why a correction changes only what it makes wrong (OVC)
+#### Communication style: why a change fits the size of the remark (OVC)
 
 On 2026-12-28 the owner looked at the plan against waste and wrote:
 "I see a lot of things that can't ever be enforcable?"
@@ -1773,10 +1773,17 @@ The opposite mistake had been made on the same plan hours before.
 The owner corrected its main idea
 (waste is not spending),
 and the session took out the one part that was named and left everything else built on the same idea.
-So a correction reaches every place it makes wrong,
-and goes further only with good reason.
-The first wording said "and nothing else",
-which the owner called too absolute.
+So a question gets an answer,
+a correction also reaches what rests on the same mistake,
+and the change is no larger than the remark calls for.
+
+The owner turned down two earlier wordings.
+"Then change all it makes wrong,
+and nothing else" was too absolute.
+With "more only with good reason" as its end it was still wrong:
+as the session understands it,
+the sentence ordered a change even after a plain question,
+and "all" invited the very sweep the rule is against.
 What a denial leaves open is still to be compared,
 and is asked about when it is the owner's to choose.
 

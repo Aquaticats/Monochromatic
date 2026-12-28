@@ -50,6 +50,12 @@ use std::time::{
     Instant,
 };
 
+/// The bound of a step whose stand-in ends by itself,
+/// in milliseconds:
+/// far past what starting one takes on a slow machine,
+/// so only a control that asks for an expiry meets one.
+const LONGER_THAN_A_STAND_IN_TAKES: i64 = 120_000;
+
 /// Build one scripted answer array with a single object.
 ///
 /// In TS you'd write (pseudocode):
@@ -477,7 +483,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
         program: String::from("stand-in-failed"),
         argument_words: Vec::new(),
         log: String::from("failed.log"),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let failed_status: i32 =
         run_step_command(&mut runner, &failed_request).expect("a failed exit answers its status");
@@ -490,7 +496,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
         program: String::from("stand-in-signaled"),
         argument_words: Vec::new(),
         log: String::from("signaled.log"),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let signaled_status: i32 = run_step_command(&mut runner, &signaled_request)
         .expect("a signaled step answers minus one");
@@ -500,7 +506,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
         program: String::from("absent-program"),
         argument_words: Vec::new(),
         log: String::from("missing.log"),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let missing_refusal =
         run_step_command(&mut runner, &missing_request).expect_err("an unstartable step refuses");
@@ -509,7 +515,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
     let host_failed_request: GuestHostCommandRequest = GuestHostCommandRequest {
         program: String::from("stand-in-host"),
         args: Vec::new(),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let host_failed: GuestHostCommandOutcome =
         answer_of_host_command(&mut runner, &host_failed_request)
@@ -522,7 +528,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
     let host_signal_request: GuestHostCommandRequest = GuestHostCommandRequest {
         program: String::from("stand-in-host-signal"),
         args: Vec::new(),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let host_signal: GuestHostCommandOutcome =
         answer_of_host_command(&mut runner, &host_signal_request)
@@ -533,7 +539,7 @@ fn exit_status_signal_and_start_refusal_stay_distinct_from_timeout() {
     let host_missing_request: GuestHostCommandRequest = GuestHostCommandRequest {
         program: String::from("absent-program"),
         args: Vec::new(),
-        timeout_milliseconds: 2_000,
+        timeout_milliseconds: LONGER_THAN_A_STAND_IN_TAKES,
     };
     let host_missing: GuestHostCommandOutcome =
         answer_of_host_command(&mut runner, &host_missing_request)

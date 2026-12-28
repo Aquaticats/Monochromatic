@@ -85,11 +85,15 @@ pub const SLOW_KINDS: &[WorkKind] = &[
 /// The kinds one lane of the service claims for filling a new worktree's Cargo build directories.
 pub(crate) const PREWARM_KINDS: &[WorkKind] = &[WorkKind::Prewarm];
 
+/// The kinds the lane for the relink a worktree add waits for claims:
+/// only the relink,
+/// so no housekeeping item can take that lane.
+pub(crate) const RELINK_KINDS: &[WorkKind] = &[WorkKind::Relink];
+
 /// The slow kinds that lane does not claim,
-/// so a filling starts without waiting behind them.
+/// so a filling and a relink start without waiting behind them.
 pub(crate) const OTHER_SLOW_KINDS: &[WorkKind] = &[
     WorkKind::Maintenance,
-    WorkKind::Relink,
     WorkKind::SubvolumeDelete,
     WorkKind::Trash,
     WorkKind::SnapshotAhead,

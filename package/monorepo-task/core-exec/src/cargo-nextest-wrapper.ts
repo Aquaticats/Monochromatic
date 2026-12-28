@@ -2,8 +2,8 @@
 
 /**
  The `cargo-nextest` the Rust tests job puts first on `PATH`: it adds `--no-fail-fast` to a `nextest run` that names no
- fail-fast option, the limit that ends and names a hanging test and, for a crate whose tests mostly wait, more tests at
- once, then becomes the real `cargo-nextest`, so exit status, output and signals are that program's own.
+ fail-fast option and the limit that ends and names a hanging test, then becomes the real `cargo-nextest`, so exit
+ status, output and signals are that program's own.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -19,7 +19,6 @@ import {
   statSync,
   writeSync,
 } from 'node:fs';
-import { availableParallelism, } from 'node:os';
 import {
   delimiter,
   dirname,
@@ -59,30 +58,6 @@ const HANGING_TEST_CONFIGURATION = 'cargo-nextest-wrapper-ends-a-hanging-test.to
  The name nextest knows that configuration's owner by.
  */
 const CONFIGURATION_OWNER = 'ci-push-checks';
-
-/**
- The crates whose tests mostly wait for other programs, with how many of their tests run for each processor.
-
- Measured for `package/git-policy/cli` on 2026-12-28 on machines with 16 processors at commit e2e1eabce40: 254.2 and
- 247.5 s with two for each processor against 345.6, 343.1 and 341.3 s with nextest's one, and the same tests red.
- */
-const TESTS_FOR_EACH_PROCESSOR: Readonly<Record<string, number>> = {
-  'package/git-policy/cli': 2,
-};
-
-/**
- The options that already say how many tests run at once.
- */
-const TESTS_AT_ONCE_OPTIONS: readonly string[] = [
-  '--test-threads',
-  '--jobs',
-  '-j',
-];
-
-/**
- The environment variable that already says it.
- */
-const TESTS_AT_ONCE_VARIABLE = 'NEXTEST_TEST_THREADS';
 
 /**
  Where the `run` subcommand stands in the arguments.
@@ -178,74 +153,6 @@ function withNoFailFast(args: readonly string[],): readonly string[] {
       runAt + 1,
     ),
     '--no-fail-fast',
-    ...args.slice(runAt + 1,),
-  ];
-}
-
-/**
- The arguments with more tests at once for a crate whose tests mostly wait, or unchanged for another crate, another call
- or one that says how many itself.
-
- @param args - arguments after the program path
-
- @param folder - folder the call runs in
-
- @param environment - process environment
-
- @param processors - how many processors this machine gives
-
- @returns arguments for the real program
-
- @example
- ```ts
- withMoreTestsAtOnce({ args: ['nextest', 'run'], folder: '/repo/package/git-policy/cli', environment: {}, processors: 16 });
- // ['nextest', 'run', '--test-threads', '32']
- ```
- */
-function withMoreTestsAtOnce({
-  args,
-  folder,
-  environment,
-  processors,
-}: {
-  readonly args: readonly string[];
-  readonly folder: string;
-  readonly environment: Readonly<NodeJS.ProcessEnv>;
-  readonly processors: number;
-},): readonly string[] {
-  /**
-   Where the `run` subcommand stands.
-   */
-  const runAt = runIndexOf(args,);
-  /**
-   The crate this call tests, when it is one whose tests mostly wait.
-   */
-  const crate = Object.keys(TESTS_FOR_EACH_PROCESSOR,)
-    .find(function isThisCrate(crateFolder: string,): boolean {
-      return folder.endsWith(`/${crateFolder}`,);
-    },);
-  /**
-   How many of its tests run for each processor, when this wrapper says so.
-   */
-  const forEachProcessor = crate === undefined ? undefined : TESTS_FOR_EACH_PROCESSOR[crate];
-  /**
-   Whether the call or its environment already says how many tests run at once.
-   */
-  const saysItself = (environment[TESTS_AT_ONCE_VARIABLE] !== undefined)
-    || args.some(function namesOption(word: string,): boolean {
-      return TESTS_AT_ONCE_OPTIONS.some(function matchesOption(option: string,): boolean {
-        return word.startsWith(option,);
-      },);
-    },);
-  if ((runAt === (-1)) || (forEachProcessor === undefined)
-    || saysItself) return args;
-  return [
-    ...args.slice(
-      0,
-      runAt + 1,
-    ),
-    '--test-threads',
-    String(forEachProcessor * processors,),
     ...args.slice(runAt + 1,),
   ];
 }
@@ -374,14 +281,9 @@ const rawArguments = process.argv
 
 replaceWithProgram({
   program: realProgram,
-  words: withMoreTestsAtOnce({
-    args: withNoFailFast(withHangingTestLimit({
-      args: rawArguments,
-      folder: dirname(ownProgram,),
-    },),),
-    folder: process.cwd(),
-    environment: process.env,
-    processors: availableParallelism(),
-  },),
+  words: withNoFailFast(withHangingTestLimit({
+    args: rawArguments,
+    folder: dirname(ownProgram,),
+  },),),
   environment: process.env,
 },);

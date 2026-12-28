@@ -10,6 +10,8 @@
  
  @param ranNames - every test name a result row in the share logs named
 
+ @param expectedRuns - how many rows each selected test must have, one unless a repeat was asked
+
  @returns one problem per missing, repeated or unknown name, empty when both lists match
 
  @example
@@ -20,9 +22,11 @@
 export function addSuiteCoverageProblemsOf({
   expectedNames,
   ranNames,
+  expectedRuns = 1,
 }: {
   readonly expectedNames: readonly string[];
   readonly ranNames: readonly string[];
+  readonly expectedRuns?: number;
 },): readonly string[] {
   /**
    Tally of result rows per test name, so a name from two shares or from a repeated row is visible.
@@ -44,7 +48,7 @@ export function addSuiteCoverageProblemsOf({
     const count = counts.get(name,) ?? 0;
     if (count === 0)
       problems.push(`never ran: ${name}`,);
-    else if (count > 1)
+    else if (count !== expectedRuns)
       problems.push(`ran ${String(count,)} times: ${name}`,);
   }
   /**

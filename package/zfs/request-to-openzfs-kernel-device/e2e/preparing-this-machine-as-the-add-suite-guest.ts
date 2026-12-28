@@ -8,15 +8,14 @@ import {
 } from 'node:util';
 
 import {
-  access,
-} from 'node:fs/promises';
-import {
-  join,
-} from 'node:path';
-
-import {
   ubuntuGuestZfsDeviceLines,
 } from './expose-the-zfs-device-to-the-delegated-account.ts';
+import {
+  cachedKernelReleases,
+  moduleCacheDirectoryOf,
+  moduleCacheHolds,
+  moduleCacheMissLine,
+} from './preparing-the-module-cache-on-this-machine.ts';
 import {
   shellQuote,
 } from './the-command-a-guest-is-sent.ts';
@@ -120,9 +119,23 @@ export async function prepareThisMachineAsGuest(options: Options,): Promise<void
       release,
     },);
   else {
-    if (cacheDirectory !== '')
-      console.log(`zfs add suite: no cached module for kernel ${release}, so this share builds OpenZFS ${OPENZFS_RELEASE}`,);
+    if (cacheDirectory !== '') {
+      /**
+       The kernel releases the cache already holds modules for, named in the miss line so a reader sees the other flavour.
+       */
+      const cachedReleases = await cachedKernelReleases(cacheDirectory,);
+      console.log(moduleCacheMissLine({
+        release,
+        cachedReleases,
+      },),);
+    }
     await buildThisMachineModule(options,);
+    if (cacheDirectory !== '')
+      await stageModuleIntoCache({
+        options,
+        cacheDirectory,
+        release,
+      },);
   }
 }
 
@@ -150,83 +163,6 @@ async function thisMachineKernelRelease(): Promise<string> {
   if (trimmed === '')
     throw new Error('this machine’s kernel release could not be read: `uname --kernel-release` printed nothing',);
   return trimmed;
-}
-
-/**
- Where an earlier run's built module and userspace are cached, when the environment names one.
-
- @returns the cache folder, or undefined
- */
-function moduleCacheDirectoryOf(): string {
-  /**
-   The environment word exactly as the workflow wrote it, trimmed before it is trusted as a path.
-   */
-  const value = (process.env
-    .ZFS_MODULE_CACHE_DIR
-    ?? '').trim();
-  return value;
-}
-
-/**
- Whether a cached path can be read by this process.
-
- @param path - one cached file or folder
-
- @returns whether the path can be read
-
- @example
- ```ts
- await canReadCachedPath('/opt/openzfs-2.4.4');
- ```
- */
-async function canReadCachedPath(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error) {
-    console.log(`zfs add suite: cached module path ${path} is unreadable: ${String(error,)}`);
-    return false;
-  }
-}
-
-/**
- Whether a cache folder holds the built OpenZFS userspace and the two modules for a kernel release.
-
- @param cacheDirectory - cache folder the workflow restored
- 
- @param release - the running kernel's release
-
- @returns whether the built userspace and both module files are there
- */
-async function moduleCacheHolds({
-  cacheDirectory,
-  release,
-}: {
-  readonly cacheDirectory: string;
-  readonly release: string;
-},): Promise<boolean> {
-  return await canReadCachedPath(join(
-    cacheDirectory,
-    'opt',
-    'openzfs-2.4.4',
-    'sbin',
-    'zfs',
-  ),)
-    && await canReadCachedPath(join(
-      cacheDirectory,
-      'modules',
-      release,
-      'extra',
-      'zfs.ko',
-    ),)
-    && await canReadCachedPath(join(
-      cacheDirectory,
-      'modules',
-      release,
-      'extra',
-      'spl.ko',
-    ),);
 }
 
 /**
@@ -349,9 +285,13 @@ async function stageModuleIntoCache({
       'set -eu',
       `KERNEL_RELEASE=${shellQuote(release,)}`,
       `rm --recursive --force ${quoted}`,
-      `mkdir --parents ${quoted}/opt ${quoted}/modules/$KERNEL_RELEASE/extra`,
+      `mkdir --parents ${quoted}/opt ${quoted}/sbin ${quoted}/modules/$KERNEL_RELEASE/extra`,
       `cp --archive /opt/openzfs-2.4.4 ${quoted}/opt/openzfs-2.4.4`,
+      `test -f /sbin/mount.zfs`,
+      `cp --archive /sbin/mount.zfs ${quoted}/sbin/mount.zfs`,
       `cp --archive /lib/modules/$KERNEL_RELEASE/extra/spl.ko /lib/modules/$KERNEL_RELEASE/extra/zfs.ko ${quoted}/modules/$KERNEL_RELEASE/extra/`,
+      `if [ -f /usr/lib/systemd/system/zfs-zed.service ]; then mkdir --parents ${quoted}/usr/lib/systemd/system && cp --archive /usr/lib/systemd/system/zfs-zed.service ${quoted}/usr/lib/systemd/system/zfs-zed.service; fi`,
+      `if [ -f /lib/systemd/system/zfs-zed.service ]; then mkdir --parents ${quoted}/lib/systemd/system && cp --archive /lib/systemd/system/zfs-zed.service ${quoted}/lib/systemd/system/zfs-zed.service; fi`,
       `echo "zfs prepare: staged the built OpenZFS userspace and $KERNEL_RELEASE modules in the cache folder"`,
     ].join('\n',),
     log: 'this-machine-module-cache.log',
@@ -390,6 +330,10 @@ async function useCachedModuleOnThisMachine({
     `echo "zfs prepare: using the cached OpenZFS userspace and modules for kernel $KERNEL_RELEASE"`,
     'rm --recursive --force /opt/openzfs-2.4.4',
     `cp --archive ${quoted}/opt/openzfs-2.4.4 /opt/openzfs-2.4.4`,
+    'mkdir --parents /sbin',
+    `cp --archive ${quoted}/sbin/mount.zfs /sbin/mount.zfs`,
+    `if [ -f ${quoted}/usr/lib/systemd/system/zfs-zed.service ]; then mkdir --parents /usr/lib/systemd/system && cp --archive ${quoted}/usr/lib/systemd/system/zfs-zed.service /usr/lib/systemd/system/zfs-zed.service; fi`,
+    `if [ -f ${quoted}/lib/systemd/system/zfs-zed.service ]; then mkdir --parents /lib/systemd/system && cp --archive ${quoted}/lib/systemd/system/zfs-zed.service /lib/systemd/system/zfs-zed.service; fi`,
     'mkdir --parents /lib/modules/$KERNEL_RELEASE/extra',
     `cp --archive ${quoted}/modules/$KERNEL_RELEASE/extra/. /lib/modules/$KERNEL_RELEASE/extra/`,
     'depmod --all',

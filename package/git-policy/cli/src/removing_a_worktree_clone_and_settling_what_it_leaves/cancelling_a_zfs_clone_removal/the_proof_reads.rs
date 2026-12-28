@@ -53,6 +53,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_pointer_refusal_as_a_cancel_refusal::of_pointer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_slot_mount::counts_as_at_its_slot;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
@@ -212,7 +214,7 @@ pub(super) fn read_the_request(
     input: &TheRecordsProof<'_>,
     recorded: &RecordedBinding,
     has_plan: bool,
-) -> Result<MountIntent, CancelRefusal> {
+) -> Result<(MountIntent, bool), CancelRefusal> {
     let identity = live_identity(input, recorded)?;
     let intent: MountIntent =
         match read_intent(Some(&identity.properties), recorded.clone_dataset.as_str()) {
@@ -242,11 +244,39 @@ pub(super) fn read_the_request(
         && intent.operation != MountOperation::Unmount
         && !staged_record_stands(input.home, recorded.clone_guid, input.slot)?
     {
-        let filled: bool = match read_binding(home_folder(input.common_dir).as_path(), input.slot) {
-            Ok(binding) => binding.phase == Phase::Filled,
-            Err(_) => false,
+        // An add leaves a filled clone whose own request is the add's mount under the binding's nonce.
+        // A cancellation writes a fresh mounting nonce over the removal's request, so a mount intent whose nonce
+        // differs from the binding's add nonce marks a removal the clone's own request has touched.
+        // A filled clone under the add's own nonce is a worktree no removal has touched: mounted at its slot it is a
+        // caller's mistake and refuses, while unmounted there the command is the way back and moves the bare folder's
+        // entries aside and mounts the clone. A mount table that cannot be read goes on as before this mend, never
+        // refusing a repair it cannot rule out.
+        let binding = read_binding(home_folder(input.common_dir).as_path(), input.slot).ok();
+        let filled: bool = match &binding {
+            Some(b) => b.phase == Phase::Filled,
+            None => false,
         };
-        if !(intent.operation == MountOperation::Mount && filled) {
+        let its_own_mount: bool = match &binding {
+            Some(b) => b.nonce == intent.nonce,
+            None => false,
+        };
+        let never_removed: bool =
+            intent.operation == MountOperation::Mount && filled && its_own_mount;
+        let at_its_slot_and_mounted: bool = never_removed && {
+            let slot_path: PathBuf = input.checkout.join(WORKTREES_FOLDER).join(input.slot);
+            match input
+                .mounts
+                .where_the_clone_stands(recorded.clone_dataset.as_str(), slot_path.as_path())
+            {
+                CloneMount::Unreadable {
+                    ..
+                } => false,
+                found => counts_as_at_its_slot(&found),
+            }
+        };
+        let cancellation_pending: bool =
+            intent.operation == MountOperation::Mount && filled && !at_its_slot_and_mounted;
+        if !cancellation_pending {
             return Err(CancelRefusal::NotBeingRemoved {
                 slot: String::from(input.slot),
                 found: format!(
@@ -255,8 +285,9 @@ pub(super) fn read_the_request(
                 ),
             });
         }
+        return Ok((intent, never_removed));
     }
-    return Ok(intent);
+    return Ok((intent, false));
 }
 
 /// What:

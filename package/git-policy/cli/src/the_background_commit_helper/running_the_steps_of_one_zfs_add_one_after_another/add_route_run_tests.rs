@@ -1081,17 +1081,15 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
         Ok(claim) => claim,
         Err(refusal) => panic!("the add takes the claim: {}", refusal.message),
     };
+    // The try gives way at the first folder after the word, so it never reaches its last one; how long that took is the
+    //  machine's matter, and a bound on it was red on a slow one.
     assert!(
         visited < folders,
-        "the try stopped after {visited} of {folders} folders"
+        "the add waited for one folder, not the whole try: {visited} of {folders} folders in {lasted:?}"
     );
     assert!(
         lasted >= std::time::Duration::from_millis(25),
         "the add waited on purpose: {lasted:?}"
-    );
-    assert!(
-        lasted < std::time::Duration::from_millis(1000),
-        "the add waited for one folder, not the whole try: {lasted:?}"
     );
     claim.release().expect("the add finishes");
     remove(root.as_path());

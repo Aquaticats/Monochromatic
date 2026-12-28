@@ -115,7 +115,7 @@ pub fn try_verdict_of(
     }
     match step {
         TryStep::Compile => {
-            if !has_green(report, "CLIPPY") {
+            if !has_green_with_detail(report, "CLIPPY", "") {
                 problems.push(String::from("Clippy of the wrapper crate was not green"));
             }
         }
@@ -144,7 +144,7 @@ pub fn try_verdict_of(
         TryStep::Whole => {
             judge_test_run(report, &mut problems);
             judge_container_tests_run(report, &mut problems);
-            if !has_green(report, "CLIPPY") {
+            if !has_green_with_detail(report, "CLIPPY", "") {
                 problems.push(String::from("Clippy of the wrapper crate was not green"));
             }
             for sidecar in ["cli.fuzz", "cli.bench", "cli.mutation"] {

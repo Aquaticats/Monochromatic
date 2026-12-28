@@ -111,8 +111,10 @@ const CHECKOUT_MARKER: &str = ".git";
 /// What:
 ///  The leave-out rule one copy applies while it walks a source.
 /// Why:
-///   A linked or bare source hands over everything it ignores,
-/// so only the main checkout has a rule.
+///   A file-by-file copy leaves out caches,
+/// run records,
+/// another checkout and the Cargo build folders the commit service fills later,
+/// whichever worktree the ignored state comes from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,18 +124,16 @@ const CHECKOUT_MARKER: &str = ".git";
 pub enum Prune {
     /// Nothing is left out beyond the registered worktrees and the stage.
     Never,
-    /// The main checkout's rule;
+    /// The snapshot route's rule;
     /// `run_records` says whether the records of earlier runs are copied.
     MainCheckout {
         /// Whether run records (reports and logs of earlier runs) are copied.
         run_records: bool,
     },
-    /// A file-by-file copy from a linked or bare source:
-    /// like `Never`,
-    /// and also leaves out Cargo build folders because such a route cannot use their copied state.
-    CopyIgnored,
-    /// A file-by-file copy from the main checkout:
-    /// its caches and run records follow `run_records`,
+    /// A file-by-file copy:
+    /// its caches,
+    /// run records and other checkouts are left out,
+    /// its run records follow `run_records`,
     /// and Cargo build folders are left out because such a route cannot use their copied state.
     CopyMainCheckout {
         /// Whether run records (reports and logs of earlier runs) are copied.
@@ -391,7 +391,7 @@ impl Prune {
             | Prune::CopyMainCheckout {
                 run_records,
             } => run_records,
-            Prune::Never | Prune::CopyIgnored => return false,
+            Prune::Never => return false,
         };
         // The component before this one, which the two nested names below are judged by; nothing at the first.
         let mut parent: Option<&[u8]> = None;
@@ -431,7 +431,7 @@ impl Prune {
         child_names: &[Vec<u8>],
     ) -> bool {
         return match self {
-            Prune::Never | Prune::CopyIgnored => false,
+            Prune::Never => false,
             Prune::MainCheckout {
                 ..
             }
@@ -456,7 +456,7 @@ impl Prune {
         relative_path: &[u8],
         is_directory: bool,
     ) -> bool {
-        if !matches!(self, Prune::CopyIgnored | Prune::CopyMainCheckout { .. }) || !is_directory {
+        if !matches!(self, Prune::CopyMainCheckout { .. }) || !is_directory {
             return false;
         }
         if relative_path != b"target" && !relative_path.ends_with(b"/target") {

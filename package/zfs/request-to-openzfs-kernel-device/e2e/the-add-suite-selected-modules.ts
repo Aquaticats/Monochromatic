@@ -35,7 +35,97 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'zfs_landed_untouched_ignored_file_guest',
     sourceFile: 'binary_zfs_landed_untouched_ignored_file_guest_tests.rs',
   },
+  {
+    name: 'zfs_adoption_guest',
+    sourceFile: 'binary_zfs_adoption_guest_tests.rs',
+  },
+  {
+    name: 'zfs_doctor_route_guest',
+    sourceFile: 'binary_zfs_doctor_route_guest_tests.rs',
+  },
+  {
+    name: 'zfs_enclosed_unit_guest',
+    sourceFile: 'binary_zfs_enclosed_unit_guest_tests.rs',
+  },
+  {
+    name: 'zfs_grammar_commands_guest',
+    sourceFile: 'binary_zfs_grammar_commands_guest_tests.rs',
+  },
+  {
+    name: 'zfs_holder_scan_guest',
+    sourceFile: 'binary_zfs_holder_scan_guest_tests.rs',
+  },
+  {
+    name: 'zfs_managed_lock_guest',
+    sourceFile: 'binary_zfs_managed_lock_guest_tests.rs',
+  },
+  {
+    name: 'zfs_momentary_holder_guest',
+    sourceFile: 'binary_zfs_momentary_holder_guest_tests.rs',
+  },
+  {
+    name: 'zfs_refused_removal_guest',
+    sourceFile: 'binary_zfs_refused_removal_guest_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_arms',
+    sourceFile: 'binary_zfs_removal_force_guest_arms_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_holders',
+    sourceFile: 'binary_zfs_removal_force_guest_holders_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_lock_and_changes',
+    sourceFile: 'binary_zfs_removal_force_guest_lock_and_changes_tests.rs',
+  },
+  {
+    name: 'zfs_removal_force_guest_plan',
+    sourceFile: 'binary_zfs_removal_force_guest_plan_tests.rs',
+  },
+  {
+    name: 'zfs_removal_refusal_guest',
+    sourceFile: 'binary_zfs_removal_refusal_guest_tests.rs',
+  },
+  {
+    name: 'zfs_removal_slot_unmount_guest',
+    sourceFile: 'binary_zfs_removal_slot_unmount_guest_tests.rs',
+  },
+  {
+    name: 'zfs_shutdown_unmount_guest',
+    sourceFile: 'binary_zfs_shutdown_unmount_guest_tests.rs',
+  },
+  {
+    name: 'zfs_slot_state_guest',
+    sourceFile: 'binary_zfs_slot_state_guest_tests.rs',
+  },
+  {
+    name: 'zfs_sweep_guest',
+    sourceFile: 'binary_zfs_sweep_guest_tests.rs',
+  },
+  {
+    name: 'zfs_unmount_guest',
+    sourceFile: 'binary_zfs_unmount_guest_tests.rs',
+  },
 ] as const;
+
+/**
+ The guest modules whose join waits on a program fault, with what a person meets.
+ */
+export const NOT_YET_JOINED_GUEST_MODULES: readonly {
+  readonly name: string;
+  readonly reason: string;
+}[] = [];
+
+/**
+ The add family's module names, whose tests share the add-family shares as before.
+ */
+export const ADD_FAMILY_MODULE_NAMES: readonly string[] = [
+  'zfs_add_guest',
+  'zfs_add_changed_kind_guest',
+  'zfs_add_large_files_guest',
+  'zfs_landed_untouched_ignored_file_guest',
+];
 
 /**
  The module holding the ordinary add tests and the delegated account test.

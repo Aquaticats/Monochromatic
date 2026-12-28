@@ -34,7 +34,10 @@
 //! await zfs('unmount <clone>'); await rm(join(slot, '.git')); await classify();
 //! ```
 
-use super::zfs_slot_state_guest_fixture::pool_guid_of;
+use super::zfs_slot_state_guest_fixture::{
+    createtxg_of,
+    pool_guid_of,
+};
 use super::zfs_sweep_guest::{
     CHECKOUT_VARIABLE,
     GUEST_VARIABLE as SWEEP_GUEST_VARIABLE,
@@ -286,7 +289,7 @@ fn path_bytes(path: &Path) -> Vec<u8> {
     return path.as_os_str().as_bytes().to_vec();
 }
 
-/// The record the add would have written for this slot at the registration phase.
+/// The record the add would have written for this slot at the mounted phase.
 fn write_the_record(
     checkout: &Path,
     slot: &Path,
@@ -305,7 +308,7 @@ fn write_the_record(
         claim: 1,
         nonce: RequestNonce::parse(NONCE).expect("the arm's nonce reads"),
         request: Request::with_argument(RequestForm::Commit, b"HEAD"),
-        phase: Phase::Registered,
+        phase: Phase::Mounted,
         settle_reason: None,
         checkout_dataset: String::from(checkout_dataset),
         checkout_dataset_guid: guid_of(sbin, checkout_dataset),
@@ -321,13 +324,19 @@ fn write_the_record(
         pool: String::from(pool),
         pool_guid: pool_guid_of(sbin, pool),
         origin_snapshot: format!("{checkout_dataset}@{ORIGIN}"),
-        origin_snapshot_guid: None,
-        origin_snapshot_createtxg: None,
-        origin_dataset: None,
-        origin_dataset_guid: None,
+        origin_snapshot_guid: Some(guid_of(
+            sbin,
+            format!("{checkout_dataset}@{ORIGIN}").as_str(),
+        )),
+        origin_snapshot_createtxg: Some(createtxg_of(
+            sbin,
+            format!("{checkout_dataset}@{ORIGIN}").as_str(),
+        )),
+        origin_dataset: Some(String::from(checkout_dataset)),
+        origin_dataset_guid: Some(guid_of(sbin, checkout_dataset)),
         clone_dataset: String::from(clone),
         clone_guid: Some(guid_of(sbin, clone)),
-        clone_createtxg: None,
+        clone_createtxg: Some(createtxg_of(sbin, clone)),
         pointer: Some(pointer.to_vec()),
     };
     write_binding(&home, SLOT, &record).expect("the record is written");

@@ -56,6 +56,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
     StagedSettlement,
     TheStagedFolder,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_slot_mount::TheSlotMount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
@@ -257,6 +259,22 @@ pub fn an_whole_answer(
         errno: None,
     };
 }
+
+/// A mount table whose clone always stands at its slot.
+pub struct ATableAtItsSlot;
+
+impl TheSlotMount for ATableAtItsSlot {
+    fn where_the_clone_stands(
+        &self,
+        _clone_dataset: &str,
+        _slot_path: &Path,
+    ) -> CloneMount {
+        return CloneMount::AtItsSlot;
+    }
+}
+
+/// The one mount table of a proof that reads no machine's mounts.
+pub static AT_ITS_SLOT: ATableAtItsSlot = ATableAtItsSlot;
 
 /// What:
 ///  A reader the records' proof never needs,
