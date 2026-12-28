@@ -91,7 +91,7 @@ pub(crate) fn carry(
                         last.as_str(),
                         wanted.as_slice(),
                     );
-                if let (Ok(before), Ok(after)) = (before, after) {
+                if let (Ok(before), Ok(after)) = (before_entries, after_entries) {
                     for path in wanted {
                         if before.get(&path) != after.get(&path) && !written.paths.contains(&path) {
                             written.paths.push(path);
