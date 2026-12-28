@@ -8,7 +8,8 @@ AppArmor 5.0.2,
 apparmor.d 0.4918.0,
 the `git` and `gh` profiles in enforce mode,
 GitHub CLI 2.108.0 and the Git wrapper 0.6.1-alpha.149.
-The rule that ends it needs root and is not loaded yet.
+The rule that ends it is loaded on the owner's computer since 2026-12-28T03:19:31-05:00
+(section "Verified workarounds").
 
 ## Symptom
 
@@ -81,6 +82,19 @@ gh repo view --json name
 
 ## Verified workarounds
 
+- The rule in `/etc/apparmor.d/local/git`,
+  loaded on 2026-12-28T03:19:31-05:00 with `sudo apparmor_parser --replace /etc/apparmor.d/git`:
+
+  ```text
+  owner @{PROC}/@{pid}/fdinfo/{,*} r,
+  ```
+
+  Tradeoff:
+  a confined Git may read the descriptor facts of all of this account's own processes.
+  Before it the audit log held the refusal
+  (`profile="git" name="/proc/102310/fdinfo/4" comm="monochromatic-g" requested_mask="r"`);
+  after it `aa-exec -p git -- /usr/bin/head -c 12 /proc/self/fdinfo/0`
+  and `gh repo view` in a ZFS worktree both exited 0.
 - Name the repository:
   `gh --repo <owner>/<name> …`,
   or run `gh` from the main checkout.
@@ -90,14 +104,6 @@ gh repo view --json name
 
 ## Not verified yet
 
-- The rule for `/etc/apparmor.d/local/git`,
-  which needs root:
-
-  ```text
-  owner @{PROC}/@{pid}/fdinfo/{,*} r,
-  ```
-
-  It lets a confined Git read the descriptor facts of this account's own processes.
 - The wrapper's repair on `fix/git-policy-cli-a-mounted-worktree-is-never-called-unmounted`:
   after a failed reading it asks the kernel a second way (`statmount`),
   and it no longer calls a failed reading "not mounted".
