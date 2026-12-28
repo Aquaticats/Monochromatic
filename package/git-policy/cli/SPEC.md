@@ -32006,16 +32006,18 @@ and the audit line carries `facts` `nestedRepositories`,
 one entry per repository with its `path` and its `refs`,
 each reference with its `ref` and its `object`,
 or `refs` `cannot be read` with `why` when Git could not list them.
-The deliberate way to delete such a repository with the rest is the escape hatch.
+The clean deletes such a repository as typed;
+passing `--no-enforce-worktree` directly after `clean` skips the guard and deletes it too,
+without naming it.
 An interactive clean is not named at all:
 its menu is answered after Git starts,
 so nothing can ask the person before Git deletes,
-while a person who then quits has a worktree a command that deleted nothing has changed.
+and keeping the repository in the worktree lets the person see what the menu will do and stop before anything goes.
 Such a clean runs with `--no-force -f` written at the end of its own options when its menu would offer a nested repository,
 which lands Git on the one force at which it keeps every nested repository itself,
 the menu then offers exactly what the clean deletes,
-and the notice names the repository that stayed,
-the same clean without `-i` (which deletes it as Git does and names it before Git runs) and the escape hatch (which deletes it with the rest).
+quitting deletes nothing,
+and the notice names the repository that stayed and says that the same clean without `-i` deletes it and logs its path and branch tips.
 The pair is not written where the person asked for the worktree enforcement to be skipped.
 A dry run that never answered,
 which is one that ended without an exit status,
@@ -32772,7 +32774,13 @@ a second save in that second taking `-1`,
 A clean that deletes a nested Git repository keeps no copy
 ("Nested Git repositories a clean would delete").
 The folder's age and size limits are the `discardedCopies` settings,
-and the pass that applies them reads and removes everything through one descriptor:
+and the pass that applies them runs in the commit service's after-commit upkeep,
+with nothing a person waits for behind it,
+reading those settings from the configuration of the repository it serves
+(or,
+where that configuration cannot be read,
+saying so in the service log and using the main worktree's configuration or the defaults).
+The pass reads and removes everything through one descriptor:
 The folder is opened once without following a link at `monochromatic-git-policy-cli` or `discarded`
 (a link there,
 or a non-directory,

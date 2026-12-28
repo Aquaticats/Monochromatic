@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const named = keepTheNestedRepositoriesACleanWouldDelete(facts, location, region);
+//! // const named = nameAndLogTheNestedRepositoriesACleanWouldDelete(facts, location, region);
 //! ```
 
 /// The builder of the clean's own dry run,
@@ -132,9 +132,9 @@ enum NestedRepositories {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keepTheNestedRepositoriesACleanWouldDelete(facts, location, region): NestedRepositories;
+/// function nameAndLogTheNestedRepositoriesACleanWouldDelete(facts, location, region): NestedRepositories;
 /// ```
-fn keep_the_nested_repositories_a_clean_would_delete(
+fn name_and_log_the_nested_repositories_a_clean_would_delete(
     facts: &mut dyn RepositoryFacts,
     location: &RepositoryLocation,
     region: &[OsString],
@@ -228,7 +228,7 @@ fn keep_the_nested_repositories_a_clean_would_delete(
 ///  Every part of the decision to let one form run.
 ///  A `struct` is a record with named fields.
 /// Why:
-///   The saved nested repositories of a clean are kept at the one point a form is let through,
+///   The nested repositories of a clean are named and logged at the one point a form is let through,
 ///  and both such points hold the same seven things;
 ///  one record keeps them from drifting apart.
 ///
@@ -274,7 +274,7 @@ pub(crate) fn allow_a_discarding_form(form: AllowedForm<'_>) -> PolicyOutcome {
         form.command,
         GuardedCommand::CleanIgnored | GuardedCommand::CleanIgnoredOnly
     ) {
-        match keep_the_nested_repositories_a_clean_would_delete(
+        match name_and_log_the_nested_repositories_a_clean_would_delete(
             form.facts,
             form.location,
             form.region,

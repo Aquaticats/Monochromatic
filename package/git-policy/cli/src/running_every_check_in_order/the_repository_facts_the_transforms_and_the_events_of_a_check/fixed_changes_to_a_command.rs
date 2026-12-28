@@ -349,12 +349,13 @@ pub fn apply_fixed_transforms(
 ///  The menu is answered after Git starts,
 ///  so the wrapper cannot ask the person before Git deletes;
 ///  the repository stays where it is,
-///  the menu offers exactly what the clean deletes,
-///  and the person is told which repository that is and the two ways to delete it deliberately:
-///  the same clean without `-i`,
-/// which saves it whole first,
-/// and the escape hatch,
-/// which deletes it with the rest.
+///  the menu offers exactly what the clean deletes;
+///  the person is told which repository that is,
+///  that the same clean without `-i` deletes it,
+///  names it on standard error,
+///  and logs its path and branch tips.
+///  Quitting the menu deletes nothing,
+///  because the repository never left the worktree.
 ///  Nothing is written to the audit for this,
 ///  because the line already names the command the person typed.
 ///
@@ -385,9 +386,9 @@ pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> Strin
     return format!(
         "monochromatic-git-policy-cli: this interactive clean would offer {what} {listed} and everything inside it, and a menu \
          is answered after Git starts. So the clean runs with one force instead: {what} {stays} where {subject} {is}, and the \
-         menu offers nothing of {object}. The rest of the clean runs as typed. Run the same clean without `-i` and the wrapper \
-         moves {object} whole to a saved copy before Git deletes {object}, or pass --no-enforce-worktree directly after `clean` \
-         and {object} {is} deleted with the rest.\n"
+         menu offers nothing of {object}. The rest of the clean runs as typed. Run the same clean without `-i` and Git deletes \
+         {object}; the wrapper names {object} on standard error before Git runs and logs {object} path and branch tips. To keep \
+         {object}, stop here and move {object} out first.\n"
     );
 }
 

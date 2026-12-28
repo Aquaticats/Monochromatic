@@ -198,7 +198,7 @@
     "the_decision_one_command_ends_in::Action": "(removed)",
     "the_decision_one_command_ends_in::PushForward": "push_stacking",
     "worktree_copy_forward::run_forwarded_git": "forwarded_command",
-    "conflict_sides::SavedCopy": "conflict_side_notice",
+    "fresh_saved_directory::SavedCopy": "conflict_side_notice",
     "real_git::RealGitNotFound": "real_git_candidate",
     "real_git::ResolutionInputs": "real_git_candidate",
     "real_git::SearchedCandidate": "real_git_candidate",
@@ -760,10 +760,10 @@
       "reading_branches_tags_and_markers",
       "operation_in_progress"
     ],
-    "conflict_sides": [
+    "fresh_saved_directory": [
       "cli",
       "saving_copies_of_what_a_command_would_throw_away",
-      "conflict_sides"
+      "fresh_saved_directory"
     ],
     "current_step_record": [
       "cli",
@@ -5737,10 +5737,10 @@
         "reading_branches_tags_and_markers",
         "operation_in_progress"
       ],
-      "conflict_sides": [
+      "fresh_saved_directory": [
         "cli",
         "keeping_the_copies_and_audit_of_discarded_work",
-        "conflict_sides"
+        "fresh_saved_directory"
       ],
       "coverage_checks": [
         "cli",
@@ -18104,7 +18104,7 @@
         {
           "size": 3,
           "members": [
-            "src/native/conflict/conflict_sides.rs",
+            "src/native/conflict/fresh_saved_directory.rs",
             "src/native/conflict/discarded_prune.rs",
             "src/native/conflict/discarded_report.rs"
           ]

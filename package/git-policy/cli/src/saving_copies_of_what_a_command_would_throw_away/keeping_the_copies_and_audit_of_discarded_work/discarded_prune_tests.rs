@@ -30,7 +30,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     audit_records,
     fixture,
 };
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_sides::fresh_saved_directory;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::fresh_saved_directory::fresh_saved_directory;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune_audit_line::prune_line;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,

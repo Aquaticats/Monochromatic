@@ -1824,11 +1824,17 @@ fn an_interactive_clean_keeps_a_nested_repository_by_one_force() {
         "the menu offers only what it deletes: {}",
         String::from_utf8_lossy(quit.stdout.as_slice())
     );
+    let interactive_said: String = stderr_of(&quit);
     assert!(
-        stderr_of(&quit).contains("nested"),
-        "the notice names the repository the clean keeps: {}",
-        stderr_of(&quit)
+        interactive_said.contains("nested"),
+        "the notice names the repository the clean keeps: {interactive_said}"
     );
+    for expected in ["Git deletes it", "logs it path and branch tips"] {
+        assert!(
+            interactive_said.contains(expected),
+            "the notice says what the non-interactive clean does ({expected} missing): {interactive_said}"
+        );
+    }
     // Choosing to clean deletes the rest and leaves the repository alone too.
     let mut cleaning: std::process::Command = wrapped(&fixture);
     cleaning

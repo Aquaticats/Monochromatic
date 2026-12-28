@@ -73,9 +73,8 @@
 //!   age,
 //!   size,
 //!   audit and doctor report.
-//! - `conflict_sides.rs`:
-//!   the folder a saved copy goes into,
-//!   the record of a saved path and the pass that bounds it.
+//! - `fresh_saved_directory.rs`:
+//!   the fresh private directory one invocation sets aside a file in beside the audit log.
 //! - `discarded_report.rs`:
 //!   what the folder of saved copies holds,
 //!   and the text the doctor prints for it,
@@ -94,9 +93,8 @@ pub mod branch_delete_audit;
 /// The `checkout` and `restore` command lines that take one side of a conflicted file.
 pub mod command_conflict_side;
 
-/// The folder a saved copy goes into,
-/// the record of a saved path and the pass that bounds it.
-pub mod conflict_sides;
+/// The fresh private directory one invocation sets aside a file in beside the audit log.
+pub mod fresh_saved_directory;
 
 /// The linked-worktree policy's reading of a `checkout` or `restore` that would replace a conflicted file,
 ///  and the refusal that names every file it would replace.

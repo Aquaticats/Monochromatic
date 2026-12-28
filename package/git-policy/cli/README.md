@@ -6404,9 +6404,11 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
-and a saved copy is the only remaining content of what the command that saved it deleted.
-When a new copy has been made and synced,
-the wrapper removes the saves older than 30 days,
+and a saved copy is the only remaining content of what the command that set it aside deleted,
+such as a dead index lock.
+The commit service's after-commit upkeep runs the pass,
+reading the limits from the configuration of the repository it serves,
+and removes the saves older than 30 days,
 then,
 while the folder is over 1 GiB,
 the oldest saves first.
