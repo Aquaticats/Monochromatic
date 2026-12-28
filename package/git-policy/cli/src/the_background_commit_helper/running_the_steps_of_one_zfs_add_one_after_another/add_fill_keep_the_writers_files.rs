@@ -1,7 +1,5 @@
-//! Move each path written into the mounted clone since the capture into a new trash entry by one rename,
-//! and say where it is;
-//! the untracked list is the clean's,
-//! so a file made between that list and `git clean` is a window of milliseconds and gets no second look.
+//! Move each path written into the mounted clone since the capture into a new trash entry by one rename and say where it is;
+//! the untracked list is the clean's so a file made between that list and `git clean` gets no second look.
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
