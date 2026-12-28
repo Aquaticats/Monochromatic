@@ -11033,6 +11033,32 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 
 ### The gate on a rented machine
 
+The gate has a smaller sibling for the wrapper author's everyday check:
+`native.rented.try` (`package/git-policy/cli.container-tests/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
+with the new Git at `/usr/bin/git`.
+It refuses a worktree with uncommitted files by naming them,
+asks Beam and then Google Cloud for room,
+and waits for the first when both are full.
+Each command line below is one line and works as typed in bash,
+zsh,
+fish and pwsh with the three placeholders replaced by your own folder and machine name:
+
+```sh
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs compile
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs tests push_hangs service_land_hold
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs siblings
+pants --no-pantsd run //package/git-policy/cli:native.rented.try -- --worktree /path/to/worktree --name try-command --log-dir /path/to/logs whole
+```
+
+The call prints no cloud project,
+address or account number.
+It judges a test run by `package/git-policy/cli.container-tests/red-only-on-a-bare-machine.txt`,
+which names each test always red on a bare machine and the need it lacks,
+and says when one of those tests passed.
+Its whole log,
+masked the same way,
+stays in the folder `--log-dir` names.
+
 One task runs the same four steps of the gate on a machine this round rents,
 with the package's two checks on a second rented machine at the same time,
 and answers with one status for both:
