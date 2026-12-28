@@ -1047,21 +1047,21 @@ private fun seekRow(
         val readerFocusName: String? = rememberScreenReaderFocusName(changesWith = trackKey)
         /** Whether the screen reader rests on this slider. */
         val readerOnSlider: Boolean = readerFocusName == POSITION_SLIDER_TAG
-        // What:     `seenTrackKey`, `spokenPositionSec`, `frozenRangeFraction`, `wasReaderOnSlider` and
+        // What:     `seenDurationSec`, `spokenPositionSec`, `frozenRangeFraction`, `wasReaderOnSlider` and
         //           `earlierPositionSec` hold what the slider last told TalkBack and the position before this report.
         // Why:      while TalkBack rests on the slider and the song plays on, the time and range stay still; a
         //           seek, another song or a jump updates them once, and without focus the time follows the song.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [seenTrackKey, setSeenTrackKey] = useState(trackKey);
+        // const [seenDurationSec, setSeenDurationSec] = useState(durationSec);
         // const [spokenPositionSec, setSpokenPositionSec] = useState(positionSec);
         // const [frozenRangeFraction, setFrozenRangeFraction] = useState(clampedProgressFraction(fraction));
         // const [wasReaderOnSlider, setWasReaderOnSlider] = useState(false);
         // const [earlierPositionSec, setEarlierPositionSec] = useState(positionSec);
         // ```
-        /** Track key of the last report. */
-        var seenTrackKey: String by remember { mutableStateOf(trackKey) }
+        /** Song length of the last report. */
+        var seenDurationSec: Double by remember { mutableDoubleStateOf(durationSec) }
         /** Time the slider last spoke, kept still while TalkBack rests on it and the song plays on. */
         var spokenPositionSec: Double by remember { mutableDoubleStateOf(positionSec) }
         /** Range current exposed while TalkBack rests on the slider, held clear of both ends. */
@@ -1074,10 +1074,13 @@ private fun seekRow(
         var dragging: Boolean by remember { mutableStateOf(false) }
         /** Last place a finger or key asked for, spoken once when the move ends. */
         var draggedTargetSec: Double by remember { mutableDoubleStateOf(positionSec) }
-        /** Whether this report is a new song. */
-        val trackChanged: Boolean = trackKey != seenTrackKey
+        /**
+         * Whether this report brings another song's length. The name of the next song comes before its time and length,
+         * so a new name alone would make the slider say the old song's time once more.
+         */
+        val lengthChanged: Boolean = durationSec != seenDurationSec
         /** Whether this report shows the frozen spoken time. */
-        val showingSpokenTime: Boolean = readerOnSlider && wasReaderOnSlider && !trackChanged
+        val showingSpokenTime: Boolean = readerOnSlider && wasReaderOnSlider && !lengthChanged
         /** Time the slider says now. */
         val displayedPositionSec: Double = if (showingSpokenTime) spokenPositionSec else positionSec
         /** Progress fraction the slider exposes now. */
@@ -1105,7 +1108,7 @@ private fun seekRow(
             /** Whether this report jumped by at least [POSITION_JUMP_SECONDS] while nobody moved the slider. */
             val jumped: Boolean = !dragging && abs(positionSec - earlierPositionSec) >= POSITION_JUMP_SECONDS
             if (readerOnSlider) {
-                if (!wasReaderOnSlider || trackChanged || jumped) {
+                if (!wasReaderOnSlider || lengthChanged || jumped) {
                     spokenPositionSec = positionSec
                 }
                 if (!wasReaderOnSlider) {
@@ -1118,7 +1121,7 @@ private fun seekRow(
                 wasReaderOnSlider = false
                 dragging = false
             }
-            seenTrackKey = trackKey
+            seenDurationSec = durationSec
             earlierPositionSec = positionSec
         }
         /** Slider state whose thumb is re-pinned to the playback fraction on every recomposition. */
@@ -2222,7 +2225,8 @@ fun transportDeck(
                     enabled = model.enabled,
                     onSeek = actions.onSeek,
                     // The title, folder, subtitle and length together tell another song from this one playing on.
-                    trackKey = "${model.title} ${model.folderLabel} ${model.subtitle} ${model.durationSec}",
+                    trackKey = listOf(model.title, model.folderLabel, model.subtitle, model.durationSec)
+                        .joinToString("\n"),
                 )
             }
         }

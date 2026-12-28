@@ -417,6 +417,55 @@ class PositionSliderFrozenSpeechWiringTest {
         )
     }
 
+    /**
+     * Lets the next song of [nextDurationSec] seconds arrive as the app sends it, its name first and its time and
+     * length after that, and checks that TalkBack is told [expected] once and nothing before.
+     */
+    private fun nextSongArrivesNameFirst(nextDurationSec: Double, expected: String) {
+        startScreenReader()
+        /** Deck snapshot that changes to the next song in two steps. */
+        val model = mutableStateOf(song(20.0, trackKey = FIRST_TRACK))
+        /** Compose view Android answers accessibility requests from. */
+        val view: View = showDeck({ model.value }, {})
+        /** The slider node that takes focus. */
+        val node: TalkBackNode = slider(view)
+        focusSlider(view, node)
+        assertEquals("0:20 of 1:40", spokenTime(view))
+        /** Event mark before the next song's name arrives. */
+        val mark: Int = eventMark()
+        model.value = song(21.0, trackKey = SECOND_TRACK)
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "the name alone sends no time",
+            0,
+            stateDescriptionChanges(sliderEvents(mark, node.id)).size,
+        )
+        model.value = song(0.0, durationSec = nextDurationSec, trackKey = SECOND_TRACK)
+        composeTestRule.waitForIdle()
+        assertEquals(expected, spokenTime(view))
+        assertEquals(
+            "the new song's time is sent once",
+            1,
+            stateDescriptionChanges(sliderEvents(mark, node.id)).size,
+        )
+    }
+
+    /**
+     * The name of the next song reaches the deck before its time and length do; the old song's time is not said again.
+     *
+     * Heard with TalkBack on 2026-12-28 after the media Next key: "1:05 of 1:15", then "0:00 of 1:35".
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNameOfALongerNextSongSaysNothingBeforeItsTime() {
+        nextSongArrivesNameFirst(nextDurationSec = 200.0, expected = "0:00 of 3:20")
+    }
+
+    /** The same with a next song that is as long as the one before. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNameOfANextSongOfTheSameLengthSaysNothingBeforeItsTime() {
+        nextSongArrivesNameFirst(nextDurationSec = SONG_SEC, expected = "0:00 of 1:40")
+    }
+
     /** A jump from the media controls updates the focused slider's time once. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aMediaControlJumpUpdatesTheFocusedSliderTimeOnce() {
