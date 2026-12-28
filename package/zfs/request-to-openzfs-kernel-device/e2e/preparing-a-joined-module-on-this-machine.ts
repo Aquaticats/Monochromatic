@@ -47,6 +47,24 @@ export async function prepareJoinedModuleOnThisMachine({
   readonly module: string;
 },): Promise<void> {
   await prepareThisMachineAsGuest(options,);
+  /**
+   The base fixtures every cli.e2e guest holds: the shared log folder and the zfs-zed unit its OpenZFS recipe installs.
+   */
+  const baseScript = [
+    'set -eu',
+    'mkdir --parents /mnt/shared',
+    'chmod 0777 /mnt/shared',
+    'if [ ! -e /lib/systemd/system/zfs-zed.service ] && [ ! -e /usr/lib/systemd/system/zfs-zed.service ] && [ ! -e /opt/openzfs-2.4.4/lib/systemd/system/zfs-zed.service ]; then',
+    '  mkdir --parents /usr/lib/systemd/system',
+    String.raw`  printf '[Unit]\nDescription=ZFS Event Daemon\n[Service]\nExecStart=/bin/true\n[Install]\nWantedBy=multi-user.target\n' > /usr/lib/systemd/system/zfs-zed.service`,
+    'fi',
+  ].join('\n',);
+  await guest({
+    options,
+    script: baseScript,
+    log: 'joined-module-base.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
   if (!JOINED_MODULES_NEEDING_FIXTURE_POOL.includes(module,))
     return;
   /**

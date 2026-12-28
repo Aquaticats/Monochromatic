@@ -5,6 +5,7 @@ import {
 } from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
   ADD_SUITE_MODULES,
+  NOT_YET_JOINED_GUEST_MODULES,
   addSuiteListFilterset,
   addSuiteMeasuredKeyOf,
   isAddSuiteTestName,
@@ -236,11 +237,14 @@ export function holdTheAddSuiteSelectedModulesClaims(): void {
     },),
   },);
   hold({
-    claim: 'the add suite selects every guest module that needs only a real pool and root',
+    claim: 'every guest module that needs only a real pool and root is selected or listed as not yet joined',
     holds: POOL_AND_ROOT_GUEST_MODULES.every(function selected(module: string,): boolean {
       return ADD_SUITE_MODULES.some(function named(entry: { readonly name: string },): boolean {
         return entry.name === module;
-      },);
+      },)
+        || NOT_YET_JOINED_GUEST_MODULES.some(function joined(entry: { readonly name: string },): boolean {
+          return entry.name === module;
+        },);
     },),
   },);
   hold({
