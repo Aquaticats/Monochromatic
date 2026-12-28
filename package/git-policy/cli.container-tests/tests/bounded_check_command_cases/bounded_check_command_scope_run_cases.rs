@@ -276,3 +276,25 @@ fn captured_scope_run_cases_match() {
         drop(outside);
     }
 }
+
+#[test]
+fn measure_twenty_scope_run_case() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut passed: usize = 0;
+    let mut failed: usize = 0;
+    for _ in 0..20 {
+        let outcome = std::panic::catch_unwind(captured_scope_run_cases_match);
+        if outcome.is_ok() {
+            passed += 1;
+        } else {
+            failed += 1;
+        }
+    }
+    std::panic::set_hook(previous);
+    println!("scope-run twenty: passed={passed} failed={failed}");
+    assert_eq!(
+        passed, 20,
+        "scope-run twenty: passed={passed} failed={failed}"
+    );
+}
