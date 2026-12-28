@@ -60,7 +60,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -138,8 +137,12 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.focused
@@ -781,6 +784,33 @@ private val MODE_SEGMENT_ORDER: List<PlaybackMode> = listOf(
     PlaybackMode.SHUFFLE_PAGE,
     PlaybackMode.SHUFFLE_ALL,
 )
+
+// What:     `private fun Modifier.playOrderCollectionGroup()` marks a mode-control container as a list of the four play
+//           orders, read as places 1 to 4 of 4.
+// Why:      Compose's automatic `selectableGroup` item positions count placement order among siblings of the layout
+//           tree, so in the two-by-two arrangement, whose rows are nested Row nodes, the columns came out 0,
+//           2, 0, 2 and TalkBack spoke 1, 3, 1, 3 of 4. One explicit list of four rows, whose place every segment
+//           states, reads the same in every arrangement.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const playOrderCollectionGroup = (): Modifier =>
+//   semantics({ collectionInfo: new CollectionInfo(4, 1) });
+// ```
+/** Marks a mode-control container as a vertical list of the four play orders. */
+private fun Modifier.playOrderCollectionGroup(): Modifier =
+    semantics { collectionInfo = CollectionInfo(rowCount = MODE_SEGMENT_ORDER.size, columnCount = 1) }
+
+// What:     `private fun playOrderPlaceOf(mode)` returns the zero-based place of [mode] in the reading order.
+// Why:      TalkBack speaks the item position a collection item gives, and the reading order is the same in every
+//           arrangement of the mode control.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const playOrderPlaceOf = (mode: PlaybackMode): number => MODE_SEGMENT_ORDER.indexOf(mode);
+// ```
+/** Returns the zero-based place of one playback mode in the play-order reading order. */
+private fun playOrderPlaceOf(mode: PlaybackMode): Int = MODE_SEGMENT_ORDER.indexOf(mode)
 
 // What:     `internal fun modeLabelFor(...)` maps one playback mode to its visible label.
 // Why:      Visible labels are fixed except the folder name, which the caller supplies.
@@ -1535,6 +1565,8 @@ private fun variableWidthModeSegment(
 ) {
     /** True when this segment is the playback mode in effect. */
     val isSelected: Boolean = mode == selectedMode
+    /** Zero-based place of this segment in the play-order reading order. */
+    val place: Int = playOrderPlaceOf(mode)
     /** Selected segments take the secondary container fill, others stay transparent. */
     val containerColor: Color = if (isSelected) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -1558,7 +1590,13 @@ private fun variableWidthModeSegment(
                 contentDescription = modeAccessibleLabelFor(mode, shuffleFolderLabel)
                 role = Role.RadioButton
                 selected = isSelected
-                traversalIndex = MODE_SEGMENT_ORDER.indexOf(mode).toFloat()
+                traversalIndex = place.toFloat()
+                collectionItemInfo = CollectionItemInfo(
+                    rowIndex = place,
+                    rowSpan = 1,
+                    columnIndex = 0,
+                    columnSpan = 1,
+                )
             },
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
@@ -1617,8 +1655,11 @@ private fun oneRowModeControl(
     fillRow: Boolean,
     onSelectMode: (PlaybackMode) -> Unit,
 ) {
+    /** Modifier of the connected row, which spans the deck when the control has its own row. */
+    val rowModifier: Modifier =
+        if (fillRow) Modifier.fillMaxWidth().playOrderCollectionGroup() else Modifier.playOrderCollectionGroup()
     Row(
-        modifier = if (fillRow) Modifier.fillMaxWidth().selectableGroup() else Modifier.selectableGroup(),
+        modifier = rowModifier,
         horizontalArrangement = Arrangement.spacedBy(SEGMENT_OVERLAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1669,7 +1710,7 @@ private fun twoRowModeControl(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .selectableGroup(),
+            .playOrderCollectionGroup(),
         verticalArrangement = Arrangement.spacedBy(SEGMENT_OVERLAP),
     ) {
         for (rowStart in MODE_SEGMENT_ORDER.indices step 2) {
@@ -1719,7 +1760,7 @@ private fun fourRowModeControl(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .selectableGroup(),
+            .playOrderCollectionGroup(),
         verticalArrangement = Arrangement.spacedBy(SEGMENT_OVERLAP),
     ) {
         MODE_SEGMENT_ORDER.forEachIndexed { index, mode ->
