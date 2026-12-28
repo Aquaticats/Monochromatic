@@ -41,7 +41,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 ## Where the work stands
 
-Open branches as of 2026-12-27T13:33:00-05:00.
+Open branches as of 2026-12-27T21:55:29-05:00.
 Each is written by an agent through Pi and pushed as it grows;
 its report,
 measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/keep/`,
@@ -54,9 +54,6 @@ An agent that a restart cut off goes on from the session file its run folder nam
 - `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`
   (`navigator-program-tests`):
   the tests in the program of the source navigator run on a push.
-- `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`
-  (`every-crate-tested-on-push`):
-  a crate whose tests no push runs is named.
 - `fix/ide-app-two-language-inspections-pass-on-a-github-machine`
   (`two-language-inspections`):
   two inspections of the source navigator are green on a GitHub machine and join the night.
@@ -182,21 +179,16 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   (seen on 2026-12-28 in run 52190189461),
   because the crate has no task `test` and its `test.unit` is empty.
   Being mended on `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`.
-- The 356 Rust tests of `mutation-test/cli-cargo-mutants` run in no job.
-  Its task for them was listed as one beside the crate's `test` task,
-  and the crate has none.
-  Being mended on `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`,
-  with a check that names such a crate.
 - About 355 of the 1,192 tests of `ide/app` run in no job.
   They are compiled into the program,
   which needs the feature `gui`,
   and the push checks run the package without it
   (counted on 2026-12-28 in run 52200870876).
   Being mended on `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`.
-- These three are all.
+- These two are all.
   On 2026-12-28 the tests in the source of each of the 95 crates that have any were compared
   with the tests nextest ran for it in four runs.
-  What was left over beside the three is code for Windows or macOS,
+  What was left over beside these is code for Windows or macOS,
   which `music-player-tests-on-windows-and-mac.yml` and the Windows jobs of the push checks run,
   the Rust part of the Android app,
   which the Android check runs,
