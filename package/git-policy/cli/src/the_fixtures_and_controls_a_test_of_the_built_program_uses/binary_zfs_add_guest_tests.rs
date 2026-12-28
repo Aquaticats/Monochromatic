@@ -1750,7 +1750,10 @@ impl Fixture {
         // Why:  a record already standing belongs to this slot's earlier mount and is reused as the route does.
         let held: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(store) {
             Ok(held) => held,
-            Err(refusal) => panic!("the slot identity store does not open: {}", refusal.message()),
+            Err(refusal) => panic!(
+                "the slot identity store does not open: {}",
+                refusal.message()
+            ),
         };
         match held.slot(name) {
             Ok(_recorded) => return,
