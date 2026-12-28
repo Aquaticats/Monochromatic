@@ -491,3 +491,99 @@ await describe({
     }),
   ],
 });
+
+await describe({
+  name: 'the Git wrapper checks beside a release',
+  children: [
+    it({
+      name: 'calls both workflows from jobs that need detect, check the release commit, and run for the wrapper alone unless a dry run asks for them',
+      fn: async () => {
+        /**
+         The two called workflows and the input that starts them in a dry run.
+         */
+        const checks = [
+          {
+            id: 'git-wrapper-release-check',
+            workflow: './.github/workflows/git-wrapper-release-check.yml',
+          },
+          {
+            id: 'git-wrapper-zfs-worktree-tests',
+            workflow: './.github/workflows/git-wrapper-zfs-worktree-tests.yml',
+          },
+        ];
+        expect(publishLines).toContain('      run-git-wrapper-release-checks:');
+        for (const check of checks) {
+          /**
+           The job that calls one check.
+           */
+          const job = jobOf(check.id);
+          expect(needsOf(job)).toContain('detect');
+          /**
+           Its lines as text.
+           */
+          const text = job.lines.join('\n');
+          expect(text).toContain(`uses: ${check.workflow}`);
+          expect(text).toContain(`commit: \${{ github.sha }}`);
+          /**
+           Its condition.
+           */
+          const condition = conditionOf(job);
+          expect(condition).toContain('needs.detect.outputs.build_binaries');
+          expect(condition).toContain('"crate":"monochromatic-git-policy-cli"');
+          expect(condition).toContain('inputs.dry-run');
+          expect(condition).toContain('inputs.run-git-wrapper-release-checks');
+          /**
+           Its permissions, which are the least the called workflow needs.
+           */
+          const declared = permissionsOf(job.lines);
+          expect(declared.declared).toBe(true);
+          expect([...declared.entries]).toEqual([['contents', 'read']]);
+        }
+      },
+    }),
+    it({
+      name: 'lets no job wait for either check, so a release goes out while they run and when they are red',
+      fn: async () => {
+        /**
+         The two check job ids, which every job must ignore.
+         */
+        const checks = ['git-wrapper-release-check', 'git-wrapper-zfs-worktree-tests'];
+        const ids = publishJobs.map(function idOf(job) {
+          return job.id;
+        });
+        for (const check of checks)
+          expect(ids).toContain(check);
+        /**
+         Jobs that wait for either check.
+         */
+        const waiting = publishJobs.filter(function waitsForCheck(job) {
+          return needsOf(job).some(function isCheck(id) {
+            return checks.includes(id);
+          });
+        });
+        expect(waiting.map(function idOf(job) {
+          return job.id;
+        })).toEqual([]);
+        for (const id of [
+          'publish-crate',
+          'publish-crate-stage-2',
+          'publish-crate-stage-3',
+          'publish-crate-alpha',
+          'create-release',
+          'create-release-alpha',
+          'create-release-alpha-tested',
+          'merge-release',
+        ]) {
+          /**
+           One release or publish job.
+           */
+          const job = jobOf(id);
+          for (const check of checks) {
+            expect(needsOf(job)).not.toContain(check);
+            expect(conditionOf(job)).not.toContain(`needs.${check}`);
+          }
+        }
+      },
+    }),
+  ],
+});

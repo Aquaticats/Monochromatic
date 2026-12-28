@@ -272,6 +272,8 @@ await describe({
               'build-binary',
               'attest-binary',
               'async-prompt-speed',
+              'git-wrapper-release-check',
+              'git-wrapper-zfs-worktree-tests',
               'create-release',
               'create-release-alpha',
               'create-release-alpha-tested',

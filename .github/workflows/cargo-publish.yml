@@ -51,6 +51,12 @@ on:
         description: 'Dry run (package, build and verify; no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
+      # A real release always starts the two Git wrapper checks beside it. A dry run starts them only when this asks,
+      # because they take about 25 minutes and nobody waits for them.
+      run-git-wrapper-release-checks:
+        description: 'Start the two Git wrapper release checks in a dry run'
+        type: boolean
+        default: false
       # Read by the detect job's guard only. Every checkout, the archives, the .crate and the attestations use github.sha,
       # the commit this run was dispatched on, and each release tag names that same commit. A run on a release branch is
       # refused without it.
@@ -90,10 +96,11 @@ permissions:
   contents: read
 
 # Uploads share one queue across all refs. A rehearsal cannot upload or attest anything.
-# Give each crate its own rehearsal group so a dry run cannot displace a pending publication.
-# GitHub cancelled three shadow rehearsals in one burst under the single pending slot on 2026-12-13.
+# Give each crate its own group, rehearsal and real alike, so a dry run cannot displace a pending publication and the
+# next release of another crate waits neither for a release nor for the two long Git wrapper checks beside it. GitHub
+# cancelled three shadow rehearsals in one burst under the single pending slot on 2026-12-13.
 concurrency:
-  group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || 'cargo-publish' }}
+  group: ${{ inputs.dry-run && format('cargo-rehearsal-{0}', inputs.crate) || format('cargo-publish-{0}', inputs.crate) }}
   cancel-in-progress: false
   queue: max
 
@@ -565,6 +572,29 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/async-prompt-speed.yml
+
+  # The Git wrapper's release check beside its release: its stages run on GitHub's machines and name every test that
+  # failed, and nobody waits for it. The job runs only when the release builds the wrapper, alphas included, and checks
+  # the commit the release is made from. A dry run starts it only when the input asks, because it takes about 25 minutes.
+  # Its contents: read is the least the called workflow needs and the only permission it is given.
+  git-wrapper-release-check:
+    needs: detect
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/git-wrapper-release-check.yml
+    with:
+      commit: ${{ github.sha }}
+
+  # The Git wrapper's ZFS worktree-add suite beside its release, called and bounded like the release check.
+  git-wrapper-zfs-worktree-tests:
+    needs: detect
+    if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/git-wrapper-zfs-worktree-tests.yml
+    with:
+      commit: ${{ github.sha }}
 
   # Immutable releases (a repository setting) mean `gh release create` must name every file at creation time, so one job
   # waits for every build, writes the checksums file and creates the release in one call
