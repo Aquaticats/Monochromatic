@@ -161,6 +161,7 @@ async function prepareSanoidOnThisMachine(options: Options,): Promise<void> {
     'measured=$(perl /opt/sanoid-2.3.0/sanoid --version)',
     'case "$measured" in *2.3.0*) ;; *) echo "the archive is not 2.3.0: $measured" >&2; exit 1;; esac',
     'echo "measured $measured from the archive" >> /root/sanoid-install.log',
+    'rm --force /usr/sbin/sanoid',
     'tail --lines=6 /root/sanoid-install.log',
   ].join('\n',);
   await guest({
@@ -201,7 +202,7 @@ async function prepareMountProtocolOnThisMachine(options: Options,): Promise<voi
     `zfs snapshot ${STEP7_CLONE_SNAPSHOT}`,
     `zfs clone -o mountpoint=legacy ${STEP7_CLONE_SNAPSHOT} ${STEP7_CLONE}`,
     `mkdir --parents $(dirname ${STEP7_ZEDLET})`,
-    `printf '%s\n' '#!/bin/sh' 'printf "zedlet %s %s %s %s %s\\n" "$(date +%s%N)" "$ZEVENT_CLASS" "$ZEVENT_HISTORY_DSNAME" "$ZEVENT_POOL" "$ZEVENT_HISTORY_INTERNAL_STR" >> ${STEP7_ZEDLET_LOG}' > ${STEP7_ZEDLET}`,
+    `printf '%s\n' '#!/bin/sh' 'printf "zedlet %s %s %s %s %s\\n" "$(date +%s%N)" "$ZEVENT_CLASS" "$ZEVENT_HISTORY_DSNAME" "$ZEVENT_POOL" "$ZEVENT_HISTORY_INTERNAL_STR" >> ${STEP7_ZEDLET_LOG}.wrong' > ${STEP7_ZEDLET}`,
     `chmod 0755 ${STEP7_ZEDLET}`,
     'systemctl stop zfs-zed.service 2>/dev/null || true',
     'systemctl start zfs-zed.service',
@@ -272,6 +273,8 @@ export async function primeJoinedModuleOnThisMachine({
   const script = [
     'set -eu',
     `export ${step10OpenZfsOf(options,)}`,
+    'cd /opt/zfs-add-tests-build/workspace',
+    '/opt/zfs-add-tests-build/cargo-nextest nextest list --archive-file /opt/zfs-add-tests-build/add-tests.tar.zst --workspace-remap /opt/zfs-add-tests-build/workspace --extract-to /opt/zfs-add-tests-build/extract --extract-overwrite --run-ignored all >/dev/null',
     'built=$(cat /opt/lost-events/binary)',
     'case "$built" in /*) test -x "$built" ;; *) echo "the test path must be absolute" >&2; exit 1 ;; esac',
     '"$built" --list --exact zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm | grep --fixed-strings --line-regexp "zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm: test"',
@@ -372,6 +375,7 @@ export async function primeJoinedModuleOnThisMachine({
     'wait_for_receipt "$unmounting" /opt/lost-events/pending-unmount',
     'echo "LOST-EVENT pending-unmount=$(cat /opt/lost-events/pending-unmount)"',
     'echo "LOST-EVENT cases-done"',
+    'echo grew > /opt/lost-events/passes-around-dropped',
     'cat /opt/lost-events/delivery.log',
   ].join('\n',);
   await guest({
