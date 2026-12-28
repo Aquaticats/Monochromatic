@@ -1223,6 +1223,10 @@ so nothing about the track stands in plain text;
 the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
 never for a track that played at the unknown-level start because it was unmeasured.
+A lookup or a measurement that failed is the exception:
+the engine answers `UNMEASURED_START_GAIN` for it,
+and the app keeps that answer as it keeps a known gain,
+so the next start is at the same -3 dB and asks the cache again.
 `SessionStore.read` and `openSelection*` open the gain with the address,
 so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,
