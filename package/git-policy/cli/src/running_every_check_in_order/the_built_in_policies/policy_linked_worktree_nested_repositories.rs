@@ -46,7 +46,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 };
 /// The branch tips of a nested repository,
 /// read before Git deletes it.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_nested_repository::{
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::worktree_removal_nested_repository::{
     NestedRefs,
     branches_of_the_nested_repository,
 };

@@ -80,6 +80,9 @@
 //!   what the folder of saved copies holds,
 //!   and the text the doctor prints for it,
 //!   read without moving anything.
+//! - `worktree_removal_nested_repository.rs`:
+//!   the branches a nested repository holds,
+//!   named in that same log before a removal that takes the repository deletes their objects.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -181,3 +184,7 @@ pub mod conflict_markers;
 /// The stash and conflict stages Git's apply of an autostash left in the commit's scratch repository,
 /// carried back.
 pub mod autostash_carry;
+
+/// The branches a nested repository holds,
+/// named in that same log before a removal that takes the repository deletes their objects.
+pub mod worktree_removal_nested_repository;

@@ -49,9 +49,9 @@
   },
   "native/worktree/worktree_removal_nested_repository.rs": {
     "crate": "cli",
-    "folder": "removing_a_linked_worktree",
+    "folder": "keeping_the_copies_and_audit_of_discarded_work",
     "file": "worktree_removal_nested_repository",
-    "why": "The branch tips of a nested repository, read before the removal that deletes it writes its log, belong with the record that log is written from."
+    "why": "The branch tips of a nested repository, read before a removal or a forced clean that deletes it writes its log, belong with the record that log is written from."
   },
   "native/worktree/worktree_removal_the_entries_gits_own_expiry_keeps.rs": {
     "crate": "cli",
