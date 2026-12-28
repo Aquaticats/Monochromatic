@@ -174,8 +174,8 @@ fn trash_directory(clone_root: &Path) -> Result<PathBuf, String> {
 /// copy the bytes into the trash,
 /// and write down where each one's bytes are.
 pub(crate) fn keep_who_wrote(input: &FillInput<'_>) -> Result<Vec<KeptFile>, String> {
-    let path: PathBuf = record_path(input);
-    if let Ok(text) = std::fs::read_to_string(path.as_path())
+    let record: PathBuf = record_path(input);
+    if let Ok(text) = std::fs::read_to_string(record.as_path())
         && let Some(kept) = parse_record(input, text.as_str())
     {
         return Ok(kept);
@@ -252,20 +252,23 @@ pub(crate) fn keep_who_wrote(input: &FillInput<'_>) -> Result<Vec<KeptFile>, Str
             .iter()
             .map(|entry| return entry.path.clone())
             .collect();
-        for path in listed {
-            if captured.contains(&path) || kept.iter().any(|one| return one.path == path) {
+        for listed_path in listed {
+            if captured.contains(&listed_path)
+                || kept.iter().any(|one| return one.path == listed_path)
+            {
                 continue;
             }
             let under_baseline: bool = baseline.iter().any(|base| {
                 let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-                return path == trimmed
-                    || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
+                return listed_path == trimmed
+                    || (listed_path.starts_with(trimmed)
+                        && listed_path.get(trimmed.len()) == Some(&b'/'));
             });
             if under_baseline {
                 continue;
             }
             kept.push(KeptFile {
-                path,
+                path: listed_path,
                 what: KeptWhat::Made,
                 store: None,
             });
@@ -306,7 +309,7 @@ pub(crate) fn keep_who_wrote(input: &FillInput<'_>) -> Result<Vec<KeptFile>, Str
         }
         text.push('\n');
     }
-    std::fs::write(path.as_path(), text.as_bytes()).map_err(|error| {
+    std::fs::write(record.as_path(), text.as_bytes()).map_err(|error| {
         return format!("the kept-files record cannot be written ({error})");
     })?;
     return Ok(kept);
