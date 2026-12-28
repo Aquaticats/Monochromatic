@@ -58,6 +58,9 @@ An agent that a restart cut off goes on from the session file its run folder nam
 - `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`
   (`wrapper-own-suite-on-push`):
   a push that changes the Git wrapper runs the wrapper's own tests.
+- `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`
+  (`navigator-program-tests`):
+  the tests in the program of the source navigator run on a push.
 - `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`
   (`every-crate-tested-on-push`):
   a crate whose tests no push runs is named.
@@ -193,6 +196,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   counted on 2026-12-28.
   Being mended on `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`,
   with a check that names such a crate.
+- About 355 of the 1,192 tests of `ide/app` run in no job.
+  They are compiled into the program,
+  which needs the feature `gui`,
+  and the push checks run the package without it
+  (counted on 2026-12-28 in run 52200870876).
+  Being mended on `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`.
 - Two crates have code for another system that Clippy does not read:
   `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
   In each it is a few lines,
