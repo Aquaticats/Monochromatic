@@ -26,7 +26,7 @@
 //! const identity = recordedIdentity(commonDir, pid); const gone = provenGone(commonDir, pid); sweep(commonDir, pidsInUse);
 //! ```
 
-use super::next_holder_records_for_cleanup::{Reading, listed_records};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{Reading, listed_records};
 /// Import the boots a person has said are over.
 /// What:
 ///  `EndedBoots` is the one reading of that file,
@@ -38,7 +38,7 @@ use super::next_holder_records_for_cleanup::{Reading, listed_records};
 /// ```ts
 /// import { EndedBoots } from './boots-a-person-says-are-over';
 /// ```
-use super::boots_a_person_says_are_over::EndedBoots;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::EndedBoots;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::{open_folder, open_entry_for_reading, read_entry_bytes},
     publishing_entries_in_one_open_folder::remove_entry,

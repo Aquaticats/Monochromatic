@@ -31,6 +31,15 @@
 //! const evidence = await gatherIndexLockEvidence({ realIndexPath }); classifyIndexLock(evidence);
 //! ```
 
+/// The holder scans of the program for a question about a lock,
+/// re-exported under their former names in this module.
+pub use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::{
+    RESTART_MANAGER_TARGET_VARIABLE,
+    the_bounded_holder_scan_where_any_open_descriptor_counts,
+    the_bounded_holder_scan_where_only_a_writer_counts,
+    the_holder_scan_where_any_open_descriptor_counts,
+    the_holder_scan_where_only_a_writer_counts,
+};
 /// Whether a process's command name is Git's.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// Open-holder scans.
@@ -493,123 +502,15 @@ pub(crate) struct HoldersWalk {
 /// async function gatherIndexLockEvidence({ realIndexPath, sources }): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
 /// ```
 /// What:
-///  The environment variable the Restart Manager script reads the lock's path from,
-///  which the scan hands in rather than spelling.
+///  Gather one attempt's evidence with the given start-time source and holder scan.
 /// Why:
-///  The name is this program's,
-///  so it stands here in the program and the library takes it as an argument
-///  (`index_lock_holders.rs`,
-///  `scan_restart_manager_holders`).
-///  The Windows route that reads it is untested:
-///  no gate compiles or runs that branch
-///  (the crate does not build for Windows;
-///  README,
-///  Requirements).
+///   `gatherIndexLockEvidence`;
+///  nothing when the lock is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RESTART_MANAGER_TARGET_VARIABLE = 'CLI_GIT_RM_TARGET';
+/// async function gatherIndexLockEvidence({ realIndexPath, sources }): Promise<IndexLockEvidence | typeof LOCK_ABSENT>;
 /// ```
-pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
-
-/// What:
-///  The holder scan of the program for a question where only a writer of a lock counts,
-///  with the program's own variable name filled in.
-/// Why:
-///  A Git lock is held open for writing by its maker and opened read-only by a judge,
-///  so only a write descriptor is a holder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
-/// ```
-pub fn the_holder_scan_where_only_a_writer_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
-    );
-}
-
-/// What:
-///  The bounded holder scan for a question where only a writer of a lock counts,
-///  with the program's own variable name filled in,
-///  and its reason as `the_holder_scan_where_only_a_writer_counts`'s.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
-/// ```
-pub fn the_bounded_holder_scan_where_only_a_writer_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
-    );
-}
-
-/// What:
-///  The holder scan of the program for a question where any open descriptor counts,
-///  with the program's own variable name filled in.
-/// Why:
-///  For a person's file,
-///  a copy aside,
-///  a worktree,
-///  a build folder or a dataset any open descriptor counts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
-/// ```
-pub fn the_holder_scan_where_any_open_descriptor_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
-    );
-}
-
-/// What:
-///  The bounded holder scan for a question where any open descriptor counts,
-///  with the program's own variable name filled in,
-///  and its reason as `the_holder_scan_where_any_open_descriptor_counts`'s.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
-/// ```
-pub fn the_bounded_holder_scan_where_any_open_descriptor_counts(
-    lock_path: &Path,
-    device: u64,
-    inode: u64,
-) -> HolderEvidence {
-    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
-        lock_path,
-        device,
-        inode,
-        RESTART_MANAGER_TARGET_VARIABLE,
-        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
-    );
-}
-
 pub fn gather_with(
     real_index: &Path,
     resolve: fn(i64) -> PidProcess,

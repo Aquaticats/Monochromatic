@@ -23,7 +23,36 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// The record's own file,
 /// which a merged outcome names back to the command.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// The intent record a failed merge is settled from.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+/// Where recovery runs Git.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
+/// The future a task returns.
+use std::future::Future;
+/// The box a task's future travels in.
+use std::pin::Pin;
+
+/// What:
+///  The awaited face that settles a failed merge,
+///  handed to the automatic push by the caller that runs it.
+/// Why:
+///   The automatic push keeps no use of the merge folder,
+///  and a task of the runtime cannot take the synchronous face.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SettleAFailedMergeOnATask = (place, record, intent, out) => Promise<MergeRecoveryAction>;
+/// ```
+pub(crate) type SettleAFailedMergeOnATask = for<'a> fn(
+    &'a RecoveryPlace,
+    &'a Path,
+    &'a MergeIntent,
+    &'a mut (dyn std::io::Write + Send),
+) -> Pin<Box<dyn Future<Output = Result<MergeRecoveryAction, MergeRefusal>> + Send + 'a>>;
 
 /// What recovery did for one record.
 ///

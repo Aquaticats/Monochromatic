@@ -20,6 +20,9 @@
 //! - `merge_isolation_apply_moved.rs`:
 //!   what a landed merge does when its branch moved while its own carry ran:
 //!   the person's work is merged with the branch as it is now.
+//! - `merge_isolation_apply_stops_moved_branch.rs`:
+//!   the settle of the record of a round that met a moved branch,
+//!   and that round's ending.
 //! - `merge_isolation_apply_stops.rs`:
 //!   what a step of an isolated merge that stopped means for the command's ending,
 //!   and what a clear that met newer bytes does about them.
@@ -70,6 +73,8 @@
 //! - `merge_isolation_round_the_two_commits_and_the_editor.rs`:
 //!   the two commits,
 //!   the settings and the editor choice of one round.
+//! - `a_held_commit_ahead_of_the_merge.rs`:
+//!   finds a held commit of this branch whose lock still stands before a merge.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -132,6 +137,9 @@ pub mod merge_isolation_round_what_stands_in_front_of_the_merge;
 /// the settings and the editor choice of one round.
 pub(crate) mod merge_isolation_round_the_two_commits_and_the_editor;
 
+/// Finds a held commit of this branch that still waits for a lock before a merge.
+pub(crate) mod a_held_commit_ahead_of_the_merge;
+
 /// One round of an isolated merge:
 /// the branch as it is now,
 /// the settings and the paths it changes,
@@ -160,6 +168,8 @@ pub mod merge_isolation_apply;
 
 /// What a step of an isolated merge that stopped means for the command's ending,
 /// and what a clear that met newer bytes does about them.
+pub mod merge_isolation_apply_stops_moved_branch;
+
 pub mod merge_isolation_apply_stops;
 
 /// What a landed merge does when its branch moved while its own carry ran:

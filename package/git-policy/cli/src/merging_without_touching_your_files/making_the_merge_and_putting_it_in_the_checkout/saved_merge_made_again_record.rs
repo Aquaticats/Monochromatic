@@ -36,7 +36,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     waiting_saved_merge_line,
 };
 /// Keeping one commit on a name of the wrapper's own.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::keep_on_a_side_ref;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_keep_a_saved_merge_on_a_side_ref::keep_on_a_side_ref;
 /// Running Git in the worktree,
 /// and its merge configuration.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{

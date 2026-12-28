@@ -70,9 +70,6 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     Step,
     write_steps_awaiting,
 };
-/// The merge save helpers:
-/// one side ref and the rewritten record.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::keep_on_a_side_ref;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::replace_merge_intent;
 /// Nothing waits for a lock;
 /// this refuses.
@@ -87,87 +84,6 @@ use std::path::{
     PathBuf,
 };
 use std::ffi::OsString;
-
-/// What the record and the side ref say before the first byte is put back.
-pub(crate) struct SavedForPutBack {
-    /// The side ref that keeps the merge commit.
-    pub(crate) side_ref: String,
-    /// The reference lock that refused the branch write.
-    pub(crate) lock: PathBuf,
-    /// The record as it now stands,
-    /// with the side ref.
-    pub(crate) intent: MergeIntent,
-}
-
-/// What:
-///  Keep a typed merge that has no side ref on one,
-///  and rewrite its record with it,
-///  before the first byte of its install is put back.
-/// Why:
-///  A record without a side ref that is put back has nothing that keeps its merge commit,
-///  so the next command would drop it and the merge would be lost.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function saveMergeBeforePutBack({ place, root, intent }): SavedForPutBack;
-/// ```
-pub(crate) fn save_merge_before_put_back(
-    place: &RecoveryPlace,
-    root: &Path,
-    intent: &MergeIntent,
-) -> Result<SavedForPutBack, MergeRefusal> {
-    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
-    let mut saved: MergeIntent = intent.clone();
-    let side_ref: String = match intent.side_ref.clone() {
-        Some(found) => found,
-        None => {
-            let session: Session = Session {
-                context: GitContext {
-                    global_prefix: vec![OsString::from("-C"), root.as_os_str().to_owned()],
-                    ..place.git.clone()
-                },
-            };
-            let Some(name): Option<String> = keep_on_a_side_ref(&session, intent.new_oid.as_str())
-            else {
-                return Err(MergeRefusal {
-                    error: RecoveryError(format!(
-                        "The merge of {target} in {} could not be kept on a side ref before its install was put back, so nothing \
-                         of it was put back and the record {} was kept. Check the reference locks and the repository for writing, \
-                         then run any git command again.",
-                        root.display(),
-                        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_path(place.git_dir.as_path(), intent.owner.transaction_id.as_str()).display()
-                    )),
-                    began: true,
-                });
-            };
-            saved.side_ref = Some(name.clone());
-            saved.saved_behind_index_lock = true;
-            if let Err(error) = replace_merge_intent(place.git_dir.as_path(), &saved) {
-                return Err(MergeRefusal {
-                    error: RecoveryError(format!(
-                        "The merge of {target} in {} was kept on {name}, but its record could not be rewritten: {error}. Nothing was \
-                         put back and the record was kept.",
-                        root.display()
-                    )),
-                    began: true,
-                });
-            }
-            name
-        }
-    };
-    let lock: PathBuf = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::reference_lock_that_can_refuse_write(place, target)
-        .unwrap_or_else(|| {
-            if target == "HEAD" {
-                return place.git_dir.join("HEAD.lock");
-            }
-            return place.common_dir.join(format!("{target}.lock"));
-        });
-    return Ok(SavedForPutBack {
-        side_ref,
-        lock,
-        intent: saved,
-    });
-}
 
 /// The line for a put-back that is saved and waits for a reference lock.
 pub(crate) fn put_back_saved_line(

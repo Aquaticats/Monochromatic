@@ -4,7 +4,7 @@
 //! each case below reproduces one of its cases.
 
 use super::*;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -161,7 +161,7 @@ fn run(
     landed: &str,
 ) -> (Result<AutoPushResult, SingleFlightError>, String) {
     let mut err: Vec<u8> = Vec::new();
-    let result = push_once(&push_git(repo), &head_ref(repo), landed, &[], &[], &mut err);
+    let result = push_once(&push_git(repo), &head_ref(repo), landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
 
@@ -349,7 +349,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     let mut err: Vec<u8> = Vec::new();
     let started = std::time::Instant::now();
     let result =
-        push_once(&git, &head_ref(&repo), &head_oid(&repo), &[], &[], &mut err).expect("auto-push");
+        push_once(&git, &head_ref(&repo), &head_oid(&repo), &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("auto-push");
     let elapsed = started.elapsed();
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert!(elapsed >= Duration::from_secs(1), "{elapsed:?}");
@@ -427,7 +427,7 @@ fn a_push_keeps_the_low_speed_variables_the_person_set() {
     ));
     let mut err: Vec<u8> = Vec::new();
     let result =
-        push_once(&git, &head_ref(&repo), &head_oid(&repo), &[], &[], &mut err).expect("auto-push");
+        push_once(&git, &head_ref(&repo), &head_oid(&repo), &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("auto-push");
     assert_eq!(result.outcome, AutoPushOutcome::Pushed);
     assert_eq!(read_log(&seen), "5 \n");
     remove(&root);
@@ -947,7 +947,7 @@ fn run_for_branch(
     landed: &str,
 ) -> (Result<AutoPushResult, SingleFlightError>, String) {
     let mut err: Vec<u8> = Vec::new();
-    let result = push_once(&push_git(repo), branch_ref, landed, &[], &[], &mut err);
+    let result = push_once(&push_git(repo), branch_ref, landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
 
@@ -1226,7 +1226,7 @@ fn a_branch_switch_between_the_check_and_the_push_does_not_change_what_is_pushed
         &[],
         &[],
         &mut err,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("push");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert!(
@@ -1278,7 +1278,7 @@ fn a_recorded_branch_with_an_unnamed_destination_is_pushed_to_its_tracked_branch
         &[],
         &[],
         &mut err,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("push");
     let shown = String::from_utf8_lossy(&err).into_owned();
     assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{shown}");
@@ -1595,7 +1595,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
     let mut awaited_err: Vec<u8> = Vec::new();
     let awaited_result: Result<AutoPushResult, SingleFlightError> =
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-            crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting(
+            crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting(
                 &push_git(awaited_repo.as_path()),
                 &head_ref(awaited_repo.as_path()),
                 awaited_landed.as_str(),
@@ -1649,7 +1649,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
             &[],
             &[],
             &mut refused_err,
-        );
+        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     })
     .expect("the runtime runs the work");
     let refusal: String = match refused {
@@ -1730,7 +1730,7 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
         &[],
         &[],
         &mut err,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
     assert_eq!(
@@ -1760,7 +1760,7 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
         &[],
         &[],
         &mut again,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     assert_eq!(
         second.outcome,

@@ -156,13 +156,13 @@ pub(super) fn listed_records(
 /// ```ts
 /// type Group = { names: [string, bigint][]; next?: bigint; ended: boolean };
 /// ```
-pub(super) struct Group {
+pub(crate) struct Group {
     /// The regular files of the group.
-    pub(super) names: Vec<(OsString, u64)>,
+    pub(crate) names: Vec<(OsString, u64)>,
     /// The kernel's position after the last entry of a full group.
-    pub(super) next: Option<i64>,
+    pub(crate) next: Option<i64>,
     /// Whether the folder has no entry after these.
-    pub(super) ended: bool,
+    pub(crate) ended: bool,
 }
 
 /// What:
@@ -176,7 +176,7 @@ pub(super) struct Group {
 /// ```ts
 /// const group = nextGroup(folder, entries, limit);
 /// ```
-pub(super) fn next_group(
+pub(crate) fn next_group(
     folder: &File,
     entries: &mut Dir,
     limit: usize,

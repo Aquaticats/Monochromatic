@@ -33,7 +33,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     pushed_tracking_ref,
     reported,
 };
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
     PushGit,
 };
@@ -48,7 +48,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_held_back_by_a_blocked_commit::WhereThePushStops;
 /// Import what a push decides before Git sends anything.
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::deciding_what_a_push_would_send::{
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::deciding_what_a_push_would_send::{
     Prepared,
     PushReady,
     prepare_push_awaiting,
@@ -81,6 +81,7 @@ pub async fn push_once_awaiting(
     blocked: &[BlockedVerdict],
     undecided: &[String],
     err: &mut (dyn Write + Send),
+    settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 ) -> Result<AutoPushResult, SingleFlightError> {
     let PushReady {
         pushed_ref,
@@ -148,7 +149,7 @@ pub async fn push_once_awaiting(
     // A push held back by a verdict is never reconciled: the merge the reconcile publishes is made above the local tip, so it would
     //  carry the very commit the gate refused. It stays a plain push of the base, and the branch is tried again by itself.
     if upstream.is_some() && pushing_whole && attempt.exit_code != 0 {
-        attempt = reconcile_divergent_push_awaiting(git, &pushed_ref, sent_up_to, attempt).await?;
+        attempt = reconcile_divergent_push_awaiting(git, &pushed_ref, sent_up_to, attempt, settle_failed_merge_on_a_task).await?;
     }
     // Under `push.default=matching` this one push carried every branch the remote has, so Git's status is the worst of them: a
     //  sibling the remote refused makes it non-zero while this branch arrived. The remote says which, and a delivery it proves is
@@ -232,6 +233,7 @@ pub fn push_once(
     blocked: &[BlockedVerdict],
     undecided: &[String],
     err: &mut (dyn Write + Send),
+    settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 ) -> Result<AutoPushResult, SingleFlightError> {
     // What:     `monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(future)` waits on this thread for `future` to finish on the process's one
     //           runtime. `push_once_awaiting(...)` is that future: the push's body, whose every step awaits its Git start.
@@ -245,7 +247,7 @@ pub fn push_once(
     // const answered = runOnRuntime(pushOnceAwaiting({ git, branchRef, sentUpTo, blocked, undecided, err }))
     // ```
     let answered = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(push_once_awaiting(
-        git, branch_ref, sent_up_to, blocked, undecided, err,
+        git, branch_ref, sent_up_to, blocked, undecided, err, settle_failed_merge_on_a_task,
     ));
     // What:     `match` splits the two shapes that answer has: the push's own answer, or the runtime's refusal.
     // Why:      The two are different error types, and a refusal is the failure the callers already report.

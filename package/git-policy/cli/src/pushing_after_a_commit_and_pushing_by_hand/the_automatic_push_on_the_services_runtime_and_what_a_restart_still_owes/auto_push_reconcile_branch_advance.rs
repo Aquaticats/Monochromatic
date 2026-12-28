@@ -32,11 +32,12 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     remove_merge_intent,
     write_merge_intent,
 };
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// Import the settling of a merge whose owner died,
 /// and the place it reads Git in.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
+/// The awaited settle the command that starts this push hands in.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::{
     diff_paths,
     listed,
@@ -48,6 +49,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     TAG,
     argv,
 };
+/// The recorded fast-forward and the directory its record is written in.
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_fast_forward_recorded::{
+    absolute_git_dir_of,
+    fast_forward_recorded,
+};
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the probe's Git runner and its awaited queries.
@@ -58,7 +64,7 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 /// The worktree's install mark and the bounded wait for it before a fast-forward moves the branch.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::InstallGuard;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::waiting_for_the_install_mark_before_a_fast_forward::take_the_mark_awaiting_wait;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::waiting_for_the_install_mark_before_a_fast_forward::take_the_mark_awaiting_wait;
 use std::time::Duration;
 /// Import the Git context the settle is made with,
 /// and the owner a record names.
@@ -86,114 +92,6 @@ pub(crate) fn status_differs(
     after: &[u8],
 ) -> bool {
     return before != after;
-}
-
-/// What:
-///  Git's fast-forward to the published merge,
-/// with an intent record written first and settled after,
-/// so a branch that moved in the instant between Git's checkout and its ref update,
-/// or a service that died there,
-/// leaves the checkout as it was or put back to the moved head,
-/// never half merged.
-/// Why:
-///   The owner's rule "Auto merging should never fail."
-/// (`SPEC.md`,
-/// "Merges and commits never fail"):
-/// the person's own merge and the reconcile can both move the same branch,
-/// and the loser's checkout must not stay beside a branch that does not hold it.
-///  The same record and settling serve the person's merge (`merge_isolation_recovery.rs`),
-/// and a record whose owner died is settled by the next wrapper command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = await fastForwardRecorded({ git, branchRef, local, mergeOid }); // undefined when it moved
-/// ```
-pub(crate) async fn fast_forward_recorded(
-    git: &PushGit,
-    branch_ref: &str,
-    local: &str,
-    merge_oid: &str,
-    move_branch: &dyn BranchMove,
-) -> Result<Result<(), String>, SingleFlightError> {
-    let git_dir: Option<PathBuf> = {
-        let named = run_query_awaiting(git, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
-        // Git prints the directory's bytes and ends them with one line break that belongs to no path, so the record is
-        //  written in the worktree a path that is not text names and not in a directory made from its text.
-        let printed: &[u8] = named
-            .stdout
-            .strip_suffix(b"\n".as_slice())
-            .unwrap_or(named.stdout.as_slice());
-        if named.code == Some(0) {
-            Some(PathBuf::from(
-                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
-            ))
-        } else {
-            None
-        }
-    };
-    let mut recorded: Option<(PathBuf, MergeIntent)> = None;
-    if let Some(dir) = git_dir.as_deref() {
-        recorded = record_merge_intent(dir, git, branch_ref, local, merge_oid);
-    }
-    let mut marker_failed: Option<PathBuf> = None;
-    if let Some((record, _intent)) = recorded.as_ref()
-        && let Err(error) = mark_install_started(record.as_path())
-    {
-        debug(
-            TAG,
-            &format!("the install marker beside the merge record could not be written: {error}"),
-        );
-        marker_failed = Some(record.clone());
-    }
-    if let Some(failed_record) = marker_failed {
-        let _removed = remove_merge_intent(failed_record.as_path());
-        recorded = None;
-    }
-    let moved: Result<(), String> = move_branch
-        .move_branch(git, branch_ref, local, merge_oid)
-        .await?;
-    let Some((record, intent)) = recorded else {
-        // Without a record the fast-forward runs as it always did, and Git's refusal is the reason.
-        return Ok(moved);
-    };
-    if moved.is_ok() {
-        if let Err(error) = remove_merge_intent(record.as_path()) {
-            debug(
-                TAG,
-                &format!("the merge record could not be removed: {error}"),
-            );
-        }
-        return Ok(Ok(()));
-    }
-    let refusal: String = moved.err().unwrap_or_default();
-    let place: RecoveryPlace = RecoveryPlace {
-        git: GitContext {
-            real_git: git.real_git.clone(),
-            overlay: git.environment.clone(),
-            global_prefix: Vec::new(),
-            common_dir: git_dir.clone(),
-            step_record: CurrentStepRecord::nothing(),
-        },
-        cwd: git.cwd.clone(),
-        common_dir: git_dir.clone().unwrap_or_default(),
-        git_dir: git_dir.unwrap_or_default(),
-    };
-    // The settle reads Git, so it is the awaited face: a task can start no child through the synchronous one,
-    //  which registers its step's pipes by entering the runtime.
-    return Ok(
-        match settle_failed_merge_awaiting(
-            &place,
-            record.as_path(),
-            &intent,
-            &mut std::io::stderr(),
-        )
-        .await
-        {
-            Ok(MergeRecoveryAction::Completed) => Ok(()),
-            Ok(_) => Err(refusal),
-            Err(error) => Err(format!("{refusal} ({})", error.error.0)),
-        },
-    );
 }
 
 /// What:
@@ -235,9 +133,10 @@ pub(crate) fn advance_local_branch(
     branch_ref: &str,
     local: &str,
     merge_oid: &str,
+    settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Result<bool, String>, SingleFlightError> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(advance_local_branch_awaiting(
-        git, branch_ref, local, merge_oid,
+        git, branch_ref, local, merge_oid, settle_failed_merge_on_a_task,
     )) {
         Ok(moved) => moved,
         Err(refusal) => Err(SingleFlightError::Start(std::io::Error::other(
@@ -265,8 +164,9 @@ pub(crate) async fn advance_local_branch_awaiting(
     branch_ref: &str,
     local: &str,
     merge_oid: &str,
+    settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Result<bool, String>, SingleFlightError> {
-    return advance_local_branch_moving(git, branch_ref, local, merge_oid, &SHIPPED_MOVE).await;
+    return advance_local_branch_moving(git, branch_ref, local, merge_oid, &SHIPPED_MOVE, settle_failed_merge_on_a_task).await;
 }
 
 /// `advance_local_branch` with the step that does the move given,
@@ -277,6 +177,7 @@ pub(crate) async fn advance_local_branch_moving(
     local: &str,
     merge_oid: &str,
     move_branch: &dyn BranchMove,
+    settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Result<bool, String>, SingleFlightError> {
     return advance_local_branch_moving_waiting_at_most(
         git,
@@ -285,6 +186,7 @@ pub(crate) async fn advance_local_branch_moving(
         merge_oid,
         move_branch,
         None,
+        settle_failed_merge_on_a_task,
     )
     .await;
 }
@@ -297,6 +199,7 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
     merge_oid: &str,
     move_branch: &dyn BranchMove,
     ceiling: Option<Duration>,
+    settle_failed_merge_on_a_task: SettleAFailedMergeOnATask,
 ) -> Result<Result<bool, String>, SingleFlightError> {
     let git_dir: PathBuf = match absolute_git_dir_of(git).await? {
         Some(dir) => dir,
@@ -366,7 +269,7 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
         }
     }
     let outcome: Result<(), String> =
-        fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch).await?;
+        fast_forward_recorded(git, branch_ref, local, merge_oid, move_branch, settle_failed_merge_on_a_task).await?;
     drop(_guard);
     if let Err(reason) = outcome {
         return Ok(Err(reason));
@@ -382,47 +285,4 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
         }
     }
     return Ok(Ok(kept));
-}
-
-/// Write the record that says a fast-forward of the branch is about to happen,
-/// or nothing when the record cannot be made.
-pub(crate) fn record_merge_intent(
-    dir: &Path,
-    git: &PushGit,
-    branch_ref: &str,
-    local: &str,
-    merge_oid: &str,
-) -> Option<(PathBuf, MergeIntent)> {
-    let owner = current_transaction_owner(random_uuid().ok()?.as_str(), now_iso().as_str()).ok()?;
-    let intent: MergeIntent = MergeIntent {
-        owner,
-        repository_root: git.cwd.to_path_buf(),
-        target_ref: Some(branch_ref.to_owned()),
-        old_oid: local.to_owned(),
-        new_oid: merge_oid.to_owned(),
-        side_ref: None,
-        carried: None,
-        typed_ref: None,
-        saved_behind_index_lock: false,
-        conflict_paths: None,
-    };
-    let record: PathBuf = write_merge_intent(dir, &intent).ok()?;
-    return Some((record, intent));
-}
-
-/// The worktree's Git directory,
-/// by Git's own answer,
-/// as exact path bytes.
-async fn absolute_git_dir_of(git: &PushGit) -> Result<Option<PathBuf>, SingleFlightError> {
-    let named = run_query_awaiting(git, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
-    if named.code != Some(0) {
-        return Ok(None);
-    }
-    let printed: &[u8] = named
-        .stdout
-        .strip_suffix(b"\n".as_slice())
-        .unwrap_or(named.stdout.as_slice());
-    return Ok(Some(PathBuf::from(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
-    )));
 }

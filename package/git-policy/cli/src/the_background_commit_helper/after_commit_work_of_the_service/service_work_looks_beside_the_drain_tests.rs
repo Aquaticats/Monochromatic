@@ -339,7 +339,7 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let trashed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let pushed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let handler: UpkeepStartingLooks = UpkeepStartingLooks {
-        real: GitHandlers::new(git_context()),
+        real: GitHandlers::new_for_a_test(git_context()),
         relinked: Arc::clone(&relinked),
         prewarmed: Arc::clone(&prewarmed),
         swept: Arc::clone(&swept),

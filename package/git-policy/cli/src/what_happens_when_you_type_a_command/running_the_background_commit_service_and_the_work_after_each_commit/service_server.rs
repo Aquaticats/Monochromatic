@@ -163,7 +163,11 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let worker_busy: Arc<AtomicUsize> = Arc::clone(&busy);
-    let handlers: GitHandlers = GitHandlers::new(context.git.clone()).with_busy(Arc::clone(&busy));
+    let handlers: GitHandlers = GitHandlers::new(
+        context.git.clone(),
+        crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+    )
+    .with_busy(Arc::clone(&busy));
     // The finished shadows this service drew ahead of the commits that ask for one, and the answers that take them: memory of
     //  this run only, so a restarted service hands out nothing it did not draw (`service_shadow_draw.rs`).
     let drawn: Arc<crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows> =
@@ -261,7 +265,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // The plan and the watch are read here, after the acceptor started and before the task that runs the loop starts, so the
     //  loop's task begins with what a service that stopped last left and neither reading delays a client's greeting.
     let (started_retries, mut started_watch): (PushRetries, ClaimWatch) =
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::service_journal_restored_at_start::restored_within(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::service_journal_restored_at_start::restored_within(
             settings.journal_restore_ceiling,
             plan_directory,
             watch_directory,

@@ -272,7 +272,8 @@
         "keeping_the_git_directories_the_service_was_woken_for",
         "pushing_what_the_commit_service_saved",
         "the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names",
-        "working_out_what_a_typed_push_would_send"
+        "working_out_what_a_typed_push_would_send",
+        "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes"
       ]
     },
     "extra_working_folders_for_one_project": {
@@ -310,8 +311,7 @@
         "finishing_or_saving_a_merge_another_command_left",
         "keeping_every_byte_of_the_persons_own_work_while_the_merge_lands",
         "making_the_merge_and_putting_it_in_the_checkout",
-        "reading_the_checkout_where_a_merge_or_pull_would_write",
-        "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes"
+        "reading_the_checkout_where_a_merge_or_pull_would_write"
       ]
     },
     "the_background_commit_helper": {
@@ -1938,7 +1938,7 @@
     "cli/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes": {
       "crate": "cli",
       "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
-      "stands_under": "merging_without_touching_your_files",
+      "stands_under": "pushing_after_a_commit_and_pushing_by_hand",
       "why": "It splits from cli/pushing_what_the_commit_service_saved, standing above it, because lock/index_writer_forward_after_the_run.rs uses push/push_trigger_log.rs; its shelf is merging_without_touching_your_files. The name is forced: The seven files do two jobs and stand together only for where they must stand: five are the automatic push as work of the commit service's runtime and the reconcile of a push the remote already moved, and two are what a service that lost its transport settings says and what a restart reads back from its journal. They stand at level 264 because two uses must run down from the pushing folder at 236 into files above it (src/push/auto_push_reconcile_branch_advance.rs:171 names settle_failed_merge_awaiting, src/merge/merge_isolation_recovery.rs:111 at level 263, and src/service/service_journal_restored_at_start.rs:30 names ClaimWatch, src/landing/service_claim_watch.rs at level 238), and the four remaining reconcile files follow them because one folder stands at one level. No small move of an item ends that: settle_failed_merge_awaiting is built out of the settle machinery of its own new folder at 263, and ClaimWatch out of the claim-watch files of its own new folder at 238, so either move is a round of code in the folder that owns it and not an item.",
       "what_it_holds": "Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal."
     },

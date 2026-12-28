@@ -534,7 +534,7 @@ fn start_the_loop(
 ) {
     let plans: PathBuf = staged.root.join("journal").join(PLAN_DIRECTORY);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let handlers: GitHandlers = GitHandlers::new(git_context());
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let (control, taken): (
         tokio::sync::mpsc::UnboundedSender<Wake>,
         tokio::sync::mpsc::UnboundedReceiver<Wake>,
@@ -723,7 +723,7 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                 let lane_dir: PathBuf = git_dir.clone();
                 let running: tokio::task::JoinHandle<Option<Duration>> =
                     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
-                        let handlers: GitHandlers = GitHandlers::new(git_context());
+                        let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
                         return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_slow_lane::drain_the_slow_work_awaiting(
                             lane_dir.as_path(),
                             &handlers,
@@ -1170,7 +1170,7 @@ impl StandIns {
     /// held until this control releases them.
     fn new() -> StandIns {
         return StandIns {
-            real: GitHandlers::new(git_context()),
+            real: GitHandlers::new_for_a_test(git_context()),
             inside: AtomicUsize::new(0),
             released: tokio::sync::Semaphore::new(0),
         };

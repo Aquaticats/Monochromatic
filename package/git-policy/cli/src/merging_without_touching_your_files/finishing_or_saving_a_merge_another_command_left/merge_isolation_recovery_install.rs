@@ -47,6 +47,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     Standing,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_install_changed_after_judging::changed_after_judging;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_checked_awaiting;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
@@ -55,26 +56,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The refusal for a merge whose files changed after it judged them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `A merge in ${root} was interrupted, and these files changed after this command judged them: ${paths}. ...`
-/// ```
-fn changed_after_judging(
-    root: &Path,
-    paths: &[String],
-) -> RecoveryError {
-    return RecoveryError(format!(
-        "A merge in {} was interrupted while Git updated these files, and they changed after this command judged them: {}. \
-         Nothing was changed by this command and the merge is still unfinished; writing the merge over them would have \
-         discarded that edit. Save those edits elsewhere, restore the files with `git restore --no-enforce-worktree -- <path>`, then run any git \
-         command again so recovery can finish the merge.",
-        root.display(),
-        paths.join(", ")
-    ));
-}
 
 /// What:
 ///  Every file a take set aside,

@@ -104,9 +104,6 @@
 //! - `index_writer_forward_stage_corrections.rs`:
 //!   the callback that hands an isolated merge's corrections to the commit command's private-index staging.
 //!
-//! - `a_held_commit_ahead_of_the_merge.rs`:
-//!   finds a held commit of this branch whose lock still stands before a merge.
-//!
 //! - `index_writer_forward.rs`:
 //!   running a coordinated forwarded index writer:
 //!   the landing lock held while real Git runs as a child.
@@ -498,9 +495,6 @@ pub mod parked_merge_command;
 
 /// The callback that hands an isolated merge's corrections to the commit command's private-index staging.
 pub mod index_writer_forward_stage_corrections;
-
-/// Finds a held commit of this branch that still waits for a lock before a merge.
-pub mod a_held_commit_ahead_of_the_merge;
 
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.

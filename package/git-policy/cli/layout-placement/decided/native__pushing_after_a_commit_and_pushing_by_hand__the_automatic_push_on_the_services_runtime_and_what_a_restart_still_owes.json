@@ -1,0 +1,14 @@
+{
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_fast_forward_recorded.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_fast_forward_recorded",
+    "why": "The recorded fast-forward and its settling stand apart from the checks before it so both files stay under the line limit."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_waiting_for_the_merge_push.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_waiting_for_the_merge_push",
+    "why": "The merge a handed-up push publishes stands apart from the reconcile run so the run stays under the line limit."
+  }
+}

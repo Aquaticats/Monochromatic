@@ -25,7 +25,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// Whether a process's command name is Git's.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// The bounded scan of open descriptors.
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
 /// Evidence about the holder of a lock:
 /// the two records a look reads,
 /// and the words they are reported in.

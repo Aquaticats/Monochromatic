@@ -13,6 +13,9 @@
 //!
 //! - `index_lock_evidence_pid_file_text_parts.rs`:
 //!   the missing-path test and the bounded quote of a malformed PID file.
+//! - `index_lock_evidence_holder_scans.rs`:
+//!   the holder scans of the program for a question about a lock,
+//!   with the program's own variable name filled in.
 //! - `index_lock_evidence.rs`:
 //!   evidence about a foreign `index.lock` and the verdict it supports.
 //!
@@ -24,4 +27,6 @@
 pub mod index_lock_evidence_pid_file_text_parts;
 
 /// Evidence about a foreign `index.lock` and the verdict it supports.
+pub mod index_lock_evidence_holder_scans;
+
 pub mod index_lock_evidence;

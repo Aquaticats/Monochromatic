@@ -21,7 +21,9 @@ use std::path::Path;
 
 /// What:
 ///  Writes one carried commit with its own message scratch folder,
-///  its first parent the branch as it is now and, for a merge conclusion, the merged branch after it.
+///  its first parent the branch as it is now and,
+///  for a merge conclusion,
+///  the merged branch after it.
 /// Why:
 ///  The message file is published with an exclusive create,
 ///  so every carried commit of a batch needs a scratch folder of its

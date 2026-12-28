@@ -46,9 +46,9 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 };
 /// What the start of the apply does when another live merge holds this worktree's install mark.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_before_writing::another_installs_or_the_record;
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_stops_moved_branch::a_round_that_met_a_moved_branch;
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
-    a_round_that_met_a_moved_branch,
     the_end_of_a_failed_step,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_clear_and_restore::clear;

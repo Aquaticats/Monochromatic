@@ -198,7 +198,7 @@ pub(crate) fn attempt_round(
     // Why:  a copy taken before the loop saves the merge behind a commit that has already landed.
     let held_ahead: Option<
         crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
-    > = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_held_commit_ahead_of_the_merge::held_commit_waiting_for_this_branch(input);
+    > = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::a_held_commit_ahead_of_the_merge::held_commit_waiting_for_this_branch(input);
     let (shape, reference): (MergeShape, String) =
         merge_shape_or_forward(input, &session, git_dir)?;
     // What: the merge another command left open in this checkout is waited for before this one reads anything.

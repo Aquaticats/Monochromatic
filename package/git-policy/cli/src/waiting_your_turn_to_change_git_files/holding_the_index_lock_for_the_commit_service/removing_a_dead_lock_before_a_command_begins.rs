@@ -116,7 +116,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// ```ts
 /// import { theBoundedHolderScan } from './index_lock_evidence';
 /// ```
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence_holder_scans::the_bounded_holder_scan_where_only_a_writer_counts;
 /// Import the readings of where this process's process namespace and user namespace stand.
 /// What:
 ///     `process_namespace_standing` and `user_namespace_standing` each answer `First`,

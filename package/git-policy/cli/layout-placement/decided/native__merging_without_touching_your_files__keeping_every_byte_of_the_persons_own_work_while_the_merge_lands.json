@@ -1,0 +1,8 @@
+{
+  "native/merging_without_touching_your_files/keeping_every_byte_of_the_persons_own_work_while_the_merge_lands/merge_isolation_carry_mark_reached.rs": {
+    "crate": "cli",
+    "folder": "keeping_every_byte_of_the_persons_own_work_while_the_merge_lands",
+    "file": "merge_isolation_carry_mark_reached",
+    "why": "Reaching one test marker of a carry write stands apart from the write step so it stays under the line limit."
+  }
+}

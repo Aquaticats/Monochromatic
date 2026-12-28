@@ -85,7 +85,7 @@
   },
   "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/a_held_commit_ahead_of_the_merge.rs": {
     "crate": "cli",
-    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
     "file": "a_held_commit_ahead_of_the_merge",
     "why": "It finds a held commit of this branch whose reference lock still stands, computed by the command preparation so the isolated merge does not use the background commit helper from its folder."
   }

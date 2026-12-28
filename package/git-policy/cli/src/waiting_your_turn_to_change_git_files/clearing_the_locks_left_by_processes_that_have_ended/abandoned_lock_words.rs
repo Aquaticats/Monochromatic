@@ -27,7 +27,7 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 };
 /// The record's words for a holder that is gone,
 /// and the read of the records one pass judges every lock against.
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     RecordedHolders,
     gone_holder_words,
 };

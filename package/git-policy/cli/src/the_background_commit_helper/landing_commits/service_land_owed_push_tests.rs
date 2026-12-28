@@ -176,7 +176,7 @@ fn a_held_push_stays_held_when_the_service_restarts() {
     assert!(held.exists(), "the landing held the push");
     // The restart: the queue is drained as a service start does, and nothing about an owner is judged.
     let handlers: crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers =
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers::new_for_a_test(
             crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         );
     let _drained = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain(

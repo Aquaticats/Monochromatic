@@ -11,7 +11,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     AutoPushResult,
     PUSH_FAILED_NOTE,
 };
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::Destination;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::MAX_RECONCILE_ATTEMPTS;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::RECONCILE_FAILED_PREFIX;
@@ -24,7 +24,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     is_ancestor,
     is_ancestor_awaiting,
 };
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::status_differs;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::status_differs;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::the_merge_commit_of_a_reconcile::PushRunner;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::the_merge_commit_of_a_reconcile::{
     common_dir_of,
@@ -358,7 +358,7 @@ fn run(
         &[],
         &[],
         &mut err,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("auto-push");
     return (result, String::from_utf8_lossy(&err).into_owned());
 }
@@ -377,7 +377,7 @@ fn run_error(
         &[],
         &[],
         &mut err,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect_err("the failure is returned");
 }
 
@@ -524,7 +524,7 @@ fn the_reconcile_fetch_sets_no_low_speed_abort() {
     coordinator.real_git = stand_in;
     let mut err: Vec<u8> = Vec::new();
     let result =
-        push_once(&coordinator, "refs/heads/main", &landed, &[], &[], &mut err).expect("auto-push");
+        push_once(&coordinator, "refs/heads/main", &landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("auto-push");
     assert_eq!(
         result.outcome,
         AutoPushOutcome::Pushed,
@@ -799,7 +799,7 @@ fn a_failure_that_is_not_a_stale_update_is_returned_unchanged() {
             "refs/heads/main",
             &tip_of_local(&s),
             refused.clone()
-        )
+        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
         .expect("reconcile"),
         refused
     );
@@ -814,7 +814,7 @@ fn a_failure_that_is_not_a_stale_update_is_returned_unchanged() {
             "refs/tags/v1",
             &tip_of_local(&s),
             stale.clone()
-        )
+        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
         .expect("reconcile"),
         stale,
         "a ref that is not a branch has no upstream to merge"
@@ -1046,7 +1046,7 @@ fn a_rejection_while_the_remote_is_behind_is_returned_unchanged() {
         "refs/heads/main",
         &tip_of_local(&s),
         rejected.clone(),
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("reconcile");
     assert_eq!(returned, rejected);
     assert_eq!(text_of(&s.remote, &["rev-parse", "main"]), remote_before);
@@ -1473,7 +1473,7 @@ fn advance(
         "refs/heads/main",
         &local,
         target,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("git");
 }
 
@@ -1549,7 +1549,7 @@ fn the_fast_forward_moves_a_clean_checkout_to_the_target() {
 #[test]
 fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not_text() {
     if !in_a_fixture_root_taking_any_name(
-        "merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile::tests::the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not_text",
+        "pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile::tests::the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not_text",
     ) {
         return;
     }
@@ -1586,7 +1586,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     let mut watching: PushGit = push_git(repo.as_path());
     watching.real_git = shim;
     let _moved: () = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::fast_forward_recorded(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_fast_forward_recorded::fast_forward_recorded(
             &watching,
             "refs/heads/main",
             old.as_str(),
@@ -1663,7 +1663,7 @@ fn a_branch_that_moved_after_the_landing_is_not_fast_forwarded() {
     advance_remote(&s, "a.txt", "remote\n");
     let target = fetched_remote_tip(&s);
     let before = text_of(&s.local, &["rev-parse", "HEAD"]);
-    let result = advance_local_branch(&push_git(&s.local), "refs/heads/main", &target, &target)
+    let result = advance_local_branch(&push_git(&s.local), "refs/heads/main", &target, &target, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
         .expect("git");
     assert_eq!(
         result,
@@ -2529,7 +2529,7 @@ fn integrate_for(
         signal: None,
         output: String::from(" ! [rejected] main -> main (fetch first)"),
     };
-    return integrate_and_push(&push_git(&scenario.local), &plan, rejected, push_merge)
+    return integrate_and_push(&push_git(&scenario.local), &plan, rejected, push_merge, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
         .expect("integrate");
 }
 
@@ -3055,7 +3055,7 @@ fn the_fetch_and_the_fast_forward_of_a_reconcile_start_without_quiet() {
     git.real_git = context.real_git.clone();
     let mut err: Vec<u8> = Vec::new();
     let result =
-        push_once(&git, "refs/heads/main", &landed, &[], &[], &mut err).expect("auto-push");
+        push_once(&git, "refs/heads/main", &landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("auto-push");
     assert_eq!(
         (result.outcome, result.exit_code),
         (AutoPushOutcome::Pushed, 0),
@@ -3177,7 +3177,7 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
     std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).expect("executable");
     let mut racing = push_git(&s.local);
     racing.real_git = shim;
-    let result = advance_local_branch(&racing, "refs/heads/main", &old, &target).expect("git");
+    let result = advance_local_branch(&racing, "refs/heads/main", &old, &target, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("git");
     assert!(marker.exists(), "the race was played");
     let Err(reason) = result else {
         panic!("the move lost the race, so it is not reported as done")
@@ -3306,7 +3306,7 @@ fn a_switch_in_the_window_moves_only_the_branch_this_command_checked() {
         local: s.local.clone(),
     };
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3362,7 +3362,7 @@ fn a_switch_in_the_window_to_a_branch_at_the_merge_is_not_put_back() {
         },
     );
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3434,7 +3434,7 @@ fn a_switch_in_the_window_keeps_a_staged_edit_the_merge_does_not_touch() {
         },
     );
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3489,7 +3489,7 @@ fn a_switch_in_the_window_to_another_commit_is_put_back_to_that_commit() {
         },
     );
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3666,7 +3666,7 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
     let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
     // The positive control: the synchronous face inside the runtime is refused, not silently run.
     let refused = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
-        return crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch(
+        return crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3690,7 +3690,7 @@ fn the_awaited_advance_of_the_branch_moves_it_from_a_task() {
         "the refused face moved nothing"
     );
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -3736,7 +3736,7 @@ fn a_fast_forward_that_loses_the_race_in_a_task_settles_its_record_from_a_thread
     let mut racing = push_git(&s.local);
     racing.real_git = shim;
     let result: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &racing,
             "refs/heads/main",
             &old,
@@ -3788,7 +3788,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
             "refs/heads/main",
             &tip_of_local(&s),
             rejected.clone(),
-        );
+        , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task);
     })
     .expect("the runtime runs the work");
     let refusal: String = match refused {
@@ -3807,7 +3807,7 @@ fn the_awaited_reconcile_publishes_and_moves_what_the_synchronous_one_does() {
         "the refused face published nothing"
     );
     let attempt: PushAttempt = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
             &tip_of_local(&s),
@@ -3883,7 +3883,7 @@ fn a_refused_fast_forward_is_settled_inside_the_task_that_asked_for_it() {
     let mut racing = push_git(&s.local);
     racing.real_git = shim;
     let result: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &racing,
             "refs/heads/main",
             &old,
@@ -4031,7 +4031,7 @@ fn a_commit_that_lands_after_the_reading_is_not_published_by_the_reconcile() {
         "refs/heads/main",
         pinned.as_str(),
         rejected,
-    )
+    , crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task)
     .expect("the reconcile runs");
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
     let published: String = text_of(&s.remote, &["rev-parse", "main"]);
@@ -4086,7 +4086,7 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
     };
     let began = std::time::Instant::now();
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -4122,7 +4122,7 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
     assert!(install_guard_path(git_dir.as_path()).exists());
     drop(guard);
     let after_release: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
             &tip,
@@ -4176,7 +4176,7 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
             drop(guard);
             return branch_before_release == tip_for_check;
         });
-        let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
+        let moved = crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &push_git(&local_for_ff),
             "refs/heads/main",
             &tip_for_ff,
@@ -4250,7 +4250,7 @@ fn a_fast_forward_takes_the_mark_of_a_holder_that_died_while_it_waited() {
             std::fs::rename(temporary.as_path(), mark_for_dying.as_path())
                 .expect("the dead holder's mark replaces the live one");
         });
-        let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
+        let moved = crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
             &push_git(&local_for_ff),
             "refs/heads/main",
             &tip_for_ff,
@@ -4335,7 +4335,7 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
             tokio::time::sleep(INSTALL_MARK_FIRST_HOLD).await;
             drop(first);
         });
-        let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
+        let moved = crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
             &push_git(&local_for_ff),
             "refs/heads/main",
             &tip_for_ff,
@@ -4449,7 +4449,7 @@ fn a_saved_merge_settles_beside_a_fast_forward_between_its_record_and_its_move()
         seen: std::sync::Arc::clone(&seen),
     };
     let moved: Result<bool, String> = await_it(
-        crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving(
             &push_git(&s.local),
             "refs/heads/main",
             &old,

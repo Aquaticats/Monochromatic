@@ -8,9 +8,14 @@
 //! - `waiting_for_the_install_mark_before_a_fast_forward.rs`:
 //!   taking the worktree's install mark for a fast-forward,
 //!   waiting bounded off the runtime's workers for a live merge installing there.
+//! - `auto_push_fast_forward_recorded.rs`:
+//!   the record of a fast-forward of the pushed branch,
+//!   and its settling.
 //! - `auto_push_reconcile_branch_advance.rs`:
 //!   when the local branch may move after the merge was pushed,
 //!   and the record that settles a move left half done.
+//! - `auto_push_waiting_for_the_merge_push.rs`:
+//!   the merge a handed-up push publishes and the words it carries.
 //! - `auto_push_reconcile_run.rs`:
 //!   one reconcile run of a rejected push,
 //!   answered step by step.
@@ -62,6 +67,13 @@ pub mod auto_push_reconcile_branch_advance;
 pub mod deciding_what_a_push_would_send;
 
 /// The same automatic push as a task of the runtime.
+/// The merge a handed-up push publishes and the words it carries.
+pub mod auto_push_waiting_for_the_merge_push;
+
+/// The record of a fast-forward of the pushed branch,
+/// and its settling.
+pub mod auto_push_fast_forward_recorded;
+
 pub mod auto_push_awaiting;
 
 /// The words a service push stops with when the transport settings of the command that asked for it are gone,

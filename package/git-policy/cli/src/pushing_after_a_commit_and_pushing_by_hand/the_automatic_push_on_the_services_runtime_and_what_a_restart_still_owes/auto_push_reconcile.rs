@@ -39,7 +39,7 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
 /// from the settings alone.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::where_a_plain_push_would_send_a_branch::read_destination;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::Destination;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::enter_the_runtime;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::enter_the_runtime;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Integrated;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Reconcile;
 /// The plan an automatic push's reconcile is run with,
@@ -54,7 +54,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// the way into the runtime for one step,
 /// and the seam a task publishes its merge through.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::ReconcileStep;
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::Reconciling;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_run::Reconciling;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The coordinator's Git,
 /// its command builder,
@@ -74,7 +74,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 };
 /// The synchronous branch move the control that compares the two faces still asks.
 #[cfg(test)]
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch;
 /// The synchronous merge commit the control that compares the two faces still asks.
 #[cfg(test)]
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::the_merge_commit_of_a_reconcile::commit_merge;
@@ -157,8 +157,9 @@ pub fn integrate_and_push(
     plan: &Reconcile,
     rejected: PushAttempt,
     push_merge: &mut dyn MergePusher,
+    settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 ) -> Result<Integrated, SingleFlightError> {
-    let mut reconciling: Reconciling = Reconciling::start(git.clone(), plan.clone(), rejected);
+    let mut reconciling: Reconciling = Reconciling::start(git.clone(), plan.clone(), rejected, settle_failed_merge_on_a_task);
     // What: `next` is what the run does next: end, or ask for its merge to be pushed.
     // Why:  The driver owns the push and the run owns every decision, so neither is written twice.
     //
@@ -218,6 +219,7 @@ pub fn reconcile_divergent_push(
     branch_ref: &str,
     local: &str,
     rejected: PushAttempt,
+    settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
 ) -> Result<PushAttempt, SingleFlightError> {
     if !was_rejected_as_stale(&rejected.output) {
         return Ok(rejected);
@@ -234,7 +236,7 @@ pub fn reconcile_divergent_push(
     let mut push_merge: PushMergeThroughGit<'_> = PushMergeThroughGit {
         git,
     };
-    return attempt_of(integrate_and_push(git, &plan, rejected, &mut push_merge));
+    return attempt_of(integrate_and_push(git, &plan, rejected, &mut push_merge, settle_failed_merge_on_a_task));
 }
 
 /// Reconcile behavior is controlled in the test module.

@@ -44,7 +44,9 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     was_rejected_as_stale,
 };
 /// The branch move a published merge makes.
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting;
+/// The merge a handed-up push publishes and the words it carries.
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_waiting_for_the_merge_push::WaitingForTheMergePush;
 /// The merge commit of two tips,
 /// and what it merged.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::the_merge_commit_of_a_reconcile::{
@@ -73,25 +75,6 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 };
 /// The phrase a conflicted merge is reported with.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::CONFLICT_PHRASE;
-/// The merge a handed-up push publishes,
-/// kept from the frame that made it until that push answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WaitingForTheMergePush = { remoteTip: string; mergeOid: string; merged: Merged[] };
-/// ```
-struct WaitingForTheMergePush {
-    /// The remote tip the merge was made against,
-    /// which a refusal of the push is kept against.
-    remote_tip: String,
-    /// The merge commit the pushed command publishes.
-    merge_oid: String,
-    /// The files the word pass merged,
-    /// which the words of a published merge list.
-    merged: Vec<Merged>,
-    /// The warning sentences for closing words before issue references in the merge message.
-    warnings: Vec<String>,
-}
 
 /// What:
 ///  One reconcile run,
@@ -121,6 +104,10 @@ pub(crate) struct Reconciling {
     pub(crate) git: PushGit,
     /// What the run integrates and how it words itself.
     pub(crate) plan: Reconcile,
+    /// The awaited settle a fast-forward of the branch hands to the merge folder,
+    /// which the caller that runs this push supplies.
+    pub(crate) settle_failed_merge_on_a_task:
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
     /// The push that was rejected,
     /// which stands as it was when the run does not reconcile.
     rejected: PushAttempt,
@@ -156,6 +143,7 @@ impl Reconciling {
         git: PushGit,
         plan: Reconcile,
         rejected: PushAttempt,
+        settle_failed_merge_on_a_task: crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
     ) -> Reconciling {
         // What: `previous` begins as the rejected push's own text.
         // Why:  A stop before any merge was pushed repeats what the person's push said.
@@ -163,6 +151,7 @@ impl Reconciling {
         return Reconciling {
             git,
             plan,
+            settle_failed_merge_on_a_task,
             rejected,
             attempt: 1,
             previous,
@@ -373,6 +362,7 @@ impl Reconciling {
                         branch_ref,
                         local,
                         &waiting.merge_oid,
+                        self.settle_failed_merge_on_a_task,
                     ))
                     .await?
                 }

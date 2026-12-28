@@ -14,13 +14,6 @@
 //!   the real Git and its environment,
 //!   the directory every command starts in,
 //!   and the repository's common Git directory.
-//! - `merge_isolation_recovery_record.rs`:
-//!   the vocabulary a merge's recovery record is written in:
-//!   what a recovery did with one record,
-//!   what the checkout and the branch held when an index lock stopped it,
-//!   why a merge stopped and whether anything of it was written,
-//!   what came of writing its index entries and files,
-//!   and the record of one merge that recovery visited.
 //! - `merge_isolation_changes.rs`:
 //!   the raw differences of an isolated merge and the worktree state of each changed path.
 //! - `merge_isolation_journal_conflict.rs`:
@@ -34,6 +27,13 @@
 //! - `merge_isolation_journal.rs`:
 //!   the durable intent record of an isolated merge,
 //!   and whether the process that owns one still runs.
+//! - `merge_isolation_recovery_record.rs`:
+//!   the vocabulary a merge's recovery record is written in:
+//!   what a recovery did with one record,
+//!   what the checkout and the branch held when an index lock stopped it,
+//!   why a merge stopped and whether anything of it was written,
+//!   what came of writing its index entries and files,
+//!   and the record of one merge that recovery visited.
 //! - `merge_record_claim.rs`:
 //!   the claim on one merge record that lets one finisher work on it at a time,
 //!   and the takeover of a dead finisher's claim.
@@ -60,9 +60,6 @@
 //! ```ts
 //! // the_record_and_the_words_of_a_merge_in_isolation/index.ts: one `export * from './file'` per module below.
 //! ```
-/// The vocabulary a merge's recovery record is written in.
-pub mod merge_isolation_recovery_record;
-
 /// The conflict paths and last-conflict marker of a parked merge's intent record.
 pub mod merge_isolation_journal_conflict;
 
@@ -74,6 +71,10 @@ pub mod merge_record_names;
 
 /// The durable intent record of an isolated merge.
 pub mod merge_isolation_journal;
+
+/// The vocabulary a merge's recovery record is written in,
+/// including the awaited settle an automatic push is handed.
+pub mod merge_isolation_recovery_record;
 
 /// The sibling marker that says an install of one merge record began and has not finished.
 pub mod merge_isolation_install_marker;

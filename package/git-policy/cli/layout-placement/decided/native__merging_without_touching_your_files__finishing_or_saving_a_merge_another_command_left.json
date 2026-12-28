@@ -64,5 +64,35 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "checking_whether_a_merge_landed_in_the_branch",
     "why": "It checks whether a merge whose commit and carried work a record names is already in the branch, split out of the recovery reads by role."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_keep_a_saved_merge_on_a_side_ref.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_keep_a_saved_merge_on_a_side_ref",
+    "why": "Keeping a saved merge's commit on a side ref stands below both the save and the putting back that name it."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_put_back_saving.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_put_back_saving",
+    "why": "The record and side ref a put-back saves stand apart from the put-back itself so both stay under the line limit."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_install_changed_after_judging.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_install_changed_after_judging",
+    "why": "The refusal for files that changed after judgement stands apart from the install so the install stays under the line limit."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_settle_awaiting.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_settle_awaiting",
+    "why": "The awaited settle body stands apart from its entry faces so both files stay under the line limit."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_saved_merge_helpers.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_saved_merge_helpers",
+    "why": "The small answers about a saved merge's commit bytes stand apart from the decision that asks them."
   }
 }
