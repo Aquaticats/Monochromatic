@@ -11,9 +11,28 @@
 const POWERSHELL_PROFILE = '{b7a0c1de-6f1b-4c39-9a52-3d1f0e7c7a07}';
 
 /**
- File the shell in the terminal creates right before its first prompt.
+ File the shell in the terminal creates when it has started.
  */
 const READY_FILE = String.raw`$env:PUBLIC\terminal-is-ready`;
+
+/**
+ File the shell in the terminal creates once a key has reached it.
+ */
+const KEY_ARRIVED_FILE = String.raw`$env:PUBLIC\terminal-got-a-key`;
+
+/**
+ What the shell does before its first prompt: it says that it is there, then waits for one key.
+
+ Only the first tab waits, because a tab opened later finds the file of the first.
+ */
+const BEFORE_THE_FIRST_PROMPT =
+  `if (-not (Test-Path -Path ${READY_FILE})) { ${
+    [
+      `New-Item -ItemType File -Path ${READY_FILE} | Out-Null`,
+      '[Console]::ReadKey($true) | Out-Null',
+      `New-Item -ItemType File -Path ${KEY_ARRIVED_FILE} | Out-Null`,
+    ].join('; ',)
+  } }`;
 
 /**
  Windows Terminal settings: a maximized window, large text and no start banner.
@@ -27,7 +46,7 @@ const TERMINAL_SETTINGS = {
       {
         guid: POWERSHELL_PROFILE,
         name: 'PowerShell',
-        commandline: `pwsh.exe -NoLogo -NoExit -Command New-Item -ItemType File -Force -Path ${READY_FILE} | Out-Null`,
+        commandline: `pwsh.exe -NoLogo -NoExit -Command ${BEFORE_THE_FIRST_PROMPT}`,
       },
     ],
   },
@@ -53,7 +72,7 @@ New-Item -ItemType Directory -Force -Path $folder | Out-Null
 Set-Content -Path "$folder\settings.json" -Value '${JSON.stringify(TERMINAL_SETTINGS,)}'`;
 
 /**
- PowerShell text that exits zero once the shell in the terminal is about to show its prompt.
+ PowerShell text that exits zero once the shell in the terminal has started.
 
  The terminal window alone says nothing:
  on a slow start it stood without a prompt for over five seconds.
@@ -61,3 +80,17 @@ Set-Content -Path "$folder\settings.json" -Value '${JSON.stringify(TERMINAL_SETT
  @internal
  */
 export const TERMINAL_IS_READY: string = `if (Test-Path -Path "${READY_FILE}") { exit 0 } else { exit 1 }`;
+
+/**
+ PowerShell text that exits zero once a key has reached the shell in the terminal.
+
+ @internal
+ */
+export const A_KEY_ARRIVED: string = `if (Test-Path -Path "${KEY_ARRIVED_FILE}") { exit 0 } else { exit 1 }`;
+
+/**
+ PowerShell text that exits zero once Windows Terminal runs.
+
+ @internal
+ */
+export const TERMINAL_IS_OPEN = 'if (Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }';
