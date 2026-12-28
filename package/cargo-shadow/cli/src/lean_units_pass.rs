@@ -242,8 +242,8 @@ pub fn sweep_and_cap_with(
                         deadline,
                         &mut log,
                     );
-                    let aged: Option<ProfileOutcome> = match aged_planner {
-                        Some(chosen) => Some(apply_removals(
+                    let aged: Option<ProfileOutcome> = aged_planner.map(|chosen| {
+                        return apply_removals(
                             profile,
                             chosen,
                             environment,
@@ -251,9 +251,8 @@ pub fn sweep_and_cap_with(
                             dry_run,
                             deadline,
                             &mut log,
-                        )),
-                        None => None,
-                    };
+                        );
+                    });
                     let capped: ProfileOutcome = apply_removals(
                         profile,
                         &size_cap,

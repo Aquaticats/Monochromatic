@@ -456,11 +456,11 @@ pub fn save_memory(
     for (profile, directories) in unreadable {
         let mut sorted: Vec<&(PathBuf, String)> = directories.iter().collect();
         sorted.sort_by(|left, right| return left.0.cmp(&right.0));
-        for (directory, key) in sorted {
+        for (fingerprint_directory, key) in sorted {
             lines.push(format!(
                 "unreadable {} {} {}",
                 escape(&profile.to_string_lossy()),
-                escape(&directory.to_string_lossy()),
+                escape(&fingerprint_directory.to_string_lossy()),
                 key
             ));
         }
@@ -477,8 +477,8 @@ pub fn save_memory(
         for profile in &listing.profiles {
             fields.push(escape(&profile.to_string_lossy()));
         }
-        for (directory, key) in &listing.dirs {
-            fields.push(escape(&directory.to_string_lossy()));
+        for (visited_directory, key) in &listing.dirs {
+            fields.push(escape(&visited_directory.to_string_lossy()));
             fields.push(key.clone());
         }
         lines.push(fields.join(" "));
