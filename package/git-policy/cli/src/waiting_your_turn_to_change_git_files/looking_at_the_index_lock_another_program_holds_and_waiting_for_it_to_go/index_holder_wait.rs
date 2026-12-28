@@ -186,7 +186,7 @@ const MERGE_LOCK_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_
 /// ```ts
 /// const ceiling = () => shortened(MERGE_LOCK_CEILING_VARIABLE) ?? MERGE_LOCK_CEILING;
 /// ```
-fn merge_lock_ceiling() -> Duration {
+pub(crate) fn merge_lock_ceiling() -> Duration {
     // A release build reads no switch and keeps the shipping ceiling.
     #[cfg(feature = "test-only-switches")]
     if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(MERGE_LOCK_CEILING_VARIABLE)
