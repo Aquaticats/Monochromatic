@@ -157,6 +157,9 @@ pub fn runner_prepare_script_of(
     ));
     lines.extend(machine_root_lines_of());
     lines.extend(btrfs_lines_of());
+    lines.push(String::from(
+        "chmod 1777 /home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+    ));
     lines.extend(git_lines_of(""));
     lines.extend(git_manual_pages_lines_of());
     lines.extend(git_lfs_lines_of());
