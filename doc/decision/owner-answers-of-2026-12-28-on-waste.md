@@ -44,3 +44,23 @@ That proposal is withdrawn for main agents.
 > Some routine data loss has to be expected for reducing waste.
 
 It is not a reason to ask the owner.
+
+## Useful work and waste
+
+> So useful work is not waste.
+> And not doing useful work when we can do it is waste.
+> And these useful work often cuts future waste.
+
+The owner said this about a first version of the plan that advised leaving agent slots empty
+and letting our own tools come to rest.
+Both proposals are withdrawn.
+
+> Useful work that count have been done by using less resources
+> (overall,
+> counting my time at 10USD/h) means there is waste too.
+
+> Count your time at 5USD/h
+
+So every resource goes into one sum in US dollars,
+with an hour of the owner at 10 and an hour of an agent at 5,
+and whatever useful work took beyond the leanest way to the same result is waste.
