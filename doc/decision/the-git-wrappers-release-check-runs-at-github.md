@@ -30,8 +30,15 @@ and at about 01:50:
 > And "could be waiting on it" is loose,
 > so release jobs probably should get namespace.
 
-So the check beside a release runs on Namespace machines,
-although an alpha does not wait for it.
+and shortly after 01:52,
+on a summary that had made a fixed rule of it:
+
+> I didn't say "release jobs run on namespace".
+> I only said most of them probably should be.
+
+So a release counts as a run somebody may wait for,
+also where an alpha does not wait for the job itself,
+and each of its jobs is still judged by the twelve minutes of the entire run.
 
 At about 01:52,
 on the plan to run every test and GitHub's check first and to publish afterwards,
@@ -81,9 +88,10 @@ what the check finds is fix work for the next alpha.
   because this workflow does not exist yet.
 - The nightly run stays on GitHub's own machines,
   because nobody waits for it.
-  The run beside a release takes Namespace machines,
-  and its first run is timed from start to end,
-  so the record says what they save.
+  For the jobs beside a release both kinds of machine are timed once,
+  from the start of the entire run to its end.
+  A job takes a Namespace machine where that ends the run at least twelve minutes sooner,
+  which the owner expects of most of them.
 - The ZFS suite is tried first:
   whether these machines can start its guests with a ZFS kernel and the AppArmor rules is not known.
   At Beam the guests stop in `apparmor_parser` on that provider's kernel.
