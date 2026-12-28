@@ -182,6 +182,7 @@ pub fn wake_the_service(
     // Why:  A person removing a worktree waits for none of what the service does with the record, and the next commit of the
     //       repository wakes the same service (`wait_ceilings.rs`, `HAND_OVER_GREETING_WAIT`).
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         address,
         activation: Activation::for_host(host.as_ref()),
         start_wait: HAND_OVER_GREETING_WAIT,

@@ -108,11 +108,6 @@ const POSITIONS_PER_SWEEP: usize = 48;
 /// and twelve positions keep the worst measured rate inside the five-minute per-test limit.
 const POSITIONS_PER_CALL: usize = 12;
 
-/// The switch a control sets to shorten the wait for a commit service to greet.
-const SERVICE_START_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS";
-
-/// The whole milliseconds the fault controls of this file give that wait.
-const CONTROL_SERVICE_START_WAIT_MILLIS: &str = "200";
 
 /// How long each call of the slow-storage control returns late,
 /// in microseconds:
@@ -496,10 +491,6 @@ fn the_commit_of_a_case(
     manager: Option<&Path>,
 ) -> Command {
     let mut command: Command = unbounded_wrapper(fixture, repo, COMMIT_ARGUMENTS);
-    command.env(
-        SERVICE_START_WAIT_VARIABLE,
-        CONTROL_SERVICE_START_WAIT_MILLIS,
-    );
     if let Some(runtime) = manager {
         with_the_fixtures_manager(&mut command, runtime);
     }
@@ -1146,10 +1137,6 @@ fn traced_wrapper(
     for (name, value) in environment {
         command.env(name, value);
     }
-    command.env(
-        SERVICE_START_WAIT_VARIABLE,
-        CONTROL_SERVICE_START_WAIT_MILLIS,
-    );
     command.current_dir(directory);
     return command;
 }

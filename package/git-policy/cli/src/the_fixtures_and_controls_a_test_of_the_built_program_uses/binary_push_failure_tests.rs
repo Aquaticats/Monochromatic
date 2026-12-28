@@ -462,6 +462,7 @@ fn push_item(
 /// as the wrapper's commit does.
 fn wake_service(setup: &Setup) {
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         address: Bind::Path(socket_for(
             setup.service.runtime.as_path(),
             setup.repo.join(".git").as_path(),

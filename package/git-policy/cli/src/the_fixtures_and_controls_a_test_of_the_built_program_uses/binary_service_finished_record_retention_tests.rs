@@ -199,6 +199,7 @@ fn config(
     git_dir: &Path,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Path(socket_for(runtime, git_dir)),
         activation: Activation::Managed,
         start_wait: PATIENCE,
@@ -642,6 +643,7 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
             .to_string();
     for (at, socket) in sockets.iter().enumerate() {
         let client = ClientConfig {
+            started_by_this_command: false,
             address: Bind::Path(socket.clone()),
             ..scene.client()
         };

@@ -256,6 +256,7 @@ fn config(
     socket_unit: &str,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Abstract(String::from(socket)),
         activation: Activation::Managed,
         // A whole second, so the covered case cannot spend it unnoticed: the client must ask after the first answer.
@@ -1031,6 +1032,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
             let listener: UnixListener = listen_at(socket.as_str()).expect("the address is bound");
             let (finished, held, serving) = take_connections_and_greet_nothing(listener);
             let settings: ClientConfig = ClientConfig {
+                started_by_this_command: false,
                 address: Bind::Abstract(socket.clone()),
                 activation: Activation::Managed,
                 // Past the notice grace, so this control also reads the line the wait prints.
@@ -1133,6 +1135,7 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
         || {
             let socket: String = address("client-reach-nothing-listening");
             let settings: ClientConfig = ClientConfig {
+                started_by_this_command: false,
                 address: Bind::Abstract(socket),
                 activation: Activation::Managed,
                 start_wait: Duration::from_millis(200),
@@ -1331,6 +1334,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
             let listener: UnixListener = listen_at(socket.as_str()).expect("the address is bound");
             let (finished, held, serving) = take_connections_and_greet_nothing(listener);
             let settings: ClientConfig = ClientConfig {
+                started_by_this_command: false,
                 address: Bind::Abstract(socket.clone()),
                 activation: Activation::Managed,
                 // Twice the notice grace, so the line and the end of the wait are a second apart at the least.
@@ -1629,6 +1633,7 @@ fn settings_beside_a_service_of_another_release(
     start_wait: Duration,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Abstract(String::from(socket)),
         activation: Activation::Managed,
         start_wait,
@@ -2031,6 +2036,177 @@ fn a_service_of_another_release_is_asked_to_retire() {
             );
             finished.store(true, std::sync::atomic::Ordering::Relaxed);
             serving.join().expect("the stand-in service's thread");
+        },
+    );
+}
+
+/// A config of a command that started its own service and waits without a manager watch.
+fn config_of_a_command_that_started_its_service(
+    socket: &str,
+    start_wait: Duration,
+    started_by_this_command: bool,
+) -> ClientConfig {
+    return ClientConfig {
+        address: Bind::Abstract(String::from(socket)),
+        activation: Activation::Managed,
+        start_wait,
+        heartbeat_silence: Duration::from_millis(200),
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: Duration::from_secs(5),
+        withdraw_ceiling: Duration::from_secs(5),
+        waiting_notice_after: Duration::from_secs(60),
+        extra_wait: Duration::from_secs(1),
+        start_ceiling: Duration::from_secs(5),
+        started_by_this_command,
+    };
+}
+
+/// What:
+///  A service this command started whose socket is gone ends the wait at once,
+///  ending as it ends at its bound.
+/// Why:
+///  The address nothing listens on is the end of the service it started,
+///  and waiting the bound for it would make every command wait on a service that already ended.
+#[test]
+fn a_service_this_command_started_that_ended_ends_the_wait_at_once() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_service_this_command_started_that_ended_ends_the_wait_at_once",
+        || {
+            let socket: String = address("client-reach-ended-own-service");
+            let settings: ClientConfig = config_of_a_command_that_started_its_service(
+                socket.as_str(),
+                Duration::from_secs(10),
+                true,
+            );
+            let mut announced: bool = false;
+            let mut notices: Vec<u8> = Vec::new();
+            let began: std::time::Instant = std::time::Instant::now();
+            let failure: ClientFailure = reach(
+                &settings,
+                &mut notices,
+                &mut announced,
+                &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
+                false,
+            )
+            .expect_err("nothing listens, so nothing is reached");
+            assert!(
+                began.elapsed() < Duration::from_secs(1),
+                "the wait ends at the end of the service, not at its bound: {:?}",
+                began.elapsed()
+            );
+            assert!(
+                matches!(failure, ClientFailure::DidNotStart { .. }),
+                "the ending is the one the bound gives with nothing listening: {failure:?}"
+            );
+        },
+    );
+}
+
+/// What:
+///  A service this command started that is slow but alive past a second still greets and is used.
+/// Why:
+///  The end of the wait is the service's own end and never a shorter clock.
+#[test]
+fn a_service_this_command_started_that_greets_late_is_used() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_service_this_command_started_that_greets_late_is_used",
+        || {
+            let socket: String = address("client-reach-late-own-service");
+            let listener: UnixListener = listen_at(socket.as_str()).expect("the address is bound");
+            let finished: std::sync::Arc<std::sync::atomic::AtomicBool> =
+                std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let serving_flag: std::sync::Arc<std::sync::atomic::AtomicBool> =
+                std::sync::Arc::clone(&finished);
+            let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+                let _set = listener.set_nonblocking(true);
+                let mut greeted: bool = false;
+                while !serving_flag.load(std::sync::atomic::Ordering::Relaxed) {
+                    match listener.accept() {
+                        Ok((mut stream, _address)) => {
+                            if !greeted {
+                                std::thread::sleep(Duration::from_millis(1200));
+                                greeted = true;
+                            }
+                            let mut line: String = encode_service(&ServiceMessage::Welcome {
+                                version: PROTOCOL_VERSION,
+                                release: Some(String::from(RELEASE)),
+                            });
+                            line.push('\n');
+                            let _sent = stream.write_all(line.as_bytes());
+                        }
+                        Err(_nothing_yet) => {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                    }
+                }
+            });
+            let settings: ClientConfig = config_of_a_command_that_started_its_service(
+                socket.as_str(),
+                Duration::from_secs(10),
+                true,
+            );
+            let mut announced: bool = false;
+            let mut notices: Vec<u8> = Vec::new();
+            let reached = reach(
+                &settings,
+                &mut notices,
+                &mut announced,
+                &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
+                false,
+            );
+            finished.store(true, std::sync::atomic::Ordering::Relaxed);
+            serving.join().expect("the stand-in service's thread");
+            assert!(
+                reached.is_ok(),
+                "a slow service that greets is used: {reached:?}"
+            );
+        },
+    );
+}
+
+/// What:
+///  A service another command started keeps its bound when nothing listens.
+/// Why:
+///  This command cannot know whether the other command's service ended or is still coming up,
+///  so its wait keeps the bound it always had.
+#[test]
+fn a_service_another_command_started_keeps_its_bound() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_service_another_command_started_keeps_its_bound",
+        || {
+            let socket: String = address("client-reach-ended-other-service");
+            let settings: ClientConfig = config_of_a_command_that_started_its_service(
+                socket.as_str(),
+                Duration::from_millis(400),
+                false,
+            );
+            let mut announced: bool = false;
+            let mut notices: Vec<u8> = Vec::new();
+            let began: std::time::Instant = std::time::Instant::now();
+            let failure: ClientFailure = reach(
+                &settings,
+                &mut notices,
+                &mut announced,
+                &mut crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace::default(),
+                false,
+                false,
+            )
+            .expect_err("nothing listens, so nothing is reached");
+            assert!(
+                began.elapsed() >= settings.start_wait,
+                "the wait of a service another command started keeps its bound: {:?}",
+                began.elapsed()
+            );
+            assert!(
+                matches!(failure, ClientFailure::DidNotStart { .. }),
+                "and ends as it always did: {failure:?}"
+            );
         },
     );
 }

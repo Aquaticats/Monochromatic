@@ -59,12 +59,6 @@ use std::process::Output;
 /// The calls a filesystem that places no file whole refuses.
 const REFUSED_CALLS: &str = "link,linkat,renameat2";
 
-/// The switch a control sets to shorten the wait for a commit service to greet.
-const SERVICE_START_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_START_WAIT_MS";
-
-/// The whole milliseconds the controls of this file give that wait.
-const CONTROL_SERVICE_START_WAIT_MILLIS: &str = "200";
-
 /// The instants a kill is tested at:
 /// the two steps of taking the lock by exclusive creation,
 /// then every point of a batch.
@@ -104,10 +98,6 @@ fn kill_case(point: &str) -> Result<(), String> {
         packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let mut command: std::process::Command =
         unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-    command.env(
-        SERVICE_START_WAIT_VARIABLE,
-        CONTROL_SERVICE_START_WAIT_MILLIS,
-    );
     let output: Output = run_watched(&fixture, &mut command);
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
@@ -140,10 +130,6 @@ fn kill_case(point: &str) -> Result<(), String> {
         //  so the owner's answer applies (2026-11-07, "Service removes it"): the new service removes it and the commit lands.
         let mut command: std::process::Command =
             unbounded_wrapper(&fixture, repo.as_path(), COMMIT_ARGUMENTS);
-        command.env(
-            SERVICE_START_WAIT_VARIABLE,
-            CONTROL_SERVICE_START_WAIT_MILLIS,
-        );
         let landed: Output = run_watched(&fixture, &mut command);
         if landed.status.code() != Some(0) {
             return Err(format!(

@@ -185,6 +185,7 @@ fn config(
     git_dir: &Path,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Path(socket_for(runtime, git_dir)),
         activation: Activation::Managed,
         start_wait: PATIENCE,

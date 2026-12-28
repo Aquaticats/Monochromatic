@@ -204,6 +204,7 @@ pub fn hand_over_if_ahead(
     }
     let handoff: ServiceHandoff = ServiceHandoff {
         config: ClientConfig {
+            started_by_this_command: false,
             address,
             activation: Activation::for_host(host.as_ref()),
             // The push record is durable, so the wake waits the hand-over's own greeting bound.

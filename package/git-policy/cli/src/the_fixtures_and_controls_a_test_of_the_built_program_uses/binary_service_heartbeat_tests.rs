@@ -182,6 +182,7 @@ fn request() -> CommitRequest {
 /// A client that treats `QUICK_SILENCE` as the end of a service.
 fn config(name: &str) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Abstract(name.to_string()),
         activation: Activation::Managed,
         start_wait: PATIENCE,
@@ -841,6 +842,7 @@ fn a_watch_of(
         reset: a_failed_state_is_forgotten,
     };
     return ClientConfig {
+        started_by_this_command: false,
         start_wait: OLD_START_WAIT,
         heartbeat_silence: PATIENCE,
         start_watch: Some(watch),
@@ -1222,6 +1224,7 @@ fn a_wait_past_the_answer_ceiling_withdraws_the_request_and_ends_with_the_error(
         }),
     );
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: SHORT_CEILING,
         ..config(name.as_str())
     };
@@ -1258,6 +1261,7 @@ fn a_commit_that_landed_as_the_bound_passed_is_reported_as_landed() {
     };
     let fake = serve_a_wait_and_a_withdrawal(service, Some(landed));
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: SHORT_CEILING,
         ..config(name.as_str())
     };
@@ -1281,6 +1285,7 @@ fn a_withdrawal_the_service_does_not_answer_ends_at_its_own_ceiling() {
     let service: UnixListener = listen(name.as_str());
     let _fake = serve_a_wait_and_a_withdrawal(service, None);
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: SHORT_CEILING,
         withdraw_ceiling: SHORT_CEILING,
         heartbeat_silence: PATIENCE,
@@ -1303,6 +1308,7 @@ fn a_start_that_never_finishes_ends_at_the_start_ceiling() {
     let name: String = address("start-ceiling");
     let _service: UnixListener = listen(name.as_str());
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         start_ceiling: SHORT_CEILING,
         ..watched(name.as_str())
     };
@@ -1370,6 +1376,7 @@ fn a_notice_that_arrives_on_the_withdrawal_connection_ends_the_wait_at_the_answe
     let ceiling: Duration = Duration::from_secs(1);
     let extra_wait: Duration = Duration::from_secs(1);
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: ceiling,
         extra_wait,
         withdraw_ceiling: Duration::from_secs(120),
@@ -1441,6 +1448,7 @@ fn a_write_taken_back_leaves_the_ordinary_withdrawal_at_the_ceiling() {
         drop(beating);
     });
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: Duration::from_secs(1),
         extra_wait: Duration::from_secs(1),
         heartbeat_silence: PATIENCE,
@@ -1503,6 +1511,7 @@ fn a_write_taken_back_on_the_withdrawal_connection_does_not_shorten_the_wait() {
         drop(beating);
     });
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         answer_ceiling: ceiling,
         extra_wait,
         withdraw_ceiling: Duration::from_secs(120),
@@ -1668,6 +1677,7 @@ fn said_while_beating(
 fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
     let name: String = address("inside-write-not-yet");
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         waiting_notice_after: PATIENCE,
         ..config(name.as_str())
     };
@@ -1788,6 +1798,7 @@ fn said_after_a_quiet_wait_then_the_queued_lines(
     let service: UnixListener = listen(name);
     // The quiet is longer than the notice's wait and shorter than the silence bound that would end the wait.
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         heartbeat_silence: PATIENCE,
         ..config(name)
     };

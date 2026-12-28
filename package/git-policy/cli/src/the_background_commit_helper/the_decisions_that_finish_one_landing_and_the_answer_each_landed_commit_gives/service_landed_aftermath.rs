@@ -184,6 +184,7 @@ pub(crate) fn the_landed_commit(input: LandedAftermath<'_>) -> ServiceCommit {
         //       its command must not hold the person for a start it does not need (`wait_ceilings.rs`,
         //       `HAND_OVER_GREETING_WAIT`).
         config: ClientConfig {
+            started_by_this_command: false,
             start_wait: HAND_OVER_GREETING_WAIT,
             start_ceiling: HAND_OVER_GREETING_WAIT,
             ..input.config

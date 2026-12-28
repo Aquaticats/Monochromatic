@@ -593,6 +593,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         named_paths: Vec::new(),
     };
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         address: Bind::Path(socket),
         activation: Activation::Managed,
         start_wait: PATIENCE,

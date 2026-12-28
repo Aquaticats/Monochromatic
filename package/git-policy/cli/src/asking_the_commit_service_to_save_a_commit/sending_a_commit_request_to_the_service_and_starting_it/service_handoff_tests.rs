@@ -48,6 +48,7 @@ fn handoff(
 ) -> ServiceHandoff {
     return ServiceHandoff {
         config: ClientConfig {
+            started_by_this_command: false,
             address: Bind::Path(root.join("no-service.sock")),
             activation,
             start_wait: Duration::from_millis(100),

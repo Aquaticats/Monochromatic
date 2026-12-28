@@ -281,6 +281,7 @@ fn a_process_that_ended_is_named_as_ended() {
 /// The settings of one commit's client against the stand-in listener.
 fn config(address: Bind) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address,
         activation: Activation::Managed,
         start_wait: Duration::from_secs(1),
@@ -547,6 +548,7 @@ fn a_manager() -> ManagerWatch {
 fn a_start_that_takes_long_is_said_again_and_again() {
     let place: PathBuf = folder("start");
     let settings: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         start_watch: Some(a_manager()),
         start_ceiling: PATIENCE / 2,
         waiting_notice_after: Duration::from_secs(1),
@@ -565,6 +567,7 @@ fn a_start_that_takes_long_is_said_again_and_again() {
 fn the_successor_of_a_service_that_ended_is_waited_for() {
     let mut process: StandInProcess = StandInProcess::start(ASLEEP);
     let settings: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         start_watch: Some(a_manager()),
         start_ceiling: PATIENCE / 2,
         ..config(address_of(folder("successor").as_path(), &process))
@@ -666,6 +669,7 @@ fn beats_then_lands(
 fn a_long_wait_on_a_beating_service_says_again_and_again_that_it_is_waiting() {
     let place: PathBuf = folder("beats");
     let settings: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         waiting_notice_after: Duration::from_millis(500),
         ..config(Bind::Path(place.join("s.sock")))
     };

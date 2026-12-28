@@ -53,6 +53,7 @@ pub(crate) fn submit_saying_where_it_stands(
     trace: &mut SubmitTrace,
 ) -> Result<Submitted, ClientFailure> {
     let waiting_config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         keep_fresh: Some(FreshScratch {
             path: scratch.to_path_buf(),
             every: SCRATCH_REFRESH_EVERY,

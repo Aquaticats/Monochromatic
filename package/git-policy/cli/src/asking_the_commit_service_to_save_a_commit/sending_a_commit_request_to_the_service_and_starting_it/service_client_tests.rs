@@ -204,6 +204,7 @@ fn a_sent_commit_carries_the_programs_of_this_command() {
 /// ```
 fn reach_settings(address: &str) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Abstract(String::from(address)),
         activation: Activation::Managed,
         start_wait: Duration::from_millis(300),

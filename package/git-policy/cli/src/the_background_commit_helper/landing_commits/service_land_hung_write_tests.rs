@@ -236,6 +236,7 @@ fn client_with_extra_wait(
     extra_wait: Duration,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address: Bind::Path(serving.socket.clone()),
         activation: Activation::Managed,
         start_wait: PATIENCE,
@@ -778,6 +779,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     };
     let serving: Serving = serve_on_a_thread_with_settings(context, "place", settings);
     let config: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         waiting_notice_after: Duration::ZERO,
         ..client(&serving, PATIENCE, PATIENCE)
     };
@@ -1007,6 +1009,7 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
     // The client waits longer than the control does for the notice, so the notice is always said while the wait is
     // still on; the control ends the wait as soon as it has seen it.
     let told_once_the_wait_matters: ClientConfig = ClientConfig {
+        started_by_this_command: false,
         waiting_notice_after: STUCK_AFTER,
         ..client_with_extra_wait(&serving, NOTICE_DUE_BY, SECOND_WITHDRAWAL, STUCK_AFTER)
     };

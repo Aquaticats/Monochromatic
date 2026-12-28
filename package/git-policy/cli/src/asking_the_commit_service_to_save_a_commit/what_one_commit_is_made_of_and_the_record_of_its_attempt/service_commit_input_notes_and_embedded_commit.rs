@@ -437,6 +437,7 @@ pub(crate) fn managed_client_config(
     host: Option<&ServiceHost>,
 ) -> ClientConfig {
     return ClientConfig {
+        started_by_this_command: false,
         address,
         activation: Activation::for_host(host),
         start_wait: START_WAIT,
