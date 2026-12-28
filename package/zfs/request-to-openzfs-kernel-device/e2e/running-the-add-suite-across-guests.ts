@@ -255,12 +255,11 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    What the archive build has settled with so far, when it settled before the guests were started.
    */
-  const settledArchiveOutcome = archiveState.outcome;
+  const { outcome: settledArchiveOutcome } = archiveState;
   /**
    Whether the archive already failed before any guest was made.
    */
-  const archiveFailedBeforeGuests = (settledArchiveOutcome !== undefined)
-    && (!settledArchiveOutcome.ok);
+  const archiveFailedBeforeGuests = settledArchiveOutcome?.ok === false;
   /**
    Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
