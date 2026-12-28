@@ -276,11 +276,15 @@ await describe({
       },
     },),
     it({
-      name: 'follows mozilla/uniffi-rs main by default',
+      name: 'follows mozilla/uniffi-rs and Aquaticat/Symphonia main by default',
       fn: async () => {
         expect(FOLLOWED_REPOSITORIES,).toEqual([
           {
             git: 'https://github.com/mozilla/uniffi-rs',
+            branch: 'main',
+          },
+          {
+            git: 'https://github.com/Aquaticat/Symphonia',
             branch: 'main',
           },
         ],);
