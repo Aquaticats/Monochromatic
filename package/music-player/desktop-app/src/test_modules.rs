@@ -139,6 +139,11 @@ mod ui_first_run_window_tests;
 #[path = "ui_control_names_window_tests.rs"]
 mod ui_control_names_window_tests;
 
+/// Window tests of the time a screen reader hears on the seek bar (D197).
+#[cfg(test)]
+#[path = "ui_seek_bar_speech_window_tests.rs"]
+mod ui_seek_bar_speech_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,

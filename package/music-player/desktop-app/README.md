@@ -67,6 +67,11 @@ a single watched Source Root and broad codec coverage.
    and on a row of its own its edges line up with the elapsed and total time labels (D136).
    Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
    The slider stays put while that track plays.
+   A screen reader hears the seek bar as `Track position` with the time,
+   such as `0:03 of 3:20`.
+   While a song plays it does not speak every second;
+   Left and Right move five seconds and Home and End jump to the ends,
+   and each speaks the new time once.
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).
    Each button centers the check and label together when selected and the label alone otherwise.
