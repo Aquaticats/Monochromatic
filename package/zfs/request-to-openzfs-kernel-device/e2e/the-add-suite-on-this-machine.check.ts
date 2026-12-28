@@ -127,6 +127,25 @@ hold({
   })(),
 },);
 hold({
+  claim: 'the measured suite splits over every share the plan asks for, each test exactly once',
+  holds: (function splitsEveryShare(): boolean {
+    const shareCount = addSuiteShareCountOf(MEASURED_NAMES,);
+    if (shareCount <= 0)
+      return false;
+    const assigned: string[] = [];
+    for (let shareIndex = 0; shareIndex < shareCount; shareIndex += 1) {
+      const part = addSuiteShareAssignedNamesOf({
+        testNames: MEASURED_NAMES,
+        shareIndex,
+        accountSelected: false,
+      },);
+      assigned.push(...part,);
+    }
+    return (assigned.length === MEASURED_NAMES.length)
+      && (new Set(assigned,).size === MEASURED_NAMES.length);
+  })(),
+},);
+hold({
   claim: 'one short test gets one share and no account share when the account is not selected',
   holds: addSuitePlanOf({
     listJson: SAMPLE_LIST,
