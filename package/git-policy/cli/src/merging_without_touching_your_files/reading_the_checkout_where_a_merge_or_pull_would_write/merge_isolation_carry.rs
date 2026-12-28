@@ -133,7 +133,7 @@ pub fn capture_work(
 /// ```ts
 /// const unmerged = unmergedPathsForCapture(context, root);
 /// ```
-pub fn unmerged_paths_for_capture(
+pub(crate) fn unmerged_paths_for_capture(
     context: &GitContext,
     root: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
