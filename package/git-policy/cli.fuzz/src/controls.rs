@@ -1182,6 +1182,116 @@ fn may_be_dry_run(
 }
 
 /// What:
+///  The long options of `git push` that take a value in the next token when none is attached with `=`.
+///  `&[&[u8]]` is a borrowed list of byte strings baked into the program.
+/// Why:
+///  A help spelling after one of these is that option's value,
+///  not a help request,
+///  so reading a push's region must pass over the value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PUSH_VALUE_LONG_OPTIONS = ['repo', 'recurse-submodules', 'receive-pack', 'exec', 'push-option'];
+/// ```
+const PUSH_VALUE_LONG_OPTIONS: &[&[u8]] = &[
+    b"repo",
+    b"recurse-submodules",
+    b"receive-pack",
+    b"exec",
+    b"push-option",
+];
+
+/// What:
+///  The short options of `git push` that take no value.
+///  `&[u8]` is a borrowed byte string baked into the program.
+/// Why:
+///  A short option cluster may ask for help after any of these letters,
+///  while a letter outside both lists ends Git's reading before a later `h`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PUSH_VALUELESS_SHORT_OPTIONS = 'vqdnfu46';
+/// ```
+const PUSH_VALUELESS_SHORT_OPTIONS: &[u8] = b"vqdnfu46";
+
+/// What:
+///  Whether a push region asks Git for help,
+///  restated from Git's parse-options rules rather than read from the subject's table.
+/// Why:
+///  A help request prints Git's usage or manual page and publishes nothing,
+///  so the lifecycle does not run the manual-push gate for it;
+///  restating the spellings here keeps a mistake in the subject's option table
+///  from hiding behind the same mistake in this check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pushAsksForHelp(region: string[]): boolean {
+///   let skipNext = false;
+///   for (const token of region) {
+///     if (skipNext) { skipNext = false; continue; }
+///     if (token === '--' || token === '--end-of-options') break;
+///     if (token === '--help' || token === '--help-all') return true;
+///     if (token.startsWith('-') && !token.startsWith('--')) { /* scan cluster */ }
+///     else if (token.startsWith('--')) { /* long option value skip */ }
+///   }
+///   return false;
+/// }
+/// ```
+fn push_asks_for_help(region: &[OsString]) -> bool {
+    // Whether the token being visited is the value of the option before it.
+    let mut skip_next: bool = false;
+    for token in region {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        let bytes: &[u8] = token.as_encoded_bytes();
+        // `--` and `--end-of-options` end the option part, so no help spelling after them is an option.
+        if bytes == b"--" || bytes == b"--end-of-options" {
+            break;
+        }
+        // `--help` and `--help-all` are Git's two exact long help spellings; an abbreviation is an unknown option.
+        if bytes == b"--help" || bytes == b"--help-all" {
+            return true;
+        }
+        // A short option cluster starts with one dash and at least one letter.
+        if bytes.len() > 1 && bytes[0] == b'-' && bytes[1] != b'-' {
+            let mut position: usize = 1;
+            while position < bytes.len() {
+                let letter: u8 = bytes[position];
+                if letter == b'h' {
+                    return true;
+                }
+                // `-o` takes a value: the rest of this token, or else the next token.
+                if letter == b'o' {
+                    if position + 1 == bytes.len() {
+                        skip_next = true;
+                    }
+                    break;
+                }
+                // A letter outside Git's push table stops Git before any later `h` is read.
+                if !PUSH_VALUELESS_SHORT_OPTIONS.contains(&letter) {
+                    break;
+                }
+                position += 1;
+            }
+            continue;
+        }
+        // A long option's value is attached with `=` or stands in the next token.
+        if bytes.len() > 2 && bytes[0] == b'-' && bytes[1] == b'-' && !bytes.contains(&b'=') {
+            let name: &[u8] = &bytes[2..];
+            for value_option in PUSH_VALUE_LONG_OPTIONS {
+                if value_option.starts_with(name) {
+                    skip_next = true;
+                    break;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  How the lifecycle ended for one checked argument list.
 ///  An `enum` is a closed set of named alternatives.
 ///  `#[derive(...)]` asks the compiler to generate copying,
@@ -1302,6 +1412,7 @@ pub fn check_frontier(
     if word == b"push" {
         assert!(
             may_be_dry_run(region, PUSH_DRY_RUN_STARTS, PUSH_DRY_RUN_LETTER)
+                || push_asks_for_help(region)
                 || is_escaped(&stripped.controls, PolicyId::FinalNewline),
             "a publishing push was forwarded past the manual-push gate: {arguments:?}"
         );

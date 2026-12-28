@@ -55,31 +55,18 @@ An agent that a restart cut off goes on from the session file its run folder nam
   The lint check of a push exempts two rules in `package/git-policy/cli`,
   which has no such finding on `main` any more,
   so the exemption only hides new ones.
-- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
-  (`git-policy-speed-proved`):
-  the automatic speed test of the Git wrapper.
-  It is written and has not run yet.
-- `ci/push-checks-the-git-wrappers-fuzz-run-joins-the-night`:
-  the Git wrapper's fuzz run joins the nightly check.
-  It was left out for its memory on 2026-12-25,
-  hours before that was mended.
-  On a machine of GitHub it took 46 minutes on 2026-12-28 (run 52190182330),
-  and one of its 21 targets,
-  `wrapper_controls`,
-  found an input that breaks its check.
-  The branch lands once that is mended.
-- `fix/git-policy-cli-what-the-fuzz-target-wrapper-controls-found`
-  (`wrapper-controls-finding`):
-  what that target found.
 - `ci/push-checks-a-push-runs-the-git-wrappers-own-tests`
   (`wrapper-own-suite-on-push`):
   a push that changes the Git wrapper runs the wrapper's own tests.
+- `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`
+  (`navigator-program-tests`):
+  the tests in the program of the source navigator run on a push.
 - `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`
   (`every-crate-tested-on-push`):
   a crate whose tests no push runs is named.
-- `ci/push-checks-the-source-navigators-container-inspections-run-at-night`
-  (`navigator-container-inspections`):
-  the source navigator's inspections that need a container run at night.
+- `fix/ide-app-two-language-inspections-pass-on-a-github-machine`
+  (`two-language-inspections`):
+  two inspections of the source navigator are green on a GitHub machine and join the night.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -133,6 +120,11 @@ Being worked on:
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
   Eleven of them are the guard inspections,
   which a nightly check runs now.
+  Of ten more tasks that need its container image,
+  five run at night since 2026-12-27T21:02-05:00,
+  two are being mended,
+  and three stay out,
+  each with its reason in `ci-push-checks-test-tasks-no-job-runs-groups.data.ts`.
 - The Android job's longest leg is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
@@ -204,6 +196,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   counted on 2026-12-28.
   Being mended on `ci/push-checks-every-crate-with-tests-has-them-run-on-a-push`,
   with a check that names such a crate.
+- About 355 of the 1,192 tests of `ide/app` run in no job.
+  They are compiled into the program,
+  which needs the feature `gui`,
+  and the push checks run the package without it
+  (counted on 2026-12-28 in run 52200870876).
+  Being mended on `ci/push-checks-the-source-navigators-program-tests-run-on-a-push`.
 - Two crates have code for another system that Clippy does not read:
   `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
   In each it is a few lines,
@@ -221,12 +219,11 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- Three packages still need a speed test (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-27:
+- Two packages still need a speed test (rule `HFM` in `AGENTS.md`),
+  counted on 2026-12-28:
   `chromapm/cli` and `music-player/design`,
-  both in the work of other sessions,
-  and `git-policy/cli`,
-  whose test is being written.
+  both in the work of other sessions.
+  `git-policy/cli` counts what the wrapper adds to a status and a commit since 2026-12-27T20:47-05:00.
   `music-player/search-core` counts what a keystroke goes through since that day.
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
@@ -353,7 +350,11 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   the long fuzz runs,
   the benchmarks and the mutation campaigns have no schedule yet.
   Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`),
-  and the nightly `fuzz` check runs the others that end by themselves.
+  and the nightly `fuzz` check runs the others that end by themselves,
+  the 21 targets of the Git wrapper among them since 2026-12-27T20:51-05:00.
+  Next:
+  its first night,
+  on 2026-12-28 at about 11:07 UTC.
 - Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,

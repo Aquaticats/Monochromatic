@@ -44,3 +44,7 @@ export {
   CONTAINER_TEST_NEEDS,
   type ContainerTestNeed,
 } from './ci-push-checks-container-tests.data.ts';
+export {
+  CONTAINER_TEST_EXTRA_TASKS,
+  type ContainerTestExtraTask,
+} from './ci-push-checks-container-tests-extra-tasks.data.ts';

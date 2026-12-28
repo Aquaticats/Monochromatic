@@ -14,6 +14,7 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import { CONTAINER_TEST_EXTRA_TASKS, } from './ci-push-checks-container-tests-extra-tasks.data.ts';
 import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections-cases.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-package.ts';
 import {
@@ -45,6 +46,14 @@ const MILLISECONDS_PER_SECOND = 1_000;
  The prefix of an inspection task's name in a `BUILD` file.
  */
 const INSPECT_TASK_PREFIX = 'inspect.';
+
+/**
+ The inspection tasks the nightly container tests check runs, which this check leaves to it.
+ */
+const CONTAINER_TEST_INSPECTIONS: ReadonlySet<string> = new Set(CONTAINER_TEST_EXTRA_TASKS
+  .map(function addressOfTask(task: { readonly address: string; },): string {
+    return task.address;
+  },),);
 
 //endregion Constants
 
@@ -87,7 +96,9 @@ export function inspectTaskAddressesOf({
       return `//${folder}:${name}`;
     },)
     .filter(function isNotListed(address: string,): boolean {
-      return (!isListed(address,)) && (!GUARD_INSPECTION_TASK_ADDRESSES.includes(address,));
+      return (!isListed(address,))
+        && (!GUARD_INSPECTION_TASK_ADDRESSES.includes(address,))
+        && (!CONTAINER_TEST_INSPECTIONS.has(address,));
     },);
 }
 
