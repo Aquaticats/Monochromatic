@@ -30,7 +30,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     folder_standing,
     record_standing,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    open_plain_file,
+    open_plain_file_at,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
@@ -107,7 +111,29 @@ pub fn read_the_plan_at(
     path: &Path,
     filed_under: Option<&str>,
 ) -> Result<DestructionPlan, PlanRefusal> {
-    let mut file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
+    let file: std::fs::File = open_plain_file(path).map_err(an_open_plan_error)?;
+    return read_the_plan_from_an_open_file(file, filed_under);
+}
+
+/// What:
+///  One plan file's bytes read in the two stages from the open file whose kind,
+///  owner and length the caller checked.
+/// Why:
+///  A caller that opened the file by a held folder descriptor or by a path reads the very handle it checked,
+///  so a name swapped after that check cannot redirect either stage.
+///
+/// # Throws
+/// The stage,
+/// the field or the line that refused the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = readPlanFromAnOpenFile(file, fileName);
+/// ```
+fn read_the_plan_from_an_open_file(
+    mut file: std::fs::File,
+    filed_under: Option<&str>,
+) -> Result<DestructionPlan, PlanRefusal> {
     let mut stage_one: Vec<u8> = Vec::new();
     (&mut file)
         .take(PLAN_HEADER_MAXIMUM_BYTES)
@@ -195,13 +221,63 @@ pub fn read_the_plan(
 ) -> Result<DestructionPlan, PlanRefusal> {
     let folder: PathBuf = plans_folder(common_dir);
     let folder_owner: u32 = common_directory_owner(common_dir)?;
+    // What: the plan folder is opened once and every check of it and its record is made relative to that handle.
+    // Why: the folder belongs to the account, so its own name, its mode and a record inside it can change after a
+    //      path check, and a name swapped then must not decide what this read opens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folderFile = openFolder(folder);
+    // ```
+    let opened_folder: std::fs::File = match open_folder(folder.as_path()) {
+        Ok(opened) => opened,
+        Err(error) if error.raw_os_error() == Some(libc::ENOTDIR) => {
+            return Err(PlanRefusal::at(
+                PlanRefusalCause::NotARegularFile,
+                "folder",
+                "not a directory",
+            ));
+        }
+        Err(error) => return Err(an_unreadable_folder(error)),
+    };
     check_the_folder(folder.as_path(), folder_owner)?;
     let name: String = clone_guid.file_name();
     let path: PathBuf = folder.join(name.as_str());
-    check_the_record_owner(path.as_path(), folder_owner)?;
+    // What: the record is opened under the held folder without following a link, and its kind comes from that handle.
+    // Why: the record's name can be swapped after any check made by path, so the open handle decides the kind read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let file: File;
+    // try { file = openPlainFileAt(folderFile, name); } catch (e) { if (isLinkOrNotRegular(e)) return refusal('not-a-regular-file'); throw e; }
+    // ```
+    let file: std::fs::File = match open_plain_file_at(&opened_folder, Path::new(name.as_str())) {
+        Ok(opened) => opened,
+        Err(error)
+            if error.raw_os_error() == Some(libc::ELOOP)
+                || error.kind() == std::io::ErrorKind::InvalidInput =>
+        {
+            return Err(PlanRefusal::at(
+                PlanRefusalCause::NotARegularFile,
+                "file",
+                path.display().to_string(),
+            ));
+        }
+        Err(error) => return Err(an_unreadable_file(error)),
+    };
+    // What: the owner check reads the metadata of that same open file, not the name again.
+    // Why: the checked owner must belong to the file whose bytes the two stages then read.
+    let metadata: std::fs::Metadata = file.metadata().map_err(an_unreadable_file)?;
+    if let RecordStanding::OwnedBy(actual) = record_standing(&metadata, folder_owner) {
+        return Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "file",
+            actual.to_string(),
+        ));
+    }
     #[cfg(test)]
     play_between_the_record_check_and_its_read(path.as_path());
-    return read_the_plan_at(path.as_path(), Some(name.as_str()));
+    return read_the_plan_from_an_open_file(file, Some(name.as_str()));
 }
 
 /// What:
