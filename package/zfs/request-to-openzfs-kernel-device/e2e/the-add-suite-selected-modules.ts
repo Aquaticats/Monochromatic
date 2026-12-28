@@ -109,10 +109,6 @@ export const NOT_YET_JOINED_GUEST_MODULES: readonly {
     reason: 'cancel-worktree-removal on a slot no removal touched returned status 0 and said the removal was already cancelled; the test expects status 2 and the sentence that the slot is not being removed',
   },
   {
-    name: 'zfs_step9_m_arms',
-    reason: 'm3_private_bind, m4_unbind_and_rmdir and m6_interruption_and_cleanup fail with move_clone errno 22 Invalid argument, and m7_two_removals refuses with no staging claim and no destruction plan instead of unmounting',
-  },
-  {
     name: 'zfs_enclosed_unit_guest',
     reason: 'on a GitHub runner the enclosed systemd unit started by systemd-run reports its main process working folder as / instead of the other worktree, so the arm fails before the removal runs',
   },

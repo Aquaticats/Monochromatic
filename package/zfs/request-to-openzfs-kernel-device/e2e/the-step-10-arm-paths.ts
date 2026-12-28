@@ -204,7 +204,6 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_GRAMMAR_SBIN=${sbin}`,
     `CLI_GIT_ZFS_GRAMMAR_CHECKOUT=${OTHER_GUEST_GRAMMAR_CHECKOUT}`,
     `CLI_GIT_ZFS_LOCK_GUEST=${hostname}`,
-    `CLI_GIT_ZFS_M_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=${hostname}`,
@@ -304,12 +303,6 @@ const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> 
     'CLI_GIT_ZFS_SWEEP_SBIN',
     'CLI_GIT_ZFS_SWEEP_CHECKOUT',
   ],
-  zfs_step9_m_arms: [
-    'CLI_GIT_ZFS_M_GUEST',
-    'CLI_GIT_ZFS_SWEEP_POOL',
-    'CLI_GIT_ZFS_SWEEP_SBIN',
-    'CLI_GIT_ZFS_SWEEP_CHECKOUT',
-  ],
   zfs_sweep_guest: [
     'CLI_GIT_ZFS_SWEEP_GUEST',
     'CLI_GIT_ZFS_SWEEP_POOL',
@@ -373,7 +366,6 @@ export const JOINED_MODULES_NEEDING_FIXTURE_POOL: readonly string[] = [
   'zfs_removal_refusal_guest',
   'zfs_shutdown_unmount_guest',
   'zfs_slot_state_guest',
-  'zfs_step9_m_arms',
   'zfs_sweep_guest',
   'zfs_unmount_guest',
 ];

@@ -1,9 +1,7 @@
 //! What:
 //!  The release calls of the staging route:
-//!  the bind of the staging folder,
-//!  its propagation change,
-//!  the move of the clone onto it,
 //!  the descriptor unmount,
+//!  the clone's unmount at its slot,
 //!  the file-handle pair a later sweep reopens the folder with,
 //!  and the reads that decide whether any of them may run.
 //! Why:
@@ -11,6 +9,7 @@
 //!  so every call here takes a descriptor or a `/proc/self/fd/<n>` string
 //!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 //!  "The unmount call from staging";
+//!  `doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`;
 //!  the two `/proc` readings were accepted without veto).
 //!  The kernel's own calls sit apart from the trait they keep and the words they refuse with,
 //!  and the handles and the two `/proc` files they name stand in `staging_calls_the_handles`,
@@ -18,8 +17,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const bind = calls.bindTheFolder(folder, cache, name);
-//! calls.makePrivate(bind); calls.moveClone(clone, bind); calls.unmountTop(bind);
+//! calls.unmountTop(bind); calls.unmountAtSlot(parent, slot);
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::{
@@ -65,139 +63,6 @@ use super::staging_calls_the_handles::FileHandle;
 pub struct LiveStagingCalls;
 
 impl StagingCalls for LiveStagingCalls {
-    fn bind_the_folder(
-        &self,
-        folder: &std::fs::File,
-        cache: &std::fs::File,
-        name: &OsStr,
-    ) -> Result<std::fs::File, StagingCallRefusal> {
-        let held: CString = CString::new(format!("/proc/self/fd/{}", folder.as_raw_fd()))
-            .expect("no NUL in a descriptor path");
-        // SAFETY: `held` outlives the call; a bind reads no data pointer and asks for no propagation change here.
-        let bound: libc::c_int = unsafe {
-            libc::mount(
-                held.as_ptr(),
-                held.as_ptr(),
-                std::ptr::null(),
-                libc::MS_BIND,
-                std::ptr::null(),
-            )
-        };
-        if bound != 0 {
-            return Err(refused(StagingCall::Bind, std::io::Error::last_os_error()));
-        }
-        // The open by name follows the topmost mount, so a mount the account stacked after the bind would be taken for
-        // the bind. The descriptor's own row says what it is: a bind of the folder (root not `/`) whose parent and source
-        // are the cache's.
-        let cache_id: u64 = refused_io(StagingCall::Bind, mount_id_of(cache))?;
-        let opened: std::fs::File = refused_io(
-            StagingCall::OpenBind,
-            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_crossing_one_mount(cache, name),
-        )?;
-        let opened_id: u64 = refused_io(StagingCall::OpenBind, mount_id_of(&opened))?;
-        let table: Vec<MountFacts> = self.mount_table()?;
-        let mut found_cache_source: Option<String> = None;
-        for facts in &table {
-            if facts.mount_id == cache_id {
-                found_cache_source = Some(facts.source.clone());
-                break;
-            }
-        }
-        let Some(cache_source) = found_cache_source else {
-            return Err(StagingCallRefusal {
-                call: StagingCall::MountTable,
-                errno: libc::ENOENT,
-                detail: format!("no row names the cache's mount {cache_id}"),
-            });
-        };
-        let mut found_row: Option<&MountFacts> = None;
-        for facts in &table {
-            if facts.mount_id == opened_id {
-                found_row = Some(facts);
-                break;
-            }
-        }
-        let Some(row) = found_row else {
-            let _ = self.unmount_top(&opened);
-            return Err(StagingCallRefusal {
-                call: StagingCall::MountTable,
-                errno: libc::ENOENT,
-                detail: format!("no row names the opened mount {opened_id}"),
-            });
-        };
-        // A private bind of the folder has its own mount id and the cache mount as parent.
-        // Its root can name the staging folder within the cache filesystem.
-        if opened_id == cache_id || row.parent_id != cache_id || row.source != cache_source {
-            // The bind this call made is taken down again, so a folder left alone is left with no mount of ours.
-            let _ = self.unmount_top(&opened);
-            return Err(StagingCallRefusal {
-                call: StagingCall::OpenBind,
-                errno: libc::EBUSY,
-                detail: format!(
-                    "the topmost mount at the folder is {opened_id}, whose parent is {} and source `{}`; the bind of the cache folder is the cache's own child with a root under it",
-                    row.parent_id, row.source
-                ),
-            });
-        }
-        return Ok(opened);
-    }
-
-    fn make_private(
-        &self,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        let attributes: libc::mount_attr = libc::mount_attr {
-            attr_set: 0,
-            attr_clr: 0,
-            propagation: libc::MS_PRIVATE as u64,
-            userns_fd: 0,
-        };
-        let empty: CString = CString::new("").expect("no NUL in an empty path");
-        // SAFETY: the descriptor is the caller's, the structure outlives the call, and `AT_EMPTY_PATH` reads the empty string.
-        let set: libc::c_int = unsafe {
-            libc::syscall(
-                libc::SYS_mount_setattr,
-                bind.as_raw_fd(),
-                empty.as_ptr(),
-                libc::AT_EMPTY_PATH,
-                (&attributes as *const libc::mount_attr).cast::<libc::c_void>(),
-                std::mem::size_of::<libc::mount_attr>(),
-            ) as libc::c_int
-        };
-        return if set == 0 {
-            Ok(())
-        } else {
-            Err(refused(
-                StagingCall::MakePrivate,
-                std::io::Error::last_os_error(),
-            ))
-        };
-    }
-
-    fn move_clone(
-        &self,
-        clone: &std::fs::File,
-        bind: &std::fs::File,
-    ) -> Result<(), StagingCallRefusal> {
-        let empty: CString = CString::new("").expect("no NUL in an empty path");
-        // SAFETY: both descriptors are the caller's, and the two empty paths are the NUL-terminated strings the flags read.
-        let moved: libc::c_int = unsafe {
-            libc::syscall(
-                libc::SYS_move_mount,
-                clone.as_raw_fd(),
-                empty.as_ptr(),
-                bind.as_raw_fd(),
-                empty.as_ptr(),
-                libc::MOVE_MOUNT_F_EMPTY_PATH | libc::MOVE_MOUNT_T_EMPTY_PATH,
-            ) as libc::c_int
-        };
-        return if moved == 0 {
-            Ok(())
-        } else {
-            Err(refused(StagingCall::Move, std::io::Error::last_os_error()))
-        };
-    }
-
     fn unmount_top(
         &self,
         held: &std::fs::File,

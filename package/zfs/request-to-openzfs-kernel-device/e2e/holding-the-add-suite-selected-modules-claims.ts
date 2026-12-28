@@ -43,7 +43,6 @@ const POOL_AND_ROOT_GUEST_MODULES: readonly string[] = [
   'zfs_removal_slot_unmount_guest',
   'zfs_shutdown_unmount_guest',
   'zfs_slot_state_guest',
-  'zfs_step9_m_arms',
   'zfs_sweep_guest',
   'zfs_unmount_guest',
 ];
@@ -60,7 +59,6 @@ const POOL_AND_ROOT_GUEST_ENVIRONMENT: readonly string[] = [
   'CLI_GIT_ZFS_GRAMMAR_SBIN=',
   'CLI_GIT_ZFS_GRAMMAR_CHECKOUT=',
   'CLI_GIT_ZFS_LOCK_GUEST=',
-  'CLI_GIT_ZFS_M_GUEST=',
   'CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=',
   'CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=',
   'CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=',

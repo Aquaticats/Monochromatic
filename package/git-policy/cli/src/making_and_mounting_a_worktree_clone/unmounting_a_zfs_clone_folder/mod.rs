@@ -2,26 +2,19 @@
 //!  The unmount half of the ZFS worktree clone route:
 //!  one removal's staging folder under the account's `~/.cache`,
 //!  the record beside it that lets a later process finish the unmount,
-//!  the `user-cache` pin that orders the bind,
-//!  the identity comparisons that guard every move,
-//!  the stacked-mount rollback,
-//!  the checked reattach,
+//!  the `user-cache` pin that orders the staging folder,
+//!  the identity comparisons that guard the unmount,
+//!  the unmount at the slot,
+//!  the recovery of an older release's staged clone,
 //!  and the wrapper's `rmdir`-only cleanup.
 //! Why:
-//!  Plan step 9 builds the route the accepted design and its staging design settled:
-//!  the handler reopens the recorded parent,
+//!  The handler reopens the recorded parent,
 //!  verifies the slot and the mount,
-//!  binds the staging folder and makes the bind private,
-//!  moves the clone onto it,
-//!  verifies the placement,
-//!  releases the descriptors that would hold it busy,
-//!  and unmounts from the held descriptor without force or lazy detach
-//!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-//!  "Descriptor mount and unmount";
-//!  `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-//!  "The unmount call from staging";
-//!  `doc/decision/cli-git-zfs-staging-under-cache.md`,
-//!  "Decision").
+//!  and unmounts the clone at its slot without force or lazy detach
+//!  (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`).
+//!  The staging names and record remain for the wrapper's claims,
+//!  notices and cleanup and for recovering a staged clone an earlier release left under `~/.cache`
+//!  (`doc/decision/cli-git-zfs-staging-under-cache.md`).
 //!  The module lives beside the attach rather than inside the sweep,
 //!  so the sweep's turn calls one dispatch function and two other rounds can
 //!  change the sweep's own files without moving the unmount.
@@ -60,9 +53,7 @@
 //!   The mount table,
 //!   mount namespace and boot reads the staging calls make.
 //! - `staging_calls.rs`:
-//!   The kernel calls the unmount route makes:
-//!   the bind of the staging folder,
-//!   its propagation change.
+//!   The kernel calls the unmount route and staged-folder recovery make.
 //! - `staging_claim.rs`:
 //!   The staging claim one repository keeps for each folder the wrapper made,
 //!   outside the queue for ignored file copies.
@@ -72,10 +63,6 @@
 //!   The identity comparisons the unmount makes before any move:
 //!   the reopened slot's mount id,
 //!   device.
-//! - `reattach.rs`:
-//!   The checked move of a staged clone back to its slot:
-//!   the slot opened without crossing anything,
-//!   its.
 //! - `unmount_turn_answers.rs`
 //! - `unmount_turn_preflight.rs`
 //! - `user_cache_pin_record.rs`
@@ -93,9 +80,7 @@
 //! - `staged_unmount_recovery.rs`
 //! - `unmount_turn.rs`:
 //!   One removal's unmount turn:
-//!   the checks,
-//!   the staging folder and its record,
-//!   the bind and its.
+//!   the checks and the unmount at the slot.
 //! - `user_cache_pin_home_and_cache.rs`
 //! - `mounts_that_keep_the_staging_folder.rs`:
 //!   covering mounts and unreadable mount evidence that leave staging names in place.
@@ -164,9 +149,6 @@ pub mod slot_walk_calls;
 
 /// The identity comparisons the unmount makes before any move.
 pub mod unmount_checks;
-
-/// The checked move of a staged clone back to its slot.
-pub mod reattach;
 
 /// One removal's unmount turn.
 pub mod unmount_turn;

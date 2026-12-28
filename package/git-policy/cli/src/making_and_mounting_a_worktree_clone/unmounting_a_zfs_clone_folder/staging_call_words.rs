@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type StagingCall = 'bind' | 'open-bind' | 'make-private' | 'move-mount' | ...;
+//! type StagingCall = 'open-bind' | 'unmount' | ...;
 //! type StagingCallRefusal = { call: StagingCall; errno: number; detail: string };
 //! ```
 
@@ -29,18 +29,12 @@ use std::os::fd::AsRawFd;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StagingCall = 'bind' | 'open-bind' | 'make-private' | 'move' | 'unmount' | 'name-handle' | 'open-handle' | 'mount-id' | 'mount-table' | 'namespace' | 'boot';
+/// type StagingCall = 'open-bind' | 'unmount' | 'name-handle' | 'open-handle' | 'mount-id' | 'mount-table' | 'namespace' | 'boot';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StagingCall {
-    /// `mount(2)` with `MS_BIND` of the folder onto itself.
-    Bind,
     /// The by-name open of the bind under the cache descriptor.
     OpenBind,
-    /// `mount_setattr(2)` making the bind private.
-    MakePrivate,
-    /// `move_mount(2)` of the clone onto the bind.
-    Move,
     /// `umount2(2)` through the held descriptor.
     Unmount,
     /// `name_to_handle_at(2)` of the folder.
@@ -65,10 +59,7 @@ impl StagingCall {
     /// The word a refusal and a receipt carry.
     pub fn word(self) -> &'static str {
         return match self {
-            StagingCall::Bind => "bind",
             StagingCall::OpenBind => "open-bind",
-            StagingCall::MakePrivate => "make-private",
-            StagingCall::Move => "move-mount",
             StagingCall::Unmount => "unmount",
             StagingCall::NameHandle => "name-handle",
             StagingCall::OpenHandle => "open-handle",

@@ -78,11 +78,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     task: 'not yet joined',
   },
   {
-    modules: ['zfs_step9_m_arms',],
-    driver: 'not yet joined: program fault, move_clone fails with errno 22 and two removals refuse with no staging claim',
-    task: 'not yet joined',
-  },
-  {
     modules: ['zfs_enclosed_unit_guest',],
     driver: 'not yet joined: the enclosed systemd unit reports working folder / instead of the other worktree',
     task: 'not yet joined',
