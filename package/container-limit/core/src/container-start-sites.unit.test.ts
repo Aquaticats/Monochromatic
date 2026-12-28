@@ -488,6 +488,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/starting-a-pi-run-in-a-worktree.ts',
     // This check runs the ZFS recipe with a stand-in `podman`; no container starts.
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-zfs-add-tests-build.check.ts',
+    // This part of that check reads the calls its stand-in `podman` wrote down; no container starts.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-zfs-add-tests-build-check-build-step-claims.ts',
+    // This part of that check writes the stand-in `podman`, which only records its arguments.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-zfs-add-tests-build-check-stands.ts',
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
