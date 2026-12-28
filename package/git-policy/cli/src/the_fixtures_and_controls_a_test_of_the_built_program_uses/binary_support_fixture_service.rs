@@ -105,6 +105,9 @@ pub struct FixtureService {
     ///  and a stop that left it listening would keep the worktree served by a service the fixture did not start.
     ///  It is `pub(super)` so the sibling file that starts this fixture's services reads it.
     pub(crate) started_by_the_command: std::sync::Mutex<Vec<PathBuf>>,
+    /// How long a start waits for an ended service's address to fall silent.
+    /// A control that shows the wait's fault gives a shorter one here.
+    pub(crate) patience_for_silence: std::time::Duration,
     /// The runtime directory the wrapper finds the services' sockets in.
     pub runtime: PathBuf,
 }

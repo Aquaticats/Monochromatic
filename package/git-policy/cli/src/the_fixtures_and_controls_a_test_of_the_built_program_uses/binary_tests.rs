@@ -170,6 +170,12 @@ mod support_socket_folders;
 #[path = "binary_support_fixture_service_readiness.rs"]
 mod support_fixture_service_readiness;
 
+/// The controls of the wait for an ended service's address to fall silent:
+/// a service outside the fixture's list that serves,
+/// and a dying service that is still waited out.
+#[path = "binary_support_fixture_service_readiness_tests.rs"]
+mod support_fixture_service_readiness_guard;
+
 /// What a fixture's services write on their standard error:
 /// the pipe that keeps it while they run,
 /// and the end of it that a failure carries.
