@@ -113,7 +113,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE"
       - name: Run the release checks
-        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check checks --commit "${{ inputs.commit || github.sha }}" --checks-deadline-seconds 3600
+        env:
+          COMMIT_TO_CHECK: ${{ inputs.commit || github.sha }}
+        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check checks --commit "$COMMIT_TO_CHECK" --checks-deadline-seconds 3600
       - name: Keep the checks logs for seven days
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
