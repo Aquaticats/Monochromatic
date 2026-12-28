@@ -238,12 +238,25 @@ pub fn the_path_holders_the_commands_namespace_has(
 /// @param process - the process's folder in the records tree
 ///
 /// @returns whether this process is our own root half
+/// Whether one byte ends a command-line word.
+fn a_zero_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// Whether one byte separates folders of a path.
+fn a_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// Whether one process is our own root half started by the pool's event:
+/// its command word is the zedlet's
+/// whole name and its executable is our own or the root half installed from the same release.
 fn is_our_root_half(process: &Path) -> bool {
     let Ok(bytes) = read_plain_file(process.join("cmdline").as_path(), SMALL_FILE_LIMIT) else {
         return false;
     };
-    let first: &[u8] = bytes.split(|byte| *byte == 0).next().unwrap_or(&[]);
-    let name: &[u8] = first.rsplit(|byte| *byte == b'/').next().unwrap_or(first);
+    let first: &[u8] = bytes.split(a_zero_byte).next().unwrap_or(&[]);
+    let name: &[u8] = first.rsplit(a_slash).next().unwrap_or(first);
     if name != ZEDLET_START_NAME.as_bytes() {
         return false;
     }
@@ -253,14 +266,16 @@ fn is_our_root_half(process: &Path) -> bool {
     let Ok(exe_real) = std::fs::canonicalize(exe) else {
         return false;
     };
-    if let Ok(ours) = std::env::current_exe()
+    if let Ok(ours) = std::fs::read_link("/proc/self/exe")
         && let Ok(ours_real) = std::fs::canonicalize(ours)
         && ours_real == exe_real
     {
         return true;
     }
-    return std::fs::canonicalize(ROOT_MODE_INSTALL_PATH)
-        .is_ok_and(|installed| return installed == exe_real);
+    return match std::fs::canonicalize(ROOT_MODE_INSTALL_PATH) {
+        Ok(installed) => installed == exe_real,
+        Err(_) => false,
+    };
 }
 
 /// Controls stay out of the release executable.

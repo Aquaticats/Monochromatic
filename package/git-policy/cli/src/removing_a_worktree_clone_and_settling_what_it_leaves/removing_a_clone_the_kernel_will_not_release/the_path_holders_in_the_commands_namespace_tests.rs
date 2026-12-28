@@ -429,7 +429,7 @@ fn a_holder_that_is_our_own_root_half_is_no_row() {
     )
     .expect("the root half's command line");
     std::fs::remove_file(process.join("exe").as_path()).expect("the control's own link goes");
-    let ours: PathBuf = std::env::current_exe().expect("this control's executable");
+    let ours: PathBuf = std::fs::read_link("/proc/self/exe").expect("this control's executable");
     a_link(ours.as_path(), process.join("exe").as_path());
     a_link(
         Path::new("/srv/slot/file"),
