@@ -161,11 +161,21 @@ pub(crate) fn maintenance_awaiting<'a>(
         }
         // The two looks read the disk for many minutes at lowered priority, so they start on their own threads
         //  and this upkeep returns at once for the repository's relink, prewarm, sweep and trash to go on.
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_looks_beside_the_drain::start_the_looks_beside_the_service(
+        let started: bool = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_looks_beside_the_drain::start_the_looks_beside_the_service(
             common.as_path(),
             handlers.context.real_git.as_path(),
             handlers.busy(),
         );
+        if !started
+            && item.branch_ref
+                == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
+            && !item.parent.is_empty()
+        {
+            crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::queue_a_try_again(
+                common.as_path(),
+                item.parent.as_str(),
+            );
+        }
         return answer;
     });
 }

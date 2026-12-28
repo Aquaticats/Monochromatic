@@ -174,6 +174,62 @@ fn a_work_drain_leaves_one_unfinished_add_record_waiting_while_its_slot_claim_li
     remove(root.as_path());
 }
 
+/// A look that meets a live slot claim queues one pending record for the owed try,
+/// queues no second one when it meets the same claim again,
+/// and the queue leaves that record pending while the claim lives.
+#[test]
+fn a_look_that_meets_a_live_slot_claim_queues_the_owed_try_again() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-look-queues-again");
+    let home: PathBuf = home_folder(common.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+        Ok(ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    let mut nudges: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(nudges.is_empty(), "the live add is not nudged: {nudges:?}");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "a skipped try queues one pending record"
+    );
+    let _again: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "the same slot keeps one pending record"
+    );
+    let after =
+        claim_all_of(work.as_path(), &[WorkKind::Maintenance]).expect("the look lists the queue");
+    assert!(
+        after.claimed.is_empty(),
+        "the record waits while the claim lives"
+    );
+    assert_eq!(
+        after.waiting_for_slot.len(),
+        1,
+        "one record waits for the live slot claim"
+    );
+    claim.release().expect("the test gives the slot claim back");
+    remove(root.as_path());
+}
+
 /// A repository beside an unfinished add that needs no pool to refuse:
 /// its exchange is prepared as far as the published index says,
 /// and the slot's copied administration has no trash to finish it with.

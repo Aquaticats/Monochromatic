@@ -321,10 +321,16 @@ pub(crate) fn start_the_looks_beside_the_service(
     common_dir: &Path,
     real_git: &Path,
     busy: Option<Arc<AtomicUsize>>,
-) {
-    for kind in [LookKind::GivenUpClones, LookKind::UnfinishedAdds] {
-        start_one_look(kind, common_dir, real_git, busy.as_ref());
-    }
+) -> bool {
+    let _given_up_started: bool =
+        start_one_look(LookKind::GivenUpClones, common_dir, real_git, busy.as_ref());
+    let unfinished_started: bool = start_one_look(
+        LookKind::UnfinishedAdds,
+        common_dir,
+        real_git,
+        busy.as_ref(),
+    );
+    return unfinished_started;
 }
 
 /// What:
@@ -343,16 +349,16 @@ fn start_one_look(
     common_dir: &Path,
     real_git: &Path,
     busy: Option<&Arc<AtomicUsize>>,
-) {
+) -> bool {
     // What: the right to be the only look of this kind for this repository, or nothing when one runs.
     // Why: two looks would ask twice as much of the disk.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const running = beginALook(kind, commonDir); if (!running) return;
+    // const running = beginALook(kind, commonDir); if (!running) return false;
     // ```
     let Some(running) = begin_a_look(kind, common_dir) else {
-        return;
+        return false;
     };
     let kept_alive: TheLookKeepsTheServiceAlive = TheLookKeepsTheServiceAlive::raising(busy);
     let common: PathBuf = common_dir.to_path_buf();
@@ -364,6 +370,9 @@ fn start_one_look(
             let _kept_alive: TheLookKeepsTheServiceAlive = kept_alive;
             // Its count keeps the shutdown waiting for this look, and a start after a stop is refused.
             let Ok(_work) = begin_unfinished_work(false, kind.work_description()) else {
+                if kind == LookKind::UnfinishedAdds {
+                    let _lines = kind.run(common.as_path(), git.as_path());
+                }
                 return;
             };
             // Nobody waits for this look, so it yields the processor to everybody else.
@@ -374,7 +383,7 @@ fn start_one_look(
             tests::note_a_look_reached(kind, common.as_path());
             #[cfg(test)]
             tests::wait_while_a_control_holds(kind.hold_point(common.as_path()).as_str());
-            if is_stopping() {
+            if is_stopping() && kind != LookKind::UnfinishedAdds {
                 return;
             }
             let lines: Vec<String> = kind.run(common.as_path(), git.as_path());
@@ -384,7 +393,9 @@ fn start_one_look(
         });
     if started.is_err() {
         warn(format!("the system refused a thread for {}", kind.what()).as_str());
+        return false;
     }
+    return true;
 }
 
 /// The lowest scheduling priority Linux gives a thread.

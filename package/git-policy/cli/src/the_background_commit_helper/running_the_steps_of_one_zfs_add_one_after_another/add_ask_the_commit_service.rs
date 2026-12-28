@@ -24,8 +24,10 @@
 /// import { enqueue } from './work_item_enqueue';
 /// ```
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
+    Enqueued,
     enqueue,
     enqueue_again_when_not_held,
+    unfinished_add_record_is_pending,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
 /// Import the record of the queue and its folder.
@@ -113,6 +115,41 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use std::path::Path;
 
 /// What:
+///  Queue one pending upkeep record for `slot` when no pending record already asks for its try.
+/// Why:
+///  A look that skips a try leaves the try owed,
+///  and so does a service that stops before the look runs;
+///  a pending record brings it back even after the record whose look skipped is settled done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function queueATryAgain(commonDir: string, slot: string): void;
+/// ```
+pub(crate) fn queue_a_try_again(
+    common_dir: &Path,
+    slot: &str,
+) {
+    let work: std::path::PathBuf = work_directory(common_dir);
+    if unfinished_add_record_is_pending(work.as_path(), slot) {
+        return;
+    }
+    let created: String = now_iso_never_the_same_twice();
+    let named: String = format!("{slot}\0{created}");
+    let item: WorkItem = WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
+        repository: common_dir.parent().unwrap_or(common_dir).to_path_buf(),
+        git_dir: common_dir.to_path_buf(),
+        branch_ref: String::from(UNFINISHED_ADD_REFERENCE),
+        oid: hexadecimal_of_bytes(sha1(named.as_bytes()).as_slice()),
+        parent: String::from(slot),
+        created,
+        tries: 0,
+        transport: false,
+    };
+    let _enqueued: Result<Enqueued, String> = enqueue(work.as_path(), &item);
+}
+
+/// What:
 ///  Write one queue record under `reference` that names `slot`,
 ///  and wake the service that reads it.
 ///  `&str` is borrowed text,
@@ -169,7 +206,10 @@ pub(super) fn ask_the_commit_service(
         transport: false,
     };
     if unfinished_add {
-        enqueue_again_when_not_held(work_directory(common_dir).as_path(), &item)?;
+        let work: std::path::PathBuf = work_directory(common_dir);
+        if !unfinished_add_record_is_pending(work.as_path(), slot) {
+            enqueue_again_when_not_held(work.as_path(), &item)?;
+        }
     } else {
         // `?` returns the writer's reason at once.
         enqueue(work_directory(common_dir).as_path(), &item)?;

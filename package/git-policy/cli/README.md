@@ -1229,6 +1229,13 @@ run the real Git unchanged.
   open no folder of it and wait for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
+  A try the service's look cannot make because a live command holds the slot or asked it to let go,
+  because another look runs,
+  because the service stops,
+  or because the add moved on without settling,
+  leaves one pending upkeep record for that slot,
+  which waits while the claim lives and brings the try back after the command ends,
+  so the add never waits without a try until another command.
   Only a `git worktree` command (`list`,
   `add`,
   `remove`,
