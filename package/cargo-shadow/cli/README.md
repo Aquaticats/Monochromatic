@@ -2878,6 +2878,20 @@ The mechanisms
   30,115 stats,
   1,681,215 bytes read (the memory record itself) and took 0.521 s,
   with no open inside any profile directory on the second pass.
+  Measured on 2026-12-28 on a Beam rented machine with 8 vCPUs and 16 GiB of memory,
+  with the binary of the parent commit beside this branch and each under `strace --follow-forks`:
+  a made-up world held one checkout whose `target` directory held one profile directory,
+  40 directories beside it and a run-record directory under `target/verification`,
+  and each second quiet pass ran `cargo-shadow lean run --only units`.
+  On the parent commit that second pass made 134 calls naming the target folder,
+  132 of them below it and 120 inside the beside directories;
+  with this branch it made 7 calls naming the target folder,
+  5 below it (the profile directory and the directories its own key reads) and none inside the beside directories.
+  The run-record mechanism still reads its verification directory each pass:
+  `cargo-shadow lean run --only records` made 31 calls naming the target folder on both binaries,
+  30 of them below it and all under `target/verification`.
+  The folder-owner walk excludes every `target` directory by name (`NOT_WALKED` in `src/lean_folder_owners/the_workspaces_to_offer.rs`),
+  and the mount readings list mount points and the `/proc` table rather than target folders.
 - C,
   whole host build-folder removal by last build and free room,
   in `src/lean_build_folders.rs` and `src/lean_run_folders.rs`.
