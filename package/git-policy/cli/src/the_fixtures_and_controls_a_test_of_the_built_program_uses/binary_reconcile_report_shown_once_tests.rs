@@ -563,7 +563,7 @@ fn an_automatic_push_reconcile_names_a_missing_worktree_rebasing_the_branch() {
     git(
         &setup.fixture,
         setup.repo.as_path(),
-        &["switch", "--quiet", "feat"],
+        &["switch", "--quiet", "--ignore-other-worktrees", "feat"],
     );
     let local: String = commit_through(&setup, "local side\n");
     wait_until_settled(&setup);
