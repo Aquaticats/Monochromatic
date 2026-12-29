@@ -706,6 +706,25 @@ await describe({
             expect(String(caught)).toContain('HTTP 403');
           },
         }),
+        it({
+          name: 'says whether the branch moved is unknown when the PATCH answer is lost',
+          fn: async () => {
+            await using at = await repository(elsewhere);
+            const caught = await thrownByMerge({
+              at,
+              github: {
+                updates: [{
+                  status: 1,
+                  stdout: '',
+                  stderr: 'Post "https://api.github.com/repos/o/r/git/refs/heads/main": dial tcp 140.82.121.4:443: i/o timeout',
+                }],
+              },
+            });
+            expect(caught).toBeInstanceOf(CrateReleaseError);
+            expect(String(caught)).toContain('unknown');
+            expect(String(caught)).not.toContain('did not move');
+          },
+        }),
       ],
     }),
   ],

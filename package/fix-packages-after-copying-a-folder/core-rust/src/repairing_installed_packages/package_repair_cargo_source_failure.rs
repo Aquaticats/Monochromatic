@@ -243,9 +243,9 @@ pub(super) fn source_manifest_refuses_the_same_way(
     let source_manifest_path: PathBuf = source_directory.join(MANIFEST);
     let copied_text: Result<String, std::io::Error> =
         std::fs::read_to_string(copy_manifest_path.as_path());
-    let source_text: Result<String, std::io::Error> =
+    let source_read: Result<String, std::io::Error> =
         std::fs::read_to_string(source_manifest_path.as_path());
-    let (copy_text, source_text): (String, String) = match (copied_text, source_text) {
+    let (copy_text, source_text): (String, String) = match (copied_text, source_read) {
         (Err(copy_error), Err(source_error)) => {
             return copy_error.kind() == source_error.kind();
         }

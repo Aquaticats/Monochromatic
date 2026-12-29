@@ -9,6 +9,7 @@ import {
   cratesIoApiBase,
   cratesIoIndexBase,
   failureExitCode,
+  githubReadRetryFirstPauseSeconds,
   millisecondsPerSecond,
 } from './constants.ts';
 import { cratesIoRoute } from './crates-io-version-label.ts';
@@ -339,7 +340,7 @@ await describe({
               script: { listings: [{ status: 1, stdout: '', stderr: 'timeout' }, { status: 0, stdout: foundListing, stderr: '' }] },
             });
             expect(result.status).toBe(0);
-            expect(result.sleeps).toEqual([pollSleepMilliseconds]);
+            expect(result.sleeps).toEqual([githubReadRetryFirstPauseSeconds * millisecondsPerSecond]);
           },
         }),
         it({

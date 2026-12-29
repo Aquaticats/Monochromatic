@@ -12,6 +12,12 @@ use crate::remote_try_reds::{
     entry_of,
     matches_filter,
 };
+/// Import the reading of red package lines.
+use crate::remote_try_verdict_red_checks::{
+    has_green_wrapper_clippy,
+    judge_red_checks,
+    push_problem,
+};
 
 /// Whether a step status record succeeded.
 fn step_is_green(record: &crate::remote_try_log::StepRecord) -> bool {
@@ -102,8 +108,9 @@ pub fn try_verdict_of(
         ));
     }
     if !has_green(report, "FMT") {
-        problems.push(String::from("rustfmt did not run green"));
+        push_problem(&mut problems, String::from("rustfmt did not run green"));
     }
+    judge_red_checks(report, &mut problems);
     let needed_fetches: usize = match step {
         TryStep::Compile | TryStep::Tests(_) | TryStep::ContainerTests(_) => 3,
         TryStep::Siblings | TryStep::Whole => 6,
@@ -115,8 +122,11 @@ pub fn try_verdict_of(
     }
     match step {
         TryStep::Compile => {
-            if !has_green_with_detail(report, "CLIPPY", "") {
-                problems.push(String::from("Clippy of the wrapper crate was not green"));
+            if !has_green_wrapper_clippy(report) {
+                push_problem(
+                    &mut problems,
+                    String::from("Clippy of the wrapper crate was not green"),
+                );
             }
         }
         TryStep::Tests(_) => {
@@ -144,12 +154,15 @@ pub fn try_verdict_of(
         TryStep::Whole => {
             judge_test_run(report, &mut problems);
             judge_container_tests_run(report, &mut problems);
-            if !has_green_with_detail(report, "CLIPPY", "") {
-                problems.push(String::from("Clippy of the wrapper crate was not green"));
+            if !has_green_wrapper_clippy(report) {
+                push_problem(
+                    &mut problems,
+                    String::from("Clippy of the wrapper crate was not green"),
+                );
             }
             for sidecar in ["cli.fuzz", "cli.bench", "cli.mutation"] {
                 if !has_green_with_detail(report, "CLIPPY", sidecar) {
-                    problems.push(format!("Clippy of {sidecar} was not green"));
+                    push_problem(&mut problems, format!("Clippy of {sidecar} was not green"));
                 }
             }
             for crate_name in ["cli.container-tests", "cli.e2e"] {

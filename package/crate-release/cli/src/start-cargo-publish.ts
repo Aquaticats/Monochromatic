@@ -10,6 +10,9 @@
  */
 
 import {
+  gotNoAnswer,
+} from './ask-github-within-its-rate-limit.ts';
+import {
   defaultWorkflow,
   failureExitCode,
   ghProgram,
@@ -18,6 +21,9 @@ import {
   releaseWorkflowInputs,
   unfinishedRunLimit,
 } from './constants.ts';
+import {
+  dispatchGotNoAnswer,
+} from './dispatched-release-run-lookup.ts';
 import {
   failureReason,
   readRunOutcome,
@@ -293,6 +299,8 @@ async function cancelSupersededRuns({
     const link = candidate.link === '' ? `https://github.com/${repo}/actions/runs/${candidate.runId}` : candidate.link;
     if (cancel.status === 0)
       print(`cancelled ${defaultWorkflow} run ${candidate.runId} of ${crate}: its deciding jobs passed and only its checks remained: ${link}`);
+    else if (gotNoAnswer(cancel))
+      print(`UNKNOWN: whether ${defaultWorkflow} run ${candidate.runId} of ${crate} was cancelled is unknown (${failureReason(cancel)}); it may already be cancelled, so the new run may wait in the queue: ${link}`);
     else
       print(`could not cancel ${defaultWorkflow} run ${candidate.runId} of ${crate} (${failureReason(cancel)}); the new run waits in the queue as before: ${link}`);
   }));
@@ -406,7 +414,10 @@ export async function startCargoPublish({
       print(line);
   }
   if (result.status !== 0) {
-    print(`FAILED ${defaultWorkflow} was not started (gh exited ${String(result.status)})`);
+    if (dispatchGotNoAnswer(result))
+      print(`UNKNOWN: it is unknown whether ${defaultWorkflow} was started, because gh gave no answer (${failureReason(result)}). The publish run may have started; look with: gh run list --workflow=${defaultWorkflow} --limit=1`);
+    else
+      print(`FAILED ${defaultWorkflow} was not started (gh exited ${String(result.status)})`);
     return failureExitCode;
   }
   return 0;

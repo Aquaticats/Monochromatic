@@ -11335,10 +11335,19 @@ with optional words filtering their names as the package's push check runs them;
 beside the wrapper's tests,
 Clippy,
 the type checks and the sidecar checks.
+`compile` and `whole` read the Rust packages that hold the files changed between the merge base with `origin/main` and the tested commit.
+For each package they run the format check and the Clippy commands GitHub's Rust lint job runs,
+taking each command's options from the package's `BUILD` file.
+The wrapper itself runs the GitHub Clippy command and Clippy over its test targets with `test-only-switches`.
+Each package prints its own `FMT` and `CLIPPY` line,
+a red line names the package,
+and the verdict lists every red package.
+A package is checked once,
+and a branch that changes only the wrapper adds no package check.
 
 `tests` and `whole` run every selected control once on an ordinary folder.
-A `tests` step also adds the tests of every wrapper Rust source file changed between the merge base with `origin/main` and the tested commit,
-reading test names from the crate's own module declarations:
+A `tests` step also adds the tests of every Rust source file changed between the merge base with `origin/main` and the tested commit,
+reading wrapper test names from the crate's own module declarations:
 the tests in the file,
 its `_tests.rs` sibling,
 and,

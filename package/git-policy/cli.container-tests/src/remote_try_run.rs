@@ -4,6 +4,8 @@
 //! rent through the providers with room,
 //! judge the log and print the short report.
 
+/// Import the reading of every Rust package a changed file belongs to.
+use crate::remote_try_changed_source_files::changed_packages_of;
 /// Import the reading of a log into its steps,
 /// red tests and their messages.
 use crate::remote_try_log::{
@@ -16,6 +18,12 @@ use crate::remote_try_log::{
 /// addresses and account numbers,
 /// which every printed or written line goes through.
 use crate::remote_try_mask::mask_line;
+/// Import the plan of format and Clippy checks for the changed packages.
+use crate::remote_try_package_checks::{
+    PackageCheck,
+    WRAPPER_PACKAGE,
+    package_checks_of,
+};
 /// Import the renting of the machine and the log it answers.
 use crate::remote_try_providers::{
     ProviderOutcome,
@@ -263,6 +271,7 @@ pub fn run_try(
         .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
     let mut selection_problem: Option<String> = None;
     let mut added_lines: Vec<String> = Vec::new();
+    let mut package_checks: Vec<PackageCheck> = Vec::new();
     if let TryStep::Tests(test_words) = &step {
         let git: PlainGit = PlainGit::new();
         let selected: SelectedTests = selected_tests_for_commit(
@@ -275,6 +284,31 @@ pub fn run_try(
         added_lines = added_lines_of(&selected);
         step = TryStep::Tests(selected.words.clone());
     }
+    if matches!(step, TryStep::Compile | TryStep::Whole) {
+        let git: PlainGit = PlainGit::new();
+        match changed_packages_of(
+            &git,
+            absolute_worktree.to_string_lossy().as_ref(),
+            commit.as_str(),
+        ) {
+            Ok(packages) => {
+                let mut changed: Vec<String> = Vec::new();
+                for package in packages {
+                    if package != WRAPPER_PACKAGE {
+                        changed.push(package);
+                    }
+                }
+                match package_checks_of(
+                    absolute_worktree.to_string_lossy().as_ref(),
+                    changed.as_slice(),
+                ) {
+                    Ok(checks) => package_checks = checks,
+                    Err(message) => selection_problem = Some(message),
+                }
+            }
+            Err(message) => selection_problem = Some(message),
+        }
+    }
     std::env::set_current_dir(absolute_worktree.as_path())
         .map_err(|error| return format!("could not enter the worktree {worktree}: {error}"))?;
     let log_path: String = log_path_of(log_dir, &step);
@@ -284,7 +318,8 @@ pub fn run_try(
     for line in &added_lines {
         println!("{}", mask_line(line.as_str()));
     }
-    let outcome: ProviderOutcome = rent_through_providers(&step, name, log_path.as_str())?;
+    let outcome: ProviderOutcome =
+        rent_through_providers(&step, package_checks.as_slice(), name, log_path.as_str())?;
     println!("provider: {}", outcome.backend);
     let report: LogReport = log_report_of(outcome.log_text.as_str());
     for record in &report.steps {
