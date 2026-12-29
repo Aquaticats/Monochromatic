@@ -346,6 +346,44 @@ impl crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mount
     }
 }
 
+/// What:
+///  A done unmount that takes the notes file of the slot along.
+/// Why:
+///  The fixture mounts no clone,
+///  so a file written at the slot stands in the folder below the mount,
+///  where a real unmount would have taken it out of sight with the clone.
+///  A removal keeps a folder below the mount that a person filled,
+///  so without this a forced removal stops at that folder and not at what the control asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AnUnmountThatTakesTheNotesFile { requestTheUnmount(...given) { rmSync(this.notes, { force: true }); return this.done.requestTheUnmount(...given); } }
+/// ```
+struct AnUnmountThatTakesTheNotesFile {
+    /// The unmount that answers done.
+    done: ADoneUnmount,
+    /// The file the wait's hook writes at the slot.
+    notes: std::path::PathBuf,
+}
+
+impl RemovalUnmount for AnUnmountThatTakesTheNotesFile {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        values: &NvList,
+        the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        match std::fs::remove_file(self.notes.as_path()) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => panic!("the notes file goes with the unmount: {error}"),
+        }
+        return self
+            .done
+            .request_the_unmount(intent, values, the_pools_answer);
+    }
+}
+
 /// One whole typed removal over the guest's own pool,
 /// with the check under the claim the typed command makes.
 fn complete_the_typed_removal(
@@ -358,11 +396,14 @@ fn complete_the_typed_removal(
     force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce,
     wait: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave,
 ) -> Result<TheRemovalDone, RemovalStop> {
-    let unmount: ADoneUnmount = ADoneUnmount {
-        clone_guid,
-    };
     let common: std::path::PathBuf = fixture.common();
     let slot_path: std::path::PathBuf = fixture.slot_path();
+    let unmount: AnUnmountThatTakesTheNotesFile = AnUnmountThatTakesTheNotesFile {
+        done: ADoneUnmount {
+            clone_guid,
+        },
+        notes: slot_path.join("notes.txt"),
+    };
     let recorded = fixture.recorded();
     let at: RemovalEntry<'_> = RemovalEntry {
         common_dir: common.as_path(),
