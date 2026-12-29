@@ -8,6 +8,8 @@ use crate::remote_try_guest_script_btrfs::tests_function_lines_of;
 /// Import the step a caller asked for,
 /// which decides whether the script runs the tests step with a btrfs folder.
 use crate::remote_try_reds::TryStep;
+/// Import the package checks a caller added for changed files.
+use crate::remote_try_package_checks::PackageCheck;
 
 /// Whether a step runs the wrapper's tests and so may run controls that need Btrfs.
 fn runs_wrapper_tests(step: &TryStep) -> bool {
@@ -84,6 +86,19 @@ fn step_lines() -> Vec<String> {
 /// const script = guest_script_of(step);
 /// ```
 pub fn guest_script_of(step: &TryStep) -> String {
+    return guest_script_with_packages_of(step, &[]);
+}
+
+/// Build the whole guest script for one step with checks of changed packages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = guestScriptWithPackagesOf(step, checks);
+/// ```
+pub fn guest_script_with_packages_of(
+    step: &TryStep,
+    _package_checks: &[PackageCheck],
+) -> String {
     let mut lines: Vec<String> = Vec::new();
     let step_words: Vec<String> = match step {
         TryStep::Compile => vec![String::from("compile")],

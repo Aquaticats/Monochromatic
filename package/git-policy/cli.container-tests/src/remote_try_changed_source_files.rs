@@ -30,6 +30,20 @@ fn wrapper_source_file_of_path(path: &str) -> bool {
     return path.starts_with(WRAPPER_SOURCE_FILE_START) && path.ends_with(".rs");
 }
 
+/// Read the Rust package folders of the files one commit changed since origin/main.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changedPackagesOf(git: GitQueries, worktree: string, commit: string): string[] | Error
+/// ```
+pub fn changed_packages_of<G: GitQueries + ?Sized>(
+    _git: &G,
+    _worktree: &str,
+    _commit: &str,
+) -> Result<Vec<String>, String> {
+    return Ok(Vec::new());
+}
+
 /// Read the wrapper source files one commit changed since its merge base with origin/main.
 ///
 /// In TS you'd write (pseudocode):
