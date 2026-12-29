@@ -217,11 +217,21 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
         Some(this_test_process().session),
         "the session of the control that started it is not the server's: {sentence}"
     );
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    let written: String = std::fs::read_to_string(log.as_path()).expect("the output file is there");
+    // What: the server writes its words to its log in its own time, and the file is read once they are there.
+    // Why:  the middle process reports the number before the server execs, so the words are not there at once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // waitUntil(() => (readFileSync(log, 'utf8') ?? '').includes('from-the-server'));
+    // ```
+    let _written: bool = wait_until(&|| {
+        return std::fs::read_to_string(log.as_path())
+            .is_ok_and(|text| return text.contains("from-the-server"));
+    });
+    let written: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
     assert!(
         written.contains("from-the-server"),
-        "the server's output is in its file: {written}"
+        "the server's output from-the-server did not arrive in its file: {written}"
     );
 }
 

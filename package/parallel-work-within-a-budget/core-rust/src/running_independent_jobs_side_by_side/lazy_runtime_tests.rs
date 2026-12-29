@@ -315,11 +315,6 @@ fn a_spawned_task_runs_while_the_caller_is_blocked() {
 /// so the control's ordering is its own and never the scheduler's.
 const A_LATE_BUILD: Duration = Duration::from_millis(100);
 
-/// How long the caller's stand-in is held in the control below:
-/// longer than the late build needs,
-/// so the build is certainly inside the window the control orders.
-const THE_STAND_IN_IS_HELD: Duration = Duration::from_millis(400);
-
 /// How long the control below gives the build after the deadline:
 /// shorter than the build's own span,
 /// so the deadline passes first and the ordering is the control's.
@@ -610,15 +605,15 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
 ///   The window between the deadline and the closing of the channel is the caller's own stand-in:
 /// a runtime that arrives in it is neither received nor kept unless the caller reads the channel at the deadline,
 /// and only the helper keeps a build that arrives after the channel is closed.
-/// The control orders the three steps through channels rather than by their length:
-/// the stand-in tells a driver thread that the deadline has passed,
-/// the driver releases the build only then,
-/// and the stand-in is held until the control says the build has finished,
-/// so no ordering here depends on how the scheduler ran the three threads.
+/// The control orders the steps through its channel and the kept event rather than by their length:
+/// the build waits for the stand-in to release it,
+/// the stand-in releases it after the deadline has passed inside it,
+/// and the stand-in stays until the build's runtime has arrived and been kept,
+/// so no ordering here depends on how long the scheduler or the build takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const built = buildWithDeadlineAnd(plan, 50ms, () => { await released; return buildMultiThread(1) }, () => { began(); await builtTheBuild; return buildCurrentThread() });
+/// const built = buildWithDeadlineAnd(plan, 50ms, () => { await released; return buildMultiThread(1) }, () => { releaseBuild(); await kept; return buildCurrentThread() });
 /// expect(built.flavor).toBe('currentThreadAfterDeadline'); expect(lateArrived()).toBe(true);
 /// ```
 #[test]
@@ -627,19 +622,7 @@ fn a_build_that_arrives_while_the_caller_stands_in_is_kept() {
         module_path!(),
         "a_build_that_arrives_while_the_caller_stands_in_is_kept",
         || {
-            let (began_sender, began) = std::sync::mpsc::channel::<()>();
             let (release_sender, release) = std::sync::mpsc::channel::<()>();
-            let (built_sender, built) = std::sync::mpsc::channel::<()>();
-            let driver = std::thread::spawn(move || {
-                began
-                    .recv()
-                    .expect("the caller reached its stand-in, so the deadline passed");
-                release_sender
-                    .send(())
-                    .expect("the build is released after the deadline");
-                // The build says it has sent its runtime; the stand-in is only then allowed to end, so the send lands inside it.
-                built.recv().expect("the build sent its runtime");
-            });
             let outcome: BuiltRuntime = build_with_deadline_and(
                 RuntimePlan::MultiThread {
                     workers: ONE_WORKER,
@@ -647,30 +630,48 @@ fn a_build_that_arrives_while_the_caller_stands_in_is_kept() {
                 },
                 BEFORE_THE_DEADLINE,
                 move |workers: usize, blocking: usize| -> std::io::Result<Runtime> {
-                    release.recv().expect("the driver releases the build");
+                    release.recv().expect("the stand-in releases the build after the deadline");
                     let runtime: Runtime = tokio::runtime::Builder::new_multi_thread()
                         .worker_threads(workers)
                         .max_blocking_threads(blocking)
                         .enable_all()
                         .build()?;
-                    built_sender
-                        .send(())
-                        .expect("the build says it sent its runtime");
                     return Ok(runtime);
                 },
                 move || -> std::io::Result<Runtime> {
-                    began_sender
+                    // What: the channel's sending half, used to release the build after the deadline has passed.
+                    // Why:  the stand-in runs only after the deadline, so releasing the build here makes it finish late.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // releaseSender.send();
+                    // ```
+                    release_sender
                         .send(())
-                        .expect("the stand-in says the deadline passed");
-                    // Hold the caller here until the build has sent: the send lands while this stand-in is still running.
-                    std::thread::sleep(THE_STAND_IN_IS_HELD);
+                        .expect("the build is released after the deadline");
+                    // What: whether the build's finished runtime has arrived and been kept while this stand-in held the caller.
+                    // Why:  the keep happens on the build's own thread, so the control waits for that event with the run's
+                    //       own bound instead of a fixed pause that a slow computer can outlast.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const kept = waitUntil(() => lateBuildArrived());
+                    // assert(kept, 'the runtime the build finished with was not kept while the caller stood in its stand-in');
+                    // ```
+                    let kept: bool =
+                        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
+                            return late_build_arrived();
+                        });
+                    assert!(
+                        kept,
+                        "the runtime the build finished with did not arrive and get kept while the caller stood in its stand-in: it was dropped with the channel the caller closed"
+                    );
                     return tokio::runtime::Builder::new_current_thread()
                         .enable_all()
                         .build();
                 },
             )
             .expect("a runtime stands in");
-            driver.join().expect("the driver ends");
             assert_eq!(
                 outcome.flavor,
                 BuiltFlavor::CurrentThreadAfterDeadline,

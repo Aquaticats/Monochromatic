@@ -281,6 +281,31 @@ pub(crate) enum RecordKind<'a> {
     Lost,
 }
 
+impl RecordKind<'_> {
+    /// What:
+    ///  Whether the record's words say that its commit may be on no remote.
+    /// Why:
+    ///   Only those words become untrue once a remote-tracking reference holds the commit.
+    ///  The report of a push that succeeded and the record about an address with no repository say something else,
+    ///  so they are shown wherever the commit stands.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const saysTheCommitMayBeOnNoRemote = (kind: RecordKind) => !['reported', 'noRemoteAtTheAddress'].includes(kind.tag);
+    /// ```
+    pub(crate) fn says_the_commit_may_be_on_no_remote(&self) -> bool {
+        return match self {
+            RecordKind::Failed(_)
+            | RecordKind::RefusedWithRetry(_)
+            | RecordKind::Unfinished(_)
+            | RecordKind::UnfinishedWithNoRetry(_)
+            | RecordKind::Skipped(_)
+            | RecordKind::Lost => true,
+            RecordKind::NoRemoteAtTheAddress(_) | RecordKind::Reported(_) => false,
+        };
+    }
+}
+
 /// The line of a record in the earlier spelling of the data folder,
 /// from what follows the current spelling.
 pub(super) fn earlier_spelling(rest: &str) -> String {
