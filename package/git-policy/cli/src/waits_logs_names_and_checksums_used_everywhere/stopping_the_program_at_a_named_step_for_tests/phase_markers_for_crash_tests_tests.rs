@@ -57,6 +57,9 @@ fn phases_are_named_in_transaction_order() {
             "zfs-slot-record-before-end",
             "origin-snapshot-before-claim",
             "origin-snapshot-before-act",
+            "plain-removal-recorded",
+            "plain-removal-renamed",
+            "plain-removal-deleting",
         ]
     );
     for retired in [
