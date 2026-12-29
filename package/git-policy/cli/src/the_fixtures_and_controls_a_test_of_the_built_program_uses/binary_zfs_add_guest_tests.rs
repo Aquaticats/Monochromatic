@@ -95,6 +95,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::os::unix::fs::{
     MetadataExt as _,
@@ -533,6 +534,49 @@ fn idle_sweep_waits_for_work(
             return line.starts_with("held: the pass budget is spent for this window (")
                 && line.ends_with("asks the next trigger to sweep.");
         });
+}
+
+/// What:
+///  What each log gained since `before`,
+///  log after log.
+/// Why:
+///  Every commit service of these arms keeps a log of its own.
+///  The new lines of one can stand before the old lines of another,
+///  so one length over all of them cuts in an old log and leaves the new lines out.
+///  A log that became shorter was begun anew,
+///  so all of it is new.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [log, text] of now) gained += text.slice(before.get(log)?.length ?? 0);
+/// ```
+fn gained_since(
+    before: &BTreeMap<PathBuf, String>,
+    now: &BTreeMap<PathBuf, String>,
+) -> String {
+    let mut gained: String = String::new();
+    for (log, text) in now {
+        let known: usize = before.get(log).map_or(0, String::len);
+        gained.push_str(text.get(known..).unwrap_or(text.as_str()));
+    }
+    return gained;
+}
+
+/// The lines of a new service are read although an earlier service's log follows its own.
+#[test]
+fn the_new_lines_of_one_service_log_are_read_beside_an_older_log() {
+    let new_service: PathBuf = PathBuf::from("a-new-service.log");
+    let ended_service: PathBuf = PathBuf::from("b-ended-service.log");
+    let old_lines: &str = "landed the commit\nexiting\n";
+    let new_line: &str = "the clone is kept\n";
+    let before: BTreeMap<PathBuf, String> =
+        BTreeMap::from([(ended_service.clone(), String::from(old_lines))]);
+    let mut now: BTreeMap<PathBuf, String> = before.clone();
+    let _none: Option<String> = now.insert(new_service, String::from(new_line));
+    assert_eq!(gained_since(&before, &now), new_line);
+    let begun_anew: BTreeMap<PathBuf, String> =
+        BTreeMap::from([(ended_service, String::from(new_line))]);
+    assert_eq!(gained_since(&before, &begun_anew), new_line);
 }
 
 /// A refused pass is an error unless it names the idle event allowance.
@@ -2458,12 +2502,13 @@ impl Fixture {
         return false;
     }
 
-    /// What the commit service of these arms has written in its log.
-    fn the_service_log(&self) -> String {
+    /// What the commit services of these arms have written,
+    /// by the log each keeps.
+    fn the_service_logs(&self) -> BTreeMap<PathBuf, String> {
         let folder: PathBuf = self.runtime_folder().join("monochromatic-git-policy-cli");
-        let mut said: String = String::new();
+        let mut written: BTreeMap<PathBuf, String> = BTreeMap::new();
         let Ok(listing) = std::fs::read_dir(folder) else {
-            return said;
+            return written;
         };
         for entry in listing.flatten() {
             if entry
@@ -2471,14 +2516,11 @@ impl Fixture {
                 .extension()
                 .is_some_and(|found| return found == "log")
             {
-                said.push_str(
-                    std::fs::read_to_string(entry.path())
-                        .unwrap_or_default()
-                        .as_str(),
-                );
+                let text: String = std::fs::read_to_string(entry.path()).unwrap_or_default();
+                let _earlier: Option<String> = written.insert(entry.path(), text);
             }
         }
-        return said;
+        return written;
     }
 
     /// What:
@@ -2526,15 +2568,14 @@ impl Fixture {
         &self,
         command: &dyn Fn(&Fixture) -> Output,
     ) -> Output {
-        let logged: usize = self.the_service_log().len();
+        let logged: BTreeMap<PathBuf, String> = self.the_service_logs();
         let first: Output = command(self);
         self.serve_the_real_handler_until("the service's try", &|| {
             return !self.a_try_is_owed();
         });
         let mut second: Output = command(self);
         let mut said: Vec<u8> = first.stderr;
-        let log: String = self.the_service_log();
-        said.extend_from_slice(log.get(logged..).unwrap_or_default().as_bytes());
+        said.extend_from_slice(gained_since(&logged, &self.the_service_logs()).as_bytes());
         said.append(&mut second.stderr);
         println!(
             "the next command said: {}",

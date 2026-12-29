@@ -523,7 +523,8 @@ fn repo_with_differently_named_upstream(root: &Path) -> (PathBuf, PathBuf, Strin
     return (repo, remote, default);
 }
 
-/// A branch tracking a differently named remote branch is pushed under its own name on the remote it tracks,
+/// A branch tracking a differently named remote branch is pushed under its own name on `origin`,
+/// the remote it tracks,
 /// the branch it tracks stays where it was,
 /// and its upstream settings are left as the person wrote them.
 /// The setting that decides it is `push.default=simple`,

@@ -477,6 +477,54 @@ await describe({
           },
         }),
         it({
+          name: 'asks a read that got no answer again with growing pauses, and the wait ends well',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                releaseViews: [
+                  {
+                    status: 1,
+                    stdout: '',
+                    stderr: 'Post "https://api.github.com/repos/o/r/actions/runs/500": dial tcp 140.82.121.4:443: i/o timeout',
+                  },
+                  {
+                    status: 1,
+                    stdout: '',
+                    stderr: 'net/http: TLS handshake timeout',
+                  },
+                  releasePassedAnswer(),
+                ],
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps.length).toBe(2);
+            expect(result.sleeps[0]).toBeGreaterThan(0);
+            expect(result.sleeps[1]).toBe((result.sleeps[0] ?? 0) * 2);
+            expect(result.printed.join('\n')).not.toContain('could not be read');
+            expect(result.printed.at(-1)).toContain('PUBLISHED ');
+          },
+        }),
+        it({
+          name: 'says what is unknown and the command that goes on waiting when the release run stays unreadable',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                releaseViews: [{
+                  status: 1,
+                  stdout: '',
+                  stderr: 'Post "https://api.github.com/repos/o/r/actions/runs/500": dial tcp 140.82.121.4:443: i/o timeout',
+                }],
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            const text = result.printed.join('\n');
+            expect(text).toContain('unknown');
+            expect(text).toContain(
+              `crate-release-await --crate ${options.crateName} ${options.releaseRunId} ${options.version}`,
+            );
+          },
+        }),
+        it({
           name: 'says a release run that never ended is still going, names what it waited for, and looks for no publish run',
           fn: async () => {
             const result = await record({ answers: { releaseViews: [stillGoingAnswer()] } });

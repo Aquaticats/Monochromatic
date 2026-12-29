@@ -125,8 +125,6 @@ const INSTALL_MARK_RELEASE_DELAY: Duration = Duration::from_millis(120);
 const INSTALL_MARK_TWO_HOLDERS_CEILING: Duration = Duration::from_millis(1200);
 /// How long the first holder of that control keeps the mark before letting it go.
 const INSTALL_MARK_FIRST_HOLD: Duration = Duration::from_millis(800);
-/// The slack allowed over the whole ceiling before the wait counts as a second ceiling.
-const INSTALL_MARK_TWO_HOLDERS_SLACK: Duration = Duration::from_millis(400);
 
 /// A fast-forward's move that moves the branch as the shipped step does,
 /// then runs the command settling a dead saved merge while the fast-forward still holds its record and its mark.
@@ -4456,16 +4454,22 @@ crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_
 }
 
 /// What:
-///  A fast-forward whose wait for the install mark meets two live holders in turn keeps one deadline over both,
-///  names the holder that kept it at that deadline,
-///  and leaves the branch and worktree as they were.
+///  A fast-forward's wait for the install mark that meets two live holders in turn keeps one deadline over both,
+///  and names the holder that kept it at that deadline.
 /// Why:
 ///  A bound per holder let a run of holders keep a fast-forward waiting past the ceiling it was given;
 ///  the whole wait must end at one deadline.
+///  The wait itself is called,
+///  and only what follows the first holder's leaving is judged:
+///  with one deadline that is what the first holder left of the ceiling,
+///  with a bound per holder it is a whole ceiling more,
+///  and no Git process of a fast-forward is counted in either.
+///  That a refused fast-forward leaves the branch and worktree alone is shown by
+///  `a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// holdMark(first); releaseAfter(first, 800ms); afterWaitHook(() => takeMark(second)); const began = now(); await expect(ff(ceiling = 1200ms)).rejects; expect(now() - began).toBeLessThan(1200ms + 400ms);
+/// holdMark(first); releaseAfter(first, firstHold); afterWaitHook(() => { letGo = now(); takeMark(second); }); await expect(takeTheMark(ceiling)).rejects; expect(now() - letGo).toBeLessThan(ceiling);
 /// ```
 #[test]
 fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
@@ -4476,9 +4480,6 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
     };
     use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let s = scenario("ar-ff-install-mark-one-deadline");
-    advance_remote(&s, "a.txt", "remote\n");
-    let target = fetched_remote_tip(&s);
-    let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
     let git_dir = s.local.join(".git");
     let first_owner = current_transaction_owner(
         "44444444-0000-4000-8000-0000000000a4",
@@ -4495,9 +4496,13 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
     )
     .expect("a second live owner");
     let mark_for_hook = git_dir.clone();
+    let first_let_go: std::rc::Rc<std::cell::Cell<Option<std::time::Instant>>> =
+        std::rc::Rc::new(std::cell::Cell::new(None));
+    let first_seen_gone = std::rc::Rc::clone(&first_let_go);
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
         "fast-forward-after-install-mark-wait",
         std::rc::Rc::new(move || {
+            first_seen_gone.set(Some(std::time::Instant::now()));
             let second = match take_install_guard(mark_for_hook.as_path(), &second_owner)
                 .expect("the second holder takes the mark")
             {
@@ -4507,48 +4512,43 @@ fn a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders() {
             std::mem::forget(second);
         }),
     );
-    let local_for_ff = s.local.clone();
-    let tip_for_ff = tip.clone();
-    let target_for_ff = target.clone();
+    let waited_in = git_dir.clone();
     let began = std::time::Instant::now();
-    let moved: Result<bool, String> = await_it(async move {
+    let (answer, ended) = await_it(async move {
         let dropper = tokio::spawn(async move {
             tokio::time::sleep(INSTALL_MARK_FIRST_HOLD).await;
             drop(first);
         });
-        let moved = crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
-            &push_git(&local_for_ff),
-            "refs/heads/main",
-            &tip_for_ff,
-            &target_for_ff,
-            &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
+        let answer = crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::waiting_for_the_install_mark_before_a_fast_forward::take_the_mark_awaiting_wait(
+            waited_in.as_path(),
             Some(INSTALL_MARK_TWO_HOLDERS_CEILING),
-crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
-)
+        )
         .await
-        .expect("git");
+        .expect("the wait runs");
+        let ended = std::time::Instant::now();
         dropper.await.expect("the first releaser ends");
-        return moved;
+        return (answer, ended);
     });
-    let waited = began.elapsed();
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
-    let reason: String = match moved {
+    let reason: String = match answer {
         Err(reason) => reason,
-        Ok(answer) => panic!(
-            "the second mark stayed, so the fast-forward had to refuse, and it answered {answer:?}"
-        ),
+        Ok(_guard) => panic!("the second mark stayed, so the wait had to end without the mark"),
     };
     assert!(reason.contains("install mark"), "{reason}");
+    let waited = ended.duration_since(began);
     assert!(
         waited >= INSTALL_MARK_TWO_HOLDERS_CEILING,
-        "the fast-forward waited {waited:?}, less than its one ceiling of the two holders"
+        "the wait took {waited:?}, less than its one ceiling of the two holders"
+    );
+    let waited_for_the_second = ended.duration_since(
+        first_let_go
+            .get()
+            .expect("the wait saw the first holder leave"),
     );
     assert!(
-        waited < INSTALL_MARK_TWO_HOLDERS_CEILING + INSTALL_MARK_TWO_HOLDERS_SLACK,
-        "the fast-forward waited {waited:?}, past one ceiling plus the slack for a second holder's ceiling"
+        waited_for_the_second < INSTALL_MARK_TWO_HOLDERS_CEILING,
+        "the wait for the second holder took {waited_for_the_second:?}, a whole ceiling of its own"
     );
-    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), tip);
-    assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
     assert!(install_guard_path(git_dir.as_path()).exists());
     let _removed = std::fs::remove_file(install_guard_path(git_dir.as_path()));
     remove(&s.root);
