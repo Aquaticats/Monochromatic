@@ -1827,9 +1827,7 @@ fn a_push_of_a_branch_following_another_name_repairs_its_own_tracking_reference(
     );
     commit_change(&repo, "feature second\n");
     let tip: String = head_oid(&repo);
-    let lock: PathBuf = repo
-        .join(".git")
-        .join("refs/remotes/origin/feature.lock");
+    let lock: PathBuf = repo.join(".git").join("refs/remotes/origin/feature.lock");
     std::fs::write(lock.as_path(), "").expect("the lock is held");
     let (attempted, shown) = run(&repo, tip.as_str());
     let result = attempted.expect("auto-push");

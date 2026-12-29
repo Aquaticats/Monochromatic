@@ -36,6 +36,10 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 /// Import the finished answer of a bounded query.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_run_of_one_command::QueryOutput;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
+/// Import the in-process configuration listing a branch's settings can come from too.
+use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::ListedEntry;
+/// Import Git's own boolean spelling for a configured mirror.
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_bool;
 /// Import the owned OS strings a query's arguments are made of.
 use std::ffi::OsString;
 
@@ -323,14 +327,97 @@ pub(super) fn push_settings_of(
             stderr: String::from("the listing is not in the shape `scope NUL key LF value NUL`"),
         });
     };
-    let tracked_remote = last_of(&snapshot, &format!("branch.{name}.remote"));
+    return Ok(Some(push_settings_from_snapshot(&snapshot, name)));
+}
+
+/// What:
+///  The same settings from the bytes of `git config --list -z --show-scope`,
+///  or nothing when the listing cannot be parsed.
+/// Why:
+///   A query face outside the push plan reads the same settings from Git's own listing,
+///  so the destination it asks about is the one the plan sends to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// settingsFromListingBytes(stdout, name); // PushSettings | undefined
+/// ```
+pub(crate) fn push_settings_from_listing_bytes(
+    listing: &[u8],
+    name: &str,
+) -> Option<PushSettings> {
+    let snapshot: ConfigSnapshot = ConfigSnapshot::parse(listing, true)?;
+    return Some(push_settings_from_snapshot(&snapshot, name));
+}
+
+/// What:
+///  The same settings from the in-process configuration listing.
+/// Why:
+///   The push trigger reads the configuration without starting Git
+///  and asks the same destination question as the plan that pushes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// settingsFromListed(listed, name); // PushSettings
+/// ```
+pub(super) fn push_settings_from_listed(
+    listed: &[ListedEntry],
+    name: &str,
+) -> PushSettings {
+    let tracked_remote = last_listed_entry(listed, &format!("branch.{name}.remote"));
     let push_remote = push_remote_of(
         [
-            last_of(&snapshot, &format!("branch.{name}.pushremote")),
-            last_of(&snapshot, "remote.pushdefault"),
+            last_listed_entry(listed, &format!("branch.{name}.pushremote")),
+            last_listed_entry(listed, "remote.pushdefault"),
             tracked_remote.clone(),
         ],
-        !values_of(&snapshot, "remote.origin.url").is_empty(),
+        listed.iter().any(is_the_address_of_origin),
+    );
+    // What:     Everything keyed by the push remote is read only where there is one to key it by.
+    // Why:      A reachable push remote owns the refspecs and mirror; another branch's do not apply.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reachable = namesARemote(pushRemote);
+    // ```
+    let reachable: bool = names_a_remote(push_remote.as_str());
+    return PushSettings {
+        branch: name.to_owned(),
+        refspecs: match reachable {
+            true => listed_values(listed, &format!("remote.{push_remote}.push")),
+            false => Vec::new(),
+        },
+        mirror: match reachable {
+            true => listed_bool(listed, &format!("remote.{push_remote}.mirror")),
+            false => false,
+        },
+        merges: listed_values(listed, &format!("branch.{name}.merge")),
+        mode: last_listed_entry(listed, "push.default"),
+        push_remote,
+        tracked_remote,
+    };
+}
+
+/// What:
+///  The settings one parsed configuration snapshot answers for `name`.
+/// Why:
+///   Both the config text and the in-process listing turn into the same settings values here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// settingsFromSnapshot(snapshot, name); // PushSettings
+/// ```
+fn push_settings_from_snapshot(
+    snapshot: &ConfigSnapshot,
+    name: &str,
+) -> PushSettings {
+    let tracked_remote = last_of(snapshot, &format!("branch.{name}.remote"));
+    let push_remote = push_remote_of(
+        [
+            last_of(snapshot, &format!("branch.{name}.pushremote")),
+            last_of(snapshot, "remote.pushdefault"),
+            tracked_remote.clone(),
+        ],
+        !values_of(snapshot, "remote.origin.url").is_empty(),
     );
     // What:     Everything keyed by the push remote is read only where there is one to key it by,
     //           so a branch with none holds no refspecs and no mirror and says so through `names_a_remote`.
@@ -342,10 +429,10 @@ pub(super) fn push_settings_of(
     // const reachable = namesARemote(pushRemote);
     // ```
     let reachable: bool = names_a_remote(push_remote.as_str());
-    return Ok(Some(PushSettings {
+    return PushSettings {
         branch: name.to_owned(),
         refspecs: match reachable {
-            true => values_of(&snapshot, &format!("remote.{push_remote}.push")),
+            true => values_of(snapshot, &format!("remote.{push_remote}.push")),
             false => Vec::new(),
         },
         mirror: match reachable {
@@ -355,11 +442,93 @@ pub(super) fn push_settings_of(
             ),
             false => false,
         },
-        merges: values_of(&snapshot, &format!("branch.{name}.merge")),
-        mode: last_of(&snapshot, "push.default"),
+        merges: values_of(snapshot, &format!("branch.{name}.merge")),
+        mode: last_of(snapshot, "push.default"),
         push_remote,
         tracked_remote,
-    }));
+    };
+}
+
+/// What:
+///  Whether one entry of the listing is the address of the remote `origin`.
+/// Why:
+///  The push remote falls back to `origin` only where the repository holds that remote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheAddressOfOrigin = (item) => item.entry.key === 'remote.origin.url';
+/// ```
+pub(super) fn is_the_address_of_origin(item: &ListedEntry) -> bool {
+    return item.entry.key == "remote.origin.url";
+}
+
+/// What:
+///  Every value of `key` in an in-process listing,
+///  in order.
+/// Why:
+///   The settings need every value of a multi-valued key,
+///  as `values_of` reads them from a snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// listedValues(listed, key); // string[]
+/// ```
+fn listed_values(
+    listed: &[ListedEntry],
+    key: &str,
+) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    for item in listed {
+        if item.entry.key != key {
+            continue;
+        }
+        values.push(match item.entry.value.as_deref() {
+            Some(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+            None => String::new(),
+        });
+    }
+    return values;
+}
+
+/// What:
+///  The last value of `key` in an in-process listing,
+///  empty when absent.
+/// Why:
+///   Git uses the last value of a key,
+///  as `last_of` reads it from a snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// listedValues(listed, key).at(-1) ?? ''
+/// ```
+fn last_listed_entry(
+    listed: &[ListedEntry],
+    key: &str,
+) -> String {
+    return listed_values(listed, key).pop().unwrap_or_default();
+}
+
+/// What:
+///  Whether the last value of `key` in an in-process listing is true.
+/// Why:
+///   A mirror remote is read with Git's own boolean spelling,
+///  as `bool_value` reads it from a snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseBool(lastValue(listed, key)) === true
+/// ```
+fn listed_bool(
+    listed: &[ListedEntry],
+    key: &str,
+) -> bool {
+    let mut found: Option<Option<&[u8]>> = None;
+    for item in listed {
+        if item.entry.key == key {
+            found = Some(item.entry.value.as_deref());
+        }
+    }
+    return matches!(found, Some(value) if parse_bool(value) == Some(true));
 }
 
 /// What:

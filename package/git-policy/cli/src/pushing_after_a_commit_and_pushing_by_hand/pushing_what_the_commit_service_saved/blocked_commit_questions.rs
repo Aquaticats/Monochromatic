@@ -32,6 +32,13 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
     PushGit,
     run_query,
 };
+/// The destination a branch's push takes,
+/// and the settings that decide it.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_by_push_default::tracking_ref_of_push;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
+    PushSettings,
+    push_settings_from_listing_bytes,
+};
 /// The decision the answers feed,
 /// and the lines a command prints from it.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::blocked_commit_lines::{
@@ -254,36 +261,29 @@ impl BranchHistory for ContextHistory<'_> {
 }
 
 /// What:
-///  The remote-tracking reference a branch's pushes update,
+///  The remote-tracking reference of the branch's push destination,
 /// asked of a command's own Git.
 /// Why:
-///   `@{upstream}` is Git's own answer,
-/// so a branch whose upstream was never set is not guessed at from the settings,
-/// and a commit Git already holds there publishes nothing.
+///  The settings the push plan reads name the branch the service sends to,
+///  so a commit Git already holds there publishes nothing,
+///  while a commit another branch's remote-tracking reference holds stays unpublished on this branch's destination.
+///  A branch whose settings name no upstream has no such reference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const upstreamOf = (history, branchRef) => history.ask(['rev-parse', '--abbrev-ref', '--symbolic-full-name', `${short(branchRef)}@{upstream}`]) || undefined;
+/// const destinationTrackingRef = (history, branchRef) => { const settings = settingsFromListingBytes(history.ask(['config', '--list', '-z', '--show-scope'])); return trackingRefOfPush(branchRef, settings); };
 /// ```
 pub fn upstream_of_a_branch(
     history: &ContextHistory<'_>,
     branch_ref: &str,
 ) -> Option<String> {
     let short: &str = branch_ref.strip_prefix("refs/heads/")?;
-    let asked: String = format!("{short}@{{upstream}}");
-    let output: GitOutput = history.ask(&[
-        "rev-parse",
-        "--abbrev-ref",
-        "--symbolic-full-name",
-        asked.as_str(),
-    ])?;
+    let output: GitOutput = history.ask(&["config", "--list", "-z", "--show-scope"])?;
     if output.code != Some(0) {
         return None;
     }
-    let named: String = String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_owned();
-    return (!named.is_empty()).then_some(named);
+    let settings: PushSettings = push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    return tracking_ref_of_push(branch_ref, &settings);
 }
 
 /// What:
@@ -291,7 +291,7 @@ pub fn upstream_of_a_branch(
 /// Why:
 ///   The record and the repository are the only places the state exists,
 /// so the line cannot outlive the verdict and cannot disagree with `git status`:
-/// a commit Git already holds in the branch's remote is not named,
+/// a commit Git already holds in the branch's push destination is not named,
 /// and a line stops once the commit is off the branch's way out.
 /// One line per branch,
 /// naming the commits that hold it back.
@@ -320,15 +320,15 @@ pub fn held_back_lines(
     }
     let mut lines: Vec<String> = Vec::new();
     for branch_ref in branches {
-        // The branch's own upstream decides whether Git already holds a verdict's commit, so nothing is said about a commit the
-        //  remote has.
-        let upstream: Option<String> = upstream_of_a_branch(history, branch_ref.as_str());
+        // The branch's destination tracking reference decides whether Git already holds a verdict's commit, so nothing is
+        //  said about a commit the remote has there.
+        let destination: Option<String> = upstream_of_a_branch(history, branch_ref.as_str());
         // A commit whose own checks still run is named by the held line of its record, which every command already prints, so
         //  nothing here is said about it: two lines for one wait would have to agree with each other as well as with the record.
         match where_the_push_stops(
             history,
             branch_ref.as_str(),
-            upstream.as_deref(),
+            destination.as_deref(),
             verdicts.as_slice(),
             &[],
         ) {

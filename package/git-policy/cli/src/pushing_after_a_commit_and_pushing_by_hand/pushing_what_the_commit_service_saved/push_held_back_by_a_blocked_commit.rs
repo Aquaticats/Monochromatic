@@ -19,7 +19,7 @@
 //! so the line a person reads and the push that happened cannot disagree,
 //! and neither can outlive the verdict:
 //! once the blocked commit is off the branch's way out,
-//! or Git already holds it in the branch's remote,
+//! or Git already holds it in the branch's push destination,
 //! nothing is said and the push runs whole again.
 //!  A commit whose command died before its gate ran has no verdict,
 //! so it holds nothing back,
@@ -45,7 +45,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const stops = whereThePushStops(history, branchRef, upstream, blockedVerdicts(workDir));
+//! const stops = whereThePushStops(history, branchRef, destinationTrackingRef, blockedVerdicts(workDir));
 //! const source = stops.pushable ?? branchRef;
 //! ```
 
@@ -239,7 +239,7 @@ pub struct Judged {
     /// Whether the branch holds the commit;
     /// nothing when Git could not tell.
     pub on_the_branch: Option<bool>,
-    /// Whether the commit is already on the branch's remote;
+    /// Whether the commit is already on the remote-tracking reference of the branch's push destination;
     /// nothing when Git could not tell.
     pub published: Option<bool>,
     /// The commit's first parent,
@@ -301,7 +301,7 @@ pub fn judged_for(
 ///  Whether the branch's remote has to be asked about this verdict.
 /// Why:
 ///   Only a commit the branch holds can be published by a push of it,
-/// and a commit the remote already holds publishes nothing.
+/// and a commit its push destination's remote-tracking reference already holds publishes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -469,12 +469,12 @@ pub fn finish(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whereThePushStops(history, branchRef, upstream, verdicts, undecided): WhereThePushStops;
+/// function whereThePushStops(history, branchRef, destinationTrackingRef, verdicts, undecided): WhereThePushStops;
 /// ```
 pub fn where_the_push_stops(
     history: &dyn BranchHistory,
     branch_ref: &str,
-    upstream: Option<&str>,
+    destination_tracking_ref: Option<&str>,
     verdicts: &[BlockedVerdict],
     undecided: &[String],
 ) -> WhereThePushStops {
@@ -482,8 +482,9 @@ pub fn where_the_push_stops(
     for one in &mut judged {
         one.on_the_branch = history.holds(branch_ref, one.verdict.commit.as_str());
         if wants_the_published_answer(one) {
-            // A branch with no upstream has published nothing of itself, so only an upstream that exists is asked about.
-            one.published = match upstream {
+            // A branch with no upstream has published nothing of itself, so only a destination tracking reference that exists is
+            //  asked about.
+            one.published = match destination_tracking_ref {
                 Some(of) => history.holds(of, one.verdict.commit.as_str()),
                 None => Some(false),
             };

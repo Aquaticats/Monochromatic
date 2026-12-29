@@ -213,10 +213,7 @@ fn a_commit_on_the_branchs_own_remote_branch_is_on_the_remote_though_the_branch_
     );
     std::fs::write(world.repo.join("feature.txt"), "feature\n").expect("feature.txt");
     git(&world.repo, &["add", "feature.txt"]);
-    git(
-        &world.repo,
-        &["commit", "--quiet", "--message=feature"],
-    );
+    git(&world.repo, &["commit", "--quiet", "--message=feature"]);
     let feature_commit: String = head(world.repo.as_path());
     git(
         &world.repo,
@@ -228,10 +225,7 @@ fn a_commit_on_the_branchs_own_remote_branch_is_on_the_remote_though_the_branch_
     );
     std::fs::write(world.repo.join("local.txt"), "local\n").expect("local.txt");
     git(&world.repo, &["add", "local.txt"]);
-    git(
-        &world.repo,
-        &["commit", "--quiet", "--message=local"],
-    );
+    git(&world.repo, &["commit", "--quiet", "--message=local"]);
     let local: String = head(world.repo.as_path());
     assert_eq!(
         proof(&context, &world).on_the_remote("refs/heads/feature", local.as_str()),

@@ -548,8 +548,13 @@ fn a_verdict_on_a_commit_the_branchs_own_remote_branch_holds_holds_nothing_back(
         !shown.contains(published.as_str()),
         "the push line does not name a published commit held back: {shown}"
     );
-    let awaited: AutoPushResult =
-        await_push_on(&world, feature_ref, blocked.as_str(), verdicts.as_slice(), &[]);
+    let awaited: AutoPushResult = await_push_on(
+        &world,
+        feature_ref,
+        blocked.as_str(),
+        verdicts.as_slice(),
+        &[],
+    );
     assert_eq!(
         awaited.outcome,
         AutoPushOutcome::HeldBack,

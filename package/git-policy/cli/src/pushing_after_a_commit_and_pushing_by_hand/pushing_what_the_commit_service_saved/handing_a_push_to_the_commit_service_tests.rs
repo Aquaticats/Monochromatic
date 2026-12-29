@@ -134,12 +134,7 @@ fn a_branch_following_another_name_is_asked_about_the_branch_it_pushes_to() {
     git(&repo, &["switch", "--quiet", "main"]);
     git(
         &repo,
-        &[
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "--message=main moved",
-        ],
+        &["commit", "--quiet", "--allow-empty", "--message=main moved"],
     );
     let main_moved: String = oid(&repo, "HEAD");
     git(

@@ -22,6 +22,7 @@ use super::auto_push_destination_settings::{
     NamedPush,
     PushSettings,
     names_a_remote,
+    upstream_of,
 };
 
 /// Start of every note this module words,
@@ -316,6 +317,53 @@ pub(super) fn destination_of(
         }),
         ByMode::Matching | ByMode::Refused(_) => None,
     };
+}
+
+/// What:
+///  The remote-tracking reference of the destination the service's push of `branch_ref` updates,
+///  as `<remote>/<name>`,
+///  or nothing when the branch's settings name no upstream.
+/// Why:
+///  Every question about a commit's publication asks the branch the service pushes to,
+///  not the branch the person's branch follows;
+///  a single destination the push rules name gives its remote-tracking reference,
+///  and a branch the rules send nowhere in particular keeps its tracked upstream's reference as before.
+///  A branch with no upstream names none either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const destination = destinationOf(branchRef, settings);
+/// const ref = destination && isRemoteName(destination.remote) ? `${destination.remote}/${short(destination.mergeRef)}` : upstreamOf(settings);
+/// ```
+pub(crate) fn tracking_ref_of_push(
+    branch_ref: &str,
+    settings: &PushSettings,
+) -> Option<String> {
+    if let Some(destination) = destination_of(branch_ref, settings)
+        && is_a_remote_name(destination.remote.as_str())
+    {
+        let short: &str = destination.merge_ref.strip_prefix("refs/heads/")?;
+        return Some(format!("{}/{short}", destination.remote));
+    }
+    return upstream_of(settings);
+}
+
+/// What:
+///  Whether `remote` is a configured remote's name rather than a URL or a path.
+/// Why:
+///  A push remote given as a location has no remote-tracking reference,
+///  so only a plain name can name one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isRemoteName = (remote) => remote !== '' && remote !== '.' && !remote.includes(':') && !remote.startsWith('/') && !remote.startsWith('./') && !remote.startsWith('../');
+/// ```
+fn is_a_remote_name(remote: &str) -> bool {
+    return names_a_remote(remote)
+        && !remote.contains(':')
+        && !remote.starts_with('/')
+        && !remote.starts_with("./")
+        && !remote.starts_with("../");
 }
 
 ///  The skip of a branch whose remote mirrors every ref.
