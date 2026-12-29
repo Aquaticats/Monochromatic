@@ -171,7 +171,11 @@
         "age-plugin-tagpq"
       ]
     },
-    // Resolve the floating nightly channel to a dated rustup toolchain in chromapm.lock.json.
+    // Pinned to nightly-2026-12-28: nightly-2026-12-29 refuses an `if` whose branches are `&Cow<[u8]>` and `&[]` (E0308),
+    // which `asn1-rs` 0.7.2 is written with, so `package/secret-store/cli` no longer compiled. The probe and how to see
+    // that a later nightly takes it again are in
+    // doc/troubleshooting/rust-nightly-2026-12-29-refuses-an-if-with-a-cow-and-an-empty-slice.md; go back to
+    // `rust@nightly` then, which resolves the floating channel to a dated rustup toolchain in chromapm.lock.json.
     // The bins are the programs the installed toolchain holds; `rustup` itself is the
     // manager, which the bootstrap installs before the first `chromapm` run, so the
     // row does not declare it (issue 6626).
@@ -180,7 +184,7 @@
     // repository's own tasks run both (`cargo fmt`, and `format:processors` runs a bare
     // `rustfmt`, issue 6630).
     "rust": {
-      "request": "rust@nightly",
+      "request": "rust@nightly-2026-12-28",
       "route": "rustup-toolchain",
       "manager": "rustup",
       "packageId": "{version}",
