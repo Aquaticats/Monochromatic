@@ -9,7 +9,7 @@ use crate::remote_machine_program_runner::{
     RemoteMachineProgramRunner,
 };
 /// Import the text of the script the rented machine runs.
-use crate::remote_try_guest_script::guest_script_of;
+use crate::remote_try_guest_script::guest_script_with_packages_of;
 /// Import the reading of a log,
 /// which tells whether the machine reached its end.
 use crate::remote_try_log::{
@@ -20,6 +20,8 @@ use crate::remote_try_log::{
 /// addresses and account numbers,
 /// which every printed or written line goes through.
 use crate::remote_try_mask::mask_line;
+/// Import the changed package checks the script runs.
+use crate::remote_try_package_checks::PackageCheck;
 /// Import the step a caller asked for,
 /// which decides the size of the machine.
 use crate::remote_try_reds::TryStep;
@@ -158,10 +160,11 @@ pub(crate) fn attempt_text_of(
 /// then wait for the first when all are full.
 pub(crate) fn rent_through_providers(
     step: &TryStep,
+    package_checks: &[PackageCheck],
     name: &str,
     log_path: &str,
 ) -> Result<ProviderOutcome, String> {
-    let script: String = guest_script_of(step);
+    let script: String = guest_script_with_packages_of(step, package_checks);
     // What: every attempt's text stays in the log, each behind a line with its provider.
     // Why:  an attempt that ended early is only understood from its own text,
     // and the next provider's text must not replace it.

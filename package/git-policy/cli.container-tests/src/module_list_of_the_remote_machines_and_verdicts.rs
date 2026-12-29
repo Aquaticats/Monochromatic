@@ -548,6 +548,10 @@ pub mod remote_try_reds;
 #[path = "remote_try_verdict.rs"]
 pub mod remote_try_verdict;
 
+/// The verdict's reading of red format and Clippy package lines.
+#[path = "remote_try_verdict_red_checks.rs"]
+pub mod remote_try_verdict_red_checks;
+
 /// Renting the machine of one try from the provider with room.
 #[path = "remote_try_providers.rs"]
 pub mod remote_try_providers;
@@ -578,6 +582,10 @@ pub mod remote_try_run;
 #[path = "remote_try_changed_source_files.rs"]
 pub mod remote_try_changed_source_files;
 
+/// The format and Clippy commands a try runs for changed Rust packages.
+#[path = "remote_try_package_checks.rs"]
+pub mod remote_try_package_checks;
+
 /// The wrapper crate's declared module tree and which modules are gated on tests.
 #[path = "remote_try_declared_modules.rs"]
 pub mod remote_try_declared_modules;
@@ -592,3 +600,8 @@ pub mod remote_try_tests_of_changed_sources;
 #[cfg(test)]
 #[path = "remote_try_tests.rs"]
 mod remote_try_tests;
+
+/// Unit checks of the package commands a try runs for changed files.
+#[cfg(test)]
+#[path = "remote_try_package_checks_tests.rs"]
+mod remote_try_package_checks_tests;
