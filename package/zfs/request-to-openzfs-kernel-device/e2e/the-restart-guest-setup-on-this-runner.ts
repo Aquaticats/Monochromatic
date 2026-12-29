@@ -9,6 +9,9 @@ import {
   OPENZFS_PREFIX,
 } from './the-guest-and-openzfs-paths.ts';
 import {
+  openZfsProviderUnitLines,
+} from './preparing-the-step-19-joined-modules-on-this-machine.ts';
+import {
   shellQuote,
 } from './the-command-a-guest-is-sent.ts';
 
@@ -310,15 +313,8 @@ export function layoutScript(): string {
     'JSONC',
     'chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
     'chown root:root /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
-    `systemd_units=$(dirname "$(find /opt/openzfs-2.4.4 /root/zfs-2.4.4 /usr/lib/systemd/system /lib/systemd/system -name zfs-mount.service -print -quit 2>/dev/null || true)")`,
-    'test -n "$systemd_units"',
-    `install --mode=0644 "$systemd_units/zfs-mount.service" /etc/systemd/system/zfs-mount.service`,
-    `install --mode=0644 "$systemd_units/zfs-import-cache.service" /etc/systemd/system/zfs-import-cache.service`,
-    `install --mode=0644 "$systemd_units/zfs-import.target" /etc/systemd/system/zfs-import.target`,
-    `install --mode=0644 "$systemd_units/zfs.target" /etc/systemd/system/zfs.target`,
+    ...openZfsProviderUnitLines(),
     String.raw`printf "zfs\n" > /etc/modules-load.d/zfs.conf`,
-    String.raw`printf '%s\n' '# The key provider this guest has, standing in for the packaged zfs-load-key.service.' '[Unit]' 'Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)' 'DefaultDependencies=no' 'After=zfs-import.target' 'Before=zfs-mount.service' 'ConditionPathIsDirectory=/sys/module/zfs' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a' '' '[Install]' 'WantedBy=zfs.target' > /etc/systemd/system/` + KEY_UNIT,
-    `chmod 0644 /etc/systemd/system/${KEY_UNIT}`,
     'systemctl daemon-reload',
     `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${KEY_UNIT} zfs-mount.service`,
     `test -s ${POOL_CACHE_FILE}`,
