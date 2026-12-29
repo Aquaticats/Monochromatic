@@ -1709,7 +1709,11 @@ fn a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_c
         &["init", "--quiet", "--initial-branch=inner"],
     );
     std::fs::write(nested.join("tracked.txt"), b"committed\n").expect("nested tracked file");
-    git(&non_utf8_fixture, nested.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        &non_utf8_fixture,
+        nested.as_path(),
+        &["add", "--", "tracked.txt"],
+    );
     git(
         &non_utf8_fixture,
         nested.as_path(),
