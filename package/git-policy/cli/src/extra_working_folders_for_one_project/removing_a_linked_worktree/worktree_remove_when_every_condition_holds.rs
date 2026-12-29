@@ -441,11 +441,25 @@ pub fn remove_with(
             registration.id.as_os_str(),
         ) {
             Ok(()) => {
+                debug(
+                    TAG,
+                    format!(
+                        "the folder of {} was renamed aside for the commit service to delete",
+                        target.display()
+                    )
+                    .as_str(),
+                );
                 let outcome: RemoveOutcome = finish(&held, &registration, request);
-                if outcome == RemoveOutcome::Removed {
-                    return the_ending_of_a_finished_removal(&held, &registration, request, false);
+                if outcome != RemoveOutcome::Removed {
+                    return outcome;
                 }
-                return outcome;
+                // What: a finished removal of an ordinary folder has an ending of its own.
+                // Why:  the command prints a line about a btrfs subvolume for `Removed`, and this folder never was one.
+                return match the_ending_of_a_finished_removal(&held, &registration, request, false)
+                {
+                    RemoveOutcome::Removed => RemoveOutcome::RenamedAside,
+                    other => other,
+                };
             }
             Err(why) => {
                 debug(

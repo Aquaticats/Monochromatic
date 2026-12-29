@@ -605,3 +605,137 @@ fn a_published_record_that_is_no_destroy_record_is_still_answered_and_still_forg
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The three records one removal writes ask the disk for nothing.
+/// Why:
+///  The person waits for this command,
+///  and a disk that is busy with the files of the removal before it answers a flush only after them:
+///  removals of 2026-12-29 took 1.7 to 3.7 seconds that way in place of a tenth of one.
+///  The count is the whole process's,
+///  so this control runs its body in a child of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// syncCounts.take(); await recordDestroy(...); await recordLeaving(...); await recordDestroyed(...);
+/// expect(syncCounts.take()).toEqual({ made: 0, skipped: 0 });
+/// ```
+#[test]
+fn the_records_of_a_removal_wait_for_no_disk() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_records_of_a_removal_wait_for_no_disk",
+        || {
+            let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("recorded-destroy-no-disk");
+            let common_dir: PathBuf = root.join("common");
+            let admin: PathBuf = common_dir.join("worktrees/wt");
+            std::fs::create_dir_all(admin.as_path()).expect("the registration");
+            let identity = identity_of(&File::open(admin.as_path()).expect("the registration"))
+                .expect("its identity");
+            let id: &std::ffi::OsStr = std::ffi::OsStr::new("wt");
+            let _before = crate::converting_the_main_checkout::subvolume_file_write_steps::sync_counts::take_sync_counts();
+            record_destroy(common_dir.as_path(), id, &identity, root.join("wt").as_path())
+                .expect("the record");
+            record_leaving(common_dir.as_path(), id, root.join("hidden").as_path());
+            record_destroyed(common_dir.as_path(), id);
+            let counts = crate::converting_the_main_checkout::subvolume_file_write_steps::sync_counts::take_sync_counts();
+            let record: String =
+                std::fs::read_to_string(record_path(common_dir.as_path(), id)).expect("the record");
+            assert!(
+                record.starts_with("destroyed=1\n") && record.contains(LEAVING_PREFIX),
+                "all three writes reached the record: {record:?}"
+            );
+            assert_eq!(
+                (counts.made, counts.skipped),
+                (0, 0),
+                "no write asked the disk: {counts:?}"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  A record a power cut left absent,
+///  empty or torn keeps nothing of a person from them and stops no later command,
+///  whether the worktree still stands at its path or was already renamed aside.
+/// Why:
+///  The records wait for no disk,
+///  so each of these states can be what the next command finds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const left of [undefined, '', record.slice(0, record.length / 2)]) {
+///   expect(finishInterruptedDestroys(common).length).toBeLessThanOrEqual(1);
+///   expect(finishInterruptedDestroys(common)).toEqual([]);
+/// }
+/// ```
+#[test]
+fn a_record_a_power_cut_lost_or_tore_stops_nothing_and_loses_nothing() {
+    for (label, kept_part) in [("absent", None), ("empty", Some(0)), ("torn", Some(2))] {
+        for renamed_aside in [false, true] {
+            let case: String = format!("{label}, renamed aside: {renamed_aside}");
+            let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+                format!("recorded-destroy-power-cut-{label}-{renamed_aside}").as_str(),
+            );
+            let repo: PathBuf = repository(root.as_path(), "repo");
+            std::fs::write(repo.join("tracked.txt"), b"committed\n").expect("a tracked file");
+            git(repo.as_path(), &["add", "--", "tracked.txt"]);
+            git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+            let worktree: PathBuf = root.join("wt");
+            let place: String = worktree.display().to_string();
+            git(
+                repo.as_path(),
+                &["worktree", "add", "--quiet", "--detach", place.as_str()],
+            );
+            let common_dir: PathBuf = repo.join(".git");
+            let id: &std::ffi::OsStr = std::ffi::OsStr::new("wt");
+            let admin: PathBuf = common_dir.join("worktrees/wt");
+            let identity = identity_of(&File::open(admin.as_path()).expect("the registration"))
+                .expect("its identity");
+            let hidden: PathBuf = root.join("hidden");
+            record_destroy(common_dir.as_path(), id, &identity, worktree.as_path())
+                .expect("the record");
+            record_leaving(common_dir.as_path(), id, hidden.as_path());
+            if renamed_aside {
+                std::fs::rename(worktree.as_path(), hidden.as_path()).expect("the rename aside");
+            }
+            let record: PathBuf = record_path(common_dir.as_path(), id);
+            let whole: Vec<u8> = std::fs::read(record.as_path()).expect("the record's bytes");
+            match kept_part {
+                None => std::fs::remove_file(record.as_path()).expect("the lost record"),
+                Some(0) => std::fs::write(record.as_path(), b"").expect("the empty record"),
+                Some(part) => std::fs::write(record.as_path(), &whole[..whole.len() / part])
+                    .expect("the torn record"),
+            }
+            let first: Vec<String> = finish_interrupted_destroys(common_dir.as_path());
+            assert!(
+                first.len() <= 1,
+                "{case}: a record is said at most once: {first:?}"
+            );
+            let second: Vec<String> = finish_interrupted_destroys(common_dir.as_path());
+            assert!(second.is_empty(), "{case}: and never again: {second:?}");
+            let files: &PathBuf = if renamed_aside { &hidden } else { &worktree };
+            assert_eq!(
+                std::fs::read(files.join("tracked.txt")).expect("the committed file"),
+                b"committed\n",
+                "{case}: no file is lost"
+            );
+            // Git's own end of a registration whose folder is gone, and the same path taken again.
+            git(repo.as_path(), &["worktree", "prune"]);
+            assert_eq!(
+                admin.exists(),
+                !renamed_aside,
+                "{case}: only a registration without its folder ends"
+            );
+            if renamed_aside {
+                git(
+                    repo.as_path(),
+                    &["worktree", "add", "--quiet", "--detach", place.as_str()],
+                );
+            }
+            git(worktree.as_path(), &["status", "--short"]);
+            remove(root.as_path());
+        }
+    }
+}

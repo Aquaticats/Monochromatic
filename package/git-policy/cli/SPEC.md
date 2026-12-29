@@ -3991,7 +3991,12 @@ and by its name below the held parent directory
 A clean unforced ordinary worktree (one that is no subvolume) is handed over the same way without the kernel destroy:
 after the same clean proof and ignored-entry log,
 the removal renames its folder out of the way inside its own parent in one `rename(2)`,
-writes durable records that name the hidden folder and its identity,
+writes records that name the hidden folder and its identity,
+none of which waits for the disk
+(a power cut that loses one costs the automatic finish,
+which `git worktree prune` makes too,
+and no file of a person,
+because the worktree was proven clean),
 and wakes the commit service,
 which deletes that folder later with the held-parent walk,
 at idle I/O priority and within the budget,
@@ -4002,6 +4007,9 @@ another device or a parent that cannot be written),
 or the commit service cannot be woken,
 today's plain removal runs in the command unchanged
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+Either way the command prints nothing when it succeeds,
+as Git prints nothing;
+a deletion the service cannot make is told once by the next command.
 Every other case,
 and a refusal by the kernel,
 is Git's own removal,

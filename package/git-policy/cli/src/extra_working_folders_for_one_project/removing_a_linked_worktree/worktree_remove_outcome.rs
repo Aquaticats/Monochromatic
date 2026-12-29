@@ -79,6 +79,14 @@ pub enum RemoveOutcome {
     /// because no subvolume was destroyed and nothing waits for the commit service,
     /// and `DestroyedInPlace` names a subvolume this folder is not.
     RemovedFileByFile,
+    /// The worktree was an ordinary folder that this command renamed aside inside its own parent,
+    /// its registration is gone,
+    /// and the commit service deletes the renamed folder afterwards.
+    ///
+    /// `Removed` cannot stand for this,
+    /// because the command that prints a line for `Removed` names a btrfs subvolume,
+    /// which this folder never was.
+    RenamedAside,
     /// The removal is refused and nothing was changed;
     /// the report is for standard error and says what stands in the way and how to clear it.
     Refused(String),
