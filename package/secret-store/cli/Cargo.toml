@@ -103,7 +103,7 @@ rustls-native-certs = { workspace = true }
 tokio-rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "tls12"] }
 
 # Makes a certificate for each site in the rules.
-rcgen = { workspace = true, default-features = false, features = ["aws_lc_rs", "crypto", "pem", "x509-parser"] }
+rcgen = { workspace = true, default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }
 time = { workspace = true }
 
 # HTTP/3 and the connections under it.

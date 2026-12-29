@@ -132,11 +132,28 @@ crater run or future-incompatibility comment.
 
 ## Workaround
 
-`chromapm.plan.jsonc` asks for `rust@nightly-2026-12-28` in place of `rust@nightly`.
-The cost:
-the repository gets no newer compiler until somebody takes the pin away,
-and the daily update does not say when that is possible.
-Take it away when the probe exits with 0 under a later nightly.
+No workaround remains.
+`chromapm.plan.jsonc` asks for `rust@nightly` again,
+and `pants --no-pantsd run //:chromapm.update -- rust` wrote `chromapm.lock.json` with `nightly-2026-12-29`.
+`package/linter/monochromatic-lint-closure/rust-toolchain.toml` already named that nightly,
+so the closure rule check reads the same compiler.
+
+`package/secret-store/cli` no longer asks `rcgen` for the feature `x509-parser`.
+`src/certificates_for_sites/the_authority.rs` builds the authority from its name,
+key usages and key,
+where it used to read its certificate back with `Issuer::from_ca_cert_pem`.
+`cargo tree --edges normal` for that package no longer lists `x509-parser` or `asn1-rs`.
+`Cargo.lock` keeps both entries because `rcgen` 0.14.12 declares `x509-parser` as an optional dependency,
+and Cargo lists optional dependencies in its lock even when the feature is off;
+a fresh `cargo generate-lockfile --offline` for a package that asks only for `aws_lc_rs`,
+`crypto` and `pem` writes the same entries.
+The build selects neither package.
+
+An authority file written before the change keeps working:
+`SiteCertificates::from_text` parses the certificate and checks its public key against the key beside it,
+then signs with the same authority name and key identifier the certificate carries.
+A damaged or foreign certificate file is refused with `CertificateProblem::Making(CouldNotParseCertificate)`
+or `CertificateProblem::Foreign`.
 
 ## What does not help
 
