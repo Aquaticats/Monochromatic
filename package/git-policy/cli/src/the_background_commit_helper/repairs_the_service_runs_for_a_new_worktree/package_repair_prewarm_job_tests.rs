@@ -2338,7 +2338,7 @@ fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go()
     let copy: std::fs::File =
         std::fs::File::open(record.as_path()).expect("the copy opens the record");
     // Four looks of the pause: long enough that the wait itself is seen, short enough for a unit test.
-    let bound: Duration = super::COPY_PAUSED_LOOK_PAUSE.saturating_mul(4);
+    let bound: Duration = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::COPY_PAUSED_LOOK_PAUSE.saturating_mul(4);
     let began: std::time::Instant = std::time::Instant::now();
     let while_held: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         super::wait_while_a_removal_pauses_the_copy(Some(&copy), bound),

@@ -4131,7 +4131,7 @@ with the same force:
   it holds exclusively the queue record of that worktree's Cargo build-folder copy
   (`CopyPause` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`),
   which the filling reads before every package folder
-  (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
+  (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_pause_for_a_removal.rs`),
   so the copy starts no further folder and holds no file open in the worktree;
   the hold is a kernel lock that goes with the removal's process,
   so a refused or killed removal leaves the copy to go on where it paused,
