@@ -2,7 +2,9 @@
 //!  The text of one claim file and the record it reads back as:
 //!  the header line,
 //!  the released line,
-//!  the owner's three fields and every refusal between them.
+//!  the owner's three fields,
+//!  the purpose a removal names,
+//!  the forced act's lines and every refusal between them.
 //! Why:
 //!  A claim decides whether a command may work on one item,
 //!  so the record these bytes give is the input of every liveness decision,

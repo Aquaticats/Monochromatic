@@ -21,7 +21,8 @@
 //!  It is taken at the order's step 1,
 //!  which is why this file is the completion's first call and not the entry's:
 //!  the entry is one part of the order and the claim has to outlast every part.
-//!  A held slot is refused rather than queued,
+//!  A typed removal waits a bounded time for a removal of the same slot to end,
+//!  and any other holder is refused rather than queued,
 //!  and a removal that is killed before its last step leaves a claim whose owner no longer runs,
 //!  which the next command takes over under the claim's own rule,
 //!  so nothing is left to clean up by hand.
@@ -68,10 +69,12 @@ use std::os::unix::ffi::OsStrExt;
 use std::time::Duration;
 /// Import the one taker the add and the removal share.
 /// What:
-///  `take_the_slot_claim_over_a_try_to_settle` takes the slot's claim,
+///  `take_the_slot_claim_over_a_try_to_settle_with_purpose` takes the slot's claim,
 ///  asking a running try of the commit service to let go while it looks again.
 /// Why:
-///  A removal waits for a try's claim and for no other owner's,
+///  A removal waits for a try's claim and,
+/// in its order,
+/// for a removal of the same slot,
 ///  and it uses the same mechanism as an add.
 ///
 /// In TS you'd write (pseudocode):
@@ -290,6 +293,7 @@ pub fn take_the_removals_claim(
 /// ```ts
 /// const claim = takeTheClaimOverATryToSettle(commonDir, slot);
 /// ```
+#[cfg(test)]
 pub(crate) fn take_the_claim_over_a_try_to_settle(
     common_dir: &Path,
     slot: &str,

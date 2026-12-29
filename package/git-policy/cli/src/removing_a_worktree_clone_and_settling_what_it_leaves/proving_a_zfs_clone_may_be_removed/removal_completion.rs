@@ -191,6 +191,7 @@ pub(crate) fn complete_the_removal_waiting_for_a_claim_holder(
 /// check()
 /// return orderedRemoval(input, claim)
 /// ```
+#[cfg(test)]
 pub(crate) fn complete_after_check(
     input: &RemovalCompletion<'_>,
     check: &dyn Fn() -> Result<(), String>,

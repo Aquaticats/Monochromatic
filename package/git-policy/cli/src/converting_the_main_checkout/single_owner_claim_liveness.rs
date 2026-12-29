@@ -148,20 +148,6 @@ pub(crate) fn forced_act_since_of(record: &ClaimRecord) -> Option<&str> {
     };
 }
 
-/// What work a claim record says its owner does.
-/// Why:
-///  A typed removal waits only for a removal of the same slot,
-///  and the purpose is the one fact that says so.
-pub(crate) fn purpose_of(record: &ClaimRecord) -> ClaimPurpose {
-    return match record {
-        ClaimRecord::Owned {
-            purpose,
-            ..
-        } => *purpose,
-        ClaimRecord::Released => ClaimPurpose::AnythingElse,
-    };
-}
-
 /// This process's claim record.
 pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
     return own_record_for_a_process_that_makes_a_commands_own_removal();
@@ -200,6 +186,7 @@ pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
 /// ```ts
 /// const record = ownRecordWith({ forcedActSince: nowIso() });
 /// ```
+#[cfg(test)]
 pub(crate) fn own_record_of_a_forced_acts_child(moment: &str) -> Result<ClaimRecord, MigrateError> {
     return own_record_of_a_forced_acts_child_with_purpose(moment, ClaimPurpose::AnythingElse);
 }
