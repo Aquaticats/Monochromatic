@@ -326,7 +326,7 @@ fn trash_name(trash: &Trash) -> &str {
 /// the parent is kept out of every commit,
 /// so a person may keep their own directories there,
 /// and moving a directory nothing proves into this add's trash would let the service delete it.
-/// A trash only the stage holds is the kept trash of this add's earlier run or a second trash of it,
+/// A kept trash only the stage holds is the kept trash of this add's earlier run or a second trash of it,
 /// so it stays where it is.
 /// The parent is reached through the held handle of the snapshot and listed once,
 /// so a name that is not text is carried by its bytes.
@@ -366,12 +366,12 @@ pub(crate) fn inherited_trash_entries(
         if !is_trash_name(name_text) {
             continue;
         }
-        // A trash only the stage holds is this add's own kept trash or a second trash of this add, never one the source carried.
-        if !source_root.join(TRASH_PARENT).join(name_text).exists() {
-            continue;
-        }
         // A trash whose own manifest matches its directory is proved the wrapper's; one that cannot show it stays as it is.
-        if crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(stage, name_text).is_none() {
+        let Some(manifest) = crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(stage, name_text) else {
+            continue;
+        };
+        // A kept trash only the stage holds is this add's own kept trash or a second trash of this add, never one the source carried.
+        if manifest.kept && !source_root.join(TRASH_PARENT).join(name_text).exists() {
             continue;
         }
         found.push(Path::new(TRASH_PARENT).join(name));

@@ -1961,7 +1961,7 @@ run the real Git unchanged.
      which the service still empties so the next add does not inherit them.
      Only a trash whose own manifest proves the wrapper made it is moved;
      a trash that cannot prove it stays as it is,
-     and so does a trash only this add's stage holds.
+     and so does a kept trash only this add's stage holds.
      A trash made by a btrfs snapshot or by copying is emptied as before,
      and removing a worktree takes a kept trash with it even when the service is not running.
      Each removal runs at I/O priority class `idle`,

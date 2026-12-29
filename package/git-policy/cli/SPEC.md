@@ -2172,7 +2172,7 @@ so every other directory the parent holds whose own manifest matches its identit
 and the emptying that runs before this command returns covers it.
 A manifest an earlier release wrote still proves its trash.
 A trash directory that cannot show such a manifest stays where it is,
-and so does a trash only this add's stage holds,
+and so does a kept trash only this add's stage holds,
 such as the kept trash of this add's earlier run or a second trash of this add.
 Without the move,
 a proved trash a kill left before its emptying would be carried into a new worktree,
