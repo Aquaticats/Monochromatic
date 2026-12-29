@@ -189,6 +189,7 @@ pub fn undecided_commits(
 pub(crate) fn between_gate_reads_point(work_dir: &Path) -> String {
     return format!("between-the-gate-record-reads-of-{}", work_dir.display());
 }
+
 /// What:
 ///  Says durably that the gate of this commit kept it local,
 /// with the words of the verdict,
@@ -216,6 +217,9 @@ pub(crate) fn between_gate_reads_point(work_dir: &Path) -> String {
 ///  with nothing that holds its branch back,
 /// and the next push of the branch would publish it
 /// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`).
+/// The push reads undecided records first and refused ones second,
+/// so this order and `record_refusal`'s write of the refusal into the held record
+/// keep a refusal that lands between those reads in one of the two lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

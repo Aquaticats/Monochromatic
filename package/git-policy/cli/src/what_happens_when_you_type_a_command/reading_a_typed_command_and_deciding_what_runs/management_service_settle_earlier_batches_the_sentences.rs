@@ -307,7 +307,7 @@ pub(super) fn line_of(batch: &SettledBatch) -> String {
         ),
         Handled::Dropped => format!("dropped the intent of batch {seq} in {journal}\n"),
         Handled::Held => format!(
-            "left batch {seq} in {journal} held behind a reference lock: its branch has not moved, and the next command that finds the lock gone moves it\n"
+            "left batch {seq} in {journal} held: a Git process that moves the branch still runs, and the batch is decided at the next landing\n"
         ),
     };
 }

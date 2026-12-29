@@ -24,7 +24,10 @@ use super::service_work_git_handlers::GitHandlers;
 use super::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::blocked_verdicts;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::{
+    blocked_verdicts,
+    undecided_commits,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::AutoPushOutcome;
@@ -59,26 +62,28 @@ pub(crate) fn push(
 }
 
 /// What:
-///  The verdicts a post-commit gate kept,
-///  read from the worktree whose home directory is the job's state.
-/// Why:
-///   A job of the blocking pool takes a state and a plain function;
-///  the state is the path so the job owns everything it reads.
-fn blocked_verdicts_of(work: PathBuf) -> Vec<BlockedVerdict> {
-    return blocked_verdicts(work.as_path());
-}
-
-/// What:
-///  The commits of one branch whose held record says its gate has not decided,
-///  read from the worktree and branch the job's state names.
+///  The commits of one branch whose gate has not decided and the verdicts a gate kept,
+///  read from the worktree and branch the job's state names,
+///  undecided first and refused second.
 /// Why:
 ///   A job of the blocking pool takes a state and a plain function;
 ///  the state owns the path and the branch so the job owns everything it reads.
-fn undecided_commits_of((work, branch): (PathBuf, String)) -> Vec<String> {
-    return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::undecided_commits(
-        work.as_path(),
-        branch.as_str(),
+///  A gate writes its refusal into the held record and its durable verdict record before it gives the held record up
+///  (`work_item_holding.rs`,
+///  `service_handoff.rs`),
+///  so a refusal between these two reads is still in one list:
+///  a record still undecided was read in the first,
+///  and one already refused is in the second through its verdict record
+///  or the refusal its held record states.
+fn gate_records_of((work, branch): (PathBuf, String)) -> (Vec<String>, Vec<BlockedVerdict>) {
+    let undecided: Vec<String> = undecided_commits(work.as_path(), branch.as_str());
+    // A control holds the push here, between the two reads, so a gate can refuse in that window.
+    #[cfg(test)]
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
     );
+    let blocked: Vec<BlockedVerdict> = blocked_verdicts(work.as_path());
+    return (undecided, blocked);
 }
 
 pub(super) fn push_awaiting<'a>(
@@ -138,60 +143,37 @@ pub(super) fn push_awaiting<'a>(
                 ));
             }
         };
-        // The verdicts a post-commit gate kept are the worktree's own records: they are what makes this push stop before a commit the
-        //  gate refused, however far the branch has moved since. Each read is a job of the blocking pool awaited within the after-commit
-        //  work's state ceiling, so a disk or a mount that stopped answering holds neither a runtime worker nor the push with no end.
+        // The verdicts a post-commit gate kept and the commits whose own gate still runs are the worktree's own records:
+        //  they are what makes this push stop before a commit the gate refused or still checks, however far the branch has moved.
+        // The undecided records are read before the refused ones, in one job: a gate writes its refusal into the held record and
+        //  its durable verdict record before it gives the held record up (`work_item_holding.rs`, `service_handoff.rs`), so a
+        //  refusal that lands between the two reads is still in one list. The job of the blocking pool is awaited within the
+        //  after-commit work's state ceiling, so a disk or a mount that stopped answering holds neither a runtime worker nor the
+        //  push with no end.
         let work: PathBuf = work_directory(newest.git_dir.as_path());
-        let blocked: Vec<BlockedVerdict> = match run_a_job_awaited_no_longer_than(
-            AFTER_COMMIT_STATE_CEILING,
-            work.clone(),
-            blocked_verdicts_of,
-        )
-        .await
-        {
-            TheAnswerOfAJobAwaited::Ran(verdicts) => verdicts,
-            TheAnswerOfAJobAwaited::NotRun => {
-                return Verdict::Retry(format!(
-                    "the commit {} was not pushed: the gate records of this worktree could not be read, because no place of the process's blocking pool came within {AFTER_COMMIT_STATE_CEILING:?}. Nothing of this branch was sent, and the push is tried again",
-                    newest.oid
-                ));
-            }
-            TheAnswerOfAJobAwaited::NoAnswer => {
-                return Verdict::Retry(format!(
-                    "the commit {} was not pushed: the gate records of this worktree gave no answer within {AFTER_COMMIT_STATE_CEILING:?}, so what a gate decided is not known. Nothing of this branch was sent, and the push is tried again",
-                    newest.oid
-                ));
-            }
-        };
-        // A control holds the push here, between its reads of the gate records, so a gate can refuse in that window.
-        #[cfg(test)]
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(
-            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
-        );
-        // A commit whose own gate still runs is not decided either, and a push of the branch sends every commit up to the tip: the
-        //  record is what keeps the tip where the gate has not answered yet (`work_item_holding.rs`).
         let branch: String = String::from(newest.branch_ref.as_str());
-        let undecided: Vec<String> = match run_a_job_awaited_no_longer_than(
-            AFTER_COMMIT_STATE_CEILING,
-            (work.clone(), branch),
-            undecided_commits_of,
-        )
-        .await
-        {
-            TheAnswerOfAJobAwaited::Ran(commits) => commits,
-            TheAnswerOfAJobAwaited::NotRun => {
-                return Verdict::Retry(format!(
-                    "the commit {} was not pushed: the held records of this branch could not be read, because no place of the process's blocking pool came within {AFTER_COMMIT_STATE_CEILING:?}. Nothing of this branch was sent, and the push is tried again",
-                    newest.oid
-                ));
-            }
-            TheAnswerOfAJobAwaited::NoAnswer => {
-                return Verdict::Retry(format!(
-                    "the commit {} was not pushed: the held records of this branch gave no answer within {AFTER_COMMIT_STATE_CEILING:?}, so no push can tell which commits of it a gate still holds. Nothing of this branch was sent, and the push is tried again",
-                    newest.oid
-                ));
-            }
-        };
+        let (undecided, blocked): (Vec<String>, Vec<BlockedVerdict>) =
+            match run_a_job_awaited_no_longer_than(
+                AFTER_COMMIT_STATE_CEILING,
+                (work, branch),
+                gate_records_of,
+            )
+            .await
+            {
+                TheAnswerOfAJobAwaited::Ran((undecided, blocked)) => (undecided, blocked),
+                TheAnswerOfAJobAwaited::NotRun => {
+                    return Verdict::Retry(format!(
+                        "the commit {} was not pushed: the gate records of this worktree could not be read, because no place of the process's blocking pool came within {AFTER_COMMIT_STATE_CEILING:?}. Nothing of this branch was sent, and the push is tried again",
+                        newest.oid
+                    ));
+                }
+                TheAnswerOfAJobAwaited::NoAnswer => {
+                    return Verdict::Retry(format!(
+                        "the commit {} was not pushed: the gate records of this worktree gave no answer within {AFTER_COMMIT_STATE_CEILING:?}, so what a gate decided is not known. Nothing of this branch was sent, and the push is tried again",
+                        newest.oid
+                    ));
+                }
+            };
         let mut output: Vec<u8> = Vec::new();
         return match push_once_awaiting(
             &git,
