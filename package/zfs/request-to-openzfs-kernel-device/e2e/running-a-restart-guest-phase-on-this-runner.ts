@@ -206,8 +206,11 @@ export async function restartGuest({
    */
   const script = [
     'set -eu',
+    `export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib`,
+    `export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `podman stop --time ${String(CONTAINER_STOP_SECONDS,)} ${GUEST_CONTAINER}`,
-    `LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin zpool export -f ${POOL} || true`,
+    `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then zpool export -f ${POOL}; fi`,
+    `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then echo "the pool ${POOL} is still imported after the export, so the next systemd boot would not import it anew; zpool status says:" >&2; zpool status ${POOL} >&2; exit 1; fi`,
     `podman start ${GUEST_CONTAINER}`,
     waitForBootScript(label,),
   ].join('\n',);
