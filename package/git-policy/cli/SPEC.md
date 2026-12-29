@@ -24635,13 +24635,13 @@ as it takes none of the other notices.
 A held record is settled when Git proves its commit reached the remote.
 The question is put to the local repository alone,
 because a command asks no remote:
-the remote-tracking reference of the branch's push destination (the branch the service pushes to,
+the remote-tracking reference of the branch's push destination names the ref the branch's pushes update
+(the branch the service pushes to,
 as "Destination" decides;
-from one function that the held line,
+one function serves the held line,
 the queued line,
 the held-back line,
-the hand-over and the repair all ask)
-names the ref the branch's pushes update,
+the hand-over and the repair),
 and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it
 (`held_push_commit_on_the_remote.rs`).
 A `merge-base` that exits other than `0` or `1`,
