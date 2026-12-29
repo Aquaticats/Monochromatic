@@ -412,7 +412,7 @@ pub fn run_the_units_arm() {
         reload.said
     );
 
-    property_holds(BOOT_GATE_UNIT_NAME, "TimeoutStartUSec", "5min");
+    property_holds(BOOT_GATE_UNIT_NAME, "TimeoutStartUSec", "6min");
     property_holds(BOOT_GATE_UNIT_NAME, "TimeoutStopUSec", "1min");
     property_holds(BOOT_GATE_UNIT_NAME, "Wants", PROVIDER_UNIT_NAME);
     property_holds(BOOT_GATE_UNIT_NAME, "After", PROVIDER_UNIT_NAME);
