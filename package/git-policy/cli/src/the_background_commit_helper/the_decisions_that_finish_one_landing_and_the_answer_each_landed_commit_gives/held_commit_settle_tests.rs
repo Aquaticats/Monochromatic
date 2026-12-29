@@ -139,6 +139,82 @@ fn held_batch(
     git(repo, &["reset", "--hard", "--quiet", base.as_str()]);
     // The person's worktree still holds the bytes the commit captured: the commit took them and the branch has not moved.
     std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit stays in the worktree");
+    return record_held(root, repo, base.as_str(), held_commit.as_str(), context);
+}
+
+/// What:
+///  A held commit whose object carries a signature header,
+///  on a branch that has not moved.
+/// Why:
+///  A signed commit cannot be written again with its signature,
+///  so a moved branch must leave it kept and name the command that lands it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldSignedBatch(root, repo); // held.new has a gpgsig header
+/// ```
+fn held_signed_batch(
+    root: &Path,
+    repo: &Path,
+    context: &GitContext,
+) -> Held {
+    let base: String = head_of(repo);
+    std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit");
+    git(repo, &["add", "--", EDITED]);
+    git(repo, &["commit", "--quiet", "--message", HELD_SUBJECT]);
+    let unsigned: String = head_of(repo);
+    let raw: String = git_text(repo, &["cat-file", "commit", unsigned.as_str()]);
+    let Some((header, message)) = raw.split_once("\n\n") else {
+        panic!("the commit object has a header and a message");
+    };
+    let signed: String = format!(
+        "{header}\ngpgsig -----BEGIN PGP SIGNATURE-----\n -----END PGP SIGNATURE-----\n\n{message}\n"
+    );
+    let object: PathBuf = repo.join(".git/signed-commit-object");
+    std::fs::write(object.as_path(), signed.as_bytes()).expect("the signed commit object");
+    let held_commit: String = git_text(
+        repo,
+        &[
+            "hash-object",
+            "-t",
+            "commit",
+            "-w",
+            "--",
+            object.to_str().expect("UTF-8 path"),
+        ],
+    );
+    let _removed: std::io::Result<()> = std::fs::remove_file(object.as_path());
+    git(
+        repo,
+        &[
+            "update-ref",
+            "--no-deref",
+            kept_reference(1).as_str(),
+            held_commit.as_str(),
+        ],
+    );
+    git(repo, &["reset", "--hard", "--quiet", base.as_str()]);
+    std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit stays in the worktree");
+    return record_held(root, repo, base.as_str(), held_commit.as_str(), context);
+}
+
+/// What:
+///  The intent,
+///  the start witness and the held record of a commit kept off the branch at `base`.
+/// Why:
+///  Both the unsigned and signed held-commit fixtures leave the same settlement state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = recordHeld(root, repo, base, heldCommit, context);
+/// ```
+fn record_held(
+    root: &Path,
+    repo: &Path,
+    base: &str,
+    held_commit: &str,
+    context: &GitContext,
+) -> Held {
     let git_dir: PathBuf = repo.join(".git");
     let journal: PathBuf = root.join("journal");
     std::fs::create_dir_all(journal.as_path()).expect("the journal");
@@ -147,10 +223,10 @@ fn held_batch(
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
         reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
-        old: base.clone(),
-        new: held_commit.clone(),
+        old: base.to_string(),
+        new: held_commit.to_string(),
         ids: vec![String::from("request-1")],
-        commits: vec![held_commit.clone()],
+        commits: vec![held_commit.to_string()],
         holders: vec![String::new()],
         paths: vec![EDITED.as_bytes().to_vec()],
         derived: false,
@@ -359,6 +435,94 @@ fn a_held_commit_that_conflicts_keeps_its_record_and_names_the_paths() {
     assert_eq!(
         subjects(repo.as_path(), 2),
         format!("{OTHER_SUBJECT}\nbase"),
+        "the branch is left as the other session made it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A signed held commit lands on the branch it was made for,
+///  moving the branch and installing its index entries as any held commit does.
+/// Why:
+///  A signature stops a commit being written again on a moved branch,
+///  not the commit landing on the branch it was prepared on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldSignedBatch(root, repo); expect(one(held)).toEqual({ landed: held.new }); expect(status()).toBe('');
+/// ```
+#[test]
+fn a_signed_held_commit_lands_on_the_branch_it_was_made_for() {
+    let (root, repo, context) = repository("held-settle-signed-lands");
+    let held: Held = held_signed_batch(root.as_path(), repo.as_path(), &context);
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    assert_eq!(
+        settled,
+        Settled::Landed {
+            commit: held.new.clone()
+        }
+    );
+    assert_eq!(head_of(repo.as_path()), held.new);
+    assert_eq!(
+        git_text(repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the index caught up with the signed commit"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A signed held commit whose branch another session moved settles as kept without taking the index lock.
+/// Why:
+///  The settlement only refuses to carry the signed commit,
+///  and holding the index lock while it reads blocks another command that waits for it
+///  and can fail that command after Git wrote part of its own merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// moveMain(); at('held-before-a-settlement-decides', () => sawLock = exists('index.lock')); expect(one(held)).toBeCannot('signed'); expect(sawLock).toBe(false);
+/// ```
+#[test]
+fn a_signed_commit_that_cannot_be_carried_takes_no_index_lock() {
+    let (root, repo, context) = repository("held-settle-signed-no-index-lock");
+    let held: Held = held_signed_batch(root.as_path(), repo.as_path(), &context);
+    std::fs::write(repo.join(OTHER), b"the other edit\n").expect("the other session's file");
+    git(repo.as_path(), &["add", "--", OTHER]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", OTHER_SUBJECT],
+    );
+    let other_head: String = head_of(repo.as_path());
+    let index_lock: PathBuf = repo.join(".git/index.lock");
+    let saw_lock: std::rc::Rc<std::cell::Cell<bool>> =
+        std::rc::Rc::new(std::cell::Cell::new(false));
+    let seen: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::clone(&saw_lock);
+    let watched: PathBuf = index_lock.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "held-before-a-settlement-decides",
+        std::rc::Rc::new(move || {
+            if watched.exists() {
+                seen.set(true);
+            }
+        }),
+    );
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    assert!(
+        matches!(&settled, Settled::Cannot { because, .. } if because.contains("is signed")),
+        "the signed commit stays kept: {settled:?}"
+    );
+    assert!(
+        !saw_lock.get(),
+        "the settlement takes no index lock when it cannot land: {settled:?}"
+    );
+    assert!(
+        !index_lock.exists(),
+        "no index lock stands after the settlement refuses: {settled:?}"
+    );
+    assert_eq!(
+        head_of(repo.as_path()),
+        other_head,
         "the branch is left as the other session made it"
     );
     remove(root.as_path());
