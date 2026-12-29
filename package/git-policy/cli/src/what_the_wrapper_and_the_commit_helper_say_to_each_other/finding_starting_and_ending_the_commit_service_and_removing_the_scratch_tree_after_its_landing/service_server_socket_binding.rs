@@ -66,16 +66,16 @@ pub fn address_text(address: &Bind) -> String {
 /// const listener = bind(address)
 /// ```
 pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
-    let listener: UnixListener = match address {
+    return match address {
         #[cfg(target_os = "linux")]
         Bind::Abstract(name) => {
             use std::os::linux::net::SocketAddrExt;
             let socket = std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes())?;
-            UnixListener::bind_addr(&socket)?
+            UnixListener::bind_addr(&socket)
         }
         #[cfg(not(target_os = "linux"))]
-        Bind::Abstract(_) => return Err(std::io::Error::other("abstract sockets need Linux")),
-        Bind::Path(path) => bind_path(path)?,
+        Bind::Abstract(_) => Err(std::io::Error::other("abstract sockets need Linux")),
+        Bind::Path(path) => bind_path(path),
         Bind::Inherited => {
             use std::os::fd::FromRawFd;
             ensure_socket_passed_in(
@@ -84,41 +84,9 @@ pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
                 std::process::id(),
             )?;
             // SAFETY: the manager passed this descriptor to this process and nothing else in the process owns it.
-            unsafe { UnixListener::from_raw_fd(INHERITED_DESCRIPTOR) }
+            Ok(unsafe { UnixListener::from_raw_fd(INHERITED_DESCRIPTOR) })
         }
     };
-    keep_close_on_exec(&listener)?;
-    return Ok(listener);
-}
-
-/// What:
-///  Marks the listening descriptor close-on-exec.
-/// Why:
-///  The service manager passes a listening socket without close-on-exec,
-///  so every Git child the service starts would inherit the listening socket and keep the worktree's address taken after a kill,
-///  and the next service would fail to listen at it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// keepCloseOnExec(listener); // fcntl(fd, F_SETFD, FD_CLOEXEC)
-/// ```
-fn keep_close_on_exec(listener: &UnixListener) -> std::io::Result<()> {
-    use std::os::fd::AsRawFd;
-    let descriptor: i32 = listener.as_raw_fd();
-    // SAFETY: `fcntl` with `F_GETFD` and `F_SETFD` takes an integer descriptor and a flags word and reads no memory.
-    let flags: i32 = unsafe { libc::fcntl(descriptor, libc::F_GETFD) };
-    if flags < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    if flags & libc::FD_CLOEXEC != 0 {
-        return Ok(());
-    }
-    // SAFETY: as above; the descriptor belongs to this listener and the flag is set on it alone.
-    let set: i32 = unsafe { libc::fcntl(descriptor, libc::F_SETFD, flags | libc::FD_CLOEXEC) };
-    if set < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    return Ok(());
 }
 
 /// Whether the service manager passed this process a listening socket:

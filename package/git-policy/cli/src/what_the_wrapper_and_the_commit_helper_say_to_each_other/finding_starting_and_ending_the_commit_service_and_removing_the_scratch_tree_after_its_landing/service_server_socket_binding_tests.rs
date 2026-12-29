@@ -188,38 +188,3 @@ fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
     // Let the listener go, as its own scope ends.
     drop(taken);
 }
-
-/// What:
-///  The listening descriptor is close-on-exec even when it was handed over without that flag.
-/// Why:
-///  A service manager passes the listening socket without close-on-exec,
-///  so a child Git the service starts inherits it and keeps the worktree's address taken after the service is killed.
-#[test]
-fn a_listener_handed_over_without_close_on_exec_is_made_close_on_exec() {
-    use std::os::fd::AsRawFd;
-    let root: PathBuf =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(
-            "bind-close-on-exec",
-            usize::MAX,
-        );
-    let path: PathBuf = root.join("3f9a.sock");
-    let listener: UnixListener = UnixListener::bind(path.as_path()).expect("a listener");
-    let descriptor: i32 = listener.as_raw_fd();
-    // SAFETY: `fcntl` with `F_GETFD` and `F_SETFD` takes an integer descriptor and a flags word and reads no memory.
-    let flags: i32 = unsafe { libc::fcntl(descriptor, libc::F_GETFD) };
-    assert!(
-        flags >= 0,
-        "the descriptor's flags: {}",
-        std::io::Error::last_os_error()
-    );
-    // SAFETY: as above; this stands in for the service manager's descriptor, which has no close-on-exec.
-    let _cleared: i32 =
-        unsafe { libc::fcntl(descriptor, libc::F_SETFD, flags & !libc::FD_CLOEXEC) };
-    keep_close_on_exec(&listener).expect("the flag is set");
-    // SAFETY: as above; the read only asks the descriptor's flags.
-    let after: i32 = unsafe { libc::fcntl(descriptor, libc::F_GETFD) };
-    assert!(
-        after >= 0 && after & libc::FD_CLOEXEC != 0,
-        "the listening descriptor is close-on-exec: {after}"
-    );
-}
