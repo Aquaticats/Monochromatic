@@ -224,23 +224,22 @@ pub(crate) fn decision_for(
     git: &GitContext,
     intent: &Intent,
 ) -> Option<Recovery> {
-    let mut current: String = current_value(git, intent)?;
-    // What: A branch that still names the old commit while a Git child using this repository runs
-    //       `update-ref ... --stdin` waits, bounded, for that child to end before deciding the batch never landed.
+    // What: A Git child using this repository that runs `update-ref ... --stdin` is waited for, bounded, by its pidfd
+    //       before the branch is read and the batch decided.
     // Why:  A kill of the service does not stop its Git child at once, and a Drop decided here would remove the intent of
     //       a commit that the child then moves onto the branch, leaving its index update unrecorded and moving no more.
-    //       The wait is on the process itself by its pidfd: an ordinary commit finds no such child and decides at once.
-    if current == intent.old {
-        let until: std::time::Instant =
-            std::time::Instant::now()
-                + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
-        if let Some(pid) = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), until) {
-            if !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, until) {
-                return Some(Recovery::Hold);
-            }
-            current = current_value(git, intent)?;
+    //       The child is looked for before the branch is read, so a child that ends between the read and the look cannot
+    //       leave a stale old branch behind: if it was alive it is waited for, and if it had ended the read sees its move.
+    //       The wait is on the process itself by its pidfd; an ordinary commit finds no such child and reads once.
+    let until: std::time::Instant =
+        std::time::Instant::now()
+            + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
+    if let Some(pid) = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), until) {
+        if !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, until) {
+            return Some(Recovery::Hold);
         }
     }
+    let mut current: String = current_value(git, intent)?;
     let decided_without_ancestry: bool =
         current.is_empty() || current == intent.old || current == intent.new;
     let ancestor: bool = if decided_without_ancestry {
