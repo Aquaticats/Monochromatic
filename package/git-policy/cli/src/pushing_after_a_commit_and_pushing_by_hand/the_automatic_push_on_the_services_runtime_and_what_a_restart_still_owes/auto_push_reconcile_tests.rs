@@ -1703,7 +1703,7 @@ fn a_branch_that_does_not_exist_locally_is_named_as_missing() {
     let result = await_it(
         crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_pushed_branch_advance::advance_pushed_branch_awaiting(
             &push_git(&s.local),
-            Some("refs/heads/missing"),
+            "refs/heads/missing",
             &landed,
             &target,
             crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
@@ -1726,12 +1726,17 @@ fn a_locked_branch_reference_is_named_as_locked() {
     let target = fetched_remote_tip(&s);
     git(&s.local, &["branch", "feat", "HEAD"]);
     let feat = text_of(&s.local, &["rev-parse", "refs/heads/feat"]);
-    let lock = s.local.join(".git").join("refs").join("heads").join("feat.lock");
+    let lock = s
+        .local
+        .join(".git")
+        .join("refs")
+        .join("heads")
+        .join("feat.lock");
     std::fs::write(&lock, "locked\n").expect("lock file");
     let result = await_it(
         crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_pushed_branch_advance::advance_pushed_branch_awaiting(
             &push_git(&s.local),
-            Some("refs/heads/feat"),
+            "refs/heads/feat",
             &feat,
             &target,
             crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
@@ -1759,11 +1764,7 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
     let shim = s.root.join("git-removed-after-publish");
-    std::fs::write(
-        &shim,
-        "#!/bin/sh\nexec /usr/bin/git \"$@\"\n",
-    )
-    .expect("shim");
+    std::fs::write(&shim, "#!/bin/sh\nexec /usr/bin/git \"$@\"\n").expect("shim");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -1787,7 +1788,9 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
         signal: None,
         output: String::from(" ! [rejected] main -> main (fetch first)"),
     };
-    let mut push_merge = |destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
+    let mut push_merge = |destination: &Destination,
+                          merge_oid: &str|
+     -> Result<PushAttempt, SingleFlightError> {
         let spec = format!("{merge_oid}:{}", destination.merge_ref);
         git(&s.local, &["push", "--quiet", "origin", &spec]);
         std::fs::remove_file(&shim_for_removal).expect("the Git program is gone after the publish");
@@ -1808,11 +1811,17 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
     let attempt = finished(integrated);
     assert_eq!(attempt.exit_code, 0, "{}", attempt.output);
     assert!(
-        attempt.output.contains("the merge is published, the branch did not follow, because"),
+        attempt
+            .output
+            .contains("the merge is published, the branch did not follow, because"),
         "{}",
         attempt.output
     );
-    assert!(attempt.output.contains("was published"), "{}", attempt.output);
+    assert!(
+        attempt.output.contains("was published"),
+        "{}",
+        attempt.output
+    );
     assert!(
         attempt.output.contains("could not be started"),
         "{}",

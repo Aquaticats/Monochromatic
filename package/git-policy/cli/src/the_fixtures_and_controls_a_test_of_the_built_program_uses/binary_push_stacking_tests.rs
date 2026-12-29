@@ -924,7 +924,6 @@ fn a_typed_push_from_a_detached_head_moves_the_pushed_branch_and_leaves_head() {
     remove(&fixture);
 }
 
-
 /// Make the pushing repository stand on a branch whose commit conflicts with the remote's `main`,
 /// while `HEAD:main` is the refspec the push sends.
 fn head_main_conflict_race(fixture: &Fixture) -> Race {
@@ -977,10 +976,7 @@ fn a_typed_push_reconcile_succeeds_beside_a_deleted_registered_worktree() {
         oid(&fixture, race.origin.as_path(), "refs/heads/main"),
         "the branch follows the published merge: {stderr}"
     );
-    assert!(
-        stderr.contains("the merge is published"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("was published"), "{stderr}");
     remove(&fixture);
 }
 
@@ -1003,11 +999,7 @@ fn a_typed_push_reconcile_refuses_to_move_a_branch_a_deleted_worktree_is_rebasin
             "feat/topic",
         ],
     );
-    let stopped = run_direct(
-        &fixture,
-        linked.as_path(),
-        &["rebase", "main"],
-    );
+    let stopped = run_direct(&fixture, linked.as_path(), &["rebase", "main"]);
     assert_ne!(stopped.code, Some(0), "the rebase stops on the conflict");
     std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
     let branch_before = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
@@ -1023,14 +1015,8 @@ fn a_typed_push_reconcile_refuses_to_move_a_branch_a_deleted_worktree_is_rebasin
         branch_before,
         "the branch stays where the stopped rebase left it: {stderr}"
     );
-    assert!(
-        stderr.contains("is rebasing feat/topic"),
-        "{stderr}"
-    );
-    assert!(
-        stderr.contains("the merge is published"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("is rebasing feat/topic"), "{stderr}");
+    assert!(stderr.contains("was published"), "{stderr}");
     remove(&fixture);
 }
 
@@ -1052,10 +1038,7 @@ fn a_typed_push_reconcile_head_main_conflict_names_the_pushed_branch() {
         stderr.contains("merge origin/main into feature"),
         "{stderr}"
     );
-    assert!(
-        stderr.contains("push again the same way"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("push again the same way"), "{stderr}");
     remove(&fixture);
 }
 
@@ -1110,14 +1093,8 @@ fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
     );
     let stderr = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
-    assert!(
-        stderr.contains("the branch does not exist"),
-        "{stderr}"
-    );
-    assert!(
-        stderr.contains("the merge is published"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("the branch does not exist"), "{stderr}");
+    assert!(stderr.contains("was published"), "{stderr}");
     let missing = run_direct(
         &fixture,
         race.repo.as_path(),
