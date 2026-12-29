@@ -286,6 +286,7 @@ impl GitHandlers {
             Vec<(std::ffi::OsString, std::ffi::OsString)>,
         ) = self.push_environment_of(programs.as_ref());
         return PushGit {
+            global_prefix: Vec::new(),
             real_git: self.context.real_git.clone(),
             lfs: read_config_snapshot(&self.context, cwd.as_path())
                 .as_ref()
@@ -321,6 +322,7 @@ impl GitHandlers {
             Vec<(std::ffi::OsString, std::ffi::OsString)>,
         ) = self.push_environment_of(programs.as_ref());
         return PushGit {
+            global_prefix: Vec::new(),
             real_git: self.context.real_git.clone(),
             lfs: read_config_snapshot_awaiting(&self.context, cwd.as_path())
                 .await

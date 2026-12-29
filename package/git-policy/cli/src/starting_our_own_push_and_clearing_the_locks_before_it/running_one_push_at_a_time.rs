@@ -55,6 +55,23 @@ pub struct PushGit {
     /// Whether the pushes of this coordinator must upload LFS objects first (`lfs_bounded_push`);
     /// queries and fetches never do.
     pub lfs: bool,
+    /// The caller's global options before the subcommand,
+    /// with the directory changes already applied to `cwd` and left out,
+    /// so every query and push this Git starts works in the repository the typed command selected.
+    pub(crate) global_prefix: Vec<OsString>,
+}
+
+/// The arguments Git receives:
+/// the repository's global options first,
+/// then the query's own words.
+fn with_global_prefix(
+    git: &PushGit,
+    arguments: &[OsString],
+) -> Vec<OsString> {
+    let mut all: Vec<OsString> = Vec::with_capacity(git.global_prefix.len() + arguments.len());
+    all.extend_from_slice(git.global_prefix.as_slice());
+    all.extend_from_slice(arguments);
+    return all;
 }
 
 /// What:
@@ -73,9 +90,10 @@ pub fn git_command(
     arguments: &[OsString],
 ) -> Command {
     let mut command = Command::new(&git.real_git);
+    let all: Vec<OsString> = with_global_prefix(git, arguments);
     crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(
         &mut command,
-        arguments,
+        all.as_slice(),
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner::Wrapper,
     );
     let mut in_place = in_push_environment(command, git);
@@ -205,9 +223,10 @@ pub fn run_query(
     git: &PushGit,
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
+    let all: Vec<OsString> = with_global_prefix(git, arguments);
     // An exact read-only command line the in-process readers know costs no Git process.
     if let Some((code, stdout, stderr)) = crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_complete(
-        arguments,
+        all.as_slice(),
         git.cwd.as_path(),
         crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
             git.environment.as_slice(),
@@ -223,7 +242,7 @@ pub fn run_query(
     }
     return run_bounded_query(
         git_command(git, arguments),
-        describe_arguments(arguments).as_str(),
+        describe_arguments(all.as_slice()).as_str(),
         query_window(&git.environment),
         STOP_GRACE,
         git.environment.as_slice(),
@@ -249,9 +268,10 @@ pub async fn run_query_awaiting(
     git: &PushGit,
     arguments: &[OsString],
 ) -> Result<QueryOutput, SingleFlightError> {
+    let all: Vec<OsString> = with_global_prefix(git, arguments);
     // An exact read-only command line the in-process readers know costs no Git process.
     if let Some((code, stdout, stderr)) = crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_complete(
-        arguments,
+        all.as_slice(),
         git.cwd.as_path(),
         crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git(
             git.environment.as_slice(),
@@ -267,7 +287,7 @@ pub async fn run_query_awaiting(
     }
     return run_bounded_query_awaiting(
         git_command(git, arguments),
-        describe_arguments(arguments).as_str(),
+        describe_arguments(all.as_slice()).as_str(),
         query_window(&git.environment),
         STOP_GRACE,
         git.environment.as_slice(),

@@ -145,6 +145,7 @@ fn push_git(root: &Path) -> PushGit {
     .collect();
     environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: std::path::PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment,

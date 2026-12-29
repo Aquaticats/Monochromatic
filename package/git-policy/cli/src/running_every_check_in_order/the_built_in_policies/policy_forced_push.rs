@@ -82,6 +82,8 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     rejected,
 };
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     common_directory,
@@ -219,14 +221,22 @@ where
             return clean();
         }
     };
-    let cwd: PathBuf = match push_directory(&location.identity, start_directory) {
-        Ok(found) => found,
-        Err(reason) => {
-            notices.push(unchecked_push_message(reason.as_str()));
-            return clean();
-        }
+    let mut context = facts.transaction_context();
+    let original_prefix: Vec<OsString> = context.global_prefix.clone();
+    let cwd: PathBuf = match start_directory {
+        Some(directory) => effective_directory(directory, original_prefix.as_slice()),
+        None => match push_directory(&location.identity, None) {
+            Ok(found) => found,
+            Err(reason) => {
+                notices.push(unchecked_push_message(reason.as_str()));
+                return clean();
+            }
+        },
     };
-    let context = facts.transaction_context();
+    let starting: &Path = start_directory.unwrap_or(cwd.as_path());
+    let repository_prefix: Vec<OsString> =
+        after_the_directory_changes(starting, original_prefix.as_slice());
+    context.global_prefix = repository_prefix.clone();
     if intent == PushIntent::BareNeedsConfigurationCheck {
         let Some(snapshot) = read_config_snapshot(&context, cwd.as_path()) else {
             notices.push(unreadable_configuration_message());
@@ -246,8 +256,9 @@ where
         cwd,
         environment: environment_with_overlay(environment, context.overlay.as_slice()),
         lfs: false,
+        global_prefix: repository_prefix,
     };
-    let refs: ProbedRefs = match probe(&git, context.global_prefix.as_slice(), region) {
+    let refs: ProbedRefs = match probe(&git, &[], region) {
         PushProbeResult::Refs(found) => found,
         PushProbeResult::Failed(PushProbeFailure::GitRefused) => {
             // Git itself refuses this push in the dry run, so the real command will refuse it too.

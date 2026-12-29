@@ -185,6 +185,7 @@ fn git_at(
         .cloned()
         .collect();
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: git.real_git.clone(),
         cwd: directory.to_path_buf(),
         environment,

@@ -7,6 +7,7 @@
 //!  the setting of a `-c`) must never be read as an option.
 
 use super::{
+    after_the_directory_changes,
     from_global_options,
     of_identity,
     of_paths,
@@ -311,5 +312,42 @@ fn a_location_names_the_repository_git_resolved() {
     assert_eq!(
         of_identity(&WorktreeIdentity::OutsideWorktree),
         Vec::<OsString>::new()
+    );
+}
+
+/// What:
+///  A relative repository named after a directory change is carried once,
+///  by the path it had from where the command was typed.
+/// Why:
+///  Git started again in the folder the chain ends in would read a kept `-C` or a relative `--git-dir` a second time
+///  and push another repository or none.
+#[test]
+fn a_relative_repository_after_a_directory_change_is_carried_once() {
+    assert_eq!(
+        text(
+            after_the_directory_changes(
+                Path::new("/typed"),
+                arguments(&[
+                    "-c",
+                    "push.default=current",
+                    "-C",
+                    "inside",
+                    "--git-dir=.git",
+                    "--work-tree",
+                    "tree",
+                ])
+                .as_slice()
+            )
+            .as_slice()
+        ),
+        vec![
+            "-c",
+            "push.default=current",
+            "--git-dir",
+            "/typed/inside/.git",
+            "--work-tree",
+            "/typed/inside/tree",
+        ],
+        "the setting stays, the directory change is spent, and both paths are whole"
     );
 }

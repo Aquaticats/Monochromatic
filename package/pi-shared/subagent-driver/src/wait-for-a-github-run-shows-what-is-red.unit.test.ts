@@ -81,7 +81,7 @@ const LONG_LOG_BYTES = 9 * 1_048_576;
 /**
  The header every written list starts with.
  */
-const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
+const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated | attempt';
 
 /**
  How many characters of a run's commit the shared list keeps.
@@ -104,7 +104,10 @@ const TEST_GIT_AUTHOR_ENVIRONMENT: Readonly<Record<string, string>> = {
 };
 
 /**
- The stand-in `gh`: it serves the jobs answer and job logs a test plans, and logs every call's words.
+ The stand-in `gh`: it serves the current-run, jobs and job-log answers a test plans, and logs every call's words.
+
+ A test that plans no current-run answer gets the stand-in's own completed first attempt, which says only that this
+ stand-in serves the check and makes no claim about a real run.
 
  @example
  ```ts
@@ -125,6 +128,14 @@ const STAND_IN_GH_BODY = [
   '}',
   "const route = args.find(function isRoute(word) { return word.startsWith('repos/'); }) ?? '';",
   "const logsMatch = route.endsWith('/logs');",
+  "const runCheckMatch = route.includes('/actions/runs/') && !logsMatch;",
+  'if (runCheckMatch) {',
+  '  const answer = plan.run ?? { json: { run_attempt: 1, status: \'completed\' } };',
+  '  if (answer.stderr) process.stderr.write(answer.stderr);',
+  '  if (answer.json !== undefined) process.stdout.write(JSON.stringify(answer.json));',
+  '  else if (answer.stdout !== undefined) process.stdout.write(answer.stdout);',
+  '  process.exit(answer.status ?? 0);',
+  '}',
   'if (logsMatch) {',
   "  const parts = route.split('/');",
   '  const id = parts[parts.length - 2];',
@@ -229,6 +240,7 @@ async function setPlan({
 }: {
   readonly fixture: Fixture;
   readonly plan: {
+    readonly run?: Record<string, unknown>;
     readonly jobs?: Record<string, unknown>;
     readonly logs?: Readonly<Record<string, Record<string, unknown>>>;
   };
@@ -338,6 +350,7 @@ function listLineOf({
   workflow = 'push-checks',
   branch = 'main',
   event = 'push',
+  attempt = 1,
 }: {
   readonly id: number;
   readonly commit: string;
@@ -346,8 +359,39 @@ function listLineOf({
   readonly workflow?: string;
   readonly branch?: string;
   readonly event?: string;
+  readonly attempt?: number;
 },): string {
-  return `${String(id,)} ${status} ${conclusion} | ${workflow} | ${branch} | ${commit.slice(0, LIST_COMMIT_CHARACTERS,)} | ${event} | 2026-12-28T00:00:00Z | 2026-12-28T00:01:00Z`;
+  return `${String(id,)} ${status} ${conclusion} | ${workflow} | ${branch} | ${commit.slice(0, LIST_COMMIT_CHARACTERS,)} | ${event} | 2026-12-28T00:00:00Z | 2026-12-28T00:01:00Z | ${String(attempt,)}`;
+}
+
+/**
+ Waits for a condition to come true inside a bound.
+
+ @param request - what to wait for, how long and what to name when the bound passes
+ @returns nothing once the condition came true
+ @throws Error naming the condition when the bound passed without it
+ */
+async function waitUntil({
+  what,
+  condition,
+  timeoutMilliseconds = 5_000,
+}: {
+  readonly what: string;
+  readonly condition: () => Promise<boolean>;
+  readonly timeoutMilliseconds?: number;
+},): Promise<void> {
+  const deadline = Date.now() + timeoutMilliseconds;
+  /* oxlint-disable eslint/no-await-in-loop -- one condition, a short pause, then the next look at a file the command writes. */
+  for (;;) {
+    if (await condition()) {
+      return;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`the test timed out waiting for ${what}`,);
+    }
+    await wait(10,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
 }
 
 /**
@@ -536,14 +580,17 @@ await describe({
             const ran = await runWaiter({ fixture, runId: PUSH_CHECKS_RUN, },);
             expect(ran.status,).toBe(1,);
             const lines = ran.stdout.split('\n',);
-            expect(lines[0],).toBe(PUSH_CHECKS_LINE,);
+            expect(lines[0],).toBe(`${PUSH_CHECKS_LINE} | 1`,);
             expect(ran.stdout,).toContain(`red check package-tests (job ${String(PACKAGE_TESTS_JOB,)}):`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(PACKAGE_TESTS_JOB,)} --repo Aquaticats/Monochromatic`,);
             expect(ran.stdout,).toContain('red package/monorepo-task/core-exec: its test task ended with exit status 1',);
             expect(ran.stdout,).toContain('unit test file failed: src/depends.unit.test.ts',);
             expect(ran.stdout,).toContain(`red check rust-lint (job ${String(RUST_LINT_JOB,)}):`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(RUST_LINT_JOB,)} --repo Aquaticats/Monochromatic`,);
             expect(ran.stdout,).toContain('error: `began` shadows a previous, unrelated binding',);
             expect(ran.stdout,).toContain('--> src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_readiness_tests.rs:152:9',);
             expect(ran.stdout,).toContain(`red check rust-tests (job ${String(RUST_TESTS_JOB,)}):`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(RUST_TESTS_JOB,)} --repo Aquaticats/Monochromatic`,);
             expect(ran.stdout,).toContain('red package/zfs/request-to-openzfs-kernel-device: its test task ended with exit status 1',);
             expect(ran.stdout,).toContain('Error: the guest backend no longer holds: the recipe names no backend\'s shared folder of its own',);
             expect(ran.stdout,).not.toContain('//package/logger/core:build failed',);
@@ -558,11 +605,13 @@ await describe({
             await serveZfsWorktreeRedRun({ fixture, },);
             const ran = await runWaiter({ fixture, runId: ZFS_WORKTREE_RUN, },);
             expect(ran.status,).toBe(1,);
-            expect(ran.stdout.split('\n',)[0],).toBe(ZFS_WORKTREE_LINE,);
+            expect(ran.stdout.split('\n',)[0],).toBe(`${ZFS_WORKTREE_LINE} | 1`,);
             expect(ran.stdout,).toContain(`failed job ${String(ZFS_RED_SHARE_JOB)} "share (add-family 10)" (failure):`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(ZFS_RED_SHARE_JOB)} --repo Aquaticats/Monochromatic`,);
             expect(ran.stdout,).toContain('failed step 7 "Run one share of the ZFS add suite on this machine" (failure)',);
             expect(ran.stdout,).toContain('thread \'zfs_add_guest::unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself\' (5354) panicked at src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_unfinished_guest_tests.rs:134:5:',);
             expect(ran.stdout,).toContain(`failed job ${String(ZFS_CHECK_JOB)} "check every share and test" (failure):`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(ZFS_CHECK_JOB)} --repo Aquaticats/Monochromatic`,);
             expect(ran.stdout,).toContain('failed step 6 "Fail when a share or a test is missing or red" (failure)',);
             expect(ran.stdout,).toContain('Error: the add suite\'s ran names do not match the archive\'s names:');
           },
@@ -576,6 +625,7 @@ await describe({
             const ran = await runWaiter({ fixture, runId: ZFS_WORKTREE_RUN, },);
             expect(ran.status,).toBe(1,);
             expect(ran.stdout,).toContain(`step 7 "Run one share of the ZFS add suite on this machine" failed inside job ${String(ZFS_RED_SHARE_JOB)} "share (add-family 10)", which ended "success"`,);
+            expect(ran.stdout,).toContain(`gh run rerun --job ${String(ZFS_RED_SHARE_JOB)} --repo Aquaticats/Monochromatic`,);
           },
         },),
         it({
@@ -591,9 +641,33 @@ await describe({
             },);
             const ran = await runWaiter({ fixture, runId: PUSH_CHECKS_RUN, },);
             expect(ran.status,).toBe(1,);
-            expect(ran.stdout,).toBe(`${PUSH_CHECKS_LINE}\n`,);
+            expect(ran.stdout,).toBe(`${PUSH_CHECKS_LINE} | 1\n`,);
             expect(ran.stderr,).toContain(`could not read what failed from GitHub for run ${String(PUSH_CHECKS_RUN,)}`);
             expect(ran.stderr,).toContain('Bad Gateway');
+          },
+        },),
+        it({
+          name: 'says GitHub did not answer whether the completed run started again and goes on by the list',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({ fixture, lines: [PUSH_CHECKS_LINE,], },);
+            await setPlan({
+              fixture,
+              plan: {
+                run: { status: 1, stderr: 'gh: Bad Gateway (HTTP 502)\n', },
+                jobs: { json: { jobs: [], }, },
+              },
+            },);
+            const ran = await runWaiter({ fixture, runId: PUSH_CHECKS_RUN, },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stdout.split('\n',)[0],).toBe(`${PUSH_CHECKS_LINE} | 1`,);
+            expect(ran.stderr,).toContain('GitHub did not answer');
+            expect(ran.stderr,).toContain('Bad Gateway');
+            expect(ran.stderr,).toContain('going on by the list');
+            const log = await readFile(fixture.ghLog, 'utf8',);
+            expect(log.split('\n',).filter(function isRunCheck(line,) {
+              return line === `api repos/Aquaticats/Monochromatic/actions/runs/${String(PUSH_CHECKS_RUN,)}`;
+            },).length,).toBe(1,);
           },
         },),
         it({
@@ -674,15 +748,16 @@ await describe({
           },
         },),
         it({
-          name: 'asks GitHub nothing when the run succeeded',
+          name: 'asks GitHub once about a completed run and reads no jobs of a successful run',
           fn: async () => {
             await using fixture = await makeFixture();
-            const successLine = `99 completed success | push-checks | main | 123456789ab | push | 2026-12-28T00:00:00Z | 2026-12-28T00:01:00Z`;
+            const successLine = `99 completed success | push-checks | main | 123456789ab | push | 2026-12-28T00:00:00Z | 2026-12-28T00:01:00Z | 1`;
             await writeList({ fixture, lines: [successLine,], },);
+            await setPlan({ fixture, plan: {}, },);
             const ran = await runWaiter({ fixture, runId: 99, },);
             expect(ran.status,).toBe(0,);
             expect(ran.stdout,).toBe(`${successLine}\n`,);
-            expect(await readFile(fixture.ghLog, 'utf8',),).toBe('',);
+            expect(await readFile(fixture.ghLog, 'utf8',),).toBe('api repos/Aquaticats/Monochromatic/actions/runs/99\n',);
           },
         },),
         it({
@@ -744,6 +819,59 @@ await describe({
             expect(ran.status,).toBe(0,);
             expect(ran.stdout,).toBe(`${line}\n`,);
             expect(ran.stderr,).toBe('',);
+          },
+        },),
+        it({
+          name: 'waits when a covering run the list calls completed started again, and names the attempt',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const firstAttempt = listLineOf({
+              id: 100,
+              commit,
+              conclusion: 'failure',
+              attempt: 1,
+            },);
+            const secondAttempt = listLineOf({
+              id: 100,
+              commit,
+              attempt: 2,
+            },);
+            await writeList({ fixture, lines: [firstAttempt,], },);
+            await setPlan({
+              fixture,
+              plan: {
+                run: { json: { run_attempt: 2, status: 'in_progress', }, },
+              },
+            },);
+            const waiting = runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            await waitUntil({
+              what: 'the commit wait to ask GitHub about run 100',
+              condition: async () => {
+                const log = await readFile(fixture.ghLog, 'utf8',);
+                return log.split('\n',).some(function isRunCheck(line,) {
+                  return line === 'api repos/Aquaticats/Monochromatic/actions/runs/100';
+                },);
+              },
+              timeoutMilliseconds: 2_000,
+            },);
+            await writeList({ fixture, lines: [secondAttempt,], },);
+            const ran = await waiting;
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${secondAttempt}\n`,);
+            expect(ran.stderr,).toBe('',);
+            const log = await readFile(fixture.ghLog, 'utf8',);
+            expect(log.split('\n',).filter(function isRunCheck(line,) {
+              return line === 'api repos/Aquaticats/Monochromatic/actions/runs/100';
+            },).length,).toBe(1,);
           },
         },),
         it({

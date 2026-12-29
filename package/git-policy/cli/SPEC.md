@@ -22484,6 +22484,14 @@ When every reference still to send meets both conditions,
 nobody else's commit is in the way,
 and the push is made again with only those references,
 within the shared bound for a question put to a remote (`wait_after_failed_connection`).
+The repeat,
+the questions before and after it,
+and the merge between them run where the typed push ran.
+That is the directory the chain of `-C` options ends in,
+with no `GIT_DIR` or `GIT_WORK_TREE` added.
+The person's `--git-dir` and `--work-tree` options,
+and the person's environment variables,
+are carried there and resolved once.
 The bound's pause is slept before each repeat,
 so a decline whose value did not move pays no pause and a move pays the one bound's pause.
 If the noted value was already stale before the push began,
