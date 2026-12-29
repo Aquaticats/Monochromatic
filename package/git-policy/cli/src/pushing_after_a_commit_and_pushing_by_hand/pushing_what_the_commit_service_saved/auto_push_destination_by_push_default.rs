@@ -17,6 +17,12 @@
 
 /// Import the settings one branch is pushed by,
 /// and the push or skip they name.
+use super::auto_push_destination_by_followed_branch::{
+    followed_branch_elsewhere_note,
+    left_out_for_following_another_branch_elsewhere,
+    simple_setting_words,
+    skipped_followed_branch,
+};
 use super::auto_push_destination_settings::{
     Destination,
     NamedPush,
@@ -78,32 +84,21 @@ enum ByMode {
 ///   The two differ in one rule that decides whether the branch goes to the tracked branch or to its own name:
 /// `simple` pushes to the branch it tracks only when that branch bears the branch's own name
 ///  (`die_push_simple` in Git's `builtin/push.c`),
-///  pushes a differently named upstream under the branch's own name otherwise,
+///  pushes a differently named upstream under the branch's own name only to `origin` or to a push remote the person chose,
+///  leaves one on any other remote out,
 ///  and leaves a branch named the remote's default branch out unless the branch follows it,
 ///  while `upstream` pushes wherever the branch tracks.
 #[derive(Clone, Copy)]
 enum ToUpstream<'a> {
     /// `simple`,
     /// and the value Git uses where nothing is set:
-    /// a differently named upstream goes to the branch's own name on the push remote,
+    /// a differently named upstream goes to the branch's own name on `origin` or on a chosen push remote,
     /// except for a branch named the remote's default branch.
     Simple,
     /// `upstream` or its deprecated synonym `tracking`,
     /// as the person wrote it:
     /// a differently named upstream is the destination.
     Named(&'a str),
-}
-
-///  The words that say which setting refused the branch,
-/// for a person who has to choose between the two commands.
-/// Why:
-///   `simple` reaches the same rule whether it is written down or is Git's default,
-/// and the person reads which of the two it is.
-fn simple_setting_words(mode: &str) -> &'static str {
-    return match mode.is_empty() {
-        true => "`push.default` is unset, so Git uses `simple`",
-        false => "`push.default` is `simple`",
-    };
 }
 
 ///  Whether the branch's own name is the remote's default branch.
@@ -152,6 +147,23 @@ pub(crate) fn left_out_for_the_remote_default_branch(
         return false;
     }
     return follows_another_on_the_default_branch(settings, merge.as_str());
+}
+
+///  Whether a `simple` push of this branch sends nothing because of the branch it follows.
+/// Why:
+///   The timer trigger and the destination tracking reference ask one question,
+///   so the skip of a branch named the remote's default branch and the skip of a branch following another name on an unchosen remote agree with the push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leftOut = (branchRef, settings) => leftOutForTheRemoteDefaultBranch(branchRef, settings) || leftOutForFollowingAnotherBranchElsewhere(branchRef, settings);
+/// ```
+pub(crate) fn left_out_for_a_simple_push(
+    branch_ref: &str,
+    settings: &PushSettings,
+) -> bool {
+    return left_out_for_the_remote_default_branch(branch_ref, settings)
+        || left_out_for_following_another_branch_elsewhere(branch_ref, settings);
 }
 
 ///  Whether the branch follows another branch while its own name is the remote's default branch.
@@ -296,6 +308,12 @@ fn upstream_target<'a>(
     return match to_upstream {
         ToUpstream::Named(_) => ByMode::Target(merge.clone()),
         ToUpstream::Simple => {
+            if let Some(tracked_branch) = skipped_followed_branch(settings) {
+                return ByMode::Refused(skip(
+                    branch,
+                    &followed_branch_elsewhere_note(settings, tracked_branch),
+                ));
+            }
             if follows_another_on_the_default_branch(settings, merge.as_str()) {
                 return ByMode::Refused(skip(
                     branch,
@@ -314,7 +332,8 @@ fn upstream_target<'a>(
 ///  `upstream` on the tracked remote uses the upstream branch,
 ///  and `simple` on the tracked remote sends the branch to its own name,
 ///  whether the upstream bears that name or another,
-///  except that a branch named the remote's default branch is skipped when it follows another branch.
+///  except that a branch following another name on a remote that is not `origin` and was not chosen as its push remote is skipped,
+///  and a branch named the remote's default branch is skipped when it follows another branch.
 ///  Git stops when the branch has none or several (`get_upstream_ref` in `builtin/push.c`);
 ///  `simple` never sends the branch to a differently named upstream and sets no upstream.
 ///   `nothing` and a triangular `upstream` name no single ref;
@@ -450,7 +469,7 @@ pub(crate) fn tracking_ref_of_push(
     branch_ref: &str,
     settings: &PushSettings,
 ) -> Option<String> {
-    if left_out_for_the_remote_default_branch(branch_ref, settings) {
+    if left_out_for_a_simple_push(branch_ref, settings) {
         return None;
     }
     if let Some(destination) = destination_of(branch_ref, settings)

@@ -20,6 +20,10 @@
 //!   before it starts that record's.
 //! - `package_repair_prewarm_job_pause_for_a_removal.rs`:
 //!   The pause a filling makes between two folders while a removal of its worktree waits.
+//! - `package_repair_prewarm_job_fill.rs`:
+//!   The filling loop and worktree proof both a prewarm record and a Cargo look record run.
+//! - `package_repair_cargo_look_job.rs`:
+//!   The service's look at the Cargo workspaces a look record names.
 //! - `package_repair_prewarm_job.rs`:
 //!   Fill the Cargo build directories a new worktree's record asks for,
 //!   inside the commit service,
@@ -36,10 +40,19 @@
 //!   and the jobs that finish the record.
 //! - `package_repair_relink.rs`:
 //!   Hand the relinking of a new worktree's copied package state to the commit service instead of.
+//! - `package_repair_cargo_look_answer.rs`:
+//!   What the add answers about a Cargo look record:
+//!   held,
+//!   taken back,
+//!   or another party's.
+//! - `package_repair_cargo_look_hand_over.rs`:
+//!   Hand the look at a new worktree's Cargo workspaces to the commit service.
+//! - `package_repair_relink_hand_over.rs`:
+//!   The program's own part of one repair:
+//!   the relink record and wake and the Cargo filling.
 //! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
 //!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
 //!   and the stale-packages line when no service can take it.
-//! - `package_repair_relink_hand_over.rs`
 //! - `package_repair_relink_job.rs`:
 //!   Relink the copied package state of a new worktree inside the commit service,
 //!   after the add that.
@@ -59,6 +72,30 @@ pub mod package_repair_prewarm;
 /// which the program's own part of the repair delegates to.
 #[cfg(target_os = "linux")]
 pub(crate) mod package_repair_cargo_hand_over;
+
+/// The shared filling loop,
+/// the worktree proofs and the pause a removal sets,
+/// used by both a prewarm record and a Cargo look record.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_prewarm_job_fill;
+
+/// The service's drain of one look record:
+/// the Cargo workspaces it names,
+/// their metadata reads and the build directories their plans fill.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_look_job;
+
+/// What the add answers about a Cargo look record:
+/// held,
+/// taken back,
+/// or another party's.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_look_answer;
+
+/// Hand the look at a new worktree's Cargo workspaces to the commit service,
+/// and say whether the add makes that look itself.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_look_hand_over;
 
 /// The service's drain of one filling record:
 /// the workspaces it names,
@@ -92,10 +129,14 @@ pub(crate) mod package_repair_relink_claim;
 #[cfg(target_os = "linux")]
 pub(crate) mod package_repair_relink_hand_over_on_the_runtime;
 
-/// The hand-over of a new worktree's copied package state to the commit service,
-/// so the add does not wait for pnpm's relink or the toolchain install.
+/// Hand the relinking of a new worktree's copied package state to the commit service.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink;
+
+/// The program's own part of one repair:
+/// the relink record and wake and the Cargo hand-overs.
+#[cfg(target_os = "linux")]
+pub mod package_repair_relink_hand_over;
 
 /// The relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
 /// and the stale-packages line when no service can take it.
@@ -121,13 +162,6 @@ pub mod package_repair_relink_failure;
 /// how it is written,
 /// and the lines a later command in that worktree shows of it.
 pub mod package_repair_relink_notice;
-
-/// The program's own part of a worktree's relink:
-/// the record and its wake,
-/// the line for a record the service took,
-/// and the value the library asks it through.
-#[cfg(target_os = "linux")]
-pub mod package_repair_relink_hand_over;
 
 /// The directories of a worktree's tracked manifests,
 /// which a package repair's caller asks Git for before it calls the repair,

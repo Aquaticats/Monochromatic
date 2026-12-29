@@ -25,6 +25,7 @@ import {
 import type { DispatchedRun } from './run-results.ts';
 import { buildDispatchedRunListArguments } from './run-request-arguments.ts';
 import { buildManifestContentsArguments } from './contents-arguments.ts';
+import { buildAwaitCommandLine } from './service-arguments.ts';
 import {
   checkPublishedRun,
   failureReason,
@@ -289,6 +290,22 @@ export async function awaitRelease({
   });
   if (!release.found) {
     print(`RELEASE RUN NOT FINISHED: ${release.reason}`);
+    /**
+     Why the release run gave no outcome.
+     */
+    const { reason } = release;
+    if (reason.startsWith('The run could not be read within')) {
+      print(
+        `Whether ${releaseWorkflow} run ${options.releaseRunId} ended is unknown; go on waiting with: ${
+          buildAwaitCommandLine({
+            crate: options.crateName,
+            version: options.version,
+            runId: options.releaseRunId,
+            ...(options.repo === undefined ? {} : { repo: options.repo }),
+          })
+        }`,
+      );
+    }
     return failureExitCode;
   }
   print(describeRunOutcome({

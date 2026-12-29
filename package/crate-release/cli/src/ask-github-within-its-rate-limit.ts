@@ -4,13 +4,20 @@
  `ETag` of its last answer: GitHub answers `304 Not Modified` when nothing changed, and does not count that request. A
  request refused for a rate limit is waited out and made again, so a spent hour delays a wait and fails nothing.
 
+ Only a read, a `gh api` call with no `--method=` argument, is asked again when it got no HTTP answer. A write whose
+ answer was lost comes back to its caller as it is, because GitHub may have done the work.
+
  Only the headers of an answer are trusted for this: they are those of the request that was refused.
 
  @module
  */
 
+import { retryWithGrowingWaits, } from '@monochromatic-dev/download-retry-core/ts';
+
 import {
   ghProgram,
+  githubReadRetryBoundSeconds,
+  githubReadRetryFirstPauseSeconds,
   millisecondsPerSecond,
 } from './constants.ts';
 import {
@@ -101,6 +108,87 @@ export type IncludedAnswer = {
   readonly headers: ReadonlyMap<string, string>;
   readonly body: string;
 };
+
+/**
+ A read whose call ended before GitHub sent an HTTP answer, kept so the growing-wait retry can return its failure at the
+ bound.
+ */
+class NoHttpAnswerError extends Error {
+  /**
+   How the failed call ended.
+   */
+  readonly result: ProgramResult;
+
+  /**
+   Keeps the failed call's result for the caller's miss.
+
+   @param result - how the failed call ended
+   */
+  public constructor(result: ProgramResult) {
+    super('The read got no HTTP answer.');
+    this.name = 'NoHttpAnswerError';
+    this.result = result;
+  }
+}
+
+/**
+ Words in `gh`'s error text that say GitHub or the caller's login answered no, which is a refusal and not a read that got
+ no answer.
+ */
+const refusalAnswerWords: readonly string[] = [
+  'not logged in',
+  'gh auth login',
+  'authentication',
+  'bad credentials',
+  'gh_token',
+  'resource not accessible',
+  'could not find any workflows',
+  'forbidden',
+  'not found',
+];
+
+/**
+ Whether a failed call's error text names an HTTP answer or another clear refusal.
+
+ @param stderr - error text of the failed call
+
+ @returns true when the failure is an answer that says no, not a request that got no answer
+ */
+function answeredNo(stderr: string): boolean {
+  /**
+   Lower-case error text.
+   */
+  const text = stderr.toLowerCase();
+  if (text.includes('http '))
+    return true;
+  return refusalAnswerWords.some(function saysNo(words) {
+    return text.includes(words);
+  });
+}
+
+/**
+ Whether a call got no HTTP answer.
+
+ @param result - finished call
+
+ @returns true when the output has no HTTP status line and the error text is no refusal
+
+ @example
+ ```ts
+ gotNoAnswer({ status: 1, stdout: '', stderr: 'i/o timeout' });
+ ```
+ */
+export function gotNoAnswer(result: ProgramResult): boolean {
+  if (result.status === 0)
+    return false;
+  /**
+   The answer parsed out of the call's standard output.
+   */
+  const answer = parseIncludedAnswer(result.stdout);
+  if (answer.found)
+    return false;
+  return !answeredNo(result.stderr);
+}
 
 /**
  Read the output of `gh api --include`.
@@ -216,13 +304,17 @@ function pauseForRateLimit({
 
 /**
  Wrap a program runner so that its requests of GitHub spend as few of the account's requests as they can and outlast
- a refusal for a rate limit. A call that is not `gh api` passes through unchanged.
+ a refusal for a rate limit. A call that is not `gh api` passes through unchanged. Only a read, a call with no
+ `--method=` argument, is asked again when it got no HTTP answer; a write whose answer was lost comes back to its caller
+ as it is.
 
  @param run - runs a program call and reports its status and output
 
  @param sleep - waits the given milliseconds
 
  @param print - writes one line
+
+ @param retryNoAnswer - ask a read again with growing pauses when it got no HTTP answer; false leaves it for a caller that must not wait on GitHub
 
  @returns a runner whose `gh api` calls answer with the body alone: status 0 for a success and for an answer that did
  not change, and the program's own status and error text otherwise
@@ -237,10 +329,12 @@ export function askGithubWithinItsRateLimit({
   run,
   sleep,
   print,
+  retryNoAnswer = true,
 }: {
   readonly run: (call: ProgramCall) => Promise<ProgramResult>;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly print: (line: string) => void;
+  readonly retryNoAnswer?: boolean;
 }): (call: ProgramCall) => Promise<ProgramResult> {
   /**
    The last answer of each read that carried an `ETag`, by its arguments.
@@ -269,69 +363,96 @@ export function askGithubWithinItsRateLimit({
      */
     const last = reads ? known.get(key) : undefined;
     /**
-     How the call ended.
+     Runs one ask of the request, throwing when it got no HTTP answer so the growing-wait schedule asks again.
+
+     @returns how the request answered
      */
-    const result = await run({
-      ...call,
-      args: [
-        ...call.args,
-        includeHeaders,
-        ...(last === undefined ? [] : [`--header=If-None-Match: ${last.etag}`]),
-      ],
-    });
-    /**
-     What GitHub answered.
-     */
-    const answer = parseIncludedAnswer(result.stdout);
-    if (!answer.found)
-      return result;
-    /**
-     The answer's parts.
-     */
-    const {
-      status,
-      headers,
-      body,
-    } = answer.value;
-    if ((status === notModified) && (last !== undefined))
-      return {
-        status: 0,
-        stdout: last.body,
-        stderr: '',
-      };
-    if ((status >= firstSuccess) && (status < firstRedirect)) {
+    async function askOnce(): Promise<ProgramResult> {
       /**
-       The tag of this answer.
+       How the call ended.
        */
-      const etag = headers.get('etag');
-      if (reads && (etag !== undefined))
-        known.set(
-          key,
-          {
-            etag,
-            body,
-          },
-        );
-      return {
-        status: 0,
-        stdout: body,
-        stderr: result.stderr,
-      };
+      const result = await run({
+        ...call,
+        args: [
+          ...call.args,
+          includeHeaders,
+          ...(last === undefined ? [] : [`--header=If-None-Match: ${last.etag}`]),
+        ],
+      });
+      if (gotNoAnswer(result)) {
+        if (reads)
+          throw new NoHttpAnswerError(result);
+        return result;
+      }
+      /**
+       What GitHub answered.
+       */
+      const answer = parseIncludedAnswer(result.stdout);
+      if (!answer.found)
+        return result;
+      /**
+       The answer's parts.
+       */
+      const {
+        status,
+        headers,
+        body,
+      } = answer.value;
+      if ((status === notModified) && (last !== undefined))
+        return {
+          status: 0,
+          stdout: last.body,
+          stderr: '',
+        };
+      if ((status >= firstSuccess) && (status < firstRedirect)) {
+        /**
+         The tag of this answer.
+         */
+        const etag = headers.get('etag');
+        if (reads && (etag !== undefined))
+          known.set(
+            key,
+            {
+              etag,
+              body,
+            },
+          );
+        return {
+          status: 0,
+          stdout: body,
+          stderr: result.stderr,
+        };
+      }
+      /**
+       How long the refusal asks to wait, when it is one for a rate limit.
+       */
+      const pause = pauseForRateLimit(answer.value);
+      if (!pause.found)
+        return {
+          status: result.status,
+          stdout: body,
+          stderr: result.stderr,
+        };
+      print(
+        `GitHub refused a request for a rate limit (HTTP ${String(status)}); asking again in ${describeDuration(Math.ceil(pause.value / millisecondsPerSecond))}`,
+      );
+      await sleep(pause.value);
+      return await ask(call);
     }
-    /**
-     How long the refusal asks to wait, when it is one for a rate limit.
-     */
-    const pause = pauseForRateLimit(answer.value);
-    if (!pause.found)
-      return {
-        status: result.status,
-        stdout: body,
-        stderr: result.stderr,
-      };
-    print(
-      `GitHub refused a request for a rate limit (HTTP ${String(status)}); asking again in ${describeDuration(Math.ceil(pause.value / millisecondsPerSecond))}`,
-    );
-    await sleep(pause.value);
-    return await ask(call);
+    try {
+      return await retryWithGrowingWaits({
+        operation: askOnce,
+        firstWaitMilliseconds: githubReadRetryFirstPauseSeconds * millisecondsPerSecond,
+        maximumTotalWaitMilliseconds: retryNoAnswer
+          ? githubReadRetryBoundSeconds * millisecondsPerSecond
+          : 0,
+        waitImpl: sleep,
+      });
+    }
+    catch (error) {
+      if (error instanceof NoHttpAnswerError)
+        return error.result;
+      throw error;
+    }
   };
 }
