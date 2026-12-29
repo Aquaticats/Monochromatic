@@ -24,6 +24,7 @@ import {
 } from './the-add-suite-ran-name-coverage.ts';
 import {
   ADD_SUITE_MAIN_MODULE,
+  REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
   suiteOnlySelectsLibraryProgram,
   suiteOnlySelectsPresentProgram,
 } from './the-add-suite-selected-modules.ts';
@@ -252,8 +253,19 @@ export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,
   const libraryBuildDirectory = options.libraryTestsBuildDir;
   if (librarySelected && ((libraryBuildDirectory === undefined) || (libraryBuildDirectory === '')))
     throw new Error('the suite check needs --library-tests-build-dir <directory> when the library arms are selected',);
-  if (librarySelected)
+  if (librarySelected) {
     await librarySavedPlanOf(libraryBuildDirectory ?? '',);
+    /**
+     The library share's nextest log path in the downloaded share logs folder.
+     */
+    const libraryLogPath = join(
+      suiteLogsDir,
+      REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
+      'step10-suite.log',
+    );
+    if (await optionalLogOf(libraryLogPath,) === NO_LOG_TEXT)
+      throw new Error(`the library share's log artifact is missing at '${libraryLogPath}'`,);
+  }
   /**
    The plan the build job wrote, kept whole because the check job has only the downloaded folder.
    */
