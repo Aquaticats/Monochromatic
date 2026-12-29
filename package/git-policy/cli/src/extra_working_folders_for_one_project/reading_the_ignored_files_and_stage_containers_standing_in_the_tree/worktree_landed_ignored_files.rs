@@ -343,10 +343,7 @@ pub(crate) fn ignored_entries_alone_here_through(
             Err(reason) => return Err(reason),
         }
     }
-    let written: Vec<String> = match written_trash_files(worktree) {
-        Ok(found) => found,
-        Err(reason) => return Err(reason),
-    };
+    let written: Vec<String> = written_trash_files(worktree)?;
     for name in written {
         alone.count += 1;
         if alone.shown.len() < SHOWN_NAMES {
