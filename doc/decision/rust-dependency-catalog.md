@@ -54,6 +54,18 @@ the Rust catalog follows what pnpm offers.
 
 ### Crate manifests
 
+The game category is an exception.
+The owner said “And make games exempt from any kind of CI.”
+Codex chose package-local versions and locks for `package/game/` at 2026-12-28T20:10:21-05:00.
+The choice remains open to veto.
+The [CI checkout](../../package/monorepo-task/core-exec/README.md#games-run-locally) omits those manifests.
+With shared versions the catalog check would prune every dependency used only by a game.
+The `rust-catalog` rule in [file-enforcer](../../file-enforcer.config.jsonc) therefore matches other categories only.
+The metadata and license rules still apply locally.
+
+For crates outside the game category,
+the catalog works as follows.
+
 - `file-enforcer` renders a generated `[workspace.dependencies]` table in each crate holding the catalog entries it uses.
    Use sites reference it with `workspace = true` and keep crate-local `features`,
    `optional`,

@@ -1,0 +1,6 @@
+/target/
+*.keystore
+*.jks
+*.apk
+*.tape
+/assets/pictures/*.png

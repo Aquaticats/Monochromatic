@@ -625,7 +625,7 @@ await describe({
               'utf8',
             );
             expect(release,).toContain(
-              "on:\n  push:\n    branches: ['main']\n    paths:\n      - '.changeset/**'\n      - '**/package.json'\n      - '**/CHANGELOG.md'\n      - '.github/workflows/npm-release.yml'\n  workflow_dispatch:",
+              "on:\n  push:\n    branches: ['main']\n    paths:\n      - '.changeset/**'\n      - '**/package.json'\n      - '**/CHANGELOG.md'\n      - '.github/workflows/npm-release.yml'\n      - '!package/game/**'\n  workflow_dispatch:",
             );
             expect(release,).not.toContain('\n  pack:\n',);
             expect(release,).not.toContain('\n  publish:\n',);

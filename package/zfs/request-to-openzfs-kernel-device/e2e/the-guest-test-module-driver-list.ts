@@ -62,15 +62,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
     need: 'needs a second boot identifier and a persistent journal listing a previous boot the scene ran in, which a container on the runner kernel cannot give because the kernel boot id stays the same; it is left on a virtual machine that boots its own kernel with OpenZFS built for it',
   },
-  {
-    modules: [
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_guest_arm_tests',
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_lines_guest_arm_tests',
-    ],
-    driver: 'check_guest_doctor',
-    task: '//package/git-policy/cli:e2e.doctor-zfs-route',
-    need: 'both modules are library unit tests the native_binary archive does not compile; joining them needs them and removal_live_fixtures compiled into the binary archive and their CLI_GIT_ZFS_CLONE_FACTS_* and CLI_GIT_ZFS_DOCTOR_REMOVAL_* environment on the runner',
-  },
 ];
 
 /**

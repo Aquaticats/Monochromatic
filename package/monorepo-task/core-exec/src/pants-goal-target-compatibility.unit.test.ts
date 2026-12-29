@@ -10,6 +10,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   spawnSync,
 } from 'node:child_process';
@@ -501,6 +502,8 @@ function trackedPaths(): readonly string[] {
       REPOSITORY_ROOT,
       'ls-files',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     {
       encoding: 'utf8',

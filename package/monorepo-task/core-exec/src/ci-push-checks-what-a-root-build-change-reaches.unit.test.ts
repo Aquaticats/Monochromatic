@@ -8,6 +8,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { spawnSync, } from 'node:child_process';
 import {
   lstatSync,
@@ -399,6 +400,8 @@ const TRACKED: readonly string[] = spawnSync(
   [
     'ls-files',
     '-z',
+    '--',
+    EXCLUDE_GAMES,
   ],
   {
     cwd: REPOSITORY_ROOT,

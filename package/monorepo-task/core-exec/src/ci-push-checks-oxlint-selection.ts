@@ -5,6 +5,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import type { OxlintProgramRunner, } from './ci-push-checks-oxlint-program.ts';
 import {
@@ -59,7 +60,7 @@ export function pathsOfListing({ text, }: { readonly text: string; },): readonly
    */
   const seen = new Set<string>();
   for (const path of text.split('\0',)) {
-    if (path !== '') seen.add(path,);
+    if ((path !== '') && isCiPath(path,)) seen.add(path,);
   }
   return [...seen,];
 }

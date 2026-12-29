@@ -1224,8 +1224,6 @@ that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `boot_unit_reboot_guest_tests`,
 `underlay_entry_immutable_guest_tests`,
 `zfs_shutdown_stop_line_guest`,
-`clone_facts_guest_arm_tests`,
-`clone_lines_guest_arm_tests`,
 and no workflow starts any cli.e2e guest driver by itself.
 The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fresh runner
 with the suite-only word `orders_a_real_boot`.
@@ -1240,8 +1238,9 @@ The driver list records what is left of each of the other three modules on that 
 but stay library unit tests the `native_binary` archive does not compile,
 and `zfs_shutdown_stop_line_guest` needs a second boot identifier and a persistent journal listing a previous boot,
 which a container on the runner kernel cannot give.
-The two doctor arm modules stay in that list because they are library unit tests the `native_binary` archive does not compile;
-joining them needs those modules and their `removal_live_fixtures` fixture compiled into the binary archive.
+The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_arm_tests` are selected joined modules:
+their sources and the `removal_live_fixtures` fixture are compiled into the `native_binary` archive,
+and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_*` on the runner.
 The Sanoid module installs both Sanoid releases,
 and the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
 on the fresh runner before their share runs.

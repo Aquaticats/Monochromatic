@@ -5,6 +5,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import type { ProgramRunner, } from './ci-push-checks-types.ts';
 
 //region Reading through one program
@@ -49,7 +50,7 @@ export function gitRead({
 }
 
 /**
- The lines of one NUL-delimited listing, with the empty tail dropped.
+ The paths in a NUL-delimited diff or tree listing that belong in the plan, with the empty tail dropped.
 
  @param listing - what Git wrote for a `-z` listing
 
@@ -63,7 +64,7 @@ export function gitRead({
 export function recordsOf(listing: string,): readonly string[] {
   return listing.split(RECORD_SEPARATOR,)
     .filter(function hasText(record: string,): boolean {
-      return record !== '';
+      return (record !== '') && isCiPath(record,);
     },);
 }
 
