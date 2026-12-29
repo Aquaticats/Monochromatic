@@ -50,7 +50,15 @@ fn differing_paths(
     } else {
         ObjectFormat::Sha1
     };
-    let commit_files: HashMap<Vec<u8>, CommitFile> = commit_files_of(input, format);
+    // What: `LazyCell` runs the reading at the first path that differs, and never when none does.
+    // Why:  an ordinary add finds no such path, and a commit names every tracked file of the repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let files; const commitFiles = () => files ??= commitFilesOf(input, format);
+    // ```
+    let commit_files: std::cell::LazyCell<HashMap<Vec<u8>, CommitFile>, _> =
+        std::cell::LazyCell::new(|| return commit_files_of(input, format));
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for entry in &input.capture.entries {
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
