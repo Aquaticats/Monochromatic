@@ -72,65 +72,23 @@ enum ByMode {
     Refused(NamedPush),
 }
 
-/// Which of Git's modes sends the branch to the branch it tracks.
+/// Which of Git's modes reaches the branch it tracks.
 /// Why:
-///   The two differ in one rule that decides whether anything is pushed at all:
-/// `simple` pushes there only when the tracked branch bears the branch's own name
+///   The two differ in one rule that decides whether the branch goes to the tracked branch or to its own name:
+/// `simple` pushes to the branch it tracks only when that branch bears the branch's own name
 ///  (`die_push_simple` in Git's `builtin/push.c`),
-///  and `upstream` pushes wherever the branch tracks.
+///  and pushes a differently named upstream under the branch's own name instead,
+///  while `upstream` pushes wherever the branch tracks.
 #[derive(Clone, Copy)]
 enum ToUpstream<'a> {
     /// `simple`,
     /// and the value Git uses where nothing is set:
-    /// an upstream of another name is not pushed to.
+    /// a differently named upstream goes to the branch's own name on the push remote.
     Simple,
     /// `upstream` or its deprecated synonym `tracking`,
     /// as the person wrote it:
     /// a differently named upstream is the destination.
     Named(&'a str),
-}
-
-///  The words that say which setting refused the branch,
-/// for a person who has to choose between the two commands.
-/// Why:
-///   `simple` reaches the same rule whether it is written down or is Git's default,
-/// and the person reads which of the two it is.
-fn simple_setting_words(mode: &str) -> &'static str {
-    return match mode.is_empty() {
-        true => "`push.default` is unset, so Git uses `simple`",
-        false => "`push.default` is `simple`",
-    };
-}
-
-///  The target of a `simple` push on the remote the branch tracks,
-/// or the refusal Git makes there./// Why:
-///   Git compares the branch's own ref with the ref it tracks and stops when the two differ,
-///  so a branch created from `origin/main` is not pushed to `main` by a plain `git push`.
-/// The two commands a person may choose between are Git's own,
-///  `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`,
-/// and the note names the setting that makes either choice permanent.
-fn simple_target(
-    settings: &PushSettings,
-    merge: &str,
-) -> ByMode {
-    let own: String = format!("refs/heads/{}", settings.branch);
-    if merge == own {
-        return ByMode::Target(own);
-    }
-    let tracked: &str = merge.strip_prefix("refs/heads/").unwrap_or(merge);
-    let remote: &str = settings.push_remote.as_str();
-    return ByMode::Refused(skip(
-        settings.branch.as_str(),
-        &format!(
-            "it tracks `{tracked}` on `{remote}`, and {}, which pushes a branch only to an upstream of the same name. Push it to the branch it tracks \
-with `git push {operand_remote} HEAD:{quoted_tracked}`, or to a branch of its own name on that remote with `git push {operand_remote} HEAD`. Setting `push.default` to \
-`upstream` makes the first choice permanent and to `current` the second; `git help config` describes both.",
-            simple_setting_words(settings.mode.as_str()),
-            operand_remote =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(remote.as_bytes()),
-            quoted_tracked = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(tracked.as_bytes()),
-        ),
-    ));
 }
 
 ///  The push of a branch whose settings name no upstream at all,
@@ -181,9 +139,10 @@ fn no_upstream_note(
     );
 }
 
-/// The target when the push goes to the branch's upstream:
-/// refused when the push remote is not the tracked remote or the
-/// branch has not exactly one `merge` value that names a branch.
+/// The target for a branch whose settings name an upstream,
+/// once the push remote is the tracked one and exactly one `merge` value names a branch:
+/// the branch it tracks for `upstream`,
+/// and the branch's own ref for `simple`.
 fn upstream_target<'a>(
     settings: &PushSettings,
     triangular: bool,
@@ -233,7 +192,7 @@ fn upstream_target<'a>(
     }
     return match to_upstream {
         ToUpstream::Named(_) => ByMode::Target(merge.clone()),
-        ToUpstream::Simple => simple_target(settings, merge.as_str()),
+        ToUpstream::Simple => ByMode::Target(format!("refs/heads/{branch}")),
     };
 }
 
@@ -241,10 +200,11 @@ fn upstream_target<'a>(
 /// or why Git sends it nowhere.
 /// Why:
 ///   `current` and a push remote other than the tracked one (a triangular `simple`) use the branch's own name.
-///  `upstream` and `simple` on the tracked remote use the upstream branch,
-/// and Git stops when the branch has none or several (`get_upstream_ref` in `builtin/push.c`);
-/// a differently named single upstream is where the branch is tracked,
-///  and `simple` refuses it (`die_push_simple`) while `upstream` pushes to it.
+///  `upstream` on the tracked remote uses the upstream branch,
+///  and `simple` on the tracked remote sends the branch to its own name,
+///  whether the upstream bears that name or another.
+///  Git stops when the branch has none or several (`get_upstream_ref` in `builtin/push.c`);
+///  `simple` never sends the branch to a differently named upstream and sets no upstream.
 ///   `nothing` and a triangular `upstream` name no single ref;
 /// `matching` names none either,
 /// and Git is left to match.

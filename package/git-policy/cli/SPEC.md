@@ -19083,11 +19083,13 @@ and the upstream a push follows comes from that one read.
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
   while the settings still name the upstream,
-  so a branch whose ref is gone goes where a plain `git push` of it goes
+  so a branch whose ref is gone goes where the settings send it,
+  as a plain `git push` of it does,
+  except for a differently named upstream under `simple` noted below,
   and is never sent to a remote its person did not name.
   Measured with Git 2.56.1:
   a tracked branch of the same name is created on the tracked remote,
-  one of another name under `simple` or the setting left unset is refused,
+  Git refuses one of another name under `simple` or the setting left unset,
   the same branch in a triangle goes to its own name on the push remote,
   `upstream` recreates the tracked branch,
   and a `merge` value that is not a full ref name is refused.
@@ -19134,16 +19136,20 @@ and the upstream a push follows comes from that one read.
   because that is where the person tracked the branch.
   `simple` on the tracked remote,
   and the setting left unset,
-  use that value only when it names the branch's own ref;
-  a differently named one is a skip,
-  as it is for Git (`die_push_simple` in `builtin/push.c`),
-  and the note names the branch,
-  the branch it tracks and the remote it tracks it on,
-  the setting that refused it,
-  and the two commands Git names,
-  `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`,
-  with the setting that makes either choice permanent,
-  `upstream` for the first and `current` for the second.
+  use `refs/heads/<name>` as well,
+  even when the one `branch.<name>.merge` value names a branch of another name;
+  the branch goes to its own name on the push remote,
+  never to the branch it tracks,
+  and the service passes no `--set-upstream`,
+  so `branch.<name>.remote` and `branch.<name>.merge` stay as the person wrote them.
+  That is the owner's answer of 2026-12-29
+  ([doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md](../../../doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md),
+  "Push under its own name"):
+  a branch made from `origin/main` is backed up under its own name,
+  while Git itself refuses that branch under `simple` (`die_push_simple` in `builtin/push.c`),
+  and a push typed by hand keeps Git's answer.
+  When the remote's branch of the branch's own name moved on meanwhile,
+  the reconcile merges that branch into it the same as for a branch that tracks it.
   A skip sends nothing and takes no branch's tip anywhere,
   so the service records a push that was not made,
   settles the item as done and plans no retry,

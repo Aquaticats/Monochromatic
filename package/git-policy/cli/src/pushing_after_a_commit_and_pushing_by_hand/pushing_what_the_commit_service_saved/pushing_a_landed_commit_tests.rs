@@ -556,7 +556,11 @@ fn a_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
     )
     .trim()
     .to_owned();
-    assert_eq!(tracked, format!("origin/{default}"), "the upstream is unchanged");
+    assert_eq!(
+        tracked,
+        format!("origin/{default}"),
+        "the upstream is unchanged"
+    );
     remove(&root);
 }
 
@@ -754,10 +758,7 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_pushed_under_its_o
     )
     .trim()
     .to_owned();
-    assert_eq!(
-        tracked, "origin/release/main",
-        "the upstream is unchanged"
-    );
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
     remove(&root);
 }
 

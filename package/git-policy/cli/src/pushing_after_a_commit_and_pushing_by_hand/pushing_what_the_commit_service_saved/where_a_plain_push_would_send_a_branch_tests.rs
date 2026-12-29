@@ -225,6 +225,9 @@ struct DestinationRow {
     settings: &'static [&'static [&'static str]],
     /// The answer expected for `feature` under these settings.
     expected: ExpectedDestination,
+    /// The ref the reconcile reads as the destination,
+    /// or nothing when the settings name none.
+    destination: Option<&'static str>,
 }
 
 /// The decision table of the destination for a branch whose upstream bears another name.
@@ -233,31 +236,37 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
         name: "push.default-unset",
         settings: &[],
         expected: ExpectedDestination::Push("refs/heads/feature"),
+        destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-simple",
         settings: &[&["config", "push.default", "simple"]],
         expected: ExpectedDestination::Push("refs/heads/feature"),
+        destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-upstream",
         settings: &[&["config", "push.default", "upstream"]],
         expected: ExpectedDestination::Push("refs/heads/main"),
+        destination: Some("refs/heads/main"),
     },
     DestinationRow {
         name: "push.default-nothing",
         settings: &[&["config", "push.default", "nothing"]],
         expected: ExpectedDestination::Skip("`push.default` is `nothing`"),
+        destination: None,
     },
     DestinationRow {
         name: "push.default-current",
         settings: &[&["config", "push.default", "current"]],
         expected: ExpectedDestination::Push("refs/heads/feature"),
+        destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-matching",
         settings: &[&["config", "push.default", "matching"]],
         expected: ExpectedDestination::Matching,
+        destination: None,
     },
     DestinationRow {
         name: "remote-push-refspec",
@@ -267,16 +276,19 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
             "refs/heads/feature:refs/heads/review",
         ]],
         expected: ExpectedDestination::Push("refs/heads/review"),
+        destination: None,
     },
     DestinationRow {
         name: "mirror",
         settings: &[&["config", "remote.origin.mirror", "true"]],
         expected: ExpectedDestination::Skip("remote.origin.mirror"),
+        destination: None,
     },
     DestinationRow {
         name: "remote-dot",
         settings: &[&["config", "branch.feature.remote", "."]],
         expected: ExpectedDestination::Skip("no remote to push to"),
+        destination: None,
     },
     DestinationRow {
         name: "several-merge-values",
@@ -287,11 +299,13 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
             "refs/heads/release",
         ]],
         expected: ExpectedDestination::Skip("has 2 values"),
+        destination: None,
     },
     DestinationRow {
         name: "merge-is-not-a-full-ref",
         settings: &[&["config", "branch.feature.merge", "main"]],
         expected: ExpectedDestination::Skip("not a branch under `refs/heads`"),
+        destination: None,
     },
 ];
 
@@ -301,8 +315,8 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
 /// Why:
 ///  `simple`,
 ///  and the setting left unset,
-///  send the branch to its own name on the remote it tracks while
-///  every other setting keeps the answer it had;
+///  send the branch to its own name on the remote it tracks,
+///  while every other setting keeps the answer it had;
 ///  the rows that pin an unchanged answer catch an edit that changes one with the rule.
 #[test]
 fn push_destination_decision_table_for_a_differently_named_upstream() {
@@ -335,8 +349,9 @@ fn push_destination_decision_table_for_a_differently_named_upstream() {
         for setting in row.settings {
             git(&root, *setting);
         }
-        let named = named_push(&context, "refs/heads/feature").expect("the settings read");
-        let destination =
+        let named: NamedPush =
+            named_push(&context, "refs/heads/feature").expect("the settings read");
+        let destination: Option<Destination> =
             read_destination(&context, "refs/heads/feature").expect("the settings read");
         match row.expected {
             ExpectedDestination::Push(target) => {
@@ -346,15 +361,6 @@ fn push_destination_decision_table_for_a_differently_named_upstream() {
                         remote: String::from("origin"),
                         targets: vec![String::from(target)],
                     },
-                    "{}",
-                    row.name
-                );
-                assert_eq!(
-                    destination,
-                    Some(Destination {
-                        remote: String::from("origin"),
-                        merge_ref: String::from(target),
-                    }),
                     "{}",
                     row.name
                 );
@@ -368,18 +374,21 @@ fn push_destination_decision_table_for_a_differently_named_upstream() {
                     "{}",
                     row.name
                 );
-                assert_eq!(destination, None, "{}", row.name);
             }
-            ExpectedDestination::Skip(needle) => {
-                match &named {
-                    NamedPush::Skip(note) => {
-                        assert!(note.contains(needle), "{}: {note}", row.name);
-                    }
-                    other => panic!("{}: expected a skip, got {other:?}", row.name),
+            ExpectedDestination::Skip(needle) => match &named {
+                NamedPush::Skip(note) => {
+                    assert!(note.contains(needle), "{}: {note}", row.name);
                 }
-                assert_eq!(destination, None, "{}", row.name);
-            }
+                other => panic!("{}: expected a skip, got {other:?}", row.name),
+            },
         }
+        let expected_destination: Option<Destination> = row.destination.map(|merge_ref| {
+            return Destination {
+                remote: String::from("origin"),
+                merge_ref: String::from(merge_ref),
+            };
+        });
+        assert_eq!(destination, expected_destination, "{}", row.name);
     }
     remove(&root);
 }

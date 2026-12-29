@@ -744,25 +744,24 @@ run the real Git unchanged.
    and `push.default=upstream` or `nothing` makes such a branch a skip instead,
    because those settings push a branch only to the branch it tracks.
   A branch with an upstream is pushed to it,
-   and a branch whose upstream has another name is not pushed,
-  as Git's own default refuses it:
+   except that under `push.default` unset or `simple`,
+   a branch whose upstream has another name is pushed to its own name on the remote it tracks,
+   never to the branch it tracks,
+   and without changing `branch.<name>.remote` or `branch.<name>.merge`
+   (the owner's answer of 2026-12-29,
+   [doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md](../../../doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md)):
    such a branch is usually a linked worktree branch created from `origin/main`,
-  which Git gave `main` as its upstream but which is no branch of `main`.
-   Nothing is pushed,
-  the commit stays where it is,
-   and the note names the branch,
-  the branch it tracks,
-   and the two commands a person can choose between:
-  `git push <remote> HEAD:<tracked>` sends it to the branch it tracks,
-   and `git push <remote> HEAD` sends it to a branch of its own name.
-   A person who wants either for good sets `push.default` to `upstream` or to `current`,
-  and `push.default=upstream` is the setting under which the wrapper does push a branch to a differently named upstream.
+   which Git gave `main` as its upstream but which is no branch of `main`.
+   Git's own default refuses it,
+   so a push typed by hand keeps that answer,
+   and `push.default=upstream` is the setting under which the auto-push sends a branch to a differently named upstream.
   The resident service pushes the branch its record names and never reads `HEAD`.
-   It sends the branch only where a plain `git push` of that branch would send it,
+   It sends the branch where the settings send it,
+   as a plain `git push` of that branch does except for the differently named upstream under `simple` noted above,
    and the upstream it reads is the pair `branch.<name>.remote` and `branch.<name>.merge`,
    never the remote-tracking ref:
   a ref a fetch or a prune removed leaves the branch with the upstream its settings name,
-  so it goes where a plain `git push` of it goes and never to a remote nobody named:
+  so it goes where its settings send it and never to a remote nobody named:
    a `remote.<name>.push` refspec is applied to the local refs the way Git applies it
    (an explicit refspec before a pattern,
   the first matching pattern,

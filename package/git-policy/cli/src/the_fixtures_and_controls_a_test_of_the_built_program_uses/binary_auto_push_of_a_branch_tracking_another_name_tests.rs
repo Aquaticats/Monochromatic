@@ -92,11 +92,9 @@ fn oid(
     directory: &Path,
     reference: &str,
 ) -> String {
-    return String::from_utf8_lossy(
-        &git(fixture, directory, &["rev-parse", reference]).stdout,
-    )
-    .trim()
-    .to_owned();
+    return String::from_utf8_lossy(&git(fixture, directory, &["rev-parse", reference]).stdout)
+        .trim()
+        .to_owned();
 }
 
 /// The object `reference` holds in `directory`,
@@ -117,9 +115,7 @@ fn ref_tip(
 
 /// The trimmed standard output of one native Git question.
 fn text_of(output: &std::process::Output) -> String {
-    return String::from_utf8_lossy(&output.stdout)
-        .trim()
-        .to_owned();
+    return String::from_utf8_lossy(&output.stdout).trim().to_owned();
 }
 
 /// Add a linked worktree on a new branch tracking `origin/main`,
@@ -195,7 +191,12 @@ fn assert_backed_up_under_its_own_name(
 ) {
     let remote_branch: String = format!("refs/heads/{branch}");
     assert_eq!(
-        ref_tip(&world.fixture, world.remote.as_path(), remote_branch.as_str()).as_deref(),
+        ref_tip(
+            &world.fixture,
+            world.remote.as_path(),
+            remote_branch.as_str()
+        )
+        .as_deref(),
         Some(remote_tip),
         "the remote's branch of the same name holds what the auto-push published"
     );
@@ -286,13 +287,23 @@ fn a_branch_whose_upstream_has_another_name_reconciles_with_its_own_remote_branc
             other.to_str().expect("UTF-8"),
         ],
     );
-    git(&world.fixture, other.as_path(), &["switch", "--quiet", "--create", branch]);
+    git(
+        &world.fixture,
+        other.as_path(),
+        &["switch", "--quiet", "--create", branch],
+    );
     std::fs::write(other.join("remote.txt"), "remote side\n").expect("the remote file");
     git(&world.fixture, other.as_path(), &["add", "remote.txt"]);
     git(
         &world.fixture,
         other.as_path(),
-        &["commit", "--quiet", "--message=remote side", "--", "remote.txt"],
+        &[
+            "commit",
+            "--quiet",
+            "--message=remote side",
+            "--",
+            "remote.txt",
+        ],
     );
     git(
         &world.fixture,
