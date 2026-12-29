@@ -22,6 +22,9 @@ use std::path::{
 /// Imports `monochromatic_dependency_catalog::ManifestFile`.
 use monochromatic_dependency_catalog::ManifestFile;
 
+/// The category folder below `package/` that the `rust-catalog` rule of `file-enforcer.config.jsonc` leaves out.
+const GAME_CATEGORY: &str = "game";
+
 /// Repository root,
 /// three directories above this crate (`package/dependency-catalog/core-native`).
 pub fn repository_root() -> PathBuf {
@@ -46,12 +49,15 @@ fn sub_directories(directory: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
-/// `pub fn read_manifests(root: &Path) -> Vec<ManifestFile>` reads every first-party crate manifest the
-/// file-enforcer globs `package/*/*/Cargo.toml` and `package/*/*/*/Cargo.toml` match,
+/// `pub fn read_manifests(root: &Path) -> Vec<ManifestFile>` reads every first-party crate manifest that the
+/// `rust-catalog` rule of `file-enforcer.config.jsonc` matches:
+/// `package/*/*/Cargo.toml` and `package/*/*/*/Cargo.toml` outside `package/game`,
 /// sorted by path.
 /// Why:
 /// The same bounded-depth discovery the TypeScript tool used;
 /// `node_modules` and `target` copies are skipped.
+/// The rule leaves the games out because most checks at GitHub check none of them out,
+/// so nobody writes their manifests from the catalog and this reading must not ask for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,6 +75,9 @@ pub fn read_manifests(root: &Path) -> Vec<ManifestFile> {
                     .map(|part| return part.to_string_lossy().to_string())
                     .unwrap_or_default();
                 if name == "node_modules" || name == "target" {
+                    continue;
+                }
+                if depth == 1 && name == GAME_CATEGORY {
                     continue;
                 }
                 next.push(child);
