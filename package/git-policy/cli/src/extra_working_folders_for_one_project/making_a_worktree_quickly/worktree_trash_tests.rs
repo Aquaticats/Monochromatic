@@ -1111,3 +1111,230 @@ fn btrfs_a_container_inside_a_nested_worktree_moved_whole_is_removed_with_it() {
     assert!(trash.is_some(), "the leave-out made a trash for the rest");
     remove(root.as_path());
 }
+
+/// A main checkout with one committed file,
+/// and a stage holding its ignored cache folder.
+/// Why:
+///  The controls of a repeated leave-out need a stage whose walk finds a cache to set aside,
+///  and a source whose leave-out rule is the main checkout's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { stage, source } = aMainStageWithACache(root);
+/// ```
+fn a_main_stage_with_a_cache(
+    root: &Path,
+    stage_name: &str,
+) -> (PathBuf, SnapshotSource) {
+    let repo: PathBuf = repository(root, "repo");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=kept"]);
+    let stage: PathBuf = root.join(stage_name);
+    put(stage.as_path(), "pkg/.cache/cached.txt", b"cached\n");
+    put(stage.as_path(), "kept.txt", b"kept\n");
+    let source: SnapshotSource = SnapshotSource {
+        root: repo.clone(),
+        git_dir: repo.join(".git"),
+        common_dir: repo.join(".git"),
+        clean: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource {
+            head_commit: String::new(),
+            head_tree: Vec::new(),
+            tracked: 0,
+            index_seconds: 0,
+            hash_length: 20,
+            attribute_blobs: Vec::new(),
+            index_bytes: std::fs::read(repo.join(".git/index")).expect("the index"),
+        },
+        nested: Vec::new(),
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
+        trash_ignored: true,
+        dirty: None,
+    };
+    return (stage, source);
+}
+
+/// The manifest a kept trash says about itself,
+/// written inside the trash.
+/// Why:
+///  A repeated add finds its own trash through the manifest inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = writeTheKeptManifest(stage, manifest);
+/// ```
+fn write_the_kept_manifest(
+    stage: &Path,
+    manifest: &TrashManifest,
+) -> TrashManifest {
+    let mut kept: TrashManifest = manifest.clone();
+    kept.kept = true;
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
+        stage,
+        &kept,
+    )
+    .expect("the trash says what it is");
+    return kept;
+}
+
+/// A repeated leave-out reuses the kept trash the first run left and continues its entry names.
+/// Why:
+///  The first run left `d0` in a kept trash and was cut off;
+///  a second entry must be named `d1` and no second trash may appear.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const first = pruneSnapshot(stage, source); writeKept(stage, first.trash);
+/// put(stage, 'pkg2/.cache/other', b'second\n');
+/// const second = pruneSnapshot(stage, source); // one trash, entries d0 and d1
+/// ```
+#[test]
+fn a_repeated_leave_out_reopens_the_kept_trash_and_continues_behind_its_entries() {
+    let root: PathBuf = fixture("trash-repeated-entries");
+    let (stage, source): (PathBuf, SnapshotSource) =
+        a_main_stage_with_a_cache(root.as_path(), "stage");
+    let first: Pruned = prune_snapshot(stage.as_path(), &source).expect("the leave-out runs");
+    let opened: TrashManifest = first.trash.expect("a trash was made");
+    assert_eq!(opened.entries.len(), 1, "the cache is the first entry");
+    write_the_kept_manifest(stage.as_path(), &opened);
+    put(stage.as_path(), "pkg2/.cache/other", b"second\n");
+    let second: Pruned =
+        prune_snapshot(stage.as_path(), &source).expect("the repeated leave-out runs");
+    let found: TrashManifest = second.trash.expect("the same trash goes on");
+    assert_eq!(found.name, opened.name, "one add keeps its one trash");
+    assert_eq!(
+        found.entries.len(),
+        2,
+        "the manifest carries the first entry and the new one"
+    );
+    let trash_dir: PathBuf = stage.join(TRASH_PARENT).join(opened.name.as_str());
+    assert!(
+        trash_dir.join("d0").is_dir(),
+        "the first entry keeps its name"
+    );
+    assert!(
+        trash_dir.join("d1").is_dir(),
+        "the new entry goes on behind it"
+    );
+    assert_eq!(
+        std::fs::read(trash_dir.join("d1/other")).expect("the new entry's file"),
+        b"second\n"
+    );
+    let trashes: Vec<String> = std::fs::read_dir(stage.join(TRASH_PARENT))
+        .expect("the trash parent lists")
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(trashes, vec![opened.name.clone()], "one trash stands");
+    remove(root.as_path());
+}
+
+/// A repeated leave-out with nothing new to move keeps the trash it reopened.
+/// Why:
+///  Discarding the non-empty trash would report no trash and make the exchange prepare a second one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const first = pruneSnapshot(stage, source); writeKept(stage, first.trash);
+/// const second = pruneSnapshot(stage, source); // still the same trash with its entries
+/// ```
+#[test]
+fn a_repeated_leave_out_with_nothing_new_to_move_returns_the_reopened_trash() {
+    let root: PathBuf = fixture("trash-repeated-no-new");
+    let (stage, source): (PathBuf, SnapshotSource) =
+        a_main_stage_with_a_cache(root.as_path(), "stage");
+    let first: Pruned = prune_snapshot(stage.as_path(), &source).expect("the leave-out runs");
+    let opened: TrashManifest = first.trash.expect("a trash was made");
+    write_the_kept_manifest(stage.as_path(), &opened);
+    let second: Pruned =
+        prune_snapshot(stage.as_path(), &source).expect("the repeated leave-out runs");
+    let found: TrashManifest = second
+        .trash
+        .expect("the reopened trash stays the add's one");
+    assert_eq!(found.name, opened.name);
+    assert_eq!(found.entries, opened.entries);
+    assert!(
+        stage
+            .join(TRASH_PARENT)
+            .join(opened.name.as_str())
+            .join("d0")
+            .is_dir(),
+        "the trash and its entry stand"
+    );
+    remove(root.as_path());
+}
+
+/// A second trash left by the earlier release does not take the leave-out's trash away.
+/// Why:
+///  A release that made an exchange trash beside the leave-out trash left two manifests;
+///  the leave-out continues the trash that had no copied administration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const first = pruneSnapshot(stage, source); writeKept(stage, first.trash);
+/// plantExchangeTrash(stage, 'eee...'); put(stage, 'pkg2/.cache/other', b'second\n');
+/// const second = pruneSnapshot(stage, source); // reopens the leave-out trash
+/// ```
+#[test]
+fn a_second_trash_is_told_apart_by_the_manifests_when_the_leave_out_reopens() {
+    use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+    let root: PathBuf = fixture("trash-repeated-two-manifests");
+    let (stage, source): (PathBuf, SnapshotSource) =
+        a_main_stage_with_a_cache(root.as_path(), "stage");
+    let first: Pruned = prune_snapshot(stage.as_path(), &source).expect("the leave-out runs");
+    let leave_out: TrashManifest = first.trash.expect("a trash was made");
+    write_the_kept_manifest(stage.as_path(), &leave_out);
+    let exchange_name: String = String::from("e").repeat(40);
+    let exchange_path: PathBuf = stage.join(TRASH_PARENT).join(exchange_name.as_str());
+    std::fs::create_dir_all(exchange_path.as_path()).expect("the exchange trash");
+    std::fs::write(exchange_path.join("d0"), b"gitdir: /somewhere\n")
+        .expect("the exchange trash's pointer entry");
+    let parent: std::fs::File =
+        std::fs::File::open(stage.join(TRASH_PARENT)).expect("the trash parent opens");
+    let exchange: TrashManifest = TrashManifest {
+        name: exchange_name.clone(),
+        trash: identity_at(&parent, std::ffi::OsStr::new(exchange_name.as_str()))
+            .expect("the exchange trash's identity"),
+        entries: Vec::new(),
+        kept: true,
+        copied_git: Some(ObjectId {
+            device: 1,
+            inode: 2,
+            birth: None,
+        }),
+        inherited: 0,
+    };
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
+        stage.as_path(),
+        &exchange,
+    )
+    .expect("the exchange trash says what it is");
+    put(stage.as_path(), "pkg2/.cache/other", b"second\n");
+    let second: Pruned =
+        prune_snapshot(stage.as_path(), &source).expect("the repeated leave-out runs");
+    let found: TrashManifest = second.trash.expect("the add's own trash reopens");
+    assert_eq!(
+        found.name, leave_out.name,
+        "the leave-out continues the trash without a copied administration"
+    );
+    assert_eq!(found.entries.len(), 2, "its entries go on");
+    assert!(
+        stage
+            .join(TRASH_PARENT)
+            .join(leave_out.name.as_str())
+            .join("d1")
+            .is_dir(),
+        "the new entry is named behind the first"
+    );
+    assert_eq!(
+        std::fs::read(exchange_path.join("d0")).expect("the exchange trash's pointer entry"),
+        b"gitdir: /somewhere\n",
+        "the exchange trash is left as it was"
+    );
+    remove(root.as_path());
+}
