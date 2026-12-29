@@ -5427,7 +5427,7 @@ fn a_gate_refusing_between_the_two_reads_keeps_the_commit_local() {
             "the push reaches the point between its two reads of the gate records"
         );
         assert!(refused, "the gate's verdict is durable between the reads");
-        answer
+        return answer;
     });
     assert!(
         matches!(verdict, Verdict::Retry(_)),
