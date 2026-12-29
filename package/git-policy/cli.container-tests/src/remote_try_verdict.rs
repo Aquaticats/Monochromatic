@@ -166,13 +166,12 @@ pub fn try_verdict_of(
             }
         }
     }
-    if let Some(left) = &report.btrfs_left_out
-        && left.count > 0
+    if let Some(problem) = report
+        .asked_for_btrfs
+        .as_ref()
+        .and_then(|asked| return asked.problem())
     {
-        problems.push(format!(
-            "{} controls were left out for want of Btrfs: {}",
-            left.count, left.reason
-        ));
+        problems.push(problem);
     }
     let mut reds_beyond: Vec<String> = Vec::new();
     let mut list_reds: Vec<RedEntry> = Vec::new();

@@ -565,10 +565,9 @@ pub mod remote_try_guest_script;
 #[path = "remote_try_guest_script_btrfs.rs"]
 pub mod remote_try_guest_script_btrfs;
 
-/// Reading the btrfs controls a try left out and why,
-/// from its guest log.
-#[path = "remote_try_btrfs_left_out.rs"]
-pub mod remote_try_btrfs_left_out;
+/// What became of the controls whose first run in a try asked for a btrfs folder.
+#[path = "remote_try_controls_that_asked_for_btrfs.rs"]
+pub mod remote_try_controls_that_asked_for_btrfs;
 
 /// One whole try call over the real launcher,
 /// runner and Git.

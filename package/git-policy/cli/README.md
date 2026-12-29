@@ -11336,13 +11336,15 @@ beside the wrapper's tests,
 Clippy,
 the type checks and the sidecar checks.
 
-`tests` and `whole` run the controls that need Btrfs on a Btrfs folder of the machine,
-made by the same `btrfs_lines_of` preparation the other rented actions run,
-while the ordinary controls keep their own test root.
-A try that selects no control needing Btrfs makes no folder.
+`tests` and `whole` run every selected control once on an ordinary folder.
+A control that needs Btrfs fails there at once and says so,
+and exactly those controls run again on a Btrfs folder of the machine,
+made by the same `btrfs_lines_of` preparation the other rented actions run.
+The call says how many ran there,
+and it is not green when that number differs from the number that asked.
+A try in which no control asks for Btrfs makes no folder.
 Where no such folder can be made,
-the selected controls that need Btrfs are left out:
-the call's last lines name them and say how many and why,
+the call names each control that was left out and says why,
 `end:` says not green,
 and the call exits 1 because a control that did not run is not counted as passed.
 
