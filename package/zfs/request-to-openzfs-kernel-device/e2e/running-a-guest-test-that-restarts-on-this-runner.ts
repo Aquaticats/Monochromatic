@@ -14,6 +14,9 @@ import {
   host,
 } from './host-commands.ts';
 import {
+  shellQuote,
+} from './the-command-a-guest-is-sent.ts';
+import {
   prepareThisMachineAsGuest,
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
 import {
@@ -93,6 +96,7 @@ async function buildAndInstallPrograms(options: Options,): Promise<void> {
       '-ec',
       [
         'set -eu',
+        'mkdir --parents target',
         String.raw`cargo build --locked --bins --message-format=json > target/restart-bins.json`,
         String.raw`cargo test --lib --locked --features test-only-switches --no-run --message-format=json > target/restart-lib-test.json`,
         String.raw`binary=$(node -e 'const fs=require("node:fs"); const rows=fs.readFileSync(process.argv[1],"utf8").split("\n").filter((line)=>line.length>0).map((line)=>JSON.parse(line)); const found=rows.filter((row)=>row.reason==="compiler-artifact" && typeof row.executable==="string" && row.executable.length>0 && row.target && Array.isArray(row.target.kind) && row.target.kind.includes("lib")); const last=found[found.length-1]; if (!last) { process.exit(1); } process.stdout.write(last.executable);' target/restart-lib-test.json)`,
@@ -157,6 +161,9 @@ export async function runRestartGuestTestOnThisRunner(options: Options,): Promis
         'set -eu',
         `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
         `podman run ${containerRunArguments()
+          .map(function shellWord(word: string,): string {
+            return shellQuote(word,);
+          },)
           .join(' ',)}`,
         waitForBootScript('boot-1',),
       ].join('\n',),
@@ -241,21 +248,34 @@ export async function runRestartGuestTestOnThisRunner(options: Options,): Promis
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
   },);
-  try {
-    await guest({
-      options,
-      script: [
-        'set -eu',
-        `podman stop --time 30 ${GUEST_CONTAINER} 2>/dev/null || true`,
-        `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
-        `LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin zpool export -f ${POOL} || true`,
-      ].join('\n',),
-      log: 'restart-cleanup.log',
-      timeout: CONTAINER_STEP_TIMEOUT_MS,
-    },);
+  /**
+   Whether the caller asked to keep the container and pool for a later phase try.
+   */
+  const { ZFS_RESTART_KEEP_CONTAINER, } = process.env;
+  /**
+   Whether the container and pool stay for another phase try.
+   */
+  const keepContainer = ZFS_RESTART_KEEP_CONTAINER === '1';
+  if (keepContainer) {
+    console.log(`restart guest: kept ${GUEST_CONTAINER} and pool ${POOL} for a later phase try`,);
   }
-  catch (cleanupError) {
-    console.log(`restart guest: cleanup failed: ${String(cleanupError,)}`,);
+  else {
+    try {
+      await guest({
+        options,
+        script: [
+          'set -eu',
+          `podman stop --time 30 ${GUEST_CONTAINER} 2>/dev/null || true`,
+          `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
+          `LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin zpool export -f ${POOL} || true`,
+        ].join('\n',),
+        log: 'restart-cleanup.log',
+        timeout: CONTAINER_STEP_TIMEOUT_MS,
+      },);
+    }
+    catch (cleanupError) {
+      console.log(`restart guest: cleanup failed: ${String(cleanupError,)}`,);
+    }
   }
   if (Error.isError(failure,))
     throw failure;

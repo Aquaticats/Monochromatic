@@ -169,11 +169,13 @@ export function rootfsScript(): string {
     `chmod 0755 ${FIXTURE_ROOT} ${FIXTURE_ROOT}/home-underlay`,
     `rm --recursive --force ${FIXTURE_ROOT}/pool.img ${FIXTURE_ROOT}/checkout-key`,
     `rm --force ${POOL_CACHE_FILE}`,
+    `rm --force ${POOL_CACHE_FILE}.restart`,
     `mkdir --parents $(dirname ${POOL_CACHE_FILE})`,
     `rm --recursive --force ${GUEST_RUNNER_FOLDER}`,
     `mkdir --parents ${GUEST_RUNNER_FOLDER}`,
     `install --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli`,
     `install --directory --mode=0755 /etc/zfs/zed.d`,
+    `mkdir --parents /opt/mvm-dev-tools`,
   ].join('\n',);
 }
 
@@ -204,6 +206,8 @@ export function containerRunArguments(): readonly string[] {
     '--volume',
     `${OPENZFS_PREFIX}:${OPENZFS_PREFIX}:rw`,
     '--volume',
+    '/opt/mvm-dev-tools:/opt/mvm-dev-tools:ro',
+    '--volume',
     `${GUEST_RUNNER_FOLDER}:${GUEST_RUNNER_FOLDER}:ro`,
     '--volume',
     `${FIXTURE_ROOT}:${FIXTURE_ROOT}:rw`,
@@ -212,8 +216,9 @@ export function containerRunArguments(): readonly string[] {
     '--device',
     '/dev/zfs',
     GUEST_ROOTFS,
-    '/usr/lib/systemd/systemd',
-    '--system',
+    '/bin/sh',
+    '-ec',
+    'mount --make-rprivate /; exec /usr/lib/systemd/systemd --system',
   ];
 }
 
@@ -259,6 +264,7 @@ export function waitForBootScript(label: string): string {
 export function layoutScript(): string {
   return [
     'set -eu',
+    'mount --make-rprivate /',
     `export PATH=${OPEN_ZFS_PATH}`,
     `export LD_LIBRARY_PATH=${OPEN_ZFS_LIBRARY}`,
     `truncate --size 2G ${FIXTURE_ROOT}/pool.img`,
@@ -266,6 +272,7 @@ export function layoutScript(): string {
     `sync ${FIXTURE_ROOT}/pool.img ${FIXTURE_ROOT}/checkout-key`,
     `cache_path=$(readlink --canonicalize ${POOL_CACHE_FILE})`,
     `zpool create -o cachefile="$cache_path" -O mountpoint=none ${POOL} ${FIXTURE_ROOT}/pool.img`,
+    `cp --force ${POOL_CACHE_FILE} ${POOL_CACHE_FILE}.restart`,
     `zfs create -o mountpoint=none ${POOL}/ROOT`,
     `zfs create -o mountpoint=none ${POOL}/ROOT/home`,
     `zfs create -o mountpoint=${CHECKOUT_PATH} -o snapdir=disabled -o encryption=aes-256-gcm -o keyformat=raw -o keylocation=file://${FIXTURE_ROOT}/checkout-key ${CHECKOUT_DATASET}`,
@@ -316,7 +323,6 @@ export function layoutScript(): string {
     `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${KEY_UNIT} zfs-mount.service`,
     `test -s ${POOL_CACHE_FILE}`,
     `if test "$(zfs get -H -o value keystatus ${CHECKOUT_DATASET})" = unavailable; then zfs load-key ${CHECKOUT_DATASET}; fi`,
-    `echo "RESTART-GUEST layout pool=${POOL} cache=${POOL_CACHE_FILE}"`,
   ].join('\n',);
 }
 
@@ -464,8 +470,8 @@ export function breakProviderLines(provider: string): readonly string[] {
     return [
       `zfs unmount ${NESTED_MOUNTPOINT} > /dev/null 2>&1 || true`,
       `zfs unmount ${DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true`,
-      `zpool export -f ${POOL}`,
       `rm --force ${POOL_CACHE_FILE}`,
+      `rm --force ${POOL_CACHE_FILE}.restart`,
     ];
   }
   if (provider === 'key') {
@@ -501,6 +507,7 @@ export function restoreProviderLines(provider: string): readonly string[] {
     return [
       `zpool import -d ${FIXTURE_ROOT} ${POOL}`,
       `zpool set cachefile=${POOL_CACHE_FILE} ${POOL}`,
+      `cp --force ${POOL_CACHE_FILE} ${POOL_CACHE_FILE}.restart`,
       'zfs load-key -a',
       'zfs mount -a',
       `mount --make-rprivate ${CHECKOUT_PATH}`,

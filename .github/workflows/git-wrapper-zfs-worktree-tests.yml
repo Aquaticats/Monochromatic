@@ -297,7 +297,7 @@ jobs:
 
   restart:
     name: restart the boot unit arm in a container on this runner
-    if: ${{ inputs.suite-only == 'orders_a_real_boot' }}
+    if: ${{ inputs.suite-only == 'orders_a_real_boot' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
