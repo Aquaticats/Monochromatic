@@ -54,7 +54,7 @@ const TAG: &str = "worktreeRemovalLeavesASubvolume";
 /// a name no person gives a worktree,
 /// so it is never mistaken for one,
 /// and one the next commands report when it stays.
-pub const DELETING_PREFIX: &str = "cli-git-deleting-";
+pub const DELETING_PREFIX: &str = crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::LEAVING_FOLDER_PREFIX;
 
 /// What:
 ///  The name a removed worktree's subvolume takes while it waits for the service's delete.
