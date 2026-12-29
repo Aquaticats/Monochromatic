@@ -425,6 +425,94 @@ export function githubRunStateOfLine({ line, }: { readonly line: string },): {
 }
 
 /**
+ One run's fields read from a line of the shared list.
+ */
+export type GithubRunLine = {
+  /**
+   The run's number.
+   */
+  readonly id: number;
+
+  /**
+   Whether the run is queued, in progress or over.
+   */
+  readonly status: string;
+
+  /**
+   How a completed run ended.
+   */
+  readonly conclusion: string;
+
+  /**
+   The workflow's name.
+   */
+  readonly workflow: string;
+
+  /**
+   The branch the run is for.
+   */
+  readonly branch: string;
+
+  /**
+   The run's commit as the list keeps it.
+   */
+  readonly commit: string;
+
+  /**
+   What started the run.
+   */
+  readonly event: string;
+
+  /**
+   When the run was created.
+   */
+  readonly createdAt: string;
+
+  /**
+   When the run was last updated.
+   */
+  readonly updatedAt: string;
+};
+
+/**
+ Reads one run's fields from a line of the shared list.
+
+ @param line - one run's line from the list
+
+ @returns its number, state, workflow, branch, commit, event and times, with empty text for a field the line does not carry
+
+ @example
+ ```ts
+ const fields = githubRunFieldsOfLine({ line: '1 completed success | push-checks | main | abcdef12345 | push | a | b', });
+ ```
+ */
+export function githubRunFieldsOfLine({ line, }: { readonly line: string },): GithubRunLine {
+  /**
+   The line's fields separated by the list's separator.
+   */
+  const fields = line.split(' | ',);
+  /**
+   The head of the line's first field, and its workflow, branch, commit, event, created and updated fields.
+   */
+  const [head = '', workflow = '', branch = '', commit = '', event = '', createdAt = '', updatedAt = '',] = fields;
+  /**
+   The run's first three words: its number, status and conclusion.
+   */
+  const [idWord = '', status = '', conclusion = '-',] = head.split(' ',);
+  return {
+    id: Number(idWord,),
+    status,
+    conclusion,
+    workflow,
+    branch,
+    commit,
+    event,
+    createdAt,
+    updatedAt,
+  };
+}
+
+/**
  Forms the whole text of one list, with its header first and a newline at the end.
 
  @param askedAt - when the list was written, as an ISO time
