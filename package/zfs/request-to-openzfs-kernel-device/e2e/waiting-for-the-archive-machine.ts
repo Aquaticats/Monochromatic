@@ -113,7 +113,7 @@ export async function waitForArchiveMachine({
        The listing this read answered.
        */
       const listed = machinesListedIn(
-        hostCapture({
+        await hostCapture({
           options,
           command: 'mvm',
           args: [

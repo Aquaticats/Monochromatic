@@ -6,6 +6,10 @@ import { promisify, } from 'node:util';
 import { THE_TARGET_FOLDER_LINE, } from './building-the-add-tests-archive-here.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
+  ONE_RED_TEST_LOG,
+  ONE_TEST_RAN_TWICE_LOG,
+} from './fixture.the-add-suite-ran-name-logs.ts';
+import {
   resolveGuestBackend,
 } from './guest-backend.ts';
 import {
@@ -223,38 +227,14 @@ hold({
   },)
     .includes('ran 2 times: zfs_add_guest::a',),
 },);
-/**
- One nextest log with one red test and the repeated FAIL row nextest prints after its summary line.
- */
-const ONE_RED_TEST_LOG = [
-  '    Starting 1 test across 1 binary',
-  '        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-  '────────────',
-  '     Summary [   0.000s] 1 test run: 0 passed, 1 failed',
-  '        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-].join('\n',);
-
-/**
- One nextest log holding two runs that each ran the same test, so the test really ran twice.
- */
-const ONE_TEST_RAN_TWICE_LOG = [
-  '    Starting 1 test across 1 binary',
-  '        PASS [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-  '────────────',
-  '     Summary [   0.000s] 1 test run: 1 passed, 0 failed',
-  '    Starting 1 test across 1 binary',
-  '        PASS [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary zfs_add_guest::a',
-  '────────────',
-  '     Summary [   0.000s] 1 test run: 1 passed, 0 failed',
-].join('\n',);
-
 hold({
   claim: 'a nextest log with one red test and its repeated summary row yields no coverage problem',
   holds: addSuiteCoverageProblemsOf({
     expectedNames: ['zfs_add_guest::a',],
     ranNames: resultNamesOfLog(ONE_RED_TEST_LOG,),
   },)
-    .length === 0,
+    .length
+    === 0,
 },);
 hold({
   claim: 'a test that really ran twice in two nextest runs still yields a coverage problem',

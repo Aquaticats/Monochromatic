@@ -110,11 +110,11 @@ function isLowercaseHex(text: string,): boolean {
  checksDigest(); // true
  ```
  */
-function checksDigest(): boolean {
+async function checksDigest(): Promise<boolean> {
   /**
    The SHA-256 digest of the archive the build wrote.
    */
-  const digest = sha256OfFile(join(
+  const digest = await sha256OfFile(join(
     BUILD_DIRECTORY,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
@@ -221,7 +221,7 @@ export async function holdTheBuildStepClaims(): Promise<void> {
   },);
   hold({
     claim: 'the archive digest is a 64-digit hex string of the archive bytes',
-    holds: checksDigest(),
+    holds: await checksDigest(),
   },);
   hold({
     claim: 'the build step makes no guest call, because its subject is the host container',

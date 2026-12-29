@@ -5,16 +5,20 @@
 // Why only names: `mvm create` carries `--end-with-process <suite pid>`, so the next rung on a rented backend or `auto`
 //        ends a machine whose suite is gone, also after a SIGKILL; the signal handler only saves that wait.
 
-import type {
-  ChildProcess,
-} from 'node:child_process';
-
 import {
   host,
 } from './host-commands.ts';
 import type {
   GuestBackendKind,
 } from './guest-backend.ts';
+import {
+  killTrackedChildren,
+} from './tracked-child-programs.ts';
+
+export {
+  killTrackedChildren,
+  trackChildProgram,
+} from './tracked-child-programs.ts';
 
 //region Constants
 
@@ -65,69 +69,23 @@ export function endWithTheSuiteWords(): readonly string[] {
 }
 
 /**
- Child programs this process started that are still running, so a signal ends them too.
+ Actions a suite runs on its way out, such as moving fetched files out of its checkout.
  */
-const runningChildren = new Set<ChildProcess>();
-
-/**
- Remembers a child program so a signal ends it before the suite goes.
-
- @param child - the child program just started
-
- @example
- ```ts
- trackChildProgram(spawn('mvm', args));
- ```
- */
-export function trackChildProgram(child: ChildProcess,): void {
-  runningChildren.add(child,);
-  child.once(
-    'close',
-    function ended() {
-      runningChildren.delete(child,);
-    },
-  );
-}
-
-/**
- Ends every tracked child program with SIGKILL, for a signal or an archive that cannot come any more.
-
- @example
- ```ts
- killTrackedChildren();
- ```
- */
-export function killTrackedChildren(): void {
-  for (const child of runningChildren) {
-    try {
-      child.kill('SIGKILL',);
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,)))
-        throw error;
-    }
-  }
-  runningChildren.clear();
-}
-
-/**
- Actions a suite runs synchronously on its way out, such as moving fetched files out of its checkout.
- */
-const exitActions = new Set<() => void>();
+const exitActions = new Set<() => Promise<void>>();
 
 /**
  Registers an action that runs on the suite's way out or when a signal stops it.
 
- @param action - synchronous cleanup to run
+ @param action - cleanup to run
 
  @returns a disposable that unregisters the action
 
  @example
  ```ts
- using cleanup = registerSuiteExitAction(() => moveFetchedFiles());
+ using cleanup = registerSuiteExitAction(async () => moveFetchedFiles());
  ```
  */
-export function registerSuiteExitAction(action: () => void,): Disposable {
+export function registerSuiteExitAction(action: () => Promise<void>,): Disposable {
   exitActions.add(action,);
   return {
     [Symbol.dispose](): void {
@@ -141,13 +99,13 @@ export function registerSuiteExitAction(action: () => void,): Disposable {
 
  @example
  ```ts
- runSuiteExitActions();
+ await runSuiteExitActions();
  ```
  */
-export function runSuiteExitActions(): void {
+export async function runSuiteExitActions(): Promise<void> {
   for (const action of exitActions) {
     try {
-      action();
+      await action();
     }
     catch (error: unknown) {
       console.error(`zfs add suite: an exit action failed: ${String(error,)}`,);
@@ -227,7 +185,7 @@ export function suiteMachines(): SuiteMachines {
 
  @param logNumber - number of this stop's log
  */
-function endOneMachine({
+async function endOneMachine({
   machine,
   logDir,
   logNumber,
@@ -235,9 +193,9 @@ function endOneMachine({
   readonly machine: SuiteMachine;
   readonly logDir: string;
   readonly logNumber: number;
-},): void {
+},): Promise<void> {
   try {
-    host({
+    await host({
       options: { logDir, },
       command: 'mvm',
       args: [
@@ -284,7 +242,7 @@ export function keepTheSuiteEndingItsMachines({
 
    @param signal - the signal that arrived
    */
-  function stopNow(signal: NodeJS.Signals,): void {
+  async function stopNow(signal: NodeJS.Signals,): Promise<void> {
     if (stopping.started) {
       console.error(`zfs add suite: ${signal}: still ending the suite's machines`,);
       return;
@@ -292,18 +250,19 @@ export function keepTheSuiteEndingItsMachines({
     stopping.started = true;
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
-    runSuiteExitActions();
-    machines.all()
-      .forEach(function endIt(
-        machine: SuiteMachine,
-        index: number,
-      ): void {
-        endOneMachine({
-          machine,
-          logDir,
-          logNumber: index + 1,
-        },);
+    await runSuiteExitActions();
+    /**
+     Every machine this suite still remembers.
+     */
+    const all = machines.all();
+    for (const [index, machine] of all.entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- each destroy finishes before the next machine's does
+      await endOneMachine({
+        machine,
+        logDir,
+        logNumber: index + 1,
       },);
+    }
     for (const each of ENDING_SIGNALS)
       process.removeAllListeners(each,);
     process.kill(
@@ -320,7 +279,7 @@ export function keepTheSuiteEndingItsMachines({
    */
   function listenerFor(signal: NodeJS.Signals,): () => void {
     return function onIt(): void {
-      stopNow(signal,);
+      void stopNow(signal,);
     };
   }
   /**

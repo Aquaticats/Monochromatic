@@ -131,7 +131,7 @@ async function step3Arms({
     options.logDir,
     'wrapper.tar.gz'
   );
-  host({
+  await host({
     options,
     command: 'tar',
     args: [
@@ -147,7 +147,7 @@ async function step3Arms({
     ],
     log: 'step3-host-package.log',
   });
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [
@@ -318,7 +318,7 @@ async function step3Record({
       'step3-wrapper-build',
     ] as const
   ) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

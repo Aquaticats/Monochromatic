@@ -120,7 +120,7 @@ export async function record({
       ],
     ] as const
   ) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

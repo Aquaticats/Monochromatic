@@ -27,16 +27,16 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
 
  @example
  ```ts
- create({ options, });
+ await create({ options, });
  ```
  */
-export function create({
+export async function create({
   options,
   bounds = createBoundsOf({ backend: options.backend, },),
 }: {
   readonly options: Options;
   readonly bounds?: CreateBounds;
-},): void {
+},): Promise<void> {
   /**
    The image word `mvm create` is given: the run's own catalogue name, then its own template, then the backend's
    default. A libvirt guest's `--image` names a custom template, which `prepare` then only asserts; a cloud
@@ -79,7 +79,7 @@ export function create({
       options.deleteAfter,
     ]),
   ];
-  createTheMachine({
+  await createTheMachine({
     logDir: options.logDir,
     name: options.name,
     backend: options.backend,

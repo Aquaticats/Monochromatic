@@ -65,11 +65,11 @@ export async function installZfsAddTestsBuild({
   const buildDirectory = options.addTestsBuildDir;
   if (buildDirectory === undefined)
     throw new Error('the add tests install needs --add-tests-build-dir <directory>');
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  await requireCompleteZfsAddTestsBuild(buildDirectory,);
   /**
    This archive's digest, which the guest marker must match before a push is skipped.
    */
-  const digest = sha256OfFile(join(
+  const digest = await sha256OfFile(join(
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
@@ -134,7 +134,7 @@ export async function installZfsAddTestsBuild({
   if (installed === digest)
     return;
   for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

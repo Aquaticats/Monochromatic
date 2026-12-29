@@ -182,7 +182,7 @@ export async function runSuiteShare({
     );
   }
   else {
-    host({
+    await host({
       options: guestOptions,
       command: 'mvm',
       args: [
@@ -291,7 +291,7 @@ export async function runAccountArm({
     );
   }
   else {
-    host({
+    await host({
       options: guestOptions,
       command: 'mvm',
       args: [

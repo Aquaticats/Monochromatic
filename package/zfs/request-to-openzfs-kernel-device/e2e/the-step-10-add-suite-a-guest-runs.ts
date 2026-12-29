@@ -246,7 +246,7 @@ export async function step10Arms({
     timeout: RECORD_TIMEOUT_MS,
   },);
   if (options.addTestsBuildDir === undefined) {
-    host(wrapperTestsBuild({
+    await host(wrapperTestsBuild({
       chosen: options,
       suite: 'add',
     },),);
@@ -300,7 +300,7 @@ export async function step10OriginSnapshot({
     timeout: RECORD_TIMEOUT_MS,
   },);
   if (options.addTestsBuildDir === undefined) {
-    host(wrapperTestsBuild({
+    await host(wrapperTestsBuild({
       chosen: options,
       suite: 'add',
     },),);

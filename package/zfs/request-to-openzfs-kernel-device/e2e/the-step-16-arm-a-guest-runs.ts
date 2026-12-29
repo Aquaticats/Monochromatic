@@ -132,7 +132,7 @@ async function step16Arms({
   readonly options: Options;
   readonly guest: GuestRunner;
 },): Promise<void> {
-  host(wrapperTestsBuild({
+  await host(wrapperTestsBuild({
     chosen: options,
     suite: 'batch',
   },),);
@@ -263,7 +263,7 @@ export async function step16Record({
       'step16-suite',
     ] as const
   ) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

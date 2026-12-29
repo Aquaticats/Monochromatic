@@ -7,7 +7,9 @@
 
 //region The image
 
-/** The repository the gate image is built into; never the wrapper's base image's repository. */
+/**
+ The repository the gate image is built into; never the wrapper's base image's repository.
+ */
 export const GATE_IMAGE_REPOSITORY = 'localhost/zfs-request-to-openzfs-kernel-device-gate';
 
 /**

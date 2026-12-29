@@ -228,8 +228,8 @@ export async function buildAddTestsOnRentedMachine({
   /**
    Moves every fetched file out of the checkout root, called on the normal way out and on a signal.
    */
-  function moveFetched(): void {
-    moveFetchedAddTestsFiles({
+  async function moveFetched(): Promise<void> {
+    await moveFetchedAddTestsFiles({
       logDirectory: options.logDir,
       wrapperCrate: options.wrapperCrate,
       buildDirectory,
@@ -246,9 +246,9 @@ export async function buildAddTestsOnRentedMachine({
     /**
      Moves fetched files when this command block ends or throws.
      */
-    using localMove = {
-      [Symbol.dispose](): void {
-        moveFetched();
+    await using localMove = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await moveFetched();
       },
     };
     return await runArchiveCommand({
@@ -385,7 +385,7 @@ export async function buildAddTestsOnRentedMachine({
         'nextest.toml',
       ),
     );
-    requireCompleteZfsAddTestsBuild(buildDirectory,);
+    await requireCompleteZfsAddTestsBuild(buildDirectory,);
     /**
      The test list the rented machine wrote, read after all required build files exist.
      */

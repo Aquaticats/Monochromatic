@@ -184,7 +184,7 @@ async function step4Arms({
     options.logDir,
     'step4-wrapper.tar.gz'
   );
-  host({
+  await host({
     options,
     command: 'tar',
     args: [
@@ -200,7 +200,7 @@ async function step4Arms({
     ],
     log: 'step4-host-package.log',
   });
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [
@@ -363,7 +363,7 @@ async function step4Record({
       'step4-wrapper-build',
     ] as const
   ) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

@@ -327,7 +327,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The machines whose ending the run tries once more at the end.
    */
-  const standingMachines: readonly StandingMachine[] = destroyRemainingMachinesOnce({
+  const standingMachines: readonly StandingMachine[] = await destroyRemainingMachinesOnce({
     machines,
     logDir: options.logDir,
   },);

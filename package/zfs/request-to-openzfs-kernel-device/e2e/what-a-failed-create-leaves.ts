@@ -207,24 +207,24 @@ type ListingEnd = { readonly answer: 'gone' } | {
 
  @example
  ```ts
- removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
+ await removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
  ```
  */
-export function removeWhatAFailedCreateLeft({
+export async function removeWhatAFailedCreateLeft({
   logDir,
   backend,
   name,
   cause,
   bounds,
   environment,
-}: FailedCreate,): never {
+}: FailedCreate,): Promise<never> {
   console.log(
     `zfs fixture: the create of '${name}' failed; asking mvm to destroy '${name}' on backend '${backend.kind}'`,
   );
   /**
    Whether the destroy the removal asked for worked, and what it said when it did not.
    */
-  const destroy = attemptDestroy({
+  const destroy = await attemptDestroy({
     logDir,
     backend,
     name,
@@ -234,7 +234,7 @@ export function removeWhatAFailedCreateLeft({
   /**
    What the listing showed after that: no machine of that name, the one still there, or nothing it could read.
    */
-  const listing = listingAfterRemoval({
+  const listing = await listingAfterRemoval({
     logDir,
     backend,
     name,
@@ -303,7 +303,7 @@ export function removeWhatAFailedCreateLeft({
 
  @returns whether the destroy exited 0, and what it said when it did not
  */
-function attemptDestroy({
+async function attemptDestroy({
   logDir,
   backend,
   name,
@@ -315,9 +315,9 @@ function attemptDestroy({
   readonly name: string;
   readonly bounds: RemovalBounds;
   readonly environment?: Readonly<Record<string, string>>;
-},): DestroyAttempt {
+},): Promise<DestroyAttempt> {
   try {
-    host({
+    await host({
       options: { logDir, },
       command: 'mvm',
       args: [
@@ -352,7 +352,7 @@ function attemptDestroy({
 
  @returns whether the name is gone, the state it showed, or what the read failed with
  */
-function readTheListing({
+async function readTheListing({
   logDir,
   backend,
   name,
@@ -362,13 +362,13 @@ function readTheListing({
   readonly backend: GuestBackend;
   readonly name: string;
   readonly environment?: Readonly<Record<string, string>>;
-},): Reading {
+},): Promise<Reading> {
   try {
     /**
      The machine of that name this read showed, or nothing when it showed none.
      */
     const listed = machinesListedIn(
-      hostCapture({
+      await hostCapture({
         options: { logDir, },
         command: 'mvm',
         args: [
@@ -417,7 +417,7 @@ function readTheListing({
 
  @returns that the name is gone, the state the last read gave it and how long that took
  */
-function listingAfterRemoval({
+async function listingAfterRemoval({
   logDir,
   backend,
   name,
@@ -429,7 +429,7 @@ function listingAfterRemoval({
   readonly name: string;
   readonly bounds: RemovalBounds;
   readonly environment?: Readonly<Record<string, string>>;
-},): ListingEnd {
+},): Promise<ListingEnd> {
   /**
    The clock the reads are measured against.
    */
@@ -448,7 +448,7 @@ function listingAfterRemoval({
       /**
        What this read of the listing showed.
        */
-      const reading = readTheListing({
+      const reading = await readTheListing({
         logDir,
         backend,
         name,

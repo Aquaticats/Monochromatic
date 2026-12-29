@@ -225,7 +225,7 @@ export async function step10Record({
     options.logDir,
     PRESENT_LOGS_MANIFEST,
   );
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [
@@ -249,7 +249,7 @@ export async function step10Record({
     ),
   },);
   for (const name of named.present) {
-    host({
+    await host({
       options,
       command: 'mvm',
       args: [

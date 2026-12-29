@@ -91,16 +91,16 @@ export async function archiveOutcomeOf({
 
  @example
  ```ts
- destroyRemainingMachinesOnce({ machines, logDir: '/logs' });
+ await destroyRemainingMachinesOnce({ machines, logDir: '/logs' });
  ```
  */
-export function destroyRemainingMachinesOnce({
+export async function destroyRemainingMachinesOnce({
   machines,
   logDir,
 }: {
   readonly machines: SuiteMachines;
   readonly logDir: string;
-},): readonly StandingMachine[] {
+},): Promise<readonly StandingMachine[]> {
   /**
    Machines that still stand after the second ending.
    */
@@ -108,7 +108,7 @@ export function destroyRemainingMachinesOnce({
   for (const [index, machine] of machines.all()
     .entries()) {
     try {
-      host({
+      await host({
         options: { logDir, },
         command: 'mvm',
         args: [
