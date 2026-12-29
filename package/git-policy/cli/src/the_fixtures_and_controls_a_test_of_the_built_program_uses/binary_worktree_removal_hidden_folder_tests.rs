@@ -200,6 +200,71 @@ fn a_landed_sweep_leaves_the_hidden_folder_out() {
     remove(&fixture);
 }
 
+/// An ordinary worktree that the program renames aside for the commit service goes without a word,
+/// as Git's own removal does,
+/// and above all without one about a btrfs subvolume it never was.
+#[test]
+fn a_removal_of_an_ordinary_worktree_names_no_subvolume() {
+    let fixture: Fixture = fixture("ordinary-removal-words");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(&fixture, &repo, &["add", "--", "tracked.txt"]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=tracked"]);
+    for (branch, verbose) in [("told", true), ("quiet", false)] {
+        let linked: PathBuf = fixture.root.join(branch);
+        git(
+            &fixture,
+            &repo,
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                branch,
+                linked.to_str().expect("a UTF-8 fixture path"),
+            ],
+        );
+        // What: the checked-out file is made older than the index, and Git writes that down.
+        // Why:  a file as new as the index proves nothing by its times, and the program then leaves the removal to Git.
+        std::fs::File::options()
+            .write(true)
+            .open(linked.join("tracked.txt"))
+            .and_then(|file| {
+                return file.set_modified(
+                    std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000),
+                );
+            })
+            .expect("an older checked-out file");
+        git(&fixture, linked.as_path(), &["update-index", "--refresh"]);
+        let mut command = wrapped(&fixture);
+        command
+            .current_dir(&repo)
+            .args(["worktree", "remove", "--"])
+            .arg(linked.as_path());
+        if verbose {
+            command.env("MONOCHROMATIC_VERBOSE", "true");
+        }
+        let removed: Observed = observe(&mut command, b"");
+        let said: String = stderr_of(&removed);
+        assert_eq!(removed.code, Some(0), "the removal runs: {said}");
+        assert!(!linked.exists(), "the worktree is gone: {said}");
+        assert!(
+            !said.contains("btrfs subvolume of the worktree"),
+            "an ordinary folder is called no subvolume: {said}"
+        );
+        if verbose {
+            assert!(
+                said.contains("was renamed aside for the commit service"),
+                "the removal took the way this control is about: {said}"
+            );
+        } else {
+            assert_eq!(said, "", "a removal that succeeded says nothing");
+        }
+    }
+    settle_service_work(repo.as_path());
+    remove(&fixture);
+}
+
 /// `git worktree list` after an add at the hidden folder's freed path names the new worktree
 /// and never the hidden folder.
 #[test]
