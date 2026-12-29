@@ -154,7 +154,9 @@ fn remove_here_or_hand_over(
         }
         RemoveOutcome::Incomplete(report) => return Attempt::Unfinished(report),
         RemoveOutcome::Refused(report) => return Attempt::Refused(report),
-        RemoveOutcome::DestroyedInPlace | RemoveOutcome::RemovedFileByFile => {
+        RemoveOutcome::DestroyedInPlace
+        | RemoveOutcome::RemovedFileByFile
+        | RemoveOutcome::RenamedAside => {
             return Attempt::Removed;
         }
         RemoveOutcome::RemovedAround(left) => return Attempt::RemovedAround(left),

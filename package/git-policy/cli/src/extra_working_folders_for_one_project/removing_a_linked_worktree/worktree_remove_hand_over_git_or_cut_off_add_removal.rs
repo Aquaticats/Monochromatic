@@ -196,6 +196,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                 match remove_with(&LinuxOperations, &request) {
                     RemoveOutcome::Removed
                     | RemoveOutcome::RemovedFileByFile
+                    | RemoveOutcome::RenamedAside
                     | RemoveOutcome::DestroyedInPlace
                     | RemoveOutcome::RemovedAround(_)
                     | RemoveOutcome::RemovedAroundNothingLeft => {

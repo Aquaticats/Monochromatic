@@ -287,10 +287,11 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
         }
-        RemoveOutcome::RemovedFileByFile => {
-            // The worktree was a folder whose add was cut off before its index; this command removed its entries and
-            // registration with nothing waiting for the commit service, and real Git prints nothing for a removal that
-            // succeeds either.
+        RemoveOutcome::RemovedFileByFile | RemoveOutcome::RenamedAside => {
+            // The worktree was an ordinary folder, or one whose add was cut off before its index. Its registration is gone,
+            // and its files are gone too or wait under a hidden name for the commit service. Real Git prints nothing for a
+            // removal that succeeds, so this command prints nothing either; a deletion that fails later is told by the next
+            // command.
             return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
         }
         RemoveOutcome::RemovedAround(left) => {
