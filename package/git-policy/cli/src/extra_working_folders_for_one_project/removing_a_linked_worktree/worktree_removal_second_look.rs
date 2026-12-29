@@ -41,17 +41,22 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredWorktree,
     registrations_a_removal_takes,
 };
-/// Import the walk of the process table.
+/// Import the look that tells the wrapper's own service's work from a foreign program.
 /// What:
-///  `process_working_inside` answers which process works inside a folder.
+///  `processes_in_the_worktree_for_a_removal` answers which foreign processes work inside a folder,
+///  or waits a bounded moment when only the wrapper's own service does.
 /// Why:
 ///  The look asks it of the process table its caller names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { processWorkingInside } from './worktree_process_inside';
+/// import { processesInTheWorktreeForARemoval } from './worktree_removal_own_service_work';
 /// ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::{
+    WorktreeProcessLook,
+    own_service_refusal_sentence,
+    processes_in_the_worktree_for_a_removal,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::nested_worktree_reason_of_every_registration;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
@@ -252,8 +257,9 @@ pub(crate) fn why_the_worktree_stays(
     }
     // What the readable entries of every process show: a folder, root, program, open file or command line path in it.
     // Why:  a process working in the folder is a reason a person reads without any file's content being read.
-    match process_working_inside(worktree, admin, look.proc_root) {
-        Ok(Some(working)) => {
+    match processes_in_the_worktree_for_a_removal(look.common_dir, worktree, admin, look.proc_root)
+    {
+        Ok(WorktreeProcessLook::Foreign(working)) => {
             // What: the complete list of every process that keeps the worktree, for the service's log.
             // Why:  the person's message names only a few, and the journal still holds every process once.
             //
@@ -264,7 +270,17 @@ pub(crate) fn why_the_worktree_stays(
             *complete = Some(working.all_named());
             return Some(working.why());
         }
-        Ok(None) => {}
+        Ok(WorktreeProcessLook::OwnServiceStillThere {
+            working,
+            work,
+        }) => {
+            *complete = Some(working.all_named());
+            let mut why: String = working.why();
+            why.push('.');
+            why.push_str(own_service_refusal_sentence(work).as_str());
+            return Some(why);
+        }
+        Ok(WorktreeProcessLook::None) => {}
         Err(reason) => {
             log(format!(
                 "the worktree {} stays for a later pass because {reason}",

@@ -22,6 +22,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
+    ObjectId,
     identity_at,
     identity_of,
 };
@@ -43,6 +44,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
@@ -988,6 +990,100 @@ fn btrfs_a_snapshot_does_not_carry_an_inherited_trash_forward() {
     assert!(
         !manifest.entries.is_empty(),
         "what the inherited trash held was moved into this add's trash, so the emptying covers it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A trash an earlier add left that cannot prove it is the wrapper's stays as it is.
+/// Why:
+///   Only the trash's own manifest proves the wrapper made it;
+/// a directory of the trash's shape without one,
+///  or with one naming another directory,
+/// is the person's own,
+/// and moving it into this add's trash would let the service delete it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { stage } = await snapshotOf(repo); expect(existsSync(join(stage, TRASH_PARENT, unproven))).toBe(true);
+/// ```
+#[test]
+fn btrfs_a_trash_it_cannot_prove_stays_as_it_is() {
+    let Some(root) = btrfs_fixture("trash-unproven") else {
+        return;
+    };
+    let repo: PathBuf = main_with_state(root.as_path());
+    let unproven: String = "c".repeat(40);
+    let _manifest: TrashManifest = plant_trash(repo.as_path(), unproven.as_str(), 1);
+    let foreign: String = "d".repeat(40);
+    let foreign_manifest: TrashManifest = plant_trash(repo.as_path(), foreign.as_str(), 1);
+    let forged: TrashManifest = TrashManifest {
+        trash: ObjectId {
+            device: foreign_manifest.trash.device,
+            inode: foreign_manifest.trash.inode.wrapping_add(1),
+            birth: foreign_manifest.trash.birth,
+        },
+        ..foreign_manifest
+    };
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(repo.as_path(), &forged)
+        .expect("the foreign manifest is written");
+    let (stage, _source, _trash) = snapshot_of(root.as_path(), repo.as_path());
+    for name in [unproven.as_str(), foreign.as_str()] {
+        assert!(
+            stage
+                .join(TRASH_PARENT)
+                .join(name)
+                .join("d0/file")
+                .is_file(),
+            "the trash {name} that cannot prove itself stays as it is"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  A manifest an earlier release wrote,
+///  without the inherited count or written-entry list,
+///  still proves its trash.
+/// Why:
+///   An earlier release wrote the trash identity and each entry identity and no other token
+/// (`worktree_trash_manifest.rs` before `0628d6dfcf6`),
+/// and that text still names the same trash directory,
+///  so this add moves the trash it proves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantTrash(repo, old); writeFile(manifestPath, `${trash};${entry}`); const { stage, trash } = await snapshotOf(repo); expect(trash.entries.length).toBeGreaterThan(0);
+/// ```
+#[test]
+fn btrfs_a_manifest_from_an_earlier_release_still_proves_its_trash() {
+    let Some(root) = btrfs_fixture("trash-old-manifest") else {
+        return;
+    };
+    let repo: PathBuf = main_with_state(root.as_path());
+    let earlier: String = "e".repeat(40);
+    let manifest: TrashManifest = plant_trash(repo.as_path(), earlier.as_str(), 1);
+    let old_text: String = format!(
+        "{};{}",
+        manifest.trash.encode(),
+        manifest.entries[0].encode()
+    );
+    std::fs::write(
+        repo.join(TRASH_PARENT)
+            .join(&earlier)
+            .join(MANIFEST_FILE_NAME),
+        old_text.as_bytes(),
+    )
+    .expect("the earlier release's manifest");
+    let (stage, _source, trash) = snapshot_of(root.as_path(), repo.as_path());
+    assert!(
+        std::fs::symlink_metadata(stage.join(TRASH_PARENT).join(&earlier)).is_err(),
+        "the trash the earlier release's manifest proves is not carried"
+    );
+    let of_this_add: TrashManifest = trash.expect("the leave-out made a trash");
+    assert!(
+        !of_this_add.entries.is_empty(),
+        "what the earlier trash held moved into this add's trash"
     );
     remove(root.as_path());
 }

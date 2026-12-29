@@ -1358,7 +1358,7 @@ fn btrfs_a_stage_container_at_every_place_is_removed_from_the_new_worktree() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// put(repo, `${TRASH_PARENT}/${earlier}/.claude/worktrees/.cli-git-worktree-copy-<token>/payload/credentials`, 'token');
-/// chmod(join(repo, TRASH_PARENT, earlier), 0o600);
+/// writeTrashManifest(repo, earlier); chmod(join(repo, TRASH_PARENT, earlier, '.claude/worktrees'), 0o600);
 /// await expect(pruneSnapshot(stage, source)).rejects.toContain(join(TRASH_PARENT, earlier, '.claude/worktrees'));
 /// ```
 #[test]
@@ -1377,7 +1377,14 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
         token.to_str().expect("a path of text"),
         b"another worktree's token\n",
     );
-    let unsearchable: PathBuf = repo.join(TRASH_PARENT).join(&earlier);
+    let earlier_manifest: TrashManifest = plant_trash(repo.as_path(), earlier.as_str(), 1);
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(repo.as_path(), &earlier_manifest)
+        .expect("the earlier trash says what it is");
+    let unsearchable: PathBuf = repo
+        .join(TRASH_PARENT)
+        .join(&earlier)
+        .join(".claude")
+        .join("worktrees");
     std::fs::set_permissions(
         &unsearchable,
         std::os::unix::fs::PermissionsExt::from_mode(0o600),
@@ -1388,7 +1395,11 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
     };
     let (stage, source) = unpruned_snapshot(root.as_path(), repo.as_path());
     let restore_stage: RestoreMode = RestoreMode {
-        path: stage.join(TRASH_PARENT).join(&earlier),
+        path: stage
+            .join(TRASH_PARENT)
+            .join(&earlier)
+            .join(".claude")
+            .join("worktrees"),
     };
     let outcome: Result<Pruned, String> = prune_snapshot(stage.as_path(), &source);
     let reason: String = outcome.clone().expect_err(format!("pruning must refuse a subtree it cannot examine, but it returned {outcome:?} and the credentials are {}", if stage.join(&token).exists() { "still there" } else { "gone" }).as_str());
