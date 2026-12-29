@@ -808,7 +808,7 @@ run the real Git unchanged.
    and the push is queued before the merge's record goes,
    so killing that command does not lose it.
   The check reads the branch,
-  the upstream tracking ref and the commit parents from the files and starts no Git.
+  the remote-tracking ref of the branch's push destination and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
   `git pull --rebase` and `pull.rebase` included,
    and neither is a diverged branch,

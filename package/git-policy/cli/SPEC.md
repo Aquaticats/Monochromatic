@@ -14203,12 +14203,12 @@ because the worktree may switch branches at any instant.
 It is the only pusher of the repositories it serves and runs one push per branch at a time,
 so the push takes no lock.
 
-A push that delivered can leave the branch's remote-tracking reference behind.
+A push that delivered can leave the remote-tracking reference of its destination behind.
 While another Git holds that reference's lock,
 Git delivers the push,
 prints `cannot lock ref '...'`,
 and exits `0`,
-so the service would record a push as made while every later question about the branch's remote is answered from a reference that names an older commit (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_tracking_ref_repair.rs`).
+so the service would record a push as made while every later question about the branch's destination is answered from a reference that names an older commit (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_tracking_ref_repair.rs`).
 The push repeats itself while that refusal is in its output,
 and the repeat writes the reference as a side effect of finding nothing to deliver:
 `PUSH_LOCK_RETRIES` is 3 and `PUSH_LOCK_PAUSE` is 250 ms.
@@ -14285,8 +14285,10 @@ the refspec's source is the merge base of the blocked commits' first parents,
 never the branch's tip.
 Which verdicts are on the branch's way out is asked of the repository and never remembered:
 a verdict's commit must be an ancestor of the branch,
-and must not be an ancestor of the branch's upstream tracking ref,
+and must not be an ancestor of the remote-tracking reference of the branch's push destination,
 because Git already holding it in the branch's remote means no push of this branch publishes it.
+A commit another branch's remote-tracking reference holds is still unpublished on this branch's destination,
+so the destination's reference alone is asked.
 A verdict on another branch decides nothing,
 and one whose commit this repository no longer holds decides nothing either,
 since no push can publish an object it does not have.
@@ -14335,7 +14337,7 @@ which no refspec of this push can prevent.
 A first push that gives a branch its upstream names the branch for the same reason,
 so a commit that lands between the question above and Git's own resolution of the branch is published by it;
 Git sets an upstream from no refspec that names a commit.
-The upstream tracking ref can lag the remote,
+The destination's remote-tracking reference can lag the remote,
 so a verdict already on the remote but not yet fetched still holds the branch back;
 that costs a push that could have run and publishes nothing it should not.
 
@@ -18887,7 +18889,11 @@ upkeep of a commit) when all of these hold:
   a reset);
 - the branch has exactly one `branch.<name>.remote` and one `branch.<name>.merge`,
   the remote is not `.`,
-  and the fetch refspec maps the merge ref to a local tracking ref that resolves;
+  and the fetch refspec maps the branch ref the service pushes it to (under "Destination":
+  the merge ref for `upstream` and `tracking`,
+  the branch's own name for `simple` and `current`,
+  and the merge ref where no single push destination is named) to a local tracking ref that resolves,
+  falling back to the tracked merge ref's tracking ref where the destination's reference does not exist yet;
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
@@ -19881,7 +19887,10 @@ and the upstream a push follows comes from that one read.
   Before a record is shown,
   the command asks Git once whether any remote-tracking reference of this repository contains its commit;
   one that does makes the commit safe,
-  so the record ends without a word,
+  so the record ends without a word;
+  asking any reference is right here because only the safety of the commit counts,
+  while a held or blocked push asks the remote-tracking reference of the branch's destination,
+  because another branch holding the commit does not publish that branch,
   while none that does or a question that cannot be answered leaves the record shown as above.
   A command that finds no record asks no question.
   The notice claims no delivery at all,
@@ -24551,7 +24560,13 @@ as it takes none of the other notices.
 A held record is settled when Git proves its commit reached the remote.
 The question is put to the local repository alone,
 because a command asks no remote:
-`<branch>@{upstream}` names the ref the branch's pushes update,
+the remote-tracking reference of the branch's push destination (the branch the service pushes to,
+as "Destination" decides;
+from one function that the held line,
+the queued line,
+the held-back line,
+the hand-over and the repair all ask)
+names the ref the branch's pushes update,
 and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it
 (`held_push_commit_on_the_remote.rs`).
 A `merge-base` that exits other than `0` or `1`,
@@ -24653,7 +24668,7 @@ there the line is said each time.
 A record the same command released from its hold,
 and said as queued,
 is not named a second time.
-A record whose commit Git already holds in the branch's upstream ref is not named:
+A record whose commit Git already holds in the ambient remote-tracking reference of the branch's push destination is not named:
 the same proof that settles a held record settles it into `done`,
 where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
