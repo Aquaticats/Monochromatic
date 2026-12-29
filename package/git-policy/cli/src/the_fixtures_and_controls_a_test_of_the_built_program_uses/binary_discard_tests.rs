@@ -1769,7 +1769,7 @@ fn a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_c
     );
     let entry: serde_json::Value = nested_repositories_of(bare_line.as_str())
         .into_iter()
-        .find(|repository| repository["path"].as_str() == Some("nested/bare.git"))
+        .find(|repository| return repository["path"].as_str() == Some("nested/bare.git"))
         .unwrap_or_else(|| panic!("nested/bare.git missing from {bare_line}"));
     assert_eq!(
         entry["refs"].as_str(),
