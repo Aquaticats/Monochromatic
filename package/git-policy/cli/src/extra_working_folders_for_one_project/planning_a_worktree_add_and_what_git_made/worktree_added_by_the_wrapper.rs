@@ -97,7 +97,7 @@ pub fn record(
     common_dir: &Path,
     worktree: &Path,
 ) -> Result<(), String> {
-    return record_when_started(common_dir, worktree, SystemTime::now());
+    return record_with(common_dir, worktree, None);
 }
 
 /// What:
@@ -118,9 +118,28 @@ pub(crate) fn record_when_started(
     worktree: &Path,
     started: SystemTime,
 ) -> Result<(), String> {
+    return record_with(common_dir, worktree, Some(started));
+}
+
+/// What:
+///  Write the record with the add's start,
+///  or with the path alone when nobody knows the start.
+/// Why:
+///  A start that is only guessed would call a file written during the add older than it,
+///  so a caller without one leaves the record as it was before the start was kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordWith(commonDir, worktree, started); // throws the reason
+/// ```
+fn record_with(
+    common_dir: &Path,
+    worktree: &Path,
+    started: Option<SystemTime>,
+) -> Result<(), String> {
     let admin: PathBuf =
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
-    let bytes: Vec<u8> = ordinary_record_bytes(worktree, Some(started));
+    let bytes: Vec<u8> = ordinary_record_bytes(worktree, started);
     write_creation(&admin, &bytes)?;
     clear_the_slots_swept_mark(common_dir, worktree);
     return Ok(());
@@ -215,30 +234,13 @@ fn write_creation(
 }
 
 /// What:
-///  The same record written for `worktree`,
-/// with a failure only logged,
-/// for a caller whose command has already succeeded.
-/// Why:
-///   A worktree that Git accepted is the person's worktree whatever the record says;
-///  a record that cannot be written costs the automatic cleanup of that one worktree and nothing else,
-///  and must not make a successful `git worktree add` fail.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// recordOrLog(commonDir, worktree) // never throws
-/// ```
-pub fn record_or_log(
-    common_dir: &Path,
-    worktree: &Path,
-) {
-    return record_or_log_when_started(common_dir, worktree, SystemTime::now());
-}
-
-/// What:
 ///  The same record written for `worktree` with `started` as the add's start,
 ///  with a failure only logged.
 /// Why:
-///  The wrapper's forwarded add knows when it began and passes that moment here.
+///  A worktree that Git accepted is the person's worktree whatever the record says;
+///  a record that cannot be written costs the automatic cleanup of that one worktree and nothing else,
+///  and must not make a successful `git worktree add` fail.
+///  The forwarded add knows when it began and passes that moment here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

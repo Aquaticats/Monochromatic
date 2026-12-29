@@ -329,14 +329,14 @@ fn a_file_the_compared_checkout_lacks_is_logged_as_absent_there() {
     let named: String = ignored.main.display().to_string();
     assert!(
         said.iter()
-            .any(|message| message.contains("has no such file in")
+            .any(|message| return message.contains("has no such file in")
                 && message.contains(named.as_str())),
         "the journal says the compared checkout has no such file: {said:?}"
     );
     assert!(
         !said
             .iter()
-            .any(|message| message.contains("differs from the one in")),
+            .any(|message| return message.contains("differs from the one in")),
         "the journal does not say a missing file differs: {said:?}"
     );
 }

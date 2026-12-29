@@ -942,6 +942,9 @@ fn time_parts(moment: SystemTime) -> (i64, u32) {
 
 /// The moment an ordinary add with a start wrote its record in `scene`.
 fn add_moment_with_start(scene: &CopyScene) -> AddMoment {
+    // The record is written past the clock tick the copy's own change time may share,
+    // so the copy stays strictly before the moment.
+    std::thread::sleep(Duration::from_millis(20));
     let moment: (i64, u32) = record_written_now(scene.root.as_path());
     let started: SystemTime = SystemTime::now() - START_AGE;
     return AddMoment::ordinary(moment.0, moment.1, scene.admin.as_path())

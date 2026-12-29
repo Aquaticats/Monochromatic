@@ -291,7 +291,7 @@ fn home_folder_for_control(common: &std::path::Path) -> PathBuf {
 /// ```
 #[test]
 fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
-    use super::record_or_log;
+    use super::record_or_log_when_started;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
     let added: Added = a_repository_with_one_worktree("reflink-added-swept");
@@ -300,7 +300,11 @@ fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
-    record_or_log(added.common.as_path(), added.worktree.as_path());
+    record_or_log_when_started(
+        added.common.as_path(),
+        added.worktree.as_path(),
+        std::time::SystemTime::now(),
+    );
     assert!(
         !mark.exists(),
         "the reflink add's record call cleared the old mark"
@@ -320,7 +324,7 @@ fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
 /// ```
 #[test]
 fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
-    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log;
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log_when_started;
     let root: PathBuf = fixture("added-no-slot");
     let main: PathBuf = repository(root.as_path(), "main");
     let worktree: PathBuf = root.join("spaced ");
@@ -340,7 +344,11 @@ fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let mark: PathBuf = home.join(format!("spaced {}", SWEPT_SUFFIX_FOR_CONTROL));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
-    record_or_log(common.as_path(), worktree.as_path());
+    record_or_log_when_started(
+        common.as_path(),
+        worktree.as_path(),
+        std::time::SystemTime::now(),
+    );
     let admin: PathBuf = only_registration(common.as_path());
     assert!(
         added_by_the_wrapper(admin.as_path(), worktree.as_path()),
