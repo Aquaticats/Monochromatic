@@ -61,10 +61,10 @@ const TRANSFER_FAILURE_STDERR = [
   'cargo-about-0.9.3-x86_64-unknown-linux-musl.tar.gz): client error (SendRequest): http2 error: stream error received: ',
   'refused stream before processing any application logic\n',
   'cargo-binstall: ERROR Fatal error:\n',
-  '  \u00d7 For crate cargo-about\n',
-  '  \u2570\u2500\u25b6 binstall::no_fallback_to_cargo_install\n',
+  '  \u00D7 For crate cargo-about\n',
+  '  \u2570\u2500\u25B6 binstall::no_fallback_to_cargo_install\n',
   '      \n',
-  '        \u00d7 Fallback to cargo-install is disabled\n',
+  '        \u00D7 Fallback to cargo-install is disabled\n',
   '      \n',
 ].join('');
 
@@ -76,11 +76,11 @@ const TRANSFER_FAILURE_STDERR = [
 const MISSING_VERSION_STDERR = [
   "cargo-binstall:  INFO resolve: Resolving package: 'cargo-about@=0.9.3'\n",
   'cargo-binstall: ERROR Fatal error:\n',
-  '  \u00d7 For crate cargo-about\n',
-  '  \u2570\u2500\u25b6 binstall::cargo_registry\n',
+  '  \u00D7 For crate cargo-about\n',
+  '  \u2570\u2500\u25B6 binstall::cargo_registry\n',
   '      \n',
-  '        \u00d7 Failed to fetch crate from registry\n',
-  "        \u2570\u2500\u25b6 no version matching requirement '=0.9.3'\n",
+  '        \u00D7 Failed to fetch crate from registry\n',
+  "        \u2570\u2500\u25B6 no version matching requirement '=0.9.3'\n",
   '      \n',
 ].join('');
 
@@ -91,11 +91,11 @@ const MISSING_VERSION_STDERR = [
  */
 const WRONG_CHECKSUM_STDERR = [
   'cargo-binstall: ERROR Fatal error:\n',
-  '  \u00d7 For crate cargo-about\n',
-  '  \u2570\u2500\u25b6 binstall::cargo_registry\n',
+  '  \u00D7 For crate cargo-about\n',
+  '  \u2570\u2500\u25B6 binstall::cargo_registry\n',
   '      \n',
-  '        \u00d7 Failed to fetch crate from registry\n',
-  '        \u2570\u2500\u25b6 Expected checksum `',
+  '        \u00D7 Failed to fetch crate from registry\n',
+  '        \u2570\u2500\u25B6 Expected checksum `',
   '0'.repeat(64,),
   '`, actual checksum `',
   '1'.repeat(64,),
@@ -112,10 +112,10 @@ const REFUSED_SIGNATURE_STDERR = [
   'cargo-binstall:  WARN resolve: Error while downloading and extracting from fetcher github.com: ',
   'Failed to verify signature: OpenPGP signature does not match the package\n',
   'cargo-binstall: ERROR Fatal error:\n',
-  '  \u00d7 For crate cargo-about\n',
-  '  \u2570\u2500\u25b6 binstall::no_fallback_to_cargo_install\n',
+  '  \u00D7 For crate cargo-about\n',
+  '  \u2570\u2500\u25B6 binstall::no_fallback_to_cargo_install\n',
   '      \n',
-  '        \u00d7 Fallback to cargo-install is disabled\n',
+  '        \u00D7 Fallback to cargo-install is disabled\n',
   '      \n',
 ].join('');
 
@@ -252,9 +252,27 @@ function writtenStandardError(
 ): string {
   return spy.args
     .map(function chunkText(args: readonly unknown[],): string {
-      return String(args[0] ?? '',);
+      const [chunk,] = args;
+      return (typeof chunk) === 'string' ? chunk : '';
     },)
     .join('');
+}
+
+/**
+ Collects the error a failing runner throws.
+
+ @param work - Work that is expected to throw
+
+ @returns The thrown value, or undefined when the work returned
+ */
+async function caughtFrom(work: () => Promise<void>,): Promise<unknown> {
+  try {
+    await work();
+    return undefined;
+  }
+  catch (error) {
+    return error;
+  }
 }
 
 /**
@@ -339,8 +357,7 @@ await describe({
          Standard error the runner wrote.
          */
         const standardError = ctx.sinon.spy(process.stderr, 'write',);
-        let caught: unknown;
-        try {
+        const caught = await caughtFrom(async function run() {
           await runCargoBinstall({
             file: standIn.program,
             args: ['--no-confirm', '--version', '0.9.3', '--root', scratch.path, 'cargo-about',],
@@ -350,10 +367,7 @@ await describe({
               waits.push(milliseconds,);
             },
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toHaveProperty('status', 94,);
         expect(await recordedCalls(standIn.calls,),).toBe(DOWNLOAD_RETRY_COUNT + 1,);
         expect(waits,).toEqual(expectedWaits(),);
@@ -383,8 +397,7 @@ await describe({
          Standard error the runner wrote.
          */
         const standardError = ctx.sinon.spy(process.stderr, 'write',);
-        let caught: unknown;
-        try {
+        const caught = await caughtFrom(async function run() {
           await runCargoBinstall({
             file: standIn.program,
             args: ['--no-confirm', '--version', '0.9.3', '--root', scratch.path, 'cargo-about',],
@@ -394,10 +407,7 @@ await describe({
               waits.push(milliseconds,);
             },
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toHaveProperty('status', 76,);
         expect(await recordedCalls(standIn.calls,),).toBe(1,);
         expect(waits,).toEqual([],);
@@ -424,8 +434,7 @@ await describe({
          Standard error the runner wrote.
          */
         const standardError = ctx.sinon.spy(process.stderr, 'write',);
-        let caught: unknown;
-        try {
+        const caught = await caughtFrom(async function run() {
           await runCargoBinstall({
             file: standIn.program,
             args: ['--no-confirm', '--version', '0.9.3', '--root', scratch.path, 'cargo-about',],
@@ -435,10 +444,7 @@ await describe({
               waits.push(milliseconds,);
             },
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toHaveProperty('status', 76,);
         expect(await recordedCalls(standIn.calls,),).toBe(1,);
         expect(waits,).toEqual([],);
@@ -465,8 +471,7 @@ await describe({
          Standard error the runner wrote.
          */
         const standardError = ctx.sinon.spy(process.stderr, 'write',);
-        let caught: unknown;
-        try {
+        const caught = await caughtFrom(async function run() {
           await runCargoBinstall({
             file: standIn.program,
             args: ['--no-confirm', '--version', '0.9.3', '--root', scratch.path, 'cargo-about',],
@@ -476,10 +481,7 @@ await describe({
               waits.push(milliseconds,);
             },
           },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        },);
         expect(caught,).toHaveProperty('status', 94,);
         expect(await recordedCalls(standIn.calls,),).toBe(1,);
         expect(waits,).toEqual([],);
