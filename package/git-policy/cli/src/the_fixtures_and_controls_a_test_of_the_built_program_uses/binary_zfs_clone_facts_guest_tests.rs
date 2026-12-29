@@ -687,6 +687,7 @@ fn zfs_doctor_clone_facts_guest() {
     let Some(fixture) = LivePoolFixture::from_environment("the clone facts", &variables()) else {
         return;
     };
+    println!("CLONE-FACTS guest={} pool={}", fixture.guest, fixture.pool);
     install_the_layout(&fixture);
     let reads: LiveCloneFactsReads = LiveCloneFactsReads::open();
     let records: Vec<Vec<u8>> = the_records(&fixture);

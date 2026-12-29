@@ -195,6 +195,7 @@ fn variables() -> PoolVariables {
 fn fixture() -> Option<(LivePoolFixture, PathBuf)> {
     let built: LivePoolFixture =
         LivePoolFixture::from_environment("the doctor removal lines", &variables())?;
+    println!("CLONE-LINES guest={} pool={}", built.guest, built.pool);
     built.build(&[OWN_SNAPSHOT]);
     let recorded = built.recorded();
     built.write_the_adds_records(&recorded);
