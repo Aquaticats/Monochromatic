@@ -212,11 +212,11 @@ fn changed_checks_lines_of(
             package_format_line_of(check.package.as_str())
         ));
     }
-    for check in checks {
-        if matches!(step, TryStep::Whole) && is_sidecar_package(check.package.as_str()) {
+    for clippy_check in checks {
+        if matches!(step, TryStep::Whole) && is_sidecar_package(clippy_check.package.as_str()) {
             continue;
         }
-        for line in package_clippy_lines_of(check) {
+        for line in package_clippy_lines_of(clippy_check) {
             lines.push(format!("  {line}"));
         }
     }

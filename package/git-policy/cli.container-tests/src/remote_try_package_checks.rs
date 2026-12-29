@@ -210,10 +210,10 @@ fn cargo_commands_of(
     let mut pending: Vec<(String, bool)> = vec![(name.to_owned(), false)];
     while let Some((current, due)) = pending.pop() {
         if due {
-            if let Some(target) = targets.get(current.as_str())
-                && target.runnable == CARGO_RUNNABLE
+            if let Some(cargo_target) = targets.get(current.as_str())
+                && cargo_target.runnable == CARGO_RUNNABLE
             {
-                commands.push(target.args.clone());
+                commands.push(cargo_target.args.clone());
             }
             continue;
         }
@@ -232,8 +232,8 @@ fn cargo_commands_of(
                 local_dependencies.push(dependency);
             }
         }
-        for dependency in local_dependencies.iter().rev() {
-            pending.push((dependency[1..].to_owned(), false));
+        for local_dependency in local_dependencies.iter().rev() {
+            pending.push((local_dependency[1..].to_owned(), false));
         }
     }
     return commands;
