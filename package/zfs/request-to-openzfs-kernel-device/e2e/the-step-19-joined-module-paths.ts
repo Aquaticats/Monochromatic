@@ -38,6 +38,10 @@ export const STEP19_NESTED_DATASET: string = `${STEP19_POOL}/ROOT/home/vm-builde
  */
 export const STEP19_NESTED_MOUNTPOINT: string = `${STEP19_CHECKOUT_PATH}/package/vm-builder/cli/output`;
 /**
+ The parent folder of the nested dataset's mountpoint.
+ */
+export const STEP19_NESTED_PARENT: string = `${STEP19_CHECKOUT_PATH}/package/vm-builder/cli`;
+/**
  The short word the nested dataset's unit name carries.
  */
 export const STEP19_NESTED_SLUG: string = 'output';
@@ -53,5 +57,47 @@ export const STEP19_UNDERLAY_ENTRY_FOLDER: string = '/var/lib/covered-entry-arm'
  The dataset mounted at the immutable entry arm's folder.
  */
 export const STEP19_UNDERLAY_DATASET: string = `${STEP19_POOL}/ROOT/home/covered-entry-arm`;
+
+/**
+ The step 19 environment assignments the joined step 19 modules read.
+
+ @param hostname - the guest's host name
+
+ @returns the shell assignments naming the step 19 fixture
+
+ @example
+ ```ts
+ step19GuestEnvironmentWords('a-guest');
+ ```
+ */
+export function step19GuestEnvironmentWords(hostname: string,): readonly string[] {
+  return [
+    `CLI_GIT_ZFS_STEP19_CHECKOUT=${STEP19_CHECKOUT_PATH}`,
+    `CLI_GIT_ZFS_STEP19_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_STEP19_KEY_UNIT=${STEP19_KEY_UNIT}`,
+    `CLI_GIT_ZFS_STEP19_NESTED=${STEP19_NESTED_DATASET}`,
+    `CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT=${STEP19_NESTED_MOUNTPOINT}`,
+    `CLI_GIT_ZFS_STEP19_NESTED_SLUG=${STEP19_NESTED_SLUG}`,
+    `CLI_GIT_ZFS_STEP19_UNDERLAY=${STEP19_UNDERLAY_ENTRY_FOLDER}`,
+  ];
+}
+
+/**
+ The environment variable names each joined step 19 module reads.
+ */
+export const STEP19_JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  underlay_entry_immutable_guest_tests: [
+    'CLI_GIT_ZFS_STEP19_GUEST',
+    'CLI_GIT_ZFS_STEP19_UNDERLAY',
+  ],
+  boot_unit_guest_tests: [
+    'CLI_GIT_ZFS_STEP19_GUEST',
+    'CLI_GIT_ZFS_STEP19_CHECKOUT',
+    'CLI_GIT_ZFS_STEP19_NESTED',
+    'CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT',
+    'CLI_GIT_ZFS_STEP19_NESTED_SLUG',
+    'CLI_GIT_ZFS_STEP19_KEY_UNIT',
+  ],
+};
 
 //endregion The step 19 fixture

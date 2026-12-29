@@ -18,6 +18,7 @@ import {
   STEP19_KEY_UNIT,
   STEP19_NESTED_DATASET,
   STEP19_NESTED_MOUNTPOINT,
+  STEP19_NESTED_PARENT,
   STEP19_POOL,
   STEP19_UNDERLAY_DATASET,
   STEP19_UNDERLAY_ENTRY_FOLDER,
@@ -35,7 +36,9 @@ const OPENZFS_SOURCE_SYSTEMD = '/root/zfs-2.4.4/etc/systemd/system';
  Prepare the runner for a joined step 19 module, answering whether this module was one.
 
  @param options - run options
+
  @param module - the joined module this share runs alone
+
  @returns whether the module was one of the step 19 joined arms
 
  @example
@@ -111,7 +114,7 @@ async function prepareBootUnitsOnThisMachine(options: Options,): Promise<void> {
     `zfs create -o mountpoint=${STEP19_CHECKOUT_PATH} -o snapdir=disabled ${STEP19_CHECKOUT_DATASET}`,
     `mount --make-rprivate ${STEP19_CHECKOUT_PATH}`,
     `zfs create -o mountpoint=legacy -o canmount=off -o setuid=off -o devices=off -o snapdir=disabled ${STEP19_CONTAINER_DATASET}`,
-    `mkdir --parents ${STEP19_NESTED_MOUNTPOINT.slice(0, STEP19_NESTED_MOUNTPOINT.lastIndexOf('/'))}`,
+    `mkdir --parents ${STEP19_NESTED_PARENT}`,
     `zfs create -o mountpoint=${STEP19_NESTED_MOUNTPOINT} -o canmount=noauto ${STEP19_NESTED_DATASET}`,
     `zfs unmount ${STEP19_NESTED_DATASET} || true`,
     `install --mode=0644 ${OPENZFS_SOURCE_SYSTEMD}/zfs-mount.service /etc/systemd/system/zfs-mount.service`,
