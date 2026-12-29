@@ -160,6 +160,42 @@ pub(crate) fn capture_work_beside_open_merge(
 }
 
 /// What:
+///  The branch's own file entry as the layer a carry treats as no work.
+/// Why:
+///  A layer equal to what the open merge left is not the person's work;
+///  the branch's entry puts it at the head so only a layer that differs is carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function neutralCapturedFile(entry: TreeEntry): CapturedFile;
+/// ```
+fn neutral_captured_file(entry: &TreeEntry) -> CapturedFile {
+    return CapturedFile {
+        mode: entry.0.clone(),
+        raw: entry.1.clone(),
+        blob: entry.1.clone(),
+        permissions: None,
+    };
+}
+
+/// What:
+///  The branch's own index entry as the layer a carry treats as no work.
+/// Why:
+///  A staged layer equal to what the open merge left is not the person's work;
+///  the branch's entry puts it at the head so only a layer that differs is carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function neutralCapturedIndex(entry: TreeEntry): CapturedIndex;
+/// ```
+fn neutral_captured_index(entry: &TreeEntry) -> CapturedIndex {
+    return CapturedIndex {
+        mode: entry.0.clone(),
+        oid: entry.1.clone(),
+    };
+}
+
+/// What:
 ///  The paths whose index entry is unmerged,
 ///  on the runtime this process may already have entered.
 /// Why:
@@ -301,14 +337,7 @@ async fn capture_work_awaiting_with(
                 }
                 let old_entry: Option<&TreeEntry> = old_head.get(path.as_slice());
                 let worktree: Option<CapturedFile> = if worktree_matches_open {
-                    old_entry.map(|entry| {
-                        return CapturedFile {
-                            mode: entry.0.clone(),
-                            raw: entry.1.clone(),
-                            blob: entry.1.clone(),
-                            permissions: None,
-                        };
-                    })
+                    old_entry.map(neutral_captured_file)
                 } else {
                     match worktree_read {
                         Some((bytes, mode, permissions)) => {
@@ -343,12 +372,7 @@ async fn capture_work_awaiting_with(
                     }
                 };
                 let index: Option<CapturedIndex> = if index_matches_open {
-                    old_entry.map(|entry| {
-                        return CapturedIndex {
-                            mode: entry.0.clone(),
-                            oid: entry.1.clone(),
-                        };
-                    })
+                    old_entry.map(neutral_captured_index)
                 } else {
                     index_entry.map(captured_index_of)
                 };

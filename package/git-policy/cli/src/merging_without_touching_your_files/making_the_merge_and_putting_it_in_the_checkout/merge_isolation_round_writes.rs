@@ -40,6 +40,8 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 };
 /// The mode and object of each titled path in a tree.
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
+/// Why a Git question could not be answered.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 /// A run of Git and its finished bytes.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// Maps from the worktree's paths to their mode and object in a tree.
@@ -348,17 +350,10 @@ fn capture_for(
         Some(open) => {
             let result_tree: String = open_merge_result_tree(session, head, open)?;
             let open_result: BTreeMap<Vec<u8>, (String, String)> =
-                tree_entries(context, root, result_tree.as_str(), paths).map_err(|failure| {
-                    format!(
-                        "the open merge's result could not be read at these paths ({failure:?})"
-                    )
-                })?;
+                tree_entries(context, root, result_tree.as_str(), paths)
+                    .map_err(open_result_unreadable)?;
             let old_head: BTreeMap<Vec<u8>, (String, String)> =
-                tree_entries(context, root, head, paths).map_err(|failure| {
-                    format!(
-                        "the branch's own entries could not be read at these paths ({failure:?})"
-                    )
-                })?;
+                tree_entries(context, root, head, paths).map_err(branch_entries_unreadable)?;
             match capture_work_beside_open_merge(context, root, paths, &open_result, &old_head)? {
                 Some(found) => found,
                 None => return Ok(None),
@@ -366,6 +361,32 @@ fn capture_for(
         }
     };
     return Ok(Some(keep_capture(context, root, &capture)?));
+}
+
+/// What:
+///  The reason the open merge's result could not be read at these paths.
+/// Why:
+///  The capture falls back to native Git with a reason the debug line keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openResultUnreadable(failure: FailureCode): string;
+/// ```
+fn open_result_unreadable(failure: FailureCode) -> String {
+    return format!("the open merge's result could not be read at these paths ({failure:?})");
+}
+
+/// What:
+///  The reason the branch's own entries could not be read at these paths.
+/// Why:
+///  The capture falls back to native Git with a reason the debug line keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function branchEntriesUnreadable(failure: FailureCode): string;
+/// ```
+fn branch_entries_unreadable(failure: FailureCode) -> String {
+    return format!("the branch's own entries could not be read at these paths ({failure:?})");
 }
 
 /// What:
@@ -387,13 +408,11 @@ fn open_merge_result_tree(
     open: &AnOpenMerge,
 ) -> Result<String, String> {
     let named: GitOutput = session.run(&["rev-parse", "--verify", "--quiet", "AUTO_MERGE"])?;
-    if named.succeeded() {
-        let oid: String = String::from_utf8_lossy(named.stdout.as_slice())
-            .trim()
-            .to_owned();
-        if !oid.is_empty() {
-            return Ok(oid);
-        }
+    let oid: String = String::from_utf8_lossy(named.stdout.as_slice())
+        .trim()
+        .to_owned();
+    if named.succeeded() && !oid.is_empty() {
+        return Ok(oid);
     }
     if open.merge_head.len() != 1 {
         return Err(String::from(
