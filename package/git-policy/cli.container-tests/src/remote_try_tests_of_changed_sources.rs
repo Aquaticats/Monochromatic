@@ -13,26 +13,14 @@
 
 /// Import the reading of the changed source files.
 use crate::remote_try_changed_source_files::changed_source_files_of;
+/// Import the wrapper crate's declared module tree and its test gates.
+use crate::remote_try_declared_modules::{
+    ScannedModule,
+    declared_test_only,
+    scanned_modules_of,
+};
 /// Import the bounded Git questions the try already asks.
 use crate::rented_commit_git_query::GitQueries;
-/// Import the wrapper crate's declared test modules.
-/// What:
-///     `parse_cargo_targets` reads the crate's roots,
-///     `scan_target_modules` follows each root's `mod` lines to source files,
-///     and `StringSet` holds the reference roots the scan follows.
-/// Why:
-///     a test name comes from the crate's own declarations,
-///     never from a guessed file name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { parseCargoTargets, scanTargetModules } from 'monochromatic-mutation-test-cli-cargo-mutants';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::{
-    rust_module_cargo_targets::parse_cargo_targets,
-    rust_module_string_set::StringSet,
-    rust_module_target_scan::scan_target_modules,
-};
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows one place in the tree and `PathBuf` owns one;
@@ -86,94 +74,6 @@ pub struct SelectedTests {
     /// Why changed files could not be read,
     /// when they could not.
     pub problem: Option<String>,
-}
-
-/// One file the wrapper crate's module declarations reach.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ScannedModule = { path: string[]; file: string };
-/// ```
-struct ScannedModule {
-    /// The module path from its crate root,
-    /// segment by segment.
-    path: Vec<String>,
-    /// The absolute path of the file that holds the module.
-    file: String,
-}
-
-/// The crate's declared module tree,
-/// read from its manifest and source files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scannedModulesOf(worktreeRoot: string): Promise<ScannedModule[]>;
-/// ```
-fn scanned_modules_of(worktree_root: &str) -> Result<Vec<ScannedModule>, String> {
-    // What: the wrapper crate's folder below the worktree.
-    // Why:  its manifest and source files are what the module scan reads.
-    let crate_directory: PathBuf = Path::new(worktree_root)
-        .join("package")
-        .join("git-policy")
-        .join("cli");
-    // What: the crate manifest's path.
-    // Why:  the target roots and test targets are read from it.
-    let manifest_path: PathBuf = crate_directory.join("Cargo.toml");
-    // What: the manifest text.
-    // Why:  target parsing reads the manifest without starting Cargo.
-    let manifest: String = std::fs::read_to_string(manifest_path.as_path()).map_err(|error| {
-        return format!(
-            "could not read {}: {error}",
-            manifest_path.to_string_lossy()
-        );
-    })?;
-    // What: the crate's target roots, read from the manifest.
-    // Why:  the module scan follows declarations from each root.
-    let targets = parse_cargo_targets(
-        manifest.as_str(),
-        crate_directory.to_string_lossy().as_ref(),
-    )
-    .map_err(|error| return format!("could not read the wrapper crate's targets: {error}"))?;
-    // What: the roots scanned below, the library's root followed by each test target's root.
-    // Why:  a test module may stand under either root.
-    let mut roots: Vec<String> = vec![targets.library_root];
-    for target in targets.test_targets {
-        roots.push(target.root);
-    }
-    // What: the names the scanner follows as references.
-    // Why:  `crate` and `super` are the paths a module declaration can use.
-    let mut reference_roots: StringSet = StringSet::new();
-    reference_roots.insert(String::from("crate"));
-    reference_roots.insert(String::from("super"));
-    // What: every module every root declares.
-    // Why:  the caller maps changed files and test modules through them.
-    let mut modules: Vec<ScannedModule> = Vec::new();
-    for root in roots {
-        // What: one root's module tree.
-        // Why:  each declaration names the file it reaches.
-        let scanned = scan_target_modules(root.as_str(), &reference_roots).map_err(|error| {
-            return format!("could not read the wrapper crate's modules: {error}");
-        })?;
-        for entry in scanned.modules {
-            modules.push(ScannedModule {
-                path: entry.path,
-                file: entry.file,
-            });
-        }
-    }
-    return Ok(modules);
-}
-
-/// Whether one path is a Rust test sidecar file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isTestFile = (path: string) => suffixes.some((suffix) => path.endsWith(suffix));
-/// ```
-fn test_file_of_path(path: &str) -> bool {
-    return TEST_FILE_SUFFIXES
-        .iter()
-        .any(|suffix| return path.ends_with(suffix));
 }
 
 /// The test word of one module path,
@@ -267,7 +167,12 @@ fn test_words_of_changed_file(
     // What: the test words this file brings, in declaration order.
     // Why:  the caller adds each once.
     let mut words: Vec<String> = Vec::new();
-    if test_file_of_path(changed_file) {
+    // What: whether the crate's declarations gate this file's module on tests.
+    // Why:  a name ending `_tests` alone does not make a production module a test file.
+    let test_file: bool = entries
+        .iter()
+        .any(|entry| return declared_test_only(modules, entry));
+    if test_file {
         for entry in entries {
             if module_has_tests(modules, entry.path.as_slice())
                 && let Some(word) = module_word_of(entry.path.as_slice())
@@ -288,7 +193,7 @@ fn test_words_of_changed_file(
         for child in modules {
             if child.path.len() != entry.path.len() + 1
                 || !child.path.starts_with(entry.path.as_slice())
-                || !test_file_of_path(child.file.as_str())
+                || !declared_test_only(modules, child)
             {
                 continue;
             }
@@ -302,7 +207,9 @@ fn test_words_of_changed_file(
     for sibling in sibling_test_paths_of(changed_file) {
         let sibling_absolute: PathBuf = Path::new(worktree_root).join(sibling.as_str());
         for entry in modules {
-            if Path::new(entry.file.as_str()) != sibling_absolute.as_path() {
+            if Path::new(entry.file.as_str()) != sibling_absolute.as_path()
+                || !declared_test_only(modules, entry)
+            {
                 continue;
             }
             if module_has_tests(modules, entry.path.as_slice())
