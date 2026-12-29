@@ -181,6 +181,7 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     )
     .expect("the private index");
     let fence: Fence = read_the_conversion_fence(&source, &git_context()).expect("the fence");
+    let expected_writes: usize = fence.git_writes.len();
     let written: usize = write_the_conversion_paths(
         &source,
         &git_context(),
@@ -193,8 +194,7 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     let private: Vec<u8> =
         std::fs::read(admin.join(PENDING_INDEX_NAME)).expect("the private index");
     assert_eq!(
-        written,
-        fence.git_writes.len(),
+        written, expected_writes,
         "every path the fence left to Git is written"
     );
     assert_eq!(
