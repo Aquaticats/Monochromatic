@@ -411,6 +411,10 @@ fn run_cargo_repair(scene: &Scene) -> (Vec<Finding>, Vec<ASaidEvent>, String) {
         start_ceiling: A_START_NO_FAKE_CARGO_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
+        cargo_build_build_dir: None,
+        cargo_build_target_dir: None,
+        cargo_target_dir: None,
+        cargo_home: None,
         start_directory: Ok(scene.root.clone()),
     };
     let request: RepairRequest<'_> = RepairRequest {

@@ -11212,6 +11212,43 @@ of which the two that rewrite link layouts in place are the service's work whene
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
+  Before the add answers,
+  it reads where Cargo's build directory lies for each manifest directory without starting Cargo.
+  It reads the variables `CARGO_BUILD_BUILD_DIR`,
+  `CARGO_BUILD_TARGET_DIR` and `CARGO_TARGET_DIR`,
+  and Cargo's configuration files in Cargo's own order:
+  `$CARGO_HOME/config` or `$CARGO_HOME/config.toml`,
+  then `<ancestor>/.cargo/config` or `<ancestor>/.cargo/config.toml` from the filesystem root down to the manifest directory,
+  extensionless `config` preferred over `config.toml` and a deeper file overriding a shallower one.
+  It reads `[build] target-dir` and `build-dir`,
+  resolves a relative value against the parent of the file's `.cargo` directory (or the manifest directory for a variable),
+  expands `{workspace-root}`,
+  `{cargo-cache-home}` and `{workspace-path-hash}`,
+  and follows the directories a symlink makes.
+  It settles before the answer every workspace whose build directory lies inside the worktree,
+  and every workspace whose placement it cannot tell cheaply:
+  an unreadable or unparsed file,
+  an `include` key,
+  an unknown template variable or one that can climb out with `..`,
+  a Cargo home or variable it cannot name,
+  a workspace root that an ancestor `Cargo.toml` or a `package.workspace` pointer could move outside,
+  or a path that cannot be read completely.
+  A workspace settled before the answer is read by `cargo metadata` and repaired or handed to the filling exactly as before.
+  The look at every other workspace goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
+  and those manifest directories,
+  which the commit service claims and drains after the add has answered:
+  the service reads those workspaces with `cargo metadata`,
+  decides their plans,
+  moves or cleans what a plan needs,
+  and fills the build directories the plans chose in the same job.
+  When no service takes that record,
+  the add makes that look itself before it answers,
+  as it does for the relink record,
+  and settles or removes the record after its own look.
+  A removal that comes while the service looks holds the claimed record exclusively,
+  and the service pauses before the next workspace's work exactly as the filling pauses before the next folder (`CopyPause`).
+  The line the add prints for a look the service holds names the record and the queue's states,
+  and counts no workspaces it has not looked at.
   `cargo metadata --locked --offline --no-deps` names the workspace root,
   its members,
   its `build_directory` and its `target_directory`;

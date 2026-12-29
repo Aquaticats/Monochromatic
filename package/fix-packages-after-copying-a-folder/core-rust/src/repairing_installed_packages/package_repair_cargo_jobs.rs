@@ -37,10 +37,14 @@ use crate::repairing_installed_packages::package_repair_command_finding_the_prog
 /// Import the steps one repair measures,
 /// so each job writes its own step's time into the repair's one list.
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
+/// Import the program's own part of the repair,
+/// which waits before a workspace's work when a removal needs the service to step aside.
+use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 use std::ffi::OsString;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// What:
@@ -64,6 +68,9 @@ pub(super) struct ReadWorkspaceJob {
     /// The repair's step list,
     /// shared with every other lane of it.
     pub(super) steps: StepTimesMeasured,
+    /// The program's own part,
+    /// whose wait pauses this read while a removal holds the worktree's record.
+    pub(super) the_program: Arc<dyn TheProgramsOwnPartOfARepair>,
 }
 
 impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, WorkspaceReadFailure>> for ReadWorkspaceJob {
@@ -72,6 +79,7 @@ impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, WorkspaceReadFailure>> fo
         directory: &'a PathBuf,
     ) -> Pin<Box<dyn Future<Output = Result<Workspace, WorkspaceReadFailure>> + Send + 'a>> {
         return Box::pin(async move {
+            self.the_program.before_a_workspace_work().await;
             return timed_read_workspace_failure_awaiting(
                 "cargoMetadataWorktree",
                 &self.tool,
@@ -116,6 +124,9 @@ pub(super) struct RepairWorkspaceJob {
     /// The program's own encoder,
     /// which names each workspace's own copies directory.
     pub(super) encoded_name_of_a_path: EncodedNameOfAPath,
+    /// The program's own part,
+    /// whose wait pauses this repair while a removal holds the worktree's record.
+    pub(super) the_program: Arc<dyn TheProgramsOwnPartOfARepair>,
 }
 
 impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
@@ -124,6 +135,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
         workspace: &'a Workspace,
     ) -> Pin<Box<dyn Future<Output = Done> + Send + 'a>> {
         return Box::pin(async move {
+            self.the_program.before_a_workspace_work().await;
             let began: Instant = Instant::now();
             let done: Done = repair_workspace_awaiting(
                 &self.tool,

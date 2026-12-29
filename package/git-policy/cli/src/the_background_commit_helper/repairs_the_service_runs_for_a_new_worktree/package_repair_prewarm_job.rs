@@ -1,7 +1,8 @@
 //! What:
-//!  Fill the Cargo build directories a new worktree's record asks for,
-//! inside the commit service,
-//! after the add that queued it has returned.
+//!  Fill the Cargo build directories a new worktree's prewarm record asks for,
+//!  inside the commit service,
+//!  after the add that queued it has returned,
+//!  and read the Cargo look record that shares this queue kind.
 //! Why:
 //!  The clone of a source checkout's build directory is the heaviest step the package repair does,
 //! and it only ever fills a directory the new worktree does not have yet,
@@ -41,52 +42,30 @@
 //! await prewarmAwaiting(item); // for each entry: clone to the staging name, clean it, publish it unless the destination exists
 //! ```
 //!
-//! The names a filling works in,
-//! the add's own move of the copied state and the three steps of one workspace's filling are the repair's own work,
-//! and they stand in library files of this folder beside this one
-//! (`package_repair_prewarm_job_names.rs`,
-//! `package_repair_prewarm_job_staged_state.rs` and `package_repair_prewarm_job_filling.rs`),
-//! so what stands here is the one part of the filling that speaks to the commit service:
-//! the record's drain and the environment a repair is handed.
+//! The filling loop,
+//! the worktree proof and the pause live in `package_repair_prewarm_job_fill.rs`,
+//! so a Cargo look record's own filling uses the same code without a file loop.
+//! This file holds the environment of this process,
+//! the dispatch between a prewarm record and a look record,
+//! and the control helper that enters the runtime.
 
-/// Import the one diagnostic log this crate writes.
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
-/// Import the pause between two folders while a removal of the worktree waits.
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::{
-    COPY_PAUSE_LONGEST,
-    the_claim_holding_the_filling,
-    wait_while_a_removal_pauses_the_copy,
-};
 /// Import what one work item came to.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-/// Import the lookup of the program a filling runs.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_finding_the_program::find_program;
-/// Import the record's entries and the reading of them,
-/// which the library the split gives the repair owns.
+/// Import the record's entries and the reading of them.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::{
     PrewarmEntry,
     decode,
 };
-/// Import the filling work one entry is handed and the one workspace it fills.
+/// Import the filling loop and the worktree proof shared with a Cargo look record.
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_fill::fill_the_entries_awaiting_with;
+/// Import the filling work a control enters the runtime for.
+#[cfg(test)]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
-    fill_one_with_stats_classified,
 };
-/// Import the test for an out-of-open-files error in the words a filling failed with,
-/// and the bound and pauses its wait takes.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
-    FIRST_OPEN_FILE_PAUSE,
-    LONGEST_OPEN_FILE_PAUSE,
-    WAIT_FOR_OPEN_FILES,
-    said_out_of_open_files,
-};
-/// Import what one refusal of a worktree's registration settles this item as.
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
     PATH_VARIABLE,
@@ -104,86 +83,15 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,
 };
-/// Import the proof that a directory is still one of this repository's registrations.
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
-/// Import native paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
-
-/// The program the filling resolves,
-/// as the repair does.
-const PROGRAM: &str = "cargo";
-
-/// What:
-///  The program that cleans a staging copy:
-/// the search path's `cargo`,
-/// else the worktree's own link to the toolchain's.
-/// Why:
-///   The service is a user unit whose search path need not hold the toolchain the worktree's launchers name,
-/// and the worktree's own link is the one its commands use.
-/// The link sits at the worktree's root,
-/// so the caller passes the worktree root and not the workspace below it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cargoFor = (worktreeRoot, environment) => findProgram('cargo', environment.path()) ?? toolchainLinkFor(worktreeRoot, 'cargo');
-/// ```
-pub(crate) fn cargo_for(
-    root: &Path,
-    environment: &RepairEnvironment,
-) -> Option<PathBuf> {
-    if let Some(found) = find_program(PROGRAM, environment.path(), &environment.start_directory) {
-        return Some(found);
-    }
-    // What: the worktree's own link to Cargo under either folder name, through the repair library that owns the names.
-    // Why:  a worktree from an older commit has only the older folder, and the new checkout has the new name.
-    // In TS: `return toolchainLinkFor(root, 'cargo')`
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::toolchain_link_for(root, PROGRAM);
-}
-
-/// What:
-///  Why this record is not acted on now:
-///  the directory it names is no longer a registration of this repository.
-/// Why:
-///   A record outlives the worktree it was written for:
-///  a service that died holds a claim,
-///  a claim that ran out is queued again,
-///  and a person may remove the worktree and put their own directory at that path meanwhile.
-///  The filling makes the worktree's own directories again and publishes a build directory into it,
-///  so a directory this repository no longer registers there is left exactly as it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = (item) => registrationOf(item.gitDir, item.repository)?.error;
-/// ```
-fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> Option<Verdict> {
-    return match registration_of(item.git_dir.as_path(), item.repository.as_path()) {
-        // The directory is this repository's registration at the path the record carries, so the filling goes on.
-        Ok(_registration) => None,
-        // What was left is worded as the relink words it: a directory that is no worktree of this repository any more
-        //  settles this record, and one that could not be read now is tried again when its claim runs out.
-        Err(refusal) => Some(verdict_for_a_refusal(refusal)),
-    };
-}
-
-/// What:
-///  Leave the filling whole and pending while the worktree's clone is not mounted.
-/// Why:
-///  The filling publishes build directories and rewrites the lock inside the worktree,
-///  which the bare folder below an unmounted clone cannot receive.
-fn waiting_for_the_mount_prewarm(root: &Path) -> Option<Verdict> {
-    let line: String = wait_line_before_a_service_write(root)?;
-    log(line.as_str());
-    return Some(Verdict::Retry(line));
-}
+/// Import the owned filesystem path the Cargo home is built as.
+use std::path::PathBuf;
 
 /// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
 ///  the six bounds a tool of a repair runs under,
 ///  the most threads the repairs use together,
+///  Cargo's four placement variables and home,
 ///  and the directory this process was started in.
 /// Why:
 ///   The values are the process's,
@@ -192,17 +100,11 @@ fn waiting_for_the_mount_prewarm(root: &Path) -> Option<Verdict> {
 ///  and hands that one value to every repair it starts:
 ///  no file of the repair reads the process's directory,
 ///  and no file of the repair names a ceiling,
-///  so the library they are placed in stands alone
-///  (`doc/planning/cli-git-source-layout-target-tree.md`,
-///  "Round 5's rest:
-///  the uses no change of the plan names,
-///  decided").
+///  so the library they are placed in stands alone.
 ///  The ceilings the program owns come from `wait_ceilings.rs`,
-///  the window a silent open connection is stopped at among them,
 ///  and the two the repair owns come from its own request file,
 ///  so each number keeps one owner.
-///  The directory arrives as the two outcomes `PathBuf` and `String` carry
-///  rather than as `understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/start_directory.rs`'s own type,
+///  The directory arrives as the two outcomes `PathBuf` and `String` carry,
 ///  because a library may name no file of the program.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,17 +118,16 @@ fn waiting_for_the_mount_prewarm(root: &Path) -> Option<Verdict> {
 ///   startCeiling: REPAIR_TOOL_START_CEILING,
 ///   noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING,
 ///   workers: workersFor(hardwareConcurrency()),
+///   cargoBuildBuildDir: process.env.CARGO_BUILD_BUILD_DIR,
+///   cargoBuildTargetDir: process.env.CARGO_BUILD_TARGET_DIR,
+///   cargoTargetDir: process.env.CARGO_TARGET_DIR,
+///   cargoHome: cargoHomeOfThisProcess(),
 ///   startDirectory: cwdOrError(),
 /// });
 /// ```
 pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
-    // What: how many threads this process may run, which the standard library reads from the CPU quota of the control group.
-    // Why:  a capped session gets its own share, and a host that reports nothing still runs one worker.
     let available: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    // What: the directory this process was started in, or the operating system's own words for why there is none.
-    // Why:  a relative entry of the person's search path names a directory of it, and the value is read once per
-    //       environment built, as `from_process` read it once per call on main.
     let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
         crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
     return RepairEnvironment {
@@ -238,25 +139,51 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
         start_ceiling: REPAIR_TOOL_START_CEILING,
         notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
         workers: workers_for(available),
+        cargo_build_build_dir: std::env::var_os("CARGO_BUILD_BUILD_DIR"),
+        cargo_build_target_dir: std::env::var_os("CARGO_BUILD_TARGET_DIR"),
+        cargo_target_dir: std::env::var_os("CARGO_TARGET_DIR"),
+        cargo_home: cargo_home_of_this_process(),
         start_directory: start.into_outcome(),
     };
 }
 
 /// What:
-///  Fill every build directory one prewarm record names,
-/// awaited by the service's round,
-/// with the bounds and the search path the program hands in.
+///  Cargo's home directory for this process,
+///  from `CARGO_HOME` or the home directory's `.cargo` folder,
+///  and nothing when it cannot be named as an absolute path.
 /// Why:
-///   The add no longer does this work (`package_repair_prewarm.rs`);
-/// the record says which workspaces,
-/// which source checkout,
-/// and which members must not be carried,
-/// so no metadata read is repeated here.
-/// A record whose payload cannot be read is a failure that says why,
-/// and one workspace that fails does not stop the others.
+///  The Cargo build-directory placement reading looks for the user-level config file there,
+///  and a Cargo home it cannot name could hold a setting it would miss.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cargoHome = () => process.env.CARGO_HOME ? (isAbsolute(process.env.CARGO_HOME) ? process.env.CARGO_HOME : undefined) : process.env.HOME && isAbsolute(process.env.HOME) ? join(process.env.HOME, '.cargo') : undefined;
+/// ```
+fn cargo_home_of_this_process() -> Option<PathBuf> {
+    if let Some(named) = std::env::var_os("CARGO_HOME") {
+        let path: PathBuf = PathBuf::from(named);
+        if path.as_os_str().is_empty() || !path.is_absolute() {
+            return None;
+        }
+        return Some(path);
+    }
+    let home: std::ffi::OsString = std::env::var_os("HOME")?;
+    let home_path: PathBuf = PathBuf::from(home);
+    if home_path.as_os_str().is_empty() || !home_path.is_absolute() {
+        return None;
+    }
+    return Some(home_path.join(".cargo"));
+}
+
+/// What:
+///  Fill the work one prewarm record names,
+///  or look at the workspaces a Cargo look record names,
+///  awaited by the service's round.
+/// Why:
+///   Both records travel as the prewarm kind because a removal's pause holds that kind;
+///  a look payload is the object shape and a prewarm payload is the array shape.
 ///  The environment arrives as the value the program built,
-///  so the library asks the process for nothing,
-///  and a control that proves where the worktree's own Cargo is found hands its own environment in.
+///  so the library asks the process for nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,246 +193,28 @@ pub(crate) async fn prewarm_awaiting_with(
     item: &WorkItem,
     environment: &RepairEnvironment,
 ) -> Verdict {
+    if monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::looks_like_a_look(
+        item.parent.as_str(),
+    ) {
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_job::look_awaiting_with(
+            item,
+            environment,
+        )
+        .await;
+    }
     let entries: Vec<PrewarmEntry> = match decode(item.parent.as_str()) {
         Ok(decoded) => decoded,
         Err(reason) => return Verdict::Failed(reason),
     };
-    if entries.is_empty() {
-        return Verdict::Skipped(String::from("the record names no workspaces"));
-    }
-    if let Some(verdict) = waiting_for_the_mount_prewarm(item.repository.as_path()) {
-        return verdict;
-    }
-    // The worktree's own link to the toolchain's Cargo sits at the worktree's root, whatever workspace the first entry
-    //  names, so the record's repository is what the lookup starts from.
-    let Some(cargo) = cargo_for(item.repository.as_path(), environment) else {
-        return Verdict::Failed(format!(
-            "no `{PROGRAM}` could be found to clean the copies with"
-        ));
-    };
-    let fill: Fill = Fill {
-        cargo,
-        limits: environment.limits(),
-        kept_in: Some(item.git_dir.clone()),
-        // The service's own copy of the worktree's lock is written by the program's own exclusive write, which keeps the
-        //  owner's fallback for a disk that has neither a rename that refuses to replace nor hard links.
-        write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-        // The program's own encoder names each entry's copies directory, so the library builds no hexadecimal text of a path.
-        encode: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
-        // The program's own exclusive copy of one file, which the clone of a source build directory makes for every file
-        //  it places: it creates the destination exclusively and shares the disk's data where the file system allows a
-        //  clone, and it refuses a source that is no regular file without waiting for a writer.
-        copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
-    };
-    let work_began: std::time::Instant = std::time::Instant::now();
-    let waited_ms: u128 = match instant_of_iso(item.created.as_str()) {
-        Some(created) => match waited_since_created(created) {
-            Some(waited) => waited.as_millis(),
-            None => 0,
-        },
-        None => 0,
-    };
-    let mut published: usize = 0;
-    let mut kept: usize = 0;
-    let mut failures: Vec<(String, bool)> = Vec::new();
-    let mut entries_cloned: u64 = 0;
-    let mut bytes_cloned: u64 = 0;
-    let mut source_stale: bool = false;
-    let claim: Option<std::fs::File> = the_claim_holding_the_filling(item);
-    for entry in &entries {
-        // What: a filling whose worktree a removal still holds after the bound keeps its record pending for a later round.
-        // Why:  the folders filled so far are kept by that round, and this one gives the worktree's turn back.
-        if !wait_while_a_removal_pauses_the_copy(claim.as_ref(), COPY_PAUSE_LONGEST).await {
-            return Verdict::Retry(format!(
-                "a removal of {} still holds this filling's record after {} s, so a later round fills the rest",
-                item.repository.display(),
-                COPY_PAUSE_LONGEST.as_secs()
-            ));
-        }
-        // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
-        //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
-        //  left exactly as it is, and the folder that removal freed is not put back.
-        if let Some(verdict) = waiting_for_the_mount_prewarm(item.repository.as_path()) {
-            return verdict;
-        }
-        if let Some(refusal) = refusal_of_a_worktree_this_repository_does_not_register(item) {
-            return refusal;
-        }
-        source_stale = source_stale || source_build_stale(entry);
-        // What: a filling that met the process or the system out of open files waits and goes on, for a bounded time.
-        // Why:  another filling, a commit or a background sync closes its files meanwhile, and a filling given up on
-        //       leaves the worktree without its build directory for good.
-        // In TS: `let outcome = await fillOne(fill, entry); while (outcome fails with EMFILE && waited < 30s) { await wait(pause); outcome = await fillOne(fill, entry); }`
-        let mut outcome: Result<(Filled, monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillingStats), monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillFailure> =
-            fill_one_with_stats_classified(&fill, entry).await;
-        let mut waited: std::time::Duration = std::time::Duration::ZERO;
-        let mut pause: std::time::Duration = FIRST_OPEN_FILE_PAUSE;
-        while let Err(failure) = &outcome
-            && said_out_of_open_files(failure.reason.as_str())
-            && waited < WAIT_FOR_OPEN_FILES
-        {
-            tokio::time::sleep(pause).await;
-            waited += pause;
-            pause = (pause * 2).min(LONGEST_OPEN_FILE_PAUSE);
-            outcome = fill_one_with_stats_classified(&fill, entry).await;
-        }
-        match outcome {
-            Ok((Filled::Published, stats)) => {
-                published += 1;
-                entries_cloned += stats.entries;
-                bytes_cloned += stats.bytes;
-            }
-            Ok((Filled::Kept, stats)) => {
-                kept += 1;
-                entries_cloned += stats.entries;
-                bytes_cloned += stats.bytes;
-            }
-            Err(failure) => failures.push((failure.reason, failure.source_missing)),
-        }
-    }
-    let worked_ms: u128 = work_began.elapsed().as_millis();
-    let line: String = filling_record_line(
-        item.repository.as_path(),
-        published,
-        kept,
-        failures.len(),
-        entries_cloned,
-        bytes_cloned,
-        waited_ms,
-        worked_ms,
-        source_stale,
-    );
-    log(line.as_str());
-    let Some((first_failure, _)) = failures.first() else {
-        return Verdict::Done;
-    };
-    // What: a filling still out of open files keeps its record pending for the next round, which finishes it.
-    // Why:  a failed record is never scanned again and leaves the worktree without its build directory.
-    // In TS: `if (outOfOpenFiles(firstFailure)) return retry(firstFailure)`
-    if said_out_of_open_files(first_failure.as_str()) {
-        return Verdict::Retry(first_failure.clone());
-    }
-    // A source that disappeared while it was copied (a cleanup between its build and this filling) may be built again,
-    // so a failure whose source folder was absent returns to the queue rather than staying a failed record nothing scans.
-    if failures.iter().all(|(_, missing)| return *missing) {
-        return Verdict::Retry(first_failure.clone());
-    }
-    return Verdict::Failed(first_failure.clone());
-}
-
-/// What:
-///  One line a person reads about what a finished filling did.
-/// Why:
-///   The line names every count and duration the filling recorded,
-///  in fixed field names a control checks.
-fn filling_record_line(
-    repository: &Path,
-    published: usize,
-    kept: usize,
-    failed: usize,
-    entries: u64,
-    bytes: u64,
-    waited_ms: u128,
-    worked_ms: u128,
-    source_stale: bool,
-) -> String {
-    return format!(
-        "the Cargo build directory of {} ended: published={published} kept={kept} failed={failed} entries={entries} bytes={bytes} waited_ms={waited_ms} worked_ms={worked_ms} source_stale={source_stale}",
-        repository.display(),
-    );
-}
-
-/// What:
-///  How long ago `created` was.
-/// Why:
-///  `Option::and_then` takes a named function for the elapsed duration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitedSinceCreated(created: Date): Duration | undefined { return Date.now() - created; }
-/// ```
-fn waited_since_created(created: std::time::SystemTime) -> Option<std::time::Duration> {
-    return std::time::SystemTime::now().duration_since(created).ok();
-}
-
-/// What:
-///  The last modification time of `path`,
-///  or nothing.
-/// Why:
-///  The source build check reads the modification time of several paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function modifiedTime(path: string): Date | undefined { try { return statSync(path).mtime; } catch { return undefined; } }
-/// ```
-fn modified_time(path: &Path) -> Option<std::time::SystemTime> {
-    return match std::fs::metadata(path) {
-        Ok(meta) => match meta.modified() {
-            Ok(time) => Some(time),
-            Err(_) => None,
-        },
-        Err(_) => None,
-    };
-}
-
-/// What:
-///  Whether the source build directory `entry` names is older than the source workspace's lock,
-///  manifest or profile.
-/// Why:
-///   A build whose lock,
-///  manifest or profile changed after the last build record is stale,
-///   and the first build in the new worktree must compile nearly everything anyway.
-///   One look at the source build directory's top level finds its profile locks and no walk reads below it.
-fn source_build_stale(entry: &PrewarmEntry) -> bool {
-    let Some(from) = entry.from.as_ref() else {
-        return false;
-    };
-    let Ok(listing) = std::fs::read_dir(from) else {
-        return false;
-    };
-    let mut last_build: Option<std::time::SystemTime> = None;
-    let mut profile_times: Vec<std::time::SystemTime> = Vec::new();
-    for item in listing.flatten() {
-        let path: PathBuf = item.path();
-        if !path.is_dir() {
-            continue;
-        }
-        for lock in [".cargo-build-lock", ".cargo-lock"] {
-            if let Some(time) = modified_time(&path.join(lock)) {
-                last_build = Some(match last_build {
-                    Some(earlier) => earlier.max(time),
-                    None => time,
-                });
-            }
-        }
-        if let Some(time) = modified_time(path.as_path()) {
-            profile_times.push(time);
-        }
-    }
-    let Some(newest) = last_build else {
-        return false;
-    };
-    for path in [entry.root.join("Cargo.lock"), entry.root.join("Cargo.toml")] {
-        if let Some(time) = modified_time(path.as_path())
-            && time > newest
-        {
-            return true;
-        }
-    }
-    for time in profile_times {
-        if time > newest {
-            return true;
-        }
-    }
-    return false;
+    return fill_the_entries_awaiting_with(item, entries.as_slice(), environment).await;
 }
 
 /// What:
 ///  `fill_one` for a control,
-/// which may not be a task of the runtime.
+///  which may not be a task of the runtime.
 /// Why:
 ///   The filling awaits a tree clone and a Cargo child,
-/// so a control enters the process's runtime once and waits there.
+///  so a control enters the process's runtime once and waits there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

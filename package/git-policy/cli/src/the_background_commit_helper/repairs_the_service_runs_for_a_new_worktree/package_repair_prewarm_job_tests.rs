@@ -12,6 +12,11 @@
 //! a test whose subject moves into a lifted library and whose tests need the program does not follow it.
 
 use super::*;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_fill::{
+    cargo_for,
+    filling_record_line,
+    source_build_stale,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -111,6 +116,10 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
         start_ceiling: std::time::Duration::from_secs(44),
         notice_write_ceiling: std::time::Duration::from_secs(55),
         workers: 1,
+        cargo_build_build_dir: None,
+        cargo_build_target_dir: None,
+        cargo_target_dir: None,
+        cargo_home: None,
         start_directory: Ok(PathBuf::from("/")),
     };
     let limits: ToolLimits = environment.limits();
@@ -1867,6 +1876,10 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_build_dir: None,
+        cargo_build_target_dir: None,
+        cargo_target_dir: None,
+        cargo_home: None,
         start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
@@ -2263,6 +2276,10 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_build_dir: None,
+        cargo_build_target_dir: None,
+        cargo_target_dir: None,
+        cargo_home: None,
         start_directory: Ok(root.to_path_buf()),
     };
 }
@@ -2716,7 +2733,7 @@ mod a_filling_leaves_out_what_a_new_worktree_cannot_use_tests;
 #[test]
 fn the_filling_record_names_every_field_and_the_stale_source() {
     let line: String =
-        super::filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
+        filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
     for field in [
         "/a/worktree",
         "published=2",
@@ -2761,12 +2778,12 @@ fn the_filling_record_names_every_field_and_the_stale_source() {
     set_time(profile.as_path(), old);
     set_time(manifest.as_path(), now);
     assert!(
-        super::source_build_stale(&entry),
+        source_build_stale(&entry),
         "a manifest newer than the last build record makes the source stale"
     );
     set_time(manifest.as_path(), old);
     assert!(
-        !super::source_build_stale(&entry),
+        !source_build_stale(&entry),
         "a manifest older than the last build record is not stale"
     );
     remove(root.as_path());

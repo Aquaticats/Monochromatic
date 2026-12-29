@@ -235,7 +235,7 @@ pub fn workers_for(available: usize) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; cargoBuildBuildDir?: string; cargoBuildTargetDir?: string; cargoTargetDir?: string; cargoHome?: string; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -262,6 +262,35 @@ pub struct RepairEnvironment {
     pub notice_write_ceiling: Duration,
     /// The most threads the repairs use together.
     pub workers: usize,
+    /// What:
+    ///  The value of Cargo's `CARGO_BUILD_BUILD_DIR` variable,
+    ///  or nothing when it is unset.
+    /// Why:
+    ///  The placement reading chooses it over every configuration file,
+    ///  and an unset variable is not the same as an empty one.
+    pub cargo_build_build_dir: Option<OsString>,
+    /// What:
+    ///  The value of Cargo's `CARGO_BUILD_TARGET_DIR` variable,
+    ///  or nothing when it is unset.
+    /// Why:
+    ///  Cargo reads it as the environment spelling of `build.target-dir`,
+    ///  below the older `CARGO_TARGET_DIR` variable.
+    pub cargo_build_target_dir: Option<OsString>,
+    /// What:
+    ///  The value of Cargo's `CARGO_TARGET_DIR` variable,
+    ///  or nothing when it is unset.
+    /// Why:
+    ///  Cargo chooses it before `build.target-dir`,
+    ///  and a relative value resolves against the manifest directory.
+    pub cargo_target_dir: Option<OsString>,
+    /// What:
+    ///  Cargo's home directory,
+    ///  whose `config` or `config.toml` is the user-level configuration,
+    ///  or nothing when the program could not determine it.
+    /// Why:
+    ///  Cargo reads that file for every manifest directory,
+    ///  and a missing home is a reading the placement cannot complete.
+    pub cargo_home: Option<PathBuf>,
     /// The directory the process that repairs was started in,
     ///  read where the program builds that request,
     ///  once per repair environment;

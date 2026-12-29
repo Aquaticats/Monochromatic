@@ -270,6 +270,10 @@ pub(crate) fn scene(name: &str) -> Scene {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
+        cargo_build_build_dir: None,
+        cargo_build_target_dir: None,
+        cargo_target_dir: None,
+        cargo_home: None,
         start_directory: Ok(root.to_path_buf()),
     };
     return Scene {
