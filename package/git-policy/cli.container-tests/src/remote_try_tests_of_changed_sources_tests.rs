@@ -248,6 +248,45 @@ fn the_added_tests_are_printed_once_with_the_file_that_brought_each() {
 }
 
 #[test]
+fn a_changed_library_file_names_its_rust_package() {
+    let root: String = repository_root();
+    let git: FixedGit = git_with_changed_paths(&[
+        "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
+        "README.md",
+    ]);
+    let packages: Vec<String> =
+        crate::remote_try_changed_source_files::changed_packages_of(
+            &git,
+            root.as_str(),
+            "the-commit",
+        )
+        .expect("the changed packages read");
+    assert_eq!(
+        packages,
+        vec![String::from(
+            "package/fix-packages-after-copying-a-folder/core-rust"
+        )]
+    );
+}
+
+#[test]
+fn a_changed_wrapper_file_names_only_the_wrapper_package() {
+    let root: String = repository_root();
+    let git: FixedGit = git_with_changed_paths(&[PHASE_SOURCE]);
+    let packages: Vec<String> =
+        crate::remote_try_changed_source_files::changed_packages_of(
+            &git,
+            root.as_str(),
+            "the-commit",
+        )
+        .expect("the changed packages read");
+    assert_eq!(
+        packages,
+        vec![String::from("package/git-policy/cli")]
+    );
+}
+
+#[test]
 fn unreadable_changed_files_leave_the_words_alone_and_mark_a_problem() {
     let root: String = repository_root();
     let words: Vec<String> = vec![String::from("some_word")];
