@@ -1474,6 +1474,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stopped = complete_the_removal(&input);
     let stop: RemovalStop = match stopped {
@@ -1574,6 +1575,7 @@ fn a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal() {
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a plan that cannot be read while the clone is gone stops the removal");
@@ -1663,6 +1665,7 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a lock that cannot be deleted stops the removal");
@@ -1773,6 +1776,7 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
         force: RemovalForce::of_count(2),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stop: RemovalStop = complete_the_removal(&input)
         .expect_err("a pool that cannot prove the clone's absence stops the removal");
@@ -1861,6 +1865,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
         force: RemovalForce::of_count(0),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
 
     let checked = Cell::new(false);

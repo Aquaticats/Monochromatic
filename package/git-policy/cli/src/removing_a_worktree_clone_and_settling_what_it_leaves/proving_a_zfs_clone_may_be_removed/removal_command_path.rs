@@ -278,6 +278,7 @@ pub(crate) fn remove_after_check(
         now: now.as_str(),
         force,
         forced_arm,
+        after_a_wait: Some(before_removal),
     };
     // What: the completed order's answer is held before this attempt's staging claim is decided.
     // Why:  a two-force hand-over leaves the rest of the removal to a child of this process,

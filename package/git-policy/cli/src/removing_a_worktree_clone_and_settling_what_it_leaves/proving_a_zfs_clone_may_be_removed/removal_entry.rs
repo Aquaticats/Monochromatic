@@ -197,6 +197,9 @@ pub struct EnteringTheRemoval<'a> {
     /// The cleanup of the comparison clone an interrupted proof left behind,
     /// called after the read-only proof and before the first unmount or destroy.
     pub(crate) compare_clone_cleanup: &'a dyn CompareCloneCleanup,
+    /// The check made after a wait for the claim or for a holder at the unmount,
+    /// and nothing for a removal that makes no check.
+    pub(crate) after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
 }
 
 /// What:
@@ -279,6 +282,7 @@ pub fn enter_the_removal(
         holders: None,
         forced_arm: None,
         compare_clone_cleanup: &NoCompareCloneCleanup,
+        after_a_wait: None,
     });
 }
 
@@ -458,6 +462,7 @@ fn enter_the_removal_over(
             prepared: &prepared,
             force: request.force,
             values: request.forced_arm,
+            after_a_wait: request.after_a_wait,
         })?;
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,

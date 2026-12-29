@@ -230,6 +230,9 @@ pub(super) struct TheResumedUnmount<'a> {
     pub(super) folder: &'a PlanFolder,
     /// Whether this command's mount table proves the clone is mounted nowhere.
     pub(super) clone_mounted_nowhere: bool,
+    /// The check made after a wait for the claim or for a holder at the unmount,
+    /// and nothing for a removal that makes no check.
+    pub(super) after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
 }
 
 /// What:
@@ -312,6 +315,11 @@ pub(super) fn the_resumed_unmount_proof(
                     && let Some(wait) = request.unmount.the_wait_under(request.force)
                     && wait.another_try(request.slot, said.as_str())
                 {
+                    if let Some(check) = request.after_a_wait
+                        && let Err(reason) = check()
+                    {
+                        return Err(RemovalStop::WorktreeKept(reason));
+                    }
                     continue;
                 }
                 return Err(stop);

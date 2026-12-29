@@ -654,6 +654,7 @@ fn the_claim_is_taken_before_the_first_read_so_a_refused_removal_leaves_it_relea
         force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a slot with no binding refuses");

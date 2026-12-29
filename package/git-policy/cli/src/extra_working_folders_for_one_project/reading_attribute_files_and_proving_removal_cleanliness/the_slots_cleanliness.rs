@@ -101,6 +101,21 @@ pub trait TheSlotsCleanliness {
         &self,
         places: &TheSlotToCheck<'_>,
     ) -> Result<(), CleanRefusal>;
+
+    /// What:
+    ///  How this reading starts Git,
+    ///  or nothing when it reads no Git worktree.
+    /// Why:
+    ///  The check under a wait asks what Git work the removal would destroy,
+    ///  and the live cleanliness reading already carries the command's Git context.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gitContext(): GitContext | undefined
+    /// ```
+    fn git_context(&self) -> Option<&GitContext> {
+        return None;
+    }
 }
 
 /// What:
@@ -126,6 +141,10 @@ pub struct TheLiveCleanliness<'a> {
 }
 
 impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
+    fn git_context(&self) -> Option<&GitContext> {
+        return Some(self.context);
+    }
+
     fn the_slot_is_clean(
         &self,
         places: &TheSlotToCheck<'_>,

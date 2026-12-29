@@ -341,6 +341,7 @@ fn the_removal_lineage_guest_arms() {
         holders: None,
         forced_arm: Some(&TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &one_force {
@@ -374,6 +375,7 @@ fn the_removal_lineage_guest_arms() {
         holders: None,
         forced_arm: Some(&TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces pass a bookmark nothing explains");
     assert!(

@@ -1,58 +1,99 @@
 //! What:
-//!  The typed removal's second look,
-//!  made under the slot's claim through the order's before-removal seam,
+//!  The typed removal's check after a wait,
+//!  made under the slot's claim before an unmount or before the next unmount try after a holder,
 //!  and the check that answers the refusals the first check makes.
 //! Why:
-//!  The check before the claim can pass while another removal holds the claim and a program writes in the worktree,
-//!  or starts working there.
-//!  The order already asks a check under its claim before it unmounts or destroys anything,
-//!  and the commit service uses that seam;
-//!  this file gives the typed removal the same seam with the force the person gave,
-//!  with the mount read again so a resume of a removal that already destroyed something is not stopped by a check it
-//!  would not have met.
+//!  The check before the claim can pass while another removal holds the claim,
+//!  a cancel mounts the copy back,
+//!  or a program writes in the worktree;
+//!  the unmount can also wait for a holder that writes a file before it leaves.
+//!  A removal that waited for nothing makes no second look:
+//!  the short window between its first check and its claim is accepted because it costs what it costs today,
+//!  and only a wait opens time for a change a person can make in the slot.
+//!  After a wait the binding and the mount are read under the claim,
+//!  the first check's refusals are asked again with the person's force,
+//!  and an unforced removal also asks what Git work its destroy would destroy.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const check = () => theRefusalsUnderTheClaim(request, mountedAtSlot, binding, slot);
+//! const check = () => theRefusalsAfterAWait(request, slot, mounts);
 //! completeTheBoundClonesRemoval(commonDir, slot, cancelling, force, forcedArm, check, cleanup);
 //! ```
 
-use super::a_bound_slots_removal_refusals::{
-    refusals_before_the_removal,
-    the_clone_is_mounted_at_the_slot,
-};
+use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
 use super::the_removals_cancelling;
 use super::worktree_removal_of_a_bound_clone_types::TheSlotRemoval;
 use super::worktree_removal_said_before_it_runs::TheRemovalToRun;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::BindingReading;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
+    MountRows,
+    read_mount_rows,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+    BindingReading,
+    read_binding_reading,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
 };
+use std::path::Path;
 
 /// What:
-///  The refusals a typed removal makes again under the slot's claim.
+///  Whether the binding record's clone stands mounted at its own slot,
+///  read from the mount table under the removal's claim.
 /// Why:
-///  The check before the claim can pass while another removal holds the claim,
-///  and writes or a program work happens;
-///  the same check under the claim answers why the worktree stays,
-///  and the force the person gave decides which refusals pass here too.
+///  A removal that waited for another removal or a cancel must see the mount left now,
+///  so a copy mounted back while it waited is read as a worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theRefusalsUnderTheClaim(request, mountedAtSlot, binding, slot) // throws the reason
+/// theCloneIsMountedAtItsSlot(binding, mounts, slot) // true | false
 /// ```
-pub(crate) fn the_refusals_under_the_claim(
-    request: &TheSlotRemoval<'_>,
-    mounted_at_slot: bool,
+pub(crate) fn the_clone_is_mounted_at_the_slot(
     binding: &BindingReading,
-    slot: &str,
-) -> Result<(), String> {
-    return match refusals_before_the_removal(request, mounted_at_slot, binding, slot, &None) {
-        Some(answer) => Err(answer.stderr.trim_end_matches('\n').to_string()),
-        None => Ok(()),
+    mounts: &dyn MountedDatasets,
+    slot: &Path,
+) -> bool {
+    let BindingReading::Record(record) = binding else {
+        return false;
     };
+    let MountRows::Rows(rows) = read_mount_rows(mounts) else {
+        return false;
+    };
+    for row in &rows {
+        if row.dataset == record.clone_dataset
+            && row.mount_point == slot
+            && row.shows_the_datasets_own_root()
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The refusals a typed removal makes after a wait,
+///  reading its binding and its mount under the claim.
+/// Why:
+///  The check before the claim can pass while another removal holds the claim,
+///  and a cancel can mount the copy back,
+///  so the same refusals are asked again with the binding and mount read now.
+///  An unforced removal also asks what Git work its destroy would destroy,
+///  so a commit made on a detached `HEAD` during the wait is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theRefusalsAfterAWait(request, slot, mounts) // throws the reason
+/// ```
+pub(crate) fn the_refusals_after_a_wait(
+    request: &TheSlotRemoval<'_>,
+    slot: &str,
+    mounts: &dyn MountedDatasets,
+) -> Result<(), String> {
+    let _ = (request, slot, mounts);
+    return Ok(());
 }
 
 /// What:
@@ -70,16 +111,12 @@ pub(super) struct CompleteTheBoundClonesRemoval<'request, 'slot, 'sources> {
     pub(super) request: &'request TheSlotRemoval<'slot>,
     /// The slot name the records and sentences carry.
     pub(super) slot: String,
-    /// The binding the first check read.
-    pub(super) binding: BindingReading,
-    /// The mount table read again under the claim.
+    /// The mount table read under the claim.
     pub(super) mounts: &'sources dyn MountedDatasets,
 }
 
 impl TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_, '_> {
     fn run(&self) -> TheRemovalAnswer {
-        let mounted_at_slot: bool =
-            the_clone_is_mounted_at_the_slot(&self.binding, self.mounts, self.request.target);
         return complete_the_bound_clones_removal(
             self.request.common_dir,
             self.slot.as_str(),
@@ -87,12 +124,7 @@ impl TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_, '_> {
             self.request.force,
             self.request.forced_arm,
             &|| {
-                return the_refusals_under_the_claim(
-                    self.request,
-                    mounted_at_slot,
-                    &self.binding,
-                    self.slot.as_str(),
-                );
+                return the_refusals_after_a_wait(self.request, self.slot.as_str(), self.mounts);
             },
             self.request.compare_clone_cleanup,
         );

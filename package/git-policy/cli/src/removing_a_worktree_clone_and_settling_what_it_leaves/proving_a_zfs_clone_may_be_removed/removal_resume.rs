@@ -163,6 +163,7 @@ pub fn start_the_removal(
         holders: None,
         forced_arm: None,
         compare_clone_cleanup: &NoCompareCloneCleanup,
+        after_a_wait: None,
     });
 }
 
@@ -229,6 +230,7 @@ pub fn start_the_removal_with_force(
                 holders: request.holders,
                 forced_arm: request.forced_arm,
                 compare_clone_cleanup: request.compare_clone_cleanup,
+                after_a_wait: request.after_a_wait,
             })?,
         });
     };
@@ -424,6 +426,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 prepared: &prepared,
                 force: request.force,
                 values: request.forced_arm,
+                after_a_wait: request.after_a_wait,
             },
             plan,
             clone_mounted_nowhere,

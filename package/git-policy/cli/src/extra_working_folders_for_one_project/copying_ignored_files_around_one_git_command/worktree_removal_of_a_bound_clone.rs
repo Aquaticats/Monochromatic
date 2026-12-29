@@ -392,7 +392,6 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
                 the_removal: &CompleteTheBoundClonesRemoval {
                     request,
                     slot: slot.clone(),
-                    binding,
                     mounts: readings.sources.mounts,
                 },
             });
