@@ -44,6 +44,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+/// Import the fixture Git command,
+/// so the remote-tracking refs these controls check are real Git refs.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+/// Import the real Git text reader,
+/// which answers the commit's full object name.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -1698,4 +1704,286 @@ fn the_notice_look_leaves_the_staging_file_of_a_record_where_it_stands() {
         "the publication landed, so the record is the one the writer wrote"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A repository whose `topic` branch holds a commit of its own,
+///  and,
+///  when `reached_origin_main` is true,
+///  that commit merged into `main` and pushed so `refs/remotes/origin/main` holds it.
+/// Why:
+///  A skipped or refused push record must stop being shown only when Git's own record
+///  of a remote says the commit reached a remote,
+///  and this arrangement reaches it through another branch.
+struct TopicRepository {
+    root: PathBuf,
+    repo: PathBuf,
+    git_dir: PathBuf,
+    commit: String,
+}
+
+fn topic_repository(
+    name: &str,
+    reached_origin_main: bool,
+) -> TopicRepository {
+    let root: PathBuf = fixture(name);
+    let remote: PathBuf = root.join("remote.git");
+    git(
+        &root,
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            remote.to_str().expect("UTF-8"),
+        ],
+    );
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("repository directory");
+    git(&repo, &["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&repo, &["add", "a.txt"]);
+    git(&repo, &["commit", "--quiet", "--message=base"]);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(&repo, &["switch", "--quiet", "--create", "topic"]);
+    std::fs::write(repo.join("b.txt"), "topic\n").expect("b.txt");
+    git(&repo, &["add", "b.txt"]);
+    git(&repo, &["commit", "--quiet", "--message=topic"]);
+    let commit: String = git_text(&repo, &["rev-parse", "HEAD"]);
+    if reached_origin_main {
+        git(&repo, &["switch", "--quiet", "main"]);
+        git(&repo, &["merge", "--quiet", "--ff-only", "topic"]);
+        git(&repo, &["push", "--quiet", "origin", "main"]);
+        assert_eq!(
+            git_text(&repo, &["rev-parse", "refs/remotes/origin/main"]),
+            commit,
+            "the commit reached origin/main through topic"
+        );
+    }
+    let git_dir: PathBuf = repo.join(".git");
+    return TopicRepository {
+        root,
+        repo,
+        git_dir,
+        commit,
+    };
+}
+
+/// What:
+///  The notices the shipped reading shows for a repository's own records.
+/// Why:
+///  Each control says what the repository's refs make of its record,
+///  and the red run asks this with the shipped reading before the change.
+fn notices_asked_of_repository(
+    git_dir: &Path,
+    _repo: &Path,
+) -> Vec<String> {
+    let identity = |commit: &str| {
+        return commit.to_string();
+    };
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures_for(
+        git_dir, None, &identity,
+    ));
+}
+
+/// The same for the records of removed worktrees.
+fn orphan_notices_asked_of_repository(
+    common_dir: &Path,
+    _repo: &Path,
+) -> Vec<String> {
+    let identity = |commit: &str| {
+        return commit.to_string();
+    };
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
+        common_dir, &identity,
+    ));
+}
+
+/// Move one record from its worktree's notice folder to the orphaned worktrees' folder,
+/// as a worktree removal does.
+fn move_record_to_the_orphans(
+    common_dir: &Path,
+    branch_ref: &str,
+    commit: &str,
+) {
+    let own: PathBuf = notice_directory(common_dir).join(record_name(branch_ref, commit));
+    let orphans: PathBuf = common_dir.join(ORPHAN_NOTICE_DIRECTORY);
+    std::fs::create_dir_all(orphans.as_path()).expect("orphan notice folder");
+    std::fs::rename(own.as_path(), orphans.join(record_name(branch_ref, commit)))
+        .expect("the record moved to the orphans' folder");
+}
+
+/// A skipped push record whose commit reached `refs/remotes/origin/main` through another branch
+/// is not shown and is gone afterwards.
+#[test]
+fn a_skipped_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {
+    let world: TopicRepository = topic_repository("notice-skipped-reached-origin-main", true);
+    record_push_skip(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        "the branch tracks main, so no destination could be named",
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/topic", world.commit.as_str()));
+    assert!(record.exists(), "the record was written");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the commit is in refs/remotes/origin/main, so no notice: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// The same skipped record is still shown while no remote-tracking reference has the commit.
+#[test]
+fn a_skipped_push_record_whose_commit_no_remote_tracking_reference_has_is_shown() {
+    let world: TopicRepository = topic_repository("notice-skipped-not-on-remote", false);
+    record_push_skip(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        "the branch tracks main, so no destination could be named",
+    )
+    .expect("recorded");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the record is shown: {shown:?}");
+    assert!(shown[0].contains("was not made"), "{}", shown[0]);
+    assert!(shown[0].contains(world.commit.as_str()), "{}", shown[0]);
+    remove(world.root.as_path());
+}
+
+/// A refused push record whose commit reached `refs/remotes/origin/main` through another branch
+/// is not shown and is gone afterwards.
+#[test]
+fn a_refused_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {
+    let world: TopicRepository = topic_repository("notice-refused-reached-origin-main", true);
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        "the server refused it",
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/topic", world.commit.as_str()));
+    assert!(record.exists(), "the record was written");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the commit is in refs/remotes/origin/main, so no notice: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// The same refused record is still shown while no remote-tracking reference has the commit.
+#[test]
+fn a_refused_push_record_whose_commit_no_remote_tracking_reference_has_is_shown() {
+    let world: TopicRepository = topic_repository("notice-refused-not-on-remote", false);
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        "the server refused it",
+    )
+    .expect("recorded");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the record is shown: {shown:?}");
+    assert!(shown[0].contains("failed for commit"), "{}", shown[0]);
+    assert!(shown[0].contains(world.commit.as_str()), "{}", shown[0]);
+    remove(world.root.as_path());
+}
+
+/// A repository whose references cannot be read leaves the question unanswered,
+/// so the record is shown as today.
+#[test]
+fn a_record_in_a_repository_whose_references_cannot_be_read_is_still_shown() {
+    let root: PathBuf = fixture("notice-refs-unreadable");
+    let broken: PathBuf = root.join("broken");
+    std::fs::create_dir_all(broken.as_path()).expect("broken repository folder");
+    std::fs::write(broken.join(".git"), "gitdir: nowhere\n").expect("broken .git file");
+    record_push_skip(
+        broken.as_path(),
+        "refs/heads/topic",
+        COMMIT,
+        "no destination",
+    )
+    .expect("recorded");
+    let shown: Vec<String> = notices_asked_of_repository(broken.as_path(), broken.as_path());
+    assert_eq!(shown.len(), 1, "the record is shown: {shown:?}");
+    assert!(shown[0].contains("was not made"), "{}", shown[0]);
+    remove(root.as_path());
+}
+
+/// An orphaned skipped record whose commit reached `refs/remotes/origin/main`
+/// is not shown and is gone afterwards,
+/// as its branch may since be deleted.
+#[test]
+fn an_orphaned_skipped_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {
+    let world: TopicRepository = topic_repository("notice-orphan-reached-origin-main", true);
+    record_push_skip(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        "no destination",
+    )
+    .expect("recorded");
+    move_record_to_the_orphans(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+    );
+    let record: PathBuf = world
+        .git_dir
+        .join(ORPHAN_NOTICE_DIRECTORY)
+        .join(record_name("refs/heads/topic", world.commit.as_str()));
+    assert!(record.exists(), "the orphan record was written");
+    let shown: Vec<String> =
+        orphan_notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the commit is in refs/remotes/origin/main, so no notice: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// The same orphaned record is still shown while no remote-tracking reference has the commit.
+#[test]
+fn an_orphaned_skipped_record_whose_commit_no_remote_tracking_reference_has_is_shown() {
+    let world: TopicRepository = topic_repository("notice-orphan-not-on-remote", false);
+    record_push_skip(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        "no destination",
+    )
+    .expect("recorded");
+    move_record_to_the_orphans(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+    );
+    let shown: Vec<String> =
+        orphan_notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the record is shown: {shown:?}");
+    assert!(shown[0].contains("was not made"), "{}", shown[0]);
+    assert!(shown[0].contains(world.commit.as_str()), "{}", shown[0]);
+    remove(world.root.as_path());
 }

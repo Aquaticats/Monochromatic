@@ -440,6 +440,92 @@ fn a_skipped_service_push_keeps_an_earlier_failure() {
     remove_settled(&setup.fixture);
 }
 
+/// What:
+///  A branch made from `origin/main`,
+///  committed to and skipped by the automatic push,
+///  then merged into `main` and pushed:
+///  the commit is on `refs/remotes/origin/main`,
+///  so the next command prints no notice and the record is gone.
+/// Why:
+///  This is the observed state of 2026-12-29:
+///  the branch tracked `main`,
+///  so the service skipped its push,
+///  and the commit became reachable from `origin/main` through the merge;
+///  the notice must not say a commit exists only on this computer when a remote has it.
+#[test]
+fn a_skipped_push_record_of_a_commit_origin_main_has_is_not_shown_on_the_next_command() {
+    let setup: Setup = setup("push-skip-reached-origin-main");
+    let branch: &str = "test/from-origin-main";
+    let linked: PathBuf = setup.fixture.root.join("linked-from-origin-main");
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            branch,
+            linked.to_str().expect("UTF-8"),
+            "origin/main",
+        ],
+    );
+    let own: PathBuf = linked_git_dir(&setup, linked.as_path());
+    setup.service.serve(&setup.fixture, own.as_path());
+    let commit: String = commit_through_service_in(&setup, linked.as_path(), "second\n");
+    wait_until_settled_in(
+        &own,
+        format!("refs/heads/{branch}").as_str(),
+        commit.as_str(),
+    );
+    wait_until("the skipped push was recorded", &|| {
+        return waiting_records_in(own.as_path()) == 1;
+    });
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["merge", "--quiet", "--ff-only", branch],
+    );
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
+    let tracking = git(
+        &setup.fixture,
+        &setup.repo,
+        &["rev-parse", "refs/remotes/origin/main"],
+    );
+    assert_eq!(
+        String::from_utf8_lossy(tracking.stdout.as_slice()).trim(),
+        commit,
+        "the committed branch reached origin/main"
+    );
+    let removed: Observed = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &[
+            "worktree",
+            "remove",
+            "--force",
+            linked.to_str().expect("UTF-8"),
+        ],
+    );
+    assert_eq!(removed.code, Some(0), "{}", stderr_text(&removed));
+    let shown: Observed = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let text: String = stderr_text(&shown);
+    assert_eq!(shown.code, Some(0), "{text}");
+    assert!(
+        !text.contains("The backup push of branch"),
+        "the commit is on origin/main, so no notice: {text}"
+    );
+    assert!(
+        !text.contains("exists only on this computer"),
+        "the notice claims the commit is only here: {text}"
+    );
+    remove_settled(&setup.fixture);
+}
+
 /// The push record the wrapper's commit leaves for `commit`.
 fn push_item(
     setup: &Setup,
