@@ -1730,6 +1730,10 @@ mod clone_facts_guest_arm_tests;
 
 /// The live pool and repository fixture the doctor and removal guest arms build,
 /// whose source is compiled for the library's unit tests and included here so the binary archive runs them.
+/// The library's other arms use the helpers this target does not,
+/// so the whole file joins with dead-code warnings
+/// silenced for this target alone.
+#[allow(dead_code)]
 #[path = "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_live_fixtures_tests.rs"]
 mod removal_live_fixtures;
 

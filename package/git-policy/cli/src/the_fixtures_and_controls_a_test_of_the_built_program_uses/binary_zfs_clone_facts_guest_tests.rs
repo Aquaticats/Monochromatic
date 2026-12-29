@@ -697,7 +697,6 @@ fn zfs_doctor_clone_facts_guest() {
             slot_path: slot_path(&fixture, slot),
             cache: cache(&fixture),
             caller_task: std::process::id(),
-            owed_plan_guid: None,
         };
         if *slot == THE_UNMOUNTED {
             the_unscanned(&gather_clone_facts(&request, &reads));
@@ -904,7 +903,6 @@ fn the_held(fixture: &LivePoolFixture) {
         slot_path: slot_path(fixture, THE_HELD),
         cache: cache(fixture),
         caller_task: std::process::id(),
-        owed_plan_guid: None,
     };
     let reads: LiveCloneFactsReads = LiveCloneFactsReads::open();
     let mut waited: u32 = 0;
