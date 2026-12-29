@@ -756,7 +756,7 @@ run the real Git unchanged.
    so a push typed by hand keeps that answer,
    and `push.default=upstream` is the setting under which the auto-push sends a branch to a differently named upstream.
    Under `simple` and the setting left unset,
-   a branch named the remote's default branch that follows another branch is left out,
+   a branch that bears the name of the remote's default branch and follows another branch of that remote is left out,
    with a note that says why and names the branch it tracks,
    the remote and the two commands:
    the automatic push never sends a branch to the remote's default branch unless the branch follows it.

@@ -19157,7 +19157,7 @@ and the upstream a push follows comes from that one read.
   When the remote's branch of the branch's own name moved on meanwhile,
   the reconcile merges that branch into it the same as for a branch that tracks it.
   Under `simple` and the setting left unset,
-  a branch named the remote's default branch that follows another branch is a skip,
+  a branch that bears the name of the remote's default branch and follows another branch of that remote is a skip,
   with a note that says why and names the branch it tracks,
   the remote and the two commands:
   the automatic push never sends a branch to the remote's default branch unless the branch follows it.
@@ -24680,7 +24680,7 @@ there the line is said each time.
 A record the same command released from its hold,
 and said as queued,
 is not named a second time.
-A record whose commit Git already holds in the ambient remote-tracking reference of the branch's push destination is not named:
+A record whose commit Git already holds in the remote-tracking reference of the branch's push destination is not named:
 the same proof that settles a held record settles it into `done`,
 where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
