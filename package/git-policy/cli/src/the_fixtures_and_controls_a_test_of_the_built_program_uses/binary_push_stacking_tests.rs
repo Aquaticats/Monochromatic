@@ -1143,7 +1143,11 @@ fn run_typed_push_after_a_moved_remote(
     naming: &RepositoryNaming,
 ) -> (Option<i32>, String) {
     let mut command: std::process::Command = wrapped(fixture);
-    let repo_text: String = race.repo.to_str().expect("utf-8 repository path").to_owned();
+    let repo_text: String = race
+        .repo
+        .to_str()
+        .expect("utf-8 repository path")
+        .to_owned();
     let git_dir_text: String = race
         .repo
         .join(".git")
@@ -1251,7 +1255,9 @@ fn report_apart_from_paths_and_the_merge_object(
     said: &str,
 ) -> String {
     let root_text: &str = fixture.root.to_str().expect("utf-8 fixture root");
-    return said.replace(root_text, "<fixture>").replace(published, "<merge>");
+    return said
+        .replace(root_text, "<fixture>")
+        .replace(published, "<merge>");
 }
 
 /// Run one push from outside with `naming`,
@@ -1338,7 +1344,8 @@ fn a_typed_push_with_git_dir_and_work_tree_from_outside_after_a_moved_remote_pub
 /// A typed push with `GIT_DIR` and `GIT_WORK_TREE` in the environment from outside the repository
 /// publishes the merge after the remote moved.
 #[test]
-fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_after_a_moved_remote_publishes_the_merge() {
+fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_after_a_moved_remote_publishes_the_merge()
+ {
     assert_the_outside_push_matches_the_inside_push(
         "typed-push-git-dir-work-tree-env-outside",
         RepositoryNaming::GitDirAndWorkTreeEnvironment,

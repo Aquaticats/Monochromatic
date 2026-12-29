@@ -206,13 +206,16 @@ pub(crate) fn the_push_itself(
     let cwd: Option<std::path::PathBuf> = forward.start_directory.clone();
     let mut git_before_push: Option<PushGit> = None;
     if let Some(directory) = cwd.as_ref() {
+        let overlayed: Vec<(OsString, OsString)> =
+            environment_with_overlay(forward.environment.as_slice(), forward.overlay.as_slice());
+        let environment: Vec<(OsString, OsString)> = environment_with_overlay(
+            overlayed.as_slice(),
+            forward.repository_environment.as_slice(),
+        );
         git_before_push = Some(PushGit {
             real_git: forward.real_git.clone(),
             cwd: directory.clone(),
-            environment: environment_with_overlay(
-                forward.environment.as_slice(),
-                forward.overlay.as_slice(),
-            ),
+            environment,
             lfs: false,
         });
     }

@@ -25,6 +25,7 @@
 //! ```
 
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::takes_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     git_directory,
@@ -41,6 +42,10 @@ use std::path::{
 
 /// The spelling of the option that names the Git directory.
 const GIT_DIR: &str = "--git-dir";
+/// The environment variable that names the Git directory.
+const GIT_DIR_VARIABLE: &str = "GIT_DIR";
+/// The environment variable that names the work tree.
+const GIT_WORK_TREE_VARIABLE: &str = "GIT_WORK_TREE";
 /// The spelling of the option that names the work tree.
 const WORK_TREE: &str = "--work-tree";
 /// The option that makes the directory Git runs in the Git directory,
@@ -278,6 +283,47 @@ pub fn without_repository_selection(global_prefix: &[OsString]) -> Vec<OsString>
         }
     }
     return kept;
+}
+
+/// The environment variables that name the repository `identity` has,
+///  for a Git child that starts with none of the caller's global options.
+/// Why:
+///  A typed push's own queries and its repeat run after the push failed,
+///  and the planner runs them from the caller's start directory without repeating `-C`,
+///  so they name the repository with `GIT_DIR` and `GIT_WORK_TREE` as Git resolved it.
+///  A plain push that names no repository with an option or variable gets none,
+///  so its in-process reads still answer without starting Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repositoryVariables = (identity, globalPrefix, environment) => [...];
+/// ```
+pub(crate) fn repository_variables_for(
+    identity: &WorktreeIdentity,
+    global_prefix: &[OsString],
+    environment: &[(OsString, OsString)],
+) -> Vec<(OsString, OsString)> {
+    let names_repository: bool = without_repository_selection(global_prefix).len()
+        != global_prefix.len()
+        || environment_value(environment, GIT_DIR_VARIABLE).is_some()
+        || environment_value(environment, GIT_WORK_TREE_VARIABLE).is_some();
+    if !names_repository {
+        return Vec::new();
+    }
+    let mut variables: Vec<(OsString, OsString)> = Vec::new();
+    if let Some(git_dir) = git_directory(identity) {
+        variables.push((
+            OsString::from(GIT_DIR_VARIABLE),
+            git_dir.as_os_str().to_os_string(),
+        ));
+    }
+    if let Some(root) = worktree_root(identity) {
+        variables.push((
+            OsString::from(GIT_WORK_TREE_VARIABLE),
+            root.as_os_str().to_os_string(),
+        ));
+    }
+    return variables;
 }
 
 /// Selection controls stay out of the release executable.

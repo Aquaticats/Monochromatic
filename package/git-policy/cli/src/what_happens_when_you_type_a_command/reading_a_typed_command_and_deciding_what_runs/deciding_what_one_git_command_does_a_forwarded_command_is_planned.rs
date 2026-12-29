@@ -63,6 +63,7 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 };
 /// The variable that names the forbidden-strings rules list.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// The lifecycle of the wrapped command this plan runs.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::run_wrapped_command;
 /// The dry-run probe of a push and what the forced-push policy needs from it.
@@ -433,11 +434,13 @@ pub(super) fn plan_with_real_git(
             );
             let action_with_notice: Action =
                 with_leading_notice(action, recovery_notice.as_deref());
+            let repository_location = checks.facts.location().ok();
             return stack_if_push(
                 action_with_notice,
                 environment,
                 checks.push_destination.clone(),
                 start,
+                repository_location,
             );
         }
         WrappedOutcome::Exit {

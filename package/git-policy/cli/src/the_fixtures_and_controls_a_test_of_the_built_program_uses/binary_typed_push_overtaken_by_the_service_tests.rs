@@ -988,7 +988,10 @@ fn run_typed_push_from_outside(
 
 /// A typed push from outside with `naming` that meets a locked ref whose remote moved to an ancestor is sent again.
 /// The answer is the one a push from inside the repository gets.
-fn assert_a_push_from_outside_is_sent_again(name: &str, naming: OutsideNaming) {
+fn assert_a_push_from_outside_is_sent_again(
+    name: &str,
+    naming: OutsideNaming,
+) {
     let (fixture, repo, origin) = origin_repository_with_topic(name);
     let state: PathBuf = fixture.root.join("hook-state");
     commit_file(&fixture, &repo, "one.txt", "one\n");
@@ -1059,7 +1062,8 @@ fn a_typed_push_with_git_dir_and_work_tree_from_outside_asked_again_after_the_re
 
 /// A typed push from outside with `GIT_DIR` and `GIT_WORK_TREE` in the environment is sent again after the remote moved to an ancestor.
 #[test]
-fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_asked_again_after_the_remote_moved() {
+fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_asked_again_after_the_remote_moved()
+ {
     assert_a_push_from_outside_is_sent_again(
         "typed-push-outside-git-dir-work-tree-env-again",
         OutsideNaming::GitDirAndWorkTreeEnvironment,

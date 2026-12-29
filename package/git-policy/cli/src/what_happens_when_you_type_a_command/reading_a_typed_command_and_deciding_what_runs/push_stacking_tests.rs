@@ -619,6 +619,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             stack: false,
             held: HeldJudgement::LeftToGit,
             start_directory: Some(root.clone()),
+            repository_environment: Vec::new(),
         };
         let mut err: Vec<u8> = Vec::new();
         let code: i32 = match stacking_step(

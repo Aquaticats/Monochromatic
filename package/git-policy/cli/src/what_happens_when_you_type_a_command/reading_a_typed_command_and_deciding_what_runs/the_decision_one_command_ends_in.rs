@@ -103,6 +103,9 @@ pub struct PushForward {
     ///  the run resolves a relative `PATH` entry of its `git-lfs` lookup there and starts its Git children from there,
     ///  as the caller's own shell would.
     pub start_directory: Option<PathBuf>,
+    /// The `GIT_DIR` and `GIT_WORK_TREE` variables of the repository this typed push names,
+    ///  when its own words or variables name it apart from the starting directory.
+    pub(crate) repository_environment: Vec<(OsString, OsString)>,
 }
 
 /// What:
