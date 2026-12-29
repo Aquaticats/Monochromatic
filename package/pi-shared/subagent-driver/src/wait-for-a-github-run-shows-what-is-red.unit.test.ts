@@ -907,7 +907,7 @@ await describe({
           },
         },),
         it({
-          name: 'does not take a later run whose commit does not contain the asked one',
+          name: 'does not take an older run of the branch whose commit does not contain the asked one',
           fn: async () => {
             await using fixture = await makeFixture();
             await initRepository({ fixture, },);
@@ -918,12 +918,35 @@ await describe({
             },);
             const other = await unrelatedCommit({ fixture, path: 'other.txt', },);
             const coveringLine = listLineOf({ id: 100, commit, },);
-            const otherLine = listLineOf({ id: 200, commit: other, },);
+            const otherLine = listLineOf({ id: 50, commit: other, },);
             await writeList({ fixture, lines: [otherLine, coveringLine,], },);
             const ran = await runWaiterWithWords({
               fixture,
               words: commitWaitWords({ fixture, commit, },),
             },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${coveringLine}\n`,);
+          },
+        },),
+        it({
+          name: 'does not take a run somebody started by hand, which can hold a single check',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const coveringLine = listLineOf({ id: 100, commit, },);
+            const byHandLine = listLineOf({ id: 50, commit, },)
+              .replace(' | push | ', ' | workflow_dispatch | ',);
+            await writeList({ fixture, lines: [byHandLine, coveringLine,], },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(byHandLine,).toContain('workflow_dispatch',);
             expect(ran.status,).toBe(0,);
             expect(ran.stdout,).toBe(`${coveringLine}\n`,);
           },

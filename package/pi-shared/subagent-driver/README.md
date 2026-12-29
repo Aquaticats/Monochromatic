@@ -6636,8 +6636,10 @@ It asks GitHub nothing while the run goes and nothing when it succeeded.
 When the list says the run is completed it prints the run's line on standard output,
 and ends `0` when the run succeeded and `1` when it completed with another conclusion.
 
-A `--commit` wait looks at the runs of its workflow and branch in the shared list,
+A `--commit` wait looks at the runs a push started for its workflow and branch in the shared list,
 in ascending run-number order.
+A run somebody started by hand is passed over,
+because it can hold a single check.
 It checks in the local repository whether a run's commit is,
 or contains,
 the asked commit,
@@ -6653,7 +6655,7 @@ two cancelled covering runs in a row say both replacements.
 When no covering run is listed yet,
 the wait goes on looking at the list,
 since GitHub lists a run some seconds after the push.
-A later run whose commit does not contain the asked commit is passed over.
+A run whose commit does not contain the asked commit is passed over.
 A red covering run prints the same line,
 the same named red checks and the same status `1` as a wait for its run number.
 When the deadline passes while no later run covers the commit,
@@ -6740,7 +6742,8 @@ a replaced run followed by one that contains the commit,
 two replaced runs in a row,
 a run listed after the wait starts,
 another branch or workflow passed over and the workflow and branch options,
-a later run that does not contain the commit,
+a run that does not contain the commit,
+a run started by hand,
 a red covering run with its named checks,
 the deadline naming the last cancelled run,
 an unknown commit,

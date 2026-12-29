@@ -262,6 +262,8 @@ export async function coveringRunsOfList({
     const fields = githubRunFieldsOfLine({ line, },);
     if (fields.workflow !== workflow) continue;
     if (fields.branch !== branch) continue;
+    // A run started by hand can hold a single check, so only the run of a push stands for its commit.
+    if (fields.event !== 'push') continue;
     if (fields.commit === '') continue;
     /**
      Whether this run's commit is the asked commit itself.
@@ -291,7 +293,7 @@ export async function coveringRunsOfList({
         if (!notedUnknown) {
           state.notedUnknownRunCommits
             .add(fields.commit,);
-          notices.push(`the local repository does not know commit ${fields.commit} of run ${String(id,)} yet, so this wait cannot tell whether it contains commit ${commitText}`,);
+          notices.push(`the local repository does not know commit ${fields.commit} of run ${String(id,)} yet, so this wait cannot tell whether it contains commit ${commitText}; \`git fetch\` brings it`,);
         }
         continue;
       }
