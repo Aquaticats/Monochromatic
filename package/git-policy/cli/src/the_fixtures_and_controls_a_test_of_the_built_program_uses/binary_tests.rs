@@ -862,6 +862,13 @@ mod worktree_removal_plain_hand_over;
 #[path = "binary_worktree_removal_copy_pause_tests.rs"]
 mod worktree_removal_copy_pause;
 
+/// A hidden folder a removal left for the service is left out by the add's ignored-state copy,
+/// `doctor`,
+/// the landed sweep,
+/// and `git worktree list` after an add at the same path.
+#[path = "binary_worktree_removal_hidden_folder_tests.rs"]
+mod worktree_removal_hidden_folder;
+
 /// A folder without the write bit does not stop a removal,
 /// typed or made by the commit service.
 #[path = "binary_read_only_folder_removal_tests.rs"]

@@ -252,6 +252,8 @@
 //! - `worktree_remove_reports.rs`:
 //!   the reports a removal can end with,
 //!   one of them for a registration whose `modules` folder a command with no force may not empty.
+//! - `worktree_removal_plain_folder_hand_over.rs`:
+//!   the rename and records that hand an ordinary worktree's folder to the commit service.
 //! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
 //!   the folder a removal recorded in `failed` left standing while no registration serves it,
 //!   and the one sentence the next command of the repository says about it.
@@ -302,8 +304,6 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
-//! - `worktree_removal_plain_folder_hand_over.rs`:
-//!   the rename and records that hand an ordinary worktree's folder to the commit service.
 //! - `worktree_removal_leaving_queueing.rs`:
 //!   queueing one leaving's delete again,
 //!   for a renamed subvolume and for a renamed plain folder.
