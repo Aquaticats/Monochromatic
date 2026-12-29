@@ -2755,7 +2755,11 @@ fn a_merge_abort_from_a_subfolder_runs_after_a_recorded_resolution_at_the_top() 
     let repo: PathBuf = a_repository_where_a_recorded_resolution_applies(&fixture);
     let below: PathBuf = repo.join("below");
     std::fs::create_dir(below.as_path()).expect("a folder below the top");
-    let observed: Observed = run_wrapped(&fixture, below.as_path(), &["merge", "--abort"]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &["--no-enforce-require-root", "merge", "--abort"],
+    );
     let said: String = stderr_of(&observed);
     assert_eq!(
         observed.code,
@@ -2791,7 +2795,11 @@ fn a_merge_abort_from_a_subfolder_refuses_a_real_edit_at_the_top() {
     let below: PathBuf = repo.join("below");
     std::fs::create_dir(below.as_path()).expect("a folder below the top");
     let before: String = state_after(&fixture, repo.as_path(), &["a.txt"]);
-    let observed: Observed = run_wrapped(&fixture, below.as_path(), &["merge", "--abort"]);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &["--no-enforce-require-root", "merge", "--abort"],
+    );
     let said: String = stderr_of(&observed);
     assert!(
         rejected(&observed),
