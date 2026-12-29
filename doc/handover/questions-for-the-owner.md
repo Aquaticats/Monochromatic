@@ -30,6 +30,90 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May version 152 of the Git program be released and installed
+
+Its changes are on `main` since 2026-12-29 11:43,
+and its checks are green:
+the run of `main` (52566594613),
+the full ZFS run (52559499964),
+and the whole test set with the Btrfs tests on a rented machine,
+whose one red test,
+a list of names in a test,
+is mended on `main`.
+
+What it brings:
+
+- A branch that follows another name is backed up under its own name.
+- No false alarm any more that a commit is only on this computer.
+- A new worktree carries no trash of an earlier one along,
+  and prints no lines about steps that need nothing.
+- Removing a worktree works right after it was made,
+  and while the program's own cleanup is removing it.
+- Removing a worktree that is no ZFS clone answers after one rename;
+  the files are deleted afterwards in the background,
+  so the disk space is free a little later.
+
+Choices:
+
+- Release and install.
+  For it:
+  removals and backups work as decided,
+  and the reports stop alarming for nothing.
+  Against it:
+  one more alpha,
+  and the part that runs as root follows only with a touch of the security key.
+- Wait for the next change,
+  a shorter way to make a new worktree.
+  For it:
+  one release less.
+  Against it:
+  the mends of this one wait for a change that is not finished.
+
+Ranking:
+release and install > wait,
+because everything in it is checked and nothing in it needs the next change.
+
+## May the part of the Git program that runs as root be updated
+
+It stands at version 149,
+and needs one touch of the security key,
+which blinks for about half a minute.
+Asked on 2026-12-28 and 2026-12-29 with no answer.
+Nothing is broken meanwhile.
+
+- With version 152,
+  in one touch.
+  For it:
+  one touch in place of two.
+  Against it:
+  it waits for that release.
+- Now,
+  to version 151.
+  For it:
+  the older part goes sooner.
+  Against it:
+  a second touch for version 152.
+
+Ranking:
+with version 152 > now,
+because one touch does both.
+
+## May two leftovers in the main folder be deleted
+
+Git lists them as unknown at every `git status`,
+and no session here made them knowingly:
+
+- `limit`,
+  an empty file of 2026-12-24 21:54;
+- `.local/`,
+  a folder of 2026-12-20 22:38 that holds one small file GitHub's command-line tool writes for itself.
+
+Deleting them ends the two lines.
+Keeping them costs nothing but those lines.
+Ranking:
+delete > keep,
+because one is empty and the tool writes the other again when it needs it.
+
 ## Shall the three videos of `wfwc` be filmed again with PowerShell 7
 
 Asked through the question tool twice on 2026-12-28;
