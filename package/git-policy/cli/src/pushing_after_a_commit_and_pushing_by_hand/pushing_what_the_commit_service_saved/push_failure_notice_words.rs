@@ -415,7 +415,7 @@ pub(crate) fn worded_record(
 /// ```
 pub(crate) fn worded_record_on_another_remote_branch(
     branch_ref: &str,
-    destination: &str,
+    known_destination: Option<&str>,
     remote_branch: &str,
     shown: &str,
     kind: RecordKind<'_>,
@@ -435,6 +435,19 @@ pub(crate) fn worded_record_on_another_remote_branch(
         NO_REASON.to_string()
     } else {
         format!("The record said:\n{}", indented(reason))
+    };
+    // What: `let ... else` words the notice without a destination when the settings name none.
+    // Why:  A branch that follows nothing has no reference to name, and the words that the commit is only here would be
+    //       false for it as well.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (knownDestination === undefined) return wordsWithoutADestination;
+    // ```
+    let Some(destination) = known_destination else {
+        return format!(
+            "The backup push of branch {branch} for commit {shown} did not go through, so the branch {branch} was not published. The commit itself is on the remote branch {remote_branch}, so no work is at risk. It is saved in this repository and nothing was lost.\n{detail}\nTo publish branch {branch}, push it to the remote you want."
+        );
     };
     let (remote, destination_branch): (&str, &str) =
         destination.split_once('/').unwrap_or(("", destination));

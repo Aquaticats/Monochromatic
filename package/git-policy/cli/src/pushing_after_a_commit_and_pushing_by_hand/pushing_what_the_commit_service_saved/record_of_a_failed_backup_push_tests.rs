@@ -2246,6 +2246,45 @@ fn a_failed_push_whose_commit_is_on_another_remote_branch_tells_the_branch_was_n
     remove(world.root.as_path());
 }
 
+/// What:
+///  A branch that follows nothing names no destination,
+///  and its failed push is told truly all the same when `origin/main` holds the commit.
+/// Why:
+///  The words that the commit exists only on this computer would be false,
+///  and the person still has to learn that the branch was not published.
+#[test]
+fn a_failed_push_of_a_branch_that_follows_nothing_is_told_without_a_false_alarm() {
+    let world: ReleaseRepository = release_repository("notice-release-follows-nothing");
+    git(&world.repo, &["branch", "--unset-upstream", "release"]);
+    let said: &str = "could not resolve the host";
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        said,
+    )
+    .expect("recorded");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the notice is shown once: {shown:?}");
+    let text: &str = shown[0].as_str();
+    for expected in [
+        "the branch release was not published",
+        world.commit.as_str(),
+        "The commit itself is on the remote branch origin/main",
+        "no work is at risk",
+        said,
+    ] {
+        assert!(text.contains(expected), "missing {expected:?} in: {text}");
+    }
+    assert!(
+        !text.contains("exists only on this computer"),
+        "the commit is on origin/main: {text}"
+    );
+    remove(world.root.as_path());
+}
+
 /// A failed push record of a branch that no longer exists here
 /// is gone without a word once its commit is on another remote branch,
 /// because nothing is left to publish.

@@ -71,29 +71,17 @@ pub(crate) fn wording_of_failed_push(
             destination,
             remote_branch,
         } => {
-            let branch_exists: Option<bool> = remote.local_branch_exists(record.branch);
-            if worktree_went || branch_exists == Some(false) {
-                WordingOfAFailedPush::Silent
-            } else {
-                let named: String = abbreviate.name_of(record.commit);
-                match (branch_exists, destination) {
-                    (Some(true), Some(destination_ref)) => {
-                        WordingOfAFailedPush::Text(worded_record_on_another_remote_branch(
-                            record.branch,
-                            &destination_ref,
-                            &remote_branch,
-                            named.as_str(),
-                            record.kind,
-                        ))
-                    }
-                    _ => WordingOfAFailedPush::Text(worded_record(
-                        record.branch,
-                        record.address,
-                        named.as_str(),
-                        record.kind,
-                    )),
-                }
+            if worktree_went || remote.local_branch_exists(record.branch) == Some(false) {
+                return WordingOfAFailedPush::Silent;
             }
+            let named: String = abbreviate.name_of(record.commit);
+            WordingOfAFailedPush::Text(worded_record_on_another_remote_branch(
+                record.branch,
+                destination.as_deref(),
+                &remote_branch,
+                named.as_str(),
+                record.kind,
+            ))
         }
     };
 }
