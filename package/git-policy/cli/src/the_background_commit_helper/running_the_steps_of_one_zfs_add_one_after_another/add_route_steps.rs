@@ -164,6 +164,13 @@ pub fn step_fill(
             "the record holds no pointer, so the fill cannot exchange it",
         )));
     };
+    let snapshot_mount: std::path::PathBuf =
+        crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path(record.nonce.as_str());
+    let snapshot_root: Option<&std::path::Path> = if snapshot_mount.is_dir() {
+        Some(snapshot_mount.as_path())
+    } else {
+        None
+    };
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
         match super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
@@ -171,6 +178,7 @@ pub fn step_fill(
                 plan: steps.plan,
                 slot: steps.route.slot.as_str(),
                 clone_root: steps.route.destination.as_path(),
+                snapshot_root,
                 common_dir: steps.route.common_dir.as_path(),
                 capture: &capture,
                 hash_length: steps.source.clean.hash_length,
