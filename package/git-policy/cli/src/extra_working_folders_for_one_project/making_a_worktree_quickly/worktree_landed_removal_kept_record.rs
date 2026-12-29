@@ -142,6 +142,27 @@ pub(super) fn keep_candidate_for_a_builder(
     return Ok(true);
 }
 
+/// What:
+///  Keep a remembered worktree whose tip's maker could not be proven.
+/// Why:
+///  Later sweeps ask nothing about the maker,
+///  so it stays until a person removes it and the notice names its reason once.
+pub(super) fn keep_remembered_for_a_tip(
+    one: &RegisteredWorktree,
+    remembered: &RememberedKept,
+    sweep: &mut LandedSweep,
+) -> bool {
+    let Some(reason) = remembered.tip_kept_reason.as_deref() else {
+        return false;
+    };
+    sweep.kept.push(KeptWorktree {
+        worktree: one.worktree.clone(),
+        branch: remembered.branch.clone(),
+        why: reason.to_owned(),
+    });
+    return true;
+}
+
 /// The words a kept-for-a-builder line carries,
 /// after writing the retry record a later sweep reads.
 pub(super) fn kept_for_a_builder(

@@ -18162,8 +18162,7 @@ now inside these bounds:
   When the lock is already gone by the time the merge removes it,
   the merge goes on whoever removed it.
 - An `index.lock` that holds no whole index (empty,
-  or a writer stopped before the last byte)
-  with no service marker,
+  or a writer stopped before the last byte) with no service marker,
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
@@ -33955,34 +33954,24 @@ no step uploads to npm.
 
 Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
 non-ignored file was deleted while ignored files remain.
-A status answer that
-would refuse or keep is cleaned by one shared function:
-it takes only the
-entries `?? <folder>/` ending in a slash,
-asks one
-`git ls-files --others --exclude-standard -z --` with literal pathspecs over
-those folders,
+A status answer that would refuse or keep is cleaned by one shared function:
+it takes only the entries `?? <folder>/` ending in a slash,
+asks one `git ls-files --others --exclude-standard -z --` with literal pathspecs over those folders,
 and drops the folders holding no real untracked file.
-No folder
-entry costs no second question,
-and a question that fails keeps the first
-answer.
+No folder entry costs no second question,
+and a question that fails keeps the first answer.
 This covers the removal of a worktree and its resume
-(`reported_outside`)
-and the dirty check policy (`worktree_dirty`).
+(`reported_outside`) and the dirty check policy (`worktree_dirty`).
 The copy of an add (`changed_paths`) refuses nothing over such an entry:
 its limits count tracked paths alone,
 and an untracked attributes file is asked for with a listing that is always fresh.
 So it asks no second question,
 and a stale folder can only be named in the sentence about uncommitted changes.
-A real new file in that folder still refuses and
-keeps.
+A real new file in that folder still refuses and keeps.
 A merge asks with `--untracked-files=all`,
-which cannot meet the stale
-line,
+which cannot meet the stale line,
 so no second look is taken there.
-The service's real
-`git worktree remove` runs as before and retries with
+The service's real `git worktree remove` runs as before and retries with
 `GIT_DISABLE_UNTRACKED_CACHE=1` only when Git refused because of modified or
 untracked files and the shared function finds only stale folders were listed.
 The sweep's own cleanliness scan uses `ls-files --others --exclude-standard`

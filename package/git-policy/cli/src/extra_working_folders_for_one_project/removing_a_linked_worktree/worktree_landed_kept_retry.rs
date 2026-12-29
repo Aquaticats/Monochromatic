@@ -43,6 +43,7 @@
 /// ```ts
 /// import { pathForReading } from '../kept_names_in_the_git_directories';
 /// ```
+use super::worktree_landed_kept_retry_tip_reason::{read_reason, text_field, write_reason};
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 /// Import the warning sink for a record that cannot be written or listed.
 /// What:
@@ -262,10 +263,7 @@ pub(super) fn encode(record: &RememberedKept) -> String {
     if let Some(source) = record.source_root.as_ref() {
         path_bytes::write_field(&mut fields, "sourceRoot", source.as_path());
     }
-    super::worktree_landed_kept_retry_tip_reason::write_tip_kept_reason(
-        &mut fields,
-        record.tip_kept_reason.as_ref(),
-    );
+    write_reason(&mut fields, record.tip_kept_reason.as_ref());
     if let Some(notice) = record.notice.as_ref() {
         fields.insert(
             String::from("noticeBranch"),
@@ -285,28 +283,6 @@ pub(super) fn encode(record: &RememberedKept) -> String {
         "{}\n",
         serde_json::to_string(&Value::Object(fields)).unwrap_or_default()
     );
-}
-
-/// What:
-///  One required text field of the decoded record.
-/// Why:
-///  A record missing a required field names no worktree a sweep could revalidate,
-///  and the reader says which field is missing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function textField(value, name) { if (typeof value[name] !== 'string') throw new Error(`no text field ${name}`); return value[name]; }
-/// ```
-fn text_field(
-    value: &Value,
-    name: &str,
-) -> Result<String, String> {
-    return match value.get(name).and_then(Value::as_str) {
-        Some(text) => Ok(String::from(text)),
-        None => Err(format!(
-            "the kept-worktree retry record has no text field {name}"
-        )),
-    };
 }
 
 /// What:
@@ -388,8 +364,7 @@ pub(super) fn decode(
         }),
         None => None,
     };
-    let tip_kept_reason: Option<String> =
-        super::worktree_landed_kept_retry_tip_reason::read_tip_kept_reason(&value)?;
+    let tip_kept_reason: Option<String> = read_reason(&value)?;
     return Ok(RememberedKept {
         worktree,
         registration,
