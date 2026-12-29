@@ -42,7 +42,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::MergeMove;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_tip_origin::{
+    ThisMerge,
+    TipOrigin,
+    TipOriginQuery,
+    remote_tracking_branches,
+    tip_origin,
+};
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::Path;
@@ -66,16 +72,13 @@ pub(crate) fn reference_of(one: Landing) -> String {
 ///  The branches this merge brought in,
 ///  each with the tip its branch held when the merge landed it.
 /// Why:
-///   The merge alone sees the heads before and after and the merge it made,
-///  and the same branch can land again later with new commits,
-///  so the set and the tips are read once here and carried in the sweep record.
-///  A branch already contained in the head before the merge is not work this merge brought in,
-///  and neither is one that never moved since it was made or whose tip another branch's reflog names.
+///   Kept for the controls that read the candidate list alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const candidates = candidatesLandedByMerge(context, cwd, commonDir, before, now, landedBranch); // throws the reason
 /// ```
+#[cfg(test)]
 pub(crate) fn candidates_landed_by_merge(
     context: &GitContext,
     cwd: &Path,
@@ -85,6 +88,57 @@ pub(crate) fn candidates_landed_by_merge(
     landed_branch: &str,
     lineage: &Lineage<'_>,
 ) -> Result<Vec<Landing>, String> {
+    let all: Vec<LandedWithReason> = candidates_landed_by_merge_with_reasons(
+        context,
+        cwd,
+        common_dir,
+        before,
+        now,
+        landed_branch,
+        lineage,
+    )?;
+    return Ok(all.into_iter().map(|one| return one.landing).collect());
+}
+
+/// What:
+///  One landed candidate and,
+///  when its tip's maker cannot be proven,
+///  the reason its worktree must stay and name the other branch.
+/// Why:
+///  A branch whose tip another branch made first is passed over in silence,
+///  a tie or a missing reflog time cannot tell which branch made it,
+///  and a branch that made its own tip is a candidate like any other.
+#[derive(Clone, Debug)]
+pub(crate) struct LandedWithReason {
+    /// The branch and the tip it held when the merge landed it.
+    pub(crate) landing: Landing,
+    /// Why its worktree stays instead of being examined for removal.
+    pub(crate) kept_reason: Option<String>,
+}
+
+/// What:
+///  The branches this merge brought in,
+///  each with the reason it must stay when its tip's maker is unproven.
+/// Why:
+///  Each candidate is asked once whether it made its tip,
+///  as its own first reflog move onto the tip and the witnesses that held the tip before that second say.
+///  A taker is passed over in silence,
+///  a maker is a candidate like any other,
+///  and a tie or an unanswerable witness keeps the worktree with the reason recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const candidates = candidatesLandedByMergeWithReasons(context, cwd, commonDir, before, now, landedBranch, lineage);
+/// ```
+pub(crate) fn candidates_landed_by_merge_with_reasons(
+    context: &GitContext,
+    cwd: &Path,
+    common_dir: &Path,
+    before: &str,
+    now: &str,
+    landed_branch: &str,
+    lineage: &Lineage<'_>,
+) -> Result<Vec<LandedWithReason>, String> {
     let landed: Vec<Landing> = branches_merged_into(context, cwd, now)?;
     let earlier: HashSet<String> = branches_merged_into(context, cwd, before)?
         .into_iter()
@@ -99,7 +153,8 @@ pub(crate) fn candidates_landed_by_merge(
     // What: `format!` builds the full reference name from the short one.
     // Why:  the listing names branches in full.
     let receiving: String = format!("refs/heads/{landed_branch}");
-    let mut candidates: Vec<Landing> = Vec::new();
+    let remote_tracking: Vec<Landing> = remote_tracking_branches(context, cwd, landed_branch)?;
+    let mut candidates: Vec<LandedWithReason> = Vec::new();
     for one in &landed {
         if earlier.contains(one.reference.as_str()) {
             continue;
@@ -116,22 +171,33 @@ pub(crate) fn candidates_landed_by_merge(
         if !holds_its_own_commits(lineage, one.reference.as_str(), one.tip.as_str()) {
             continue;
         }
-        if another_branch_took_the_tip(
-            landed.as_slice(),
+        let origin: TipOrigin = tip_origin(TipOriginQuery {
+            context,
+            cwd,
+            landed: landed.as_slice(),
+            remote_tracking: remote_tracking.as_slice(),
             lineage,
-            one.reference.as_str(),
-            one.tip.as_str(),
-            ThisMerge {
-                branch: landed_branch,
+            reference: one.reference.as_str(),
+            destination_reference: receiving.as_str(),
+            destination_tip: now,
+            tip: one.tip.as_str(),
+            this_merge: ThisMerge {
                 before,
                 now,
             },
-        ) {
-            continue;
-        }
-        candidates.push(one.clone());
+        })?;
+        let kept_reason: Option<String> = match origin {
+            TipOrigin::Made => None,
+            TipOrigin::Taken => continue,
+            TipOrigin::Keep(why) => Some(why),
+        };
+        candidates.push(LandedWithReason {
+            landing: one.clone(),
+            kept_reason,
+        });
     }
-    candidates.sort_by(landed_candidate_order);
+    candidates
+        .sort_by(|left, right| return landed_candidate_order(&left.landing, &right.landing));
     return Ok(candidates);
 }
 
@@ -207,102 +273,6 @@ pub(crate) fn holds_its_own_commits(
     tip: &str,
 ) -> bool {
     return lineage.made_at(reference) != Some(tip.to_owned());
-}
-
-/// What:
-///  The merge that just ran,
-///  as much of it as says which reflog line the merge itself wrote.
-/// Why:
-///  The witness rule reads the reflog of every landed branch,
-///  and a fast-forward writes one line in the branch the merge ran in that names the landed tip.
-///  Skipping that one line needs the branch,
-///  the commit it held before the merge and the one it holds now,
-///  so a control names them together rather than as three loose strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const thisMerge = { branch: 'main', before: 'a1b2c3d...', now: 'dfc6c4e...' };
-/// ```
-#[derive(Clone, Copy)]
-pub(crate) struct ThisMerge<'a> {
-    /// The branch the merge ran in,
-    /// in Git's short spelling,
-    /// or the words for a `HEAD` that names no branch.
-    pub(crate) branch: &'a str,
-    /// The commit that branch held before the merge.
-    pub(crate) before: &'a str,
-    /// The commit it holds now.
-    pub(crate) now: &'a str,
-}
-
-/// Whether `reference` is the branch `short` names,
-/// which a caller gives in Git's own short spelling.
-/// Why:
-///   A landing names a reference in full,
-///  and the branch a merge ran in is named the way Git prints it,
-///  so the two are compared through the one prefix Git puts in front of a branch name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// namesABranch('refs/heads/main', 'main') // true
-/// ```
-fn names_a_branch(
-    reference: &str,
-    short: &str,
-) -> bool {
-    return reference.strip_prefix("refs/heads/") == Some(short);
-}
-
-/// Whether another branch's own reflog names `tip`,
-/// which is a commit the branch named by `reference` did not make.
-/// Why:
-///  A person who runs `git reset --hard main` in a task worktree moves its branch onto main's commit and makes nothing.
-///  The tip then differs from the commit that worktree's own reflog says the branch was made at,
-///  so the rule above read the move as work of the branch's own and the merge that brought main in removed the worktree
-///  (a cross-vendor review of the landed sweep,
-///  round 208).
-///  The branch whose reflog is asked need not still sit on that commit:
-///  one that committed again after the reset names the same commit in an older line,
-///  and a rule that demanded the tip equal the candidate's found no witness at all,
-///  which took the worktree as surely as the equal-tip state did.
-///  The one line this merge wrote in the branch it ran in is no witness:
-///  a fast-forward leaves that branch on the landed tip,
-///  so its own move there would otherwise read as another branch's work.
-///  What stays unseen is the mirror state:
-///  a branch moved onto a commit this candidate made keeps the worktree too,
-///  because Git records no owner of a commit,
-///  and so does a landed worktree whose tip another branch's history passed through.
-///  Both are worktrees this rule cannot prove it may remove,
-///  and they stay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// anotherBranchTookTheTip(landed, lineage, 'refs/heads/task-z', 'dfc6c4e...', { branch: 'main', before, now })
-/// ```
-pub(crate) fn another_branch_took_the_tip(
-    landed: &[Landing],
-    lineage: &Lineage<'_>,
-    reference: &str,
-    tip: &str,
-    this_merge: ThisMerge<'_>,
-) -> bool {
-    for other in landed {
-        if other.reference == reference {
-            continue;
-        }
-        let merge_move: Option<MergeMove<'_>> =
-            match names_a_branch(other.reference.as_str(), this_merge.branch) {
-                true => Some(MergeMove {
-                    from: this_merge.before,
-                    to: this_merge.now,
-                }),
-                false => None,
-            };
-        if lineage.moved_onto(other.reference.as_str(), tip, merge_move) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// Controls of the candidates where the ref store is moved to a path.

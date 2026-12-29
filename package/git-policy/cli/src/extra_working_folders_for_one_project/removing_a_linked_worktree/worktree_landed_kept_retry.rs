@@ -262,6 +262,10 @@ pub(super) fn encode(record: &RememberedKept) -> String {
     if let Some(source) = record.source_root.as_ref() {
         path_bytes::write_field(&mut fields, "sourceRoot", source.as_path());
     }
+    super::worktree_landed_kept_retry_tip_reason::write_tip_kept_reason(
+        &mut fields,
+        record.tip_kept_reason.as_ref(),
+    );
     if let Some(notice) = record.notice.as_ref() {
         fields.insert(
             String::from("noticeBranch"),
@@ -384,6 +388,8 @@ pub(super) fn decode(
         }),
         None => None,
     };
+    let tip_kept_reason: Option<String> =
+        super::worktree_landed_kept_retry_tip_reason::read_tip_kept_reason(&value)?;
     return Ok(RememberedKept {
         worktree,
         registration,
@@ -394,6 +400,7 @@ pub(super) fn decode(
         landed_commit,
         source_root,
         notice,
+        tip_kept_reason,
     });
 }
 

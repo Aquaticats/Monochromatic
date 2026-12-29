@@ -226,6 +226,17 @@ pub(super) fn retry_remembered(
             });
             continue;
         }
+        // A worktree whose tip's maker could not be proven was decided once, at the landing:
+        // later sweeps ask nothing about the maker, so it stays until a person removes it
+        // and the notice names its reason once.
+        if let Some(reason) = remembered.tip_kept_reason.as_deref() {
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: remembered.branch.clone(),
+                why: reason.to_owned(),
+            });
+            continue;
+        }
         match landing_still_stands(place.context, place.common_dir, remembered) {
             Ok(true) => {}
             Ok(false) => {

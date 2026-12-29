@@ -142,6 +142,8 @@
 //! - `worktree_landed_kept_retry.rs`:
 //!   the durable record of a landed worktree a sweep kept,
 //!   which a later landed sweep examines again with the current guards.
+//! - `worktree_landed_kept_retry_tip_reason.rs`:
+//!   the optional tip-kept reason field of a kept-worktree retry record.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.
@@ -219,6 +221,10 @@
 //!   and the retry a command starts once every recorded holder is gone.
 //! - `worktree_branch_reflog.rs`:
 //!   the commits a branch's own reflog says it was made from and moved between.
+//! - `worktree_branch_reflog_tip_move.rs`:
+//!   when one branch reflog first named a commit and the reflog line fields it reads.
+//! - `worktree_branch_reflog_witness.rs`:
+//!   the held-before parse of one witness reflog text.
 //! - `worktree_branch_which_was_made_from_which.rs`:
 //!   whether a branch a merge brought in was brought to its own base,
 //!   or whether the branch that moved only took its base's newer state.
@@ -782,6 +788,12 @@ pub(crate) mod worktree_removal_held_worktrees;
 /// The commits a branch's own reflog says it was made from and moved between.
 pub mod worktree_branch_reflog;
 
+/// When one branch reflog first named a commit and the reflog line fields it reads.
+pub(crate) mod worktree_branch_reflog_tip_move;
+
+/// The held-before parse of one witness reflog text.
+pub(crate) mod worktree_branch_reflog_witness;
+
 /// Which of two branches was made from the other,
 /// and so whether a merge between them landed work.
 pub(crate) mod worktree_branch_which_was_made_from_which;
@@ -794,6 +806,9 @@ pub(crate) mod worktree_branch_others_still_build_on;
 
 /// Queued landing checks and records kept for subsequent removal sweeps.
 pub(crate) mod worktree_landed_kept_retry;
+
+/// The optional tip-kept reason field of a kept-worktree retry record.
+pub(crate) mod worktree_landed_kept_retry_tip_reason;
 
 /// The finish of one service removal once its path proved the worktree gone.
 pub(crate) mod worktree_remove_hand_over_finished_removal;

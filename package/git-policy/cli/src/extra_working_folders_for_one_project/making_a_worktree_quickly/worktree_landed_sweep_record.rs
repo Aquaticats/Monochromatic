@@ -67,6 +67,9 @@ pub(crate) struct LandedCandidate {
     pub(crate) reference: String,
     /// The commit the branch pointed at when the merge landed it.
     pub(crate) tip: String,
+    /// Why its worktree stays without being examined,
+    /// when its tip's maker cannot be proven.
+    pub(crate) kept_reason: Option<String>,
 }
 
 /// What:
@@ -181,6 +184,9 @@ impl LandedSweepRecord {
                 Value::from(one.reference.as_str()),
             );
             candidate.insert(String::from("tip"), Value::from(one.tip.as_str()));
+            if let Some(reason) = one.kept_reason.as_ref() {
+                candidate.insert(String::from("keptReason"), Value::from(reason.as_str()));
+            }
             candidates.push(Value::Object(candidate));
         }
         fields.insert(String::from("candidates"), Value::Array(candidates));
@@ -219,9 +225,17 @@ impl LandedSweepRecord {
             return Err(String::from("the sweep record has no candidates"));
         };
         for entry in listed {
+            let kept_reason: Option<String> = match entry.get("keptReason") {
+                Some(Value::String(reason)) => Some(reason.clone()),
+                Some(_) => {
+                    return Err(String::from("a candidate's keptReason is not text"));
+                }
+                None => None,
+            };
             candidates.push(LandedCandidate {
                 reference: text_field(entry, "reference")?,
                 tip: text_field(entry, "tip")?,
+                kept_reason,
             });
         }
         let mut registered_before: Vec<PathBuf> = Vec::new();

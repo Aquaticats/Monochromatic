@@ -145,6 +145,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_kept_record::{
+    TipKeptCandidate,
+    keep_candidate_for_a_tip,
     kept_for_a_builder,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
@@ -253,8 +257,12 @@ pub(super) fn sweep_selected(
         place,
     };
     let mut tips: HashMap<&str, &str> = HashMap::new();
+    let mut kept_reasons: HashMap<&str, &str> = HashMap::new();
     for candidate in candidates {
         tips.insert(candidate.reference.as_str(), candidate.tip.as_str());
+        if let Some(reason) = candidate.kept_reason.as_deref() {
+            kept_reasons.insert(candidate.reference.as_str(), reason);
+        }
     }
     let sweep_destination: String = sweep.landed_branch.clone();
     // What: `match` takes the reading or its failure; a failure ends the sweep with its words.
@@ -311,6 +319,24 @@ pub(super) fn sweep_selected(
         let destination: String = on_main_branch
             .unwrap_or(sweep_destination.as_str())
             .to_owned();
+        // A candidate whose tip's maker cannot be told stays with that reason recorded,
+        // and later sweeps never retry it into a removal.
+        if let Some(reason) = kept_reasons.get(branch.as_str()).copied() {
+            keep_candidate_for_a_tip(
+                TipKeptCandidate {
+                    place,
+                    one,
+                    branch,
+                    tip,
+                    destination: destination.as_str(),
+                    landing_commit,
+                    reason,
+                    sweep_destination: sweep_destination.as_str(),
+                },
+                &mut sweep,
+            );
+            continue;
+        }
         // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
         match a_branch_builds_on_tip(
             place.context,
@@ -426,6 +452,7 @@ pub(super) fn sweep_selected(
             landed_commit: landing_commit.map(str::to_owned),
             source_root: checkout,
             notice: None,
+            tip_kept_reason: None,
         };
         let examined: Examined = examine_and_remove(
             place,

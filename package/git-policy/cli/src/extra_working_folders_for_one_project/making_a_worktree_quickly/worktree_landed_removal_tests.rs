@@ -4018,6 +4018,7 @@ fn two_sweeps_of_the_same_branches_write_one_record() {
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                 reference: String::from("refs/heads/feature"),
                 tip: String::from("1111111111111111111111111111111111111111"),
+                kept_reason: None,
             },
         ];
     let first_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
@@ -4137,6 +4138,7 @@ fn sweep_with_registrations(
                 return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                     reference: (*reference).to_owned(),
                     tip: (*tip).to_owned(),
+                    kept_reason: None,
                 };
             })
             .collect(),
@@ -4369,6 +4371,7 @@ fn a_kept_worktree_kept_again_is_named_again() {
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                 reference: String::from("refs/heads/feature"),
                 tip: feature_tip,
+                kept_reason: None,
             },
         ],
         registered_before: registrations_now(&landed).admins(),
@@ -4409,6 +4412,7 @@ fn a_kept_worktree_kept_again_is_named_again() {
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                 reference: String::from("refs/heads/other"),
                 tip: other_tip,
+                kept_reason: None,
             },
         ],
         registered_before: registrations_now(&landed).admins(),
@@ -5063,6 +5067,7 @@ fn a_landed_sweep_with_a_holder_in_the_worktree(
         candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
             reference: String::from("refs/heads/feature"),
             tip,
+            kept_reason: None,
         }],
         registered_before: registered_before.admins(),
     };
@@ -5267,6 +5272,7 @@ fn kept_feature(
         landed_commit: None,
         source_root: Some(landed.main.clone()),
         notice: None,
+        tip_kept_reason: None,
     };
 }
 
@@ -5356,6 +5362,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
                 landed_commit: Some(other_tip.clone()),
                 source_root: Some(main.clone()),
                 notice: None,
+                tip_kept_reason: None,
             },
         )
         .expect("the retry record");
@@ -5386,6 +5393,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
             candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                 reference: String::from("refs/heads/other"),
                 tip: other_tip.clone(),
+                kept_reason: None,
             }],
             registered_before: registered_before.admins(),
         };
@@ -5527,6 +5535,7 @@ fn a_sweep_record_listing_a_base_of_the_receiving_branch_examines_nothing() {
                 candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
                     reference: String::from("refs/heads/feature"),
                     tip: tip.clone(),
+                    kept_reason: None,
                 }],
                 registered_before: registered_before.admins(),
             },
@@ -6152,6 +6161,7 @@ fn a_branch_made_from_a_collecting_branch_before_its_next_merge_is_not_built_on_
             landed_commit: Some(landing_commit),
             source_root: Some(integration.clone()),
             notice: None,
+            tip_kept_reason: None,
         },
     )
     .expect("the kept worktree's record");
@@ -6580,6 +6590,7 @@ fn a_remembered_worktree_kept_again_names_the_branch_still_building_on_it() {
         landed_commit: Some(landing),
         source_root: Some(integration.clone()),
         notice: None,
+        tip_kept_reason: None,
     };
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
         common.as_path(),
@@ -6682,6 +6693,7 @@ fn a_queued_landing_refused_while_a_branch_still_builds_on_the_tip() {
         landed_commit: Some(landing),
         source_root: Some(integration.clone()),
         notice: None,
+        tip_kept_reason: None,
     };
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
         registration.as_path(),

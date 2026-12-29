@@ -69,6 +69,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
     BranchReflogs,
     MergeMove,
+    TipMove,
+    WitnessReflog,
 };
 /// What:
 ///  `HashSet` is a set with constant-time membership,
@@ -252,6 +254,48 @@ impl<'a> Lineage<'a> {
         merge_move: Option<MergeMove<'_>>,
     ) -> bool {
         return self.reflogs.moved_onto(reference, commit, merge_move);
+    }
+
+    /// What:
+    ///  When the reflog of `reference` first records a move onto `commit`.
+    /// Why:
+    ///  The maker of a tip is the branch whose own reflog moved onto it first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lineage.movedOntoWhen('refs/heads/main', commit, mergeMove)
+    /// ```
+    pub(crate) fn moved_onto_when(
+        &self,
+        reference: &str,
+        commit: &str,
+        merge_move: Option<MergeMove<'_>>,
+    ) -> TipMove {
+        return self.reflogs.moved_onto_when(reference, commit, merge_move);
+    }
+
+    /// Whether the witness has a readable reflog.
+    pub(crate) fn has_reflog(
+        &self,
+        reference: &str,
+    ) -> bool {
+        return self.reflogs.has_reflog(reference);
+    }
+
+    /// What:
+    ///  What one witness reflog says about whether it held a tip before a branch moved onto it.
+    /// Why:
+    ///  The maker question reads witness reflogs through the same remembered reader as every other question.
+    pub(crate) fn witness_before(
+        &self,
+        reference: &str,
+        second: i64,
+        skip_push: bool,
+        landing_move: Option<MergeMove<'_>>,
+    ) -> WitnessReflog {
+        return self
+            .reflogs
+            .witness_before(reference, second, skip_push, landing_move);
     }
 }
 

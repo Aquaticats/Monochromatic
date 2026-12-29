@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredBefore,
     registered_before,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge_with_reasons;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
@@ -312,7 +312,7 @@ pub(crate) fn after_a_merge_telling(
         }
     };
     let lineage: Lineage<'_> = Lineage::read(context, common_dir.as_path());
-    let candidates: Vec<LandedCandidate> = match candidates_landed_by_merge(
+    let candidates: Vec<LandedCandidate> = match candidates_landed_by_merge_with_reasons(
         context,
         directory.as_path(),
         common_dir.as_path(),
@@ -325,8 +325,9 @@ pub(crate) fn after_a_merge_telling(
             let mut landed: Vec<LandedCandidate> = Vec::new();
             for one in found.into_iter() {
                 landed.push(LandedCandidate {
-                    reference: one.reference,
-                    tip: one.tip,
+                    reference: one.landing.reference,
+                    tip: one.landing.tip,
+                    kept_reason: one.kept_reason,
                 });
             }
             landed
