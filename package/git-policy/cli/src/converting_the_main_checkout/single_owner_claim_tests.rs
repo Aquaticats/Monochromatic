@@ -128,6 +128,41 @@ fn a_released_claim_is_replaced_by_the_next_generation() {
     remove(directory.as_path());
 }
 
+/// The path of the note beside a claim that names what the claim is for.
+fn the_purpose_note_path(claim_path: &Path) -> PathBuf {
+    let mut name: std::ffi::OsString = claim_path.as_os_str().to_os_string();
+    name.push(".purpose");
+    return PathBuf::from(name);
+}
+
+/// A note beside a claim goes with the claim:
+/// it leaves when the claim is released,
+/// and it leaves with an older generation the next take removes.
+#[test]
+fn a_note_beside_a_claim_goes_when_the_claim_is_released_or_replaced() {
+    let directory: PathBuf = fixture("claim-purpose-note-goes");
+    let mut first: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
+    let first_note: PathBuf = the_purpose_note_path(first.path.as_path());
+    std::fs::write(first_note.as_path(), b"purpose note\n").expect("a note beside the claim");
+    first.release().expect("released");
+    assert!(
+        !first_note.exists(),
+        "the note goes when the claim is released"
+    );
+    let second: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
+    let second_note: PathBuf = the_purpose_note_path(second.path.as_path());
+    drop(second);
+    std::fs::write(second_note.as_path(), b"purpose note\n")
+        .expect("a note beside the older claim");
+    let third: OwnerClaim = held(take_claim(directory.as_path(), prefix()));
+    assert!(
+        !second_note.exists(),
+        "the note goes with the older generation the take removes"
+    );
+    drop(third);
+    remove(directory.as_path());
+}
+
 /// An owner that was killed leaves its claim file;
 /// the next claimant sees that no process has that id and takes over.
 #[test]

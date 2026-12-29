@@ -209,6 +209,7 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
             },
         ),
         format!("{LEAVE_OUT_LIST_TEMP_PREFIX}0123456789abcdef0123456789abcdef"),
+        String::from("six.claim.3.purpose"),
         String::from("stranger.txt"),
     ] {
         std::fs::write(home.join(name), []).expect("plant an entry");
@@ -237,6 +238,26 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
             .iter()
             .map(String::as_str)
             .eq(["four"])
+    );
+}
+
+/// A note beside a claim is an entry the sweep knows and leaves no unknown note.
+#[test]
+fn a_claim_purpose_note_is_an_entry_the_sweep_knows() {
+    let fixture = TheFixturesReaders::made("doctor-claim-purpose-note");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(&home).expect("a disposable record folder");
+    std::fs::write(home.join("one.claim.7.purpose"), b"purpose note").expect("plant a note");
+    let listed = names_in(&fixture.checkout, &common);
+    assert!(!listed.incomplete, "{:?}", listed.notes);
+    assert!(
+        !listed
+            .notes
+            .iter()
+            .any(|note| note.contains("unrecognized entry")),
+        "{:?}",
+        listed.notes
     );
 }
 
