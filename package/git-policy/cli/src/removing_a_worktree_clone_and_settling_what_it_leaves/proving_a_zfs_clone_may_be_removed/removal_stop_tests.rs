@@ -55,6 +55,7 @@ fn stops() -> Vec<RemovalStop> {
                 "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
             ),
             forced_act_since: None,
+            waited: None,
         },
         RemovalStop::TheClaimCannotBeTaken {
             slot: String::from("fix-flaky-test"),
@@ -308,6 +309,7 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
             "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
         ),
         forced_act_since: Some(String::from(moment)),
+        waited: None,
     }
     .message();
     assert!(
@@ -330,6 +332,7 @@ fn a_claim_a_forced_acts_child_holds_is_refused_with_the_act_and_its_moment() {
             "/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.claim.1",
         ),
         forced_act_since: None,
+        waited: None,
     }
     .message();
     assert!(

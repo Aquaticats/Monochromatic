@@ -16,18 +16,12 @@
 //! so that arm needs no btrfs;
 //! and once on the real platform (`LinuxPlatform`),
 //! which makes a real subvolume and swaps it with the kernel's `renameat2`,
-//! inside a fixture folder on the mounted btrfs test root named by `CLI_GIT_REAL_BTRFS_ROOT`.
-//! The real arm is a `btrfs_` control beside each stand-in control,
-//! so a run that never reached a real subvolume says so by name and never claims that coverage.
-//!
-//! The variable is this file's own and not `CLI_GIT_TEST_ROOT`:
-//! that root is set on every run,
-//! including the container gate's tmpfs,
-//! so only a separate variable can say "this run wants the real subvolume controls".
-//! A run that does not set it prints one line per real control naming itself and passes,
-//! so an ordinary non-btrfs host or container run stays green;
-//! a run that names a directory not on btrfs fails them with the filesystem it found,
-//! so a real arm can never pass without a real subvolume under it.
+//! inside a fixture folder on btrfs.
+//! The real arm is a `btrfs_` control beside each stand-in control.
+//! It asks for its folder as every other control that needs btrfs does (`btrfs_fixture`):
+//! on another filesystem it fails with the filesystem it found,
+//! unless the run states that it has no btrfs,
+//! so a real arm can never pass unseen without a real subvolume under it.
 
 use crate::converting_the_main_checkout::subvolume_arguments::{
     MigrateArguments,
@@ -45,6 +39,7 @@ use crate::converting_the_main_checkout::subvolume_test_support_fixtures::{
 };
 use crate::converting_the_main_checkout::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::extra_working_folders_for_one_project::walking_one_directory_of_a_copy_pass::subvolume_sync_directory_visit::watch_entries;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     FilesystemKind,
@@ -59,7 +54,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a tool that never answers fails the control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -78,24 +72,6 @@ const FAILED: i32 = 2;
 /// How many bytes of one file a search for a needle reads,
 /// so a file of a fixture cannot decide how much memory a control holds.
 const READ_LIMIT: u64 = 1 << 20;
-
-/// What:
-///  The environment variable that names a mounted btrfs test root,
-///  whose fixtures the real-subvolume controls run in.
-/// Why:
-///   A fixture made on a plain directory cannot make a real subvolume,
-/// and `CLI_GIT_TEST_ROOT` is set even where the filesystem is a tmpfs,
-/// so this one variable is the run's own statement that it has a btrfs root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const REAL_BTRFS_ROOT_VARIABLE = 'CLI_GIT_REAL_BTRFS_ROOT';
-/// ```
-const REAL_BTRFS_ROOT_VARIABLE: &str = "CLI_GIT_REAL_BTRFS_ROOT";
-
-/// The prefix every real-btrfs fixture folder is named with,
-/// which keeps this file's folders apart from the ones the other controls make.
-const REAL_BTRFS_FIXTURE_PREFIX: &str = "native-real-btrfs";
 
 /// The arguments of the deletion of the old tree.
 fn remove_old_arguments() -> MigrateArguments {
@@ -238,99 +214,6 @@ fn filesystem_magic(path: &Path) -> u64 {
         std::io::Error::last_os_error()
     );
     return facts.f_type as u64;
-}
-
-/// What:
-///  The btrfs test root the run named,
-/// or nothing after one line saying this control did not run.
-/// Why:
-///   `None` is the clean skip an ordinary host or container run takes;
-/// a named root that is not btrfs fails the control with the filesystem it found,
-/// so a control can never pass without a real btrfs filesystem under it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function realBtrfsTestRoot(control: string): string | undefined;
-/// ```
-fn real_btrfs_test_root(control: &str) -> Option<PathBuf> {
-    // What: `var_os` reads the value as raw OS bytes, and `filter` drops the empty value some shells export.
-    // Why:  An empty root would silently mean the current directory, which is not a btrfs root anything named.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const named = process.env.CLI_GIT_REAL_BTRFS_ROOT || undefined;
-    // ```
-    let stated: Option<std::ffi::OsString> =
-        std::env::var_os(REAL_BTRFS_ROOT_VARIABLE).filter(|value| return !value.is_empty());
-    // What: `let ... else` binds the present value and leaves the block when it is absent.
-    // Why:  The absent case is the clean skip, and the present case is the only one that runs the control.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (named === undefined) { console.error(`REAL BTRFS CONTROL NOT RUN: ${control}`); return undefined; }
-    // ```
-    let Some(named) = stated else {
-        eprintln!(
-            "REAL BTRFS CONTROL NOT RUN: {control} ({REAL_BTRFS_ROOT_VARIABLE} is not set; set it to a \
-             directory on a mounted btrfs filesystem to run this control on a real subvolume)"
-        );
-        return None;
-    };
-    // What: the named root as the owned path type its callers join names under.
-    // Why:  `Path` is the borrowed sibling and cannot outlive this function's caller's need.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const root = named;
-    // ```
-    let root: PathBuf = PathBuf::from(named);
-    // What: `filesystem_kind` answers the kernel's kind for the path, or the primitive's error.
-    // Why:  A root that is not btrfs cannot host a subvolume, and the control must fail rather than skip.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kind = filesystemKind(root);
-    // ```
-    let kind: Result<FilesystemKind, _> = filesystem_kind(root.as_path());
-    assert_eq!(
-        kind,
-        Ok(FilesystemKind::Btrfs),
-        "the control {control} needs {REAL_BTRFS_ROOT_VARIABLE} to name a directory on btrfs, but {} is \
-         on {kind:?}",
-        root.display()
-    );
-    // What: the validated root, wrapped as "yes, there is one".
-    // Why:  The caller makes its fixture folder under it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return root;
-    // ```
-    return Some(root);
-}
-
-/// What:
-///  A fresh fixture folder on the btrfs root the run named,
-///  or nothing after the one line that says this control did not run.
-/// Why:
-///   The folder is made by the same maker every other fixture uses,
-/// so its name carries the process's number and this call's number,
-/// and two controls never share one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const parent = realBtrfsTestRoot(control) && madeFixtureFolder(root, 'native-real-btrfs', name);
-/// ```
-fn real_btrfs_fixture(
-    control: &str,
-    name: &str,
-) -> Option<PathBuf> {
-    let root: PathBuf = real_btrfs_test_root(control)?;
-    return Some(made_fixture_folder(
-        root.as_path(),
-        REAL_BTRFS_FIXTURE_PREFIX,
-        name,
-    ));
 }
 
 /// What:
@@ -967,14 +850,12 @@ fn a_rollback_reads_the_ref_the_checkout_packed() {
 
 //endregion
 
-//region The same controls on the real platform, on the btrfs root the run names
+//region The same controls on the real platform, on btrfs
 
 /// The quiet deletion on a real subvolume.
 #[test]
 fn btrfs_a_quiet_tree_is_deleted_with_nothing_kept() {
-    let Some(parent) =
-        real_btrfs_fixture("btrfs_a_quiet_tree_is_deleted_with_nothing_kept", "quiet")
-    else {
+    let Some(parent) = btrfs_fixture("btrfs_a_quiet_tree_is_deleted_with_nothing_kept") else {
         return;
     };
     a_quiet_tree_is_deleted_with_nothing_kept_on(&LinuxPlatform::default(), parent.as_path());
@@ -983,9 +864,8 @@ fn btrfs_a_quiet_tree_is_deleted_with_nothing_kept() {
 /// The older-time file of the old tree on a real subvolume.
 #[test]
 fn btrfs_a_file_of_the_old_tree_with_an_older_time_and_newer_bytes_is_not_lost() {
-    let Some(parent) = real_btrfs_fixture(
+    let Some(parent) = btrfs_fixture(
         "btrfs_a_file_of_the_old_tree_with_an_older_time_and_newer_bytes_is_not_lost",
-        "older-time",
     ) else {
         return;
     };
@@ -998,10 +878,9 @@ fn btrfs_a_file_of_the_old_tree_with_an_older_time_and_newer_bytes_is_not_lost()
 /// The same-size write of the old tree on a real subvolume.
 #[test]
 fn btrfs_a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost() {
-    let Some(parent) = real_btrfs_fixture(
-        "btrfs_a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost",
-        "same-size",
-    ) else {
+    let Some(parent) =
+        btrfs_fixture("btrfs_a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost")
+    else {
         return;
     };
     a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost_on(
@@ -1013,10 +892,9 @@ fn btrfs_a_write_that_keeps_the_size_and_the_time_of_its_copy_is_not_lost() {
 /// The write that lands in the carry's window on a real subvolume.
 #[test]
 fn btrfs_a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost() {
-    let Some(parent) = real_btrfs_fixture(
-        "btrfs_a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost",
-        "write-in-window",
-    ) else {
+    let Some(parent) =
+        btrfs_fixture("btrfs_a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost")
+    else {
         return;
     };
     a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost_on(
@@ -1028,10 +906,9 @@ fn btrfs_a_file_written_into_the_old_tree_while_the_carry_runs_is_not_lost() {
 /// The bytes of a hard link on a real subvolume.
 #[test]
 fn btrfs_the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost() {
-    let Some(parent) = real_btrfs_fixture(
-        "btrfs_the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost",
-        "hard-link-window",
-    ) else {
+    let Some(parent) =
+        btrfs_fixture("btrfs_the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost")
+    else {
         return;
     };
     the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost_on(
@@ -1044,9 +921,8 @@ fn btrfs_the_bytes_of_a_hard_link_written_while_the_carry_runs_are_not_lost() {
 #[test]
 fn btrfs_a_file_of_the_checkout_the_original_tree_holds_with_other_bytes_is_not_lost_by_the_rollback()
  {
-    let Some(parent) = real_btrfs_fixture(
+    let Some(parent) = btrfs_fixture(
         "btrfs_a_file_of_the_checkout_the_original_tree_holds_with_other_bytes_is_not_lost_by_the_rollback",
-        "rollback-older-time",
     ) else {
         return;
     };
@@ -1060,10 +936,9 @@ fn btrfs_a_file_of_the_checkout_the_original_tree_holds_with_other_bytes_is_not_
 /// on a real subvolume.
 #[test]
 fn btrfs_a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
-    let Some(parent) = real_btrfs_fixture(
-        "btrfs_a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for",
-        "named-pipe",
-    ) else {
+    let Some(parent) =
+        btrfs_fixture("btrfs_a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for")
+    else {
         return;
     };
     a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for_on(
@@ -1076,9 +951,8 @@ fn btrfs_a_file_turned_into_a_named_pipe_after_the_listing_is_not_waited_for() {
 /// on a real subvolume.
 #[test]
 fn btrfs_a_failure_while_the_migration_holds_the_index_lock_gives_the_lock_back() {
-    let Some(parent) = real_btrfs_fixture(
+    let Some(parent) = btrfs_fixture(
         "btrfs_a_failure_while_the_migration_holds_the_index_lock_gives_the_lock_back",
-        "lock-on-failure",
     ) else {
         return;
     };
@@ -1092,9 +966,8 @@ fn btrfs_a_failure_while_the_migration_holds_the_index_lock_gives_the_lock_back(
 /// on a real subvolume.
 #[test]
 fn btrfs_the_rollback_says_which_entries_it_puts_back_that_the_checkout_deleted() {
-    let Some(parent) = real_btrfs_fixture(
+    let Some(parent) = btrfs_fixture(
         "btrfs_the_rollback_says_which_entries_it_puts_back_that_the_checkout_deleted",
-        "rollback-says",
     ) else {
         return;
     };
@@ -1108,10 +981,7 @@ fn btrfs_the_rollback_says_which_entries_it_puts_back_that_the_checkout_deleted(
 /// on a real subvolume.
 #[test]
 fn btrfs_a_rollback_reads_the_ref_the_checkout_packed() {
-    let Some(parent) = real_btrfs_fixture(
-        "btrfs_a_rollback_reads_the_ref_the_checkout_packed",
-        "packed-refs",
-    ) else {
+    let Some(parent) = btrfs_fixture("btrfs_a_rollback_reads_the_ref_the_checkout_packed") else {
         return;
     };
     a_rollback_reads_the_ref_the_checkout_packed_on(&LinuxPlatform::default(), parent.as_path());
@@ -1121,7 +991,7 @@ fn btrfs_a_rollback_reads_the_ref_the_checkout_packed() {
 
 /// What:
 ///  The positive control the real arm rests on:
-///  the root the run named is the btrfs superblock magic itself,
+///  the folder the control was given is on the btrfs superblock magic itself,
 ///  and a subvolume the platform makes there is a real one
 ///  that the kernel's exchange moves and the platform's destroy removes.
 /// Why:
@@ -1132,26 +1002,21 @@ fn btrfs_a_rollback_reads_the_ref_the_checkout_packed() {
 #[test]
 fn btrfs_the_real_root_is_btrfs_and_exchanges_real_subvolumes() {
     let control: &str = "btrfs_the_real_root_is_btrfs_and_exchanges_real_subvolumes";
-    let Some(root) = real_btrfs_test_root(control) else {
+    let Some(fixture) = btrfs_fixture(control) else {
         return;
     };
-    let magic: u64 = filesystem_magic(root.as_path());
+    let magic: u64 = filesystem_magic(fixture.as_path());
     assert_eq!(
         magic,
         libc::BTRFS_SUPER_MAGIC as u64,
-        "the root {} the run named is on the filesystem magic {magic:#x}, not on BTRFS_SUPER_MAGIC",
-        root.display()
+        "the folder {} is on the filesystem magic {magic:#x}, not on BTRFS_SUPER_MAGIC",
+        fixture.display()
     );
     assert_eq!(
-        filesystem_kind(root.as_path()),
+        filesystem_kind(fixture.as_path()),
         Ok(FilesystemKind::Btrfs),
-        "the root {} is on btrfs",
-        root.display()
-    );
-    let fixture: PathBuf = made_fixture_folder(
-        root.as_path(),
-        REAL_BTRFS_FIXTURE_PREFIX,
-        "positive-control",
+        "the folder {} is on btrfs",
+        fixture.display()
     );
     let platform: LinuxPlatform = LinuxPlatform::default();
     let subvolume: PathBuf = fixture.join("left");

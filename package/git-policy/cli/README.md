@@ -4350,9 +4350,10 @@ step by step:
 
 - the slot's per-slot claim,
   taken before the first read and released after the plan is proved gone,
-  so a second removal of the slot,
-  and an add of it,
-  are refused while one command holds the slot
+  so a typed removal waits a bounded time for a removal of the same slot to end and then takes over when the worktree still stands or answers that it was just removed when the worktree and its registration are gone,
+  while an add of it,
+  or any other holder,
+  is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
   with a fresh all-namespace holder scan and the marked-origin check before each request and before the head,
@@ -10664,7 +10665,6 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
   The rented gate's suite container bind-mounts the Btrfs folder the machine preparation mounted at
   `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
-  and sets `CLI_GIT_REAL_BTRFS_ROOT` to the same folder
   (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
   so the btrfs and real-subvolume controls run on a real btrfs filesystem there;
   where a machine has no btrfs folder its gate verdict names the count of controls that did not run and is not green

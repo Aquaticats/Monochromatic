@@ -61,7 +61,7 @@ pub(crate) fn tests_function_lines_of() -> Vec<String> {
         String::from("tests() {"),
         String::from("  test_started=$(date +%s)"),
         format!(
-            "  try_test_root=/home/ubuntu/git-tests try_real_btrfs_root= as_a_person {NEXTEST_RUN} \"$@\" > /tmp/g.log 2>&1"
+            "  try_test_root=/home/ubuntu/git-tests as_a_person {NEXTEST_RUN} \"$@\" > /tmp/g.log 2>&1"
         ),
         String::from("  status=$?"),
         String::from("  clean /tmp/g.log > /tmp/g-clean.log"),
@@ -98,7 +98,7 @@ pub(crate) fn tests_function_lines_of() -> Vec<String> {
             shell_quote(FILTER_AWK)
         ),
         format!(
-            "      try_test_root={RENTED_BTRFS_ROOT} try_real_btrfs_root={RENTED_BTRFS_ROOT} as_a_person {NEXTEST_RUN} \"$@\" -E \"$btrfs_filter\" > /tmp/g-btrfs.log 2>&1"
+            "      try_test_root={RENTED_BTRFS_ROOT} as_a_person {NEXTEST_RUN} \"$@\" -E \"$btrfs_filter\" > /tmp/g-btrfs.log 2>&1"
         ),
         String::from("      btrfs_test_status=$?"),
         String::from("      if [ $status -eq 0 ]; then status=$btrfs_test_status; fi"),

@@ -58,10 +58,15 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_self_cancelling_step::at_the_unmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     RemovalClaim,
+    TheClaimTheOrderTook,
+    TheRemovedWorktree,
     hand_the_claim_to_the_child,
     release_at_the_last_step,
-    take_the_claim_over_a_try_to_settle,
+    take_the_claim_for_the_order,
+    the_typed_removals_claim_wait,
 };
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_start_inputs::{
     TheStart,
     TheStartingRemoval,
@@ -123,7 +128,36 @@ fn a_hand_over_naming_what_force_did_for<T>(
 }
 
 pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
-    return complete_after_check(input, &the_check_that_always_passes);
+    return complete_the_removal_waiting_for_a_claim_holder(
+        input,
+        Some(the_typed_removals_claim_wait()),
+    );
+}
+
+/// What:
+///  The same completion with the wait a control hands for a claim holder.
+/// Why:
+///  A control of the typed command's wait runs the order over the scripted ZFS seams
+///  and bounds its own wait,
+///  so it never spends the command's measured bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = completeTheRemovalWaitingForAClaimHolder(input, wait);
+/// ```
+pub(crate) fn complete_the_removal_waiting_for_a_claim_holder(
+    input: &RemovalCompletion<'_>,
+    wait: Option<TheWaitForAHolderToLeave>,
+) -> Result<TheRemovalDone, RemovalStop> {
+    let removed: Option<TheRemovedWorktree> =
+        TheRemovedWorktree::of_binding(input.entry.common_dir, input.entry.slot);
+    return complete_after_check_for_the_order(
+        input,
+        &the_check_that_always_passes,
+        ClaimPurpose::Removal,
+        wait,
+        removed,
+    );
 }
 
 /// What:
@@ -138,14 +172,55 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
 /// check()
 /// return orderedRemoval(input, claim)
 /// ```
+#[cfg(test)]
 pub(crate) fn complete_after_check(
     input: &RemovalCompletion<'_>,
     check: &dyn Fn() -> Result<(), String>,
 ) -> Result<TheRemovalDone, RemovalStop> {
+    let removed: Option<TheRemovedWorktree> =
+        TheRemovedWorktree::of_binding(input.entry.common_dir, input.entry.slot);
+    return complete_after_check_for_the_order(
+        input,
+        check,
+        ClaimPurpose::Removal,
+        Some(the_typed_removals_claim_wait()),
+        removed,
+    );
+}
+
+/// What:
+///  The order's check with the claim purpose,
+///  the wait and the paths a removal holder would take.
+/// Why:
+///  A typed removal waits for a removal holder and the commit service's own removal refuses at once,
+///  so the caller says which removal this is and what wait it has.
+///
+pub(crate) fn complete_after_check_for_the_order(
+    input: &RemovalCompletion<'_>,
+    check: &dyn Fn() -> Result<(), String>,
+    purpose: ClaimPurpose,
+    wait: Option<TheWaitForAHolderToLeave>,
+    removed: Option<TheRemovedWorktree>,
+) -> Result<TheRemovalDone, RemovalStop> {
     // Step 1: the claim before any read, so an add or a second removal of this slot meets it here rather than
     // interleaving with this run's records.
-    let mut claim: RemovalClaim =
-        take_the_claim_over_a_try_to_settle(input.entry.common_dir, input.entry.slot)?;
+    let mut claim: RemovalClaim = match take_the_claim_for_the_order(
+        input.entry.common_dir,
+        input.entry.slot,
+        purpose,
+        wait.as_ref(),
+        removed.as_ref(),
+    )? {
+        TheClaimTheOrderTook::Held(claim) => claim,
+        TheClaimTheOrderTook::JustRemoved {
+            by,
+        } => {
+            return Err(RemovalStop::TheSlotWasJustRemoved {
+                slot: String::from(input.entry.slot),
+                by,
+            });
+        }
+    };
     check().map_err(a_kept_worktree)?;
     let mounted = if input.force.is_given() {
         None

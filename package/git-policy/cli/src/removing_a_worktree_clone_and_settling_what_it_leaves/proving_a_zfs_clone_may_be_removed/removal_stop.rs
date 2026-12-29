@@ -26,11 +26,13 @@
 //! throw new Error(stop.message());
 //! ```
 
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_inventory::EntryKind;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::planned_origin::OriginRefusal;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::removal_history::RemovalHistory;
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// What:
 ///  One refused bookmark:
@@ -228,6 +230,16 @@ pub enum RemovalStop {
         /// forcedActSince?: string;
         /// ```
         forced_act_since: Option<String>,
+        /// How long this removal waited for a removal holder before it refused,
+        /// and nothing when it refused at once or the holder was not a removal.
+        waited: Option<Duration>,
+    },
+    /// The removal that held the slot had just removed the worktree and ended its registration.
+    TheSlotWasJustRemoved {
+        /// The slot whose worktree was removed.
+        slot: String,
+        /// Which kind of removal had held the slot.
+        by: ClaimPurpose,
     },
     /// The per-slot claim could not be taken.
     TheClaimCannotBeTaken {

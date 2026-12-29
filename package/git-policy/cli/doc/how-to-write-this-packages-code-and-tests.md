@@ -2439,7 +2439,6 @@ and each fact below removed its own share of them:
   mounts it at `RENTED_BTRFS_ROOT` with `user_subvol_rm_allowed`,
   and the action exports `CLI_GIT_TEST_ROOT` to it.
   The rented gate's suite container bind-mounts that folder as its `CLI_GIT_TEST_ROOT` too,
-  and names the same folder in `CLI_GIT_REAL_BTRFS_ROOT`,
   so its btrfs and real-subvolume controls run on the same real btrfs filesystem.
   Without that mount option,
   ten controls answered EPERM to a subvolume destroy.
@@ -2510,25 +2509,16 @@ In any other folder `git init` answers `Permission denied`,
 and most of these tests fail at their first step.
 That says nothing about the wrapper.
 
-The real-subvolume arm of issue 6420's controls asks for its own root,
-named in `CLI_GIT_REAL_BTRFS_ROOT`,
-and not for `CLI_GIT_TEST_ROOT`,
-because the fixture-root variable is set on every run,
-the workstation gate's tmpfs included,
-so only a second variable can say "this run has a real subvolume".
-The rented gate's suite container sets both variables to the same bind-mounted btrfs folder,
-so those controls run there too;
-the workstation gate sets only `CLI_GIT_TEST_ROOT`.
-A call that names a directory on btrfs runs those controls for real:
+The real-subvolume arm of issue 6420's controls asks for its folder as every other control that needs btrfs does:
+where `CLI_GIT_TEST_ROOT` is on btrfs it runs for real,
+on any other filesystem it fails with the filesystem it found,
+and only a run that sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED` passes it by,
+with a line that names it:
 
 ```sh
-CLI_GIT_REAL_BTRFS_ROOT=~/git-policy-cli-rented/btrfs-fixture \
+CLI_GIT_TEST_ROOT=~/git-policy-cli-rented/btrfs-fixture \
   cargo nextest run --locked --offline --lib --features test-only-switches subvolume_no_data_is_lost
 ```
-
-A call that names nothing prints one `REAL BTRFS CONTROL NOT RUN` line per control and passes,
-and a call that names a directory that is not on btrfs fails them with the filesystem it found,
-so no real arm can pass without a real subvolume under it.
 
 A whole run of the executable's own target found four more facts the same way,
 and each is now installed from its own release rather than from the image's packages.
@@ -3277,7 +3267,6 @@ with `crun: open io.weight for writing: No such file or directory`.
   so a control on a fixture root without btrfs prints its `BTRFS CONTROL NOT RUN` line.
   On a rented machine the suite container bind-mounts the btrfs folder the preparation mounted at
   `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
-  and sets `CLI_GIT_REAL_BTRFS_ROOT` to the same folder
   (`fixture_root_arguments` in `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
   so the btrfs and real-subvolume controls run on a real btrfs filesystem there;
   where the machine has no btrfs folder the verdict names the count of controls that did not run and is not green
