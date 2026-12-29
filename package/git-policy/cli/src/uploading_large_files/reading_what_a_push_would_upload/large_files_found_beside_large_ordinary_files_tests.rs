@@ -118,6 +118,11 @@ fn repository_of(
         &["init", "--quiet", "--initial-branch=main"],
     );
     git(repo.as_path(), &["config", "gc.auto", "0"]);
+    // Several threads share the list of objects out by who is quickest,
+    // and the first object of a share finds no base,
+    // so which files become deltas changed from one repack to the next.
+    // One thread always answers the same.
+    git(repo.as_path(), &["config", "pack.threads", "1"]);
     git(
         repo.as_path(),
         &["remote", "add", "origin", bare.to_str().expect("UTF-8")],

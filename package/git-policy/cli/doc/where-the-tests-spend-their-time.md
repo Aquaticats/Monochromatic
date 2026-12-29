@@ -236,3 +236,25 @@ so the push check is back at nextest's default
 until the tests that depend on which of two threads comes first are mended
 and ten whole runs at 32 are green.
 The change to bring back is `0da5256cad1`.
+
+It came back at 20:31 the same day (`0ad46878bb3`),
+after the known tests were mended and ten whole rounds on bare machines were green but for the tests such a machine cannot pass.
+That evening it went back to nextest's default again:
+the 16,161 tests took 253 s to 284 s,
+and three of the runs were red in four tests that depend on who is quicker.
+
+- `a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing` read its log once;
+  mended in `ec7480a52a6`.
+- `a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once` met a killed service's address that was still taken;
+  the mend is under way.
+- `every_pointer_is_found_beside_large_files_in_every_form` asked for deltas that Git chooses by thread timing;
+  the fixture now packs with one thread.
+- `a_taker_stays_when_the_makers_branch_is_deleted_before_another_landing` removed a worktree
+  that the landing may have removed on the spot;
+  it now removes only what stands.
+
+The last two do not need 32 tests at once to be red,
+only a moment of bad luck,
+which comes more often then.
+Two for each processor comes back when ten whole runs at it are green on a machine like GitHub's,
+with 16 processors and 32 GiB.
