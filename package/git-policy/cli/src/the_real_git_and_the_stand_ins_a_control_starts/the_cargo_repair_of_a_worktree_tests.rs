@@ -690,6 +690,7 @@ fn package_repair_environment(
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(root.to_path_buf()),
     };
 }
@@ -1396,6 +1397,81 @@ fn package_repair_cargo_look_a_workspace_root_above_the_worktree_settles_before_
             .expect("the look calls")
             .is_empty(),
         "workspaces whose root is above the worktree are never handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A Cargo variable set in the command's environment settles every group before the answer.
+/// Why:
+///  The add's probe runs with the command's environment while the service runs with its own,
+///  so a set variable could let the probe say outside while the service finds another directory;
+///  no hand-over starts and every workspace is settled before the answer.
+#[test]
+fn package_repair_cargo_look_a_variable_in_the_command_environment_settles_every_group_before_the_answer()
+ {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-environment-variable");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("the configuration");
+    for name in ["a", "b"] {
+        package_repair_manifest_directory(destination.as_path(), name);
+    }
+    let calls: PathBuf = package_repair_recording_cargo(
+        bin.as_path(),
+        root.as_path(),
+        outside.to_str().expect("utf8"),
+    );
+    let mut environment: RepairEnvironment =
+        package_repair_environment(root.as_path(), bin.as_path());
+    environment.cargo_build_environment_is_set = true;
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "each workspace is settled before the answer: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "a set Cargo environment variable starts no hand-over"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

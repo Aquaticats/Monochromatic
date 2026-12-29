@@ -117,6 +117,7 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
         start_ceiling: std::time::Duration::from_secs(44),
         notice_write_ceiling: std::time::Duration::from_secs(55),
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(PathBuf::from("/")),
     };
     let limits: ToolLimits = environment.limits();
@@ -1873,6 +1874,7 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
@@ -2269,6 +2271,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(root.to_path_buf()),
     };
 }
@@ -2833,5 +2836,111 @@ fn a_removal_that_starts_while_the_service_holds_the_look_is_not_held_up_by_it()
     )
     .expect("the look's pause answers after the removal");
     assert!(goes_on, "the look goes on once the removal ends");
+    remove(root.as_path());
+}
+
+/// What:
+///  A service look that finds a build directory inside the worktree leaves that workspace alone and says so.
+/// Why:
+///  The add promised that the service only takes what lies outside the worktree;
+///  the service runs with its own environment and must neither move nor clean an inside directory,
+///  and its journal line names the workspace and the directory it found.
+#[test]
+fn a_service_look_that_finds_an_inside_build_directory_leaves_the_workspace_alone_and_says_so() {
+    let root: PathBuf = fixture("cargo-look-service-inside");
+    let common: PathBuf = root.join("common");
+    let worktree: PathBuf = root.join("worktree");
+    let source: PathBuf = root.join("source");
+    let workspace: PathBuf = worktree.join("package/tiny");
+    let source_workspace: PathBuf = source.join("package/tiny");
+    let target: PathBuf = workspace.join("target");
+    let bin: PathBuf = root.join("bin");
+    for directory in [&workspace, &source_workspace, &target.join("debug"), &bin] {
+        std::fs::create_dir_all(directory.as_path()).expect("a fixture directory");
+    }
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the workspace manifest");
+    std::fs::write(
+        source_workspace.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the source manifest");
+    std::fs::write(target.join("debug/kept"), b"a build artifact").expect("the build artifact");
+    register_the_worktree(common.as_path(), worktree.as_path(), "look-inside");
+    let calls: PathBuf = root.join("cargo-calls");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{calls}'\nprintf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"{workspace}\",\"build_directory\":\"{build}\",\"target_directory\":\"{build}\"}}\\n'\n",
+        calls = calls.display(),
+        workspace = workspace.display(),
+        build = target.display(),
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        bin.join("cargo").as_path(),
+        script.as_bytes(),
+    );
+    let look: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::CargoLookRequest =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::CargoLookRequest {
+            source: source.clone(),
+            manifest_directories: vec![workspace.clone()],
+        };
+    let payload: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::encode(&look)
+        .expect("the look encodes");
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of_payload(
+        common.as_path(),
+        worktree.as_path(),
+        payload,
+    );
+    let environment: RepairEnvironment = the_services_environment(root.as_path());
+    let mut verdict: Option<Verdict> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        verdict = Some(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_job::look_awaiting_with(&item, &environment),
+            )
+            .expect("the service look answers"),
+        );
+    });
+    assert_eq!(
+        verdict,
+        Some(Verdict::Done),
+        "the look leaves the inside workspace alone and finishes"
+    );
+    let workspace_text: String = workspace.display().to_string();
+    let target_text: String = target.display().to_string();
+    let said: Vec<String> = entries
+        .iter()
+        .map(|entry| return entry.message.clone())
+        .collect();
+    assert!(
+        entries.iter().any(|entry| {
+            return entry.message.contains(workspace_text.as_str())
+                && entry.message.contains(target_text.as_str());
+        }),
+        "a journal line names the workspace and its build directory: {said:?}"
+    );
+    let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
+    assert!(
+        recorded
+            .lines()
+            .all(|line| return line.starts_with("metadata ")),
+        "the service runs no clean or other Cargo command for an inside workspace: {recorded}"
+    );
+    assert_eq!(
+        recorded.lines().count(),
+        1,
+        "the workspace is read once and not cleaned: {recorded}"
+    );
+    assert_eq!(
+        std::fs::read(target.join("debug/kept")).expect("the build artifact"),
+        b"a build artifact",
+        "the inside build directory keeps its artifact"
+    );
+    assert!(
+        !staging_of(target.as_path()).exists(),
+        "nothing stages the inside build directory"
+    );
     remove(root.as_path());
 }

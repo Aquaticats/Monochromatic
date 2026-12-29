@@ -131,6 +131,7 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
         start_ceiling: REPAIR_TOOL_START_CEILING,
         notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
         workers: workers_for(available),
+        cargo_build_environment_is_set: false,
         start_directory: start.into_outcome(),
     };
 }
