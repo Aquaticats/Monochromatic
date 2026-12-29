@@ -1697,27 +1697,28 @@ fn a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_c
     }
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
-    let fixture: Fixture = fixture("discard-clean-nested-non-utf8");
-    let work: LinkedWorktree = repository_with_a_linked_worktree(&fixture, "repo", b"nested/\n");
+    let non_utf8_fixture: Fixture = fixture("discard-clean-nested-non-utf8");
+    let work: LinkedWorktree =
+        repository_with_a_linked_worktree(&non_utf8_fixture, "repo", b"nested/\n");
     let name: OsString = OsString::from_vec(b"bad-\xff".to_vec());
     let nested: PathBuf = work.linked.join("nested").join(&name);
     std::fs::create_dir_all(nested.as_path()).expect("the nested repository's directory");
     git(
-        &fixture,
+        &non_utf8_fixture,
         nested.as_path(),
         &["init", "--quiet", "--initial-branch=inner"],
     );
     std::fs::write(nested.join("tracked.txt"), b"committed\n").expect("nested tracked file");
-    git(&fixture, nested.as_path(), &["add", "--", "tracked.txt"]);
+    git(&non_utf8_fixture, nested.as_path(), &["add", "--", "tracked.txt"]);
     git(
-        &fixture,
+        &non_utf8_fixture,
         nested.as_path(),
         &["commit", "--quiet", "--message=inner"],
     );
-    let tip: String = nested_repository_tip(&fixture, nested.as_path());
+    let tip: String = nested_repository_tip(&non_utf8_fixture, nested.as_path());
     let before: usize = audit_lines_of(work.repo.as_path()).len();
     let observed: Observed = run_wrapped(
-        &fixture,
+        &non_utf8_fixture,
         work.linked.as_path(),
         &["clean", "-f", "-f", "-d", "-X"],
     );
@@ -1736,7 +1737,7 @@ fn a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_c
         tip,
         "the audit line names the tip of a repository whose directory name is not UTF-8: {line}"
     );
-    remove(&fixture);
+    remove(&non_utf8_fixture);
 
     let bare_fixture: Fixture = fixture("discard-clean-nested-bare-refs");
     let bare_work: LinkedWorktree =
