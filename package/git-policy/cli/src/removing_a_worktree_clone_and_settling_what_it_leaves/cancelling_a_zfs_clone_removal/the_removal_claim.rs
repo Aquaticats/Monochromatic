@@ -1,7 +1,7 @@
 //! What:
 //!  The slot's claim as the cancel command sees it:
 //!  the whole removal's own claim,
-//!  taken through the merged `take_the_removals_claim`,
+//!  taken through the merged claim taker with no removal's purpose,
 //!  which is the add's own claim in the add's folder,
 //!  and given back when the claim is dropped.
 //! Why:
@@ -26,10 +26,11 @@
 //! // dropping it gives the slot back
 //! ```
 
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     RemovalClaim,
-    take_the_removals_claim,
+    take_the_slot_claim_with_purpose,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
@@ -102,7 +103,11 @@ impl TheRemovalClaim for LiveTheRemovalClaim<'_> {
         &self,
         slot: &str,
     ) -> Result<HeldClaim, CancelRefusal> {
-        let claim: RemovalClaim = match take_the_removals_claim(self.common_dir, slot) {
+        let claim: RemovalClaim = match take_the_slot_claim_with_purpose(
+            self.common_dir,
+            slot,
+            ClaimPurpose::AnythingElse,
+        ) {
             Ok(claim) => claim,
             Err(stop) => return Err(of_a_claim_stop(&stop)),
         };
