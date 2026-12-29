@@ -226,13 +226,25 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
             return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked(common, target);
         }) {
         Some(inside) => Some(inside),
-        None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            common,
-            target,
-            registration.admin.as_path(),
-            false,
-        ),
+        None => {
+            let git: Option<String> =
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                    &context,
+                    common,
+                    target,
+                    registration.admin.as_path(),
+                    false,
+                );
+            let trash: Option<String> =
+                crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_kept_trash_files::why_written_trash_files_keep(
+                    target,
+                );
+            match (git, trash) {
+                (Some(first), Some(second)) => Some(format!("{first}; {second}")),
+                (Some(found), None) | (None, Some(found)) => Some(found),
+                (None, None) => None,
+            }
+        }
     };
     return Some(match reason {
         Some(found) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(

@@ -19,6 +19,9 @@
 //!   bounded and forgetting worktrees that are gone.
 //! - `worktree_landed_ignored_file_comparisons.rs`:
 //!   the remembered comparison and the fresh one a removal makes.
+//! - `worktree_landed_ignored_kept_trash_files.rs`:
+//!   the files a worktree add set aside into its trash because somebody wrote them during the fill,
+//!   which count as work in the worktree as the ignored files do.
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
@@ -39,6 +42,10 @@ pub(crate) mod worktree_landed_ignored_file_memory;
 
 /// The remembered comparison and the fresh one a removal makes.
 pub(crate) mod worktree_landed_ignored_file_comparisons;
+
+/// The files a worktree add set aside into its trash because somebody wrote them during the fill,
+/// which count as work in the worktree as the ignored files do.
+pub(crate) mod worktree_landed_ignored_kept_trash_files;
 
 /// The ignored entries of a landed worktree that nothing else in the repository holds,
 /// which keep it.

@@ -220,6 +220,7 @@ fn an_old_manifest_before_the_swap_is_migrated_and_finished() {
         kept: false,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     let prepared = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(old))
         .expect("the old manifest is migrated");

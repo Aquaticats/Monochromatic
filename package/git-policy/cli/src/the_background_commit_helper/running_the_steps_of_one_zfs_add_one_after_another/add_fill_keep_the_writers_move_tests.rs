@@ -15,7 +15,7 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 
 #[test]
-fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves() {
+fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves_to_set_aside() {
     let root: PathBuf = fixture("move-gone-path");
     let clone: PathBuf = root.join("clone");
     let trash_path: PathBuf = clone.join(".claude").join("cli-git-trash").join("t");
@@ -36,6 +36,7 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves()
         kept: true,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     let Ok(mut chain) = DirectoryChain::new(&opened) else {
         panic!("the clone root is walked");
@@ -64,6 +65,12 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves()
     assert_eq!(
         std::fs::read(trash_path.join("d0")).expect("the moved bytes"),
         b"next bytes\n"
+    );
+    let manifest_text: String =
+        std::fs::read_to_string(trash_path.join(".manifest")).expect("the trash's manifest");
+    assert!(
+        manifest_text.split(';').any(|part| return part == "w0"),
+        "the manifest names the moved path's entry as a writer's: {manifest_text}"
     );
     remove(root.as_path());
 }

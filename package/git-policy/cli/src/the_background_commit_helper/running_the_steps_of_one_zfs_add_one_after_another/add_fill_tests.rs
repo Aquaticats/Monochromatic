@@ -133,6 +133,7 @@ fn make_a_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -196,6 +197,7 @@ fn make_a_trash_with_record(
         kept: true,
         copied_git: copied,
         inherited: 0,
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;

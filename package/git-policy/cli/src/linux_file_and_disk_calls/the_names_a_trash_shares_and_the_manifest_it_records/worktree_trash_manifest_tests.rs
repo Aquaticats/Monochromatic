@@ -32,6 +32,7 @@ fn a_manifest_round_trips_through_its_text() {
         kept: false,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -50,6 +51,7 @@ fn a_manifest_without_entries_round_trips() {
         kept: false,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -83,6 +85,66 @@ fn a_name_or_an_identity_that_is_not_one_is_refused() {
     }
 }
 
+/// A manifest whose add set paths aside during the fill records the written entries by their indices.
+#[test]
+fn written_entries_are_recorded_by_their_indices() {
+    let name: String = "56".repeat(20);
+    let text: String = format!(
+        "k{};{};{};{};{};w0,3",
+        identity(31).encode(),
+        identity(32).encode(),
+        identity(33).encode(),
+        identity(34).encode(),
+        identity(35).encode()
+    );
+    let manifest: TrashManifest = TrashManifest::decode(name.as_str(), text.as_str())
+        .expect("the manifest carries the indices of its written entries");
+    assert!(
+        manifest.encode().as_str().contains(";w0,3"),
+        "the indices travel back out in order: {}",
+        manifest.encode()
+    );
+    for bad in [
+        format!(
+            "k{};{};{};{};{};w0,",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w0,5",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w0;w1",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+    ] {
+        assert!(
+            TrashManifest::decode(name.as_str(), bad.as_str()).is_err(),
+            "a damaged written list is refused: {bad}"
+        );
+    }
+}
+
 /// Each move gets its own name,
 /// and the name carries the index,
 /// so the disposal finds exactly the entry the move made.
@@ -105,6 +167,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         kept: true,
         copied_git: Some(identity(14)),
         inherited: 1,
+        written_indices: Box::default(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -120,6 +183,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
             kept: false,
             copied_git: None,
             inherited: 0,
+            written_indices: Box::default(),
         })
     );
     let doubled: String = format!(
@@ -158,6 +222,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: true,
         copied_git: Some(identity(24)),
         inherited: 0,
+        written_indices: Box::default(),
     };
     assert!(
         kept.removal_targets().is_empty(),
@@ -170,6 +235,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: false,
         copied_git: Some(identity(24)),
         inherited: 0,
+        written_indices: Box::default(),
     };
     assert_eq!(
         emptied.removal_targets(),
@@ -186,6 +252,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: true,
         copied_git: Some(identity(24)),
         inherited: 1,
+        written_indices: Box::default(),
     };
     assert_eq!(
         inherited.removal_targets(),

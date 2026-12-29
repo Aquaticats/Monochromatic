@@ -71,6 +71,7 @@
 //! const ending = theRemovalOfABoundClone({ target, commonDir, force, reads, cleanliness, sources }); // undefined leaves the removal to Git
 //! ```
 
+use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
 use super::worktree_removal_of_a_bound_clone_proof::{
     pending_removal_refusal,
     the_removals_reading,
@@ -119,7 +120,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
     unproved_slot_sentence,
     unreadable_record_sentence,
 };
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::{
     TheOpeningLinesArm,
     TheRemovalSaidBeforeItRuns,
@@ -358,22 +358,14 @@ pub fn the_removal_with(
     //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone found mounted at
     //  its slot is read now, plan or no plan, because a Git command can mount a clone back after an earlier removal was
     //  killed and a person may have worked in it since.
-    if !request.force.is_given()
-        && mounted_at_slot
-        && let BindingReading::Record(record) = &binding
-        && let Some(registration) = record.registration_path()
-        && let Err(refusal) = request.cleanliness.the_slot_is_clean(
-            &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotToCheck {
-                slot: request.target,
-                registration: registration.as_path(),
-                common_dir: request.common_dir,
-            },
-        )
-    {
-        return Some(BoundSlotRemovalAnswer {
-            stderr: with_set_aside_line(&set_aside_line, a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)),
-            code: REFUSED_EXIT_CODE,
-        });
+    if let Some(answer) = refusals_before_the_removal(
+        request,
+        mounted_at_slot,
+        &binding,
+        slot.as_str(),
+        &set_aside_line,
+    ) {
+        return Some(answer);
     }
     // A standing plan is the record of what an earlier run destroyed, so the removal this spelling runs is the one
     //  that resumes it rather than a fresh one that would write a second plan beside it.
