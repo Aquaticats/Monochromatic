@@ -1024,6 +1024,21 @@ fn leave_pending_push(
     own: &Path,
     branch: &str,
 ) -> String {
+    // What: A commit on the linked branch that no remote-tracking reference has.
+    // Why:  A pending push whose commit the remote already holds ends without a notice,
+    //       so these controls need a commit that exists only on this computer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFile(join(linked, 'pending.txt'), 'pending\n'); git(linked, ['add', 'pending.txt']); git(linked, ['commit', '-m', 'pending']);
+    // ```
+    std::fs::write(linked.join("pending.txt"), "pending\n").expect("pending.txt");
+    git(&setup.fixture, linked, &["add", "pending.txt"]);
+    git(
+        &setup.fixture,
+        linked,
+        &["commit", "--quiet", "--message=pending"],
+    );
     let named = git(&setup.fixture, linked, &["rev-parse", "HEAD"]);
     let commit: String = String::from_utf8_lossy(&named.stdout).trim().to_string();
     let item: WorkItem = WorkItem {
