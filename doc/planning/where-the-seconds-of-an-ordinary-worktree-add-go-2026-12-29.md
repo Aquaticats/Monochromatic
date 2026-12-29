@@ -1348,9 +1348,16 @@ The coordinating session measured this in the main folder by reading only.
 
 So condition (b) of Candidate 1 costs reading what the last move wrote,
 not a read of the whole tree.
-The session chose the smaller form of Candidate 1 to build next:
-the reset and the checks of tracked files are skipped,
-while `git clean --force -d` and the listing of untracked files stay as they are.
+The build takes the smaller form of Candidate 1:
+`git clean --force -d` and the listing of untracked files stay as they are,
+and `remove_the_files_the_reset_cannot_see` still settles by content what the index's stat data cannot vouch for,
+so a same-size edit in the index's second is still removed before the reset decision.
+Only when that settle removes nothing and no index entry carries a flag or extension the reset would change,
+`git diff-index --cached --quiet <the commit the caller asked for>` and `git diff-files --quiet` are asked before the reset;
+when both answer 0 the reset is left out and the proof afterwards asks only the untracked files,
+and any other answer or a question that could not be asked runs the reset and the whole proof as before.
+The two questions are the proof's own tracked checks given earlier,
+so nothing new is trusted and the result is proven in every case.
 No owner decision stands behind that choice.
 
 ## Ranking
