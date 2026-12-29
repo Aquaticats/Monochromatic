@@ -3224,16 +3224,6 @@ where a step's duration is its whole step:
   # package/git-policy/cli: one throwaway guest for both arms
   MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.doctor-zfs-route -- all --name zfs-r4-clone-facts --log-dir <dir>
   ```
-- `run_check_guest_snapshot_schedule_prepare_step` in
-  `package/git-policy/cli.e2e/src/check_guest_snapshot_schedule_guest_steps.rs` is the Sanoid install,
-  with a bound of 600 s (`SANOID_INSTALL_TIMEOUT_MS` in `check_guest_snapshot_schedule_constants.rs`).
-  It is part of a whole `all` of 575 s.
-- `run_check_guest_snapshot_schedule_build_step` in the same module is the crate's build,
-  with a bound of 2,400 s (`CRATE_BUILD_TIMEOUT_MS`).
-  It took 4m 01s.
-- `run_check_guest_snapshot_schedule_arm_step` in the same module is the Sanoid arm,
-  with a bound of 1,200 s (`ARM_TIMEOUT_MS`).
-  It is part of the same 575 s.
 - `store_dataset` in `package/git-policy/cli.e2e/src/check_guest_adoption_store_dataset.rs` is the store's dataset,
   with a bound of 900 s.
   Its publication-fsync probe runs detached through `publication_fsync` in the same module.
@@ -3297,11 +3287,6 @@ where a step's duration is its whole step:
   `timings_boot_first_script` in `package/git-policy/cli.e2e/src/check_guest_start_probe_scripts_timings.rs`,
   with a bound of 900 s.
   It took 12 s.
-- The judge in `package/git-policy/cli.e2e/src/check_guest_lost_events_driver.rs` runs `judge_arguments`
-  from `package/git-policy/cli.e2e/src/check_guest_lost_events_zed_arms.rs` plainly,
-  with a bound of 300 s (`JUDGE_BOUND_SECONDS` in `check_guest_lost_events_fixture.rs`).
-  It is not timed on its own;
-  it reads the deliveries and the receipts the case script left and prints `LOST-EVENTS every case held`.
 
 ## The management grammar's two ZFS route words
 
@@ -3457,71 +3442,27 @@ MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.zfs-step-21-a
 ```
 ## The lost-event triggers' guest cases
 
-Use `e2e:lost-event-triggers` to check delivery and ordering through a real `zfs-zed.service`.
-The guest replays a request on start,
+The joined modules share of `.github/workflows/git-wrapper-zfs-worktree-tests.yml` checks delivery and ordering
+through a real `zfs-zed.service`.
+Dispatch the workflow with `suite-only=zfs_lost_event_triggers_guest`
+(or `suite-only=joined-modules` to run every joined module).
+The fresh runner replays a request on ZED start,
 drops unrelated events with and without a waiting caller,
 runs overlapping handlers,
-replaces a stale receipt and answers an unmount pending across a restart.
+replaces a stale receipt and answers an unmount pending across a restart,
+then runs `zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest`,
+which prints `LOST-EVENTS every case held`.
 
+It prepares OpenZFS for the running kernel,
+installs `/opt/lost-events` with a file-backed pool named `zfsr9`,
+and installs the handler in `/opt/openzfs-2.4.4/etc/zfs/zed.d` on the recipe's build
+or `/etc/zfs/zed.d` with the distribution daemon.
 The fixture uses the real event filter,
 run claim,
 pending mark and receipt writer.
 The body of each pass reads a request from `/opt/lost-events` and writes the receipt.
-See [the release checks][live-zed] for the separate test with an encrypted checkout and the real Git commands.
-
-### Prepare the test executable
-
-Use a **trusted** native test archive for the source revision being checked.
-The driver runs its `native_binary` executable with `--list` on the host.
-The binary must run on both the host and the guest.
-The release executable has no Rust test entry points.
-Reuse a compatible archive.
-When one needs building,
-the existing `native:test:archive` task writes `target/verification/native-tests.tar.zst` in this package.
-Run the build where Cargo's cache is warm.
-
-```sh
-# From the repository root with an existing trusted archive
-pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- check --test-archive "$archive"
-```
-
-The host check needs no guest backend.
-It selects one executable under `target/`,
-requires both fully qualified test names and prints its SHA-256.
-Use an absolute path for an archive outside the package.
-Omit `--test-archive` to read this package's default archive.
-A matching digest confirms the transfer.
-It does not establish the source revision or the archive's origin.
-
-### Run on a disposable guest
-
-```sh
-# From the repository root with a unique guest name and an absolute log folder
-MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- all \
-  --name "$guest" --log-dir "$logs" --test-archive "$archive"
-```
-
-`all` checks the archive before creating the machine.
-Both `all` and the driver's own `prepare` step call the shared recipe's `prepare-zfs` step.
-That prepares OpenZFS for the running kernel without installing Rust or compiling nextest.
-The driver pushes only the selected test executable and verifies its digest after installation.
-The guest must have no imported pool,
-existing handler or sweep state.
-It makes a file-backed pool named `zfsr9`.
-ZED reads the handler in `/opt/openzfs-2.4.4/etc/zfs/zed.d` on the recipe's build
-or `/etc/zfs/zed.d` with the distribution daemon.
-
-Inspect `lost-event-arm.log` for the case markers and delivery trace.
-Check `lost-event-judge.log` for exactly one passing judge and `LOST-EVENTS every case held`.
-See [diagnosing missing deliveries][guest-failures] for the negative controls.
-
-The individual steps are `create`,
-`prepare`,
-`arms`,
-`judge` and `destroy`.
-`all` destroys only a guest it created.
-`--keep-guest` retains it after success or failure.
-Use `destroy` with the same backend and guest name once inspection is over.
+See [the release checks][live-zed] for the separate test with an encrypted checkout and the real Git commands,
+and [diagnosing missing deliveries][guest-failures] for the negative controls.
 
 [live-zed]: ../doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 [guest-failures]: ../../../../doc/troubleshooting/git-zfs-ordering-guest-runs-no-tests-or-waits-for-a-completed-event.md

@@ -18,12 +18,6 @@ import {
   step4Pool,
 } from './the-step-4-arm-a-guest-runs.ts';
 import {
-  step7Arms,
-  step7Pool,
-  step7Record,
-  step7Teardown,
-} from './the-step-7-arm-a-guest-runs.ts';
-import {
   step16,
   step16Pool,
   step16Record,
@@ -175,74 +169,6 @@ export async function gateChangeArmStep(options: Options,): Promise<void> {
     options,
     guest,
     rebootGuest: rebootingTheGuest,
-  },);
-}
-
-/**
- Make the step 7 pool on the guest this run prepared, through the recipe's guest runner.
-
- @param options - the run's options
-
- @example
- ```ts
- await step7PoolStep(options);
- ```
- */
-export async function step7PoolStep(options: Options,): Promise<void> {
-  await step7Pool({
-    options,
-    guest,
-  },);
-}
-
-/**
- Run the step 7 arms on the guest this run prepared, through the recipe's guest runner.
-
- @param options - the run's options
-
- @example
- ```ts
- await step7ArmsStep(options);
- ```
- */
-export async function step7ArmsStep(options: Options,): Promise<void> {
-  await step7Arms({
-    options,
-    guest,
-  },);
-}
-
-/**
- Record the step 7 run's versions and pull its logs, through the recipe's guest runner.
-
- @param options - the run's options
-
- @example
- ```ts
- await step7RecordStep(options);
- ```
- */
-export async function step7RecordStep(options: Options,): Promise<void> {
-  await step7Record({
-    options,
-    guest,
-  },);
-}
-
-/**
- Destroy the step 7 pool on the guest this run prepared, through the recipe's guest runner.
-
- @param options - the run's options
-
- @example
- ```ts
- await step7TeardownStep(options);
- ```
- */
-export async function step7TeardownStep(options: Options,): Promise<void> {
-  await step7Teardown({
-    options,
-    guest,
   },);
 }
 
