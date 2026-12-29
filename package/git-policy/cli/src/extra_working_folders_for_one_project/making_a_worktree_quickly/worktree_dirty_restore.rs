@@ -58,7 +58,14 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     ContentTarget,
     paths_whose_content_differs,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_proof::prove_restored;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_proof::{
+    prove_restored,
+    prove_restored_without_tracked_questions,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_reset_questions::{
+    the_index_forces_the_reset,
+    tracked_questions_agree,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
     arguments_in_stage,
     listed_ignored,
@@ -118,7 +125,7 @@ fn the_reason_of(
 /// What:
 ///  Remove from the stage the tracked files the index's stat data cannot vouch for,
 /// so that the reset writes the commit's bytes there,
-/// and answer how many were removed.
+/// and answer how many were removed and whether the index forces the reset.
 /// Why:
 ///   `git read-tree --reset -u` rewrites a path whose file it can see changed,
 /// and an edit that keeps a file's size,
@@ -134,14 +141,14 @@ fn the_reason_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const removed = removeTheFilesTheResetCannotSee({ source, target, stage, conversion }); // throws the reason
+/// const [removed, indexForcesReset] = removeTheFilesTheResetCannotSee({ source, target, stage, conversion }); // throws the reason
 /// ```
 fn remove_the_files_the_reset_cannot_see(
     source: &SnapshotSource,
     target: &Target,
     stage: &Path,
     conversion: &ConversionEnvironment,
-) -> Result<usize, String> {
+) -> Result<(usize, bool), String> {
     let index_path: PathBuf = target.index_file();
     let index: Vec<u8> = read_worktree_index(index_path.as_path()).map_err(index_unreadable)?;
     let index_seconds: u32 = std::fs::metadata(index_path.as_path())
@@ -168,6 +175,12 @@ fn remove_the_files_the_reset_cannot_see(
         environment: conversion,
         format,
     };
+    let index_forces_reset: bool = the_index_forces_the_reset(
+        index.as_slice(),
+        hash_length,
+        entries.as_slice(),
+        indexed.as_slice(),
+    );
     let hidden: Vec<Vec<u8>> = paths_whose_content_differs(
         &content,
         entries.as_slice(),
@@ -176,7 +189,7 @@ fn remove_the_files_the_reset_cannot_see(
     )
     .map_err(the_reason_of)?;
     if hidden.is_empty() {
-        return Ok(0);
+        return Ok((0, index_forces_reset));
     }
     let held: File = subject_failure(open_root(stage), &"the stage", "cannot be opened")?;
     let Ok(mut chain) = DirectoryChain::new(&held) else {
@@ -214,7 +227,7 @@ fn remove_the_files_the_reset_cannot_see(
         )
         .as_str(),
     );
-    return Ok(hidden.len());
+    return Ok((hidden.len(), index_forces_reset));
 }
 
 /// What:
@@ -312,28 +325,44 @@ pub(crate) fn restore_dirty_carrying(
     // The reset rewrites the paths whose files its own stat check can see changed. A file an edit of the same size, made in
     //  the same second as the entry it was recorded against, leaves looking unchanged, so it is removed here and the reset
     //  writes the commit's bytes into it.
-    let removed: usize = remove_the_files_the_reset_cannot_see(source, target, stage, conversion)?;
-    let reset = run_step(
-        run_git_step,
-        arguments_in_stage(
-            stage,
-            &["read-tree", "--reset", "-u", target.commit.as_str()],
-        )
-        .as_slice(),
-        environment.as_slice(),
-    )?;
-    if !reset.succeeded() {
-        return Err(format!(
-            "`git read-tree --reset -u` ended with {:?}",
-            reset.code
-        ));
+    let (removed, index_forces_reset): (usize, bool) =
+        remove_the_files_the_reset_cannot_see(source, target, stage, conversion)?;
+    // The reset is left out only when it would write nothing and would leave the same index: the clean and the content
+    //  settle removed nothing, no entry or index extension forces it, and both tracked questions the proof asks answer 0.
+    let reset_ran: bool =
+        removed > 0 || index_forces_reset || !tracked_questions_agree(context, target, stage);
+    if reset_ran {
+        let reset = run_step(
+            run_git_step,
+            arguments_in_stage(
+                stage,
+                &["read-tree", "--reset", "-u", target.commit.as_str()],
+            )
+            .as_slice(),
+            environment.as_slice(),
+        )?;
+        if !reset.succeeded() {
+            return Err(format!(
+                "`git read-tree --reset -u` ended with {:?}",
+                reset.code
+            ));
+        }
     }
     let reset_ms: u128 = began.elapsed().as_millis();
-    prove_restored(context, target, stage, carried.as_slice())?;
+    if reset_ran {
+        prove_restored(context, target, stage, carried.as_slice())?;
+    } else {
+        prove_restored_without_tracked_questions(context, target, stage, carried.as_slice())?;
+    }
+    let reset_words: &str = if reset_ran {
+        "reset ran"
+    } else {
+        "reset left out"
+    };
     crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         TAG,
         format!(
-            "restored {} to {}, carried {} ignored paths, replaced {} files the reset cannot see and proved it: clean done at {clean_ms} ms, reset at {reset_ms} ms, proof at {} ms",
+            "restored {} to {}, carried {} ignored paths, replaced {} files the reset cannot see and proved it: clean done at {clean_ms} ms, {reset_words} at {reset_ms} ms, proof at {} ms",
             stage.display(),
             target.commit,
             carried.len(),

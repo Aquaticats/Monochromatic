@@ -372,6 +372,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
+    std::fs::write(stage.join("a.txt"), b"changed\n").expect("an edit the reset must restore");
     restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
         let differences: std::process::Output = git_output(stage.as_path(), &["diff-files"]);
         panic!("the proof holds for a worktree that equals its commit: {reason}; Git says {} and the file holds {:?}", String::from_utf8_lossy(differences.stdout.as_slice()), std::fs::read(stage.join("a.txt")))
@@ -526,6 +527,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         trash_ignored: false,
         dirty: None,
     };
+    std::fs::write(repo.join("a.txt"), b"changed\n").expect("an edit the reset must restore");
     let mut failing = |_step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
         return Ok(GitStatus {
             code: Some(128),
@@ -1571,7 +1573,10 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
     std::fs::write(worktree.join("untracked.txt"), b"u").expect("the untracked file");
     std::fs::create_dir(worktree.join("ignored")).expect("the ignored folder");
     std::fs::write(worktree.join("ignored/data.bin"), b"d").expect("the ignored file");
-    let (recording, log) = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(root.as_path());
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
     let mut read_trees: usize = 0;
     let mut counting = |step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
         if let GitStep::Other {
@@ -1597,7 +1602,10 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
     );
     assert_eq!(outcome, Ok(()), "the restore and its proof hold");
-    assert_eq!(read_trees, 0, "the reset is left out, so no read-tree is asked");
+    assert_eq!(
+        read_trees, 0,
+        "the reset is left out, so no read-tree is asked"
+    );
     assert!(
         !worktree.join("untracked.txt").exists(),
         "an untracked file that no ignore rule covers goes"
@@ -1606,12 +1614,14 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
         std::fs::read(worktree.join("ignored/data.bin")).expect("the ignored file stays"),
         b"d"
     );
-    let starts: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(log.as_path());
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
     assert!(
         starts.iter().any(|start| {
-            return start.contains(
-                format!("diff-index --cached --quiet {}", target.commit).as_str(),
-            );
+            return start
+                .contains(format!("diff-index --cached --quiet {}", target.commit).as_str());
         }),
         "the index was asked against the commit: {starts:?}"
     );
@@ -1821,8 +1831,7 @@ fn an_assume_unchanged_entry_with_changed_bytes_takes_the_reset_as_today() {
         std::fs::read(worktree.join("a.txt")).expect("the restored file"),
         b"first\n"
     );
-    let index: Vec<u8> =
-        std::fs::read(target.admin.join("index")).expect("the restored index");
+    let index: Vec<u8> = std::fs::read(target.admin.join("index")).expect("the restored index");
     let full = parse_full_index(index.as_slice(), 20).expect("the index is plain");
     let entry = full
         .entries
@@ -1867,8 +1876,7 @@ fn a_skip_worktree_entry_with_changed_bytes_takes_the_reset_as_today() {
         !worktree.join("a.txt").exists(),
         "the reset leaves a skip-worktree path unread, as today"
     );
-    let index: Vec<u8> =
-        std::fs::read(target.admin.join("index")).expect("the restored index");
+    let index: Vec<u8> = std::fs::read(target.admin.join("index")).expect("the restored index");
     let full = parse_full_index(index.as_slice(), 20).expect("the index is plain");
     let entry = full
         .entries
