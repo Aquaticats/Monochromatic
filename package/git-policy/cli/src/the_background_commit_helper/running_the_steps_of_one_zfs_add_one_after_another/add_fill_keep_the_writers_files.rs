@@ -22,6 +22,7 @@ use super::add_fill_keep_the_writers_move::set_aside_one;
 use super::add_fill_keep_the_writers_walk::holds_a_file;
 use super::add_fill_keep_the_writers_walk::holds_an_ignored_path;
 use super::add_fill_keep_the_writers_walk::walk_a_listed_folder;
+use super::add_fill_keep_the_writers_walk::written_below_inherited;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
@@ -52,7 +53,7 @@ fn differing_paths(
 /// or whose untracked bytes the clean removes,
 /// skipping the source's own changes.
 fn differing_paths_between(
-    (clone_root, _snapshot_root): (&Path, Option<&Path>),
+    (clone_root, snapshot_root): (&Path, Option<&Path>),
     capture: &[CapturedEntry],
     baseline: &[Vec<u8>],
     listed: &[Vec<u8>],
@@ -60,6 +61,10 @@ fn differing_paths_between(
 ) -> Result<Vec<Vec<u8>>, String> {
     let root: std::fs::File = open_root(clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
+    let snapshot_root_file: Option<std::fs::File> = match snapshot_root {
+        Some(path) => open_root(path).ok(),
+        None => None,
+    };
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
@@ -118,8 +123,23 @@ fn differing_paths_between(
             paths.push(entry.path.clone());
         }
     }
+    let mut seen: std::collections::HashSet<Vec<u8>> = paths.iter().cloned().collect();
     for path in listed {
-        if under_any(path.as_slice(), baseline) || paths.contains(path) {
+        if seen.contains(path) {
+            continue;
+        }
+        if under_any(path.as_slice(), baseline) {
+            let written: Vec<Vec<u8>> = written_below_inherited(
+                &root,
+                snapshot_root_file.as_ref(),
+                path.as_slice(),
+                ignored,
+            )?;
+            for one in written {
+                if seen.insert(one.clone()) {
+                    paths.push(one);
+                }
+            }
             continue;
         }
         let candidates: Vec<Vec<u8>> = if holds_an_ignored_path(path.as_slice(), ignored) {
@@ -129,8 +149,9 @@ fn differing_paths_between(
         };
         for one in candidates {
             if !under_any(one.as_slice(), baseline)
-                && !paths.contains(&one)
+                && !seen.contains(&one)
                 && holds_a_file(&root, one.as_slice())?
+                && seen.insert(one.clone())
             {
                 paths.push(one);
             }
@@ -194,7 +215,12 @@ fn set_aside_paths(
         return Err(String::from("the clone root cannot be walked"));
     };
     for path in paths {
-        set_aside_one((&trash, &mut manifest), &mut chain, clone_root, path.as_slice())?;
+        set_aside_one(
+            (&trash, &mut manifest),
+            &mut chain,
+            clone_root,
+            path.as_slice(),
+        )?;
     }
     return Ok(Some(manifest));
 }

@@ -30,14 +30,18 @@ fn an_inherited_file(
 ) {
     let source: PathBuf = snapshot.join(relative);
     let inherited: PathBuf = clone.join(relative);
-    std::fs::create_dir_all(source.parent().expect("the snapshot parent")).expect("the snapshot parent");
-    std::fs::create_dir_all(inherited.parent().expect("the clone parent")).expect("the clone parent");
+    std::fs::create_dir_all(source.parent().expect("the snapshot parent"))
+        .expect("the snapshot parent");
+    std::fs::create_dir_all(inherited.parent().expect("the clone parent"))
+        .expect("the clone parent");
     std::fs::write(source.as_path(), bytes).expect("the snapshot file");
     std::fs::hard_link(source.as_path(), inherited.as_path()).expect("the inherited clone file");
 }
 
 /// The trash path of the first kept entry.
-fn first_kept(manifest: &crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest) -> String {
+fn first_kept(
+    manifest: &crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest
+) -> String {
     return crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0);
 }
 
@@ -50,8 +54,7 @@ fn a_new_file_below_an_inherited_untracked_folder_is_set_aside() {
         "loose/unchanged.txt",
         b"from the source\n",
     );
-    std::fs::write(clone.join("loose/new.txt"), b"written during the add\n")
-        .expect("the new file");
+    std::fs::write(clone.join("loose/new.txt"), b"written during the add\n").expect("the new file");
     let baseline: Vec<Vec<u8>> = vec![b"loose/".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"loose".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
