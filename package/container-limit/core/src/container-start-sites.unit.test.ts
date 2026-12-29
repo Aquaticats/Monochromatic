@@ -304,6 +304,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/test-harness/core-matrix/src/container.ts',
     'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
     'package/upstream-fork/deepmerge-ts.fuzz/src/campaign-container.ts',
+    'package/zfs/request-to-openzfs-kernel-device/e2e/running-a-guest-test-that-restarts-on-this-runner.ts',
+    'package/zfs/request-to-openzfs-kernel-device/e2e/running-the-stop-line-guest-test-on-this-runner.ts',
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-offline-check-rule.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
     // The `podman run` arguments of the ZFS add tests build, which spell their memory, CPU and process bounds.
@@ -334,6 +336,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/test-container.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
+    // The bounds of the container both restarted ZFS guest tests start, which their two driver files put on the `run`.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-limits-of-a-restarted-guest-container.ts',
     // This part of the ZFS recipe hands podman the run its sibling fixture builds.
     'package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-outside-a-guest.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
@@ -1325,6 +1329,7 @@ await describe({
       fn: async () => {
         for (const workflow of [
           '.github/workflows/agent-wall-release.yml',
+          '.github/workflows/git-wrapper-zfs-worktree-tests.yml',
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
           '.github/workflows/playwright-image.yml',

@@ -89,6 +89,29 @@ async function prepareUnderlayOnThisMachine(options: Options,): Promise<void> {
 }
 
 /**
+ The shell lines that render the OpenZFS provider units and the key provider stand-in into `/etc/systemd/system`.
+
+ @returns the shell lines shared by the joined boot share and the restarted container
+
+ @example
+ ```ts
+ openZfsProviderUnitLines();
+ ```
+ */
+export function openZfsProviderUnitLines(): readonly string[] {
+  return [
+    'systemd_templates=/root/zfs-2.4.4/etc/systemd/system',
+    'test -f "$systemd_templates/zfs-mount.service.in"',
+    'for unit in zfs-mount.service zfs-import-cache.service zfs-import.target zfs.target; do',
+    String.raw`  sed --expression='s|@sbindir@|/opt/openzfs-2.4.4/sbin|g' --expression='s|@sysconfdir@|/etc|g' --expression='s|@initconfdir@|/etc/default|g' "$systemd_templates/$unit.in" > "/etc/systemd/system/$unit"`,
+    '  chmod 0644 "/etc/systemd/system/$unit"',
+    'done',
+    String.raw`printf '%s\n' '# The key provider this runner has, standing in for the packaged zfs-load-key.service.' '[Unit]' 'Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)' 'DefaultDependencies=no' 'After=zfs-import.target' 'Before=zfs-mount.service' 'ConditionPathIsDirectory=/sys/module/zfs' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a' '' '[Install]' 'WantedBy=zfs.target' > /etc/systemd/system/${STEP19_KEY_UNIT}`,
+    `chmod 0644 /etc/systemd/system/${STEP19_KEY_UNIT}`,
+  ];
+}
+
+/**
  Make the step 19 pool, the mounted checkout, the nested dataset, and the provider units the boot arm reads.
 
  @param options - run options
@@ -112,14 +135,7 @@ async function prepareBootUnitsOnThisMachine(options: Options,): Promise<void> {
     `mkdir --parents ${STEP19_NESTED_PARENT}`,
     `zfs create -o mountpoint=${STEP19_NESTED_MOUNTPOINT} -o canmount=noauto ${STEP19_NESTED_DATASET}`,
     `zfs unmount ${STEP19_NESTED_DATASET} || true`,
-    'systemd_templates=/root/zfs-2.4.4/etc/systemd/system',
-    'test -f "$systemd_templates/zfs-mount.service.in"',
-    'for unit in zfs-mount.service zfs-import-cache.service zfs-import.target zfs.target; do',
-    String.raw`  sed --expression='s|@sbindir@|/opt/openzfs-2.4.4/sbin|g' --expression='s|@sysconfdir@|/etc|g' --expression='s|@initconfdir@|/etc/default|g' "$systemd_templates/$unit.in" > "/etc/systemd/system/$unit"`,
-    '  chmod 0644 "/etc/systemd/system/$unit"',
-    'done',
-    String.raw`printf '%s\n' '# The key provider this runner has, standing in for the packaged zfs-load-key.service.' '[Unit]' 'Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)' 'DefaultDependencies=no' 'After=zfs-import.target' 'Before=zfs-mount.service' 'ConditionPathIsDirectory=/sys/module/zfs' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a' '' '[Install]' 'WantedBy=zfs.target' > /etc/systemd/system/${STEP19_KEY_UNIT}`,
-    `chmod 0644 /etc/systemd/system/${STEP19_KEY_UNIT}`,
+    ...openZfsProviderUnitLines(),
     'systemctl daemon-reload',
     `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${STEP19_KEY_UNIT} zfs-mount.service`,
   ].join('\n',);

@@ -66,6 +66,7 @@ env:
 jobs:
   module:
     name: build the guest OpenZFS module once
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The module build measure includes the Ubuntu package install and the OpenZFS build; updated after measurement.
     timeout-minutes: 30
@@ -113,6 +114,7 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -178,6 +180,7 @@ jobs:
 
   shares:
     name: share (${{ matrix.module }} ${{ matrix.index }})
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     needs: [build, module]
     strategy:
       fail-fast: false
@@ -255,7 +258,7 @@ jobs:
   check:
     name: check every share and test
     needs: [build, shares]
-    if: ${{ always() }}
+    if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
     timeout-minutes: 15
@@ -291,3 +294,81 @@ jobs:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           SUITE_LOGS_DIRECTORY: ${{ runner.temp }}/suite-logs
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"
+
+  restart:
+    name: restart the boot unit and stop-line arms in a container on this runner
+    if: ${{ inputs.suite-only == 'orders_a_real_boot' || inputs.suite-only == 'shutdown' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      # Hosted runners offer no disk weight: a container start that asked for one in run 42447009237
+      # failed with `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off
+      # leaves the weight out; the memory, processor and process limits stay.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Install the Rust toolchain the lock records
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Read this runner's kernel release
+        id: kernel
+        run: |
+          printf 'release=' > "$GITHUB_OUTPUT"
+          cat /proc/sys/kernel/osrelease >> "$GITHUB_OUTPUT"
+
+      - name: Restore the built OpenZFS module and userspace
+        id: module-cache-restore
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+
+      - name: Restore the built test and release programs
+        id: cargo-restore
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli/target
+          key: zfs-restart-cargo-${{ runner.os }}-${{ hashFiles('package/git-policy/cli/Cargo.lock') }}
+          restore-keys: |
+            zfs-restart-cargo-${{ runner.os }}-
+
+      - name: Run the restarted boot unit arm on this runner
+        id: restart
+        if: ${{ inputs.suite-only != 'shutdown' }}
+        env:
+          ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-restart-guest-test --backend this-machine --name zfs-add-suite --log-dir "${{ runner.temp }}/restart-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Run the restarted stop-line arm on this runner
+        id: stop-line
+        if: ${{ inputs.suite-only == 'shutdown' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
+        env:
+          ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-stop-line-guest-test --backend this-machine --name zfs-add-suite --log-dir "${{ runner.temp }}/stop-line-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Save the built OpenZFS module and userspace
+        if: ${{ always() && steps.module-cache-restore.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+
+      - name: Save the built test and release programs
+        if: ${{ always() && steps.cargo-restore.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: package/git-policy/cli/target
+          key: zfs-restart-cargo-${{ runner.os }}-${{ hashFiles('package/git-policy/cli/Cargo.lock') }}

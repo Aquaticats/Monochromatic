@@ -1223,6 +1223,25 @@ that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `boot_unit_reboot_guest_tests`,
 `zfs_shutdown_stop_line_guest`,
 and no workflow starts any cli.e2e guest driver by itself.
+The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fresh runner
+with the suite-only word `orders_a_real_boot`.
+It builds the library test binary and the release binary on the runner,
+lays out the step 19 pool inside a podman container that boots its own systemd on the runner's kernel,
+bounds its memory,
+processors and processes with the shared limits,
+and stops and starts that container between the boot arm's phases
+after exporting the pool so each start imports it anew from the pool cache file.
+The container does not change the kernel boot id,
+so the reboot arm's phases run with the same boot id across restarts.
+The same `restart` job starts `zfs_shutdown_stop_line_guest` on a fresh runner with the suite-only word `shutdown`,
+and beside the reboot arm on `joined-modules`,
+a release call or the schedule.
+The stop-line step mounts a freshly randomized boot id file over `/proc/sys/kernel/random/boot_id` at each container start,
+keeps `/var/log/journal` in a volume,
+lays out the step 19 pool and installs the boot gate plan,
+and stops the container through its manager so the gate's own `ExecStopPost` runs during the shutdown before writing a new boot id for the reading phase.
+The driver list records that the manual driver stays for a person running either module alone,
+and that both modules run from the workflow restart job.
 The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_arm_tests` are selected joined modules:
 their sources and the `removal_live_fixtures` fixture are compiled into the `native_binary` archive,
 and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_*` on the runner.
