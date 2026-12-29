@@ -20,6 +20,9 @@ pub mod planning_a_worktree_add_and_what_git_made;
 pub mod printing_the_zfs_route_section_from_one_gather_of_facts;
 pub mod reading_and_parsing_one_attributes_file;
 pub mod reading_attribute_files_and_proving_removal_cleanliness;
+
+/// Reads the records of a copy of ignored files that did not finish.
+pub mod reading_an_unfinished_copy_of_ignored_files;
 pub mod reading_the_ignored_files_and_stage_containers_standing_in_the_tree;
 pub mod reading_the_state_and_link_of_a_worktree_clone;
 pub mod reading_the_wrapper_words_out_of_one_invocation;

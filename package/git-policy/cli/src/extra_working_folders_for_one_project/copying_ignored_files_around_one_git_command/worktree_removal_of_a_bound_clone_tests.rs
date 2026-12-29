@@ -10,6 +10,9 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use super::*;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use std::cell::Cell;
+use std::rc::Rc;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
@@ -3084,4 +3087,979 @@ impl TheSlotsCleanliness for AWorktreeWithChanges {
             "`a.txt`: modified",
         ));
     }
+}
+
+/// What:
+///  A cleanliness reading of a slot whose worktree holds `tracked.txt` when that file stands there.
+/// Why:
+///  A control writes that file while another removal holds the claim and reads the refusal the first check words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ACleanlinessOfTheSlotFile implements TheSlotsCleanliness { theSlotIsClean(places) { if (exists(join(places.slot, 'tracked.txt'))) throw FileChanged; } }
+/// ```
+struct ACleanlinessOfTheSlotFile;
+
+impl TheSlotsCleanliness for ACleanlinessOfTheSlotFile {
+    fn the_slot_is_clean(
+        &self,
+        places: &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotToCheck<'_>,
+    ) -> Result<(), CleanRefusal> {
+        if places.slot.join("tracked.txt").exists() {
+            return Err(CleanRefusal::new(
+                CleanRefusalKind::FileChanged,
+                "`tracked.txt`: modified",
+            ));
+        }
+        return Ok(());
+    }
+}
+
+/// A cleanliness reading that answers clean and carries the command's Git context.
+struct ACleanlinessWithGitContext<'a> {
+    context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+}
+
+impl TheSlotsCleanliness for ACleanlinessWithGitContext<'_> {
+    fn the_slot_is_clean(
+        &self,
+        _places: &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotToCheck<'_>,
+    ) -> Result<(), CleanRefusal> {
+        return Ok(());
+    }
+
+    fn git_context(
+        &self
+    ) -> Option<&crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext>{
+        return Some(self.context);
+    }
+}
+
+/// A mount table a control can change while another removal holds the claim.
+struct AMutableMounts {
+    rows: std::sync::Mutex<Vec<MountedDatasetInstance>>,
+}
+
+impl AMutableMounts {
+    /// A mount table with nothing at the slot.
+    fn nothing() -> AMutableMounts {
+        return AMutableMounts {
+            rows: std::sync::Mutex::new(Vec::new()),
+        };
+    }
+
+    /// A mount table where the clone stands at the fixture's slot.
+    fn holding_the_clone_at(fixture: &RemovalFixture) -> AMutableMounts {
+        let mounts: AMutableMounts = AMutableMounts::nothing();
+        mounts.mount_the_clone_at_slot(fixture.slot_path.as_path());
+        return mounts;
+    }
+
+    /// Put the clone's mount at one slot path.
+    fn mount_the_clone_at_slot(
+        &self,
+        slot: &Path,
+    ) {
+        self.rows
+            .lock()
+            .expect("the mount table lock")
+            .push(MountedDatasetInstance {
+                dataset: String::from(CLONE),
+                mount_point: slot.to_path_buf(),
+                root: PathBuf::from("/"),
+            });
+    }
+}
+
+impl MountedDatasets for AMutableMounts {
+    fn mounted_datasets(&self) -> Result<Vec<MountedDatasetInstance>, String> {
+        return Ok(self.rows.lock().expect("the mount table lock").clone());
+    }
+
+    fn mount_holding(
+        &self,
+        _path: &Path,
+    ) -> Result<Option<MountHoldingAPath>, String> {
+        return Ok(None);
+    }
+}
+
+/// A holder thread that keeps the slot's claim until the control releases it.
+struct AClaimHolder {
+    let_go: std::sync::mpsc::Sender<()>,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl AClaimHolder {
+    /// Let the holder give the claim back and wait for its thread to end.
+    fn release(self) {
+        let _ = self.let_go.send(());
+        self.thread.join().expect("the claim holder ends");
+    }
+}
+
+/// Take the slot's claim on a thread of its own and wait until it stands.
+fn hold_the_slots_claim_until_released(common: &Path) -> AClaimHolder {
+    let (held_tx, held_rx) = std::sync::mpsc::channel();
+    let (let_go_tx, let_go_rx) = std::sync::mpsc::channel::<()>();
+    let common_dir: PathBuf = common.to_path_buf();
+    let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        let claim = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(common_dir.as_path(), SLOT)
+            .expect("the holder takes the slot's claim");
+        let _ = held_tx.send(());
+        let _ = let_go_rx.recv();
+        drop(claim);
+    });
+    held_rx.recv().expect("the holder says it holds the claim");
+    return AClaimHolder {
+        let_go: let_go_tx,
+        thread,
+    };
+}
+
+/// A short claim wait a control hands the removal order.
+fn a_short_claim_wait() -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave
+{
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+        std::time::Duration::from_secs(5),
+    );
+}
+
+/// A short unmount wait a control hands its scripted unmount.
+fn a_short_unmount_wait() -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave
+{
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::over(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+    );
+}
+
+/// An unmount that answers holder-held a stated number of times,
+/// then succeeds.
+struct AHeldUnmount {
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+    refusals: Cell<usize>,
+    calls: Cell<usize>,
+    wait: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave,
+}
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount for AHeldUnmount {
+    fn the_wait_for_a_holder(
+        &self
+    ) -> Option<&crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave> {
+        return Some(&self.wait);
+    }
+
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _values: &NvList,
+        _the_pools_answer: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
+    ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::UnmountAnswer, RemovalStop> {
+        let calls: usize = self.calls.get() + 1;
+        self.calls.set(calls);
+        let left: usize = self.refusals.get();
+        if left > 0 {
+            self.refusals.set(left - 1);
+            return Err(RemovalStop::UnmountFailed {
+                step: String::from(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord::HolderHeld.word()),
+                said: String::from("a holder still uses the clone"),
+            });
+        }
+        return Ok(crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::UnmountAnswer {
+            dataset: self.clone_guid,
+            operation: MountOperation::Unmount,
+            nonce: intent.nonce.clone(),
+            outcome: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome::Done,
+            mount_id: None,
+            failed_step: None,
+            errno: None,
+            said: None,
+        });
+    }
+}
+
+/// The binding reading of one fixture's slot.
+fn the_fixture_binding(fixture: &RemovalFixture) -> BindingReading {
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::read_binding_reading(
+        home_folder(fixture.common()).as_path(),
+        SLOT,
+    );
+}
+
+/// The request one fixture's typed removal of a mounted clone carries.
+fn a_typed_request<'a>(
+    fixture: &'a RemovalFixture,
+    cleanliness: &'a dyn TheSlotsCleanliness,
+    force: RemovalForce,
+) -> TheSlotRemoval<'a> {
+    return TheSlotRemoval {
+        target: fixture.slot_path.as_path(),
+        common_dir: fixture.common_dir.as_path(),
+        force,
+        cleanliness,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+    };
+}
+
+/// The claim is released after a refusal under it.
+fn the_claim_is_released(fixture: &RemovalFixture) -> bool {
+    return crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+        home_folder(fixture.common()).as_path(),
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(SLOT).as_os_str(),
+    )
+    .expect("the claim folder answers")
+    .is_none();
+}
+
+/// Run one typed removal's order over the scripted ZFS seams with its check after a wait.
+fn complete_the_typed_removal_under_the_claim(
+    fixture: &RemovalFixture,
+    request: &TheSlotRemoval<'_>,
+    mounts: &dyn MountedDatasets,
+    unmount: &dyn crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::RemovalUnmount,
+    wait: Option<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave>,
+    looks: &std::sync::Arc<std::sync::atomic::AtomicUsize>,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>{
+    let recorded = fixture.recorded();
+    let entry = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry {
+        common_dir: fixture.common(),
+        slot: SLOT,
+    };
+    let pool = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::LivePool::healthy(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ORIGIN_OWN_NAME,
+    );
+    let hidden = Rc::new(Cell::new(false));
+    let probe = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::EpochProbe {
+        pool: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::the_checks_pool(),
+        hidden: Rc::clone(&hidden),
+    };
+    let device = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ClearingDevice::over(&pool);
+    let head = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        recorded.clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ScriptedHolders::always(
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_clear_scan(),
+    );
+    let settle = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ScriptedSettle::succeeding();
+    let staging = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::AStagingFolderAControlAnswers::making_nothing();
+    let check = || {
+        looks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        return super::super::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            request, SLOT, mounts,
+        );
+    };
+    let input = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion {
+        entry: &entry,
+        reads: &pool,
+        unmount,
+        staging: &staging,
+        clock: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: Some(&check),
+        settle: &settle,
+        cancelling: None,
+        budget: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::the_budget(),
+        now: "2026-11-25T09:12:44-05:00",
+        force: request.force,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+    let removed = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_recorded_binding(
+        fixture.common(),
+        &recorded,
+    );
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order(
+        &input,
+        &check,
+        crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose::Removal,
+        wait,
+        Some(removed),
+    );
+}
+
+/// A done unmount answer for one fixture's clone.
+fn a_done_unmount(
+    fixture: &RemovalFixture
+) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ADoneUnmount{
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ADoneUnmount {
+        clone_guid: fixture.recorded().clone_guid,
+    };
+}
+
+/// What:
+///  A cancel mounts the copy back during the wait and a file is written:
+///  the check reads the mount under the claim and keeps the worktree.
+#[test]
+fn a_cancel_mounting_the_copy_back_during_the_wait_keeps_a_written_file() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-cancelled-mount");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = std::sync::Arc::new(AMutableMounts::nothing());
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let slot_path: PathBuf = fixture.slot_path.clone();
+    let mounts_in_hook = std::sync::Arc::clone(&mounts);
+    let slot_in_hook = slot_path.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        mounts_in_hook.mount_the_clone_at_slot(slot_in_hook.as_path());
+        std::fs::write(
+            slot_in_hook.join("tracked.txt").as_path(),
+            b"written during the wait",
+        )
+        .expect("a file written during the wait");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        mounts.as_ref(),
+        &unmount,
+        Some(wait),
+        &looks,
+    );
+    let stop =
+        result.expect_err("a file written after a cancel mounted the copy back keeps the worktree");
+    assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
+    assert!(
+        stop.message().contains("modified or untracked files")
+            && stop.message().contains("`tracked.txt`: modified"),
+        "{}",
+        stop.message()
+    );
+    assert_eq!(
+        std::fs::read(fixture.slot_path.join("tracked.txt").as_path()).expect("the file stays"),
+        b"written during the wait"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no removal record was written"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is given back");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// A mount table that cannot be read.
+struct AMountTableNobodyCanRead;
+
+impl MountedDatasets for AMountTableNobodyCanRead {
+    fn mounted_datasets(&self) -> Result<Vec<MountedDatasetInstance>, String> {
+        return Err(String::from("the mount table went away"));
+    }
+
+    fn mount_holding(
+        &self,
+        _path: &Path,
+    ) -> Result<Option<MountHoldingAPath>, String> {
+        return Ok(None);
+    }
+}
+
+/// What:
+///  The mount table cannot be read after the wait:
+///  an unforced removal keeps the worktree and says why,
+///  and a forced one asks nothing.
+#[test]
+fn a_mount_table_nobody_can_read_after_the_wait_keeps_the_worktree_unforced() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-cancelled-mount");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let unforced = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let said: String =
+        super::super::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            &unforced,
+            SLOT,
+            &AMountTableNobodyCanRead,
+        )
+        .expect_err("an unread mount table keeps the worktree");
+    assert!(
+        said.contains("the mount table went away") && said.contains("Nothing was removed"),
+        "{said}"
+    );
+    let forced = a_typed_request(&fixture, &cleanliness, RemovalForce::of_count(1));
+    assert_eq!(
+        super::super::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            &forced,
+            SLOT,
+            &AMountTableNobodyCanRead,
+        ),
+        Ok(())
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A file written while another removal holds the claim keeps the worktree when the typed removal takes it,
+///  unforced,
+///  and leaves the claim given back and no removal record written.
+#[test]
+fn a_file_written_during_the_wait_keeps_the_worktree_unforced() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-file-written");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let written: PathBuf = fixture.slot_path.join("tracked.txt");
+    let written_in_hook: PathBuf = written.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        std::fs::write(written_in_hook.as_path(), b"written during the wait")
+            .expect("a file written during the wait");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    );
+    let stop = result.expect_err("a file written during the wait keeps the worktree");
+    assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
+    assert!(
+        stop.message().contains("modified or untracked files")
+            && stop.message().contains("`tracked.txt`: modified")
+            && stop.message().contains("git worktree remove --force"),
+        "{}",
+        stop.message()
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the file stays"),
+        b"written during the wait"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no removal record was written"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is given back");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  An ignored file a worktree add set aside in its trash,
+///  written while another removal holds the claim,
+///  refuses under the claim in the words the check before the claim uses.
+#[test]
+fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-trash-written");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let binding = the_fixture_binding(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let slot_path: PathBuf = fixture.slot_path.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
+        use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
+            MANIFEST_FILE_NAME,
+            TRASH_PARENT,
+        };
+        let trash: PathBuf = slot_path.join(TRASH_PARENT).join("ab".repeat(20));
+        let entry: PathBuf = trash.join("d0");
+        std::fs::create_dir_all(trash.as_path()).expect("the trash folder");
+        std::fs::write(entry.as_path(), b"a writer's line\n").expect("the writer's file");
+        let trash_file = std::fs::File::open(trash.as_path()).expect("the trash opens");
+        let entry_file = std::fs::File::open(entry.as_path()).expect("the entry opens");
+        let trash_identity = identity_of(&trash_file).expect("the trash's identity");
+        let entry_identity = identity_of(&entry_file).expect("the entry's identity");
+        std::fs::write(
+            trash.join(MANIFEST_FILE_NAME).as_path(),
+            format!(
+                "k{};{};w0",
+                trash_identity.encode(),
+                entry_identity.encode()
+            )
+            .as_bytes(),
+        )
+        .expect("the trash manifest");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    );
+    let stop = result.expect_err("the writer's trash file keeps the worktree under the claim");
+    let first = refusals_before_the_removal(&request, true, &binding, SLOT, &None)
+        .expect("the check before the claim refuses the writer's trash file");
+    assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
+    assert!(
+        first.stderr.contains("files a worktree add set aside")
+            && stop.message().contains("files a worktree add set aside"),
+        "first={} second={}",
+        first.stderr,
+        stop.message()
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no removal record was written"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is given back");
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  An ordinary ignored file written during the wait is treated as it is before the claim:
+///  the cleanliness proof does not name it,
+///  and the removal goes on.
+#[test]
+fn an_ordinary_ignored_file_written_during_the_wait_is_treated_as_before_the_claim() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-ignored-file");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let ignored: PathBuf = fixture.slot_path.join("ignored.log");
+    let ignored_in_hook: PathBuf = ignored.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        std::fs::write(ignored_in_hook.as_path(), b"ignored during the wait")
+            .expect("an ignored file");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    );
+    assert!(
+        result.is_ok(),
+        "an ordinary ignored file does not keep the worktree: {:?}",
+        result.err().map(|stop| return stop.message())
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is released");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  With nothing written during the wait,
+///  the typed removal takes the claim and removes as before.
+#[test]
+fn nothing_written_during_the_wait_is_removed_as_now() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-nothing-written");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    )
+    .expect("nothing written lets the removal finish");
+    assert_eq!(done.head, HeadWord::Gone, "the clone's head was destroyed");
+    assert!(the_claim_is_released(&fixture), "the claim is released");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the claim wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  With a force,
+///  a file written during the wait is allowed to be lost after the claim as before it:
+///  the removal goes on and destroys the clone.
+#[test]
+fn with_force_a_file_written_during_the_wait_does_not_keep_the_worktree() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-force");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::of_count(1));
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let written: PathBuf = fixture.slot_path.join("tracked.txt");
+    let written_in_hook: PathBuf = written.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        std::fs::write(written_in_hook.as_path(), b"written during the wait")
+            .expect("a file written during the wait");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    )
+    .expect("one force passes the refusal after the claim too");
+    assert_eq!(done.head, HeadWord::Gone, "the clone's head was destroyed");
+    assert!(the_claim_is_released(&fixture), "the claim is released");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A removal that resumes an unmounted clone whose earlier run already destroyed something
+///  meets no cleanliness refusal under the claim for a file that stands there.
+#[test]
+fn a_resumed_unmounted_removal_is_not_stopped_by_a_check_it_would_not_have_met() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-resumed-unmounted");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::nothing();
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let slot_path: PathBuf = fixture.slot_path.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        std::fs::write(slot_path.join("tracked.txt").as_path(), b"a resumed file")
+            .expect("a file in the unmounted slot");
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    )
+    .expect("an unmounted resume is not stopped by the cleanliness check");
+    assert_eq!(done.head, HeadWord::Gone);
+    assert_eq!(
+        std::fs::read(fixture.slot_path.join("tracked.txt").as_path()).expect("the file stays"),
+        b"a resumed file"
+    );
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A holder writes a file and leaves during the unmount's wait:
+///  the check runs right before the next unmount try and keeps the clone mounted with no record.
+#[test]
+fn a_file_written_during_the_unmount_wait_keeps_the_copy_mounted_and_writes_no_record() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-unmount-wait-file");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let written: PathBuf = fixture.slot_path.join("tracked.txt");
+    let written_in_hook: PathBuf = written.clone();
+    let wait = a_short_unmount_wait().with_wait_hook(Box::new(move || {
+        std::fs::write(
+            written_in_hook.as_path(),
+            b"written during the unmount wait",
+        )
+        .expect("a file written during the unmount wait");
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = AHeldUnmount {
+        clone_guid: fixture.recorded().clone_guid,
+        refusals: Cell::new(1),
+        calls: Cell::new(0),
+        wait,
+    };
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture, &request, &mounts, &unmount, None, &looks,
+    );
+    let stop = result.expect_err("a file written during the unmount wait keeps the clone");
+    assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
+    assert!(
+        stop.message().contains("modified or untracked files")
+            && stop.message().contains("`tracked.txt`: modified"),
+        "{}",
+        stop.message()
+    );
+    assert_eq!(unmount.calls.get(), 1, "the second unmount try did not run");
+    assert_eq!(
+        super::super::worktree_removal_checking_under_the_claim::whether_the_clone_is_mounted_at_the_slot(
+            &the_fixture_binding(&fixture),
+            &mounts,
+            fixture.slot_path.as_path(),
+        ),
+        Ok(true),
+        "the copy is still mounted at its slot"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no removal record was written"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is given back");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the holder wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A holder leaves during the unmount's wait and nothing was written:
+///  the next try unmounts and the removal finishes.
+#[test]
+fn a_holder_that_leaves_the_unmount_wait_with_nothing_written_is_removed() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-unmount-wait-clear");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = AHeldUnmount {
+        clone_guid: fixture.recorded().clone_guid,
+        refusals: Cell::new(1),
+        calls: Cell::new(0),
+        wait: a_short_unmount_wait(),
+    };
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture, &request, &mounts, &unmount, None, &looks,
+    )
+    .expect("a holder that left lets the removal finish");
+    assert_eq!(done.head, HeadWord::Gone, "the clone's head was destroyed");
+    assert_eq!(
+        unmount.calls.get(),
+        2,
+        "the unmount was tried again after the wait"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is released");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one look after the holder wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A removal that waited for nothing makes no second look.
+#[test]
+fn a_removal_without_a_wait_makes_no_second_look() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-no-wait-look");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(a_short_claim_wait()),
+        &looks,
+    )
+    .expect("the removal with no wait finishes");
+    assert_eq!(done.head, HeadWord::Gone);
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "no look without a wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  Each unmount try after a holder wait is looked at once.
+#[test]
+fn each_unmount_try_after_a_holder_wait_is_looked_at_once() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-each-look");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = AHeldUnmount {
+        clone_guid: fixture.recorded().clone_guid,
+        refusals: Cell::new(2),
+        calls: Cell::new(0),
+        wait: a_short_unmount_wait(),
+    };
+    let done = complete_the_typed_removal_under_the_claim(
+        &fixture, &request, &mounts, &unmount, None, &looks,
+    )
+    .expect("two holder waits let the third try finish");
+    assert_eq!(done.head, HeadWord::Gone);
+    assert_eq!(unmount.calls.get(), 3, "three unmount tries ran");
+    assert_eq!(
+        looks.load(std::sync::atomic::Ordering::SeqCst),
+        2,
+        "one look for each wait"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// A real Git repository and linked worktree with the binding and pool fixture the removal reads.
+fn a_real_git_removal_fixture(name: &str) -> (RemovalFixture, crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext){
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
+        bytes_as_hexadecimal,
+        path_as_hexadecimal,
+    };
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+        ORIGIN_CREATETXG,
+        ORIGIN_DATASET_GUID,
+    };
+    let root: PathBuf = fixture(&format!("under-claim-real-git-{name}"));
+    let main: PathBuf = repository(root.as_path(), "main");
+    let tracked: PathBuf = main.join("tracked.txt");
+    std::fs::write(tracked.as_path(), b"tracked\n").expect("a tracked file");
+    git(main.as_path(), &["add", "--", "tracked.txt"]);
+    git(main.as_path(), &["commit", "--quiet", "--message=initial"]);
+    let slot: PathBuf = root.join(SLOT);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            slot.to_str().expect("a UTF-8 slot path"),
+        ],
+    );
+    let common: PathBuf = main.join(".git");
+    let registration: PathBuf = common.join("worktrees").join(SLOT);
+    let origin_own_name: &str = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::ORIGIN_OWN_NAME;
+    let full_origin: String = format!("{ORIGIN_DATASET}@{origin_own_name}");
+    let repository_identity: FolderIdentity =
+        FolderIdentity::of_folder(common.as_path()).expect("the common directory's identity");
+    let slot_identity: FolderIdentity =
+        FolderIdentity::of_folder(slot.as_path()).expect("the slot's identity");
+    let registration_identity: FolderIdentity =
+        FolderIdentity::of_folder(registration.as_path()).expect("the registration's identity");
+    let lines: Vec<String> = vec![
+        String::from(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::BINDING_HEADER),
+        String::from("claim=1"),
+        String::from("nonce=00112233445566778899aabbccddeeff"),
+        format!("request=branch {}", bytes_as_hexadecimal(b"main")),
+        String::from("phase=filled"),
+        format!("checkoutDataset={ORIGIN_DATASET}"),
+        format!("checkoutDatasetGuid={ORIGIN_DATASET_GUID}"),
+        format!("repository={}", path_as_hexadecimal(common.as_path())),
+        format!("repositoryIdentity={}", repository_identity.encode()),
+        format!("slot={}", path_as_hexadecimal(slot.as_path())),
+        format!("slotIdentity={}", slot_identity.encode()),
+        format!("registration={}", path_as_hexadecimal(registration.as_path())),
+        format!("registrationIdentity={}", registration_identity.encode()),
+        format!("pool={POOL}"),
+        format!("poolGuid={POOL_GUID}"),
+        format!("originSnapshot={full_origin}"),
+        format!("originSnapshotGuid={ORIGIN_SNAPSHOT_GUID}"),
+        format!("originSnapshotCreatetxg={ORIGIN_CREATETXG}"),
+        format!("originDataset={ORIGIN_DATASET}"),
+        format!("originDatasetGuid={ORIGIN_DATASET_GUID}"),
+        format!("cloneDataset={CLONE}"),
+        format!("cloneGuid={CLONE_GUID}"),
+        format!("cloneCreatetxg={CLONE_CREATETXG}"),
+        format!("pointer={}", bytes_as_hexadecimal(b"gitdir: /nowhere\n")),
+    ];
+    let fixture_value: RemovalFixture = RemovalFixture {
+        common_dir: common.clone(),
+        slot_path: slot,
+        registration,
+        binding_lines: lines,
+        origin_snapshot: full_origin,
+    };
+    fixture_value.write_the_binding();
+    fixture_value.write_the_origin_inventory();
+    let mut context = git_context();
+    context.common_dir = Some(common);
+    return (fixture_value, context);
+}
+
+/// What:
+///  A commit made on a detached `HEAD` during the wait for the claim is kept by the check after the wait.
+#[test]
+fn a_commit_on_a_detached_head_during_the_claim_wait_is_kept() {
+    let (fixture, context) = a_real_git_removal_fixture("detached-commit");
+    let cleanliness = ACleanlinessWithGitContext {
+        context: &context,
+    };
+    let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let mounts = AMutableMounts::holding_the_clone_at(&fixture);
+    let holder = hold_the_slots_claim_until_released(fixture.common());
+    let slot_path: PathBuf = fixture.slot_path.clone();
+    let wait = a_short_claim_wait().with_wait_hook(Box::new(move || {
+        git(
+            slot_path.as_path(),
+            &["checkout", "--quiet", "--detach", "HEAD"],
+        );
+        git(
+            slot_path.as_path(),
+            &["commit", "--quiet", "--allow-empty", "--message=late"],
+        );
+        holder.release();
+    }));
+    let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unmount = a_done_unmount(&fixture);
+    let result = complete_the_typed_removal_under_the_claim(
+        &fixture,
+        &request,
+        &mounts,
+        &unmount,
+        Some(wait),
+        &looks,
+    );
+    let stop = result.expect_err("a commit on a detached HEAD during the wait keeps the worktree");
+    assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
+    assert!(
+        stop.message()
+            .contains("keeps Git work that a removal would destroy")
+            && stop.message().contains("detached HEAD")
+            && stop.message().contains("--force"),
+        "{}",
+        stop.message()
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no removal record was written"
+    );
+    assert!(the_claim_is_released(&fixture), "the claim is given back");
+    remove(fixture.common_dir.parent().expect("the fixture root"));
 }

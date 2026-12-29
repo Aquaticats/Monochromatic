@@ -142,6 +142,9 @@ pub(super) struct TheUnmountAndThePlan<'a> {
     /// The arm that names those values,
     /// and nothing for a way in that hands none.
     pub(super) values: Option<&'a dyn TheHoldersAForceEnds>,
+    /// The check made after a wait for the claim or for a holder at the unmount,
+    /// and nothing for a removal that makes no check.
+    pub(super) after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
 }
 
 /// What:
@@ -191,6 +194,11 @@ fn the_unmount_proof(
             && let Some(wait) = request.unmount.the_wait_under(request.force)
             && wait.another_try(request.slot, said.as_str())
         {
+            if let Some(check) = request.after_a_wait
+                && let Err(reason) = check()
+            {
+                return Err(RemovalStop::WorktreeKept(reason));
+            }
             continue;
         }
         return answered;
@@ -392,6 +400,7 @@ fn the_steps_of_a_resumed_plan(
             clone_guid,
             folder: &folder,
             clone_mounted_nowhere,
+            after_a_wait: request.after_a_wait,
         },
         &mut plan,
     )?;

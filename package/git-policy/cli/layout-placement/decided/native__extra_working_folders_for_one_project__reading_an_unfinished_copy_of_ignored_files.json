@@ -1,0 +1,26 @@
+{
+  "native/extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_unfilled_record_words.rs": {
+    "crate": "cli",
+    "folder": "reading_an_unfinished_copy_of_ignored_files",
+    "file": "worktree_copy_unfilled_record_words",
+    "why": "The words and bytes of one record, which every other file of this folder reads or names."
+  },
+  "native/extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_unfilled_record_reading.rs": {
+    "crate": "cli",
+    "folder": "reading_an_unfinished_copy_of_ignored_files",
+    "file": "worktree_copy_unfilled_record_reading",
+    "why": "It reads one record file and the records of one repository, for the copy that goes on and for the removal that asks."
+  },
+  "native/extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_unfilled_record_where_it_stands.rs": {
+    "crate": "cli",
+    "folder": "reading_an_unfinished_copy_of_ignored_files",
+    "file": "worktree_copy_unfilled_record_where_it_stands",
+    "why": "It answers which records still describe a worktree that is there, which the question about one worktree rests on."
+  },
+  "native/extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_source_still_being_filled.rs": {
+    "crate": "cli",
+    "folder": "reading_an_unfinished_copy_of_ignored_files",
+    "file": "worktree_copy_source_still_being_filled",
+    "why": "It answers whether one worktree is still being filled, which a copy asks about its source and a removal asks about the worktree it would destroy."
+  }
+}
