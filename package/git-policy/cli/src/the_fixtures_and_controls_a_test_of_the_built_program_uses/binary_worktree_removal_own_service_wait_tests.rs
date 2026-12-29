@@ -482,7 +482,9 @@ fn a_removal_with_only_a_foreign_program_keeps_todays_answer() {
         &["worktree", "add", "--quiet", "-b", "one", "../one"],
     );
     let one: PathBuf = fixture.root.join("one");
-    let listed: PathBuf = std::fs::canonicalize(one.as_path()).unwrap_or_else(|_| one.clone());
+    let listed: PathBuf = std::fs::canonicalize(one.as_path()).unwrap_or_else(|_| {
+        return one.clone();
+    });
     let mut foreign: Child = start_foreign(one.as_path());
     let foreign_pid: u32 = foreign.id();
     let removed: Observed = run_in_runtime(
