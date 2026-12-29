@@ -184,7 +184,7 @@ impl SlotRouteState {
             } => "pending removal",
             SlotRouteState::KnownUnmountedClone {
                 ..
-            } => "known unmounted clone",
+            } => "absent clone",
             SlotRouteState::MountedManagedClone {
                 ..
             } => "mounted managed clone",
