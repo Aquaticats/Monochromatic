@@ -529,6 +529,7 @@ fn repo_with_differently_named_upstream(root: &Path) -> (PathBuf, PathBuf, Strin
 fn a_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
     let root = fixture("ap-renamed-upstream");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    let before = remote_refs(&remote);
     let tracked_before = remote_tip(&remote, default.as_str());
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
@@ -545,6 +546,13 @@ fn a_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
         remote_tip(&remote, default.as_str()),
         tracked_before,
         "the branch it tracks did not move"
+    );
+    let mut expected_after: BTreeMap<String, String> = before.clone();
+    expected_after.insert(String::from("refs/heads/feature"), landed.clone());
+    assert_eq!(
+        remote_refs(&remote),
+        expected_after,
+        "nothing else at the remote changed"
     );
     assert!(
         !result.shown.contains("was not pushed"),
@@ -693,16 +701,9 @@ fn a_differently_named_upstream_under_push_default_simple_is_pushed_under_its_ow
     remove(&root);
 }
 
-/// A branch whose own name is the last segment of the branch it tracks still goes to its own name,
-/// because the refs are compared whole and not by their last segments;
-/// the branch it tracks stays where it was.
-/// Why a control of its own:
-///  the branch and its upstream differ by more than one path segment here,
-///  and `main` against `release/main` is the shape a comparison of last segments would send to `release/main`,
-///  so an edit that compared those would keep every control green whose fixture differs by one name only.
-#[test]
-fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_pushed_under_its_own_name() {
-    let root = fixture("ap-upstream-ends-with-the-branch");
+/// A repository whose local `main` tracks `origin/release/main`,
+/// with `release/main` on the remote.
+fn repo_with_main_tracking_release_main(root: &Path) -> (PathBuf, PathBuf) {
     let repo = root.join("repo");
     let remote = root.join("remote.git");
     bare_remote_with_hook(&remote);
@@ -715,7 +716,6 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_pushed_under_its_o
         &repo,
         &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
     );
-    // A second branch on the remote whose last segment is the name of the local branch made below.
     git(
         &repo,
         &["push", "--quiet", "origin", "HEAD:refs/heads/release/main"],
@@ -732,12 +732,121 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_pushed_under_its_o
             "origin/release/main",
         ],
     );
+    return (repo, remote);
+}
+
+/// A branch named `main` that follows `origin/release/main` is left out when `origin/HEAD` is missing,
+/// because `main` then counts as the remote's default branch and the branch does not follow it;
+/// the note says why and names the two commands,
+/// and nothing at the remote changed.
+#[test]
+fn a_branch_named_main_following_another_branch_is_left_out_without_a_remote_head() {
+    let root = fixture("ap-main-follows-release-main");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
+    let before = remote_refs(&remote);
+    commit_change(&repo, "work on a branch named main\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing at the remote changed"
+    );
+    for needle in [
+        "main",
+        "release/main",
+        "default branch",
+        "`git push -- origin HEAD:release/main`",
+        "`git push -- origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "main@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
+    remove(&root);
+}
+
+/// The same branch is left out when `origin/HEAD` names `main` as the remote's default branch.
+#[test]
+fn a_branch_named_main_following_another_branch_is_left_out_when_origin_head_names_main() {
+    let root = fixture("ap-main-follows-release-main-head-main");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
+    git(
+        &repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    let before = remote_refs(&remote);
+    commit_change(&repo, "work on a branch named main\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing at the remote changed"
+    );
+    for needle in [
+        "main",
+        "release/main",
+        "default branch",
+        "`git push -- origin HEAD:release/main`",
+        "`git push -- origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "main@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
+    remove(&root);
+}
+
+/// When `origin/HEAD` names `trunk`,
+/// `main` is an ordinary branch and is pushed under its own name,
+/// while the branch it tracks stays where it was.
+#[test]
+fn a_branch_named_main_following_another_branch_is_pushed_under_its_own_name_when_origin_head_names_trunk()
+ {
+    let root = fixture("ap-main-follows-release-main-head-trunk");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
+    git(
+        &repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/trunk",
+        ],
+    );
     let tracked_before = remote_tip(&remote, "release/main");
     commit_change(&repo, "work on a branch named main\n");
     let landed = head_oid(&repo);
     let (attempted, err) = run(&repo, &landed);
     let result = attempted.expect("auto-push");
     assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
     assert_eq!(
         remote_tip(&remote, "main").as_deref(),
         Some(landed.as_str()),

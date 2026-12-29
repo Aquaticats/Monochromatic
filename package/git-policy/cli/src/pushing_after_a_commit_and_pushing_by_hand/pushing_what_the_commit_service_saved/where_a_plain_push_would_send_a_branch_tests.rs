@@ -219,11 +219,14 @@ enum ExpectedDestination {
 struct DestinationRow {
     /// Test-name part.
     name: &'static str,
+    /// The local branch this row pushes,
+    /// as its short name.
+    branch: &'static str,
     /// Git arguments,
     /// after `git`,
     /// that write this row's settings.
     settings: &'static [&'static [&'static str]],
-    /// The answer expected for `feature` under these settings.
+    /// The answer expected for the branch under these settings.
     expected: ExpectedDestination,
     /// The ref the reconcile reads as the destination,
     /// or nothing when the settings name none.
@@ -234,42 +237,49 @@ struct DestinationRow {
 const DESTINATION_ROWS: &[DestinationRow] = &[
     DestinationRow {
         name: "push.default-unset",
+        branch: "feature",
         settings: &[],
         expected: ExpectedDestination::Push("refs/heads/feature"),
         destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-simple",
+        branch: "feature",
         settings: &[&["config", "push.default", "simple"]],
         expected: ExpectedDestination::Push("refs/heads/feature"),
         destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-upstream",
+        branch: "feature",
         settings: &[&["config", "push.default", "upstream"]],
         expected: ExpectedDestination::Push("refs/heads/main"),
         destination: Some("refs/heads/main"),
     },
     DestinationRow {
         name: "push.default-nothing",
+        branch: "feature",
         settings: &[&["config", "push.default", "nothing"]],
         expected: ExpectedDestination::Skip("`push.default` is `nothing`"),
         destination: None,
     },
     DestinationRow {
         name: "push.default-current",
+        branch: "feature",
         settings: &[&["config", "push.default", "current"]],
         expected: ExpectedDestination::Push("refs/heads/feature"),
         destination: Some("refs/heads/feature"),
     },
     DestinationRow {
         name: "push.default-matching",
+        branch: "feature",
         settings: &[&["config", "push.default", "matching"]],
         expected: ExpectedDestination::Matching,
         destination: None,
     },
     DestinationRow {
         name: "remote-push-refspec",
+        branch: "feature",
         settings: &[&[
             "config",
             "remote.origin.push",
@@ -280,18 +290,21 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
     },
     DestinationRow {
         name: "mirror",
+        branch: "feature",
         settings: &[&["config", "remote.origin.mirror", "true"]],
         expected: ExpectedDestination::Skip("remote.origin.mirror"),
         destination: None,
     },
     DestinationRow {
         name: "remote-dot",
+        branch: "feature",
         settings: &[&["config", "branch.feature.remote", "."]],
         expected: ExpectedDestination::Skip("no remote to push to"),
         destination: None,
     },
     DestinationRow {
         name: "several-merge-values",
+        branch: "feature",
         settings: &[&[
             "config",
             "--add",
@@ -303,8 +316,19 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
     },
     DestinationRow {
         name: "merge-is-not-a-full-ref",
+        branch: "feature",
         settings: &[&["config", "branch.feature.merge", "main"]],
         expected: ExpectedDestination::Skip("not a branch under `refs/heads`"),
+        destination: None,
+    },
+    DestinationRow {
+        name: "branch-named-default-follows-another",
+        branch: "main",
+        settings: &[
+            &["config", "branch.main.remote", "origin"],
+            &["config", "branch.main.merge", "refs/heads/release/main"],
+        ],
+        expected: ExpectedDestination::Skip("default branch"),
         destination: None,
     },
 ];
@@ -350,10 +374,11 @@ fn push_destination_decision_table_for_a_differently_named_upstream() {
         for setting in row.settings {
             git(&root, *setting);
         }
+        let branch_ref: String = format!("refs/heads/{}", row.branch);
         let named: NamedPush =
-            named_push(&context, "refs/heads/feature").expect("the settings read");
+            named_push(&context, branch_ref.as_str()).expect("the settings read");
         let destination: Option<Destination> =
-            read_destination(&context, "refs/heads/feature").expect("the settings read");
+            read_destination(&context, branch_ref.as_str()).expect("the settings read");
         match row.expected {
             ExpectedDestination::Push(target) => {
                 assert_eq!(
