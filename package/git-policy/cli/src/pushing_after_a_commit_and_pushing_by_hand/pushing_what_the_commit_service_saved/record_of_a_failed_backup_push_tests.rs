@@ -1768,6 +1768,10 @@ fn topic_repository(
     std::fs::write(repo.join("b.txt"), "topic\n").expect("b.txt");
     git(&repo, &["add", "b.txt"]);
     git(&repo, &["commit", "--quiet", "--message=topic"]);
+    git(
+        &repo,
+        &["branch", "--quiet", "--set-upstream-to=origin/main", "topic"],
+    );
     let commit: String = git_text(&repo, &["rev-parse", "HEAD"]);
     if reached_origin_main {
         git(&repo, &["switch", "--quiet", "main"]);
@@ -1781,6 +1785,107 @@ fn topic_repository(
     }
     let git_dir: PathBuf = repo.join(".git");
     return TopicRepository {
+        root,
+        repo,
+        git_dir,
+        commit,
+    };
+}
+
+/// What:
+///  A repository whose `release` branch follows `origin/main`,
+///  and,
+///  when `main_carries_the_commit` is true,
+///  whose `main` carries one commit that was pushed and that `release` fast-forwarded to,
+///  so `origin/main` holds the commit and `origin/release` does not.
+/// Why:
+///  This is the case the truthful notice is worded for:
+/// `git merge --ff-only main` on `release`,
+/// whose push to `origin/release` was refused or got no connection.
+struct ReleaseRepository {
+    root: PathBuf,
+    repo: PathBuf,
+    git_dir: PathBuf,
+    commit: String,
+}
+
+/// The release repository whose commit `origin/main` already holds.
+fn release_repository(name: &str) -> ReleaseRepository {
+    return release_repository_of(name, true);
+}
+
+/// The release repository,
+/// with `main_carries_the_commit` saying whether `origin/main` carries the commit.
+fn release_repository_of(
+    name: &str,
+    main_carries_the_commit: bool,
+) -> ReleaseRepository {
+    let root: PathBuf = fixture(name);
+    let remote: PathBuf = root.join("remote.git");
+    git(
+        &root,
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            remote.to_str().expect("UTF-8"),
+        ],
+    );
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("repository directory");
+    git(&repo, &["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a.txt");
+    git(&repo, &["add", "a.txt"]);
+    git(&repo, &["commit", "--quiet", "--message=base"]);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(
+        &repo,
+        &["switch", "--quiet", "--create", "release", "--track", "origin/main"],
+    );
+    let commit: String = if main_carries_the_commit {
+        git(&repo, &["switch", "--quiet", "main"]);
+        std::fs::write(repo.join("b.txt"), "release\n").expect("b.txt");
+        git(&repo, &["add", "b.txt"]);
+        git(&repo, &["commit", "--quiet", "--message=release"]);
+        git(&repo, &["push", "--quiet", "origin", "main"]);
+        let commit: String = git_text(&repo, &["rev-parse", "HEAD"]);
+        git(&repo, &["switch", "--quiet", "release"]);
+        git(&repo, &["merge", "--quiet", "--ff-only", "main"]);
+        assert_eq!(
+            git_text(&repo, &["rev-parse", "HEAD"]),
+            commit,
+            "release fast-forwarded to the commit on main"
+        );
+        commit
+    } else {
+        std::fs::write(repo.join("b.txt"), "release\n").expect("b.txt");
+        git(&repo, &["add", "b.txt"]);
+        git(&repo, &["commit", "--quiet", "--message=release"]);
+        git_text(&repo, &["rev-parse", "HEAD"])
+    };
+    if main_carries_the_commit {
+        assert_eq!(
+            git_text(&repo, &["rev-parse", "refs/remotes/origin/main"]),
+            commit,
+            "the commit is in refs/remotes/origin/main"
+        );
+    } else {
+        let remote_main: String = git_text(&repo, &["rev-parse", "refs/remotes/origin/main"]);
+        assert_ne!(
+            remote_main, commit,
+            "the commit is not in refs/remotes/origin/main"
+        );
+    }
+    let git_dir: PathBuf = repo.join(".git");
+    return ReleaseRepository {
         root,
         repo,
         git_dir,
@@ -1848,15 +1953,18 @@ fn move_record_to_the_orphans(
 }
 
 /// A skipped push record whose commit reached `refs/remotes/origin/main` through another branch
-/// is not shown and is gone afterwards.
+/// is shown once and says that the branch was not pushed where its own destination was,
+/// that the commit itself is on `origin/main`,
+/// and the command that publishes the branch.
 #[test]
-fn a_skipped_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {
+fn a_skipped_push_record_whose_commit_reached_origin_main_tells_the_branch_was_not_pushed() {
     let world: TopicRepository = topic_repository("notice-skipped-reached-origin-main", true);
+    let said: &str = "the branch tracks main, so no destination could be named";
     record_push_skip(
         world.git_dir.as_path(),
         "refs/heads/topic",
         world.commit.as_str(),
-        "the branch tracks main, so no destination could be named",
+        said,
     )
     .expect("recorded");
     let record: PathBuf = notice_directory(world.git_dir.as_path())
@@ -1864,11 +1972,28 @@ fn a_skipped_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_go
     assert!(record.exists(), "the record was written");
     let shown: Vec<String> =
         notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the notice is shown once: {shown:?}");
+    let text: &str = shown[0].as_str();
+    for expected in [
+        "branch topic",
+        world.commit.as_str(),
+        "was not pushed to origin/topic",
+        "The commit itself is on the remote branch origin/main",
+        "no work is at risk",
+        "git push -- origin topic",
+        said,
+    ] {
+        assert!(text.contains(expected), "missing {expected:?} in: {text}");
+    }
     assert!(
-        shown.is_empty(),
-        "the commit is in refs/remotes/origin/main, so no notice: {shown:?}"
+        !text.contains("exists only on this computer"),
+        "the commit is on origin/main: {text}"
     );
-    assert!(!record.exists(), "the record ends without a word");
+    assert!(!record.exists(), "the shown record is gone");
+    assert!(
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path()).is_empty(),
+        "it is shown once"
+    );
     remove(world.root.as_path());
 }
 
@@ -1917,16 +2042,19 @@ fn a_skipped_push_record_whose_commit_no_remote_tracking_reference_has_is_shown(
 }
 
 /// A refused push record whose commit reached `refs/remotes/origin/main` through another branch
-/// is not shown and is gone afterwards.
+/// is shown once and says that the branch was not pushed where its own destination was,
+/// that the commit itself is on `origin/main`,
+/// and the command that publishes the branch.
 #[test]
-fn a_refused_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {
+fn a_refused_push_record_whose_commit_reached_origin_main_tells_the_branch_was_not_pushed() {
     let world: TopicRepository = topic_repository("notice-refused-reached-origin-main", true);
+    let said: &str = "the server refused it";
     record_push_failure(
         world.git_dir.as_path(),
         "refs/heads/topic",
         world.commit.as_str(),
         PushOutcome::Refused,
-        "the server refused it",
+        said,
     )
     .expect("recorded");
     let record: PathBuf = notice_directory(world.git_dir.as_path())
@@ -1934,11 +2062,28 @@ fn a_refused_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_go
     assert!(record.exists(), "the record was written");
     let shown: Vec<String> =
         notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the notice is shown once: {shown:?}");
+    let text: &str = shown[0].as_str();
+    for expected in [
+        "branch topic",
+        world.commit.as_str(),
+        "was not pushed to origin/topic",
+        "The commit itself is on the remote branch origin/main",
+        "no work is at risk",
+        "git push -- origin topic",
+        said,
+    ] {
+        assert!(text.contains(expected), "missing {expected:?} in: {text}");
+    }
     assert!(
-        shown.is_empty(),
-        "the commit is in refs/remotes/origin/main, so no notice: {shown:?}"
+        !text.contains("exists only on this computer"),
+        "the commit is on origin/main: {text}"
     );
-    assert!(!record.exists(), "the record ends without a word");
+    assert!(!record.exists(), "the shown record is gone");
+    assert!(
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path()).is_empty(),
+        "it is shown once"
+    );
     remove(world.root.as_path());
 }
 
@@ -2036,5 +2181,193 @@ fn an_orphaned_skipped_record_whose_commit_no_remote_tracking_reference_has_is_s
     assert_eq!(shown.len(), 1, "the record is shown: {shown:?}");
     assert!(shown[0].contains("was not made"), "{}", shown[0]);
     assert!(shown[0].contains(world.commit.as_str()), "{}", shown[0]);
+    remove(world.root.as_path());
+}
+
+/// What:
+///  The case the truthful notice is worded for:
+///  `git merge --ff-only main` on `release`,
+///  whose push to `origin/release` was refused while `origin/main` holds the commit.
+/// Why:
+///  The commit is safe on `origin/main`,
+///  so the notice must not say it exists only here,
+///  and must still tell the person that `release` was not published there.
+#[test]
+fn a_failed_push_whose_commit_is_on_another_remote_branch_tells_the_branch_was_not_pushed() {
+    let world: ReleaseRepository = release_repository("notice-release-on-main");
+    let said: &str = "! [rejected] release -> release (non-fast-forward)";
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        said,
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/release", world.commit.as_str()));
+    assert!(record.exists(), "the record was written");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the notice is shown once: {shown:?}");
+    let text: &str = shown[0].as_str();
+    for expected in [
+        "branch release",
+        world.commit.as_str(),
+        "was not pushed to origin/release",
+        "The commit itself is on the remote branch origin/main",
+        "no work is at risk",
+        "git push -- origin release",
+        said,
+    ] {
+        assert!(text.contains(expected), "missing {expected:?} in: {text}");
+    }
+    assert!(
+        !text.contains("exists only on this computer"),
+        "the commit is on origin/main: {text}"
+    );
+    assert!(!record.exists(), "the shown record is gone");
+    assert!(
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path()).is_empty(),
+        "it is shown once"
+    );
+    remove(world.root.as_path());
+}
+
+/// A failed push record of a branch that no longer exists here
+/// is gone without a word once its commit is on another remote branch,
+/// because nothing is left to publish.
+#[test]
+fn a_failed_push_of_a_landed_branch_that_is_gone_is_not_shown_and_is_gone() {
+    let world: ReleaseRepository = release_repository("notice-release-landed-gone");
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        "the server refused it",
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/release", world.commit.as_str()));
+    git(&world.repo, &["switch", "--quiet", "main"]);
+    git(
+        &world.repo,
+        &["branch", "--quiet", "--delete", "--force", "release"],
+    );
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the branch is gone and its commit is on origin/main: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// A failed push record whose worktree went because its work landed
+/// is gone without a word once its commit is on another remote branch,
+/// because nothing is left to publish from that worktree.
+#[test]
+fn a_failed_push_record_of_a_worktree_whose_work_landed_is_not_shown_and_is_gone() {
+    let world: ReleaseRepository = release_repository("notice-release-landed-worktree");
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        "the server refused it",
+    )
+    .expect("recorded");
+    move_record_to_the_orphans(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+    );
+    let record: PathBuf = world
+        .git_dir
+        .join(ORPHAN_NOTICE_DIRECTORY)
+        .join(record_name("refs/heads/release", world.commit.as_str()));
+    let shown: Vec<String> =
+        orphan_notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the worktree went with its work landed and the commit is on origin/main: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// A failed push record whose own destination holds the commit
+/// is gone without a word,
+/// as it was before.
+#[test]
+fn a_failed_push_whose_own_destination_holds_the_commit_is_not_shown_and_is_gone() {
+    let world: ReleaseRepository = release_repository("notice-release-published");
+    git(&world.repo, &["push", "--quiet", "origin", "release"]);
+    assert_eq!(
+        git_text(&world.repo, &["rev-parse", "refs/remotes/origin/release"]),
+        world.commit,
+        "the branch's own destination holds the commit"
+    );
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        "the server refused it",
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/release", world.commit.as_str()));
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert!(
+        shown.is_empty(),
+        "the branch's own destination holds the commit: {shown:?}"
+    );
+    assert!(!record.exists(), "the record ends without a word");
+    remove(world.root.as_path());
+}
+
+/// A failed push record whose commit no remote-tracking reference holds
+/// is shown once with the words it had before,
+/// which say the commit exists only on this computer.
+#[test]
+fn a_failed_push_whose_commit_no_reference_holds_is_shown_as_before() {
+    let world: ReleaseRepository = release_repository_of("notice-release-not-on-remote", false);
+    let said: &str = "the server refused it";
+    record_push_failure(
+        world.git_dir.as_path(),
+        "refs/heads/release",
+        world.commit.as_str(),
+        PushOutcome::Refused,
+        said,
+    )
+    .expect("recorded");
+    let record: PathBuf = notice_directory(world.git_dir.as_path())
+        .join(record_name("refs/heads/release", world.commit.as_str()));
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(
+        shown,
+        vec![push_failure_text(
+            "refs/heads/release",
+            world.commit.as_str(),
+            PushOutcome::Refused,
+            said
+        )],
+        "the notice is the one it was before"
+    );
+    assert!(
+        shown[0].contains("exists only on this computer"),
+        "the words say the commit is only here: {}",
+        shown[0]
+    );
+    assert!(!record.exists(), "the shown record is gone");
+    assert!(
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path()).is_empty(),
+        "it is shown once"
+    );
     remove(world.root.as_path());
 }
