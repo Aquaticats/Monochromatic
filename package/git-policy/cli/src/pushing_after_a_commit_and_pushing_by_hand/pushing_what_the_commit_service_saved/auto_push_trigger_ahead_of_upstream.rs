@@ -18,12 +18,13 @@
 //! ```
 
 /// Import the rule that names the remote a push of a branch goes to,
-/// the settings read from the listing,
+/// the settings and the single values read from the listing,
 /// and the destination those settings name.
 use super::auto_push_destination_by_push_default::{
     destination_of,
     left_out_for_a_simple_push,
 };
+use super::auto_push_destination_config_values::last_listed_entry;
 use super::auto_push_destination_settings::{
     PushSettings,
     is_the_address_of_origin,
@@ -108,22 +109,6 @@ fn branch_values(
     return found;
 }
 
-/// The last value of `key` in the configuration listing,
-/// empty when it is not set.
-fn last_listed(
-    listed: &[ListedEntry],
-    key: &str,
-) -> String {
-    let mut found: String = String::new();
-    for item in listed {
-        if item.entry.key == key {
-            found = String::from_utf8_lossy(item.entry.value.as_deref().unwrap_or_default())
-                .into_owned();
-        }
-    }
-    return found;
-}
-
 /// The tip the remote-tracking reference of the branch's push destination holds,
 /// nothing when that reference does not exist yet or the settings name no upstream at all,
 /// or the step that found an upstream that is not a single plain one on a remote,
@@ -181,12 +166,12 @@ fn destination_tip(
         // ```
         let push_remote: String = push_remote_of(
             [
-                last_listed(
+                last_listed_entry(
                     listed.as_slice(),
                     format!("branch.{name}.pushremote").as_str(),
                 ),
-                last_listed(listed.as_slice(), "remote.pushdefault"),
-                last_listed(listed.as_slice(), format!("branch.{name}.remote").as_str()),
+                last_listed_entry(listed.as_slice(), "remote.pushdefault"),
+                last_listed_entry(listed.as_slice(), format!("branch.{name}.remote").as_str()),
             ],
             listed.iter().any(is_the_address_of_origin),
         );
