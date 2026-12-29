@@ -350,7 +350,12 @@
       "kind": "rust-catalog",
       "id": "rust-catalog",
       "catalog": "rust-catalog.toml",
-      "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
+      // CI checks out no games. A dependency used only by a game would be pruned there on every check.
+      // Match every category except the exact name "game". Globset matches each path segment separately.
+      "manifests": [
+        "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/Cargo.toml",
+        "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/*/Cargo.toml",
+      ],
     },
     // package.json metadata, owned from where each file sits: the repository object and the homepage link both
     // derive from the directory, so the pre-transfer URL cannot come back (issue 1124). Each shape is handled

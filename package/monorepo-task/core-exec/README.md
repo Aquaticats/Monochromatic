@@ -2054,6 +2054,22 @@ builds and tests chosen among the fast-subset tasks
 see "Amended on 2026-12-24" of that page),
 and other operating systems only where relevant.
 
+### Games run locally
+
+Put a game and everything built only for it under `package/game/<name>/`.
+Run the local Pants targets in its README.
+A push or pull request confined to that category skips the push checks.
+A merge group has no path filter,
+so the scope step compares its base with its head before starting the plan.
+A manual request naming a game reports how to run it locally.
+
+The [CI path filter](src/ci-repository-paths.ts) removes games from both changed paths and entire commit trees.
+That covers mixed changes,
+scheduled runs and manual checks of the whole tree.
+The quick checks and [workspace setup](../../../.github/actions/pants-setup/action.yml)
+also leave games out of the working directory for tools that walk the filesystem.
+Shared code outside the category keeps its own checks.
+
 ### The workflow
 
 `.github/workflows/push-checks.yml` is the one workflow every push check runs.

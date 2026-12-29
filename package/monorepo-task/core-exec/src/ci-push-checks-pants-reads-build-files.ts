@@ -11,6 +11,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
   runProgram,
@@ -70,6 +71,7 @@ const LIST_EVERY_TARGET: readonly string[] = [
  ```
  */
 export function isReadByPantsList(path: string,): boolean {
+  if (!isCiPath(path,)) return false;
   /**
    The file's name.
    */

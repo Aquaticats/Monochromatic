@@ -15,6 +15,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
 import {
   mkdir,
   readFile,
@@ -151,6 +152,8 @@ async function listWholeTreeEntries(
       'ls-files',
       '--stage',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     cwd,
   },);
