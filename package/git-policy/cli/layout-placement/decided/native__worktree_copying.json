@@ -40,5 +40,11 @@
     "folder": "copying_ignored_files_into_a_stage",
     "file": "worktree_copy_amount",
     "why": "Counts what a copy would take with the stage's own walk, so it stands beside the stage."
+  },
+  "native/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_bound_slots_removal_refusals.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "a_bound_slots_removal_refusals",
+    "why": "It holds the refusals an unforced removal of a mounted clone gives before it reads cleanliness, beside the removal of the bound clone that calls them."
   }
 }

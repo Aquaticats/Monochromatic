@@ -16,5 +16,11 @@
     "folder": "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
     "file": "worktree_landed_ignored_file_comparisons",
     "why": "The reading of a landed worktree's ignored files asks this comparison for a remembered answer or a fresh read without memory."
+  },
+  "native/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/worktree_landed_ignored_kept_trash_files.rs": {
+    "crate": "cli",
+    "folder": "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
+    "file": "worktree_landed_ignored_kept_trash_files",
+    "why": "The reading of a landed worktree's ignored files asks it for the files a worktree add set aside into its trash, which are the person's work when the worktree would be removed."
   }
 }
