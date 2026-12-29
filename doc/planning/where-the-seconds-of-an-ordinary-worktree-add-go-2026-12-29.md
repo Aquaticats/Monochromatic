@@ -76,6 +76,29 @@ if a build started at once cannot reuse copied build state in the default target
 A step that can run beside another is the conversion fence's source read beside the fill,
 which keeps the answer and the kill states unchanged.
 
+The owner's reading of `add_fill.rs:271` onward is right:
+`the_restore_still_runs` asks only whether the private index or the copied `.git` still stands,
+never whether the source's HEAD tree equals the requested tree or whether the files hold it.
+All three logs print `Preparing worktree (detached HEAD 31f9d6ec542)`,
+the owner reports that commit as the main folder's own HEAD,
+and the source line names two uncommitted paths,
+the first an untracked folder;
+the restore ran anyway.
+When the requested tree equals the source's HEAD tree,
+every tracked file is proven to hold that tree's bytes at the capture,
+and the clone is proved equal to the capture,
+the tracked reset and its result proof have nothing to do.
+That is the new Candidate 1,
+which would save up to the restore's 826,
+810 and 805 ms,
+with the reset portion alone measured at 420,
+419 and 420 ms and the proof portion at 224,
+215 and 211 ms;
+the 606,
+591 and 606 ms before the restore stays for the private index,
+the untracked list,
+the ignored list and the set-aside of files another writer changed.
+
 ## The measured numbers
 
 The three adds were run in the real repository under 0.6.1-alpha.151 on 2026-12-29.
@@ -445,7 +468,314 @@ matching the item from first `packageRepair` to final `packageRepair`.
     Cargo reads each workspace's manifests and lock;
     no walk of the worktree's files.
 
+### The restore when the clone already holds the requested tree
+
+The owner's reading is right.
+`the_restore_still_runs` (`add_fill_restore.rs:67` to `:77`) returns false only after the exchange,
+after the worktree's own index already stands,
+or when the exchange was prepared.
+Otherwise it returns true when `index.pending` exists
+or the copied `.git` is a directory.
+It never reads the source's HEAD tree,
+the requested tree,
+or the source's changes.
+`add_fill.rs:292` to `:295` calls `restore_the_clone` whenever it answers true.
+The capture records both `head` and `source_head`
+(`add_capture.rs:389` to `:403`),
+and the record writes and reads them
+(`add_capture_record.rs:95` to `:96`,
+`:174` to `:175`),
+but no fill step compares them or their trees.
+
+Under three conditions,
+the tracked rewrite and its own proof have nothing to do:
+
+- (a) the source's HEAD tree is the requested commit's tree;
+- (b) every tracked file of the source holds that tree's bytes at the capture;
+- (c) the clone is proved equal to the capture.
+
+The source's index also has to equal that tree for the reset to have nothing to do;
+the clean check already proves that before it walks files
+(`worktree_clean_tracked_proof.rs:247` to `:253`),
+and in these adds the refusal was a file as new as the index,
+which comes after that index-against-tree check.
+
+With (a),
+(b),
+(c) and that index equality,
+these parts of `restore_dirty_carrying` have nothing to do:
+
+- `remove_the_files_the_reset_cannot_see`
+  (`worktree_dirty_restore.rs:139` to `:177`) has no differing tracked file to remove.
+- `git read-tree --reset -u <the commit>`
+  (`worktree_dirty_restore.rs:316` to `:330`) has no path to write.
+  The logs give these two together as the reset portion,
+  from clean done to reset done:
+  420,
+  419 and 420 ms.
+- `prove_restored`
+  (`worktree_dirty_restore_proof.rs:119` to `:210`) checks the index against the tree,
+  the untracked names,
+  and the files against the index.
+  Its index and file checks add nothing after (a),
+  (b) and (c);
+  checking that the removed untracked entries are gone still stays.
+  The logs give the whole proof portion as 224,
+  215 and 211 ms,
+  without splitting those three calls.
+- The full-tree `git clean --force -d`
+  (`worktree_dirty_restore.rs:290` to `:310`) still has the source's untracked entries to remove,
+  so its effect does not vanish;
+  only the full-tree scan can shrink to targeted removal.
+  Its measured clean portion is 182,
+  176 and 174 ms.
+
+Everything else after `worktreeTrash` must still run:
+
+- `worktreeSnapshotPlaceholders`
+  (`worktree_snapshot_placeholders.rs:271` to `:321`) sweeps stand-ins when any exist;
+  these adds logged 0 and took 1,
+  1 and 0 ms.
+- `zfsPrivateIndex`
+  (`add_fill.rs:271` to `:289`,
+  `add_index.rs:89` to `:106`) builds `index.pending` with the derived extensions dropped and the checksum remade;
+  its cost is inside the 606,
+  591 and 606 ms before the restore and has no timestamp of its own.
+- `zfsCleanList`
+  (`add_fill_restore.rs:129` to `:132`) lists the clone's untracked entries;
+  it is still needed to find files another writer made during the add,
+  and its cost is inside the same 606,
+  591 and 606 ms.
+- `listed_ignored`
+  (`add_fill_restore.rs:141` to `:145`) still tells the set-aside walk which ignored entries are carried;
+  its cost is in the same row and not split.
+- `set_aside_who_wrote`
+  (`add_fill_restore.rs:146` to `:149`,
+  `add_fill_keep_the_writers_files.rs:37` to `:62`)
+  still walks the captured entries and the listed paths and moves every file
+  another writer changed since the capture into trash;
+  its cost is in the same 606,
+  591 and 606 ms.
+- The untracked entries of the source still have to leave the clone.
+  Today `git clean --force -d`
+  (`worktree_dirty_restore.rs:290` to `:310`)
+  removes them after `set_aside_who_wrote` leaves the source's own untracked baseline in place
+  (`add_fill_keep_the_writers_files.rs:45` to `:48`,
+  `:155` to `:169`),
+  and `prove_restored`'s untracked listing proves them gone
+  (`worktree_dirty_restore_proof.rs:137` to `:203`).
+  The source's status already names them in `ChangedPaths.untracked`
+  (`worktree_snapshot_source_changed_paths.rs:91` to `:102`,
+  `:306` to `:322`),
+  and the clone equals the capture.
+  The cheapest right way is to remove exactly those named entries through the clone's held handles,
+  keeping ignored entries and refusing a replaced object;
+  where one is a wholly untracked directory that may hold ignored entries,
+  Git can be run on that path alone with a literal pathspec.
+  That needs no `git clean` walk of the whole tree;
+  the logs give only the full clean's 182,
+  176 and 174 ms and do not measure a targeted removal.
+- Git's own conversion still has to run:
+  the attributes and blob-size fence
+  (`add_fill_conversion_write.rs:117` to `:121`),
+  the large-file decision (`:139` to `:143`),
+  the `git checkout-index` write (`:154` to `:160`) and the post-restore check (`:171` to `:174`).
+  Holding the tree's bytes does not prove the checkout's converted bytes,
+  and these took 1,916,
+  259 and 269 ms for the fence,
+  103,
+  83 and 84 ms for the large files,
+  72,
+  66 and 66 ms for the write,
+  and 38,
+  35 and 35 ms for the check.
+- The restore change record still has to be written for the conversion writes
+  (`add_fill_restore.rs:175` to `:184`),
+  the private index must still be published and swapped with the copied `.git`,
+  and the result must still be checked
+  (`add_fill.rs:307` to `:335`).
+
+### What makes condition (b) unproven today
+
+The preflight clean check refuses the first tracked file whose stat data cannot vouch for it
+without reading its content.
+`stat_finding` returns `Racy` when the stored modification time is at or after the index second
+(`worktree_clean_stat_verdicts.rs:363` to `:367`),
+with the sentence the logs show about a file as new as the index.
+The source check calls `check_clean` with no conversion environment
+(`worktree_clean.rs:176` to `:200`,
+`worktree_clean_tracked_proof.rs:375` to `:378`),
+which takes the stat-only walk
+(`worktree_clean_tracked_proof.rs:254` to `:260`),
+not the content walk (`:262` to `:274`).
+After every merge,
+pull or commit into the main folder,
+the index is written in the same second as the files it updates,
+so those files are racy;
+the wrapper stops on the first one and takes the dirty-source path
+(`worktree_snapshot_source.rs:425` to `:437`).
+`git status`,
+which the dirty path runs for its changed paths,
+settles a racily clean entry by content as Git does
+(`worktree_clean_content.rs:350` to `:352`);
+the owner's read of that output in these adds is two untracked entries and no tracked change,
+and the wrapper still sets `dirty` because it counts the untracked entries as changes.
+
+What it costs to read the content of exactly those files:
+Git's own content proof already exists as `ContentJudge::agrees`
+(`worktree_clean_content.rs:436` to `:495`):
+it reads a bounded file,
+hashes `blob <length>\0` plus its bytes in the repository's object format,
+and compares that name with the index entry's object name
+(`worktree_clean_content.rs:76` to `:87`,
+`:482` to `:488`).
+It refuses a path whose conversion rule or carriage return makes raw bytes inconclusive
+(`:468` to `:481`,
+`:489` to `:493`),
+and the largest file it reads is `CONTENT_LIMIT`,
+32 MiB
+(`:67` to `:69`,
+`:401` to `:409`).
+The capture already reads every tracked path whose stat data cannot vouch for it
+or that is racy,
+to take its SHA-256 digest
+(`add_capture.rs:321` to `:336`,
+`:416` to `:449`).
+So comparing those files with the tree needs no second file read if that same pass also computes
+or checks the repository object name;
+it needs the index entry's object name,
+which `StatEntry` does not carry today
+(`worktree_clean_stat_verdicts.rs:223` to `:230`),
+so the index would be parsed for the ids.
+The logs name one racy file and give neither the count nor the total bytes of the racy set,
+so the reading cost cannot be given in milliseconds from them.
+For a racy file that a conversion attribute or carriage return makes inconclusive,
+the content judge refuses,
+so that file or that source still takes the restore unless Git's own filtered hash settles it.
+
+### What the source's untracked entries need
+
+They are in the clone because the clone is a snapshot of the source working tree.
+Today `set_aside_who_wrote` keeps the source's baseline untracked entries
+(`add_fill_keep_the_writers_files.rs:45` to `:48`) and moves only entries written since into trash (`:205` to `:219`);
+then `git clean --force -d` removes the baseline untracked entries
+(`worktree_dirty_restore.rs:290` to `:310`) at the measured 182,
+176 and 174 ms,
+and `prove_restored` lists untracked names again to prove none remains
+(`worktree_dirty_restore_proof.rs:137` to `:203`).
+The source's own list is already in `ChangedPaths.untracked`,
+from the same `git status` that the dirty path runs
+(`worktree_snapshot_source_changed_paths.rs:306` to `:322`);
+in these adds it held two entries and the first was a folder.
+The cheapest right way is to delete exactly those recorded baseline paths from the clone
+through held directory handles after `set_aside_who_wrote` has moved anything newer,
+with the object check the restore already uses for paths it removes
+(`worktree_dirty_restore.rs:181` to `:207`),
+keeping ignored entries;
+if a baseline folder can hold ignored entries,
+run Git only on that path with a literal pathspec.
+Then no whole-tree clean walk is needed,
+and checking the baseline names are gone replaces the untracked proof;
+neither cost is in the logs.
+
 ## What the written rules say
+
+### Why the restore runs on every ZFS add
+
+`SPEC.md` lines 6463 to 6466 describe the route:
+
+> This is plan steps 10 and 11's route:
+> the frozen proof of every add,
+> the restore that makes the clone equal to a checkout of the commit the caller asked for,
+> and the delegation split the owner chose on 2026-11-24.
+
+`SPEC.md` lines 7147 to 7156 state the step as always running:
+
+> - The clone is then restored,
+>   through the same restore the snapshot rung runs against a stage:
+>   the ignored paths are listed,
+>   `git clean --force -d` removes the untracked files no ignore rule covers,
+>   the files the index's stat data cannot vouch for are read and those whose bytes differ are removed,
+>   `git read-tree --reset -u <the commit the caller asked for>` writes what differs,
+>   and the result is proven,
+>   so the mounted tree becomes Git's own checkout of that commit whether the source was clean,
+>   held uncommitted edits,
+>   or its `HEAD` was another commit.
+
+`SPEC.md` lines 1776 to 1781 name the exact case of these adds:
+
+> Git's status listing nothing is an answer,
+> not a failure:
+> a main checkout whose index was written in the same second as its files (a merge,
+> a pull or a landed commit just did that) or whose tracked file was touched without a change is snapshotted
+> and restored like any other,
+> and says nothing about left-out changes because there are none.
+
+`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md` lines 1578 to 1581 say:
+
+> The restore turns the clone into Git's own checkout of the commit the caller asked for,
+> in nine steps.
+> The order is this revision's answer to H2:
+> nothing under a real name is published before the finished tree is proven.
+
+Its step 6,
+lines 1630 to 1636,
+runs the whole restore on every add:
+
+> 6. Run the btrfs rung's own `restore_dirty` with the clone's root as its stage and with the private index:
+>    list the ignored paths,
+>    run `git clean --force -d` (untracked files that no ignore rule covers go,
+>    ignored files stay),
+>    settle by content the entries the private index cannot vouch for,
+>    run `git read-tree --reset -u <the commit the caller asked for>`,
+>    and prove the result with `prove_restored`.
+
+The design's proposal quotes the decision
+"Verified restore" (`doc/planning/cli-git-zfs-worktree-design-proposal.md` lines 2705 to 2713):
+
+> - Dirty source on rung 1.
+>   Decided:
+>   "Verified restore (Recommended)",
+>   a verified dirty-main restore comparable to Btrfs.
+>   The unselected clean-only route would have narrowed the proof but lost clone speed on a dirty main checkout,
+>   and the main checkout here usually holds other sessions' uncommitted edits.
+>   Dirty support needs a defined Git/index and ignored-state restore,
+>   with a frozen proof,
+>   and neither route accepts an unproved source.
+
+`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md` lines 208 to 224
+record that the route still runs on a very dirty source:
+
+> ### A very dirty main checkout is warned about and still takes this route
+>
+> Asked:
+> this route restores each changed file after cloning,
+> so with very many changed files it can be slower than Git's own checkout;
+> should it decline above a measured count,
+> as the other clone route does.
+> The project selected "A:
+> decline above a measured count (Recommended)" with the note "warn about a measured count,
+> but still do it."
+> Asked which of the two readings was meant,
+> the project chose "A:
+> warn,
+> still use the fast route (Recommended)":
+> "Above the measured count the add clones and restores as usual
+> and prints a warning that Git's own checkout may have been quicker for this many changed files.
+> It never declines for dirtiness."
+
+No decision found here rules out this candidate.
+The recorded decisions require a verified dirty-main restore,
+keep serving dirty sources instead of declining for dirtiness,
+and reject the clean-only route that would send a dirty source to Git's own checkout.
+None says the tracked reset must run when proof has already shown the source and clone equal the requested tree.
+What stands against the candidate now is the implementation's unconditional
+`the_restore_still_runs` (`add_fill_restore.rs:67` to `:77`),
+the design's step 6,
+and `SPEC.md` lines 1776 to 1781,
+which explicitly says a same-second merge is restored like any other.
+A skip would change that sentence and the design step,
+not a decision that was chosen against it.
 
 ### What must be true when the add answers
 
@@ -680,7 +1010,121 @@ for a relink,
 
 ## The candidates
 
-### Candidate 1: run the conversion fence's read beside the fill
+### Candidate 1: skip the tracked restore when the clone already holds the requested tree
+
+How it works on concrete files:
+the fill proves (a) the source's HEAD tree equals the requested commit's tree
+by comparing the two commit objects' tree ids,
+and proves (b) every tracked file of the source holds that tree's bytes at the capture:
+stat data for the files Git's fast path vouches for,
+and a content hash through `ContentJudge::agrees` for the racy or stat-unvouched files,
+which is exactly what Git does for them.
+The capture read already reads the racy files for its digest,
+so adding the repository object hash there avoids a second read.
+With (c) the existing frozen proof shows the clone equals the capture,
+and the source index equals the requested tree (`worktree_clean_tracked_proof.rs:247` to `:253`).
+Then `restore_the_clone` skips `remove_the_files_the_reset_cannot_see` and `git read-tree --reset -u`,
+and its result proof checks only that the removed untracked entries are gone.
+It still creates the private index,
+lists untracked and ignored entries,
+moves files another writer changed since the capture into trash,
+removes the source's baseline untracked entries exactly,
+runs the conversion fence,
+large-file decision,
+`git checkout-index` write and post-restore check,
+writes the restore change records,
+exchanges the pointer and checks the result.
+
+The milliseconds it saves in the three logs:
+the reset portion,
+from clean done to reset done,
+is 420,
+419 and 420 ms.
+The proof portion is 224,
+215 and 211 ms,
+of which the untracked-absence check still has to stay or be replaced by a check of the removed entries,
+so the whole proof is an upper bound.
+The clean portion is 182,
+176 and 174 ms,
+but the source's untracked entries still need removal;
+only the whole-tree scan can shrink to a targeted removal,
+whose cost is not measured.
+The whole `restore_dirty_carrying` is 826,
+810 and 805 ms,
+which is the most this candidate can save;
+the 606,
+591 and 606 ms before it stays.
+The conversion work after it stays measured at 1,916,
+259 and 269 ms for the fence,
+103,
+83 and 84 ms for the large files,
+72,
+66 and 66 ms for the write and 38,
+35 and 35 ms for the check.
+The 41,
+40 and 42 ms after that check includes the restore change record the conversion paths still need,
+and the final check and exchange stay inside the 335,
+329 and 288 ms before `packageRepair`.
+
+The logs do not name one total saving for the candidate because three parts are unmeasured:
+the cost of the content proof for the racy files,
+the cost of targeted removal of the source's untracked entries,
+and whether the untracked-absence proof can be replaced by checking the removed names.
+The measured skippable pieces with no replacement are the reset's 420,
+419 and 420 ms,
+plus the tracked part of the 224,
+215 and 211 ms proof.
+Counting the whole proof and the whole clean as saved gives the ceiling of 826,
+810 and 805 ms.
+
+What a person or a program sees who enters the folder right after the answer:
+nothing different.
+The tracked tree still holds the requested commit's bytes,
+the untracked entries are gone,
+the ignored entries stay,
+the conversion paths are still written through Git,
+and the record reaches `phase=filled` with the pointer exchanged.
+
+What is left after a kill at each point:
+the same claim,
+slot,
+registration and record phases as today.
+A kill before the skip decision is re-evaluated on the next add from the capture and proof,
+because the snapshot is immutable and the capture names the requested and source commits.
+A kill after the private index and after targeted untracked removal leaves
+`index.pending` and the remaining state for the next add,
+which repeats the idempotent removal and the conversion steps as today.
+A kill after the exchange and pointer move leaves the same state as today.
+No new durable record is needed beyond what the fill already writes.
+
+What it gives up:
+the proof of condition (b) costs a content hash of the racy files,
+and a racy file with a conversion attribute or carriage return is refused by `ContentJudge`,
+so those sources or paths still take the full restore unless Git's own filtered hash is
+added or the restore is kept for them.
+Reading every tracked file instead of the stat-vouched ones would cost the 5 to 9 s per add
+that the design's V1 rejected (`doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`).
+The source's untracked entries need a correct targeted removal that keeps ignored entries;
+a folder that can hold ignored entries needs Git or an ignore-aware removal.
+The `SPEC.md` sentence that same-second merges are restored like any other needs changing.
+
+How often it applies:
+an add at the main folder's own HEAD,
+or at `origin/main` when the main folder's HEAD is that commit,
+meets (a) whenever the requested commit's tree equals the main HEAD tree;
+all three logged adds requested `31f9d6ec542`,
+the commit the branch started from,
+which the owner reports as the main folder's HEAD,
+and the source line names two uncommitted paths with an untracked folder first,
+so all three meet (a) and the tracked-file part of (b) once the racy file is content-checked,
+as the owner read Git's status to list no tracked change;
+(b) fails when the main folder has any tracked change against its HEAD,
+and (a) fails for an add at another commit or branch whose tree differs,
+which is every ordinary add of another commit.
+An add at an earlier or later commit with the same tree also meets (a).
+A main folder with a conversion-attribute racy file may fail the content judge.
+
+### Candidate 2: run the conversion fence's read beside the fill
 
 How it works on concrete files:
 the fence reads the source's attributes with one `git check-attr --all -z --stdin`
@@ -718,7 +1162,7 @@ The fence must be decided against the same source state the snapshot carries,
 not a later live source;
 a changed `.gitattributes` in the source must either be refused or pinned to the capture.
 
-### Candidate 2: move the Cargo package-repair lane after the answer
+### Candidate 3: move the Cargo package-repair lane after the answer
 
 How it works on concrete files:
 the add would stop listing every tracked `Cargo.toml` and running `cargo metadata` in each workspace before returning.
@@ -759,7 +1203,7 @@ The default target layout with copied build state inside the worktree can silent
 build with the source's paths unless the add still does the metadata read and the move aside before answering.
 It adds one more durable work item and its proof against a replaced worktree.
 
-### Candidate 3: run the clone proof and the leave-out walk beside each other
+### Candidate 4: run the clone proof and the leave-out walk beside each other
 
 How it works on concrete files:
 `zfsProof` walks every captured path in the clone and compares its facts
@@ -794,7 +1238,7 @@ so their savings cannot be named from these three adds.
 A failed proof wastes the leave-out walk's work,
 and the code gains a second concurrent walk with its own failure order.
 
-### Candidate 4: move the leave-out walk and moves after the answer
+### Candidate 5: move the leave-out walk and moves after the answer
 
 How it works on concrete files:
 the clone still carries the source's caches,
@@ -828,7 +1272,7 @@ A person can write into one of those directories before the service moves it,
 so every move needs an identity check and a way to leave changed entries.
 This changes what `SPEC.md` lines 2189 to 2211 require before the answer.
 
-### Candidate 5: leave it as it is
+### Candidate 6: leave it as it is
 
 How it works on concrete files:
 the add runs the source checks,
@@ -863,7 +1307,7 @@ every add waits for the measured 5.7 to 7.7 seconds,
 including the 0.72 to 0.87 seconds of Cargo metadata work whose actual fills already run after the answer,
 and the 0.25 to 1.9 seconds of the conversion fence read.
 
-### Candidate 6: move the conversion fence and write after the answer
+### Candidate 7: move the conversion fence and write after the answer
 
 How it works on concrete files:
 the add would answer with the clone's restored files before the fence finds the paths Git's conversion must rewrite
@@ -892,46 +1336,77 @@ and the guarantee that the slot at `phase=filled` is Git's own checkout of the c
 ## Ranking
 
 Ranking:
-**Candidate 1 > Candidate 2 > Candidate 3 > Candidate 4 > Candidate 5 > Candidate 6**.
+**Candidate 1 > Candidate 2 > Candidate 3 > Candidate 4 > Candidate 5 > Candidate 6 > Candidate 7**.
 
 Candidate 1 over Candidate 2:
-Candidate 1 keeps every byte,
+Candidate 1 removes the measured reset of 420,
+419 and 420 ms and up to the proof's 224,
+215 and 211 ms from every add whose requested tree equals the main HEAD tree,
+with no new durable state and no change to the answer or kill states;
+Candidate 2 hides the fence's 1,916 ms in the first add but only 259 to 269 ms in the other two,
+adds disk contention and needs the fence pinned to the snapshot's source state.
+Candidate 1's cost is the content hash of the racy files,
+which the capture already reads,
+while Candidate 2's saving is an outlier on one add and small on the other two.
+
+Candidate 2 over Candidate 3:
+Candidate 2 keeps every byte,
 record and kill state the same at the answer,
 and can hide up to the fence's measured 1,916 ms in the first add and 259 to 269 ms
 in the other two behind the fill's existing disk work.
-Candidate 2 saves 719 to 874 ms in every add,
+Candidate 3 saves 719 to 874 ms in every add,
 more in the typical add,
 but it needs a new durable record and a guard for the default target layout,
 because a build can otherwise reuse copied build state silently.
 
-Candidate 2 over Candidate 3:
-Candidate 2 moves measured work off the waiting path and already has the matching
+Candidate 3 over Candidate 4:
+Candidate 3 moves measured work off the waiting path and already has the matching
 service pieces for relink and prewarm,
-while Candidate 3 only overlaps two reads of the same disk whose split inside the
+while Candidate 4 only overlaps two reads of the same disk whose split inside the
 1,036 to 1,039 ms gap the logs do not give,
 so its saving is neither measured nor separable from contention.
 
-Candidate 3 over Candidate 4:
-Candidate 3 leaves the worktree's final contents unchanged and keeps the leave-out before the answer,
-while Candidate 4 leaves caches,
+Candidate 4 over Candidate 5:
+Candidate 4 leaves the worktree's final contents unchanged and keeps the leave-out before the answer,
+while Candidate 5 leaves caches,
 run records and other checkouts in the new worktree until a service runs,
 needs identity checks against the person's later writes,
 and changes the guarantee of `SPEC.md` lines 2189 to 2211.
 
-Candidate 4 over Candidate 5:
-Candidate 4 at least moves part of a measured 1,036 to 1,039 ms gap after the answer
-for a worktree that already contains the source's ignored files,
-while Candidate 5 leaves the whole wait in place.
-
 Candidate 5 over Candidate 6:
-Candidate 5 keeps the worktree whole and correct,
-while Candidate 6 answers before Git's conversion writes the tracked bytes,
+Candidate 5 at least moves part of a measured 1,036 to 1,039 ms gap after the answer
+for a worktree that already contains the source's ignored files,
+while Candidate 6 leaves the whole wait in place.
+
+Candidate 6 over Candidate 7:
+Candidate 6 keeps the worktree whole and correct,
+while Candidate 7 answers before Git's conversion writes the tracked bytes,
 so a program entering the folder can read bytes that are not the commit's
 and `phase=filled` no longer means a whole worktree.
 
 ## What would have to be true for Candidate 1 to be wrong
 
-Candidate 1 would be wrong if the Fence's source reads and the fill's clone writes
+Candidate 1 would be wrong if the main folder has tracked changes against its HEAD often,
+or if most adds name another commit whose tree differs,
+because then (a) or (b) fails and the reset stays.
+It would be wrong if the racy set after a merge holds many files or large files,
+making the content read and hash cost more than the 420,
+419 and 420 ms reset plus the proof saving;
+the logs name one racy file and give neither its count nor its size.
+It would also be wrong if the targeted removal of the source's untracked entries costs as much
+as the full `git clean --force -d` it replaces,
+or if checking the untracked entries are gone costs as much as `prove_restored`,
+since the logs give neither targeted cost.
+It would be wrong if `ContentJudge` refuses the racy files of this repository because of a
+conversion attribute or carriage return,
+leaving the full restore on the common path.
+It would also be wrong if skipping the reset left the published index's stat data wrong
+for a path the conversion fence did not write,
+which is why the source index equality must be checked and not assumed.
+
+## What would have to be true for Candidate 2 to be wrong
+
+Candidate 2 would be wrong if the Fence's source reads and the fill's clone writes
 share the same disk or Git locks so strongly that running them together slows the fill by as much as the fence took,
 because the logs give elapsed times but no contention measurement.
 It would also be wrong if the fence cannot be pinned to the source state the snapshot carries:
@@ -961,8 +1436,19 @@ the two decision records and the source.
 No commit service was started or stopped for these measurements,
 so the service's time and wake latency for the relink and the 92 build-directory fills are not measured.
 No build was started right after an add,
-so the speed and correctness of a first build under Candidate 2 are read from the cited planning measurement
+so the speed and correctness of a first build under Candidate 3 are read from the cited planning measurement
 and not re-run here.
 No ZFS pool state,
 disk load or page-cache state was recorded beside the three adds,
 so the cause of the first add's longer fence read is not named.
+The racy set's count and total bytes are not in the logs,
+so the cost of the content proof for condition (b) is not measured.
+No targeted untracked removal was built or timed,
+so the saving over the 182,
+176 and 174 ms clean is not measured.
+No add at a commit other than the main HEAD was measured here,
+and the source's tracked-change state at other times is not surveyed,
+so how often Candidate 1 applies is stated from its conditions and these three adds only.
+No check was made of whether `ContentJudge` can settle the repository's racy files
+that carry conversion attributes,
+and no filtered hash was tried for them.
