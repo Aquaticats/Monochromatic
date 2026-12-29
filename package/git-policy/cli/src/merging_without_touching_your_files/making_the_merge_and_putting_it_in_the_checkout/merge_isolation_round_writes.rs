@@ -34,7 +34,14 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// The merge commit this round creates.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_commit::commit_merge;
 /// The person's own work in the paths the merge changes.
-use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::capture_work;
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_carry::{
+    capture_work,
+    capture_work_beside_open_merge,
+};
+/// The mode and object of each titled path in a tree.
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
+/// Maps from the worktree's paths to their mode and object in a tree.
+use std::collections::BTreeMap;
 /// The record of that work in the paths the merge changes.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture;
 /// The ref of its own that keeps the capture's objects from `git gc`.
@@ -202,7 +209,8 @@ pub(crate) fn write_the_rounds_merge(
             ));
         }
     }
-    let carried: Option<Capture> = match capture_for(&session.context, root, overlap) {
+    let carried: Option<Capture> =
+        match capture_for(&session.context, root, session, head.as_str(), overlap, an_open_merge) {
         Ok(found) => found,
         Err(reason) => {
             debug(TAG, format!("native Git runs this merge: its paths hold work this command cannot carry: {reason}").as_str());
@@ -319,13 +327,95 @@ fn with_closing_keyword_warnings(
 fn capture_for(
     context: &GitContext,
     root: &Path,
+    session: &Session,
+    head: &str,
     paths: &[Vec<u8>],
+    open_merge: Option<&AnOpenMerge>,
 ) -> Result<Option<Capture>, String> {
     if paths.is_empty() {
         return Ok(None);
     }
-    let capture: Capture = capture_work(context, root, paths)?;
+    let capture: Capture = match open_merge {
+        None => capture_work(context, root, paths)?,
+        Some(open) => {
+            let result_tree: String = open_merge_result_tree(session, head, open)?;
+            let open_result: BTreeMap<Vec<u8>, (String, String)> =
+                tree_entries(context, root, result_tree.as_str(), paths).map_err(
+                    |failure| {
+                        format!(
+                            "the open merge's result could not be read at these paths ({failure:?})"
+                        )
+                    },
+                )?;
+            let old_head: BTreeMap<Vec<u8>, (String, String)> =
+                tree_entries(context, root, head, paths).map_err(|failure| {
+                    format!("the branch's own entries could not be read at these paths ({failure:?})")
+                })?;
+            match capture_work_beside_open_merge(context, root, paths, &open_result, &old_head)? {
+                Some(found) => found,
+                None => return Ok(None),
+            }
+        }
+    };
     return Ok(Some(keep_capture(context, root, &capture)?));
+}
+
+/// What:
+///  The tree holding the result of the open merge,
+///  from Git's own `AUTO_MERGE` or,
+///  when it is absent,
+///  from merging the two heads.
+/// Why:
+///  Comparing a captured layer with what the open merge wrote works from the tree that merge produced,
+///  and a native Git too old for `AUTO_MERGE` still leaves the two heads a merge of them answers for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openMergeResultTree(session, head, open): string;
+/// ```
+fn open_merge_result_tree(
+    session: &Session,
+    head: &str,
+    open: &AnOpenMerge,
+) -> Result<String, String> {
+    let named: GitOutput = session.run(&["rev-parse", "--verify", "--quiet", "AUTO_MERGE"])?;
+    if named.succeeded() {
+        let oid: String = String::from_utf8_lossy(named.stdout.as_slice())
+            .trim()
+            .to_owned();
+        if !oid.is_empty() {
+            return Ok(oid);
+        }
+    }
+    if open.merge_head.len() != 1 {
+        return Err(String::from(
+            "the open merge has no AUTO_MERGE and does not name one head to merge",
+        ));
+    }
+    let other: &str = open.merge_head[0].as_str();
+    let merged: GitOutput = session.run(&[
+        "merge-tree",
+        "--write-tree",
+        "-z",
+        "--no-messages",
+        "--allow-unrelated-histories",
+        head,
+        other,
+    ])?;
+    if !matches!(merged.code, Some(0) | Some(1)) {
+        return Err(format!(
+            "the open merge's result could not be written: {}",
+            String::from_utf8_lossy(merged.stderr.as_slice()).trim()
+        ));
+    }
+    let (tree, _conflicts) =
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::conflicts_of_merge_tree(
+            merged.stdout.as_slice(),
+        );
+    if tree.is_empty() {
+        return Err(String::from("the open merge's result named no tree"));
+    }
+    return Ok(tree);
 }
 
 /// What:

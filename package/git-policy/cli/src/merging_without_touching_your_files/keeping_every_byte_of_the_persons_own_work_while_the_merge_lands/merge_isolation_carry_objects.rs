@@ -156,6 +156,25 @@ pub(crate) async fn object_name_awaiting(
 }
 
 /// What:
+///  The name of the object the given bytes make without filters,
+///  and without writing it.
+/// Why:
+///   A link's object is the hash of its target text and never goes through a path's filters,
+/// and comparing it with a tree's entry asks for that name alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function objectNameUnfiltered(context, root, bytes): Promise<string>;
+/// ```
+pub(crate) async fn object_name_unfiltered_awaiting(
+    context: &GitContext,
+    root: &Path,
+    bytes: &[u8],
+) -> Result<String, String> {
+    return object_with_awaiting(context, root, &[], bytes, false, false).await;
+}
+
+/// What:
 ///  The object of the bytes,
 /// written only when `write` says so.
 /// Why:
