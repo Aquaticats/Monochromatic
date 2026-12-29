@@ -55,7 +55,6 @@ use super::push_failure_notice_record_text::{
     NO_REMOTE_AT_THE_ADDRESS_MAGIC,
     RECORD_MAGIC,
     REFUSED_WITH_RETRY_MAGIC,
-    RecordKind,
     SKIPPED_MAGIC,
     UNFINISHED_MAGIC,
     UNFINISHED_NO_RETRY_MAGIC,
@@ -101,11 +100,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_reports::REPORT_MAGIC;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded_lost;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded_no_remote_address;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded_report;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded_skipped;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::worded_record;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::Worktrees;
 /// Import the borrowed and owned path types a record's directory is named with.
@@ -473,41 +468,6 @@ fn word_records_at(
         claim: path.to_path_buf(),
         text: shown,
     }];
-}
-
-/// What:
-///  One record's words,
-///  with its commit named as the caller's repository names it.
-/// Why:
-///   One place decides which kind gets which sentence,
-/// so a kind that is added cannot be shown as another one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// wordedRecord(branch, address, shown, kind)
-/// ```
-fn worded_record(
-    branch: &str,
-    address: &str,
-    shown: &str,
-    kind: RecordKind<'_>,
-) -> String {
-    return match kind {
-        RecordKind::Failed(reason) => worded(branch, shown, PushOutcome::Refused, reason),
-        RecordKind::RefusedWithRetry(reason) => {
-            worded(branch, shown, PushOutcome::RefusedWithRetry, reason)
-        }
-        RecordKind::Unfinished(reason) => worded(branch, shown, PushOutcome::Unfinished, reason),
-        RecordKind::UnfinishedWithNoRetry(reason) => {
-            worded(branch, shown, PushOutcome::UnfinishedWithNoRetry, reason)
-        }
-        RecordKind::NoRemoteAtTheAddress(reason) => {
-            worded_no_remote_address(branch, shown, address, reason)
-        }
-        RecordKind::Skipped(reason) => worded_skipped(branch, shown, reason),
-        RecordKind::Reported(reason) => worded_report(branch, shown, reason),
-        RecordKind::Lost => worded_lost(branch, shown),
-    };
 }
 
 /// What:

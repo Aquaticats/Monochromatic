@@ -1958,8 +1958,7 @@ fn a_record_in_a_repository_whose_references_cannot_be_read_is_still_shown() {
     remove(root.as_path());
 }
 
-/// An orphaned skipped record whose commit reached `refs/remotes/origin/main`
-/// is not shown and is gone afterwards,
+/// An orphaned skipped record whose commit reached `refs/remotes/origin/main` is not shown and is gone,
 /// as its branch may since be deleted.
 #[test]
 fn an_orphaned_skipped_record_whose_commit_reached_origin_main_is_not_shown_and_is_gone() {

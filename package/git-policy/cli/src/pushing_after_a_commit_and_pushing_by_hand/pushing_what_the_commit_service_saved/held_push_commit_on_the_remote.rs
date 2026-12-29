@@ -179,6 +179,20 @@ fn upstream_of(
 }
 
 /// What:
+///  Whether one line of Git's listing holds text after trimming.
+/// Why:
+///   A `for-each-ref` listing that answered zero holds no remote-tracking ref when every line is blank,
+/// and a named predicate keeps the answer readable at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lineHasText = (line: string): boolean => line.trim() !== '';
+/// ```
+fn line_has_text(line: &str) -> bool {
+    return !line.trim().is_empty();
+}
+
+/// What:
 ///  Whether `commit` is an ancestor of the ref `of`,
 /// asked of Git.
 /// Why:
@@ -261,7 +275,7 @@ impl RemoteRecord for GitRemoteRecord<'_> {
         // ```
         let listed: bool = String::from_utf8_lossy(output.stdout.as_slice())
             .lines()
-            .any(|line| return !line.trim().is_empty());
+            .any(line_has_text);
         if listed {
             return OnTheRemote::There;
         }

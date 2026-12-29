@@ -42,10 +42,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The expansion an alias names,
 ///  which the guard decided on.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::{
-    GitRemoteRecord,
-    RemoteRecord,
-};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::GitRemoteRecord;
 use super::wrapped_command_notices_snapshots_and_manual_push_git_short_name::GitShortName;
 /// The two forms that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
@@ -60,11 +57,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     ContextHistory,
     held_back_lines,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_shown_then_removed::Notice;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, notice_directory};
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_machine_output::is_machine_read;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::{orphaned_push_failures, push_failures_for};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notices_shown_by_a_command::push_notices_for;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
@@ -106,10 +100,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use std::ffi::OsString;
 use std::io::Write;
 /// Paths of the probe's working directory.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// What:
 ///  Record a guarded command form that runs because the invocation carries the escape for the linked-worktree-only
 ///  policy.
@@ -492,33 +483,6 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     // What: The lines the stream still holds and no newline ended are handed over before this step returns.
     // Why:  A notice built without an end would wait in the stream's buffer until the process ended.
     let _flushed = notes.flush();
-}
-
-/// What:
-///  The failures the service recorded since one was last shown,
-/// except a record whose commit a remote-tracking reference already contains.
-/// Why:
-///   Each comes with what removes it once its words are out,
-/// and when nothing failed the check is two directory reads and asks Git nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// pushNoticesFor(gitDir, commonDir, abbreviate, remote) // take the notices
-/// ```
-pub(crate) fn push_notices_for(
-    git_dir: &Path,
-    common_dir: &Path,
-    abbreviate: &dyn CommitNamer,
-    remote: &dyn RemoteRecord,
-) -> Vec<Notice> {
-    let own: bool = notice_directory(git_dir).is_dir();
-    let orphaned: bool = common_dir.join(ORPHAN_NOTICE_DIRECTORY).is_dir();
-    if !own && !orphaned {
-        return Vec::new();
-    }
-    let mut notices: Vec<Notice> = push_failures_for(git_dir, None, abbreviate, remote);
-    notices.extend(orphaned_push_failures(common_dir, abbreviate, remote));
-    return notices;
 }
 
 /// What:
