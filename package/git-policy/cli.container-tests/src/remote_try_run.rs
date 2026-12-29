@@ -35,6 +35,13 @@ use crate::remote_try_reds::{
     uncommitted_names_of,
     uncommitted_refusal,
 };
+/// Import the selection of the tests a tests try adds for changed source files,
+/// and its short printed lines.
+use crate::remote_try_tests_of_changed_sources::{
+    SelectedTests,
+    added_lines_of,
+    selected_tests_for_commit,
+};
 /// Import the verdict on one log.
 use crate::remote_try_verdict::{
     TryVerdict,
@@ -243,6 +250,7 @@ pub fn run_try(
     words: &[String],
 ) -> Result<i32, String> {
     let step: TryStep = try_step_of(words)?;
+    let requested: String = request_words_of(&step);
     check_request(worktree, name)?;
     std::fs::create_dir_all(log_dir).map_err(|error| {
         return format!(
@@ -253,12 +261,30 @@ pub fn run_try(
     let commit: String = wait_for_origin(worktree)?;
     let absolute_worktree = std::fs::canonicalize(worktree)
         .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
+    let mut step: TryStep = step;
+    let mut selection_problem: Option<String> = None;
+    let mut added_lines: Vec<String> = Vec::new();
+    if let TryStep::Tests(test_words) = &step {
+        let git: PlainGit = PlainGit::new();
+        let selected: SelectedTests = selected_tests_for_commit(
+            &git,
+            absolute_worktree.to_string_lossy().as_ref(),
+            commit.as_str(),
+            test_words.as_slice(),
+        );
+        selection_problem = selected.problem.clone();
+        added_lines = added_lines_of(&selected);
+        step = TryStep::Tests(selected.words.clone());
+    }
     std::env::set_current_dir(absolute_worktree.as_path())
         .map_err(|error| return format!("could not enter the worktree {worktree}: {error}"))?;
     let log_path: String = log_path_of(log_dir, &step);
-    println!("asked: {}", request_words_of(&step));
+    println!("asked: {requested}");
     println!("machine: {name}");
     println!("worktree: {worktree} at {commit}");
+    for line in &added_lines {
+        println!("{}", mask_line(line.as_str()));
+    }
     let outcome: ProviderOutcome = rent_through_providers(&step, name, log_path.as_str())?;
     println!("provider: {}", outcome.backend);
     let report: LogReport = log_report_of(outcome.log_text.as_str());
@@ -266,7 +292,11 @@ pub fn run_try(
         print_step(record);
     }
     let entries: Vec<RedEntry> = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE)?;
-    let verdict = try_verdict_of(&step, &report, entries.as_slice());
+    let mut verdict = try_verdict_of(&step, &report, entries.as_slice());
+    if let Some(problem) = selection_problem {
+        verdict.problems.push(problem);
+        verdict.ok = false;
+    }
     print_reds(&report, entries.as_slice(), &verdict);
     print_what_asked_for_btrfs(&report);
     println!("whole log: {log_path}");

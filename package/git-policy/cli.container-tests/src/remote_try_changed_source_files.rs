@@ -43,8 +43,7 @@ pub fn changed_source_files_of<G: GitQueries + ?Sized>(
 ) -> Result<Vec<String>, String> {
     // What: Git's answer for the merge base with origin/main.
     // Why:  a branch with no origin/main or no common ancestor cannot name its changes.
-    let base_outcome: GitQueryOutcome =
-        git.query(worktree, &["merge-base", "origin/main", commit]);
+    let base_outcome: GitQueryOutcome = git.query(worktree, &["merge-base", "origin/main", commit]);
     if base_outcome.status != 0 {
         return Err(format!(
             "could not read the changed files since origin/main: git merge-base origin/main {commit} exited {}; origin/main may be absent or share no merge base with it",

@@ -252,7 +252,12 @@ fn unreadable_changed_files_leave_the_words_alone_and_mark_a_problem() {
         merge_base: outcome_of(1, ""),
         diff: outcome_of(0, ""),
     };
-    let selection = selected_tests_for_commit(&no_merge_base, root.as_str(), "the-commit", words.as_slice());
+    let selection = selected_tests_for_commit(
+        &no_merge_base,
+        root.as_str(),
+        "the-commit",
+        words.as_slice(),
+    );
     assert_eq!(selection.words, words);
     assert!(selection.added.is_empty(), "{:?}", selection.added);
     let problem: String = selection.problem.expect("the unreadable changes are named");
@@ -262,9 +267,18 @@ fn unreadable_changed_files_leave_the_words_alone_and_mark_a_problem() {
         merge_base: outcome_of(0, "a-base-commit\n"),
         diff: outcome_of(1, ""),
     };
-    let diff_selection = selected_tests_for_commit(&no_origin_main, root.as_str(), "the-commit", words.as_slice());
+    let diff_selection = selected_tests_for_commit(
+        &no_origin_main,
+        root.as_str(),
+        "the-commit",
+        words.as_slice(),
+    );
     assert_eq!(diff_selection.words, words);
-    assert!(diff_selection.added.is_empty(), "{:?}", diff_selection.added);
+    assert!(
+        diff_selection.added.is_empty(),
+        "{:?}",
+        diff_selection.added
+    );
     let diff_problem: String = diff_selection.problem.expect("the failed diff is named");
     assert!(diff_problem.contains("git diff exited 1"), "{diff_problem}");
 }

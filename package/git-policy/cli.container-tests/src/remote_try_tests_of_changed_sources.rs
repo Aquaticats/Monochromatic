@@ -11,6 +11,8 @@
 //! // import { testsOfChangedSources } from './remote-try-tests-of-changed-sources.ts';
 //! ```
 
+/// Import the reading of the changed source files.
+use crate::remote_try_changed_source_files::changed_source_files_of;
 /// Import the bounded Git questions the try already asks.
 use crate::rented_commit_git_query::GitQueries;
 /// Import the wrapper crate's declared test modules.
@@ -26,9 +28,11 @@ use crate::rented_commit_git_query::GitQueries;
 /// ```ts
 /// // import { parseCargoTargets, scanTargetModules } from 'monochromatic-mutation-test-cli-cargo-mutants';
 /// ```
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_cargo_targets::parse_cargo_targets;
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_string_set::StringSet;
-use monochromatic_mutation_test_cli_cargo_mutants::rust_module_target_scan::scan_target_modules;
+use monochromatic_mutation_test_cli_cargo_mutants::{
+    rust_module_cargo_targets::parse_cargo_targets,
+    rust_module_string_set::StringSet,
+    rust_module_target_scan::scan_target_modules,
+};
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows one place in the tree and `PathBuf` owns one;
@@ -147,8 +151,9 @@ fn scanned_modules_of(worktree_root: &str) -> Result<Vec<ScannedModule>, String>
     for root in roots {
         // What: one root's module tree.
         // Why:  each declaration names the file it reaches.
-        let scanned = scan_target_modules(root.as_str(), &reference_roots)
-            .map_err(|error| return format!("could not read the wrapper crate's modules: {error}"))?;
+        let scanned = scan_target_modules(root.as_str(), &reference_roots).map_err(|error| {
+            return format!("could not read the wrapper crate's modules: {error}");
+        })?;
         for entry in scanned.modules {
             modules.push(ScannedModule {
                 path: entry.path,
@@ -218,8 +223,25 @@ fn module_has_tests(
     module_path: &[String],
 ) -> bool {
     return modules.iter().any(|entry| {
-        return entry.path.starts_with(module_path) && file_holds_test_attribute(entry.file.as_str());
+        return entry.path.starts_with(module_path)
+            && file_holds_test_attribute(entry.file.as_str());
     });
+}
+
+/// The sibling test sidecar paths one source file's name gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const siblingTestsOf = (source: string) => suffixes.map((suffix) => source.replace(/\.rs$/, suffix));
+/// ```
+fn sibling_test_paths_of(source_file: &str) -> Vec<String> {
+    let Some(stem) = source_file.strip_suffix(".rs") else {
+        return Vec::new();
+    };
+    return TEST_FILE_SUFFIXES
+        .iter()
+        .map(|suffix| return format!("{stem}{suffix}"))
+        .collect();
 }
 
 /// The test words of one changed source file.
@@ -272,6 +294,19 @@ fn test_words_of_changed_file(
             }
             if module_has_tests(modules, child.path.as_slice())
                 && let Some(word) = module_word_of(child.path.as_slice())
+            {
+                words.push(word);
+            }
+        }
+    }
+    for sibling in sibling_test_paths_of(changed_file) {
+        let sibling_absolute: PathBuf = Path::new(worktree_root).join(sibling.as_str());
+        for entry in modules {
+            if Path::new(entry.file.as_str()) != sibling_absolute.as_path() {
+                continue;
+            }
+            if module_has_tests(modules, entry.path.as_slice())
+                && let Some(word) = module_word_of(entry.path.as_slice())
             {
                 words.push(word);
             }
@@ -374,17 +409,10 @@ fn select_tests_for_changed_files(
         String::from(GUARD_REASON),
     );
     for changed_file in changed_files {
-        for word in test_words_of_changed_file(
-            changed_file.as_str(),
-            worktree_root,
-            modules.as_slice(),
-        ) {
-            add_word(
-                &mut selected_words,
-                &mut added,
-                word,
-                changed_file.clone(),
-            );
+        for word in
+            test_words_of_changed_file(changed_file.as_str(), worktree_root, modules.as_slice())
+        {
+            add_word(&mut selected_words, &mut added, word, changed_file.clone());
         }
     }
     return Ok(SelectedTests {
@@ -406,10 +434,23 @@ pub fn selected_tests_for_commit<G: GitQueries + ?Sized>(
     commit: &str,
     words: &[String],
 ) -> SelectedTests {
-    return SelectedTests {
-        words: words.to_vec(),
-        added: Vec::new(),
-        problem: None,
+    let changed_files: Vec<String> = match changed_source_files_of(git, worktree_root, commit) {
+        Ok(files) => files,
+        Err(message) => {
+            return SelectedTests {
+                words: words.to_vec(),
+                added: Vec::new(),
+                problem: Some(message),
+            };
+        }
+    };
+    return match select_tests_for_changed_files(worktree_root, changed_files.as_slice(), words) {
+        Ok(selection) => selection,
+        Err(message) => SelectedTests {
+            words: words.to_vec(),
+            added: Vec::new(),
+            problem: Some(message),
+        },
     };
 }
 
