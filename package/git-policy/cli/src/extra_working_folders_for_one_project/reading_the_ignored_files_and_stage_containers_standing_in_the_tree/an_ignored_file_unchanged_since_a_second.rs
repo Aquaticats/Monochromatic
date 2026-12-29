@@ -123,14 +123,19 @@ enum AddSource {
 /// What:
 ///  The moment the add finished giving a worktree its ignored state:
 ///  the creation second of a ZFS clone's origin snapshot,
-///  or the modification time of the record the ordinary add writes after its copy.
+///  or the modification time of the record the ordinary add writes after its copy;
+///  and for an ordinary add with a record of this release,
+///  the moment the add began.
 /// Why:
 ///  A file's change time is compared with it,
 ///  and the ordinary add's record has nanoseconds while the snapshot is given in whole seconds.
+///  A file whose modification time is not older than the add's start keeps the worktree:
+///  the copy keeps the source's old modification time,
+///  so a newer file was not copied from what stood there before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AddMoment = { second: bigint; nanosecond: number; source: AddSource };
+/// type AddMoment = { second: bigint; nanosecond: number; source: AddSource; started?: [number, number] };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct AddMoment {
@@ -142,6 +147,9 @@ pub(crate) struct AddMoment {
     pub(crate) nanosecond: u32,
     /// Which add made the worktree and what the file's birth must show.
     source: AddSource,
+    /// When the ordinary add began,
+    /// or nothing for a path-only record of an earlier release and for a clone.
+    started: Option<(i64, u32)>,
 }
 
 impl AddMoment {
@@ -159,6 +167,7 @@ impl AddMoment {
             second,
             nanosecond: 0,
             source: AddSource::Clone,
+            started: None,
         };
     }
 
@@ -184,6 +193,7 @@ impl AddMoment {
             source: AddSource::Ordinary {
                 registration_made: birth_in_parts(admin),
             },
+            started: None,
         };
     }
 
@@ -208,6 +218,27 @@ impl AddMoment {
             second,
             nanosecond,
             source: AddSource::BtrfsSnapshot,
+            started: None,
+        };
+    }
+
+    /// What:
+    ///  The same moment with the ordinary add's start from its record.
+    /// Why:
+    ///  A record made by the version in use carries no start,
+    ///  so it stays without one and is judged as that version judged it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// AddMoment.withStarted(started)
+    /// ```
+    pub(crate) fn with_started(
+        self,
+        started: Option<(i64, u32)>,
+    ) -> AddMoment {
+        return AddMoment {
+            started,
+            ..self
         };
     }
 }
@@ -297,8 +328,12 @@ fn file_carries_the_add(
         ) => {
             // A copied file was born after the registration folder and keeps the source's older modification time.
             // A fresh note written elsewhere during a long add and moved in afterwards was also born after that
-            // folder, but its modification time is not older than that folder.
-            !pair_before(file_born, made) && pair_before(file_modified, made)
+            // folder, but its modification time is not older than that folder or than the add's start.
+            let before_the_add: (i64, u32) = match moment.started {
+                Some(started) => started,
+                None => made,
+            };
+            !pair_before(file_born, made) && pair_before(file_modified, before_the_add)
         }
         (AddSource::Clone, Some(file_born), _) => {
             pair_before(file_born, (moment.second, moment.nanosecond))
@@ -349,6 +384,12 @@ pub(crate) fn unchanged_since(
         inside_entry.mtime(),
         u32::try_from(inside_entry.mtime_nsec()).unwrap_or(0),
     ));
+    if let Some(started) = moment.started
+        && let Some(file_modified) = modified
+        && !pair_before(file_modified, started)
+    {
+        return false;
+    }
     let proved: bool = file_carries_the_add(moment, born, modified);
     // What: `match` answers whether this is an ordinary add whose file was born before the registration folder.
     // Why:  a person can move an older folder in while the add runs,

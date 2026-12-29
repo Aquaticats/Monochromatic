@@ -4705,6 +4705,14 @@ and keeps it as before when any one is not proved.
   a record that cannot be read,
   or does not name this worktree,
   dates nothing and keeps the worktree.
+- For an ordinary add whose record carries the add's start,
+  the file's modification time is older than that start.
+  The copy keeps the source's modification time,
+  so a file whose modification time is not older than the start was not copied from what stood there before
+  and keeps the worktree,
+  even when no folder above it changed after the record.
+  A path-only record of the version in use carries no start and is judged as that version judged it.
+  The btrfs snapshot add's record carries the start too and its files are judged by it in the same way.
 - For an ordinary add other than a btrfs snapshot add,
   a file born before the registration folder is never unchanged,
   whatever the folders above it say.
@@ -4734,7 +4742,8 @@ and keeps it as before when any one is not proved.
   the service's build-folder filling copies the source build files into a staging folder after the record
   and renames that whole folder into the worktree,
   so those files too were born after the registration folder.
-  A note written elsewhere during a long add was born after that folder but has a modification time newer than it,
+  A note written elsewhere during a long add was born after that folder
+  but has a modification time newer than that folder or than the add's start,
   so it keeps the worktree.
   A file of an older folder a person moved in was born before the registration folder in an ordinary add
   and keeps the worktree whatever the folders' change times say.
@@ -4757,7 +4766,14 @@ and a change made while it was back can carry a time older than the snapshot.
 so this changes nothing there.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
-An ordinary marker contains the worktree's absolute path and a line feed.
+An ordinary marker of this release contains the worktree's absolute path,
+  a NUL byte,
+  the add's start as decimal seconds,
+  a NUL byte,
+  its nanoseconds,
+  and a line feed;
+  a path-only marker of the version in use holds the path and a line feed
+  and is read as that version read it.
 Only a fresh ZFS add that finished while holding the slot claim can write the alternative marker.
 It contains `zfs-clone-v1 <binding-sha256>` and a line feed.
 The digest is the lowercase hexadecimal SHA-256 of the canonical filled binding.

@@ -23,7 +23,23 @@
 /// ```ts
 /// import { wrappedCommit } from './binary_commit_tests';
 /// ```
-use super::commit::wrapped_commit;
+use super::commit::{
+    remove_settled,
+    wrapped_commit,
+};
+/// What:
+///  `bounded_for` and `wrapper_first_path` build a wrapper command under a bound and a search path.
+/// Why:
+///  A control that holds the add's copy starts the wrapper itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { boundedFor, wrapperFirstPath } from './binary_support';
+/// ```
+use super::support::{
+    bounded_for,
+    wrapper_first_path,
+};
 /// What:
 ///  `fixture` makes one throwaway folder holding the built program,
 ///  and `remove` deletes it.
@@ -97,7 +113,60 @@ use crate::support_running_a_command_and_reading_the_answer::{
 /// ```ts
 /// import { record } from '../worktree_added_by_the_wrapper';
 /// ```
-use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+use git_policy_cli::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
+    ADDED_RECORD_NAME,
+    record,
+};
+/// What:
+///  `spawn_owned` starts a child whose process group ends with the test thread.
+/// Why:
+///  The control stops and resumes the add it started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnOwned } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+/// What:
+///  `wait_within` waits for a child under a ceiling.
+/// Why:
+///  Every wait of a control has a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitWithin } from 'monochromatic-starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `executable` writes a stand-in program a fixture's PATH resolves.
+/// Why:
+///  The package relink runs in two stand-in tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { executable } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+/// What:
+///  `STAGE_PREFIX` names a copy's private stage folder beside its destination.
+/// Why:
+///  The control writes its note once that folder exists and the copy runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STAGE_PREFIX } from '../worktree_copy_stage_prefix';
+/// ```
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+    SystemTime,
+};
 /// What:
 ///  `Path` is a borrowed filesystem path and `PathBuf` the owned one.
 /// Why:
@@ -633,4 +702,454 @@ fn doctor_lists_a_kept_worktree_with_its_reason_each_time() {
         );
     }
     remove(&scene.fixture);
+}
+
+/// The number of small ignored files the source holds so its copy lasts long enough to be stopped.
+const COPY_HOLD_FILE_COUNT: usize = 8_000;
+
+/// How long the control waits between two looks at the destination's parent.
+const COPY_HOLD_POLL: Duration = Duration::from_millis(2);
+
+/// How long the control waits,
+/// at most,
+/// for the copy stage,
+/// the stop,
+/// or a command's answer.
+const COPY_HOLD_PATIENCE: Duration = Duration::from_secs(60);
+
+/// How old an ignored source file stands before the add starts.
+const SOURCE_FILE_AGE: Duration = Duration::from_secs(60);
+
+/// The ignored file the person writes during the copy.
+const NOTE_NAME: &str = "notes.local.md";
+
+/// The ignored file the add inherits from the main checkout.
+const INHERITED_NAME: &str = "shared.local.md";
+
+/// What:
+///  The bound the add's own line states,
+///  as a span.
+/// Why:
+///  The wait for the add uses the same bound its command line carries.
+fn the_add_bound() -> Duration {
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the add's bound is a count of seconds");
+    return Duration::from_secs(seconds);
+}
+
+/// What:
+///  A repository whose main checkout has committed the ignore rules.
+/// Why:
+///  The built program's add copies the main checkout's ignored state.
+fn a_wrapper_repository(
+    label: &str,
+    rules: &str,
+) -> (Fixture, PathBuf) {
+    let fixture: Fixture = fixture(label);
+    let repo: PathBuf = fixture.root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("the repository directory");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join(".gitignore").as_path(), rules.as_bytes()).expect("the ignore rules");
+    git(&fixture, repo.as_path(), &["add", "--", ".gitignore"]);
+    commit_file(&fixture, repo.as_path(), "first.txt");
+    return (fixture, repo);
+}
+
+/// What:
+///  Write a file and set its modification time into the past.
+/// Why:
+///  A copied file keeps its source's modification time,
+///  older than the add's start.
+fn write_an_aged_file(
+    path: &Path,
+    bytes: &[u8],
+) {
+    std::fs::write(path, bytes).expect("the ignored file");
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .expect("the ignored file opens")
+        .set_modified(SystemTime::now() - SOURCE_FILE_AGE)
+        .expect("the old modification time stands");
+}
+
+/// What:
+///  Start the built program's add of `topic` from `repo`,
+///  its streams kept in files.
+/// Why:
+///  The control stops the process while its copy runs,
+///  and a file never holds a wait.
+fn start_the_add(
+    fixture: &Fixture,
+    repo: &Path,
+    topic: &Path,
+) -> (Child, PathBuf, PathBuf) {
+    let stdout_path: PathBuf = fixture.root.join("add-standard-output");
+    let stderr_path: PathBuf = fixture.root.join("add-standard-error");
+    let stdout: std::fs::File =
+        std::fs::File::create(stdout_path.as_path()).expect("the add's standard output file");
+    let stderr: std::fs::File =
+        std::fs::File::create(stderr_path.as_path()).expect("the add's standard error file");
+    let mut command: Command = bounded_for(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        wrapper_first_path(fixture).as_os_str(),
+        super::commit::COMMIT_BOUND_SECONDS,
+    );
+    command
+        .current_dir(repo)
+        .args([
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            TOPIC,
+            topic.to_str().expect("a UTF-8 fixture path"),
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(stdout))
+        .stderr(Stdio::from(stderr));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    return (child, stdout_path, stderr_path);
+}
+
+/// Whether a copy's private stage folder already stands beside the destination.
+fn a_stage_container_stands_in(root: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return false;
+    };
+    return entries.flatten().any(|entry| {
+        return entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(STAGE_PREFIX);
+    });
+}
+
+/// An add frozen with `SIGSTOP`,
+/// continued when this value drops.
+struct StoppedAdd {
+    pid: libc::pid_t,
+}
+
+impl Drop for StoppedAdd {
+    fn drop(&mut self) {
+        // SAFETY: `kill` takes two integers and touches no memory of this process; the process is this test's child.
+        let _continued: libc::c_int = unsafe { libc::kill(self.pid, libc::SIGCONT) };
+    }
+}
+
+/// What:
+///  Freeze the add with `SIGSTOP` and wait until the kernel shows it stopped.
+/// Why:
+///  The control writes its note while the copy cannot finish.
+fn stop_the_add(child: &Child) -> StoppedAdd {
+    let pid: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a process ID fits");
+    // SAFETY: `kill` takes two integers and touches no memory of this process; the process is this test's child.
+    let stopped: libc::c_int = unsafe { libc::kill(pid, libc::SIGSTOP) };
+    assert_eq!(
+        stopped,
+        0,
+        "the add stops: {}",
+        std::io::Error::last_os_error()
+    );
+    let began: Instant = Instant::now();
+    loop {
+        let record: String = std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            .expect("the add is in the process table");
+        let state: Option<&str> = record
+            .rsplit_once(')')
+            .and_then(|(_before, after)| return after.split_whitespace().next());
+        if matches!(state, Some("T") | Some("t")) {
+            return StoppedAdd {
+                pid,
+            };
+        }
+        assert!(
+            began.elapsed() < COPY_HOLD_PATIENCE,
+            "the add stops within its bound"
+        );
+        std::thread::sleep(COPY_HOLD_POLL);
+    }
+}
+
+/// What:
+///  Land the topic branch on `main` through the built program and settle the service's work.
+/// Why:
+///  The sweep that removes a landed worktree runs in the service after the merge.
+fn land_topic_in_main(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    let merged: Observed = observe(
+        &mut wrapped_commit(fixture, repo, &["merge", "--no-edit", TOPIC]),
+        b"",
+    );
+    assert_eq!(
+        merged.code,
+        Some(0),
+        "the merge ran: {}",
+        stderr_of(&merged)
+    );
+    settle_service_work(repo);
+    let later: Observed = run_wrapped(fixture, repo, &["status", "--short"]);
+    return format!("{}\n{}", stderr_of(&merged), stderr_of(&later));
+}
+
+/// What:
+///  Write `notes.local.md` into a new worktree while the built program's add is copying.
+/// Why:
+///  The note stands in the worktree before the add writes its record,
+///  so the sweep must keep it.
+#[test]
+fn a_file_written_during_the_copy_keeps_the_landed_worktree() {
+    let (fixture, repo): (Fixture, PathBuf) = a_wrapper_repository(
+        "binary-landed-file-during-copy",
+        "from-source/\n*.local.md\n",
+    );
+    let source: PathBuf = repo.join("from-source");
+    std::fs::create_dir(source.as_path()).expect("the ignored source folder");
+    for number in 0..COPY_HOLD_FILE_COUNT {
+        std::fs::write(
+            source.join(format!("file-{number:05}.txt")).as_path(),
+            b"the source's ignored bytes\n",
+        )
+        .expect("an ignored source file");
+    }
+    let topic: PathBuf = fixture.root.join(TOPIC);
+    let (mut child, _stdout, stderr): (Child, PathBuf, PathBuf) =
+        start_the_add(&fixture, repo.as_path(), topic.as_path());
+    let began: Instant = Instant::now();
+    loop {
+        if a_stage_container_stands_in(fixture.root.as_path()) {
+            break;
+        }
+        if let Some(status) = child.try_wait().expect("the add is asked whether it ended") {
+            let said: String = std::fs::read_to_string(stderr.as_path()).unwrap_or_default();
+            panic!("the add ended before its copy started ({status:?}): {said}");
+        }
+        assert!(
+            began.elapsed() < COPY_HOLD_PATIENCE,
+            "the copy's stage appears within its bound"
+        );
+        std::thread::sleep(COPY_HOLD_POLL);
+    }
+    let stopped: StoppedAdd = stop_the_add(&child);
+    let admin: PathBuf = repo.join(".git").join("worktrees").join(TOPIC);
+    assert!(
+        !admin.join(ADDED_RECORD_NAME).exists(),
+        "the add had not written its record when the note was written"
+    );
+    std::fs::write(topic.join(NOTE_NAME).as_path(), b"the person's note\n")
+        .expect("the note is written during the copy");
+    drop(stopped);
+    let status = wait_within(child, the_add_bound()).expect("the add answers within its bound");
+    let said: String = std::fs::read_to_string(stderr.as_path()).unwrap_or_default();
+    assert!(status.success(), "the add ran: {said}");
+    assert!(
+        topic.join(NOTE_NAME).exists(),
+        "the note stands in the new worktree"
+    );
+    settle_service_work(repo.as_path());
+    commit_file(&fixture, topic.as_path(), "topic-work.txt");
+    commit_file(&fixture, repo.as_path(), "main-work.txt");
+    let words: String = land_topic_in_main(&fixture, repo.as_path());
+    assert!(
+        topic.exists(),
+        "the file written during the copy keeps the landed worktree: {words}"
+    );
+    assert!(
+        words.contains(NOTE_NAME),
+        "the notice names the file written during the copy: {words}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What state the source file is in when the topic branch lands.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum SourceState {
+    /// The source holds the same bytes the worktree received.
+    There,
+    /// The source holds other bytes.
+    Changed,
+    /// The source no longer holds the file.
+    Gone,
+}
+
+/// What:
+///  Land a topic whose inherited ignored file is unchanged in the worktree.
+/// Why:
+///  A file the add copied stands as the add put it there,
+///  so it keeps no finished worktree whatever the source does.
+fn land_an_inherited_ignored_file(state: SourceState) {
+    let label: String = format!("binary-landed-inherited-{state:?}");
+    let (fixture, repo): (Fixture, PathBuf) = a_wrapper_repository(label.as_str(), "*.local.md\n");
+    let source: PathBuf = repo.join(INHERITED_NAME);
+    write_an_aged_file(source.as_path(), b"the add's inherited text\n");
+    let topic: PathBuf = fixture.root.join(TOPIC);
+    let added: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            TOPIC,
+            topic.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
+    settle_service_work(repo.as_path());
+    assert!(
+        topic.join(INHERITED_NAME).exists(),
+        "the add copied the inherited ignored file"
+    );
+    match state {
+        SourceState::There => {}
+        SourceState::Changed => {
+            std::fs::write(source.as_path(), b"the source changed after the add\n")
+                .expect("the source file changes");
+        }
+        SourceState::Gone => {
+            std::fs::remove_file(source.as_path()).expect("the source file goes");
+        }
+    }
+    commit_file(&fixture, topic.as_path(), "topic-work.txt");
+    commit_file(&fixture, repo.as_path(), "main-work.txt");
+    let words: String = land_topic_in_main(&fixture, repo.as_path());
+    assert!(
+        !topic.exists(),
+        "the unchanged inherited file keeps no landed worktree with its source {state:?}: {words}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  The unchanged inherited ignored file keeps no landed worktree,
+///  while the source holds it,
+///  changed,
+///  or gone.
+/// Why:
+///  The proof that a copied file is the add's must not keep a finished worktree alive.
+#[test]
+fn an_unchanged_inherited_ignored_file_keeps_no_landed_worktree() {
+    land_an_inherited_ignored_file(SourceState::There);
+    land_an_inherited_ignored_file(SourceState::Changed);
+    land_an_inherited_ignored_file(SourceState::Gone);
+}
+
+/// What:
+///  Write a stand-in tool into the fixture's PATH.
+/// Why:
+///  The package relink is a writer of ignored files during the add.
+fn a_relink_tool(
+    fixture: &Fixture,
+    name: &str,
+    body: &str,
+) {
+    executable(
+        fixture.root.join("bin").join(name).as_path(),
+        body.as_bytes(),
+    );
+}
+
+/// What:
+///  A worktree whose packages were relinked by the add's repair still goes when its branch lands.
+/// Why:
+///  The relinked package state is inside ignored directories the sweep never reads.
+#[test]
+fn relinked_package_files_keep_no_landed_worktree() {
+    let (fixture, repo): (Fixture, PathBuf) = a_wrapper_repository(
+        "binary-landed-relinked-packages",
+        "node_modules/\n.cache/\n",
+    );
+    std::fs::write(
+        repo.join("pnpm-lock.yaml").as_path(),
+        b"lockfileVersion: '9.0'\n",
+    )
+    .expect("the lockfile");
+    std::fs::write(
+        repo.join("chromapm.lock.json").as_path(),
+        b"{\"schemaVersion\":1,\"tools\":{\"cargo:own\":{\"bins\":[\"own\"]}}}\n",
+    )
+    .expect("the launcher lock");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "pnpm-lock.yaml", "chromapm.lock.json"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=package locks"],
+    );
+    std::fs::create_dir_all(repo.join("node_modules/dep").as_path()).expect("node_modules");
+    std::fs::write(
+        repo.join("node_modules/dep/index.js").as_path(),
+        b"module.exports = 1;\n",
+    )
+    .expect("the dependency");
+    let launchers: PathBuf = repo.join(".cache/chromapm-launchers");
+    std::fs::create_dir_all(launchers.as_path()).expect("the launcher folder");
+    std::fs::write(launchers.join("own").as_path(), b"#!/bin/sh\nexit 0\n").expect("the launcher");
+    std::fs::write(
+        launchers.join("own.launch").as_path(),
+        format!(
+            "{{\"toolId\":\"cargo:own\",\"lockFile\":\"{}\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}\n",
+            repo.join("chromapm.lock.json").display()
+        )
+        .as_bytes(),
+    )
+    .expect("the launcher record");
+    a_relink_tool(
+        &fixture,
+        "pnpm",
+        "#!/bin/sh\nset -eu\nmkdir -p node_modules\nprintf 'relinked\\n' > node_modules/relinked.txt\nprintf 'relinked\\n' > node_modules/dep/index.js\nexit 0\n",
+    );
+    a_relink_tool(
+        &fixture,
+        "chromapm",
+        "#!/bin/sh\nset -eu\nmkdir -p .cache/chromapm-launchers\nprintf 'relinked\\n' > .cache/chromapm-launchers/relinked.txt\nprintf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\nprintf 'chromapm install: 1 installed, 0 unchanged, 0 failed\\n'\nexit 0\n",
+    );
+    let topic: PathBuf = fixture.root.join(TOPIC);
+    let added: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            TOPIC,
+            topic.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
+    settle_service_work(repo.as_path());
+    assert!(
+        topic.join("node_modules/relinked.txt").exists(),
+        "the pnpm relink wrote in the worktree: {}",
+        stderr_of(&added)
+    );
+    assert!(
+        topic
+            .join(".cache/chromapm-launchers/relinked.txt")
+            .exists(),
+        "the chromapm relink wrote in the worktree: {}",
+        stderr_of(&added)
+    );
+    commit_file(&fixture, topic.as_path(), "topic-work.txt");
+    commit_file(&fixture, repo.as_path(), "main-work.txt");
+    let words: String = land_topic_in_main(&fixture, repo.as_path());
+    assert!(
+        !topic.exists(),
+        "the relinked package files keep no landed worktree: {words}"
+    );
+    remove_settled(&fixture);
 }

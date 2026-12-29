@@ -18,8 +18,15 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
     ADDED_RECORD_NAME,
     added_by_the_wrapper,
     record,
+    record_when_started,
+    started_of_the_add,
 };
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
+use std::time::{
+    Duration,
+    UNIX_EPOCH,
+};
 
 /// A repository and one linked worktree of it.
 struct Added {
@@ -284,7 +291,7 @@ fn home_folder_for_control(common: &std::path::Path) -> PathBuf {
 /// ```
 #[test]
 fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
-    use super::record_or_log;
+    use super::record_or_log_when_started;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
     let added: Added = a_repository_with_one_worktree("reflink-added-swept");
@@ -293,7 +300,11 @@ fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let mark: PathBuf = home.join(format!("{slot}{SWEPT_SUFFIX_FOR_CONTROL}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
-    record_or_log(added.common.as_path(), added.worktree.as_path());
+    record_or_log_when_started(
+        added.common.as_path(),
+        added.worktree.as_path(),
+        std::time::SystemTime::now(),
+    );
     assert!(
         !mark.exists(),
         "the reflink add's record call cleared the old mark"
@@ -313,7 +324,7 @@ fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
 /// ```
 #[test]
 fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
-    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log;
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log_when_started;
     let root: PathBuf = fixture("added-no-slot");
     let main: PathBuf = repository(root.as_path(), "main");
     let worktree: PathBuf = root.join("spaced ");
@@ -333,7 +344,11 @@ fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
     std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let mark: PathBuf = home.join(format!("spaced {}", SWEPT_SUFFIX_FOR_CONTROL));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
-    record_or_log(common.as_path(), worktree.as_path());
+    record_or_log_when_started(
+        common.as_path(),
+        worktree.as_path(),
+        std::time::SystemTime::now(),
+    );
     let admin: PathBuf = only_registration(common.as_path());
     assert!(
         added_by_the_wrapper(admin.as_path(), worktree.as_path()),
@@ -426,4 +441,41 @@ fn a_zfs_add_clears_the_slots_swept_mark() {
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_clone(&one.common, &slot_path, &binding).expect("fresh add");
     assert!(!mark.exists(), "the ZFS add cleared the old mark");
+}
+
+/// What:
+///  A new worktree add record carries the add's start,
+///  and a path-only record of the version in use still answers the worktree without a start.
+/// Why:
+///  The sweep judges a copied file against the start when the record holds one,
+///  and judges an old record as the version that wrote it judged.
+#[test]
+fn a_worktree_add_record_carries_its_start_and_reads_an_old_one_without_a_start() {
+    let added: Added = a_repository_with_one_worktree("added-record-start");
+    let admin: PathBuf = only_registration(added.common.as_path());
+    let start = UNIX_EPOCH + Duration::new(1_700_000_000, 123_456_789);
+    record_when_started(added.common.as_path(), added.worktree.as_path(), start)
+        .expect("the record with its start is written");
+    assert!(
+        added_by_the_wrapper(admin.as_path(), added.worktree.as_path()),
+        "the record with its start answers for this worktree"
+    );
+    assert_eq!(
+        started_of_the_add(admin.as_path(), added.worktree.as_path()),
+        Some((1_700_000_000, 123_456_789)),
+        "the record carries the add's start"
+    );
+    let mut old: Vec<u8> = added.worktree.as_os_str().as_bytes().to_vec();
+    old.push(b'\n');
+    std::fs::write(admin.join(ADDED_RECORD_NAME).as_path(), old.as_slice())
+        .expect("the path-only record of the earlier version");
+    assert!(
+        added_by_the_wrapper(admin.as_path(), added.worktree.as_path()),
+        "the path-only record still answers for this worktree"
+    );
+    assert_eq!(
+        started_of_the_add(admin.as_path(), added.worktree.as_path()),
+        None,
+        "a record without a start is judged as the earlier version judged it"
+    );
 }

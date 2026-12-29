@@ -11,13 +11,26 @@ use std::path::Path;
 /// The wrapper records the creation of a worktree beside its Git registration.
 pub(crate) const ADDED_RECORD_NAME: &str = "monochromatic-git-policy-cli-worktree-added";
 
+/// The longest path this system allows in bytes.
+/// Why:
+///  a registration pointer and an add's record both hold a path of this system's longest length.
+const LONGEST_PATH_BYTES: u64 = 4096;
+
+/// The bytes an add's start adds beside its path:
+/// two separators,
+/// two decimal numbers and a line feed.
+/// Why:
+///  the record carries seconds and nanoseconds beside the path,
+///  and their widest decimal spelling fits here.
+const START_FIELDS_BYTES: u64 = 64;
+
 /// The most bytes one record of a registration may hold.
 /// Why:
 ///  a pointer is one line,
 /// `gitdir: <path>`,
-///  and the longest path this system allows is 4096 bytes,
-///  so a longer file is not a record Git wrote.
-const RECORD_LIMIT: u64 = 4096;
+///  and an add's record holds the path and its start,
+///  so a longer file is not a record this program or Git wrote.
+const RECORD_LIMIT: u64 = LONGEST_PATH_BYTES + START_FIELDS_BYTES;
 
 /// What:
 ///  Why a directory is not one of this repository's registrations,
