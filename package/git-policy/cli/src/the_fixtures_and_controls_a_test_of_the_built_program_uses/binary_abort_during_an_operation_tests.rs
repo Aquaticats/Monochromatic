@@ -2822,6 +2822,47 @@ fn a_merge_abort_from_a_subfolder_refuses_a_real_edit_at_the_top() {
 }
 
 /// What:
+///  A merge abort from a folder below the top refuses a real edit at the top when `diff.relative` is set.
+/// Why:
+///  With that setting `git diff` names only what lies below the folder it is typed in,
+///  so the edit was in no listing and the abort dropped it.
+#[test]
+fn a_merge_abort_from_a_subfolder_sees_an_edit_at_the_top_under_diff_relative() {
+    let fixture: Fixture = fixture("abort-merge-diff-relative");
+    let repo: PathBuf = a_repository_where_a_recorded_resolution_applies(&fixture);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "diff.relative", "true"],
+    );
+    std::fs::write(
+        repo.join("a.txt"),
+        b"changed by person
+",
+    )
+    .expect("the person's edit");
+    let below: PathBuf = repo.join("below");
+    std::fs::create_dir(below.as_path()).expect("a folder below the top");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        below.as_path(),
+        &["--no-enforce-require-root", "merge", "--abort"],
+    );
+    let said: String = stderr_of(&observed);
+    assert!(
+        rejected(&observed),
+        "the edit at the top is seen under diff.relative: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("a.txt"),
+        b"changed by person
+",
+        "the person's edit stands: {said}"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  A merge abort is refused when the person resolved the conflict by hand and `rerere` recorded no postimage for it.
 /// Why:
 ///  With no recorded resolution there is nothing Git itself put there to compare with,

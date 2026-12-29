@@ -85,6 +85,7 @@ pub(super) fn paths_whose_mode_differs(facts: &mut GitFacts) -> Option<Vec<Vec<u
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--raw",
         "-z",
         "--no-renames",
