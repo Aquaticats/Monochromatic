@@ -1229,12 +1229,14 @@ and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_
 The immutable entry module `underlay_entry_immutable_guest_tests` and the boot units module `boot_unit_guest_tests` are selected joined modules too:
 their sources are compiled into the `native_binary` archive,
 the underlay share makes the `zfsstep19` pool and its mounted dataset for the immutable entry folder,
-and the boot units share makes that pool with its mounted checkout and nested dataset and installs the provider units,
+and the boot units share makes that pool with its mounted checkout and nested dataset and renders the provider unit files from the OpenZFS source templates the runner unpacked,
 so `systemctl daemon-reload`,
 `systemctl show` and `systemd-analyze verify` answer on the fresh runner,
 without a restart or a container;
 the boot arm installs the archive's built wrapper at the root-owned path the units start.
 The boot units module's library child `reboot_tests` stays a library unit test at its old module path for the restart branch.
+A share that stops in preparation or a suite step writes its `step10-suite.log` with a `FAIL` row naming the failed step,
+so the check job names that step instead of reporting a missing log artifact.
 The Sanoid module installs both Sanoid releases,
 and the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
 on the fresh runner before their share runs.
