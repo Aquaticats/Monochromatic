@@ -199,12 +199,12 @@ fn claim_text(
             );
             // What: the purpose line a removal writes, and nothing for anything else.
             // Why:  the decoder reads the purpose before the act pair, and a claim of another work keeps the older text.
-            let word: Option<&str> = match purpose {
+            let purpose_word: Option<&str> = match purpose {
                 ClaimPurpose::AnythingElse => None,
                 ClaimPurpose::Removal => Some("removal"),
                 ClaimPurpose::ServiceRemoval => Some("service-removal"),
             };
-            if let Some(word) = word {
+            if let Some(word) = purpose_word {
                 text.push_str(PURPOSE_PREFIX);
                 text.push_str(word);
                 text.push('\n');

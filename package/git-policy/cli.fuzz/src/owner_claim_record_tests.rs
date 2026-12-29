@@ -135,7 +135,9 @@ fn known_claim_spellings_hold_the_invariants() {
             }),
         ),
         (
-            format!("{current}\npid=42\nbirth=t\nnamespace=-\npurpose=service-removal\nact=forced-act\nsince={moment}\n"),
+            format!(
+                "{current}\npid=42\nbirth=t\nnamespace=-\npurpose=service-removal\nact=forced-act\nsince={moment}\n"
+            ),
             Some(ClaimRecord::Owned {
                 pid: 42,
                 birth: String::from("t"),
