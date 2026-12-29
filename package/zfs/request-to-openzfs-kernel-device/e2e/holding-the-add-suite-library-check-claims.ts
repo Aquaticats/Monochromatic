@@ -286,6 +286,20 @@ export async function holdTheAddSuiteLibraryCheckClaims({
       && missingBuild.said.includes(SUITE_PLAN_FILE,),
     subject: SUBJECT,
   },);
+  /**
+   The missing-library-share verdict.
+   */
+  const missingShare = await verdictOf({
+    folder: await fixtureFolder('missing-library-share',),
+    omitLibraryShare: true,
+  },);
+  hold({
+    claim: 'a missing library share log turns the last check red and names the library share',
+    holds: missingShare.refused
+      && missingShare.said.includes('library share',)
+      && missingShare.said.includes(REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,),
+    subject: SUBJECT,
+  },);
 }
 
 //endregion The controls
