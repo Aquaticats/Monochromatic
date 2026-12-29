@@ -88,6 +88,173 @@ fn has_trash_record(folder: &Path) -> bool {
 }
 
 /// What:
+///  A kept trash whose manifest marks its trailing entry as a writer's file,
+///  with one earlier leave-out entry that is not a writer's.
+/// Why:
+///  The manifest's writer count is what tells the writer's entry from the add's old leave-out,
+///  and the planted trash must keep the real shapes both readers check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { trash, writer } = plantKeptTrashWithAWrittenEntry(worktree); // writer = trash/d1
+/// ```
+fn plant_a_kept_trash_with_a_written_entry(worktree: &Path) -> (PathBuf, PathBuf) {
+    let name: String = "cd".repeat(20);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(name.as_str());
+    let leave_out: PathBuf = trash.join(entry_name(0));
+    std::fs::create_dir_all(leave_out.join("payload").as_path()).expect("the leave-out entry");
+    std::fs::write(leave_out.join("payload/taken"), b"set aside\n").expect("the leave-out file");
+    let writer: PathBuf = trash.join(entry_name(1));
+    std::fs::write(writer.as_path(), b"a writer's line\n").expect("the writer's file");
+    let manifest_text: String = format!(
+        "k{};{};{};w1",
+        directory_identity(trash.as_path()).encode(),
+        directory_identity(leave_out.as_path()).encode(),
+        directory_identity(writer.as_path()).encode(),
+    );
+    std::fs::write(
+        trash.join(MANIFEST_FILE_NAME).as_path(),
+        manifest_text.as_bytes(),
+    )
+    .expect("the trash's manifest");
+    return (trash, writer);
+}
+
+/// What:
+///  A typed unforced `git worktree remove` refuses a kept trash holding a writer's file,
+///  naming the entry and real Git's forced command,
+///  and the forced removal deletes the worktree with the trash.
+/// Why:
+///  The trash folder is ignored,
+///  so real Git would delete the only copy of the writer's file without a word;
+///  the refusal must match the untracked-file refusal and the force must still go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = runWrapped(fixture, repo, ['worktree', 'remove', '../topic']);
+/// expect(refused.code).toBe(1); expect(refused.stderr).toContain(entryName);
+/// ```
+#[test]
+fn a_typed_worktree_remove_refuses_a_kept_trash_writer_file_until_forced() {
+    let fixture: Fixture = fixture("worktree-kept-trash-typed-remove");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore").as_path(), b".claude/\n").expect("the ignore rules");
+    git(&fixture, repo.as_path(), &["add", "--", ".gitignore"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=ignored trash"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
+    );
+    let worktree: PathBuf = fixture.root.join("topic");
+    let (trash, writer): (PathBuf, PathBuf) =
+        plant_a_kept_trash_with_a_written_entry(worktree.as_path());
+    let observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../topic"],
+    );
+    let said: String = stderr_without_wait_notices(&observed);
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "the unforced removal refuses: {said}"
+    );
+    let shown: String = format!(
+        "{TRASH_PARENT}/{}/{}",
+        trash.file_name().expect("the trash name").to_string_lossy(),
+        entry_name(1)
+    );
+    assert!(
+        said.contains(shown.as_str()),
+        "the refusal names the writer's entry {shown}: {said}"
+    );
+    assert!(
+        said.contains("--force"),
+        "the refusal names real Git's forced command: {said}"
+    );
+    assert!(
+        writer.is_file(),
+        "the writer's file is still there after the refusal"
+    );
+    assert!(
+        worktree.exists(),
+        "the worktree is still there after the refusal"
+    );
+    let forced = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "--force", "../topic"],
+    );
+    assert_eq!(
+        forced.code,
+        Some(0),
+        "the forced removal goes: {}",
+        stderr_without_wait_notices(&forced)
+    );
+    assert!(
+        !worktree.exists(),
+        "the forced removal deletes the worktree with the trash"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  Once the person took the writer's file out of the kept trash,
+///  a typed unforced `git worktree remove` removes the worktree as before,
+///  though its leave-out entry stays in the trash.
+/// Why:
+///  The leave-out is the add's own old trash,
+///  and keeping the worktree for it would make every landed worktree stay forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(writer); const gone = runWrapped(fixture, repo, ['worktree', 'remove', '../topic']);
+/// expect(gone.code).toBe(0); expect(existsSync(worktree)).toBe(false);
+/// ```
+#[test]
+fn a_typed_worktree_remove_goes_after_the_person_took_the_writer_file_away() {
+    let fixture: Fixture = fixture("worktree-kept-trash-taken-away");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore").as_path(), b".claude/\n").expect("the ignore rules");
+    git(&fixture, repo.as_path(), &["add", "--", ".gitignore"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=ignored trash"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
+    );
+    let worktree: PathBuf = fixture.root.join("topic");
+    let (_trash, writer): (PathBuf, PathBuf) =
+        plant_a_kept_trash_with_a_written_entry(worktree.as_path());
+    std::fs::remove_file(writer.as_path()).expect("the person took the writer's file away");
+    let observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../topic"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the unforced removal goes: {}",
+        stderr_without_wait_notices(&observed)
+    );
+    assert!(
+        !worktree.exists(),
+        "the worktree goes once the writer's file is taken away"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  A ZFS clone's kept trash is left by a command and by the commit service it wakes:
 ///  no record names it,
 ///  no notice names it,

@@ -431,3 +431,8 @@ fn alone_in_the_worktree(
 #[cfg(test)]
 #[path = "worktree_landed_ignored_files_tests.rs"]
 mod tests;
+
+/// Controls for the files an add set aside into a kept trash stay with the ignored-file look.
+#[cfg(test)]
+#[path = "worktree_landed_ignored_kept_trash_tests.rs"]
+mod kept_trash_tests;

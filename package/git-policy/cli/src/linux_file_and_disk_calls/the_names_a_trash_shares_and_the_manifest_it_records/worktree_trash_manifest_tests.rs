@@ -83,6 +83,22 @@ fn a_name_or_an_identity_that_is_not_one_is_refused() {
     }
 }
 
+/// A manifest whose add set a path aside during the fill carries how many trailing entries are its writers'.
+#[test]
+fn a_manifest_with_a_writer_count_decodes() {
+    let name: String = "56".repeat(20);
+    let text: String = format!(
+        "k{};{};{};i1;w1",
+        identity(31).encode(),
+        identity(32).encode(),
+        identity(33).encode()
+    );
+    assert!(
+        TrashManifest::decode(name.as_str(), text.as_str()).is_ok(),
+        "the manifest carries a writer count"
+    );
+}
+
 /// Each move gets its own name,
 /// and the name carries the index,
 /// so the disposal finds exactly the entry the move made.

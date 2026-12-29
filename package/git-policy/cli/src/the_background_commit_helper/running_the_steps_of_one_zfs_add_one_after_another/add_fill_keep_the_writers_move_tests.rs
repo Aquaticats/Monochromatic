@@ -65,5 +65,11 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves()
         std::fs::read(trash_path.join("d0")).expect("the moved bytes"),
         b"next bytes\n"
     );
+    let manifest_text: String =
+        std::fs::read_to_string(trash_path.join(".manifest")).expect("the trash's manifest");
+    assert!(
+        manifest_text.split(';').any(|part| return part == "w1"),
+        "the manifest marks the moved path as a writer's: {manifest_text}"
+    );
     remove(root.as_path());
 }
