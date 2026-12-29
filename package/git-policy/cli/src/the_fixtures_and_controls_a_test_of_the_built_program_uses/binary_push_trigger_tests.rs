@@ -334,18 +334,6 @@ fn run_command_and_tip(
     return tip(world, world.repo.as_path(), "refs/heads/feature");
 }
 
-/// Run `command` on a new `feature` branch that tracks `origin/main`,
-/// with `origin/main` moved on first when `move_main` is true,
-/// and return the tip of `feature` afterwards.
-fn command_on_followed_branch(
-    world: &World,
-    command: &str,
-    move_main: bool,
-) -> String {
-    followed_branch(world, move_main);
-    return run_command_and_tip(world, command);
-}
-
 /// Run `command` on a new followed branch and assert the remote's own-name branch received its commit,
 /// leaving the remote's default branch where it was.
 fn assert_followed_branch_pushed(
@@ -353,9 +341,10 @@ fn assert_followed_branch_pushed(
     command: &str,
     move_main: bool,
 ) {
+    followed_branch(world, move_main);
     let main_before: Option<String> =
         ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/main");
-    let local: String = command_on_followed_branch(world, command, move_main);
+    let local: String = run_command_and_tip(world, command);
     assert_eq!(
         ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
         Some(local.as_str()),
@@ -713,7 +702,8 @@ fn a_followed_branch_whose_own_name_branch_holds_other_commits_is_not_pushed() {
         &world.repo,
         &["fetch", "--quiet", "origin", "feature"],
     );
-    let local: String = command_on_followed_branch(&world, "cherry-pick", false);
+    followed_branch(&world, false);
+    let local: String = run_command_and_tip(&world, "cherry-pick");
     assert_ne!(local, foreign, "the local branch took its new commit");
     assert_eq!(
         ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
