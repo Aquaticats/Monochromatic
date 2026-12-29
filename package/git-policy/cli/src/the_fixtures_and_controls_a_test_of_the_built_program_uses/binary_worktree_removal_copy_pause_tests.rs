@@ -301,7 +301,8 @@ fn a_copy_scene(
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("a.txt"), b"base\n").expect("the repository's file");
-    git(&fixture, repo.as_path(), &["add", "a.txt"]);
+    std::fs::write(repo.join(".gitignore"), b"build-*/\n").expect("the repository's ignore rule");
+    git(&fixture, repo.as_path(), &["add", "a.txt", ".gitignore"]);
     git(
         &fixture,
         repo.as_path(),
