@@ -84,8 +84,10 @@ use std::path::{
 const TAG: &str = "addFillConversionWrite";
 
 /// What:
-///  Write the paths the conversion fence hands to Git,
-///  and answer how many there were.
+///  Read the conversion fence:
+///  the attributes Git answers for every tracked path,
+///  the rules and the recorded blob sizes,
+///  and the paths each side leaves to Git.
 /// Why:
 ///  The fence decides which paths a clone may carry,
 ///  reading Git's own attributes,
@@ -98,6 +100,26 @@ const TAG: &str = "addFillConversionWrite";
 ///  when a rule reaches more than a quarter of the tracked paths;
 ///  this add has already made its clone,
 ///  so it writes those paths whatever their count.
+///  The reads need only the source and the Git context,
+///  and write nothing,
+///  so a restore beside them can run while they are asked.
+///
+/// # Errors
+/// The fence refused.
+pub(super) fn read_the_conversion_fence(
+    source: &SnapshotSource,
+    context: &GitContext,
+) -> Result<Fence, String> {
+    let read: AttributeFence = fence_the_attributes_however_many_convert(source, context)?;
+    return decide_the_paths(source, context, read);
+}
+
+/// What:
+///  Write the paths a conversion fence left to Git,
+///  and answer how many there were.
+/// Why:
+///  The fence's paths are the ones Git must write,
+///  and the write runs after the restore has made the clone equal to its commit.
 ///  Nothing is written for a source where the fence leaves nothing,
 ///  which is most sources,
 ///  so such an add runs no Git beyond the restore's own.
@@ -106,19 +128,18 @@ const TAG: &str = "addFillConversionWrite";
 ///  and whose answer is intersected with the private index's entries.
 ///
 /// # Errors
-/// The fence refused,
-/// or Git could not write the paths it left.
+/// Git could not write the paths the fence left.
 pub(super) fn write_the_conversion_paths(
     source: &SnapshotSource,
     context: &GitContext,
     (admin_path, clone_root): (&Path, &Path),
     (hash_length, source_index_mtime): (usize, (i64, u32)),
+    fence: Fence,
 ) -> Result<usize, String> {
-    let read: AttributeFence = fence_the_attributes_however_many_convert(source, context)?;
     let Fence {
         git_writes: fenced,
         carried: _carried,
-    }: Fence = decide_the_paths(source, context, read)?;
+    }: Fence = fence;
     if fenced.is_empty() {
         return Ok(0);
     }

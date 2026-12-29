@@ -197,6 +197,35 @@ pub trait TakingBackTheRecord: Send {
 }
 
 /// What:
+///  What the hand-over of one Cargo look came to:
+///  the service claimed the record and answers the line the person reads,
+///  or no service took it and the add makes the look itself before it answers.
+/// Why:
+///  The line names the record and the queue only the program knows,
+///  while the look and its filling are the library's own work;
+///  one answer carries both the program's words and the record the add settles after its own run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheCargoLookCameTo = { kind: 'held'; finding: Finding } | { kind: 'not-held'; reason: string; queued?: TakingBackTheRecord };
+/// ```
+pub enum WhatTheCargoLookCameTo {
+    /// The service claimed the record,
+    /// so the look is its work and this is the line the person reads.
+    Held(Finding),
+    /// No service took the record,
+    /// so the add makes the look itself before it answers.
+    NotHeld {
+        /// Why no service took the record,
+        /// in the words the hand-over gave.
+        reason: String,
+        /// The record the queue still holds,
+        /// or nothing when no record could be written at all.
+        queued: Option<Box<dyn TakingBackTheRecord>>,
+    },
+}
+
+/// What:
 ///  `TheProgramsOwnPartOfARepair` is the program's own part of one repair,
 ///  handed to the repair as one value.
 ///  `Send` and `Sync` because a repair's waits run on the process's runtime and one of them is a job of the blocking
@@ -279,4 +308,68 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
         common_dir: Option<&'a Path>,
         steps: &'a StepTimesMeasured,
     ) -> Pin<Box<dyn Future<Output = Finding> + Send + 'a>>;
+
+    /// What:
+    ///  Hand the look at the workspaces whose build directories lie outside the new worktree to the commit service,
+    ///  and say what became of the record.
+    /// Why:
+    ///  The record and its wake are the program's work,
+    ///  and whether a service took it decides whether the add starts `cargo metadata` itself before it answers.
+    ///  A program that cannot hand a look over makes the look here,
+    ///  which is the behaviour every repair had before this hand-over existed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handTheCargoLookOver(request: RepairRequest, manifestDirectories: readonly string[], steps: StepTimesMeasured): Promise<WhatTheCargoLookCameTo>
+    /// ```
+    fn hand_the_cargo_look_over<'a>(
+        &'a self,
+        _request: &'a RepairRequest<'_>,
+        _manifest_directories: &'a [std::path::PathBuf],
+        _steps: &'a StepTimesMeasured,
+    ) -> Pin<Box<dyn Future<Output = WhatTheCargoLookCameTo> + Send + 'a>> {
+        return Box::pin(async move {
+            return WhatTheCargoLookCameTo::NotHeld {
+                reason: String::from("this program hands no Cargo look to a service"),
+                queued: None,
+            };
+        });
+    }
+
+    /// What:
+    ///  Whether this caller's Cargo look repairs only workspaces whose build directory is provably outside the worktree.
+    /// Why:
+    ///  The service's look runs with its own environment and may find a directory inside a worktree the add returned;
+    ///  the add's own repair settles inside workspaces,
+    ///  so only the program's look asks for this check.
+    fn cargo_look_keeps_only_outside_workspaces(&self) -> bool {
+        return false;
+    }
+
+    /// What:
+    ///  Note a workspace left alone because its build directory is not provably outside the worktree.
+    /// Why:
+    ///  The service's journal must name the workspace and the directory it skipped.
+    fn a_cargo_workspace_was_left_alone(
+        &self,
+        _workspace: &Path,
+        _build_directory: &Path,
+    ) {
+    }
+
+    /// What:
+    ///  Wait before one workspace's Cargo work starts,
+    ///  when the caller needs a removal to keep the service from that folder.
+    /// Why:
+    ///  The service's look reads and fills workspaces in a worktree a removal may claim meanwhile,
+    ///  and a removal that holds the record makes the look pause before the next workspace;
+    ///  the add needs no wait and keeps this default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// beforeAWorkspaceWork(): Promise<void>
+    /// ```
+    fn before_a_workspace_work<'a>(&'a self) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        return Box::pin(async {});
+    }
 }

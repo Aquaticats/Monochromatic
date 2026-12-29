@@ -11,8 +11,13 @@
 
 /// The module under control.
 use super::*;
-/// The conversion write the step is part of.
-use super::super::add_fill_conversion_write::write_the_conversion_paths;
+/// The conversion fence read and write the step is part of.
+use super::super::add_fill_conversion_write::{
+    read_the_conversion_fence,
+    write_the_conversion_paths,
+};
+/// The paths the fence left to Git.
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 /// The paths' bytes as the fence names them,
 /// and one Git run with the context's variables,
 /// which finds `git-lfs` on this run's own `PATH`.
@@ -156,11 +161,13 @@ fn written(
     context: &GitContext,
     source_index_mtime: (i64, u32),
 ) -> usize {
+    let fence: Fence = read_the_conversion_fence(source, context).expect("the fence");
     return write_the_conversion_paths(
         source,
         context,
         (repo.join(".git").as_path(), repo),
         (source.clean.hash_length, source_index_mtime),
+        fence,
     )
     .expect("the conversion write");
 }

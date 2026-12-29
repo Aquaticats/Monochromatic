@@ -235,7 +235,7 @@ pub fn workers_for(available: usize) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; cargoBuildEnvironmentIsSet: boolean; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -262,6 +262,15 @@ pub struct RepairEnvironment {
     pub notice_write_ceiling: Duration,
     /// The most threads the repairs use together.
     pub workers: usize,
+    /// What:
+    ///  Whether the command's environment sets `CARGO_TARGET_DIR`,
+    ///  `CARGO_BUILD_TARGET_DIR`,
+    ///  `CARGO_BUILD_BUILD_DIR` or `CARGO_HOME`.
+    /// Why:
+    ///  The add probes with the command's environment while the service's look runs with its own;
+    ///  any of those variables could place the build directory elsewhere,
+    ///  so a set variable settles every group before the add answers.
+    pub cargo_build_environment_is_set: bool,
     /// The directory the process that repairs was started in,
     ///  read where the program builds that request,
     ///  once per repair environment;
