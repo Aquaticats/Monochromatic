@@ -17,6 +17,31 @@ import {
 } from './linux-kernel-source-modules-for-a-running-release.ts';
 
 /**
+ First magic byte of the 32-byte BTF header.
+ */
+const BTF_HEADER_MAGIC_FIRST = 0x9F;
+
+/**
+ Second magic byte of the 32-byte BTF header.
+ */
+const BTF_HEADER_MAGIC_SECOND = 0xEB;
+
+/**
+ Header length byte of the 32-byte BTF header.
+ */
+const BTF_HEADER_LENGTH = 0x20;
+
+/**
+ Radix used for a byte's octal shell escape.
+ */
+const OCTAL_RADIX = 8;
+
+/**
+ Digits every octal shell escape is padded to.
+ */
+const OCTAL_ESCAPE_DIGITS = 3;
+
+/**
  The 33-byte empty base BTF the synthetic `/sys/kernel/btf/vmlinux` holds: the 32-byte header a current tool writes,
  an empty type section, and one NUL byte as the string section.
 
@@ -24,14 +49,38 @@ import {
  probe answered `compatible base_bytes=33` for this file beside the module's encoded type information.
  */
 export const EMPTY_BTF_BYTES: readonly number[] = [
-  0x9f, 0xeb, 0x01, 0x00,
-  0x20, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x01, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
+  BTF_HEADER_MAGIC_FIRST,
+  BTF_HEADER_MAGIC_SECOND,
+  0x01,
+  0x00,
+  BTF_HEADER_LENGTH,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
   0x00,
 ];
 
@@ -53,7 +102,15 @@ export const EMPTY_BTF_BYTES: readonly number[] = [
 function octalEscapesOf(bytes: readonly number[],): string {
   return bytes
     .map(function octal(byte: number,): string {
-      return `\\${byte.toString(8,).padStart(3, '0',)}`;
+      /**
+       Octal digits of this byte, padded to the width a shell escape needs.
+       */
+      const octalDigits = byte.toString(OCTAL_RADIX,)
+        .padStart(
+          OCTAL_ESCAPE_DIGITS,
+          '0',
+        );
+      return `\\${octalDigits}`;
     },)
     .join('',);
 }
@@ -63,7 +120,7 @@ function octalEscapesOf(bytes: readonly number[],): string {
 
  All paths are literal shell words, passed as fixed guest paths or temp paths of a stand-in check.
  */
-export interface UbuntuGuestBuildOptions {
+export type UbuntuGuestBuildOptions = {
   /**
    Where OpenZFS userspace and modules are installed inside the guest.
    */
@@ -113,7 +170,7 @@ export interface UbuntuGuestBuildOptions {
    Where the preparation's build output is appended.
    */
   readonly buildLog: string;
-}
+};
 
 /**
  The shell lines that build and install OpenZFS 2.4.4 for the running kernel and load its modules.
@@ -123,7 +180,29 @@ export interface UbuntuGuestBuildOptions {
  the modules directory writable with a tmpfs when the image mounted it read-only, links its `build`, creates the
  `fs/block_dev.c` shim and builds OpenZFS with `KBUILD_MODPOST_WARN=1`.
 
- @param options - the paths, kernel release markers and build log of one guest
+ @param openZfsPrefix - where OpenZFS userspace and modules are installed
+
+ @param openZfsSource - where the OpenZFS release tarball was extracted
+
+ @param rootDirectory - guest root holding the header-source and BTF-mode markers
+
+ @param sysDirectory - where `/sys` and the kernel BTF directory are
+
+ @param procDirectory - where `/proc` and `config.gz` are
+
+ @param bootDirectory - where `/boot` and `config-<release>` are
+
+ @param modulesDirectory - running kernel's module tree and build link
+
+ @param sourceDirectory - fixed folder the kernel source tree extracts into
+
+ @param kernelSourceSite - site the release source and digest list come from
+
+ @param kernelDownloadRetries - how often a kernel.org download retries
+
+ @param kernelDownloadTimeoutSeconds - seconds a kernel.org download may take
+
+ @param buildLog - file the preparation's build output is appended to
 
  @returns shell lines for one guest script
 
@@ -159,7 +238,13 @@ export function ubuntuGuestBuildLines({
   kernelDownloadTimeoutSeconds,
   buildLog,
 }: UbuntuGuestBuildOptions,): readonly string[] {
+  /**
+   Marker file naming where the guest's kernel headers came from.
+   */
   const headersSourceMarker = `${rootDirectory}/zfs-kernel-headers-source`;
+  /**
+   Marker file naming whether the guest uses real or synthetic BTF.
+   */
   const btfModeMarker = `${rootDirectory}/zfs-kernel-btf-mode`;
   return [
     'set -eu',
@@ -235,7 +320,7 @@ export function ubuntuGuestBuildLines({
  The lines read the `btf_mode` and `KERNEL_RELEASE` shell variables {@link ubuntuGuestBuildLines} leaves set, so the
  caller runs them in the same guest script after that function's lines and after the modules are installed.
  */
-export interface UbuntuGuestBtfOptions {
+export type UbuntuGuestBtfOptions = {
   /**
    Where the empty base and the detached module BTF are written between steps.
    */
@@ -252,7 +337,7 @@ export interface UbuntuGuestBtfOptions {
    Where the tool's own output is appended.
    */
   readonly buildLog: string;
-}
+};
 
 /**
  The shell lines that put the two BTF files at `/sys/kernel/btf` on a kernel that exposes none itself.
@@ -262,7 +347,13 @@ export interface UbuntuGuestBtfOptions {
  empty base as its base, and a tmpfs over `/sys/kernel` makes the read-only sysfs directory writable so the crate's
  gate reads the two files the record measured compatible.
 
- @param options - the paths of the base, module and sysfs tree
+ @param rootDirectory - where the empty base and detached module BTF are written
+
+ @param sysDirectory - where `/sys/kernel/btf` exposes the two files
+
+ @param modulesDirectory - where the installed `extra/zfs.ko` stands
+
+ @param buildLog - file the tool's own output is appended to
 
  @returns shell lines for the guest script after the modules are installed
 

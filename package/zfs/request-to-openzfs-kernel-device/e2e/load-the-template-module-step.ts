@@ -32,20 +32,30 @@
 //        recipe pins is compared too, for both module files, so a template rebuilt with
 //        another release is refused in words instead of failing a bare `test` after it.
 
-/** The words a step prints when no zfs module was loaded before it ran. */
+/**
+ The words a step prints when no zfs module was loaded before it ran.
+ */
 export const NOTHING_LOADED_WORDS = 'no zfs module was loaded';
 
-/** The words a step prints about the module `modprobe` loaded. */
+/**
+ The words a step prints about the module `modprobe` loaded.
+ */
 export const LOADED_WORDS = 'loaded the module this template installs';
 
-/** The words a step prints when the guest already ran the module this template installs. */
+/**
+ The words a step prints when the guest already ran the module this template installs.
+ */
 export const ALREADY_RUNNING_WORDS = 'the guest already ran the module this template installs';
 
-/** The words a step prints when it will not go on with the module the guest runs. */
+/**
+ The words a step prints when it will not go on with the module the guest runs.
+ */
 export const REFUSAL_WORDS = 'refusing to go on';
 
-/** One template guest's step, and where it reads what it asks. */
-export interface LoadTheTemplateModuleStep {
+/**
+ One template guest's step, and where it reads what it asks.
+ */
+export type LoadTheTemplateModuleStep = {
   /**
    The step's own name, which every line it prints starts with, so a guest log with
    several steps in it says which one spoke.
@@ -66,7 +76,7 @@ export interface LoadTheTemplateModuleStep {
    A literal path, never text from outside this recipe; a guest step takes the default.
    */
   readonly sysDirectory?: string;
-}
+};
 
 /**
  The shell lines that leave a template guest running the module the template installs,

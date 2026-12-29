@@ -59,7 +59,7 @@ export const UBUNTU_GUEST_PACKAGES: readonly string[] = [
 
  All directories and files are literal shell words, passed as fixed guest paths or temp paths of a stand-in check.
  */
-export interface UbuntuGuestInstallOptions {
+export type UbuntuGuestInstallOptions = {
   /**
    The packages every Ubuntu guest preparation installs.
    */
@@ -112,7 +112,7 @@ export interface UbuntuGuestInstallOptions {
    Folder the mvm dev-tools image keeps its tools in.
    */
   readonly devToolsRoot?: string;
-}
+};
 
 /**
  The shell lines that install the guest's packages, choose the kernel header source and fetch the OpenZFS tarball.
@@ -121,7 +121,31 @@ export interface UbuntuGuestInstallOptions {
  whether the guest now has that build link. The `btf-mode` marker records whether the booted kernel exposes
  `/sys/kernel/btf/vmlinux`, unless a previous run already recorded the synthetic files this recipe mounts over it.
 
- @param options - the paths, releases and tarball words of one guest
+ @param packages - packages every guest preparation installs
+
+ @param openZfsTarballUrl - address of the OpenZFS release tarball
+
+ @param openZfsTarballSha256 - digest this recipe pins for that tarball
+
+ @param openZfsTarballPath - where the tarball is written inside the guest
+
+ @param expectedKernelRelease - release the guest must still answer for
+
+ @param fixtureRoot - fixture root the later arms use
+
+ @param prepareLog - file this phase's messages and apt-get output go to
+
+ @param rootDirectory - guest root holding the markers between phases
+
+ @param modulesDirectory - modules tree and its build links
+
+ @param sysDirectory - kernel BTF tree
+
+ @param downloadRetries - how often the OpenZFS download retries
+
+ @param downloadTimeoutSeconds - seconds the OpenZFS download may take
+
+ @param devToolsRoot - folder holding the image's shared tools
 
  @returns shell lines for one guest script
 
@@ -158,8 +182,17 @@ export function ubuntuGuestInstallLines({
   downloadTimeoutSeconds,
   devToolsRoot = DEV_TOOLS_ROOT,
 }: UbuntuGuestInstallOptions,): readonly string[] {
+  /**
+   Packages listed as space-separated words for the shell loop.
+   */
   const packageWords = packages.join(' ',);
+  /**
+   Marker file naming where the guest's kernel headers came from.
+   */
   const headersSourceMarker = `${rootDirectory}/zfs-kernel-headers-source`;
+  /**
+   Marker file naming whether the guest uses real or synthetic BTF.
+   */
   const btfModeMarker = `${rootDirectory}/zfs-kernel-btf-mode`;
   return [
     'set -eu',
