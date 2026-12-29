@@ -30,6 +30,7 @@ use super::support_fixture_service::{
 use super::support_fixture_service_log::service_log;
 use super::support_fixture_service_start::start_fixture_service;
 use super::support_observation::observe;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use super::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -685,12 +686,38 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
     end_every_service(&mut scene);
     std::fs::remove_file(lock.as_path()).expect("the lock goes before the abort");
     git(&scene.fixture, &scene.repo, &["merge", "--abort"]);
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["ls-files"]),
+        "f.txt\n",
+        "the abort leaves the person's index as it was"
+    );
     std::fs::write(scene.repo.join("main.txt"), b"main\n").expect("main file");
     git(&scene.fixture, &scene.repo, &["add", "--", "main.txt"]);
     git(
         &scene.fixture,
         &scene.repo,
         &["commit", "--quiet", "--message=another session"],
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["ls-files"]),
+        "f.txt\nmain.txt\n",
+        "the other session's commit leaves only its own file staged beside the base"
+    );
+    let markers: PathBuf = scene.fixture.root.join("markers");
+    std::fs::create_dir_all(markers.as_path()).expect("marker directory");
+    let mut merge_command: std::process::Command =
+        wrapped_at_the_settle_bound(&scene.fixture, scene.repo.as_path(), &["merge", "--", kept.as_str()]);
+    merge_command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-before-native-git:kill:{}", markers.display()),
+    );
+    let ended = observe(&mut merge_command, b"");
+    let listed = git_text(&scene.fixture, &scene.repo, &["ls-files"]);
+    assert_eq!(
+        listed, "f.txt\nmain.txt\n",
+        "before native Git the merge left the index as it found it: code {:?}, stderr {}",
+        ended.code,
+        String::from_utf8_lossy(ended.stderr.as_slice())
     );
     let (merge_code, merge_said) = command(&scene, &["merge", "--", kept.as_str()]);
     assert_eq!(
