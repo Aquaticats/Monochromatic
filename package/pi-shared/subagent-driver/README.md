@@ -6557,9 +6557,12 @@ so every session and agent reads that list instead of spending the account's 5,0
 The list lives under the user's state folder and never in a scratch folder:
 `$XDG_STATE_HOME/pi-github-runs/runs.txt`,
 or `$HOME/.local/state/pi-github-runs/runs.txt` when `XDG_STATE_HOME` is unset or empty.
-Its first line is `# asked <ISO time>; id status conclusion | workflow | branch | commit | event | created | updated`,
+Its first line is `# asked <ISO time>; id status conclusion | workflow | branch | commit | event | created | updated | attempt`,
 then one line per run newest first,
 at most 1,000 runs.
+The last field is the run's `run_attempt`,
+which grows when the run is started again;
+a line written before this field was added counts as attempt one.
 A run that is not over is followed until it is over,
 also when newer runs push it off GitHub's first page.
 The file is replaced whole by a rename,
@@ -6632,8 +6635,23 @@ and the run of the change's own commit can end `cancelled`.
 For an exact run whose number is known,
 use `--run=<id>`.
 
-It asks GitHub nothing while the run goes and nothing when it succeeded.
-When the list says the run is completed it prints the run's line on standard output,
+While the list says a run is not over,
+the wait asks GitHub nothing.
+When the list says the run is completed,
+the wait asks GitHub once for that run's `run_attempt` and `status`.
+It believes the list only when the list's entry is no older than GitHub's answer:
+its attempt is at least the answered attempt and GitHub answers `completed`.
+When GitHub says the run has started again,
+with a newer `run_attempt` or a status other than `completed`,
+the wait goes on without asking GitHub again,
+until the list carries that attempt completed;
+the run's line it prints then names the attempt in its last field.
+When GitHub does not answer that one request,
+the wait says so on standard error and goes on by the list as before.
+A run the list calls completed is believed only after that one check,
+so even a successful run asks GitHub once;
+it asks nothing more while waiting and reads no jobs of a successful run.
+When the list's completed entry is believed it prints the run's line on standard output,
 and ends `0` when the run succeeded and `1` when it completed with another conclusion.
 
 A `--commit` wait looks at the runs a push started for its workflow and branch in the shared list,
@@ -6657,7 +6675,8 @@ the wait goes on looking at the list,
 since GitHub lists a run some seconds after the push.
 A run whose commit does not contain the asked commit is passed over.
 A red covering run prints the same line,
-the same named red checks and the same status `1` as a wait for its run number.
+the same named red checks and the same status `1` as a wait for its run number,
+and a completed covering run gets the same one check with GitHub before it is believed.
 When the deadline passes while no later run covers the commit,
 the deadline line names the last cancelled run,
 so a run somebody cancelled by hand with no later run is not waited for silently.
@@ -6679,11 +6698,15 @@ For a run of another workflow without that last job,
 it lists the failed jobs and their failed steps,
 says when a step failed inside a job that ended `success`,
 and prints the first lines of the failed job's log that say what is red.
+Beside each job the red answer names by its number,
+it prints the command that repeats that job:
+`gh run rerun --job <number> --repo <owner/name>`.
+That command names one job because `gh run rerun <id> --failed` misses a job that was red inside a step but carried on after an error and ended `success`.
 When GitHub does not answer,
 it says so on standard error and still ends `1`,
 as before.
-Only the end of a red run asks GitHub more;
-a successful run asks nothing.
+Only the end of a red run asks GitHub for its jobs and logs;
+a successful run asks only the one completed-run check.
 When the list is absent,
 or its first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
 three asks by default,
@@ -6734,10 +6757,18 @@ including a check on a job that ended `success`,
 the Rust test panic of another workflow,
 a step that failed inside a job that ended `success`,
 a GitHub ask that failed,
-and a successful run
-that asks GitHub nothing.
-It also covers `--commit` against a real throwaway repository and the shared list:
+a GitHub completed-run check that failed,
+a successful run
+that asks GitHub once and reads no jobs,
+and the command repeating each named job.
+`src/github-runs-list.unit.test.ts` also covers a run the list calls completed after GitHub says it started again:
+the wait goes on,
+names the attempt,
+asks GitHub once,
+and asks no more while the stale completed line stands.
+`src/wait-for-a-github-run-shows-what-is-red.unit.test.ts` also covers `--commit` against a real throwaway repository and the shared list:
 the run of the very commit,
+a covering run whose list entry says completed after GitHub says it started again,
 a replaced run followed by one that contains the commit,
 two replaced runs in a row,
 a run listed after the wait starts,

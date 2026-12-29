@@ -192,7 +192,7 @@ export const MAX_FOLLOWED_GITHUB_RUNS: number = 10;
 /**
  The first line every list starts with, after its timestamp.
  */
-export const GITHUB_RUNS_LIST_HEADER_SUFFIX: string = '; id status conclusion | workflow | branch | commit | event | created | updated';
+export const GITHUB_RUNS_LIST_HEADER_SUFFIX: string = '; id status conclusion | workflow | branch | commit | event | created | updated | attempt';
 
 /**
  How many characters of a run's commit the list keeps.
@@ -203,6 +203,16 @@ const COMMIT_PREFIX_CHARACTERS: number = 11;
  How many words of a run's line hold its number, status and conclusion.
  */
 const RUN_STATE_WORD_COUNT: number = 3;
+
+/**
+ The number of fields a run's line carries after its state head, including its attempt.
+ */
+const RUN_LINE_FIELD_COUNT_WITH_ATTEMPT: number = 8;
+
+/**
+ The attempt number of a run whose line came from before the list carried attempts.
+ */
+const FIRST_RUN_ATTEMPT: number = 1;
 
 /**
  What one list holds: when it was last renewed, and one line per run by its number.
@@ -349,6 +359,7 @@ export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string 
     run.event,
     run.created_at,
     run.updated_at,
+    String(run.run_attempt,),
   ].join(' | ',);
 }
 
@@ -434,6 +445,11 @@ export type GithubRunLine = {
   readonly id: number;
 
   /**
+   The run's attempt number, one for a line written before attempts were listed.
+   */
+  readonly attempt: number;
+
+  /**
    Whether the run is queued, in progress or over.
    */
   readonly status: string;
@@ -492,15 +508,26 @@ export function githubRunFieldsOfLine({ line, }: { readonly line: string },): Gi
    */
   const fields = line.split(' | ',);
   /**
-   The head of the line's first field, and its workflow, branch, commit, event, created and updated fields.
+   The head of the line's first field, and its workflow, branch, commit, event, created, updated and attempt fields.
    */
-  const [head = '', workflow = '', branch = '', commit = '', event = '', createdAt = '', updatedAt = '',] = fields;
+  const [head = '', workflow = '', branch = '', commit = '', event = '', createdAt = '', updatedAt = '', attemptText = '',] = fields;
   /**
    The run's first three words: its number, status and conclusion.
    */
   const [idWord = '', status = '', conclusion = '-',] = head.split(' ',);
+  /**
+   The attempt number as the line carries it.
+   */
+  const parsedAttempt = Number(attemptText,);
+  /**
+   The attempt number, which a line older than the attempt field carries as its first attempt.
+   */
+  const attempt = (Number.isInteger(parsedAttempt,) && (parsedAttempt >= FIRST_RUN_ATTEMPT))
+    ? parsedAttempt
+    : FIRST_RUN_ATTEMPT;
   return {
     id: Number(idWord,),
+    attempt,
     status,
     conclusion,
     workflow,
@@ -510,6 +537,31 @@ export function githubRunFieldsOfLine({ line, }: { readonly line: string },): Gi
     createdAt,
     updatedAt,
   };
+}
+
+/**
+ Returns a run's line with its attempt field, appending the first attempt when an older line lacks one.
+
+ @param line - one run's line from the list
+
+ @returns the line with its attempt field last
+
+ @example
+ ```ts
+ const line = githubRunLineWithAttempt({ line: '1 completed success | push-checks | main | abcdef12345 | push | a | b', });
+ ```
+ */
+export function githubRunLineWithAttempt({ line, }: { readonly line: string },): string {
+  /**
+   The line's fields separated by the list's separator.
+   */
+  const fields = line.split(' | ',);
+  if (fields.length >= RUN_LINE_FIELD_COUNT_WITH_ATTEMPT) return line;
+  /**
+   The run's attempt number, one for an older line.
+   */
+  const { attempt, } = githubRunFieldsOfLine({ line, },);
+  return `${line} | ${String(attempt,)}`;
 }
 
 /**

@@ -6,10 +6,13 @@
 
  It takes either `--run=<id>` for a run whose number is known or `--commit=<hash>` for the push run of a branch whose commit
  is, or contains, the asked commit. A newer push replaces a waiting push run before any job starts, so `--commit` passes over
- those cancelled runs and waits for the next covering run. It asks GitHub nothing while a run goes or after it succeeded.
+ those cancelled runs and waits for the next covering run. It asks GitHub nothing while a run goes. When the list calls a run
+ completed it asks GitHub once for the run's `run_attempt` and `status`, believes the list only when its entry is no older than
+ that answer, and waits on when the run started again; if GitHub does not answer, it says so and goes on by the list.
 
  When a run ended with a conclusion other than success, its end asks GitHub for the run's jobs and the job logs, and prints
- every red check by name with its job's number and the first lines that say what is red. When the list's first line is older
+ every red check by name with its job's number and the first lines that say what is red. Beside each job named by its number
+ it prints the command that repeats that job. When the list's first line is older
  than some asks in a row should take, nobody is renewing the list, so this command ends with its own status and says since when
  nobody has written it and how to start the writer. That is the failure the scratch writer's disappearance left on
  2026-12-26: a loop reading a list that stands still never ends.
@@ -32,13 +35,20 @@ import {
 } from './covering-runs-of-a-commit-wait.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
+  DEFAULT_GITHUB_REPOSITORY,
   NO_GITHUB_RUNS_LIST,
   STALE_ASKS_IN_A_ROW,
   githubRunFieldsOfLine,
+  githubRunLineWithAttempt,
   githubRunStateOfLine,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
 } from './github-runs-list.ts';
+import {
+  askGithubFor,
+  githubRunCurrentStateOfAnswer,
+  type GithubRunCurrentState,
+} from './github-run-answer.ts';
 import { failureReportOfRun, } from './github-run-failure-report.ts';
 import {
   startGithubRunsWriterIfNeeded,
@@ -79,6 +89,64 @@ export const WAIT_RUN_UNKNOWN_COMMIT_STATUS: number = 4;
  The absence of a chosen run line yet.
  */
 const NO_CHOSEN_RUN: unique symbol = Symbol('the shared GitHub runs list holds no chosen run line yet');
+
+/**
+ How many characters of a failed check's explanation the wait prints.
+ */
+const CHECK_FAILURE_CHARACTERS: number = 300;
+
+/**
+ Turns a failed check of GitHub into the one-line reason the wait prints.
+
+ @param error - what was thrown
+
+ @returns its text on one line, bounded
+
+ @example
+ ```ts
+ const reason = checkFailureReasonOf(new Error('gh: Bad Gateway'));
+ ```
+ */
+function checkFailureReasonOf(error: unknown,): string {
+  /**
+   The failure's text on one line.
+   */
+  const oneLine = String(error,)
+    .replaceAll(
+    '\n',
+    ' ',
+    );
+  return oneLine.slice(
+    0,
+    CHECK_FAILURE_CHARACTERS,
+  );
+}
+
+/**
+ Asks GitHub once for the attempt and status of one run.
+
+ @param runId - the run's number
+
+ @returns what GitHub answers now
+
+ @throws Error when GitHub does not answer or answers no attempt and status
+
+ @example
+ ```ts
+ const current = await askGithubCurrentRunStateOf({ runId: 52630554518 });
+ ```
+ */
+async function askGithubCurrentRunStateOf({ runId, }: { readonly runId: number },): Promise<GithubRunCurrentState> {
+  /**
+   The API path of this one run.
+   */
+  const path = `repos/${DEFAULT_GITHUB_REPOSITORY}/actions/runs/${String(runId,)}`;
+  /**
+   What GitHub answered about this run.
+   */
+  const answer = await askGithubFor({ path, },);
+  return githubRunCurrentStateOfAnswer({ answer, },);
+}
 
 /**
  One run line chosen from the shared list, with its run number.
@@ -185,6 +253,10 @@ async function waitForRun(): Promise<number> {
    The covering run caches and last cancelled run this wait carries between its looks.
    */
   const commitWaitState = commitWaitStateOf();
+  /**
+   The attempt GitHub answered for each run this wait already checked, by the run's number.
+   */
+  const awaitedAttemptOfRun = new Map<number, number>();
   /* oxlint-disable eslint/no-await-in-loop -- one look, a wait, then the next look: the wait is what keeps this command from
      spinning on the file, and a promise per look would read it in a tight loop. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -231,7 +303,7 @@ async function waitForRun(): Promise<number> {
         if (foundLine !== undefined) {
           chosenRun = {
             id: request.runId,
-            line: foundLine,
+            line: githubRunLineWithAttempt({ line: foundLine, }),
           };
         }
       }
@@ -256,7 +328,7 @@ async function waitForRun(): Promise<number> {
         if (chosen !== undefined) {
           chosenRun = {
             id: chosen.id,
-            line: chosen.line,
+            line: githubRunLineWithAttempt({ line: chosen.line, }),
           };
         }
       }
@@ -266,28 +338,64 @@ async function waitForRun(): Promise<number> {
          */
         const state = githubRunStateOfLine({ line: chosenRun.line, },);
         if (state.status === 'completed') {
-          process.stdout
-            .write(`${chosenRun.line}\n`,);
-          if (state.conclusion === 'success') return WAIT_RUN_SUCCEEDED_STATUS;
-          if ((request.mode === 'run') && (state.conclusion === 'cancelled')) {
-            /**
-             The cancelled run's fields as its line holds them.
-             */
-            const fields = githubRunFieldsOfLine({ line: chosenRun.line, },);
-            if ((fields.event === 'push') && (fields.branch !== '')) {
-              process.stdout
-                .write(`run ${String(fields.id,)} was cancelled as a push run of branch ${fields.branch}; wait for its commit instead with --commit=${fields.commit} --workflow=${fields.workflow} --branch=${fields.branch}\n`,);
+          /**
+           The attempt the list's entry carries.
+           */
+          const { attempt: listAttempt, } = githubRunFieldsOfLine({ line: chosenRun.line, },);
+          /**
+           The attempt GitHub answered this wait is waiting for, when it already checked this run.
+           */
+          const awaitedAttempt = awaitedAttemptOfRun.get(chosenRun.id,);
+          /**
+           Whether the list's completed entry is no older than what GitHub answered about the run.
+           */
+          let completedIsCurrent = true;
+          if (awaitedAttempt !== undefined) {
+            completedIsCurrent = listAttempt >= awaitedAttempt;
+          }
+          else {
+            try {
+              /**
+               What GitHub answers now about the run's attempt and status.
+               */
+              const currentState = await askGithubCurrentRunStateOf({ runId: chosenRun.id, },);
+              if ((currentState.status !== 'completed') || (listAttempt < currentState.attempt)) {
+                awaitedAttemptOfRun.set(
+                  chosenRun.id,
+                  currentState.attempt,
+                );
+                completedIsCurrent = false;
+              }
+            }
+            catch (error) {
+              process.stderr
+                .write(`GitHub did not answer whether run ${String(chosenRun.id,)} has started again: ${checkFailureReasonOf(error,)}; going on by the list\n`,);
             }
           }
-          /**
-           What failed in the red run, and what GitHub did not answer.
-           */
-          const report = await failureReportOfRun({ runId: chosenRun.id, },);
-          for (const line of report.lines) process.stdout
-            .write(`${line}\n`,);
-          for (const problem of report.problems) process.stderr
-            .write(`${problem}\n`,);
-          return WAIT_RUN_OTHER_CONCLUSION_STATUS;
+          if (completedIsCurrent) {
+            process.stdout
+              .write(`${chosenRun.line}\n`,);
+            if (state.conclusion === 'success') return WAIT_RUN_SUCCEEDED_STATUS;
+            if ((request.mode === 'run') && (state.conclusion === 'cancelled')) {
+              /**
+               The cancelled run's fields as its line holds them.
+               */
+              const fields = githubRunFieldsOfLine({ line: chosenRun.line, },);
+              if ((fields.event === 'push') && (fields.branch !== '')) {
+                process.stdout
+                  .write(`run ${String(fields.id,)} was cancelled as a push run of branch ${fields.branch}; wait for its commit instead with --commit=${fields.commit} --workflow=${fields.workflow} --branch=${fields.branch}\n`,);
+              }
+            }
+            /**
+             What failed in the red run, and what GitHub did not answer.
+             */
+            const report = await failureReportOfRun({ runId: chosenRun.id, },);
+            for (const line of report.lines) process.stdout
+              .write(`${line}\n`,);
+            for (const problem of report.problems) process.stderr
+              .write(`${problem}\n`,);
+            return WAIT_RUN_OTHER_CONCLUSION_STATUS;
+          }
         }
       }
     }
