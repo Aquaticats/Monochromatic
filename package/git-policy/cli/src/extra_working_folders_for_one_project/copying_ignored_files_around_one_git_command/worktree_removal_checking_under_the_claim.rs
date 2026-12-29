@@ -17,7 +17,10 @@
 //! completeTheBoundClonesRemoval(commonDir, slot, cancelling, force, forcedArm, check, cleanup);
 //! ```
 
-use super::a_bound_slots_removal_refusals::the_clone_is_mounted_at_the_slot;
+use super::a_bound_slots_removal_refusals::{
+    refusals_before_the_removal,
+    the_clone_is_mounted_at_the_slot,
+};
 use super::the_removals_cancelling;
 use super::worktree_removal_of_a_bound_clone_types::TheSlotRemoval;
 use super::worktree_removal_said_before_it_runs::TheRemovalToRun;
@@ -41,12 +44,15 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// theRefusalsUnderTheClaim(request, mountedAtSlot, binding, slot) // throws the reason
 /// ```
 pub(crate) fn the_refusals_under_the_claim(
-    _request: &TheSlotRemoval<'_>,
-    _mounted_at_slot: bool,
-    _binding: &BindingReading,
-    _slot: &str,
+    request: &TheSlotRemoval<'_>,
+    mounted_at_slot: bool,
+    binding: &BindingReading,
+    slot: &str,
 ) -> Result<(), String> {
-    return Ok(());
+    return match refusals_before_the_removal(request, mounted_at_slot, binding, slot, &None) {
+        Some(answer) => Err(answer.stderr.trim_end_matches('\n').to_string()),
+        None => Ok(()),
+    };
 }
 
 /// What:

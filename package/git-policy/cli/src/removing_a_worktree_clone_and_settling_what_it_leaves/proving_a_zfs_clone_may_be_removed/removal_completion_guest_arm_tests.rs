@@ -269,6 +269,136 @@ fn complete(
     return complete_the_removal(&input);
 }
 
+/// A cleanliness reading of a guest slot whose worktree holds `notes.txt` when that file stands there.
+struct AWorktreeWhoseNotesFileIsClean;
+
+impl crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness for AWorktreeWhoseNotesFileIsClean {
+    fn the_slot_is_clean(
+        &self,
+        places: &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotToCheck<'_>,
+    ) -> Result<(), crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal> {
+        if places.slot.join("notes.txt").exists() {
+            return Err(crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal::new(
+                crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind::FileChanged,
+                "`notes.txt`: modified",
+            ));
+        }
+        return Ok(());
+    }
+}
+
+/// A holder thread that keeps the slot's claim until the control releases it.
+struct AHeldClaim {
+    let_go: std::sync::mpsc::Sender<()>,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl AHeldClaim {
+    /// Let the holder give the claim back and wait for its thread to end.
+    fn release(self) {
+        let _ = self.let_go.send(());
+        self.thread.join().expect("the claim holder ends");
+    }
+}
+
+/// Take the slot's claim on a thread of its own and wait until it stands.
+fn hold_the_slots_claim_for_a_guest_control(common: &std::path::Path) -> AHeldClaim {
+    let (held_tx, held_rx) = std::sync::mpsc::channel();
+    let (let_go_tx, let_go_rx) = std::sync::mpsc::channel::<()>();
+    let common_dir: std::path::PathBuf = common.to_path_buf();
+    let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        let claim = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(common_dir.as_path(), SLOT)
+            .expect("the holder takes the slot's claim");
+        let _ = held_tx.send(());
+        let _ = let_go_rx.recv();
+        drop(claim);
+    });
+    held_rx.recv().expect("the holder says it holds the claim");
+    return AHeldClaim {
+        let_go: let_go_tx,
+        thread,
+    };
+}
+
+/// One whole typed removal over the guest's own pool,
+/// with the check under the claim the typed command makes.
+fn complete_the_typed_removal(
+    fixture: &LivePoolFixture,
+    clone_guid: DatasetGuid,
+    reads: &LiveRemovalReads,
+    reader: &ZfsDatasetReader,
+    device: &RecordingDevice<'_>,
+    settle: &dyn RegistrationSettle,
+    force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce,
+) -> Result<TheRemovalDone, RemovalStop> {
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid,
+    };
+    let common: std::path::PathBuf = fixture.common();
+    let slot_path: std::path::PathBuf = fixture.slot_path();
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: common.as_path(),
+        slot: SLOT,
+    };
+    let cleanliness = AWorktreeWhoseNotesFileIsClean;
+    let request = crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone_types::TheSlotRemoval {
+        target: slot_path.as_path(),
+        common_dir: common.as_path(),
+        force,
+        cleanliness: &cleanliness,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+    };
+    let binding = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::read_binding_reading(
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path()).as_path(),
+        SLOT,
+    );
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &TheLiveClock,
+        check: reader,
+        probe: reader,
+        snapshots: device,
+        head: device.live,
+        holders: &TheScanAfterASimulatedUnmount,
+        settle,
+        cancelling: None,
+        budget: the_budget(fixture),
+        now: "2026-11-25T09:12:44-05:00",
+        force,
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+    };
+    let check = || {
+        return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_checking_under_the_claim::the_refusals_under_the_claim(
+            &request,
+            true,
+            &binding,
+            SLOT,
+        );
+    };
+    let removed = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_recorded_binding(
+        common.as_path(),
+        &recorded,
+    );
+    let wait = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+        std::time::Duration::from_secs(5),
+    );
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order(
+        &input,
+        &check,
+        crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose::Removal,
+        Some(wait),
+        Some(removed),
+    );
+}
+
 #[test]
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn the_removal_completion_guest_arms() {
@@ -512,6 +642,124 @@ fn the_removal_completion_guest_arms() {
         "the second run removed the plan"
     );
     println!("COMPLETION resume=finished requests=0 registration=settled");
+
+    // Arm 5: with nothing written during the wait, the typed removal under its claim destroys the clone as before.
+    fixture.teardown();
+    fixture.build(&[MANUAL_SNAPSHOT, SANOID_SNAPSHOT]);
+    let clean_recorded = fixture.recorded();
+    fixture.write_the_adds_records(&clean_recorded);
+    let clean_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
+    clean_holder.release();
+    let clean_device: RecordingDevice<'_> = RecordingDevice {
+        live: &live,
+        sent: RefCell::new(Vec::new()),
+    };
+    let removed: TheRemovalDone = complete_the_typed_removal(
+        &fixture,
+        clean_recorded.clone_guid,
+        &reads,
+        &reader,
+        &clean_device,
+        &settle,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+    )
+    .expect("nothing written lets the typed removal finish");
+    assert_eq!(
+        removed.head,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Gone
+    );
+    assert!(
+        !fixture.exists(fixture.clone().as_str()),
+        "the clone is gone"
+    );
+    assert_eq!(
+        clean_device.sent.borrow().len(),
+        2,
+        "the clone and origin were destroyed"
+    );
+
+    // Arm 6: a file written during the wait keeps the clone and its snapshots on the real pool, unforced.
+    fixture.teardown();
+    fixture.build(&[MANUAL_SNAPSHOT, SANOID_SNAPSHOT]);
+    let kept_recorded = fixture.recorded();
+    fixture.write_the_adds_records(&kept_recorded);
+    let kept_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
+    std::fs::write(
+        fixture.slot_path().join("notes.txt").as_path(),
+        b"written during the wait",
+    )
+    .expect("a file written during the wait");
+    kept_holder.release();
+    let kept_device: RecordingDevice<'_> = RecordingDevice {
+        live: &live,
+        sent: RefCell::new(Vec::new()),
+    };
+    let kept = complete_the_typed_removal(
+        &fixture,
+        kept_recorded.clone_guid,
+        &reads,
+        &reader,
+        &kept_device,
+        &settle,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+    );
+    let kept_stop: RemovalStop = match kept {
+        Ok(_) => panic!("a file written during the wait keeps the clone"),
+        Err(stop) => stop,
+    };
+    assert!(
+        matches!(kept_stop, RemovalStop::WorktreeKept(_))
+            && kept_stop.message().contains("modified or untracked files"),
+        "the first check's file refusal keeps the pool clone: {}",
+        kept_stop.message()
+    );
+    assert!(
+        kept_device.sent.borrow().is_empty(),
+        "no snapshot request was sent"
+    );
+    assert!(
+        fixture.exists(fixture.clone().as_str()),
+        "the clone head stands"
+    );
+    assert!(
+        fixture.exists(format!("{}@{MANUAL_SNAPSHOT}", fixture.clone()).as_str()),
+        "the clone keeps its snapshot"
+    );
+
+    // Arm 7: with one force, the same file written during the wait does not keep the clone.
+    fixture.teardown();
+    fixture.build(&[MANUAL_SNAPSHOT, SANOID_SNAPSHOT]);
+    let forced_recorded = fixture.recorded();
+    fixture.write_the_adds_records(&forced_recorded);
+    let forced_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
+    std::fs::write(
+        fixture.slot_path().join("notes.txt").as_path(),
+        b"written during the wait",
+    )
+    .expect("a file written during the wait");
+    forced_holder.release();
+    let forced_device: RecordingDevice<'_> = RecordingDevice {
+        live: &live,
+        sent: RefCell::new(Vec::new()),
+    };
+    let forced_done: TheRemovalDone = complete_the_typed_removal(
+        &fixture,
+        forced_recorded.clone_guid,
+        &reads,
+        &reader,
+        &forced_device,
+        &settle,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::of_count(1),
+    )
+    .expect("one force lets the written file go");
+    assert_eq!(
+        forced_done.head,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Gone
+    );
+    assert!(
+        !fixture.exists(fixture.clone().as_str()),
+        "the clone is gone"
+    );
 
     fixture.teardown();
     println!("COMPLETION done marks={MARK_OFF}");
