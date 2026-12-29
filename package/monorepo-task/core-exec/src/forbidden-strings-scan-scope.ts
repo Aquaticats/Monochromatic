@@ -17,6 +17,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
 import { writeFile, } from 'node:fs/promises';
 
 import {
@@ -330,6 +331,8 @@ async function writeRawDiff(
       '--diff-filter=ACMRT',
       '-z',
       ...range,
+      '--',
+      EXCLUDE_GAMES,
     ],
     cwd,
   },);

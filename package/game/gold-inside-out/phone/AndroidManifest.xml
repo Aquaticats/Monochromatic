@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="game.goldinsideout" android:versionCode="1" android:versionName="0.1">
+    <!-- Android 11 or later, on a 64-bit phone whose graphics chip speaks Vulkan. No permissions: it needs none. -->
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application
+        android:label="Gold Inside Out"
+        android:icon="@mipmap/icon"
+        android:theme="@style/Game"
+        android:appCategory="game"
+        android:hasCode="true"
+        android:allowBackup="false"
+        android:extractNativeLibs="false"
+        android:enableOnBackInvokedCallback="false">
+        <!-- The game itself sees to every change of the screen, so Android never starts it anew for one. -->
+        <activity
+            android:name=".Main"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|touchscreen|mcc|mnc|colorMode|fontWeightAdjustment|grammaticalGender">
+            <meta-data android:name="android.app.lib_name" android:value="gold_inside_out_phone" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

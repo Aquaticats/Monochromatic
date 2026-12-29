@@ -69,7 +69,10 @@ import {
   type ChangedPaths,
   type CheckDecision,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { isChangelogPath, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
+import {
+  EXCLUDE_GAMES,
+  isChangelogPath,
+} from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 /**
  The repository root, which a test file does not run from.
@@ -128,7 +131,8 @@ function lfsFilesNamedBy({ pattern, }: { readonly pattern: string; },): readonly
       'ls-files',
       '-z',
       '--',
-      // One pathspec, because two would name every file either one matches.
+      EXCLUDE_GAMES,
+      // One positive pathspec, because two would name every file either one matches.
       `:(glob,attr:filter=lfs)${pattern}`,
     ],
     { encoding: 'utf8', },
@@ -290,6 +294,8 @@ const TRACKED: readonly string[] = spawnSync(
   [
     'ls-files',
     '-z',
+    '--',
+    EXCLUDE_GAMES,
   ],
   {
     cwd: REPOSITORY_ROOT,

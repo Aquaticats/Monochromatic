@@ -12,6 +12,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   describe,
   expect,
@@ -68,6 +69,8 @@ function trackedPathsOfCheckout(): readonly string[] {
     [
       'ls-files',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     {
       cwd: ROOT,
@@ -232,6 +235,7 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
   'tsrs-filter': [
     'package/test-fixture/',
     'package/*/*/package.json',
+    EXCLUDE_GAMES,
   ],
 };
 

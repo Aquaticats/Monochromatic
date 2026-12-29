@@ -8,6 +8,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   describe,
   expect,
@@ -80,7 +81,7 @@ function androidAppCheck(): PushCheck {
  */
 const MANIFEST_PATHS = (await runProgram({
   program: 'git',
-  args: ['-C', REPOSITORY_ROOT, 'ls-files', '--', ':(glob)package/**/package.json', ':(glob)package/**/Cargo.toml',],
+  args: ['-C', REPOSITORY_ROOT, 'ls-files', '--', EXCLUDE_GAMES, ':(glob)package/**/package.json', ':(glob)package/**/Cargo.toml',],
 },)).stdout
   .split('\n',)
   .filter(function isPath(path: string,): boolean {

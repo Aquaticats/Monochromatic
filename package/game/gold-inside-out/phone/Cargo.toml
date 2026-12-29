@@ -1,0 +1,39 @@
+[package]
+name = "gold-inside-out-phone"
+version = "0.1.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+
+# Android loads a program as a library.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+gold-inside-out = { package = "monochromatic-game-gold-inside-out", path = "..", version = "=0.1.0" }
+bevy = { version = "0.20.1", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.handout]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

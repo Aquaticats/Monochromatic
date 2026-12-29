@@ -228,7 +228,7 @@ await describe({
         const needingAStep = pathFilteredMergeGroupWorkflows.map(function pathOf(workflow,) {
           return workflow.path;
         },);
-        expect(needingAStep,).toEqual([],);
+        expect(needingAStep,).toEqual(['.github/workflows/push-checks.yml',],);
       },
     },),
     it({

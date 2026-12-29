@@ -53,6 +53,7 @@ use std::path::{
     PathBuf,
 };
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slot_still_has_an_add_record;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
 use super::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
@@ -323,6 +324,12 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
                 continue;
             }
         };
+        // Leave a slot whose records another service removed between the listing and this claim.
+        // Why: every proof holds for it too, so this pass would report a removal it never made.
+        if !slot_still_has_an_add_record(home.as_path(), slot.as_str()) {
+            let _released: Result<(), _> = claim.release();
+            continue;
+        }
         let nonce: String = match read_binding(home.as_path(), slot.as_str()) {
             Ok(record) => String::from(record.nonce.as_str()),
             Err(_unreadable) => String::new(),

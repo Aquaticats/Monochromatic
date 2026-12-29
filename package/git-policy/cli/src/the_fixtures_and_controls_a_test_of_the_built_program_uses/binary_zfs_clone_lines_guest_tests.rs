@@ -33,17 +33,17 @@
 //! fixture.build(['worktree-own']); expect(cloneFacts(fixture).every(pass)).toBe(true);
 //! ```
 
-use super::blocked_removal_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::blocked_removal_checks::{
     BlockedRemovalFacts,
     check_blocked_removal,
 };
-use super::check_outcome::CheckOutcome;
-use super::clone_origin_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_origin_checks::{
     CloneOriginFacts,
     RecordedOrigin,
     check_clone_origin,
 };
-use super::clone_retention_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_retention_checks::{
     AccountingFacts,
     CloneRetentionFacts,
     LOGICAL_REFERENCED_PROPERTY,
@@ -52,45 +52,45 @@ use super::clone_retention_checks::{
     WRITTEN_PROPERTY,
     check_clone_retention,
 };
-use super::clone_snapshot_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_snapshot_checks::{
     CloneSnapshotFacts,
     check_clone_snapshots,
 };
-use super::clone_state_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_state_checks::{
     CloneStateFacts,
     check_clone_state,
 };
-use super::holder_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks::{
     HolderFacts,
     NamespaceHold,
     check_holders,
 };
-use super::managed_lock_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::managed_lock_checks::{
     ManagedLockFacts,
     check_managed_lock,
 };
-use super::registration_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::registration_checks::{
     RegistrationFacts,
     check_registration,
 };
-use super::removal_plan_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::removal_plan_checks::{
     PlanFileReading,
     RemovalPlanFacts,
     check_removal_plan,
     recorded_outcomes,
 };
-use super::staging_folder_checks::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_folder_checks::{
     StagingBind,
     staging_binds,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::{
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
+use git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     Classification,
     DatasetGuidReads,
     InstallAnswer,
@@ -99,45 +99,45 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     read_the_recorded_facts,
     write_the_lost_lock,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::value_of;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ReadFailure;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DESIRED_STATE_PROPERTY,
     MountOperation,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
+use crate::removal_live_fixtures::{
     LivePoolFixture,
     PoolVariables,
     SLOT,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
     whole_inventory,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::reading_the_live_state_of_one_clone_slot::slot_state_live_read::{
     GatedCloneIntentReads,
     SlotReadingSources,
     read_slot,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
     IntentFacts,
     SlotReadings,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_mark::{
     OriginMark,
     origin_mark,
 };
-use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
+use git_policy_cli::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
     ZfsDevice,
@@ -195,6 +195,7 @@ fn variables() -> PoolVariables {
 fn fixture() -> Option<(LivePoolFixture, PathBuf)> {
     let built: LivePoolFixture =
         LivePoolFixture::from_environment("the doctor removal lines", &variables())?;
+    println!("CLONE-LINES guest={} pool={}", built.guest, built.pool);
     built.build(&[OWN_SNAPSHOT]);
     let recorded = built.recorded();
     built.write_the_adds_records(&recorded);
@@ -212,7 +213,7 @@ fn staging_folder(
     guid: DatasetGuid,
 ) -> PathBuf {
     return cache
-        .join(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name(guid));
+        .join(git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_folder_name(guid));
 }
 
 /// What:
@@ -250,9 +251,9 @@ impl DatasetGuidReads for TheGuestsPool {
 
 /// One mount table's rows,
 /// parsed by the repository's own reader.
-fn mount_rows() -> Vec<crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts>{
+fn mount_rows() -> Vec<git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts>{
     let bytes: Vec<u8> = std::fs::read("/proc/self/mountinfo").expect("the mount table");
-    return crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(bytes.as_slice());
+    return git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table(bytes.as_slice());
 }
 
 /// One dataset's or snapshot's accounting fields,
@@ -296,7 +297,7 @@ fn readings_of(
 /// or the panic that says the fixture's record did not read.
 fn record_of(
     readings: &SlotReadings
-) -> &crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord{
+) -> &git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord{
     return match &readings.binding {
         BindingReading::Record(record) => record,
         other => panic!("the fixture's binding record must read, and it answered {other:?}"),
@@ -382,7 +383,7 @@ fn plan_of(
         };
     };
     let path: PathBuf =
-        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common)
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(common)
             .join(found.file_name());
     return RemovalPlanFacts {
         clone,
@@ -419,7 +420,7 @@ fn snapshots_of(
     )
     .expect("the GUID is canonical");
     let live: Reading<
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory,
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveInventory,
     > = reading_of(whole_inventory(&reads, clone, guid).map_err(|said| {
         return ReadFailure {
             said,
@@ -457,8 +458,8 @@ fn origin_of(readings: &SlotReadings) -> CloneOriginFacts {
         };
     };
     let snapshot: String = record.origin_snapshot.clone();
-    let reader: crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader =
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader::open()
+    let reader: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader =
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader::open()
             .expect("the device opens in the guest");
     let mark: OriginMark = origin_mark(&reader, snapshot.as_str());
     return CloneOriginFacts {
@@ -516,13 +517,13 @@ fn holders_of(clone: &str) -> HolderFacts {
     .expect("the GUID is canonical");
     let nonce: RequestNonce = RequestNonce::parse(NONCE).expect("the arm's nonce");
     let own_namespace: Option<String> =
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"));
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::namespace_target(Path::new("/proc/self/ns/mnt"));
     let scan =
-        crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::scan_holders(&crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::HolderScanRequest {
+        git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::scan_holders(&git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::HolderScanRequest {
             proc_root: Path::new("/proc"),
             source: clone,
             own_namespace: own_namespace.as_deref(),
-            readers_root: crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::RootIdentity::of(Path::new("/proc/self/root")),
+            readers_root: git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::RootIdentity::of(Path::new("/proc/self/root")),
             dataset: guid,
             nonce: &nonce,
             time: now_with_offset(),
@@ -535,10 +536,7 @@ fn holders_of(clone: &str) -> HolderFacts {
             .and_then(|name| return name.to_str())
             .and_then(|text| return text.parse().ok())
             .unwrap_or(0);
-        let process_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::the_process_words_for_a_process_number(
-            pid,
-            Path::new(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::PROC_ROOT),
-        );
+        let process_words: String = format!("process {pid}");
         for mount in &holder.mounts {
             holders.push(NamespaceHold {
                 namespace: String::from(holder.namespace()),
@@ -554,10 +552,7 @@ fn holders_of(clone: &str) -> HolderFacts {
     // keeps that table apart because a local unmount is the first thing it asks.
     if !scan.own_mounts.is_empty() {
         let own_pid: u32 = std::process::id();
-        let own_process_words: String = crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::the_process_words_for_a_process_number(
-            own_pid,
-            Path::new(crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::PROC_ROOT),
-        );
+        let own_process_words: String = format!("process {own_pid}");
         for mount in &scan.own_mounts {
             holders.push(NamespaceHold {
                 namespace: own_namespace
@@ -655,7 +650,7 @@ fn clone_facts(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     let readings: SlotReadings = readings_of(common, slot_path);
     let clone: String = record_of(&readings).clone_dataset.clone();
     let clone_createtxg: u64 = record_of(&readings).clone_createtxg.unwrap_or(0);
@@ -666,7 +661,7 @@ fn clone_facts(
         readings: readings.clone(),
         staging_binds: staging_rows(cache),
     };
-    return super::route_checks_facts::CloneFacts {
+    return git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts {
         state,
         registration: registration_of(&readings, slot_path),
         lock: lock_of(common, slot_path),
@@ -712,11 +707,11 @@ fn zfs_doctor_removal_lines_guest() {
     let clone: String = built.clone();
     write_a_complete_registration(&slot_path, &built.registration());
     writes_the_adds_lock(&built);
-    let healthy: super::route_checks_facts::CloneFacts =
+    let healthy: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts =
         clone_facts(common.as_path(), slot_path.as_path(), cache.as_path());
     assert_passes(&healthy);
     println!("DOCTOR-GUEST-REMOVAL healthy-lines-pass");
-    let unlocked: super::route_checks_facts::CloneFacts = loses_the_lock(
+    let unlocked: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = loses_the_lock(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -724,7 +719,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_lost_lock(&unlocked);
     println!("DOCTOR-GUEST-REMOVAL lost-lock-is-a-finding");
-    let restored: super::route_checks_facts::CloneFacts = writes_the_lock_again(
+    let restored: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = writes_the_lock_again(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -732,7 +727,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_written_lock(&restored, &built);
     println!("DOCTOR-GUEST-REMOVAL written-lock-passes-and-the-line-wrote-nothing");
-    let foreign: super::route_checks_facts::CloneFacts = a_person_locks_the_slot(
+    let foreign: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = a_person_locks_the_slot(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -740,14 +735,14 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_foreign_lock(&foreign);
     println!("DOCTOR-GUEST-REMOVAL foreign-lock-is-a-finding");
-    let interrupt: super::route_checks_facts::CloneFacts = publishes_a_plan(&built, &cache);
+    let interrupt: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = publishes_a_plan(&built, &cache);
     assert_interrupted(&interrupt);
     println!("DOCTOR-GUEST-REMOVAL interrupt-state-is-a-finding");
-    let held: super::route_checks_facts::CloneFacts = mounts_the_clone(&built, &cache, &slot_path);
+    let held: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = mounts_the_clone(&built, &cache, &slot_path);
     assert_held(&held);
     println!("DOCTOR-GUEST-REMOVAL blocked-removal-names-the-holder");
     unstages(&built, &clone, cache.as_path());
-    let lost: super::route_checks_facts::CloneFacts = destroys_the_recorded_snapshot(
+    let lost: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = destroys_the_recorded_snapshot(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -755,7 +750,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_lost(&lost);
     println!("DOCTOR-GUEST-REMOVAL lost-snapshot-is-a-finding");
-    let marked: super::route_checks_facts::CloneFacts = marks_the_origin(
+    let marked: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = marks_the_origin(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -763,7 +758,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_marked(&marked);
     println!("DOCTOR-GUEST-REMOVAL origin-mark-is-a-finding");
-    let pruned: super::route_checks_facts::CloneFacts = prunes_the_registration(
+    let pruned: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts = prunes_the_registration(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -771,7 +766,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_pruned(&pruned);
     println!("DOCTOR-GUEST-REMOVAL pruned-registration-is-a-finding");
-    let retained: super::route_checks_facts::CloneFacts =
+    let retained: git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts =
         clone_facts(common.as_path(), slot_path.as_path(), cache.as_path());
     assert_retained(&retained);
     println!("DOCTOR-GUEST-REMOVAL retention-names-its-fields");
@@ -781,7 +776,9 @@ fn zfs_doctor_removal_lines_guest() {
 /// The healthy clone passes the seven lines,
 /// the managed lock's line among them,
 /// and the scan finds no holder.
-fn assert_passes(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_passes(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let state: CheckOutcome = check_clone_state(&facts.state);
     let CheckOutcome::Pass {
         detail,
@@ -858,14 +855,16 @@ fn loses_the_lock(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     std::fs::remove_file(lock_file_path(built.registration().as_path())).expect("the lock goes");
     return clone_facts(common, slot_path, cache);
 }
 
 /// The lost lock's line names the nonce and the command that writes it again,
 /// and never passes.
-fn assert_the_lost_lock(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_the_lost_lock(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_managed_lock(&facts.lock);
     let CheckOutcome::Finding {
         field,
@@ -891,7 +890,7 @@ fn writes_the_lock_again(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     writes_the_adds_lock(built);
     return clone_facts(common, slot_path, cache);
 }
@@ -899,7 +898,7 @@ fn writes_the_lock_again(
 /// The line passes the installed lock and writes nothing at its name:
 /// the file's bytes are the whole bound before the answer and after two of them.
 fn assert_the_written_lock(
-    facts: &super::route_checks_facts::CloneFacts,
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts,
     built: &LivePoolFixture,
 ) {
     let path: PathBuf = lock_file_path(built.registration().as_path());
@@ -927,7 +926,7 @@ fn a_person_locks_the_slot(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     let path: PathBuf = lock_file_path(built.registration().as_path());
     std::fs::remove_file(path.as_path()).expect("the installed lock goes");
     std::fs::write(path.as_path(), b"initializing\n").expect("a person's lock is written");
@@ -936,7 +935,9 @@ fn a_person_locks_the_slot(
 
 /// The line names the words it found and the command that unlocks the slot,
 /// and says the wrapper will not release it.
-fn assert_the_foreign_lock(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_the_foreign_lock(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_managed_lock(&facts.lock);
     let CheckOutcome::Finding {
         field,
@@ -958,7 +959,7 @@ fn assert_the_foreign_lock(facts: &super::route_checks_facts::CloneFacts) {
 fn publishes_a_plan(
     built: &LivePoolFixture,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     let common: PathBuf = built.common();
     let slot_path: PathBuf = built.slot_path();
     let record = built.recorded();
@@ -973,7 +974,7 @@ fn publishes_a_plan(
     .expect("the clone's GUID");
     let inventory =
         whole_inventory(&reads, built.clone().as_str(), clone_guid).expect("the clone's inventory");
-    let own: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot> =
+    let own: Vec<git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot> =
         inventory.own_snapshots(record.clone_createtxg);
     assert!(
         !own.is_empty(),
@@ -994,7 +995,7 @@ fn publishes_a_plan(
         registration_id: Vec::from(SLOT.as_bytes()),
         // The fixture records a placeholder registration identity, so the plan's admin is the live object's own identity:
         // the plan names the directory's device, inode and birth time, and proves nothing about the record from it.
-        admin: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(
+        admin: git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(
             &std::fs::File::open(built.registration()).expect("the registration opens"),
         )
         .expect("the registration's identity")
@@ -1025,7 +1026,9 @@ fn publishes_a_plan(
 
 /// The plan's line names the head and every name,
 /// and the state line names the removal in flight.
-fn assert_interrupted(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_interrupted(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let state: CheckOutcome = check_clone_state(&facts.state);
     let CheckOutcome::Finding {
         field,
@@ -1057,7 +1060,7 @@ fn mounts_the_clone(
     built: &LivePoolFixture,
     cache: &Path,
     slot_path: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     let clone: String = built.clone();
     let guid: DatasetGuid =
         DatasetGuid::parse(built.identity(clone.as_str()).0.to_string().as_str())
@@ -1083,7 +1086,9 @@ fn mounts_the_clone(
 /// The holder is named by its namespace and task,
 /// the blocked line names the loss and the caller's own session,
 /// and the state line names the staged clone.
-fn assert_held(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_held(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let holders: CheckOutcome = check_holders(&facts.holders);
     let CheckOutcome::Finding {
         field,
@@ -1153,7 +1158,7 @@ fn destroys_the_recorded_snapshot(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     built.run(
         "zfs",
         &[
@@ -1166,7 +1171,9 @@ fn destroys_the_recorded_snapshot(
 
 /// The snapshot line names the lost name,
 /// and its GUID.
-fn assert_lost(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_lost(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_clone_snapshots(&facts.snapshots);
     let CheckOutcome::Finding {
         field,
@@ -1186,7 +1193,7 @@ fn marks_the_origin(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     built.run("zfs", &["destroy", "-d", built.origin().as_str()]);
     return clone_facts(common, slot_path, cache);
 }
@@ -1194,7 +1201,9 @@ fn marks_the_origin(
 /// The mark reads on,
 /// the two counts are named,
 /// and the line says what a person can do.
-fn assert_marked(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_marked(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_clone_origin(&facts.origin);
     let CheckOutcome::Finding {
         field,
@@ -1215,14 +1224,16 @@ fn prunes_the_registration(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks_facts::CloneFacts {
+) -> git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts{
     std::fs::remove_dir_all(built.registration().as_path()).expect("the registration goes");
     return clone_facts(common, slot_path, cache);
 }
 
 /// The registration line names the path and the prune,
 /// and never passes.
-fn assert_pruned(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_pruned(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_registration(&facts.registration);
     let CheckOutcome::Finding {
         field,
@@ -1238,7 +1249,9 @@ fn assert_pruned(facts: &super::route_checks_facts::CloneFacts) {
 
 /// The retention line prints the named fields the pool reports,
 /// one object's own at a time.
-fn assert_retained(facts: &super::route_checks_facts::CloneFacts) {
+fn assert_retained(
+    facts: &git_policy_cli::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts
+) {
     let answer: CheckOutcome = check_clone_retention(&facts.retention);
     let CheckOutcome::Pass {
         detail,

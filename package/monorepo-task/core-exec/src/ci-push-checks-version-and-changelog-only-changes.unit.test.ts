@@ -32,6 +32,7 @@ import {
   type RecordState,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  EXCLUDE_GAMES,
   changedPathsWithoutIgnored,
   ignoredPathsOfCheck,
   ignoredRangeChangesOfRange,
@@ -331,6 +332,8 @@ const CHECKOUT_GRAPH: DependencyGraph = (function graphOfCheckout(): DependencyG
     [
       'ls-files',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     {
       cwd: ROOT,

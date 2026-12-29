@@ -1,5 +1,5 @@
 /**
- Built testing seam for the range changes the plan ignores: version-only package manifests and changelogs.
+ Built testing seam for the range changes the plan ignores: games, version-only manifests and changelogs.
 
  This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
  no compatibility promise: the workflow runs the plan from source, and nothing imports this seam but the tests beside it.
@@ -7,6 +7,11 @@
  @module
  */
 
+export { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
+export {
+  changedPathsOf,
+  treePathsOf,
+} from './ci-push-checks-git.ts';
 export {
   changedPathsWithoutIgnored,
   ignoredPathsOfAnyCheck,

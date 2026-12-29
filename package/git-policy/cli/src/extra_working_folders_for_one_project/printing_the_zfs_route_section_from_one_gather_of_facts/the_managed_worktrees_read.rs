@@ -320,7 +320,6 @@ pub(super) fn the_worktrees_read(
                     slot,
                     cache: folder.clone(),
                     caller_task: std::process::id(),
-                    owed_plan_guid: None,
                 };
                 clones.push(gather_clone_facts(&request, &reads));
             }

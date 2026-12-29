@@ -18,8 +18,10 @@ name: push-checks
 on:
   push:
     branches: ['main']
+    paths-ignore: ['package/game/**']
   pull_request:
     branches: ['main']
+    paths-ignore: ['package/game/**']
   merge_group:
     branches: ['main']
   schedule:
@@ -125,6 +127,7 @@ jobs:
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
+      in-scope: ${{ steps.scope.outputs.run }}
       event: ${{ steps.plan.outputs.event }}
       bounded: ${{ steps.plan.outputs.bounded }}
       head: ${{ steps.plan.outputs.head }}
@@ -491,8 +494,16 @@ jobs:
         if: ${{ startsWith(runner.name, 'nsc-') }}
         continue-on-error: true
         run: git repack -d --geometric=2 --write-midx
+# GitHub offers no paths-ignore on merge_group. A game-only group needs no plan, even for unconditional checks.
+      - name: Check whether the merge group touches anything outside games
+        id: scope
+        if: ${{ github.event_name == 'merge_group' }}
+        env:
+          BASE: ${{ github.event.merge_group.base_sha }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks.ts --merge-group-scope
       - name: Decide which checks this run needs and where each one starts
         id: plan
+        if: ${{ steps.scope.outputs.run != 'false' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
@@ -703,6 +714,9 @@ jobs:
           filter: blob:none
           fetch-depth: 1
           persist-credentials: false
+# Directory walks (including the whole-tree text scan) must see the same files as the plan.
+      - name: Leave games out of the quick checks
+        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Fetch the history the ranges are measured against
         run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
       - name: Fetch the commit the forbidden-strings scan starts at
@@ -2762,6 +2776,7 @@ jobs:
           name: linter-kotlin-outcome
           path: linter-kotlin-outcome
       - name: Compare what was planned with what concluded
+        if: ${{ needs.plan.outputs.in-scope != 'false' }}
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the plan job, the plan
 # job's own conclusion, the quick job's conclusion and outputs, and every other job's conclusion and its checks' own

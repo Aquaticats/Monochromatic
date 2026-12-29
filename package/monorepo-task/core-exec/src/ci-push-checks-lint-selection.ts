@@ -5,6 +5,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 //region The files the linter reads as static text
@@ -318,7 +319,7 @@ export function listedPathsOf({ text, }: { readonly text: string; },): readonly 
    */
   const seen = new Set<string>();
   for (const path of text.split('\0',)) {
-    if (path !== '') seen.add(path,);
+    if ((path !== '') && isCiPath(path,)) seen.add(path,);
   }
   return [...seen,];
 }

@@ -6,6 +6,7 @@
  the measured-range cases, which read this checkout's own manifests, BUILD files and job programs.
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { Buffer, } from 'node:buffer';
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
@@ -259,7 +260,7 @@ process.chdir(REPOSITORY_ROOT,);
 /**
  Every path Git tracks.
  */
-const TRACKED: readonly string[] = gitOf(['ls-files',],).split('\n',)
+const TRACKED: readonly string[] = gitOf(['ls-files', '--', EXCLUDE_GAMES,],).split('\n',)
   .filter(function isPath(path: string,): boolean {
     return path !== '';
   },);
