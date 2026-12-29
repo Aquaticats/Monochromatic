@@ -347,10 +347,37 @@ fn check_authority_certificate(
     };
     let certificate_key: &[u8] = anchor.subject_public_key_info.as_ref();
     let key_bytes: Vec<u8> = key.subject_public_key_info();
-    if certificate_key != key_bytes.as_slice() {
+    let key_contents: &[u8] = der_sequence_contents(&key_bytes);
+    if certificate_key != key_contents {
         return Err(CertificateProblem::Foreign);
     }
     return Ok(());
+}
+
+/// What:
+/// The bytes inside a DER sequence:
+/// what follows its tag and length.
+/// Why:
+/// A trust anchor's public key is the sequence's contents,
+/// while the key pair's is the whole sequence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function derSequenceContents(bytes: Uint8Array): Uint8Array
+/// ```
+fn der_sequence_contents(der: &[u8]) -> &[u8] {
+    let first_length: u8 = der[1];
+    let (content, length): (usize, usize) = if first_length < 0x80 {
+        (2, usize::from(first_length))
+    } else {
+        let count: usize = usize::from(first_length & 0x7f);
+        let mut length: usize = 0;
+        for offset in 0..count {
+            length = (length << 8) | usize::from(der[2 + offset]);
+        }
+        (2 + count, length)
+    };
+    return &der[content..content + length];
 }
 
 /// What:

@@ -241,8 +241,7 @@ fn subject_of(der: &[u8]) -> &[u8] {
 /// What:
 /// The key identifier inside one extension of a certificate.
 /// Why:
-/// The authority's subject key identifier and a site certificate's authority key
-/// identifier must be the same bytes.
+/// The authority's subject key identifier and a site certificate's authority key identifier must be the same bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,8 +307,7 @@ fn is_accepted(
     )
     .build()
     .expect("can check");
-    let Ok(certificates) = SiteCertificates::from_text(&made_by.certificate, &made_by.key)
-    else {
+    let Ok(certificates) = SiteCertificates::from_text(&made_by.certificate, &made_by.key) else {
         return false;
     };
     let made = certificates.for_site(certificate_for).expect("can be made");
@@ -367,9 +365,11 @@ fn an_authority_certificate_from_before_keeps_working() {
     ));
     let certificates =
         SiteCertificates::from_text(&authority.certificate, &authority.key).expect("can be read");
-    let made = certificates.for_site("api.github.com").expect("can be made");
-    let authority_der = CertificateDer::from_pem_slice(authority.certificate.as_bytes())
-        .expect("is a certificate");
+    let made = certificates
+        .for_site("api.github.com")
+        .expect("can be made");
+    let authority_der =
+        CertificateDer::from_pem_slice(authority.certificate.as_bytes()).expect("is a certificate");
     let leaf_der: &[u8] = made.cert[0].as_ref();
     assert_eq!(
         issuer_of(leaf_der),
