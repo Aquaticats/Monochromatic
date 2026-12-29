@@ -66,7 +66,7 @@ env:
 jobs:
   module:
     name: build the guest OpenZFS module once
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The module build measure includes the Ubuntu package install and the OpenZFS build; updated after measurement.
     timeout-minutes: 30
@@ -114,7 +114,7 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -180,7 +180,7 @@ jobs:
 
   shares:
     name: share (${{ matrix.module }} ${{ matrix.index }})
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     needs: [build, module]
     strategy:
       fail-fast: false
@@ -258,7 +258,7 @@ jobs:
   check:
     name: check every share and test
     needs: [build, shares]
-    if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' }}
+    if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
     timeout-minutes: 15
@@ -296,8 +296,8 @@ jobs:
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"
 
   restart:
-    name: restart the boot unit arm in a container on this runner
-    if: ${{ inputs.suite-only == 'orders_a_real_boot' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
+    name: restart the boot unit and stop-line arms in a container on this runner
+    if: ${{ inputs.suite-only == 'orders_a_real_boot' || inputs.suite-only == 'shutdown' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -340,9 +340,17 @@ jobs:
 
       - name: Run the restarted boot unit arm on this runner
         id: restart
+        if: ${{ inputs.suite-only != 'shutdown' }}
         env:
           ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-restart-guest-test --backend this-machine --name zfs-add-suite --log-dir "${{ runner.temp }}/restart-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Run the restarted stop-line arm on this runner
+        id: stop-line
+        if: ${{ inputs.suite-only == 'shutdown' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
+        env:
+          ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-stop-line-guest-test --backend this-machine --name zfs-add-suite --log-dir "${{ runner.temp }}/stop-line-logs" --wrapper-repository "$GITHUB_WORKSPACE"
 
       - name: Save the built OpenZFS module and userspace
         if: ${{ always() && steps.module-cache-restore.outputs.cache-hit != 'true' }}

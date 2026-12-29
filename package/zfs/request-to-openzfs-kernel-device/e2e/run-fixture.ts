@@ -242,6 +242,12 @@ const {
 const {
   runRestartGuestTestOnThisRunner,
 } = await import('./running-a-guest-test-that-restarts-on-this-runner.ts');
+/**
+ The stop-line check a GitHub runner drives the shutdown guest test with.
+ */
+const {
+  runStopLineGuestTestOnThisRunner,
+} = await import('./running-the-stop-line-guest-test-on-this-runner.ts');
 
 /**
  The arguments selecting this guest and its work.
@@ -273,6 +279,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
   'zfs-restart-guest-test': runRestartGuestTestOnThisRunner,
+  'zfs-stop-line-guest-test': runStopLineGuestTestOnThisRunner,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
   'zfs-add-origin-snapshot-arm': step10OriginSnapshotStep,

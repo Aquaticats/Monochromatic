@@ -45,7 +45,7 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     ],
     driver: 'check_guest_checkout_boot',
     task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
-    need: 'the boot reboot module runs from the workflow restart job in a systemd container; the shutdown stop-line module needs a second boot identifier and a persistent journal listing a previous boot, which a container on the runner kernel cannot give',
+    need: 'the boot reboot module and the shutdown stop-line module run from the workflow restart job in a systemd container on the runner kernel; the manual driver stays for a person running either alone, and the stop-line arm gets a fresh randomized boot id file and a persistent journal volume across the container stop and start',
   },
 ];
 
