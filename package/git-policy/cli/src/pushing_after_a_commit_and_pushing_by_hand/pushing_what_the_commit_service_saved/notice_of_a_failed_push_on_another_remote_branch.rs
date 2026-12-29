@@ -77,10 +77,10 @@ pub(crate) fn wording_of_failed_push(
             } else {
                 let named: String = abbreviate.name_of(record.commit);
                 match (branch_exists, destination) {
-                    (Some(true), Some(destination)) => {
+                    (Some(true), Some(destination_ref)) => {
                         WordingOfAFailedPush::Text(worded_record_on_another_remote_branch(
                             record.branch,
-                            &destination,
+                            &destination_ref,
                             &remote_branch,
                             named.as_str(),
                             record.kind,

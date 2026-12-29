@@ -339,27 +339,27 @@ impl RemoteRecord for GitRemoteRecord<'_> {
                 listed.push(line.to_owned());
             }
         }
-        if let Some(destination) = destination.as_deref() {
-            let full: String = format!("refs/remotes/{destination}");
+        if let Some(destination_ref) = destination.as_deref() {
+            let full: String = format!("refs/remotes/{destination_ref}");
             for refname in &listed {
                 if refname == &full {
                     return CommitOnRemotes::OnItsDestination;
                 }
             }
         }
-        let mut another: Option<&String> = None;
+        let mut other_reference: Option<&String> = None;
         for refname in &listed {
             if !refname.ends_with("/HEAD") {
-                another = Some(refname);
+                other_reference = Some(refname);
                 break;
             }
         }
-        let Some(another) = another else {
+        let Some(other_reference) = other_reference else {
             return CommitOnRemotes::OnNoRemoteBranch;
         };
-        let remote_branch: String = another
+        let remote_branch: String = other_reference
             .strip_prefix("refs/remotes/")
-            .unwrap_or(another.as_str())
+            .unwrap_or(other_reference.as_str())
             .to_owned();
         return CommitOnRemotes::OnAnotherRemoteBranch {
             destination,
