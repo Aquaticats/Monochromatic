@@ -19093,7 +19093,9 @@ upkeep of a commit) when all of these hold:
   and the merge ref where no single push destination is named);
 - when the service pushes the branch to a single destination and that tracking ref does not exist,
   nothing of this branch is there yet,
-  so the branch is handed over as one with no upstream;
+  so the branch is handed over as one with no upstream,
+  unless its new tip is the tip of the branch it follows,
+  because a branch that was only brought up to date holds nothing of its own;
 - when no single push destination is named and the tracked merge ref's tracking ref does not exist,
   the branch is declined;
 - otherwise the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,

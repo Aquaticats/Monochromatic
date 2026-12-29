@@ -126,15 +126,17 @@ fn last_listed(
 
 /// The tip the remote-tracking reference of the branch's push destination holds,
 /// nothing when that reference does not exist yet or the settings name no upstream at all,
-/// or the step that found an upstream that is not a single plain one on a remote.
+/// or the step that found an upstream that is not a single plain one on a remote,
+/// or a new branch whose tip `after` is the tip of the branch it follows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function destinationTip(watch: TipWatch, refs: Refs): string | undefined | Declined;
+/// function destinationTip(watch: TipWatch, refs: Refs, after: string): string | undefined | Declined;
 /// ```
 fn destination_tip(
     watch: &TipWatch,
     refs: &Refs,
+    after: &str,
 ) -> Result<Option<String>, Declined> {
     let Some(name) = watch.branch_ref().strip_prefix("refs/heads/") else {
         return Err(declined(
@@ -225,14 +227,31 @@ fn destination_tip(
         return Ok(None);
     }
     if let Some(destination) = destination_of(watch.branch_ref(), &settings) {
-        let Some(of) = tracking_ref(
+        if let Some(of) = tracking_ref(
             listed.as_slice(),
             destination.remote.as_str(),
             destination.merge_ref.as_str(),
-        ) else {
-            return Ok(None);
-        };
-        return Ok(refs.resolve(of.as_str()));
+        ) && let Some(tip) = refs.resolve(of.as_str())
+        {
+            return Ok(Some(tip));
+        }
+        // What:     A branch that stands at the tip of the branch it follows is not handed over.
+        // Why:      Bringing a new branch up to date adds nothing of its own,
+        //           and a push would only make an empty branch of its name at the remote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (refs.resolve(trackingRef(listed, remote, merge)) === after) throw declined('followed-branch-equals-tip');
+        // ```
+        if let Some(followed) = tracking_ref(listed.as_slice(), remote, merge)
+            && refs.resolve(followed.as_str()).as_deref() == Some(after)
+        {
+            return Err(declined(
+                "followed-branch-equals-tip",
+                format!("{after} is the tip of {followed}, so the branch holds nothing of its own"),
+            ));
+        }
+        return Ok(None);
     }
     let Some(tracking) = tracking_ref(listed.as_slice(), remote, merge) else {
         return Err(declined(
@@ -379,7 +398,7 @@ pub(crate) fn the_moved_tip_or_why(
         watch.layout().common_dir.as_path(),
         watch.layout().object_format.hex_length(),
     );
-    let destination: Option<String> = destination_tip(watch, &refs)?;
+    let destination: Option<String> = destination_tip(watch, &refs, after.as_str())?;
     if destination.as_deref() == Some(after.as_str()) {
         return Err(declined(
             "upstream-equals-tip",

@@ -648,6 +648,29 @@ fn a_merge_on_a_followed_branch_while_origin_main_stayed_is_pushed() {
     remove_settled(&world.fixture);
 }
 
+/// A new branch that is only brought up to `origin/main` holds nothing of its own,
+/// so no branch of its name is made at the remote.
+#[test]
+fn a_followed_branch_fast_forwarded_to_origin_main_makes_no_branch_at_the_remote() {
+    let world: World = world("trigger-followed-fast-forward");
+    followed_branch(&world, true);
+    let observed: Observed = run(&world, &["merge", "--ff-only", "origin/main"]);
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    assert_eq!(
+        tip(&world, world.repo.as_path(), "refs/heads/feature"),
+        tip(&world, world.repo.as_path(), "refs/remotes/origin/main"),
+        "the branch stands at the branch it follows"
+    );
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature"),
+        None,
+        "no branch was made at the remote"
+    );
+    remove_settled(&world.fixture);
+}
+
 /// A new branch tracking `origin/main` whose own-name remote branch exists and is an ancestor
 /// fast-forwards that remote branch.
 #[test]
