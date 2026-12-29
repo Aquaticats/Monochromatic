@@ -115,7 +115,7 @@ export const KEY_UNIT: string = 'zfs-key-provider-stand-in.service';
 /**
  The pool cache file the import unit reads.
  */
-export const POOL_CACHE_FILE: string = `${OPENZFS_PREFIX}/etc/zfs/zpool.cache`;
+export const POOL_CACHE_FILE: string = '/etc/zfs/zpool.cache';
 
 /**
  The hostname the guest container answers on.
@@ -166,11 +166,11 @@ export function rootfsScript(): string {
     `: > ${GUEST_ROOTFS}/etc/crypttab`,
     `echo ${GUEST_HOSTNAME} > ${GUEST_ROOTFS}/etc/hostname`,
     `mkdir --parents ${GUEST_ROOTFS}/var/lib/monochromatic-git-policy-cli ${GUEST_ROOTFS}/var/log/journal`,
-    `mkdir --parents ${GUEST_ROOTFS}/etc/monochromatic-git-policy-cli`,
+    `mkdir --parents ${GUEST_ROOTFS}/etc/monochromatic-git-policy-cli ${GUEST_ROOTFS}/etc/zfs`,
     `mkdir --parents ${FIXTURE_ROOT} ${FIXTURE_ROOT}/home-underlay`,
     `chmod 0755 ${FIXTURE_ROOT} ${FIXTURE_ROOT}/home-underlay`,
     `rm --recursive --force ${FIXTURE_ROOT}/pool.img ${FIXTURE_ROOT}/checkout-key`,
-    `rm --force ${POOL_CACHE_FILE}`,
+    `rm --force ${POOL_CACHE_FILE} ${POOL_CACHE_FILE}.restart`,
     `mkdir --parents $(dirname ${POOL_CACHE_FILE})`,
     `rm --recursive --force ${GUEST_RUNNER_FOLDER}`,
     `mkdir --parents ${GUEST_RUNNER_FOLDER}`,
@@ -206,6 +206,8 @@ export function containerRunArguments(): readonly string[] {
     `/root/zfs-2.4.4:/root/zfs-2.4.4:ro`,
     '--volume',
     `${OPENZFS_PREFIX}:${OPENZFS_PREFIX}:rw`,
+    '--volume',
+    '/etc/zfs:/etc/zfs:rw',
     '--volume',
     '/opt/mvm-dev-tools:/opt/mvm-dev-tools:ro',
     '--volume',
@@ -271,6 +273,7 @@ export function layoutScript(): string {
     `truncate --size 2G ${FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${FIXTURE_ROOT}/checkout-key`,
     `sync ${FIXTURE_ROOT}/pool.img ${FIXTURE_ROOT}/checkout-key`,
+    `mkdir --parents $(dirname ${POOL_CACHE_FILE})`,
     `cache_path=$(readlink --canonicalize ${POOL_CACHE_FILE})`,
     `zpool create -o cachefile="$cache_path" -O mountpoint=none ${POOL} ${FIXTURE_ROOT}/pool.img`,
     `cp --force ${POOL_CACHE_FILE} ${POOL_CACHE_FILE}.restart`,

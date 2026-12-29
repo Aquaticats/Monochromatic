@@ -24,6 +24,7 @@ import {
   inContainerCommand,
   phaseScript,
   POOL,
+  POOL_CACHE_FILE,
   RESTART_GUEST_TEST,
   restoreProviderLines,
   waitForBootScript,
@@ -218,7 +219,7 @@ export async function restartGuest({
     `podman stop --time ${String(CONTAINER_STOP_SECONDS,)} ${GUEST_CONTAINER}`,
     `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then zpool export -f ${POOL}; fi`,
     `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then echo "the pool ${POOL} is still imported after the export, so the next systemd boot would not import it anew; zpool status says:" >&2; zpool status ${POOL} >&2; exit 1; fi`,
-    `if test -f /opt/openzfs-2.4.4/etc/zfs/zpool.cache.restart; then cp --force /opt/openzfs-2.4.4/etc/zfs/zpool.cache.restart /opt/openzfs-2.4.4/etc/zfs/zpool.cache; fi`,
+    `if test -f ${POOL_CACHE_FILE}.restart; then cp --force ${POOL_CACHE_FILE}.restart ${POOL_CACHE_FILE}; fi`,
     `podman start ${GUEST_CONTAINER}`,
     waitForBootScript(label,),
   ].join('\n',);
