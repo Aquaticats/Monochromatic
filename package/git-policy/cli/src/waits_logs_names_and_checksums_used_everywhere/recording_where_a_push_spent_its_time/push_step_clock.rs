@@ -526,3 +526,4 @@ pub(crate) fn git_lfs_started() {
             .store(clock.scan.load(Ordering::Relaxed), Ordering::Relaxed);
     }
 }
+// A harmless comment for the changed-source try check.
