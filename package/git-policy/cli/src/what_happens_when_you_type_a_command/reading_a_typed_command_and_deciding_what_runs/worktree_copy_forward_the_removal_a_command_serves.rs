@@ -162,18 +162,53 @@ use std::path::PathBuf;
 use std::path::Path;
 
 /// What:
-///  The binding record's path for the worktree a removal names,
-///  or nothing when the facts name no slot in a repository that serves one.
+///  Whether this seam asks the Git-work question for a removal,
+///  keeps the bound route's own answer instead,
+///  or leaves an unplanned spelling to ask it here.
 /// Why:
-///  A bound slot's record is what tells the removal of a mounted copy from an ordinary worktree,
-///  and reading only that path keeps the ordinary worktree's removal free of the managed route's reads.
+///  A bound copy that is mounted and whose removal is not resuming a plan asks the same question here as every
+///  other unforced removal.
+///  A bound copy unmounted from its slot,
+///  one whose removal resumes a plan that already destroyed something,
+///  and one whose binding or plan cannot be read keep the bound route's own answer.
+///  The planned route of an ordinary worktree asks the question itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const bindingPath = aSlotsBindingPath(facts); // string | undefined
+/// type TheBoundCopysQuestion = 'only-when-unplanned' | 'keeps-the-bound-routes-answer' | 'asks-for-the-bound-copy';
 /// ```
 #[cfg(all(unix, target_os = "linux"))]
-fn a_slots_binding_path(facts: &CopyFacts) -> Option<PathBuf> {
+enum TheBoundCopysQuestion {
+    /// No bound slot route answers this removal,
+    /// so only an unplanned spelling asks here.
+    OnlyWhenUnplanned,
+    /// The bound route refuses or resumes this slot,
+    /// so its own answer is kept.
+    KeepsTheBoundRoutesAnswer,
+    /// A mounted bound copy,
+    /// whose removal asks the Git-work question before the bound route takes it.
+    AsksForTheBoundCopy,
+}
+
+/// What:
+///  Which of the three answers above this removal is.
+/// Why:
+///  The route's own binding record,
+///  its plan folder and its mount table are what tell a mounted copy from an unmounted or resumed one,
+///  and reading them here lets the Git-work question be asked before the bound route acts,
+///  without changing the answer of a removal that resumes what it already destroyed,
+///  of an unmounted copy,
+///  or of a record the bound route itself refuses to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theBoundCopyQuestion(facts: CopyFacts, mounts: MountedDatasets): TheBoundCopysQuestion;
+/// ```
+#[cfg(all(unix, target_os = "linux"))]
+fn the_bound_copy_question(
+    facts: &CopyFacts,
+    mounts: &dyn MountedDatasets,
+) -> TheBoundCopysQuestion {
     // What: the worktree the command names and the repository's common Git directory.
     // Why:  without both there is no slot whose binding record this seam could read.
     //
@@ -181,108 +216,74 @@ fn a_slots_binding_path(facts: &CopyFacts) -> Option<PathBuf> {
     // ```ts
     // const target = facts.removalTarget;
     // const common = facts.commonDir ?? commonDirectory(facts.identity);
-    // if (!target || !common) return undefined;
-    // ```
-    let target: &Path = facts.removal_target.as_deref()?;
-    let common: &Path = facts
-        .common_dir
-        .as_deref()
-        .or(common_directory(&facts.identity))?;
-    // What: the slot name the worktree's last component gives, or no bound slot when it gives none.
-    // Why:  a binding record is keyed by that name, and a folder a person named otherwise owns none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const slot = slotOf(target);
-    // if (slot === undefined) return undefined;
-    // ```
-    let slot: String = slot_of(target).ok()?;
-    // What: the record home of the repository's managed clones.
-    // Why:  a repository that never served this route has no home folder and holds no bound slot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const home = homeFolder(common);
-    // return join(home, bindingName(slot));
-    // ```
-    let home: PathBuf = home_folder(common);
-    return Some(home.join(binding_name(slot.as_str())));
-}
-
-/// What:
-///  Whether the bound route answers this removal itself,
-///  so a refusal the Git-work question found belongs to that route's own answer.
-/// Why:
-///  A bound copy unmounted from its slot,
-///  one whose removal resumes a plan that already destroyed something,
-///  one whose binding or plan cannot be read,
-///  and one whose record names another path all have an answer at the bound route,
-///  and the question at this seam stays silent for them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const keeps = aBoundCopyKeepsItsOwnAnswer(facts, mounts); // boolean
-/// ```
-#[cfg(all(unix, target_os = "linux"))]
-fn a_bound_copy_keeps_its_own_answer(
-    facts: &CopyFacts,
-    mounts: &dyn MountedDatasets,
-) -> bool {
-    // What: the worktree, its repository and its slot name.
-    // Why:  the binding and plan readings need all three, and no removal target means no bound slot.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const target = facts.removalTarget;
-    // const common = facts.commonDir ?? commonDirectory(facts.identity);
-    // if (!target || !common) return false;
-    // const slot = slotOf(target);
-    // if (slot === undefined) return false;
+    // if (!target || !common) return 'only-when-unplanned';
     // ```
     let Some(target): Option<&Path> = facts.removal_target.as_deref() else {
-        return false;
+        return TheBoundCopysQuestion::OnlyWhenUnplanned;
     };
     let Some(common): Option<&Path> = facts
         .common_dir
         .as_deref()
         .or(common_directory(&facts.identity))
     else {
-        return false;
+        return TheBoundCopysQuestion::OnlyWhenUnplanned;
     };
+    // What: the slot name the worktree's last component gives, or no bound slot when it gives none.
+    // Why:  a binding record is keyed by that name, and a folder a person named otherwise owns none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slot = slotOf(target);
+    // if (slot === undefined) return 'only-when-unplanned';
+    // ```
     let Ok(slot): Result<String, String> = slot_of(target) else {
-        return false;
+        return TheBoundCopysQuestion::OnlyWhenUnplanned;
     };
-    // What: the slot's binding reading, with an unreadable record kept as the bound route's own refusal.
+    // What: the record home of the repository's managed clones.
+    // Why:  a repository that never served this route has no home folder and holds no bound slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const home = homeFolder(common);
+    // if (!exists(home)) return 'only-when-unplanned';
+    // ```
+    let home: PathBuf = home_folder(common);
+    if !home.is_dir() {
+        return TheBoundCopysQuestion::OnlyWhenUnplanned;
+    }
+    // What: the slot's binding reading, or the bound route's own answer when no reader may act on it.
     // Why:  an unreadable record is a refusal the bound route prints itself, so this question stays silent then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const binding = readBindingReading(homeFolder(common), slot);
-    // if (binding.kind === 'absent') return false;
-    // if (binding.kind === 'unreadable') return true;
+    // const binding = readBindingReading(home, slot);
+    // if (binding.kind === 'absent') return 'only-when-unplanned';
+    // if (binding.kind === 'unreadable') return 'keeps-the-bound-routes-answer';
     // const record = binding.record;
     // ```
-    let record = match read_binding_reading(home_folder(common).as_path(), slot.as_str()) {
-        BindingReading::Absent => return false,
+    let record = match read_binding_reading(home.as_path(), slot.as_str()) {
+        BindingReading::Absent => return TheBoundCopysQuestion::OnlyWhenUnplanned,
         BindingReading::Unreadable {
             ..
-        } => return true,
+        } => return TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer,
         BindingReading::Record(record) => record,
     };
-    // What: whether the record names another slot's path, or no path at all.
-    // Why:  the bound route refuses a record of another path itself, while a record that names no path is no whole
+    // What: whether the record names another slot's path.
+    // Why:  the bound route refuses a record of another path itself, and a record that names no path is no whole
     //       clone the bound route answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const recorded = record.slotPath();
-    // if (recorded !== undefined && recorded !== target) return true;
-    // if (recorded === undefined) return false;
+    // if (recorded !== undefined && recorded !== target) return 'keeps-the-bound-routes-answer';
+    // if (recorded === undefined) return 'only-when-unplanned';
     // ```
     match record.slot_path() {
-        Some(recorded) if recorded != target => return true,
+        Some(recorded) if recorded != target => {
+            return TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer;
+        }
         Some(_) => {}
-        None => return false,
+        None => return TheBoundCopysQuestion::OnlyWhenUnplanned,
     }
     // What: whether a removal's plan names this clone.
     // Why:  a standing or unreadable plan is a removal resuming what it already destroyed, and the bound route
@@ -290,7 +291,7 @@ fn a_bound_copy_keeps_its_own_answer(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (readPlan(common, record.cloneGuid, record.cloneDataset) !== 'no-plan') return true;
+    // if (readPlan(common, record.cloneGuid, record.cloneDataset) !== 'no-plan') return 'keeps-the-bound-routes-answer';
     // ```
     match read_plan(common, record.clone_guid, record.clone_dataset.as_str()) {
         PlanReading::NoPlan => {}
@@ -300,36 +301,46 @@ fn a_bound_copy_keeps_its_own_answer(
         | PlanReading::Unreadable {
             ..
         }
-        | PlanReading::NotAsked => return true,
+        | PlanReading::NotAsked => {
+            return TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer;
+        }
     }
     // What: which phase the add that made this record reached.
-    // Why:  an unmounted pending clone is the bound route's own refusal, and an earlier phase is not a bound route
-    //       answer at all.
+    // Why:  an earlier phase is the add's and the planned route's, an unmounted pending clone is the bound route's
+    //       own refusal, and only a mounted or filled clone is the copy this seam asks about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (phase is cloned/settling) return true;
-    // if (phase is claimed/slot/registered/snapshotted) return false;
+    // if (phase is claimed/slot/registered/snapshotted) return 'only-when-unplanned';
+    // if (phase is cloned/settling) return 'keeps-the-bound-routes-answer';
     // ```
     match record.phase {
-        Phase::Cloned | Phase::Settling => return true,
-        Phase::Claimed | Phase::Slot | Phase::Registered | Phase::Snapshotted => return false,
+        Phase::Claimed | Phase::Slot | Phase::Registered | Phase::Snapshotted => {
+            return TheBoundCopysQuestion::OnlyWhenUnplanned;
+        }
+        Phase::Cloned | Phase::Settling => {
+            return TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer;
+        }
         Phase::Mounted | Phase::Filled => {}
     }
     // What: whether the clone dataset is mounted at its slot.
-    // Why:  an unmounted or unproved copy keeps the bound route's own answer, while a mounted copy's refusal is the
-    //       one this seam prints.
+    // Why:  an unmounted or unproved copy keeps the bound route's own answer,
+    //       while a mounted one is the copy whose removal this seam serves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const mount = cloneMountOf(readMountRows(mounts), slotMountOf(mounts, target), record.cloneDataset, target);
-    // return mount !== 'at-its-slot';
+    // return mount === 'at-its-slot' ? 'asks-for-the-bound-copy' : 'keeps-the-bound-routes-answer';
     // ```
     let rows: MountRows = read_mount_rows(mounts);
     let slot_mount: SlotMount = slot_mount_of(mounts, target);
     let mount: CloneMount =
         clone_mount_of(&rows, &slot_mount, record.clone_dataset.as_str(), target);
-    return !matches!(mount, CloneMount::AtItsSlot);
+    return if matches!(mount, CloneMount::AtItsSlot) {
+        TheBoundCopysQuestion::AsksForTheBoundCopy
+    } else {
+        TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer
+    };
 }
 
 /// What:
@@ -399,29 +410,24 @@ pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
     if facts.removal_force > 0 {
         return None;
     }
-    // What: whether the worktree names a slot whose binding record this repository keeps.
-    // Why:  a mounted bound copy carries a binding record and a plain worktree carries none,
-    //       and one path lookup is what tells them apart on the ordinary path.
+    // What: whether this removal asks the question here.
+    // Why:  a bound route that answers itself keeps its answer,
+    //       and the planned route of an ordinary worktree asks the question itself after this seam.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bindingPath = aSlotsBindingPath(facts);
-    // const boundSlot = bindingPath !== undefined && exists(bindingPath);
+    // const question = theBoundCopyQuestion(facts, mounts);
+    // if (question === 'keeps-the-bound-routes-answer') return undefined;
+    // if (question === 'only-when-unplanned' && facts.removePlan !== undefined) return undefined;
     // ```
-    let bound_slot: bool = match a_slots_binding_path(facts) {
-        Some(path) => path.is_file(),
-        None => false,
-    };
-    // What: whether the planned route asks this question itself.
-    // Why:  the planned route of an ordinary worktree asks every question before the destroy,
-    //       while a mounted bound copy's route answers first and never reaches it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!boundSlot && facts.removePlan !== undefined) return undefined;
-    // ```
-    if !bound_slot && facts.remove_plan.is_some() {
-        return None;
+    match the_bound_copy_question(facts, mounts) {
+        TheBoundCopysQuestion::KeepsTheBoundRoutesAnswer => return None,
+        TheBoundCopysQuestion::OnlyWhenUnplanned => {
+            if facts.remove_plan.is_some() {
+                return None;
+            }
+        }
+        TheBoundCopysQuestion::AsksForTheBoundCopy => {}
     }
     let target: &Path = facts.removal_target.as_deref()?;
     let common: &Path = facts
@@ -488,47 +494,27 @@ pub(super) fn a_typed_removal_of_git_work_refused_with_mounts(
             }
         }
     };
-    // What:     the refusal's line, when any reading answered one.
-    // Why:      a bound copy whose route answers itself keeps that answer,
-    //           so the bound state is read only when a refusal would otherwise be returned.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const report = reason !== undefined
-    //   ? typedRefusal(target, reason)
-    //   : oldHalfRemovedPlainWorktree(context, common, target, registration.admin);
-    // if (report === undefined) return undefined;
-    // if (boundSlot && aBoundCopyKeepsItsOwnAnswer(facts, mounts)) return undefined;
-    // ```
-    let report: Option<String> = match reason {
-        Some(found) => Some(
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
-                target,
-                found.as_str(),
-            ),
+    let report: String = match reason {
+        Some(found) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
+            target,
+            found.as_str(),
         ),
         None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
             &context,
             common,
             target,
             registration.admin.as_path(),
-        ),
+        )?,
     };
-    let Some(refusal_report): Option<String> = report else {
-        return None;
-    };
-    if bound_slot && a_bound_copy_keeps_its_own_answer(facts, mounts) {
-        return None;
-    }
     // What:     the refusal, marked as one that looked at no freed name, because nothing was removed at all.
     // Why:      the status is the one every refusal of this wrapper uses, and nothing after it judges the name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return withTheNameOpen({ kind: 'failed', stderr: refusalReport + '\n', code: REFUSED_EXIT_CODE });
+    // return withTheNameOpen({ kind: 'failed', stderr: report + '\n', code: REFUSED_EXIT_CODE });
     // ```
     return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
-        stderr: format!("{refusal_report}\n"),
+        stderr: format!("{report}\n"),
         code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
     }));
 }

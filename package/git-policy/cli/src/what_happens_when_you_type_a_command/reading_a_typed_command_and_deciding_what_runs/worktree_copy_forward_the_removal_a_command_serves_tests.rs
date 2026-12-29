@@ -566,7 +566,7 @@ fn a_worktree_for_a_bound_copy_removal(
     std::fs::write(repo.join("other.txt"), b"other\n").expect("a second tracked file");
     git(repo.as_path(), &["add", "--", "tracked.txt", "other.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
-    let worktree: PathBuf = root.join("topic");
+    let worktree_path: PathBuf = root.join("topic");
     if on_a_branch {
         git(
             repo.as_path(),
@@ -579,7 +579,7 @@ fn a_worktree_for_a_bound_copy_removal(
         );
     }
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    let worktree: PathBuf = std::fs::canonicalize(worktree).expect("the worktree's path");
+    let worktree: PathBuf = std::fs::canonicalize(worktree_path).expect("the worktree's path");
     return AWorktreeForABoundCopyRemoval {
         root,
         repo,
@@ -1150,4 +1150,56 @@ fn a_resumed_bound_copy_keeps_the_bound_routes_answer() {
         "a resumed bound copy keeps the bound route's own answer"
     );
     remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  The ordinary bound copy on a branch,
+///  measured for the Git processes and reads the question adds.
+/// Why:
+///  Temporary measurement control for the report.
+#[test]
+fn a_bound_copy_on_a_branch_measure() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-measure", true);
+    publish_a_binding_record(&made);
+    let mounts: ScriptedMountTable = a_table_with_the_clone_at(made.worktree.as_path());
+    let marker: PathBuf = made.root.join("git-starts");
+    let stand_in: PathBuf = made.root.join("counting-git");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec {REAL_GIT} \"$@\"\n",
+        marker.display()
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
+    let facts: CopyFacts = with_a_removal_plan(&made, 0);
+    let syscr = |text: &str| -> u64 {
+        return text
+            .lines()
+            .find_map(|line| {
+                return line
+                    .strip_prefix("syscr: ")
+                    .and_then(|value| return value.trim().parse().ok());
+            })
+            .unwrap_or(0);
+    };
+    let start: String = std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let calibration: String =
+        std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let _ = a_typed_removal_of_git_work_refused_with_mounts(
+        stand_in.as_path(),
+        isolated_overlay().as_slice(),
+        &facts,
+        &mounts,
+    );
+    let done: String = std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let overhead: u64 = syscr(calibration.as_str()).saturating_sub(syscr(start.as_str()));
+    let reads: u64 = syscr(done.as_str())
+        .saturating_sub(syscr(calibration.as_str()))
+        .saturating_sub(overhead);
+    let git_starts: usize = std::fs::read_to_string(marker.as_path())
+        .map(|lines: String| lines.lines().count())
+        .unwrap_or(0);
+    panic!("MEASURE ordinary-branch-bound-copy git_starts={git_starts} read_syscalls={reads}");
 }
