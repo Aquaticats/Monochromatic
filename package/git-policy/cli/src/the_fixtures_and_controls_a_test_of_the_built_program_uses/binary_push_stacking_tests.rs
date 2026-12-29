@@ -1245,19 +1245,43 @@ fn assert_a_moved_remote_push_published_its_merge(
     return published;
 }
 
-/// What `said` prints with the fixture root replaced by `<fixture>` and `published` by `<merge>`.
+/// What `said` prints with the fixture root replaced by `<fixture>` and any object name by `<object>`.
 /// Why:
-///  Two independent fixture folders hold different paths and make different merge commits,
+///  Two independent fixture folders hold different paths and make different commits,
 ///  while the same repository and remote print every other word the same.
-fn report_apart_from_paths_and_the_merge_object(
+fn report_apart_from_paths_and_object_names(
     fixture: &Fixture,
-    published: &str,
     said: &str,
 ) -> String {
     let root_text: &str = fixture.root.to_str().expect("utf-8 fixture root");
-    return said
-        .replace(root_text, "<fixture>")
-        .replace(published, "<merge>");
+    let with_root_replaced: String = said.replace(root_text, "<fixture>");
+    let bytes: &[u8] = with_root_replaced.as_bytes();
+    let mut kept: String = String::new();
+    let mut index: usize = 0;
+    while index < bytes.len() {
+        if bytes[index].is_ascii_hexdigit() {
+            let start: usize = index;
+            while index < bytes.len() && bytes[index].is_ascii_hexdigit() {
+                index += 1;
+            }
+            let run: &str = &with_root_replaced[start..index];
+            let bounded: bool = (start == 0 || !bytes[start - 1].is_ascii_alphanumeric())
+                && (index == bytes.len() || !bytes[index].is_ascii_alphanumeric());
+            if run.len() >= 7 && bounded {
+                kept.push_str("<object>");
+            } else {
+                kept.push_str(run);
+            }
+        } else {
+            let character: char = with_root_replaced[index..]
+                .chars()
+                .next()
+                .expect("a character of the report");
+            kept.push(character);
+            index += character.len_utf8();
+        }
+    }
+    return kept;
 }
 
 /// Run one push from outside with `naming`,
@@ -1272,7 +1296,7 @@ fn assert_the_outside_push_matches_the_inside_push(
     let inside_rival: String = oid(&inside, inside_race.rival.as_path(), "HEAD");
     let (inside_code, inside_said): (Option<i32>, String) =
         run_typed_push_after_a_moved_remote(&inside, &inside_race, &RepositoryNaming::Inside);
-    let inside_published: String = assert_a_moved_remote_push_published_its_merge(
+    let _inside_published: String = assert_a_moved_remote_push_published_its_merge(
         &inside,
         &inside_race,
         inside_landed.as_str(),
@@ -1286,7 +1310,7 @@ fn assert_the_outside_push_matches_the_inside_push(
     let outside_rival: String = oid(&outside, outside_race.rival.as_path(), "HEAD");
     let (outside_code, outside_said): (Option<i32>, String) =
         run_typed_push_after_a_moved_remote(&outside, &outside_race, &naming);
-    let outside_published: String = assert_a_moved_remote_push_published_its_merge(
+    let _outside_published: String = assert_a_moved_remote_push_published_its_merge(
         &outside,
         &outside_race,
         outside_landed.as_str(),
@@ -1295,8 +1319,8 @@ fn assert_the_outside_push_matches_the_inside_push(
         outside_said.as_str(),
     );
     assert_eq!(
-        report_apart_from_paths_and_the_merge_object(&outside, &outside_published, &outside_said),
-        report_apart_from_paths_and_the_merge_object(&inside, &inside_published, &inside_said),
+        report_apart_from_paths_and_object_names(&outside, &outside_said),
+        report_apart_from_paths_and_object_names(&inside, &inside_said),
         "the output a person sees from outside matches the output from inside apart from paths"
     );
     remove(&inside);
