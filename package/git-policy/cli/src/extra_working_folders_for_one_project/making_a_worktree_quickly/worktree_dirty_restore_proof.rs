@@ -122,17 +122,60 @@ pub fn prove_restored(
     work_tree: &Path,
     carried: &[Vec<u8>],
 ) -> Result<(), String> {
-    let cached: Option<i32> = ask(
-        context,
-        target,
-        work_tree,
-        &["diff-index", "--cached", "--quiet", target.commit.as_str()],
-    )?
-    .0;
-    if cached != Some(0) {
-        return Err(String::from(
-            "the restored index does not equal the tree of the new HEAD",
-        ));
+    return prove_restored_asking(context, target, work_tree, carried, true);
+}
+
+/// What:
+///  Prove the stage's untracked files when the two tracked checks were already answered before the reset was left out.
+/// Why:
+///   The restore asked `diff-index --cached --quiet` and `diff-files --quiet` before deciding to leave the reset out,
+///  so the proof only needs what those two questions did not answer:
+///  the untracked files are gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await proveRestoredWithoutTrackedQuestions({ context, target, workTree, carried }); // throws the untracked name
+/// ```
+pub(crate) fn prove_restored_without_tracked_questions(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+    carried: &[Vec<u8>],
+) -> Result<(), String> {
+    return prove_restored_asking(context, target, work_tree, carried, false);
+}
+
+/// What:
+///  Prove the restored worktree,
+///  asking the two tracked checks when `ask_tracked` says they were not already answered.
+/// Why:
+///   The two callers differ only in whether the tracked questions were answered before the reset,
+///  so the untracked check and its carried-directory handling stand once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await proveRestoredAsking({ context, target, workTree, carried }, askTracked);
+/// ```
+fn prove_restored_asking(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+    carried: &[Vec<u8>],
+    ask_tracked: bool,
+) -> Result<(), String> {
+    if ask_tracked {
+        let cached: Option<i32> = ask(
+            context,
+            target,
+            work_tree,
+            &["diff-index", "--cached", "--quiet", target.commit.as_str()],
+        )?
+        .0;
+        if cached != Some(0) {
+            return Err(String::from(
+                "the restored index does not equal the tree of the new HEAD",
+            ));
+        }
     }
     let (listed, untracked) = ask(
         context,
@@ -201,11 +244,13 @@ pub fn prove_restored(
             )
         ));
     }
-    let files: Option<i32> = ask(context, target, work_tree, &["diff-files", "--quiet"])?.0;
-    if files != Some(0) {
-        return Err(String::from(
-            "a tracked file of the restored worktree differs from its index entry",
-        ));
+    if ask_tracked {
+        let files: Option<i32> = ask(context, target, work_tree, &["diff-files", "--quiet"])?.0;
+        if files != Some(0) {
+            return Err(String::from(
+                "a tracked file of the restored worktree differs from its index entry",
+            ));
+        }
     }
     return Ok(());
 }

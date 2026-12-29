@@ -76,5 +76,11 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_landed_removal_kept_record",
     "why": "It writes the kept-worktree reason and retry record of one landed candidate, including a tip whose maker could not be proven."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_dirty_restore_reset_questions.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_dirty_restore_reset_questions",
+    "why": "It answers whether the copy's index carries a flag or extension the reset would change and whether Git says the index and files already equal the commit, so the dirty restore leaves its reset out only when the result is the same."
   }
 }
