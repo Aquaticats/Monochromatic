@@ -2,6 +2,7 @@
 //! the refspec judgement against local ref names.
 
 use super::*;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_by_push_default::tracking_ref_of_push;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::Destination;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::NamedPush;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -198,6 +199,97 @@ fn a_differently_named_upstream_is_the_branchs_own_name_under_the_default_settin
             merge_ref: String::from("refs/heads/main"),
         }),
         "`upstream` pushes to the branch it tracks"
+    );
+    remove(&root);
+}
+
+/// What:
+///  A branch following another name on a remote that is not `origin`,
+///  with no push remote set by the person,
+///  has the skip note for a push,
+///  no destination for the reconcile,
+///  and no destination tracking reference for publication,
+///  held push and blocked-commit questions.
+/// Why:
+///  Every reader of the destination must answer as the push does;
+///  otherwise a held push or a blocked-commit line would name a remote-tracking ref the push never updates.
+#[test]
+fn a_branch_following_another_name_on_another_remote_has_no_push_destination() {
+    let root = fixture("destination-followed-elsewhere");
+    git(&root, &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        &root,
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
+    git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://example.invalid/origin.git",
+        ],
+    );
+    git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "upstream",
+            "https://example.invalid/upstream.git",
+        ],
+    );
+    git(&root, &["config", "branch.feature.remote", "upstream"]);
+    git(
+        &root,
+        &["config", "branch.feature.merge", "refs/heads/main"],
+    );
+    let context = push_git(&root);
+    let named: NamedPush = named_push(&context, "refs/heads/feature").expect("the settings read");
+    match &named {
+        NamedPush::Skip(note) => {
+            for needle in [
+                "upstream",
+                "commit was not sent",
+                "git push -- origin feature",
+                "branch.feature.pushRemote",
+                "push.default",
+            ] {
+                assert!(note.contains(needle), "the note names {needle}: {note}");
+            }
+        }
+        other => panic!("expected a skip, got {other:?}"),
+    }
+    assert_eq!(
+        read_destination(&context, "refs/heads/feature").expect("the settings read"),
+        None,
+        "the reconcile has no destination to fetch from"
+    );
+    let settings = read_push_settings(&context, "refs/heads/feature")
+        .expect("the settings read")
+        .expect("the branch has settings");
+    assert_eq!(
+        tracking_ref_of_push("refs/heads/feature", &settings),
+        None,
+        "publication, held pushes and blocked commits ask about no destination"
+    );
+    git(&root, &["config", "branch.feature.pushRemote", "origin"]);
+    let named: NamedPush = named_push(&context, "refs/heads/feature").expect("the settings read");
+    assert_eq!(
+        named,
+        NamedPush::Push {
+            remote: String::from("origin"),
+            targets: vec![String::from("refs/heads/feature")],
+        },
+        "a push remote chosen by the person receives the branch under its own name"
+    );
+    let settings = read_push_settings(&context, "refs/heads/feature")
+        .expect("the settings read")
+        .expect("the branch has settings");
+    assert_eq!(
+        tracking_ref_of_push("refs/heads/feature", &settings),
+        Some(String::from("origin/feature")),
+        "the destination tracking reference follows the chosen push remote"
     );
     remove(&root);
 }

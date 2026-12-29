@@ -196,15 +196,24 @@ fn service_push(rig: &Rig) -> (AutoPushResult, String) {
     return service_push_of(rig, rig.landed.as_str());
 }
 
+/// Run the service's push of `branch_ref` in `repo` and return its result with the terminal text it printed.
+fn service_push_of_branch_in(
+    repo: &Path,
+    branch_ref: &str,
+    landed: &str,
+) -> (AutoPushResult, String) {
+    let mut err: Vec<u8> = Vec::new();
+    let result =
+        push_once(&push_git(repo), branch_ref, landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("the push runs");
+    return (result, String::from_utf8_lossy(&err).into_owned());
+}
+
 /// Run the service's push of `feature` in `repo` and return its result with the terminal text it printed.
 fn service_push_in(
     repo: &Path,
     landed: &str,
 ) -> (AutoPushResult, String) {
-    let mut err: Vec<u8> = Vec::new();
-    let result =
-        push_once(&push_git(repo), BRANCH_REF, landed, &[], &[], &mut err, crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task).expect("the push runs");
-    return (result, String::from_utf8_lossy(&err).into_owned());
+    return service_push_of_branch_in(repo, BRANCH_REF, landed);
 }
 
 /// `service_push` for the commit `landed`,
@@ -1255,7 +1264,16 @@ fn setting_of(
     rig: &ThreeRemotes,
     key: &str,
 ) -> String {
-    return String::from_utf8_lossy(&git(&rig.repo, &["config", "--get", key]).stdout)
+    return setting_in(rig.repo.as_path(), key);
+}
+
+/// One setting of the repository at `repo`,
+/// as Git writes it.
+fn setting_in(
+    repo: &Path,
+    key: &str,
+) -> String {
+    return String::from_utf8_lossy(&git(repo, &["config", "--get", key]).stdout)
         .trim()
         .to_owned();
 }
@@ -1331,10 +1349,6 @@ struct UpstreamCase {
     upstream: (&'static str, &'static str),
     /// Each `(key, value)` written into the configuration.
     settings: &'static [(&'static str, &'static str)],
-    /// The remote the service sends the branch to under its own name,
-    /// where Git refuses the push,
-    /// or nothing when the service and Git agree.
-    own_name_under_simple: Option<&'static str>,
 }
 
 /// A branch with no upstream goes where the person's own settings send it:
@@ -1427,10 +1441,10 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
 /// the same branch in a triangle goes to its own name on the push remote,
 /// `push.default=upstream` recreates the tracked branch,
 /// and a `merge` value that is not a full ref name is refused.
-/// The service differs from Git in one cell:
-/// under `simple` a differently named upstream sends the branch to
-/// its own name on the tracked remote (the owner's answer of 2026-12-29),
-/// and the row says so.
+/// Every cell now agrees with Git:
+/// a differently named upstream on another remote that was not chosen as push remote is skipped
+/// as Git refuses it,
+/// while a chosen push remote still sends the branch under its own name.
 #[test]
 fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name() {
     let cells: [UpstreamCase; 5] = [
@@ -1438,31 +1452,26 @@ fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name()
             name: "aps-gone-upstream-same-name",
             upstream: ("origin", "refs/heads/feature"),
             settings: &[],
-            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name",
             upstream: ("other", "refs/heads/gone-branch"),
             settings: &[],
-            own_name_under_simple: Some("other"),
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name-push-default-fork",
             upstream: ("origin", "refs/heads/gone-branch"),
             settings: &[("remote.pushDefault", "fork")],
-            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name-upstream-mode",
             upstream: ("other", "refs/heads/gone-branch"),
             settings: &[("push.default", "upstream")],
-            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-short-merge-name",
             upstream: ("origin", "main"),
             settings: &[],
-            own_name_under_simple: None,
         },
     ];
     for cell in cells {
@@ -1498,47 +1507,31 @@ fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name()
                 before.get(*remote).expect("a remote of the fixture"),
                 &remote_refs(remote_of(&rig, remote).as_path()),
             );
-            let expected: BTreeMap<String, String> = match cell.own_name_under_simple {
-                Some(own) if own == *remote => {
-                    BTreeMap::from([(BRANCH_REF.to_owned(), rig.landed.clone())])
-                }
-                Some(_) => BTreeMap::new(),
-                None => match (plan.refused, *remote == plan.remote) {
-                    (true, _) | (false, false) => BTreeMap::new(),
-                    (false, true) => plan
-                        .destinations
-                        .iter()
-                        .map(|destination| {
-                            return (destination.clone(), rig.landed.clone());
-                        })
-                        .collect(),
-                },
+            let expected: BTreeMap<String, String> = match (plan.refused, *remote == plan.remote) {
+                (true, _) | (false, false) => BTreeMap::new(),
+                (false, true) => plan
+                    .destinations
+                    .iter()
+                    .map(|destination| {
+                        return (destination.clone(), rig.landed.clone());
+                    })
+                    .collect(),
             };
             assert_eq!(
                 changed, expected,
                 "{name}: {remote} changed by {changed:?}; Git's own plan was {plan:?}"
             );
         }
-        match cell.own_name_under_simple {
-            Some(_) => {
-                assert!(plan.refused, "{name}: Git refuses this cell");
-                assert_eq!(
-                    result.outcome,
-                    AutoPushOutcome::Pushed,
-                    "{name}: the service sends the branch to its own name: {err}"
-                );
+        match plan.refused {
+            true => {
+                assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{name}: {err}");
+                assert_ne!(result.shown, "", "{name}: a skip says why: {err}");
             }
-            None => match plan.refused {
-                true => {
-                    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{name}: {err}");
-                    assert_ne!(result.shown, "", "{name}: a skip says why: {err}");
-                }
-                false => assert_eq!(
-                    result.outcome,
-                    AutoPushOutcome::Pushed,
-                    "{name}: Git sends it, so the service does too: {err}"
-                ),
-            },
+            false => assert_eq!(
+                result.outcome,
+                AutoPushOutcome::Pushed,
+                "{name}: Git sends it, so the service does too: {err}"
+            ),
         }
         remove(&rig.root);
     }
@@ -1576,6 +1569,354 @@ fn a_branch_with_no_upstream_and_no_remote_named_goes_to_origin_as_the_record_sa
     assert_eq!(
         setting_of(&rig, &format!("branch.{BRANCH}.merge")),
         BRANCH_REF
+    );
+    remove(&rig.root);
+}
+
+/// The branch the fork and one-remote controls publish,
+/// whose upstream is `refs/heads/main` on another remote.
+const FOLLOWED_BRANCH: &str = "my-fix";
+
+/// The full ref name of `FOLLOWED_BRANCH`.
+const FOLLOWED_BRANCH_REF: &str = "refs/heads/my-fix";
+
+/// A repository whose `FOLLOWED_BRANCH` follows a differently named branch on `upstream`,
+/// with an unpublished commit on it.
+struct ForkWithUpstream {
+    /// Fixture root,
+    /// removed when the control ends.
+    root: PathBuf,
+    /// The repository whose branch is published.
+    repo: PathBuf,
+    /// The bare remote `origin`,
+    /// the person's fork.
+    origin: PathBuf,
+    /// The bare remote `upstream`,
+    /// the shared repository.
+    upstream: PathBuf,
+    /// The commit of `FOLLOWED_BRANCH` that is not yet published.
+    landed: String,
+}
+
+/// A bare remote holding `main`,
+/// with one seed commit,
+/// so a branch can follow its `main`.
+fn bare_remote_with_main(
+    root: &Path,
+    name: &str,
+) -> PathBuf {
+    git(
+        root,
+        &["init", "--bare", "--quiet", "--initial-branch=main", name],
+    );
+    return root.join(name);
+}
+
+/// A repository with `origin` as a fork and `upstream` as the shared remote,
+/// `FOLLOWED_BRANCH` following `upstream/main`,
+/// and one commit of it that nothing published.
+fn fork_with_upstream(name: &str) -> ForkWithUpstream {
+    let root: PathBuf = fixture(name);
+    let origin: PathBuf = bare_remote_with_main(root.as_path(), "origin.git");
+    let upstream: PathBuf = bare_remote_with_main(root.as_path(), "upstream.git");
+    git(&root, &["init", "--quiet", "--initial-branch=main", "repo"]);
+    let repo: PathBuf = root.join("repo");
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=seed"],
+    );
+    git(
+        &repo,
+        &["remote", "add", "origin", origin.to_str().expect("UTF-8")],
+    );
+    git(
+        &repo,
+        &[
+            "remote",
+            "add",
+            "upstream",
+            upstream.to_str().expect("UTF-8"),
+        ],
+    );
+    git(&repo, &["push", "--quiet", "origin", "main:main"]);
+    git(&repo, &["push", "--quiet", "upstream", "main:main"]);
+    git(&repo, &["fetch", "--quiet", "upstream"]);
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            FOLLOWED_BRANCH,
+            "--track",
+            "upstream/main",
+        ],
+    );
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=my-fix work",
+        ],
+    );
+    let landed: String = head_of(repo.as_path());
+    return ForkWithUpstream {
+        root,
+        repo,
+        origin,
+        upstream,
+        landed,
+    };
+}
+
+/// A repository whose only remote is `upstream`,
+/// `FOLLOWED_BRANCH` following `upstream/main`,
+/// and one commit of it that nothing published.
+fn one_upstream_remote(name: &str) -> ForkWithUpstream {
+    let root: PathBuf = fixture(name);
+    let upstream: PathBuf = bare_remote_with_main(root.as_path(), "upstream.git");
+    git(&root, &["init", "--quiet", "--initial-branch=main", "repo"]);
+    let repo: PathBuf = root.join("repo");
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=seed"],
+    );
+    git(
+        &repo,
+        &[
+            "remote",
+            "add",
+            "upstream",
+            upstream.to_str().expect("UTF-8"),
+        ],
+    );
+    git(&repo, &["push", "--quiet", "upstream", "main:main"]);
+    git(&repo, &["fetch", "--quiet", "upstream"]);
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            FOLLOWED_BRANCH,
+            "--track",
+            "upstream/main",
+        ],
+    );
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=my-fix work",
+        ],
+    );
+    let landed: String = head_of(repo.as_path());
+    return ForkWithUpstream {
+        root,
+        repo,
+        origin: root.join("no-origin"),
+        upstream,
+        landed,
+    };
+}
+
+/// The fork-and-upstream control:
+/// a branch following another name on an unchosen push remote stays off every remote,
+/// and the note names `upstream`,
+/// says the commit was not sent,
+/// gives the command that sends it to `origin`,
+/// and names the setting that makes that choice permanent.
+#[test]
+fn auto_push_skips_a_branch_following_another_name_on_an_unchosen_remote() {
+    let rig: ForkWithUpstream = fork_with_upstream("auto-push-followed-elsewhere");
+    let origin_before: BTreeMap<String, String> = remote_refs(rig.origin.as_path());
+    let upstream_before: BTreeMap<String, String> = remote_refs(rig.upstream.as_path());
+    let (result, err) =
+        service_push_of_branch_in(rig.repo.as_path(), FOLLOWED_BRANCH_REF, rig.landed.as_str());
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(rig.origin.as_path()),
+        origin_before,
+        "origin received nothing"
+    );
+    assert_eq!(
+        remote_refs(rig.upstream.as_path()),
+        upstream_before,
+        "upstream received nothing"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.remote")
+        ),
+        "upstream",
+        "the branch keeps the remote it follows"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.merge")
+        ),
+        "refs/heads/main",
+        "the branch keeps the branch it follows"
+    );
+    for needle in [
+        "upstream",
+        "commit was not sent",
+        "git push -- origin my-fix",
+        "branch.my-fix.pushRemote",
+        "push.default",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    remove(&rig.root);
+}
+
+/// The same fork case with `remote.pushDefault=origin`:
+/// the push remote was chosen by the person,
+/// so the branch goes to its own name on `origin` and nowhere else.
+#[test]
+fn auto_push_sends_a_following_branch_to_origin_when_remote_push_default_names_origin() {
+    let rig: ForkWithUpstream = fork_with_upstream("auto-push-followed-push-default-origin");
+    git(&rig.repo, &["config", "remote.pushDefault", "origin"]);
+    let upstream_before: BTreeMap<String, String> = remote_refs(rig.upstream.as_path());
+    let (result, err) =
+        service_push_of_branch_in(rig.repo.as_path(), FOLLOWED_BRANCH_REF, rig.landed.as_str());
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(rig.origin.as_path())
+            .get(FOLLOWED_BRANCH_REF)
+            .cloned(),
+        Some(rig.landed.clone()),
+        "the branch reached origin under its own name"
+    );
+    assert_eq!(
+        remote_refs(rig.upstream.as_path()),
+        upstream_before,
+        "upstream received nothing"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.remote")
+        ),
+        "upstream",
+        "the branch keeps the remote it follows"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.merge")
+        ),
+        "refs/heads/main",
+        "the branch keeps the branch it follows"
+    );
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
+    remove(&rig.root);
+}
+
+/// The same fork case with `branch.my-fix.pushRemote=upstream`:
+/// the push remote was chosen by the person,
+/// so the branch goes to its own name on `upstream` and nowhere else.
+#[test]
+fn auto_push_sends_a_following_branch_to_its_chosen_push_remote() {
+    let rig: ForkWithUpstream = fork_with_upstream("auto-push-followed-push-remote-upstream");
+    git(
+        &rig.repo,
+        &[
+            "config",
+            &format!("branch.{FOLLOWED_BRANCH}.pushRemote"),
+            "upstream",
+        ],
+    );
+    let origin_before: BTreeMap<String, String> = remote_refs(rig.origin.as_path());
+    let (result, err) =
+        service_push_of_branch_in(rig.repo.as_path(), FOLLOWED_BRANCH_REF, rig.landed.as_str());
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(rig.upstream.as_path())
+            .get(FOLLOWED_BRANCH_REF)
+            .cloned(),
+        Some(rig.landed.clone()),
+        "the branch reached upstream under its own name"
+    );
+    assert_eq!(
+        remote_refs(rig.origin.as_path()),
+        origin_before,
+        "origin received nothing"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.remote")
+        ),
+        "upstream",
+        "the branch keeps the remote it follows"
+    );
+    assert_eq!(
+        setting_in(
+            rig.repo.as_path(),
+            &format!("branch.{FOLLOWED_BRANCH}.merge")
+        ),
+        "refs/heads/main",
+        "the branch keeps the branch it follows"
+    );
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
+    remove(&rig.root);
+}
+
+/// A repository whose only remote is named `upstream`:
+/// with no `origin` to fall back to and no chosen push remote,
+/// the branch following `upstream/main` is skipped,
+/// the note names `upstream` and omits the command to `origin`.
+#[test]
+fn auto_push_skips_a_following_branch_on_the_only_remote_when_it_is_not_origin() {
+    let rig: ForkWithUpstream = one_upstream_remote("auto-push-followed-only-upstream");
+    let upstream_before: BTreeMap<String, String> = remote_refs(rig.upstream.as_path());
+    let (result, err) =
+        service_push_of_branch_in(rig.repo.as_path(), FOLLOWED_BRANCH_REF, rig.landed.as_str());
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(rig.upstream.as_path()),
+        upstream_before,
+        "upstream received nothing"
+    );
+    for needle in [
+        "upstream",
+        "commit was not sent",
+        "branch.my-fix.pushRemote",
+        "push.default",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    assert!(
+        !result.shown.contains("git push -- origin"),
+        "the note gives no command to an `origin` that is not there: {}",
+        result.shown
     );
     remove(&rig.root);
 }
