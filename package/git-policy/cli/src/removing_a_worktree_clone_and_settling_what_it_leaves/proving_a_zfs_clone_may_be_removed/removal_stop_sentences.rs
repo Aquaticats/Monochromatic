@@ -52,7 +52,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 /// Import the two sentences about who holds a slot's claim,
 ///  which sit beside this file.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_slot_claim_sentences::the_slot_claim_sentence;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_slot_claim_sentences::{
+    the_slot_claim_sentence,
+    the_slot_was_just_removed_sentence,
+};
 /// The word the handler's own read answers with when it meets a holder,
 /// which decides which sentence a failed unmount prints.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
@@ -121,12 +124,18 @@ impl RemovalStop {
                 pid,
                 path,
                 forced_act_since,
+                waited,
             } => the_slot_claim_sentence(
                 slot.as_str(),
                 *pid,
                 path.as_path(),
                 forced_act_since.as_deref(),
+                *waited,
             ),
+            RemovalStop::TheSlotWasJustRemoved {
+                slot,
+                by,
+            } => the_slot_was_just_removed_sentence(slot.as_str(), *by),
             RemovalStop::TheClaimCannotBeTaken {
                 slot,
                 said,

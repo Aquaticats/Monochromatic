@@ -65,6 +65,9 @@ enum TheCommandThatWaits {
     /// A removal waiting for the wrapper's own commit service to finish its work,
     /// which refuses once the while is over.
     OwnService,
+    /// A typed removal waiting for another removal of the same slot to end,
+    /// which refuses once the while is over.
+    ClaimHolder,
 }
 
 /// The state of one command's wait.
@@ -123,6 +126,29 @@ impl TheWaitForAHolderToLeave {
             began: Cell::new(None),
             announced: Cell::new(false),
         };
+    }
+
+    /// A typed removal's wait for another removal of the same slot to end,
+    /// whose line saying what is waited for is said only after `notice_after`.
+    pub(crate) fn for_a_claim_holder(
+        span: Duration,
+        pause: Duration,
+        notice_after: Duration,
+    ) -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave {
+            command: TheCommandThatWaits::ClaimHolder,
+            span,
+            pause,
+            notice_after,
+            ends: Cell::new(None),
+            began: Cell::new(None),
+            announced: Cell::new(false),
+        };
+    }
+
+    /// How long this wait may last before it refuses.
+    pub(crate) fn span(&self) -> Duration {
+        return self.span;
     }
 
     /// What:
@@ -228,6 +254,13 @@ impl TheWaitForAHolderToLeave {
                     "worktreeRemovalWaits",
                     format!(
                         "the removal of `{slot}` is still waiting for the wrapper's own commit service, which is {blocked_by}, and looks again every moment for up to {} s; after that it refuses and says the same command can be typed again",
+                        self.span.as_secs()
+                    ),
+                ),
+                TheCommandThatWaits::ClaimHolder => (
+                    "worktreeRemovalWaits",
+                    format!(
+                        "the removal of `{slot}` is waiting for a removal of the same slot to end: {blocked_by}, and looks again every moment for up to {} s; after that it refuses and says the same command can be typed again",
                         self.span.as_secs()
                     ),
                 ),

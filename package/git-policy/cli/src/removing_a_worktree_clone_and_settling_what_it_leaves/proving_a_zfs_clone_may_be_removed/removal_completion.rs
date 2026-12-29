@@ -56,12 +56,18 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume::start_the_removal_with_force;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_self_cancelling_step::at_the_unmount;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     RemovalClaim,
+    TheClaimTheOrderTook,
+    TheRemovedWorktree,
     hand_the_claim_to_the_child,
     release_at_the_last_step,
-    take_the_claim_over_a_try_to_settle,
+    take_the_claim_for_the_order,
+    the_removed_worktree_of_a_recorded_binding,
+    the_typed_removals_claim_wait,
 };
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_start_inputs::{
     TheStart,
@@ -124,7 +130,22 @@ fn a_hand_over_naming_what_force_did_for<T>(
 }
 
 pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
-    return complete_after_check(input, &the_check_that_always_passes);
+    return complete_the_removal_waiting_for_a_claim_holder(
+        input,
+        Some(the_typed_removals_claim_wait()),
+    );
+}
+
+/// The worktree and registration paths a removal's binding names,
+/// when it reads.
+fn the_removed_worktree_from_the_binding(
+    input: &RemovalCompletion<'_>
+) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let recorded = read_the_recorded_binding(input.entry.common_dir, input.entry.slot).ok()?;
+    return Some(the_removed_worktree_of_a_recorded_binding(
+        input.entry.common_dir,
+        &recorded,
+    ));
 }
 
 /// What:
@@ -140,9 +161,22 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
 /// ```
 pub(crate) fn complete_the_removal_waiting_for_a_claim_holder(
     input: &RemovalCompletion<'_>,
-    _wait: Option<TheWaitForAHolderToLeave>,
+    wait: Option<TheWaitForAHolderToLeave>,
 ) -> Result<TheRemovalDone, RemovalStop> {
-    return complete_after_check(input, &the_check_that_always_passes);
+    let paths = the_removed_worktree_from_the_binding(input);
+    let removed = paths.as_ref().map(|(worktree, registration)| {
+        return TheRemovedWorktree {
+            worktree: worktree.as_path(),
+            registration: registration.as_path(),
+        };
+    });
+    return complete_after_check_for_the_order(
+        input,
+        &the_check_that_always_passes,
+        ClaimPurpose::Removal,
+        wait,
+        removed.as_ref(),
+    );
 }
 
 /// What:
@@ -161,10 +195,55 @@ pub(crate) fn complete_after_check(
     input: &RemovalCompletion<'_>,
     check: &dyn Fn() -> Result<(), String>,
 ) -> Result<TheRemovalDone, RemovalStop> {
+    let paths = the_removed_worktree_from_the_binding(input);
+    let removed = paths.as_ref().map(|(worktree, registration)| {
+        return TheRemovedWorktree {
+            worktree: worktree.as_path(),
+            registration: registration.as_path(),
+        };
+    });
+    return complete_after_check_for_the_order(
+        input,
+        check,
+        ClaimPurpose::Removal,
+        Some(the_typed_removals_claim_wait()),
+        removed.as_ref(),
+    );
+}
+
+/// What:
+///  The order's check with the claim purpose,
+///  the wait and the paths a removal holder would take.
+/// Why:
+///  A typed removal waits for a removal holder and the commit service's own removal refuses at once,
+///  so the caller says which removal this is and what wait it has.
+///
+pub(crate) fn complete_after_check_for_the_order(
+    input: &RemovalCompletion<'_>,
+    check: &dyn Fn() -> Result<(), String>,
+    purpose: ClaimPurpose,
+    wait: Option<TheWaitForAHolderToLeave>,
+    removed: Option<&TheRemovedWorktree<'_>>,
+) -> Result<TheRemovalDone, RemovalStop> {
     // Step 1: the claim before any read, so an add or a second removal of this slot meets it here rather than
     // interleaving with this run's records.
-    let mut claim: RemovalClaim =
-        take_the_claim_over_a_try_to_settle(input.entry.common_dir, input.entry.slot)?;
+    let mut claim: RemovalClaim = match take_the_claim_for_the_order(
+        input.entry.common_dir,
+        input.entry.slot,
+        purpose,
+        wait.as_ref(),
+        removed,
+    )? {
+        TheClaimTheOrderTook::Held(claim) => claim,
+        TheClaimTheOrderTook::JustRemoved {
+            by,
+        } => {
+            return Err(RemovalStop::TheSlotWasJustRemoved {
+                slot: String::from(input.entry.slot),
+                by,
+            });
+        }
+    };
     check().map_err(a_kept_worktree)?;
     let mounted = if input.force.is_given() {
         None

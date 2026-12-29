@@ -4350,9 +4350,10 @@ step by step:
 
 - the slot's per-slot claim,
   taken before the first read and released after the plan is proved gone,
-  so a second removal of the slot,
-  and an add of it,
-  are refused while one command holds the slot
+  so a typed removal waits a bounded time for a removal of the same slot to end and then takes over when the worktree still stands or answers that it was just removed when the worktree and its registration are gone,
+  while an add of it,
+  or any other holder,
+  is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
   with a fresh all-namespace holder scan and the marked-origin check before each request and before the head,

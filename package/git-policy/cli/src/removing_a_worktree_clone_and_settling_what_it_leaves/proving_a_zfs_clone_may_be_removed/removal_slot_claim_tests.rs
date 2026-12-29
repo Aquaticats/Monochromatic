@@ -281,11 +281,9 @@ fn a_second_removal_of_the_slot_is_refused_while_the_first_holds_the_claim() {
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let input: TheCompletion<'_> =
         the_healthy_input(&fixture, &pool, &probe, &device, &head, &holders, &settle);
-    let stop: RemovalStop = complete_in_a_claim_holder_wait(
-        &input,
-        Some(a_short_wait(Duration::from_millis(300))),
-    )
-    .expect_err("a held slot is refused after its wait");
+    let stop: RemovalStop =
+        complete_in_a_claim_holder_wait(&input, Some(a_short_wait(Duration::from_millis(300))))
+            .expect_err("a held slot is refused after its wait");
     match &stop {
         RemovalStop::TheSlotIsClaimed {
             slot,
@@ -828,7 +826,7 @@ fn a_short_wait(span: Duration) -> TheWaitForAHolderToLeave {
 fn complete_over_a_healthy_fixture(
     fixture: &RemovalFixture,
     wait: Option<TheWaitForAHolderToLeave>,
-) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop> {
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>{
     let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
     let check: Pool = the_checks_pool();
     let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
@@ -892,10 +890,8 @@ fn a_removal_that_waits_for_the_services_removal_answers_the_line_when_it_took_t
         rewrite_as_released(home.as_path(), claim_path.as_path())
             .expect("the holder releases its claim");
     });
-    let result = complete_over_a_healthy_fixture(
-        &fixture,
-        Some(a_short_wait(Duration::from_secs(5))),
-    );
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_secs(5))));
     holder.join().expect("the holder ends");
     remove(fixture.common().parent().expect("the fixture root"));
     let stop: RemovalStop = result.expect_err("the worktree was already removed");
@@ -907,11 +903,7 @@ fn a_removal_that_waits_for_the_services_removal_answers_the_line_when_it_took_t
         "{}",
         answer.lines
     );
-    assert!(
-        answer.lines.contains("commit service"),
-        "{}",
-        answer.lines
-    );
+    assert!(answer.lines.contains("commit service"), "{}", answer.lines);
 }
 
 /// Another removal ends during the wait while the worktree stands,
@@ -919,19 +911,21 @@ fn a_removal_that_waits_for_the_services_removal_answers_the_line_when_it_took_t
 #[test]
 fn a_removal_that_waits_for_another_removal_takes_the_slot_when_the_worktree_stands() {
     let fixture: RemovalFixture = a_fixture("removal-waits-other-removal-lives");
-    let held: RemovalClaim =
-        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the other removal holds the claim");
+    let held: RemovalClaim = take_the_removals_claim(fixture.common(), THE_SLOT)
+        .expect("the other removal holds the claim");
     let holder: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(100));
         drop(held);
     });
-    let result = complete_over_a_healthy_fixture(
-        &fixture,
-        Some(a_short_wait(Duration::from_secs(5))),
-    );
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_secs(5))));
     holder.join().expect("the holder ends");
     let done = result.expect("the typed removal runs once the other removal ends");
-    assert_eq!(done.claim, ClaimEnd::Released, "the typed removal ran and released its claim");
+    assert_eq!(
+        done.claim,
+        ClaimEnd::Released,
+        "the typed removal ran and released its claim"
+    );
     assert_eq!(
         the_claim_generations(&fixture),
         vec![2],
@@ -948,10 +942,8 @@ fn a_removal_that_waits_for_a_removal_forever_refuses_at_the_bound_and_names_the
     let held: RemovalClaim =
         take_the_removals_claim(fixture.common(), THE_SLOT).expect("the holder takes the claim");
     let began: Instant = Instant::now();
-    let result = complete_over_a_healthy_fixture(
-        &fixture,
-        Some(a_short_wait(Duration::from_millis(300))),
-    );
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_millis(300))));
     let elapsed: Duration = began.elapsed();
     drop(held);
     remove(fixture.common().parent().expect("the fixture root"));
@@ -986,10 +978,8 @@ fn a_removal_meeting_an_adds_claim_refuses_at_once() {
     let fixture: RemovalFixture = a_fixture("removal-meets-an-adds-claim");
     let _claim_path: PathBuf = write_a_claim_naming_purpose(&fixture, "add");
     let began: Instant = Instant::now();
-    let result = complete_over_a_healthy_fixture(
-        &fixture,
-        Some(a_short_wait(Duration::from_secs(5))),
-    );
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_secs(5))));
     let elapsed: Duration = began.elapsed();
     remove(fixture.common().parent().expect("the fixture root"));
     let stop: RemovalStop = result.expect_err("an add's claim refuses the removal");

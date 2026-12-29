@@ -141,6 +141,20 @@ pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
 ///  so the removal says what it waits for while it waits.
 pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);
 
+/// The longest a typed removal waits for a removal of the same slot to end,
+/// whether the commit service's removal or another typed removal holds the slot's claim.
+/// Why:
+///  A removal of a ZFS clone takes a few seconds and the person who typed a second removal
+///  asked for the same worktree to be gone,
+/// so the second removal waits for the first instead of
+///  refusing it at once;
+/// a holder that stays or cannot say it is a removal still refuses at once.
+/// Measured:
+///  removals of ZFS clones here took 1.2 to 3.6 seconds,
+///  and one that found a holder took 9.8 seconds;
+///  50 seconds is 5.1 times that longest removal.
+pub(crate) const ANOTHER_REMOVALS_CLAIM_WAIT: Duration = Duration::from_secs(50);
+
 /// The longest the look at the running processes (`names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`) takes before the adoption of an
 ///  earlier helper's journal counts the answer as "a service may be running".
 /// A read of another process's command line waits

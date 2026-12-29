@@ -16,7 +16,20 @@
 //! ```
 
 /// Import the borrowed path a sentence names the claim file by.
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use std::path::Path;
+use std::time::Duration;
+
+/// How long a wait lasted in the refusal's words.
+fn waited_words(waited: Duration) -> String {
+    if waited.as_secs() > 0 && waited.subsec_millis() == 0 {
+        return format!("{} s", waited.as_secs());
+    }
+    if waited.as_secs() > 0 {
+        return format!("{:.1} s", waited.as_secs_f64());
+    }
+    return format!("{} ms", waited.as_millis());
+}
 
 /// What:
 ///  The sentence of a slot another command holds,
@@ -36,8 +49,9 @@ pub(super) fn the_slot_claim_sentence(
     pid: i64,
     path: &Path,
     forced_act_since: Option<&str>,
+    waited: Option<Duration>,
 ) -> String {
-    return match forced_act_since {
+    let sentence: String = match forced_act_since {
         // What: the sentence a second command reads while a forced removal's detached child still acts.
         // Why:  the wait is a forced act's and not another command's own removal, and a person who reads only the
         //  words about a command would go looking for a command that has already gone.
@@ -55,4 +69,27 @@ pub(super) fn the_slot_claim_sentence(
             path.display()
         ),
     };
+    return match waited {
+        Some(duration) => format!(
+            "{sentence} It waited {} before refusing.",
+            waited_words(duration)
+        ),
+        None => sentence,
+    };
+}
+
+/// What:
+///  The one line a removal answers when a removal holder had just taken the worktree and its registration.
+/// Why:
+///  The person asked for the worktree to be gone and it is;
+///  the command says in one line that it had
+///  just been removed and which removal did it.
+pub(super) fn the_slot_was_just_removed_sentence(
+    slot: &str,
+    by: ClaimPurpose,
+) -> String {
+    return format!(
+        "the worktree of the slot `{slot}` had just been removed by {}, and its registration ended, so this removal took no claim, read no record and destroyed nothing.",
+        by.removed_by_words()
+    );
 }

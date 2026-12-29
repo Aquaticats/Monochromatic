@@ -65,9 +65,13 @@ use crate::converting_the_main_checkout::single_owner_claim_liveness::{
     forced_act_since_of,
     live_owner,
     own_record,
-    own_record_of_a_forced_acts_child,
+    own_record_of_a_forced_acts_child_with_purpose,
+    own_record_with_purpose,
 };
-use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
+use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
+    ClaimRecord,
+};
 /// The text a claim this command plants is written as,
 ///  which only a control plants.
 #[cfg(test)]
@@ -188,7 +192,21 @@ pub fn take_claim(
     directory: &Path,
     prefix: &OsStr,
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed(directory, prefix, &mut do_nothing);
+    return take_claim_seamed_with_purpose(
+        directory,
+        prefix,
+        ClaimPurpose::AnythingElse,
+        &mut do_nothing,
+    );
+}
+
+/// Take the claim with a purpose the claim file names for a later reader.
+pub(crate) fn take_claim_with_purpose(
+    directory: &Path,
+    prefix: &OsStr,
+    purpose: ClaimPurpose,
+) -> Result<ClaimOutcome, MigrateError> {
+    return take_claim_seamed_with_purpose(directory, prefix, purpose, &mut do_nothing);
 }
 
 /// The call `take_claim` makes between the listing and the creation:
@@ -202,7 +220,24 @@ pub fn take_claim_seamed(
     prefix: &OsStr,
     after_listing: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
-    let record: ClaimRecord = own_record()?;
+    return take_claim_seamed_with_purpose(
+        directory,
+        prefix,
+        ClaimPurpose::AnythingElse,
+        after_listing,
+    );
+}
+
+fn take_claim_seamed_with_purpose(
+    directory: &Path,
+    prefix: &OsStr,
+    purpose: ClaimPurpose,
+    after_listing: &mut dyn FnMut(),
+) -> Result<ClaimOutcome, MigrateError> {
+    let record: ClaimRecord = match purpose {
+        ClaimPurpose::AnythingElse => own_record()?,
+        named => own_record_with_purpose(named)?,
+    };
     for _round in 0..MOST_ROUNDS {
         let existing: Vec<u64> = generations(directory, prefix)?;
         after_listing();
@@ -385,7 +420,15 @@ pub(crate) fn take_claim_over(
     held: &Path,
     moment: &str,
 ) -> Result<(), MigrateError> {
-    let record: ClaimRecord = own_record_of_a_forced_acts_child(moment)?;
+    let prior_purpose: ClaimPurpose = match read_record(held) {
+        Ok(Some(ClaimRecord::Owned {
+            purpose,
+            ..
+        })) => purpose,
+        _other => ClaimPurpose::AnythingElse,
+    };
+    let record: ClaimRecord =
+        own_record_of_a_forced_acts_child_with_purpose(moment, prior_purpose)?;
     // What: the generations the folder holds now, which decide whether this claim is still the one.
     // Why:  the file the command handed over names the newest generation at the fork, and a newer one
     //  is another command's claim on the same slot.
@@ -456,6 +499,7 @@ pub(crate) fn plant_claim_for_tests(
         birth: birth.to_string(),
         namespace: current_pid_namespace(),
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     std::fs::write(path_of(directory, prefix, generation), encode(&record)).expect("planted claim");
 }

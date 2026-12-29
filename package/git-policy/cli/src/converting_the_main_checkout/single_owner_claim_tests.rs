@@ -14,7 +14,10 @@ use crate::converting_the_main_checkout::single_owner_claim_liveness::{
     own_record_for_a_process_that_makes_a_commands_own_removal,
     own_record_of_a_forced_acts_child,
 };
-use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
+use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
+    ClaimRecord,
+};
 use crate::converting_the_main_checkout::single_owner_claim_record::decode;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -283,6 +286,7 @@ fn a_claim_an_earlier_release_wrote_is_read_as_a_claim() {
         birth: String::from("linux:42"),
         namespace: None,
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     assert_eq!(decode(earlier(encode(&owned)).as_str()), Some(owned));
     assert!(
@@ -311,6 +315,7 @@ fn an_owner_in_another_pid_namespace_is_alive_while_its_claim_is_young() {
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     std::fs::write(
         path_of(directory.as_path(), prefix(), FIRST),
@@ -333,12 +338,14 @@ fn the_text_of_a_claim_round_trips() {
             birth: String::from("linux:42"),
             namespace: None,
             forced_act_since: None,
+            purpose: ClaimPurpose::AnythingElse,
         },
         ClaimRecord::Owned {
             pid: i64::from(std::process::id()),
             birth: String::from("linux:43"),
             namespace: Some(String::from("pid:[1]")),
             forced_act_since: None,
+            purpose: ClaimPurpose::AnythingElse,
         },
     ] {
         assert_eq!(decode(encode(&record).as_str()), Some(record));
@@ -400,6 +407,7 @@ fn a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_not
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     let claim: PathBuf = path_of(directory.as_path(), prefix(), FIRST);
     std::fs::write(&claim, encode(&record)).expect("planted claim");
@@ -453,6 +461,7 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
         birth: String::from(NO_SUCH_BIRTH),
         namespace: Some(String::from("pid:[not-this-namespace]")),
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     let claim: PathBuf = path_of(directory.as_path(), prefix(), FIRST);
     std::fs::write(&claim, encode(&record)).expect("planted claim");
@@ -696,6 +705,7 @@ fn a_child_whose_claim_went_to_another_command_does_not_take_it_over() {
         birth: String::from(NO_SUCH_BIRTH),
         namespace: None,
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     };
     crate::converting_the_main_checkout::single_owner_claim_files::publish_new(
         directory.as_path(),
@@ -726,6 +736,7 @@ fn a_child_whose_claim_went_to_another_command_does_not_take_it_over() {
             birth: current_birth_identity().expect("this process's birth"),
             namespace: current_pid_namespace(),
             forced_act_since: None,
+            purpose: ClaimPurpose::AnythingElse,
         }),
         "the claim the command held was not rewritten"
     );
