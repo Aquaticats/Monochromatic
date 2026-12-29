@@ -133,6 +133,16 @@ pub(super) fn settle_tile(state: &Rc<RefCell<State>>) {
     }
 }
 
+/// Holds the worker's next build until the returned sender releases it,
+/// so that what the window does meanwhile is seen every time.
+fn hold_the_next_build() -> std::sync::mpsc::Sender<()> {
+    let (release, gate) = std::sync::mpsc::channel();
+    *super::tile_build::BUILD_GATE
+        .lock()
+        .expect("the test build gate is free") = Some(gate);
+    return release;
+}
+
 /// Advance timers until the worker has answered one more request than `before`,
 /// failing after `PATIENCE`.
 fn until_worker_reply(
@@ -270,6 +280,9 @@ fn leaving_the_overscan_tile_re_centers_on_the_worker_thread() {
     let _first = snapshot(window.window());
     let drawn = state.borrow().gpu.tiles_rendered();
     let target = START + height;
+    // A quick worker answers before the counts below are read, and the window then sets the finished image inside
+    // `scroll_to`. Held, it answers only after the window's own work is counted.
+    let release = hold_the_next_build();
     scroll_to(&window, target);
     let [renders, tiles, rows, images] = counts(&state);
     assert_eq!(renders, 1, "leaving the tile enters render once");
@@ -285,6 +298,7 @@ fn leaving_the_overscan_tile_re_centers_on_the_worker_thread() {
         images, 0,
         "the window thread builds no image for a scroll re-center"
     );
+    release.send(()).expect("the build waits for its release");
     settle_tile(&state);
     let _after = snapshot(window.window());
     assert_eq!(
@@ -368,10 +382,7 @@ fn an_edit_during_a_re_center_discards_the_worker_result() {
     settle_tile(&state);
     reset(&state);
     // Hold the worker's build so the edit happens while the re-center is in flight every time.
-    let (release, gate) = std::sync::mpsc::channel();
-    *super::tile_build::BUILD_GATE
-        .lock()
-        .expect("the test build gate is free") = Some(gate);
+    let release = hold_the_next_build();
     let worker_before = state.borrow().worker_tiles;
     let target = START + height;
     scroll_to(&window, target);
@@ -520,10 +531,7 @@ fn dropping_a_worker_with_a_build_in_flight_does_not_wait_for_it() {
     let height = window.get_viewport_height();
     scroll_to(&window, START);
     settle_tile(&state);
-    let (release, gate) = std::sync::mpsc::channel();
-    *super::tile_build::BUILD_GATE
-        .lock()
-        .expect("the test build gate is free") = Some(gate);
+    let release = hold_the_next_build();
     scroll_to(&window, START + height);
     // The build starts once the worker takes the job from the gate slot; wait until it has.
     let start = Instant::now();

@@ -36,6 +36,12 @@ The package move to `package/ide/app` did not change any build logic (a rename-a
 ## Fix
 
 The script now takes the nearest ancestor of `OUT_DIR` named `build` and uses its parent.
+Since 2026-12-29 it also looks in the package's own `target/<profile>`,
+where the `runtime` and `notices` tasks write:
+the container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` since `33142e71df4`,
+so `OUT_DIR` no longer lies below `target` there,
+and every build in the container stopped at "The application binary embeds its language runtime,
+but /cargo/build/debug/runtime/manifest.json cannot be read" until then.
 Checked with the same expression in the nightly image against four paths:
 
 - the real nightly `OUT_DIR` gave `target/release`;
