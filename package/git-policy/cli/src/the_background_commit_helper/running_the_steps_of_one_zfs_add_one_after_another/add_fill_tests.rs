@@ -376,7 +376,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
     .to_string();
     let edited: &[u8] = b"edited in the source checkout\n";
     std::fs::write(repo.join("plain.txt"), edited).expect("the uncommitted edit");
-    let slot: PathBuf = root.join("slot");
+    let slot: PathBuf = root.join("topic");
     let slot_text: &str = slot.to_str().expect("a text slot path");
     git(
         repo.as_path(),
