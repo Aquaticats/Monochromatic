@@ -1,8 +1,9 @@
 //! What:
 //!  The listings the rerere abort comparison reads:
-//!  the unmerged paths of the operation,
+//!  the unmerged paths of the operation from the top of the worktree,
 //!  the conflict ids Git recorded in `MERGE_RR`,
-//!  and the recorded cache entries those ids name.
+//!  the recorded cache entries those ids name,
+//!  and the paths whose mode or type differs from the recorded result.
 //! Why:
 //!  The comparison itself stays under the line bound by keeping its file and cache reads here.
 //!
@@ -14,7 +15,10 @@
 
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_nul_byte,
+    is_space_byte,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     copy_file_bytes_by_reading_and_writing,
@@ -33,8 +37,16 @@ fn is_a_tab(byte: &u8) -> bool {
 
 /// The conflict paths the index holds unmerged,
 /// each once.
-pub(super) fn unmerged_paths(facts: &mut GitFacts) -> Option<Vec<Vec<u8>>> {
+/// Why `-C top`:
+///  `ls-files` typed below the top lists only the caller's folder,
+///  so a resolution Git replayed above it would be read as the person's edit.
+pub(super) fn unmerged_paths(
+    facts: &mut GitFacts,
+    top: &Path,
+) -> Option<Vec<Vec<u8>>> {
     let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
+    arguments.push(OsString::from("-C"));
+    arguments.push(top.as_os_str().to_os_string());
     for token in [
         "--no-optional-locks",
         "ls-files",
@@ -58,6 +70,61 @@ pub(super) fn unmerged_paths(facts: &mut GitFacts) -> Option<Vec<Vec<u8>>> {
         let path: Vec<u8> = field[tab + 1..].to_vec();
         if !path.is_empty() && !paths.contains(&path) {
             paths.push(path);
+        }
+    }
+    return Some(paths);
+}
+
+/// The paths whose worktree entry has a different mode or type from the recorded merge result,
+/// or nothing when that listing could not be read.
+/// Why:
+///  A mode change or a replacement of a file by a symbolic link is the person's work too,
+///  and comparing only bytes would excuse it and let the abort drop it.
+pub(super) fn paths_whose_mode_differs(facts: &mut GitFacts) -> Option<Vec<Vec<u8>>> {
+    let mut arguments: Vec<OsString> = facts.global_prefix.to_vec();
+    for token in [
+        "--no-optional-locks",
+        "diff",
+        "--raw",
+        "-z",
+        "--no-renames",
+        "AUTO_MERGE",
+    ] {
+        arguments.push(OsString::from(token));
+    }
+    let answer: MetadataOutput = facts
+        .query(
+            arguments,
+            "the modes of the paths that differ from the recorded result",
+        )
+        .ok()?;
+    if !answer.success {
+        return None;
+    }
+    return mode_changed_paths(answer.stdout.as_slice());
+}
+
+/// The paths one `git diff --raw -z` answer gives whose two modes differ.
+/// Why:
+///  A raw record names the recorded result's mode and the worktree's mode before its path,
+///  so two different modes include an executable bit and a file-to-link type change alike.
+fn mode_changed_paths(answer: &[u8]) -> Option<Vec<Vec<u8>>> {
+    let mut fields = answer.split(is_nul_byte);
+    let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    while let Some(header) = fields.next() {
+        if header.is_empty() {
+            continue;
+        }
+        let path: &[u8] = fields.next()?;
+        let Some(rest) = header.strip_prefix(b":") else {
+            return None;
+        };
+        let words: Vec<&[u8]> = rest.split(is_space_byte).collect();
+        if words.len() < 5 || path.is_empty() {
+            return None;
+        }
+        if words[0] != words[1] {
+            paths.push(path.to_vec());
         }
     }
     return Some(paths);
