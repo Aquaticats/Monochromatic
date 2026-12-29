@@ -52,7 +52,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::fs::File;
-use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -169,26 +168,31 @@ fn release_fifo(fifo: &Path) {
     use std::io::Write as _;
     let began: Instant = Instant::now();
     loop {
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(fifo)
-        {
-            Ok(mut writer) => {
+        match rustix::fs::open(
+            fifo,
+            rustix::fs::OFlags::WRONLY | rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::CLOEXEC,
+            rustix::fs::Mode::empty(),
+        ) {
+            Ok(descriptor) => {
+                let mut writer: File = File::from(descriptor);
                 writer
                     .write_all(b"\n")
                     .expect("the stand-in's release line");
                 return;
             }
-            Err(error) if error.raw_os_error() == Some(libc::ENXIO) => {
-                assert!(
-                    began.elapsed() < WAIT,
-                    "nothing opened {} for reading within {WAIT:?}",
-                    fifo.display()
-                );
-                std::thread::sleep(PAUSE);
+            Err(errno) => {
+                let error: std::io::Error = std::io::Error::from(errno);
+                if error.raw_os_error() == Some(libc::ENXIO) {
+                    assert!(
+                        began.elapsed() < WAIT,
+                        "nothing opened {} for reading within {WAIT:?}",
+                        fifo.display()
+                    );
+                    std::thread::sleep(PAUSE);
+                } else {
+                    panic!("{} cannot be opened for writing: {error}", fifo.display());
+                }
             }
-            Err(error) => panic!("{} cannot be opened for writing: {error}", fifo.display()),
         }
     }
 }
