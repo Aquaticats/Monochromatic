@@ -125,7 +125,6 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_without_index::worktree_without_index_is_clean;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tracked_proof::{
     entry_a_reset_cannot_undo_of,
-    the_tracked_proof_of,
     the_tracked_proof_of_within,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::{
@@ -346,27 +345,13 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
     environment: &ConversionEnvironment,
     (state, read_limit): (&State, Option<u64>),
 ) -> Result<u64, CleanRefusal> {
-    let files_read: u64 = match BY_CONTENT {
-        false => {
-            let proved: Option<CleanRefusal> = the_tracked_proof_of(
-                (places.root, places.git_dir, places.common_dir),
-                state,
-                None,
-                Some(state.index_nanos),
-            );
-            if let Some(refusal) = proved {
-                return Err(refusal);
-            }
-            0
-        }
-        true => the_tracked_proof_of_within(
-            (places.root, places.git_dir, places.common_dir),
-            state,
-            Some(environment),
-            Some(state.index_nanos),
-            read_limit,
-        )?,
-    };
+    let files_read: u64 = the_tracked_proof_of_within(
+        (places.root, places.git_dir, places.common_dir),
+        state,
+        BY_CONTENT.then_some(environment),
+        Some(state.index_nanos),
+        read_limit,
+    )?;
     the_untracked_file_is_absent((context, places.root))?;
     return Ok(files_read);
 }
