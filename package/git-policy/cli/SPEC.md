@@ -8498,7 +8498,10 @@ whose one lock a write left behind at that ceiling would hold for every later li
 and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
-a claim names what work it is for,
+the claim file keeps the text every released version reads,
+and a note beside it names what work the claim is for and the same owner,
+which a reader ignores when its owner disagrees or it is missing,
+so an older release beside a newer one reads a claim it knows,
 and a typed removal waits a bounded time,
 looking at short intervals,
 when the claim is held by a removal of the same slot,
@@ -8508,7 +8511,8 @@ when that holder ends and the worktree still stands the typed removal takes the 
 and when the bound passes the refusal names the owner's process and claim file and how long it waited.
 An add,
 a settling,
-a conversion or a claim that does not name a removal is refused at once with the owner's process and claim file named,
+a conversion,
+a cancel or a claim whose note names no removal is refused at once with the owner's process and claim file named,
 and an add of the slot still takes the same claim in the same folder.
 The handler's own root claim keeps the rule that a held slot is refused rather than queued,
 because a slow root sweep must not hold every later sweep of the same slot without a deadline,

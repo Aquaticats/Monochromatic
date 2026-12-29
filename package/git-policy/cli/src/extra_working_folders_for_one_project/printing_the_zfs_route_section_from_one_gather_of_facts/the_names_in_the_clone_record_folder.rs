@@ -61,6 +61,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     open_folder,
 };
 use crate::converting_the_main_checkout::single_owner_claim::live_owner_at_generation;
+use crate::converting_the_main_checkout::single_owner_claim_files::PURPOSE_NOTE_SUFFIX;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -239,6 +240,24 @@ fn read_name(
         slots.claims += 1;
         let newest = slots.newest.entry(String::from(slot)).or_default();
         *newest = (*newest).max(generation);
+        return;
+    }
+    // What: the note beside a claim names what the claim is for;
+    //       it belongs to the claim generation whose name stands before its suffix.
+    // Why:  a sweep must know the note's name and report no unknown entry for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claimName = name.endsWith('.purpose') ? name.slice(0, -'.purpose'.length) : undefined;
+    // if (claimName && claimedSlot(claimName)) return;
+    // ```
+    if let Some(claim_name) = name.strip_suffix(PURPOSE_NOTE_SUFFIX)
+        && let Some((slot, _generation)) = claimed_slot(claim_name)
+    {
+        if let Some(why) = slot_name_refusal(slot) {
+            slots.unknown(format!("refused claim note {name:?} in {home:?} ({why})"));
+            return;
+        }
         return;
     }
     // A completed mount receipt needs no registration. Keep rejecting malformed names.

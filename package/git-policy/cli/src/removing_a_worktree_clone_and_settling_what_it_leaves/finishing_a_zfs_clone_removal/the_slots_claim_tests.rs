@@ -103,15 +103,18 @@ fn a_claim_is_written_into_the_wrapper_own_home_and_not_the_repository() {
         matches!(taken, TheClaim::Held(_)),
         "a claim in the wrapper's own home is taken"
     );
-    let names: Vec<String> = std::fs::read_dir(home.as_path())
+    let mut names: Vec<String> = std::fs::read_dir(home.as_path())
         .expect("the claim folder lists")
         .flatten()
         .map(|entry| return entry.file_name().to_string_lossy().into_owned())
         .collect();
+    names.sort();
+    let mut expected: Vec<String> =
+        vec![format!("{SLOT}.claim.1"), format!("{SLOT}.claim.1.purpose")];
+    expected.sort();
     assert_eq!(
-        names,
-        vec![String::from(format!("{SLOT}.claim.1"))],
-        "the folder holds the claim and nothing else"
+        names, expected,
+        "the folder holds the claim and the note naming its purpose"
     );
     assert!(
         !common.join(format!("{SLOT}.claim.1")).exists(),
