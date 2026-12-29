@@ -38,6 +38,7 @@ import {
   gcloudEnv,
   prepareGcloudWorld,
   readGcloudWorld,
+  gcloudHostKeyEnv,
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 
@@ -47,12 +48,6 @@ import { it, } from '../../fixture.test-limits.ts';
  Directory holding the host's plain `git` for fixture setup.
  */
 const GIT_DIRECTORY = '/usr/bin';
-
-/**
- A stand-in public key line shaped like `ssh-keygen`'s output and marked as a
- stand-in: no `ssh` reads it in these cases.
- */
-const STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in';
 
 /**
  One fixture checkout with its bare remote.
@@ -215,37 +210,6 @@ async function gitFixture({
     },),
     work,
   };
-}
-
-/**
- Writes a disposable host keypair under the sandbox and answers its environment.
- */
-async function gcloudHostKeyEnv({
-  sandbox,
-}: {
-  readonly sandbox: Sandbox;
-},): Promise<Readonly<Record<string, string>>> {
-  /**
-   Directory the backend keeps its host keypair in.
-   */
-  const dir = join(
-    sandbox.state,
-    'gcloud-host',
-  );
-  await mkdir(
-    dir,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(dir, 'id_ed25519',),
-    'stand-in private key; no ssh reads it in this case\n',
-    { mode: 0o600, },
-  );
-  await writeFile(
-    join(dir, 'id_ed25519.pub',),
-    `${STAND_IN_PUBLIC_KEY}\n`,
-  );
-  return { MVM_GCLOUD_DATA_DIR: dir, };
 }
 
 /**

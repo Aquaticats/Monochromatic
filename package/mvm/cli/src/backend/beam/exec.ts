@@ -24,6 +24,8 @@ import {
   EXEC_TIMEOUT_MS,
   execResultOf,
 } from './beam-exec-answer.ts';
+import { beamClientEndsWithGoneWords, } from './beam-client-end.ts';
+import { beamClientGoneResult, } from './machine-after-client-gone.ts';
 import { beamClone, } from './clone.ts';
 import { validateBeamName, } from './config.ts';
 import { beamCreate, } from './create.ts';
@@ -94,6 +96,8 @@ async function runShellLine({
     deadlineMs,
     forwardStdin: standardInput === 'forward',
   },);
+  if ((!answer.timedOut) && beamClientEndsWithGoneWords(answer.stderr,))
+    return await beamClientGoneResult({ name, },);
   return execResultOf({
     answer,
     command,
@@ -150,6 +154,19 @@ export async function beamExec({
 }
 
 /**
+ Destroys an ephemeral Beam machine, treating a machine Beam's listing no longer
+ names as already ended.
+
+ @param word - machine name without mvm's prefix
+ */
+async function destroyEphemeralBeamMachine({ word, }: { readonly word: string; },): Promise<void> {
+  await beamDestroy({
+    allowAbsent: true,
+    word,
+  },);
+}
+
+/**
  Opens an interactive shell inside a Beam machine, attached to this process's
  own terminal streams.
 
@@ -199,7 +216,7 @@ export function beamRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcom
     ops: {
       clone: beamClone,
       create: beamCreate,
-      destroy: beamDestroy,
+      destroy: destroyEphemeralBeamMachine,
       exec: beamExec,
       kind: 'beam',
     },

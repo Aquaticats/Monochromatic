@@ -60,6 +60,10 @@ export {
   type BeamAnswer,
 } from './runner.ts';
 export { execResultOf, } from './beam-exec-answer.ts';
+export {
+  BEAM_STREAM_END_MARKER,
+  beamClientEndsWithGoneWords,
+} from './beam-client-end.ts';
 /**
  Beam lifecycle, exec, destroy and presence reads, exposed for built-artifact
  verification.

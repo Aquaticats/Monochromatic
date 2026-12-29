@@ -36,6 +36,7 @@ import {
 import {
   gcloudCalls,
   gcloudEnv,
+  gcloudHostKeyEnv,
   prepareGcloudWorld,
   readGcloudWorld,
 } from './backend/gcloud/fixture.gcloud-world.ts';
@@ -201,7 +202,10 @@ await describe({
         const result = await runCli({
           args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
@@ -257,7 +261,10 @@ await describe({
         const result = await runCli({
           args: ['run-commit', '--', 'echo hi',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
@@ -293,6 +300,7 @@ await describe({
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment({
             ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
             [GCLOUD_STREAM_GIVE_UP_ENV]: STREAM_GIVE_UP_MS,
           },),
           sandbox: { ...sandbox, },
@@ -337,6 +345,7 @@ await describe({
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment({
             ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
             [GCLOUD_STREAM_GIVE_UP_ENV]: STREAM_GIVE_UP_MS,
           },),
           sandbox: { ...sandbox, },
@@ -385,7 +394,10 @@ await describe({
         const result = await runCli({
           args: ['run-commit', '--name', templateName, '--', 'true',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
@@ -420,7 +432,10 @@ await describe({
         const result = await runCli({
           args: ['run-commit', '--name', 'wt-gone', '--', 'true',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            ...await gcloudHostKeyEnv({ sandbox, },),
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
