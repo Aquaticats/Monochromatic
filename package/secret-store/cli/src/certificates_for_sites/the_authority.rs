@@ -333,12 +333,9 @@ fn check_authority_certificate(
     key: &KeyPair,
 ) -> Result<(), CertificateProblem> {
     let certificate_der: CertificateDer<'static> =
-        CertificateDer::from_pem_slice(certificate.as_bytes())
-            .map_err(unreadable_certificate)?;
+        CertificateDer::from_pem_slice(certificate.as_bytes()).map_err(unreadable_certificate)?;
     let mut roots: RootCertStore = RootCertStore::empty();
-    roots
-        .add(certificate_der)
-        .map_err(unreadable_certificate)?;
+    roots.add(certificate_der).map_err(unreadable_certificate)?;
     let Some(anchor) = roots.roots.first() else {
         return Err(CertificateProblem::Making(
             rcgen::Error::CouldNotParseCertificate,
