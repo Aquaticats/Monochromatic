@@ -246,14 +246,19 @@ export async function measureTwoSizeRatioAsync<Input,>({
  */
 export async function expectLinearTimeGrowthAsync<Input,>({
   maxRatio = 2.5,
+  size = 2_000,
   ...request
 }: AsyncMeasurementRequest<Input> & {
   readonly maxRatio?: number;
 },): Promise<TwoSizeMeasurement> {
   return await assertGrowthOverSeriesAsync({
     maxRatio,
-    measureOneSeries: function measureOneSeries(): Promise<TwoSizeMeasurement> {
-      return measureTwoSizeRatioAsync(request,);
+    size,
+    measureOneSeries: function measureOneSeries(seriesSize: number,): Promise<TwoSizeMeasurement> {
+      return measureTwoSizeRatioAsync({
+        ...request,
+        size: seriesSize,
+      },);
     },
   },);
 }

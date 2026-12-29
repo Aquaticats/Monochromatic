@@ -17,7 +17,12 @@ import type { TwoSizeMeasurement, } from './two-size-measurement-types.ts';
  Most measurement series the growth assertion measures before it fails.
 
  A busy computer can push one sound series above the bound,
- so a series above it is measured again.
+ so a series above it is measured again,
+ from the larger size it ended at.
+ One pass needs more time per item once the items outgrow the processor's fast memory or the engine's young heap,
+ and a series with one size on either side of such a step lands above the bound
+ (GitHub run 52483772967: 3.35 and 3.03 from 10,000 to 20,000 items, both series at the same two sizes).
+ From the larger size on that step is behind.
  Work that truly grows with the square lands near four times per doubling in every series,
  so a second series confirms the failure,
  while a green test still stops after the first series.
@@ -245,7 +250,9 @@ function* seriesVerdict(maxRatio: number,): SeriesVerdict {
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @param measureOneSeries - Measures one series of both sizes
+ @param size - Base size the first series starts at; the next one starts at the larger size of the one before
+
+ @param measureOneSeries - Measures one series of both sizes from the base size it is given
 
  @returns Measurement of the series within the bound
 
@@ -255,15 +262,17 @@ function* seriesVerdict(maxRatio: number,): SeriesVerdict {
 
  @example
  ```ts
- assertGrowthOverSeries({ maxRatio: 2.5, measureOneSeries, });
+ assertGrowthOverSeries({ maxRatio: 2.5, size: 2_000, measureOneSeries, });
  ```
  */
 export function assertGrowthOverSeries({
   maxRatio,
+  size,
   measureOneSeries,
 }: {
   readonly maxRatio: number;
-  readonly measureOneSeries: () => TwoSizeMeasurement;
+  readonly size: number;
+  readonly measureOneSeries: (size: number,) => TwoSizeMeasurement;
 },): TwoSizeMeasurement {
   assertUsableBound(maxRatio,);
   /**
@@ -271,11 +280,15 @@ export function assertGrowthOverSeries({
    */
   const verdict = seriesVerdict(maxRatio,);
   verdict.next();
+  /**
+   Base size the next series starts at.
+   */
+  const next = { size, };
   for (;;) {
     /**
      Measurement handed in for the next series.
      */
-    const measurement = measureOneSeries();
+    const measurement = measureOneSeries(next.size,);
     /**
      Step of the verdict after this series' measurement.
      */
@@ -283,6 +296,8 @@ export function assertGrowthOverSeries({
     if (step.done === true) {
       return step.value;
     }
+    next.size = measurement.doubled
+      .size;
   }
 }
 
@@ -292,7 +307,9 @@ export function assertGrowthOverSeries({
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @param measureOneSeries - Measures one series of both sizes and answers when it finishes
+ @param size - Base size the first series starts at; the next one starts at the larger size of the one before
+
+ @param measureOneSeries - Measures one series of both sizes from the base size it is given and answers when it finishes
 
  @returns Measurement of the series within the bound
 
@@ -302,15 +319,17 @@ export function assertGrowthOverSeries({
 
  @example
  ```ts
- await assertGrowthOverSeriesAsync({ maxRatio: 2.5, measureOneSeries, });
+ await assertGrowthOverSeriesAsync({ maxRatio: 2.5, size: 2_000, measureOneSeries, });
  ```
  */
 export async function assertGrowthOverSeriesAsync({
   maxRatio,
+  size,
   measureOneSeries,
 }: {
   readonly maxRatio: number;
-  readonly measureOneSeries: () => Promise<TwoSizeMeasurement>;
+  readonly size: number;
+  readonly measureOneSeries: (size: number,) => Promise<TwoSizeMeasurement>;
 },): Promise<TwoSizeMeasurement> {
   assertUsableBound(maxRatio,);
   /**
@@ -318,12 +337,16 @@ export async function assertGrowthOverSeriesAsync({
    */
   const verdict = seriesVerdict(maxRatio,);
   verdict.next();
+  /**
+   Base size the next series starts at.
+   */
+  const next = { size, };
   /* oxlint-disable no-await-in-loop -- each series is measured alone, one after another */
   for (;;) {
     /**
      Measurement handed in for the next series.
      */
-    const measurement = await measureOneSeries();
+    const measurement = await measureOneSeries(next.size,);
     /**
      Step of the verdict after this series' measurement.
      */
@@ -331,6 +354,8 @@ export async function assertGrowthOverSeriesAsync({
     if (step.done === true) {
       return step.value;
     }
+    next.size = measurement.doubled
+      .size;
   }
   /* oxlint-enable no-await-in-loop */
 }

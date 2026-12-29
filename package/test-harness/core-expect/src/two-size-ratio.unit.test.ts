@@ -55,23 +55,43 @@ const SCRIPTED_BASE_MS = 10;
 
  @param ratio - Growth ratio the scripted series shows
 
+ @param size - Base size the scripted series was measured at
+
  @returns Measurement carrying that ratio at the scripted sizes and times
  */
-function scriptedMeasurement(ratio: number,): TwoSizeMeasurement {
+function scriptedMeasurement(ratio: number, size: number = SCRIPTED_BASE_SIZE,): TwoSizeMeasurement {
   return {
     clock: 'wall',
     base: {
-      size: SCRIPTED_BASE_SIZE,
+      size,
       bestMs: SCRIPTED_BASE_MS,
       worstMs: SCRIPTED_BASE_MS,
     },
     doubled: {
-      size: SCRIPTED_BASE_SIZE * 2,
+      size: size * 2,
       bestMs: SCRIPTED_BASE_MS * ratio,
       worstMs: SCRIPTED_BASE_MS * ratio,
     },
     ratio,
   };
+}
+
+/**
+ Ratio of the time per item beyond the step of {@link timeWithOneStep} to the time per item before it.
+ */
+const STEP_IN_TIME_PER_ITEM = 2;
+
+/**
+ Time of one pass that needs more for each item above the first scripted size, as once the items outgrow a cache.
+
+ @param size - Items the pass visits
+
+ @returns Milliseconds the pass takes
+ */
+function timeWithOneStep(size: number,): number {
+  return size > SCRIPTED_BASE_SIZE
+    ? size * STEP_IN_TIME_PER_ITEM
+    : size;
 }
 
 /**
@@ -451,6 +471,7 @@ await describe({
         const script = scriptedSeries([WITHIN_BOUND_RATIO,],);
         const measurement = assertGrowthOverSeries({
           maxRatio: SCRIPTED_MAX_RATIO,
+          size: SCRIPTED_BASE_SIZE,
           measureOneSeries: script.measureOneSeries,
         },);
         verify(script.started(),).toBe(1,);
@@ -463,9 +484,29 @@ await describe({
         const script = scriptedSeries([FIRST_OVER_BOUND_RATIO, WITHIN_BOUND_RATIO,],);
         const measurement = assertGrowthOverSeries({
           maxRatio: SCRIPTED_MAX_RATIO,
+          size: SCRIPTED_BASE_SIZE,
           measureOneSeries: script.measureOneSeries,
         },);
         verify(script.started(),).toBe(MOST_SERIES,);
+        verify(measurement.ratio,).toBe(WITHIN_BOUND_RATIO,);
+      },
+    },),
+    it({
+      name: 'passes one-pass work whose time per item takes one step between the first two sizes',
+      fn: async () => {
+        /**
+         Base sizes the series were asked for, in order.
+         */
+        const asked: number[] = [];
+        const measurement = assertGrowthOverSeries({
+          maxRatio: SCRIPTED_MAX_RATIO,
+          size: SCRIPTED_BASE_SIZE,
+          measureOneSeries: function measureOneSeries(size: number,): TwoSizeMeasurement {
+            asked.push(size,);
+            return scriptedMeasurement(timeWithOneStep(size * 2,) / timeWithOneStep(size,), size,);
+          },
+        },);
+        verify(asked,).toEqual([SCRIPTED_BASE_SIZE, SCRIPTED_BASE_SIZE * 2,],);
         verify(measurement.ratio,).toBe(WITHIN_BOUND_RATIO,);
       },
     },),
@@ -477,6 +518,7 @@ await describe({
         try {
           assertGrowthOverSeries({
             maxRatio: SCRIPTED_MAX_RATIO,
+            size: SCRIPTED_BASE_SIZE,
             measureOneSeries: script.measureOneSeries,
           },);
         } catch (error) {
@@ -503,6 +545,7 @@ await describe({
         try {
           assertGrowthOverSeries({
             maxRatio: Number.NaN,
+            size: SCRIPTED_BASE_SIZE,
             measureOneSeries: script.measureOneSeries,
           },);
         } catch (error) {

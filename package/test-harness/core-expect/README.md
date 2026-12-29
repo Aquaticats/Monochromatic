@@ -48,6 +48,10 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   The assertion measures at most two series:
   a busy computer can push one sound series above the bound,
   so a series above it is measured again,
+  from the larger size it ended at.
+  A pass needs more time for each item once the items no longer fit into fast memory,
+  and a series with one size on either side of that point can land above the bound for work of one pass.
+  From the larger size on that step is behind,
   and work for every pair of items lands above the bound in both.
   A first series within the bound passes at once,
   so a passing test takes no longer than before,

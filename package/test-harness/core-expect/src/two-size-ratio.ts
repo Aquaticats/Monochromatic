@@ -487,8 +487,8 @@ export function measureTwoSizeRatio<Input>({
  heading `The ratio gate separates the parsers only on an exposing shape`).
  What passing means is that growth stayed near-linear on that shape;
  it is not a proof of O(n) for unbounded input.
- A series above the bound is measured again,
- so a busy computer does not fail a sound test;
+ A series above the bound is measured again from its larger size,
+ so neither a busy computer nor a single step in the time per item fails a sound test;
  a series within the bound passes at once,
  and only every series above the bound fails,
  naming each series' ratio.
@@ -534,11 +534,12 @@ export function expectLinearTimeGrowth<Input>({
 },): TwoSizeMeasurement {
   return assertGrowthOverSeries({
     maxRatio,
-    measureOneSeries: function measureOneSeries(): TwoSizeMeasurement {
+    size,
+    measureOneSeries: function measureOneSeries(seriesSize: number,): TwoSizeMeasurement {
       return measureTwoSizeRatio({
         grow,
         run,
-        size,
+        size: seriesSize,
         repeats,
         clock,
       },);
