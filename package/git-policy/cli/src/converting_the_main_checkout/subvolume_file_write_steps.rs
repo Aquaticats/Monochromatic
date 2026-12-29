@@ -319,20 +319,66 @@ pub fn write_beside_then_rename(
     target: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
+    return publish_a_sibling_over(target, bytes, true);
+}
+
+/// What:
+///  `write_beside_then_rename`,
+/// without waiting until the file and the directory are on the disk.
+/// Why:
+///   A record that only lets a later command finish what this one does not costs that finish when a power cut loses it,
+/// and nothing of the person's,
+/// so the command a person waits for does not wait for the disk to keep it.
+/// The rename is the same,
+/// so a kill leaves either the record that was there or the whole new one,
+/// and the sibling has the name `is_a_rename_staging_name` reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeBesideThenRenameUnsynced(recordPath, bytes); // O_EXCL sibling, rename
+/// ```
+pub(crate) fn write_beside_then_rename_unsynced(
+    target: &Path,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    return publish_a_sibling_over(target, bytes, false);
+}
+
+/// What:
+///  Write `bytes` into a sibling of `target` and rename it over that name,
+/// waiting for the disk only when `waits_for_the_disk` says so.
+/// Why:
+///   The two writers differ only in that wait,
+/// so the exclusive sibling,
+/// the rename and the cleanup of a failed write stand once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function publishASiblingOver(target: string, bytes: Uint8Array, waitsForTheDisk: boolean): Promise<void>;
+/// ```
+fn publish_a_sibling_over(
+    target: &Path,
+    bytes: &[u8],
+    waits_for_the_disk: bool,
+) -> std::io::Result<()> {
     let (sibling, mut file): (std::path::PathBuf, std::fs::File) = staging_sibling_beside(target)?;
-    if let Err(error) = write_all_then_sync(&mut file, bytes) {
-        drop(file);
+    let written: std::io::Result<()> = if waits_for_the_disk {
+        write_all_then_sync(&mut file, bytes)
+    } else {
+        file.write_all(bytes)
+    };
+    drop(file);
+    if let Err(error) = written {
         let _removed: std::io::Result<()> = std::fs::remove_file(sibling.as_path());
         return Err(error);
     }
-    drop(file);
     if let Err(error) = std::fs::rename(sibling.as_path(), target) {
         let _removed: std::io::Result<()> = std::fs::remove_file(sibling.as_path());
         return Err(error);
     }
     return match target.parent() {
-        Some(directory) => sync_directory_to_disk(directory),
-        None => Ok(()),
+        Some(directory) if waits_for_the_disk => sync_directory_to_disk(directory),
+        _ => Ok(()),
     };
 }
 
