@@ -352,7 +352,7 @@ fn a_push_that_lost_a_race_publishes_the_merge_and_the_branch_follows() {
     remove(&race.root);
 }
 
-/// A detached HEAD stays where it is and the report says so.
+/// A detached HEAD stays where it is and the report names the branch that never stood there.
 #[test]
 fn a_detached_head_stays_where_it_is_and_the_report_says_so() {
     let race = race("ps-detached");
@@ -364,7 +364,11 @@ fn a_detached_head_stays_where_it_is_and_the_report_says_so() {
     let (code, err) = stack(&race, &region(&race));
     assert_eq!(code, 0, "{err}");
     assert_eq!(oid(&race.local, "HEAD"), landed, "HEAD is not moved");
-    assert!(err.contains("HEAD is detached"), "{err}");
+    assert!(
+        err.contains("the branch never stood at the pushed commit"),
+        "{err}"
+    );
+    assert!(!err.contains("HEAD is detached"), "{err}");
     assert!(reachable(&race, &landed, &oid(&race.remote, &race.default)));
     remove(&race.root);
 }
