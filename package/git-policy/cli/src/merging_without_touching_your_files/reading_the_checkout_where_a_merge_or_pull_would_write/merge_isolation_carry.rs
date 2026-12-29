@@ -33,6 +33,8 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     captured_index_of,
     entry_at,
     object_for_awaiting,
+    object_name_awaiting,
+    object_name_unfiltered_awaiting,
     staged_entries_awaiting,
     unmerged_paths_awaiting,
 };
@@ -52,6 +54,12 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// Maps from the worktree's paths to their mode and object in a tree.
+use std::collections::BTreeMap;
+
+/// The mode,
+/// object and path of one entry in a tree listing.
+type TreeEntry = (String, String);
 
 /// The Git mode a symbolic link is recorded with,
 /// which a capture compares a path's mode with.
@@ -122,6 +130,72 @@ pub fn capture_work(
 }
 
 /// What:
+///  The person's own work in the paths the merge changes,
+///  beside a merge another command left open in this checkout,
+///  with every layer equal to what that open merge left recorded as the open merge's own.
+/// Why:
+///  An open merge stages and writes its own result at paths the second merge also changes;
+///  a layer equal to that result is not the person's staged or unsaved work,
+///  so it is not carried when the open merge is aborted.
+///  A layer the person changed on top of it stays theirs,
+///  and a layer dropped here is put at the branch's own entry so the carry treats it as no work,
+///  not as a deletion.
+///
+pub(crate) fn capture_work_beside_open_merge(
+    context: &GitContext,
+    root: &Path,
+    paths: &[Vec<u8>],
+    open_result: &BTreeMap<Vec<u8>, TreeEntry>,
+    old_head: &BTreeMap<Vec<u8>, TreeEntry>,
+) -> Result<Option<Capture>, String> {
+    return match run_on_runtime(capture_work_awaiting_with(
+        context,
+        root,
+        paths,
+        Some((open_result, old_head)),
+    )) {
+        Ok(found) => found,
+        Err(refusal) => Err(format!("{refusal}")),
+    };
+}
+
+/// What:
+///  The branch's own file entry as the layer a carry treats as no work.
+/// Why:
+///  A layer equal to what the open merge left is not the person's work;
+///  the branch's entry puts it at the head so only a layer that differs is carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function neutralCapturedFile(entry: TreeEntry): CapturedFile;
+/// ```
+fn neutral_captured_file(entry: &TreeEntry) -> CapturedFile {
+    return CapturedFile {
+        mode: entry.0.clone(),
+        raw: entry.1.clone(),
+        blob: entry.1.clone(),
+        permissions: None,
+    };
+}
+
+/// What:
+///  The branch's own index entry as the layer a carry treats as no work.
+/// Why:
+///  A staged layer equal to what the open merge left is not the person's work;
+///  the branch's entry puts it at the head so only a layer that differs is carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function neutralCapturedIndex(entry: TreeEntry): CapturedIndex;
+/// ```
+fn neutral_captured_index(entry: &TreeEntry) -> CapturedIndex {
+    return CapturedIndex {
+        mode: entry.0.clone(),
+        oid: entry.1.clone(),
+    };
+}
+
+/// What:
 ///  The paths whose index entry is unmerged,
 ///  on the runtime this process may already have entered.
 /// Why:
@@ -160,6 +234,26 @@ pub async fn capture_work_awaiting(
     root: &Path,
     paths: &[Vec<u8>],
 ) -> Result<Capture, String> {
+    return match capture_work_awaiting_with(context, root, paths, None).await? {
+        Some(found) => Ok(found),
+        None => Err(String::from("no path holds work to carry")),
+    };
+}
+
+/// What:
+///  The capture,
+///  awaited,
+///  with the open merge's own result dropped when the caller names it.
+/// Why:
+///  One loop reads the worktree and index once for both faces,
+///  and the open merge's comparison happens before any object is written so a dropped layer leaves no object.
+///
+async fn capture_work_awaiting_with(
+    context: &GitContext,
+    root: &Path,
+    paths: &[Vec<u8>],
+    open: Option<(&BTreeMap<Vec<u8>, TreeEntry>, &BTreeMap<Vec<u8>, TreeEntry>)>,
+) -> Result<Option<Capture>, String> {
     if paths.is_empty() {
         return Err(String::from("no path holds work to carry"));
     }
@@ -174,28 +268,117 @@ pub async fn capture_work_awaiting(
             ));
         }
         let location = worktree_path(root, path.as_slice());
-        let worktree: Option<CapturedFile> = match bytes_at(location.as_path())? {
-            Some((bytes, mode, permissions)) => {
-                let raw: String =
-                    object_for_awaiting(context, root, path.as_slice(), bytes.as_slice(), false)
+        let worktree_read = bytes_at(location.as_path())?;
+        let index_entry: Option<&Entry> = entry_at(staged.as_slice(), path.as_slice());
+        let (worktree, index): (Option<CapturedFile>, Option<CapturedIndex>) = match open {
+            None => {
+                let worktree: Option<CapturedFile> = match worktree_read {
+                    Some((bytes, mode, permissions)) => {
+                        let raw: String = object_for_awaiting(
+                            context,
+                            root,
+                            path.as_slice(),
+                            bytes.as_slice(),
+                            false,
+                        )
                         .await?;
-                let blob: String = if mode == SYMBOLIC_LINK_MODE {
-                    raw.clone()
-                } else {
-                    object_for_awaiting(context, root, path.as_slice(), bytes.as_slice(), true)
-                        .await?
+                        let blob: String = if mode == SYMBOLIC_LINK_MODE {
+                            raw.clone()
+                        } else {
+                            object_for_awaiting(
+                                context,
+                                root,
+                                path.as_slice(),
+                                bytes.as_slice(),
+                                true,
+                            )
+                            .await?
+                        };
+                        Some(CapturedFile {
+                            mode: String::from(mode),
+                            raw,
+                            blob,
+                            permissions,
+                        })
+                    }
+                    None => None,
                 };
-                Some(CapturedFile {
-                    mode: String::from(mode),
-                    raw,
-                    blob,
-                    permissions,
-                })
+                let index: Option<CapturedIndex> = index_entry.map(captured_index_of);
+                (worktree, index)
             }
-            None => None,
+            Some((open_result, old_head)) => {
+                let open_entry: Option<&TreeEntry> = open_result.get(path.as_slice());
+                let worktree_object: Option<(String, String)> = match &worktree_read {
+                    Some((bytes, mode, _permissions)) => {
+                        let blob: String = if *mode == SYMBOLIC_LINK_MODE {
+                            object_name_unfiltered_awaiting(context, root, bytes.as_slice()).await?
+                        } else {
+                            object_name_awaiting(context, root, path.as_slice(), bytes.as_slice())
+                                .await?
+                        };
+                        Some((String::from(*mode), blob))
+                    }
+                    None => None,
+                };
+                let worktree_matches_open: bool = match (&worktree_object, open_entry) {
+                    (Some(found), Some(expected)) => found.0 == expected.0 && found.1 == expected.1,
+                    (None, None) => true,
+                    _ => false,
+                };
+                let index_matches_open: bool = match (index_entry, open_entry) {
+                    (Some(found), Some(expected)) => {
+                        found.mode == expected.0 && found.oid == expected.1
+                    }
+                    (None, None) => true,
+                    _ => false,
+                };
+                if worktree_matches_open && index_matches_open {
+                    continue;
+                }
+                let old_entry: Option<&TreeEntry> = old_head.get(path.as_slice());
+                let worktree: Option<CapturedFile> = if worktree_matches_open {
+                    old_entry.map(neutral_captured_file)
+                } else {
+                    match worktree_read {
+                        Some((bytes, mode, permissions)) => {
+                            let raw: String = object_for_awaiting(
+                                context,
+                                root,
+                                path.as_slice(),
+                                bytes.as_slice(),
+                                false,
+                            )
+                            .await?;
+                            let blob: String = if mode == SYMBOLIC_LINK_MODE {
+                                raw.clone()
+                            } else {
+                                object_for_awaiting(
+                                    context,
+                                    root,
+                                    path.as_slice(),
+                                    bytes.as_slice(),
+                                    true,
+                                )
+                                .await?
+                            };
+                            Some(CapturedFile {
+                                mode: String::from(mode),
+                                raw,
+                                blob,
+                                permissions,
+                            })
+                        }
+                        None => None,
+                    }
+                };
+                let index: Option<CapturedIndex> = if index_matches_open {
+                    old_entry.map(neutral_captured_index)
+                } else {
+                    index_entry.map(captured_index_of)
+                };
+                (worktree, index)
+            }
         };
-        let index: Option<CapturedIndex> =
-            entry_at(staged.as_slice(), path.as_slice()).map(captured_index_of);
         // Both layers absent is the person's own deletion of a path the merge changes, which is work to carry as much as an
         //  edit is: the merge would put a file back they removed.
         captured.push(CapturedPath {
@@ -205,13 +388,16 @@ pub async fn capture_work_awaiting(
         });
     }
     if captured.is_empty() {
+        if open.is_some() {
+            return Ok(None);
+        }
         return Err(String::from("no path holds work to carry"));
     }
-    return Ok(Capture {
+    return Ok(Some(Capture {
         commit: String::new(),
         reference: None,
         paths: captured,
-    });
+    }));
 }
 
 /// Reading what the person's work is,

@@ -560,6 +560,19 @@ await describe({
       },
     },),
     it({
+      name: 'the linked-worktree ignored-copy pages say what is copied and what is left out',
+      fn: async () => {
+        const readme = await repositoryText('package/git-policy/cli/README.md',);
+        expect(readme,).toContain("A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:",);
+        expect(readme,).toContain('it leaves out caches,',);
+        expect(readme,).not.toContain('A linked or bare source copies everything it ignores except its nested registered worktrees,',);
+        const spec = await repositoryText('package/git-policy/cli/SPEC.md',);
+        expect(spec,).toContain('everything else such a source ignores is carried by the snapshot.',);
+        expect(spec,).toContain('An ignored-state copy leaves out caches,',);
+        expect(spec,).not.toContain('everything else such a source ignores is carried,\nas it is by the ignored-state copy.',);
+      },
+    },),
+    it({
       name: 'the tui rename checklist closes each question on its own line',
       fn: async () => {
         const text = await repositoryText('doc/troubleshooting/pi-extensions-pi-tui-rename.md',);
@@ -598,6 +611,30 @@ await describe({
           return hit === undefined ? '' : `${relativePath(file,)}: ${hit.trim()}`;
         },),)).filter(function nonEmpty(path,) { return path !== ''; },);
         expect(violations.join('\n',),).toBe('',);
+      },
+    },),
+    it({
+      name: 'the git policy README says the commit service prunes saved copies after a commit',
+      fn: async () => {
+        const readme = await repositoryText('package/git-policy/cli/README.md',);
+        const discarding = sectionUnder({ text: readme, heading: '### Discarding commands', },);
+        const discardedCopies = sectionUnder({ text: readme, heading: '### Discarded copies', },);
+        expect(discarding,).not.toContain(
+          'the command\'s notice and `git monochromatic-git-policy-cli doctor` say so',
+        );
+        expect(discarding,).toContain(
+          'A settings file that is there and cannot be read stops the pass',
+        );
+        expect(discarding,).toContain('No command a person waits for runs the pass.',);
+        expect(discardedCopies,).not.toContain(
+          'Saves older than this many days are removed when a new save is made.',
+        );
+        expect(discardedCopies,).toContain(
+          'the commit service\'s after-commit upkeep after a commit',
+        );
+        expect(discardedCopies,).toContain(
+          'A settings file that is there and cannot be read stops the pass',
+        );
       },
     },),
   ],

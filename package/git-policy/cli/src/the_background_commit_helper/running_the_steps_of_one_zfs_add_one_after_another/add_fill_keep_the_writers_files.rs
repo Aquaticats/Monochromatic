@@ -13,12 +13,22 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CapturedKind;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
+    CapturedEntry,
+    CapturedKind,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_exchange_trash::make_a_trash;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use super::add_fill_keep_the_writers_commit::{
+    TheCommitCheckedOut,
+    same_as_commit,
+    same_as_commit_at,
+};
 use super::add_fill_keep_the_writers_move::set_aside_one;
 use super::add_fill_keep_the_writers_walk::holds_a_file;
 use super::add_fill_keep_the_writers_walk::holds_an_ignored_path;
 use super::add_fill_keep_the_writers_walk::walk_a_listed_folder;
+use super::add_fill_keep_the_writers_walk::written_below_inherited;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
@@ -26,19 +36,56 @@ use std::path::Path;
 
 /// The paths below the clone root whose facts differ from the capture,
 /// or whose untracked bytes the clean removes,
-/// skipping the source's own changes.
+/// skipping the source's own changes and the files the restore wrote.
 fn differing_paths(
     input: &FillInput<'_>,
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
-    let root: std::fs::File = open_root(input.clone_root)
+    let baseline: &[Vec<u8>] = match input.source.dirty.as_ref() {
+        Some(dirty) => dirty.untracked.as_slice(),
+        None => &[],
+    };
+    let format: ObjectFormat = if input.hash_length == 32 {
+        ObjectFormat::Sha256
+    } else {
+        ObjectFormat::Sha1
+    };
+    return differing_paths_between(
+        (input.clone_root, input.inherited_from),
+        &TheCommitCheckedOut::of(input.common_dir, input.capture.head.as_str(), format),
+        input.capture.entries.as_slice(),
+        baseline,
+        listed,
+        ignored,
+    );
+}
+
+/// The paths below `clone_root` whose facts differ from `capture`,
+/// or whose untracked bytes the clean removes,
+/// skipping the source's own changes and the files the restore wrote.
+fn differing_paths_between(
+    (clone_root, inherited_from): (&Path, &[&Path]),
+    commit: &TheCommitCheckedOut<'_>,
+    capture: &[CapturedEntry],
+    baseline: &[Vec<u8>],
+    listed: &[Vec<u8>],
+    ignored: &[Vec<u8>],
+) -> Result<Vec<Vec<u8>>, String> {
+    let root: std::fs::File = open_root(clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
+    // A place that cannot be opened tells nothing, and what no place can tell counts as written.
+    let mut origins: Vec<std::fs::File> = Vec::new();
+    for path in inherited_from {
+        if let Ok(opened) = open_root(path) {
+            origins.push(opened);
+        }
+    }
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
     let mut paths: Vec<Vec<u8>> = Vec::new();
-    for entry in &input.capture.entries {
+    for entry in capture {
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
         let Ok(names) = plain_components(Path::new(OsStr::from_bytes(entry.path.as_slice())))
         else {
@@ -58,7 +105,15 @@ fn differing_paths(
         };
         let looked = entry_metadata_at(parent, name.as_os_str());
         if entry.kind == CapturedKind::Absent {
-            if looked.is_ok() {
+            if let Ok(meta) = &looked
+                && !same_as_commit(
+                    parent,
+                    name.as_os_str(),
+                    meta,
+                    entry.path.as_slice(),
+                    commit,
+                )
+            {
                 paths.push(entry.path.clone());
             }
             continue;
@@ -88,18 +143,31 @@ fn differing_paths(
             && ((meta.mode() & 0o100) != 0) == entry.executable
             && (kind != CapturedKind::Link
                 || link_target.as_deref() == entry.link_target.as_deref());
-        if !same {
+        if !same
+            && !same_as_commit(
+                parent,
+                name.as_os_str(),
+                &meta,
+                entry.path.as_slice(),
+                commit,
+            )
+        {
             paths.push(entry.path.clone());
         }
     }
-    let baseline: Vec<Vec<u8>> = input
-        .source
-        .dirty
-        .as_ref()
-        .map(|dirty| return dirty.untracked.clone())
-        .unwrap_or_default();
+    let mut seen: std::collections::HashSet<Vec<u8>> = paths.iter().cloned().collect();
     for path in listed {
-        if under_any(path.as_slice(), baseline.as_slice()) || paths.contains(path) {
+        if seen.contains(path) {
+            continue;
+        }
+        if under_any(path.as_slice(), baseline) {
+            let written: Vec<Vec<u8>> =
+                written_below_inherited(&root, origins.as_slice(), path.as_slice(), ignored)?;
+            for one in written {
+                if !same_as_commit_at(&root, one.as_slice(), commit) && seen.insert(one.clone()) {
+                    paths.push(one);
+                }
+            }
             continue;
         }
         let candidates: Vec<Vec<u8>> = if holds_an_ignored_path(path.as_slice(), ignored) {
@@ -108,9 +176,11 @@ fn differing_paths(
             vec![path.clone()]
         };
         for one in candidates {
-            if !under_any(one.as_slice(), baseline.as_slice())
-                && !paths.contains(&one)
+            if !under_any(one.as_slice(), baseline)
+                && !seen.contains(&one)
                 && holds_a_file(&root, one.as_slice())?
+                && !same_as_commit_at(&root, one.as_slice(), commit)
+                && seen.insert(one.clone())
             {
                 paths.push(one);
             }
@@ -145,15 +215,24 @@ pub(crate) fn set_aside_who_wrote(
     ignored: &[Vec<u8>],
 ) -> Result<Option<TrashManifest>, String> {
     let paths: Vec<Vec<u8>> = differing_paths(input, listed, ignored)?;
+    return set_aside_paths(input.clone_root, carried, paths.as_slice());
+}
+
+/// Move each path of `paths` into a new trash entry under `clone_root` and say where it went.
+fn set_aside_paths(
+    clone_root: &Path,
+    carried: Option<TrashManifest>,
+    paths: &[Vec<u8>],
+) -> Result<Option<TrashManifest>, String> {
     if paths.is_empty() {
         return Ok(carried);
     }
-    let Ok(root) = open_root(input.clone_root) else {
+    let Ok(root) = open_root(clone_root) else {
         return Err(String::from("the clone root cannot be opened"));
     };
     let mut manifest: TrashManifest = match carried {
         Some(found) => found,
-        None => make_a_trash(&root, input.clone_root)?,
+        None => make_a_trash(&root, clone_root)?,
     };
     let claude: std::fs::File = open_directory_at(&root, OsStr::new(".claude"))
         .map_err(|error| return format!("the clone's .claude cannot be opened ({error})"))?;
@@ -164,13 +243,18 @@ pub(crate) fn set_aside_who_wrote(
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
-    for path in &paths {
+    for path in paths {
         set_aside_one(
             (&trash, &mut manifest),
             &mut chain,
-            input.clone_root,
+            clone_root,
             path.as_slice(),
         )?;
     }
     return Ok(Some(manifest));
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_fill_keep_the_writers_files_tests.rs"]
+mod tests;

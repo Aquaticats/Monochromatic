@@ -3493,6 +3493,10 @@ its wide reads are not declared,
 and it is named in `WIDE_REPOSITORY_READ_TESTS` with what it reads and who notices meanwhile:
 each start of the suite and the nightly run,
 which runs everything.
+The Rust test `package/dependency-catalog/core-native/tests/golden.rs` reads every manifest outside `package/game`,
+`rust-catalog.toml` and the `rust-catalog` rule of `file-enforcer.config.jsonc` as well,
+and the root `BUILD`'s `external_inputs_package_dependency-catalog_core-native` target declares them,
+so a change to one starts that crate's tests alone in the Rust tests check.
 A test that only names sample paths,
 such as a fixture path passed to a selection function or a path written into a fixture checkout,
 stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason

@@ -55,6 +55,9 @@ use std::time::{
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PushUpdate {
+    /// Local ref or expression the update was sent from;
+    /// empty for a deletion.
+    pub(crate) local_ref: String,
     /// Local object name;
     /// `None` for a deletion.
     pub local_oid: Option<String>,

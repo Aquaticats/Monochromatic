@@ -429,6 +429,38 @@ const TESTABLE: TestableCrates = testedCratesOf({
 },);
 
 /**
+ The crate whose tests read every manifest of the repository.
+ */
+const CATALOG_CRATE = 'package/dependency-catalog/core-native';
+
+/**
+ What a change of some paths selects among the tested crates of this checkout.
+
+ @param paths - the changed paths
+
+ @returns the selection
+
+ @example
+ ```ts
+ await checkoutSelectionOf({ paths: ['rust-catalog.toml'] });
+ ```
+ */
+async function checkoutSelectionOf({ paths, }: { readonly paths: readonly string[]; },) {
+  return await selectTestedCrates({
+    changed: {
+      start: BASE,
+      paths: new Set(paths,),
+    },
+    redPackages: [],
+    testable: TESTABLE,
+    headCommit: HEAD,
+    textAt: async function noText(): Promise<string> {
+      return '';
+    },
+  },);
+}
+
+/**
  Whether a `BUILD` text declares a window test.
 
  @param text - the file's text
@@ -723,6 +755,34 @@ await describe({
             for (const [path, folders,] of expected) {
               for (const folder of folders) expect(selectedByPath.get(path,),).toContain(folder,);
             }
+          },
+        },),
+        it({
+          name: 'selects the dependency catalog crate for a manifest, the catalog or its rule, and not every crate',
+          fn: async () => {
+            await Promise.all([
+              'file-enforcer.config.jsonc',
+              'package/chromapm/cli/Cargo.toml',
+              'rust-catalog.toml',
+            ].map(async function selectsCatalogTest(path: string,) {
+              /**
+               What a change of that file alone selects.
+               */
+              const selection = await checkoutSelectionOf({ paths: [path,], });
+              expect(selection.all,).toBe(false,);
+              expect(selection.packages,).toContain(CATALOG_CRATE,);
+            },),);
+          },
+        },),
+        it({
+          name: 'does not select the dependency catalog crate for a push that changes one source file only',
+          fn: async () => {
+            /**
+             What a push changing one source file alone selects.
+             */
+            const selection = await checkoutSelectionOf({ paths: ['package/chromapm/cli/src/main.rs',], });
+            expect(selection.all,).toBe(false,);
+            expect(selection.packages,).not.toContain(CATALOG_CRATE,);
           },
         },),
         it({

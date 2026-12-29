@@ -58,6 +58,17 @@ pub(crate) fn set_aside_one(
         }
     };
     manifest.entries.push(identity);
+    // What: the new entry's index is recorded as a writer's entry.
+    // Why:  recording the index names this entry even when a leave-out is moved behind it later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // manifest.writtenIndices.push(manifest.entries.length - 1);
+    // ```
+    let index: usize = manifest.entries.len() - 1;
+    let mut indices: Vec<usize> = manifest.written_indices.to_vec();
+    indices.push(index);
+    manifest.written_indices = indices.into_boxed_slice();
     write_the_manifest_atomically(trash, manifest)?;
     if let Err(error) = rename_at(
         holder,

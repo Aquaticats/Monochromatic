@@ -2468,6 +2468,10 @@ A landed worktree is removed provided all of these hold:
    confirmed by the pool for the clone and that snapshot;
    for an ordinary add it is the modification time of the record the add writes after its copy,
    which must name this worktree.
+   An ordinary add whose record also carries the add's start counts the file as brought by the add
+   only when the file's modification time is older than that start,
+   because the copy keeps the source's modification time;
+   a path-only record of the version in use carries no start and is judged as that version judged it.
    The file stands so when its own change time is older than that moment,
    and no folder between the worktree and the file was moved into place after it:
    a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
@@ -6442,12 +6446,20 @@ The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
 and a saved copy is the only remaining content of what the command that set it aside deleted,
 such as a dead index lock.
-The commit service's after-commit upkeep runs the pass,
-reading the limits from the configuration of the repository it serves,
+The commit service's after-commit upkeep runs the pass after a commit,
+with nothing a person waits for behind it.
+It reads the limits from the settings file of the worktree the commit was made in,
+or,
+where that worktree is gone or has none,
+from the one of the main checkout,
 and removes the saves older than 30 days,
 then,
 while the folder is over 1 GiB,
 the oldest saves first.
+A settings file that is there and cannot be read stops the pass:
+nothing is removed and the service log says so,
+because the defaults could remove what those settings keep.
+No command a person waits for runs the pass.
 A save younger than 24 hours is never removed by either limit,
 and neither is the save just written.
 Only directories named like the wrapper's own (`2026-11-02T14-01-07`) are touched.
@@ -6458,7 +6470,7 @@ and each copy is audited once.
 The folder is never followed through a link:
 if `.git/monochromatic-git-policy-cli` or `.git/monochromatic-git-policy-cli/discarded` is a symbolic link,
 nothing is removed,
-and the command's notice and `git monochromatic-git-policy-cli doctor` say so;
+and the service log and `git monochromatic-git-policy-cli doctor` say so;
 make it a real directory to apply the limits again.
 A save that cannot be read,
 a directory replaced while the pass ran,
@@ -8795,7 +8807,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
 - `discardedCopies.maxAgeDays`:
    safe integer of at least 1,
    default `30`.
-  Saves older than this many days are removed when a new save is made.
+  Saves older than this many days are removed by the commit service's after-commit upkeep after a commit.
 - `discardedCopies.maxSize`:
    safe integer of at least 1 (bytes) or a string such as `"256m"`
    (`k`,
@@ -8804,10 +8816,17 @@ A policy whose protection `warn` would remove produces a configuration warning e
   powers of 1024,
   as Git's integer settings),
    default `"1g"`.
-  While the folder holds more than this,
-  the oldest saves are removed.
+  After a commit,
+   while the folder holds more than this,
+  the commit service's after-commit upkeep removes the oldest saves.
 
 Neither limit reaches a save younger than 24 hours.
+No command a person waits for runs the pass.
+The commit service's after-commit upkeep runs it after a commit and removes saves by both limits,
+reading them from the settings file of the worktree the commit was made in,
+or from the main checkout's when that worktree is gone or has none.
+A settings file that is there and cannot be read stops the pass,
+so nothing is removed.
 Zero,
 a negative or fractional number,
 and text that is not a size are configuration failures that name the key.
@@ -10280,7 +10299,13 @@ The line goes when the worktree is removed or is replaced by another one at the 
 
 The creation record for automatic removal is
 `worktrees/<name>/monochromatic-git-policy-cli-worktree-added` under the common Git directory.
-For an ordinary add it records the linked worktree's absolute pathname.
+For an ordinary add of this release it records the linked worktree's absolute pathname,
+a NUL byte,
+the add's start in decimal seconds,
+a NUL byte,
+its nanoseconds,
+and a line feed;
+a path-only record of the version in use holds the pathname and a line feed.
 A fresh managed ZFS add instead writes `zfs-clone-v1` and the SHA-256 digest of the completed binding.
 That digest covers the nonce,
 folder identities and ZFS identifiers.
@@ -10341,8 +10366,13 @@ and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
-A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except what a copy may not read,
+A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
+it leaves out caches,
+run records,
+another checkout,
+the Cargo build folders the commit service fills later,
+its nested registered worktrees,
+and what a copy may not read,
 which is the same for every source:
 an entry on another file system (see "What a copy leaves out because it stands on another file system").
 An ignored file or directory that the user cannot read,

@@ -194,6 +194,8 @@ fn as_path(bytes: &[u8]) -> &Path {
 ///  which is the person's own work during a merge.
 ///  `&[OsString]` borrows the caller's global options.
 /// Why:
+///   `--no-relative` names every path from the top whatever `diff.relative` says,
+///  because an abort typed in a subfolder discards edits outside it too.
 ///   `AUTO_MERGE` holds the merge result,
 ///  conflict markers included,
 ///  so a path whose worktree file matches it was not touched since the merge,
@@ -210,6 +212,7 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--name-only",
         "-z",
         "AUTO_MERGE",
@@ -220,6 +223,7 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--cached",
         "--name-only",
         "-z",
@@ -254,6 +258,7 @@ pub(crate) fn paths_of_the_merge_query(global_prefix: &[OsString]) -> Vec<OsStri
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--name-only",
         "--no-renames",
         "-z",
@@ -275,6 +280,7 @@ pub(crate) fn index_against_query(
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--cached",
         "--name-only",
         "--no-renames",
@@ -291,6 +297,7 @@ pub(crate) fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsStr
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--name-only",
         "-z",
         "HEAD",
@@ -321,13 +328,20 @@ pub(crate) fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsStr
 /// ```
 pub fn uncommitted_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
     let mut worktree: Vec<OsString> = global_prefix.to_vec();
-    for token in ["--no-optional-locks", "diff", "--name-only", "-z"] {
+    for token in [
+        "--no-optional-locks",
+        "diff",
+        "--no-relative",
+        "--name-only",
+        "-z",
+    ] {
         worktree.push(OsString::from(token));
     }
     let mut index: Vec<OsString> = global_prefix.to_vec();
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--cached",
         "--name-only",
         "-z",
@@ -387,6 +401,7 @@ pub fn unresolved_query(global_prefix: &[OsString]) -> Vec<OsString> {
     for token in [
         "--no-optional-locks",
         "diff",
+        "--no-relative",
         "--name-only",
         "-z",
         "--diff-filter=U",

@@ -20,10 +20,21 @@
 //!  Directories moved out of an earlier add's trash that the source carried are counted apart:
 //!  they are not what this add set aside,
 //!  so the service still empties them and a worktree never passes an old trash on to the next one.
+//!  The entries a writer made during the fill are named by their index,
+//!  so a kept trash keeps the writer's file when the worktree is removed
+//!  while the add's own leave-outs stay ordinary state of the worktree,
+//!  and a leave-out moved behind a writer's file never shifts which entries are named.
+//!  A manifest from before this record existed has no `w` token and holds nobody's file:
+//!  release 0.6.1-alpha.150 never set a writer's file aside,
+//!  so every entry its manifest lists is the add's own leave-out or old trash.
+//!  Release 0.6.1-alpha.150 decodes a `w` token as an identity and fails,
+//!  so its commit service settles that trash's record as failed and removes nothing from it,
+//!  and its unaccounted-trash scan names the folder to the person;
+//!  a manifest with no written entry carries no `w` token and keeps the old text that release reads unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const manifest = { name, trash: id, entries: [id0, id1], kept: false, copiedGit: undefined, inherited: 0 }; // entry i is named `d${i}` in the trash
+//! const manifest = { name, trash: id, entries: [id0, id1], kept: false, copiedGit: undefined, inherited: 0, writtenIndices: [1] }; // entry i is named `d${i}` in the trash
 //! const copied = entryName(entries.length); // the copied Git administration's own name when recorded
 //! const text = encodeManifest(manifest); const same = decodeManifest(name, text);
 //! ```
@@ -75,6 +86,21 @@ const COPIED_GIT_PREFIX: char = 'g';
 const INHERITED_PREFIX: char = 'i';
 
 /// What:
+///  The marker on the list of entry indices a writer made during the fill.
+/// Why:
+///  The keep rule treats those entries as the person's work,
+///  while the add's own leave-out entries stay state the worktree may take with it;
+///  the list is the decimal indices joined by commas (`w0,3`) and is left out when empty,
+///  so a manifest with no written entry keeps the text an earlier release already reads,
+///  and a manifest from before this record existed has no list and holds nobody's file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WRITTEN_PREFIX = 'w';
+/// ```
+const WRITTEN_PREFIX: char = 'w';
+
+/// What:
 ///  The trash directory a leave-out made inside a new worktree and what it moved into it.
 /// Why:
 ///   The disposal needs no scan of the directory it empties:
@@ -83,7 +109,7 @@ const INHERITED_PREFIX: char = 'i';
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TrashManifest = { name: string; trash: ObjectId; entries: ObjectId[]; kept: boolean; copiedGit?: ObjectId; inherited: number };
+/// type TrashManifest = { name: string; trash: ObjectId; entries: ObjectId[]; kept: boolean; copiedGit?: ObjectId; inherited: number; writtenIndices: number[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TrashManifest {
@@ -108,6 +134,11 @@ pub struct TrashManifest {
     /// How many of the leading entries were moved out of an earlier add's trash that the source carried,
     /// rather than set aside by this add.
     pub(crate) inherited: usize,
+    /// The indices of entries moved out of the worktree because somebody wrote them during the fill,
+    /// in the order written;
+    /// empty when the manifest records none,
+    /// which is also what a manifest from before this record decodes to and holds nobody's file.
+    pub(crate) written_indices: Box<[usize]>,
 }
 
 /// The name,
@@ -154,6 +185,10 @@ impl TrashManifest {
         parts.extend(self.entries.iter().map(ObjectId::encode));
         if self.inherited > 0 {
             parts.push(format!("{INHERITED_PREFIX}{}", self.inherited));
+        }
+        if !self.written_indices.is_empty() {
+            let listed: Vec<String> = self.written_indices.iter().map(usize::to_string).collect();
+            parts.push(format!("{WRITTEN_PREFIX}{}", listed.join(",")));
         }
         if let Some(copied) = self.copied_git {
             parts.push(format!("{COPIED_GIT_PREFIX}{}", copied.encode()));
@@ -229,6 +264,8 @@ impl TrashManifest {
         let mut copied_git: Option<ObjectId> = None;
         let mut inherited: usize = 0;
         let mut inherited_seen: bool = false;
+        let mut written_indices: Vec<usize> = Vec::new();
+        let mut written_seen: bool = false;
         for part in parts {
             // The inherited count is one decimal number, and a manifest carries it once.
             if let Some(count_text) = part.strip_prefix(INHERITED_PREFIX) {
@@ -244,6 +281,34 @@ impl TrashManifest {
                 };
                 inherited = count;
                 inherited_seen = true;
+                continue;
+            }
+            // The written list names each written entry by its index, and a manifest carries it once.
+            if let Some(list_text) = part.strip_prefix(WRITTEN_PREFIX) {
+                if written_seen {
+                    return Err(format!(
+                        "the record of the trash {name} holds more than one written entry list"
+                    ));
+                }
+                if list_text.is_empty() {
+                    return Err(format!(
+                        "the record of the trash {name} holds a written entry list that names no entry: {part}"
+                    ));
+                }
+                for item in list_text.split(',') {
+                    let Some(index) = item.parse::<usize>().ok() else {
+                        return Err(format!(
+                            "the record of the trash {name} holds a written entry index that cannot be read: {part}"
+                        ));
+                    };
+                    if written_indices.contains(&index) {
+                        return Err(format!(
+                            "the record of the trash {name} names the written entry {index} twice: {part}"
+                        ));
+                    }
+                    written_indices.push(index);
+                }
+                written_seen = true;
                 continue;
             }
             // A copied-administration token is the one identity kept apart from the entries; only one is recorded and a
@@ -274,6 +339,20 @@ impl TrashManifest {
                 "the record of the trash {name} says more entries were inherited than it records"
             ));
         }
+        for index in &written_indices {
+            if *index >= entries.len() {
+                return Err(format!(
+                    "the record of the trash {name} names the written entry {index}, which it does not record"
+                ));
+            }
+        }
+        for index in &written_indices {
+            if *index < inherited {
+                return Err(format!(
+                    "the record of the trash {name} names the inherited entry {index} as written"
+                ));
+            }
+        }
         return Ok(TrashManifest {
             name: name.to_string(),
             trash,
@@ -281,6 +360,7 @@ impl TrashManifest {
             kept,
             copied_git,
             inherited,
+            written_indices: written_indices.into_boxed_slice(),
         });
     }
 }

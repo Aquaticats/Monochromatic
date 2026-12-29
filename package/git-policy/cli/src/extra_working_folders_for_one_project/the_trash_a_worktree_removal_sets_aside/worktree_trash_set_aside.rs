@@ -325,21 +325,23 @@ impl Trash {
 
     /// What:
     ///  The manifest of this trash with the identities moved into it,
-    /// or nothing and no trash when it holds none.
+    /// or nothing and no trash when it holds none and `discard_when_empty` is set.
     /// Why:
     ///   One trash is one work item,
     /// so the identity of the trash directory and of everything in it travel together;
-    ///  a trash that holds nothing would name nothing to delete.
+    ///  a trash that holds nothing would name nothing to delete,
+    ///  while a reopened trash keeps its manifest even when this run moved nothing into it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const manifest = trash.finish(entries); // undefined when entries is empty
+    /// const manifest = trash.finish(entries, discardWhenEmpty); // undefined when entries is empty and discardWhenEmpty
     /// ```
     pub(crate) fn finish(
         self,
         entries: Vec<ObjectId>,
+        discard_when_empty: bool,
     ) -> Option<TrashManifest> {
-        if entries.is_empty() {
+        if entries.is_empty() && discard_when_empty {
             self.discard();
             return None;
         }
@@ -350,6 +352,7 @@ impl Trash {
             kept: false,
             copied_git: None,
             inherited: 0,
+            written_indices: Box::default(),
         });
     }
 }

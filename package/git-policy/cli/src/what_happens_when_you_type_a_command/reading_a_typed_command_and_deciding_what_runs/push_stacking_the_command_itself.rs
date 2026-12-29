@@ -36,6 +36,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
+/// The argument builder of the reconcile words.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
 /// Owned OS strings for Git arguments.
 /// What:
 ///  How a failed push is judged by what its destinations hold.
@@ -343,4 +345,40 @@ pub(crate) fn the_push_again_with_arguments(
 /// ```
 pub(crate) fn already_holds_its_object(update: &PushUpdate) -> bool {
     return update.remote_oid == update.local_oid;
+}
+
+/// What:
+///  The local branch ref a failed push sent from,
+///  or nothing for a detached `HEAD` or a source that names no branch.
+/// Why:
+///   The branch that follows the published merge and the conflict advice name the pushed branch,
+///  never the destination ref a `HEAD:main` push spells.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sourceBranchRef(git, localRef): string | undefined;
+/// ```
+pub(crate) fn source_branch_ref(
+    git: &PushGit,
+    local_ref: &str,
+) -> Option<String> {
+    let arguments: Vec<OsString> = argv(&["rev-parse", "--symbolic-full-name", local_ref]);
+    return match run_query(git, arguments.as_slice()) {
+        Ok(answer) if answer.code == Some(0) => {
+            let printed: String = String::from_utf8_lossy(&answer.stdout).trim().to_owned();
+            if printed.starts_with("refs/heads/") {
+                Some(printed)
+            } else {
+                None
+            }
+        }
+        Ok(_) => None,
+        Err(error) => {
+            debug(
+                TAG,
+                &format!("the source branch of the failed push could not be read: {error}"),
+            );
+            None
+        }
+    };
 }

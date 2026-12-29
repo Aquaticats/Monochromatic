@@ -111,6 +111,7 @@ fn worktree_with_planted_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
+        written_indices: Box::default(),
     };
     return (root, worktree, common, manifest);
 }

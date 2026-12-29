@@ -24,9 +24,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture;
 use std::path::{
     Path,
     PathBuf,
+};
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
 };
 
 /// A worktree that is no ZFS clone:
@@ -38,6 +43,18 @@ impl TheAddsSnapshot for NoSnapshot {
         return None;
     }
 }
+
+/// A snapshot that answers one second the control names.
+struct ASecond(i64);
+
+impl TheAddsSnapshot for ASecond {
+    fn second(&self) -> Option<i64> {
+        return Some(self.0);
+    }
+}
+
+/// How far ahead of the file's change time the control places the add's moment.
+const FUTURE_SECOND_MARGIN: i64 = 10;
 
 /// What:
 ///  A repository whose worktree ignores `.env` and holds one worktree.
@@ -268,5 +285,58 @@ fn ignored_files_that_cannot_be_listed_are_no_empty_list() {
     assert!(
         matches!(&listed, Err(reason) if reason.contains("cannot list the ignored files")),
         "{listed:?}"
+    );
+}
+
+/// What:
+///  A differing ignored file the compared checkout does not hold is logged as having no such file there.
+/// Why:
+///  The journal line is what tells a person where the comparison found the difference.
+#[test]
+fn a_file_the_compared_checkout_lacks_is_logged_as_absent_there() {
+    let ignored: Ignored =
+        a_repository_with_an_ignored_worktree("ignored-journal-missing", "*.secret\n");
+    std::fs::write(
+        ignored.worktree.join("draft.secret").as_path(),
+        b"the worktree's own file\n",
+    )
+    .expect("the ignored file");
+    let now: i64 = i64::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("after the epoch")
+            .as_secs(),
+    )
+    .expect("the clock fits");
+    let entries = capture::entries_of(|| {
+        let alone: AloneHere = ignored_entries_alone_here(
+            &git_context(),
+            ignored.worktree.as_path(),
+            ignored.admin.as_path(),
+            Some(ignored.main.as_path()),
+            &ASecond(now + FUTURE_SECOND_MARGIN),
+        )
+        .expect("Git lists the ignored files");
+        assert!(
+            alone.is_empty(),
+            "the file unchanged since the add keeps nothing: {alone:?}"
+        );
+    });
+    let said: Vec<String> = entries
+        .into_iter()
+        .map(|entry| return entry.message)
+        .collect();
+    let named: String = ignored.main.display().to_string();
+    assert!(
+        said.iter()
+            .any(|message| return message.contains("has no such file in")
+                && message.contains(named.as_str())),
+        "the journal says the compared checkout has no such file: {said:?}"
+    );
+    assert!(
+        !said
+            .iter()
+            .any(|message| return message.contains("differs from the one in")),
+        "the journal does not say a missing file differs: {said:?}"
     );
 }

@@ -39,6 +39,19 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+/// Import the files a worktree add set aside into its trash because somebody wrote them.
+/// What:
+///  `written_trash_files` reads each trash's own manifest and names the entries that may be a writer's.
+/// Why:
+///  The trash parent is ignored,
+/// so Git's list names the whole `.claude/` directory
+///  and this look must add the writer's entries itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writtenTrashFiles } from './worktree_landed_ignored_kept_trash_files';
+/// ```
+use super::worktree_landed_ignored_kept_trash_files::written_trash_files;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::plain;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::{
@@ -330,6 +343,13 @@ pub(crate) fn ignored_entries_alone_here_through(
             Err(reason) => return Err(reason),
         }
     }
+    let written: Vec<String> = written_trash_files(worktree)?;
+    for name in written {
+        alone.count += 1;
+        if alone.shown.len() < SHOWN_NAMES {
+            alone.shown.push(name);
+        }
+    }
     return Ok(alone);
 }
 
@@ -417,17 +437,54 @@ fn alone_in_the_worktree(
         return Ok(true);
     }
     // `format!` builds the line; `display()` turns a path into printable text.
-    log(format!(
-        "{} differs from the one in {} and was not changed in the worktree {} since the add, so it keeps nothing",
-        String::from_utf8_lossy(entry_name),
-        folder.display(),
-        worktree.display()
-    )
-    .as_str());
+    let sentence: String = if holds_the_same_kind_of_entry(folder, entry_name, kind) {
+        format!(
+            "{} differs from the one in {} and was not changed in the worktree {} since the add, so it keeps nothing",
+            String::from_utf8_lossy(entry_name),
+            folder.display(),
+            worktree.display()
+        )
+    } else {
+        format!(
+            "{} has no such file in {} and was not changed in the worktree {} since the add, so it keeps nothing",
+            String::from_utf8_lossy(entry_name),
+            folder.display(),
+            worktree.display()
+        )
+    };
+    log(sentence.as_str());
     return Ok(false);
+}
+
+/// What:
+///  Whether `folder` holds an entry of the same kind as `kind` at `entry_name`.
+/// Why:
+///  The journal names a file the compared checkout lacks as absent there,
+///  and names one it holds with other bytes as differing from it.
+fn holds_the_same_kind_of_entry(
+    folder: &Path,
+    entry_name: &[u8],
+    kind: EntryKind,
+) -> bool {
+    let Ok(there) = filesystem_path(folder, entry_name) else {
+        return false;
+    };
+    let Ok(Some(metadata)) = lstat_or_absent(there.as_path()) else {
+        return false;
+    };
+    return match kind {
+        EntryKind::File => metadata.is_file(),
+        EntryKind::Symlink => metadata.file_type().is_symlink(),
+        EntryKind::Directory => false,
+    };
 }
 
 /// The controls of this question stay out of the release executable.
 #[cfg(test)]
 #[path = "worktree_landed_ignored_files_tests.rs"]
 mod tests;
+
+/// Controls for the files an add set aside into a kept trash stay with the ignored-file look.
+#[cfg(test)]
+#[path = "worktree_landed_ignored_kept_trash_tests.rs"]
+mod kept_trash_tests;

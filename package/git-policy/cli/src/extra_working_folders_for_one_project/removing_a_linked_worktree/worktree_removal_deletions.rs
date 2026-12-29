@@ -357,7 +357,7 @@ fn visit_the_entries_a_removal_takes(
                 target,
                 at,
                 worktree,
-                entry_text.as_ref(),
+                entry,
             );
         for branch_line in branch_lines {
             let Some(branch_fields): Option<&str> = branch_payload(branch_line.as_str(), at_prefix.as_str()) else {

@@ -521,6 +521,12 @@
     "file": "confirming_the_mount_of_a_command_above_an_unmounted_clone",
     "why": "It reads whether a filled clone is mounted through two independent readings, never turning a failed reading into not mounted and confirming an absent reading before a command is refused or a mount is asked for."
   }  ,
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_commit.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_keep_the_writers_commit",
+    "why": "It reads the files of the commit being checked out and tells the restore's own writes apart from a person's, by comparing one path with the commit."
+  }  ,
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_keep_the_writers_files.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

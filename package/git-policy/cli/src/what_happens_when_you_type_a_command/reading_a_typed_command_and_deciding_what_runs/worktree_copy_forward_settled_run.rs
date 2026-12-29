@@ -43,6 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
+use std::time::SystemTime;
 
 /// What:
 ///  Say,
@@ -66,7 +67,7 @@ use std::path::Path;
 /// function sayWhatAPlainAddCopies(invocation: Invocation, args: string[], stderr: Writable): void;
 /// ```
 #[cfg(unix)]
-fn say_what_a_plain_add_copies(
+pub(super) fn say_what_a_plain_add_copies(
     invocation: &Invocation,
     arguments: &[OsString],
     stderr: &mut impl Write,
@@ -132,14 +133,16 @@ fn say_what_a_plain_add_copies(
         Err(error) => format!("an amount that could not be counted ({})", error.0),
     };
     let left_out: &str = match observation.selection {
-        CopySelection::MainCheckout => "; nested checkouts, caches and run records are left out",
-        _ => "",
+        CopySelection::MainCheckout | CopySelection::Ignored => {
+            "; caches, run records and other checkouts are left out"
+        }
+        CopySelection::Paths(_) => "",
     };
     let why: String = why_a_plain_add_by_its_words(arguments, invocation.destination.as_deref());
     // `let _written` drops the answer of the write: a closed standard error must not stop the add.
     let _written = writeln!(
         stderr,
-        "monochromatic-git-policy-cli: this add is not made as a clone, {why}. Git makes it, and then {amount} of ignored files are copied from {} into the new worktree, builds included, because a new worktree is given what its source ignores{left_out}. An add that is cloned reads `git worktree add -b <new-branch> <path> <commit>`, without `--no-checkout` or `--orphan` and with no global option but -C.",
+        "monochromatic-git-policy-cli: this add is not made as a clone, {why}. Git makes it, and then {amount} of ignored files are copied from {} into the new worktree, builds included{left_out}. An add that is cloned reads `git worktree add -b <new-branch> <path> <commit>`, without `--no-checkout` or `--orphan` and with no global option but -C.",
         quote(source.to_string_lossy().as_ref())
     );
 }
@@ -162,6 +165,7 @@ pub(super) fn run_settled(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> ForwardedRun {
+    let started: SystemTime = SystemTime::now();
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
         overlay: overlay.to_vec(),
@@ -247,9 +251,10 @@ pub(super) fn run_settled(
                     common_directory(&facts.identity),
                 )
             {
-                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log(
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log_when_started(
                     common_dir,
                     destination.as_path(),
+                    started,
                 );
             }
             return ForwardedRun::Ran(exit_code(&settlement));

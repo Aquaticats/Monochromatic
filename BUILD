@@ -6381,6 +6381,15 @@ files(
 )
 
 files(
+    name="external_inputs_package_dependency-catalog_core-native",
+    sources=[
+        "file-enforcer.config.jsonc",
+        "package/**/Cargo.toml",
+        "rust-catalog.toml",
+    ],
+)
+
+files(
     name="external_inputs_package_file-enforcer_core-rust",
     sources=["package/*/*/package.json"],
 )

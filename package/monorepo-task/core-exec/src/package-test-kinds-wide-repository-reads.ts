@@ -229,14 +229,6 @@ export const WIDE_REPOSITORY_READ_TESTS: readonly WideRepositoryReadTest[] = [
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
   },
   {
-    test: 'package/dependency-catalog/core-native/tests/golden.rs',
-    reads: [
-      'rust-catalog.toml',
-      'package/**/Cargo.toml',
-    ],
-    noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,
-  },
-  {
     test: 'package/monorepo-task/core-exec/src/pnpm-filter.unit.test.ts',
     reads: ['package/**/package.json'],
     noticedMeanwhile: WIDE_READ_NOTICED_MEANWHILE,

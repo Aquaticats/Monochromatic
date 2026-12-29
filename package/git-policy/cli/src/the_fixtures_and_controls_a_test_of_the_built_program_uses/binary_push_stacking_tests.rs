@@ -23,6 +23,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
+    run_direct,
     run_wrapped,
     stderr_of,
 };
@@ -919,6 +920,191 @@ fn a_typed_push_from_a_detached_head_moves_the_pushed_branch_and_leaves_head() {
     assert!(
         stderr.contains("feat/topic was fast-forwarded to it"),
         "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// Make the pushing repository stand on a branch whose commit conflicts with the remote's `main`,
+/// while `HEAD:main` is the refspec the push sends.
+fn head_main_conflict_race(fixture: &Fixture) -> Race {
+    let race = race(fixture, 0);
+    git(
+        fixture,
+        race.repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    commit(fixture, race.repo.as_path(), "same.txt", "local side\n");
+    commit(fixture, race.rival.as_path(), "same.txt", "rival side\n");
+    git(
+        fixture,
+        race.rival.as_path(),
+        &["push", "--quiet", "origin", "HEAD:main"],
+    );
+    return race;
+}
+
+/// The push lost a race beside a registered worktree whose folder is gone,
+/// so the merge is published and the pushed branch follows it.
+#[test]
+fn a_typed_push_reconcile_succeeds_beside_a_deleted_registered_worktree() {
+    let fixture = fixture("stack-deleted-registered-worktree");
+    let race = race(&fixture, 0);
+    let linked: PathBuf = fixture.root.join("deleted-worktree");
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "other",
+            linked.to_str().expect("utf-8"),
+            "HEAD",
+        ],
+    );
+    std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "HEAD:main"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/main"),
+        oid(&fixture, race.origin.as_path(), "refs/heads/main"),
+        "the branch follows the published merge: {stderr}"
+    );
+    assert!(stderr.contains("was published"), "{stderr}");
+    remove(&fixture);
+}
+
+/// The push lost a race while a registered worktree whose folder is gone is rebasing the pushed branch:
+/// the merge is published and the branch stays put for the rebase.
+#[test]
+fn a_typed_push_reconcile_refuses_to_move_a_branch_a_deleted_worktree_is_rebasing() {
+    let fixture = fixture("stack-deleted-rebasing-worktree");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    commit(&fixture, race.repo.as_path(), "feature.txt", "main side\n");
+    let linked: PathBuf = fixture.root.join("deleted-rebasing-worktree");
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("utf-8"),
+            "feat/topic",
+        ],
+    );
+    let stopped = run_direct(&fixture, linked.as_path(), &["rebase", "main"]);
+    assert_ne!(stopped.code, Some(0), "the rebase stops on the conflict");
+    std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
+    let branch_before = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        branch_before,
+        "the branch stays where the stopped rebase left it: {stderr}"
+    );
+    assert!(stderr.contains("is rebasing feat/topic"), "{stderr}");
+    assert!(stderr.contains("was published"), "{stderr}");
+    remove(&fixture);
+}
+
+/// A conflicting `git push origin HEAD:main` from a feature branch tells the person
+/// to merge the remote's branch into the pushed branch and push the same way again.
+#[test]
+fn a_typed_push_reconcile_head_main_conflict_names_the_pushed_branch() {
+    let fixture = fixture("stack-head-main-conflict");
+    let race = head_main_conflict_race(&fixture);
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "HEAD:main"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_ne!(observed.code, Some(0), "{stderr}");
+    assert!(stderr.contains("conflicts in: same.txt"), "{stderr}");
+    assert!(
+        stderr.contains("merge origin/main into feature"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("push again the same way"), "{stderr}");
+    remove(&fixture);
+}
+
+/// A conflicting `git push origin HEAD:main` from a detached `HEAD` names the present commit.
+#[test]
+fn a_typed_push_reconcile_head_main_conflict_from_a_detached_head_names_the_present_commit() {
+    let fixture = fixture("stack-head-main-conflict-detached");
+    let race = head_main_conflict_race(&fixture);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["switch", "--quiet", "--detach"],
+    );
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "HEAD:main"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_ne!(observed.code, Some(0), "{stderr}");
+    assert!(stderr.contains("conflicts in: same.txt"), "{stderr}");
+    assert!(
+        stderr.contains("merge origin/main into the present commit"),
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// When the pushed branch has been deleted locally by the time the merge is published,
+/// the report says it does not exist rather than that it moved.
+#[test]
+fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
+    let fixture = fixture("stack-branch-does-not-exist-locally");
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    let hook: PathBuf = race.origin.join("hooks").join("pre-receive");
+    let script = format!(
+        "#!/bin/sh\n\
+         while read old_oid new_oid ref_name; do :; done\n\
+         if [ \"${{CLI_GIT_STACKED_PUSH-}}\" = 1 ]; then\n\
+         env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -C '{}' update-ref -d refs/heads/feat/topic\n\
+         fi\n\
+         exit 0\n",
+        race.repo.display()
+    );
+    std::fs::write(&hook, script).expect("hook source");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", "feat/topic"],
+    );
+    let stderr = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    assert!(stderr.contains("the branch does not exist"), "{stderr}");
+    assert!(stderr.contains("was published"), "{stderr}");
+    let missing = run_direct(
+        &fixture,
+        race.repo.as_path(),
+        &["rev-parse", "--verify", "--quiet", "refs/heads/feat/topic"],
+    );
+    assert_ne!(missing.code, Some(0), "no local feat/topic branch appears");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the merge is published: {stderr}"
     );
     remove(&fixture);
 }

@@ -166,6 +166,9 @@
 //!   whether a standing removal's clone is proved gone,
 //!   the refusal an unforced pending removal gives,
 //!   and the lines a control's own pool answer prints.
+//! - `a_bound_slots_removal_refusals.rs`:
+//!   the refusals an unforced removal of a mounted clone gives before it reads cleanliness,
+//!   including the files a worktree add set aside into its trash.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -382,6 +385,11 @@ mod worktree_removal_of_a_bound_clone_set_aside;
 /// and the lines a control's own pool answer prints.
 #[cfg(unix)]
 mod worktree_removal_of_a_bound_clone_proof;
+
+/// The refusals an unforced removal of a mounted clone gives before it reads cleanliness,
+/// including the files a worktree add set aside into its trash.
+#[cfg(unix)]
+mod a_bound_slots_removal_refusals;
 
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.

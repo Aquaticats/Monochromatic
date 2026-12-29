@@ -1681,6 +1681,111 @@ fn a_clean_names_a_nested_repository_below_an_untracked_directory() {
 }
 
 /// What:
+///  A clean reads a nested repository whose directory name is not UTF-8 by its bytes
+///  and logs its branch tips,
+///  and a nested repository whose references cannot be read says so instead of an empty list.
+/// Why:
+///  A repository path decoded to replacement characters names no `.git` entry,
+///  so the reader found nothing and wrote `"refs":[]` although nothing was read.
+#[cfg(unix)]
+#[test]
+fn a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_cannot_be_read() {
+    if !in_a_fixture_root_taking_any_name(
+        "discard::a_clean_reads_a_nested_repository_whose_name_is_not_utf8_and_says_when_refs_cannot_be_read",
+    ) {
+        return;
+    }
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+    let non_utf8_fixture: Fixture = fixture("discard-clean-nested-non-utf8");
+    let work: LinkedWorktree =
+        repository_with_a_linked_worktree(&non_utf8_fixture, "repo", b"nested/\n");
+    let name: OsString = OsString::from_vec(b"bad-\xff".to_vec());
+    let nested: PathBuf = work.linked.join("nested").join(&name);
+    std::fs::create_dir_all(nested.as_path()).expect("the nested repository's directory");
+    git(
+        &non_utf8_fixture,
+        nested.as_path(),
+        &["init", "--quiet", "--initial-branch=inner"],
+    );
+    std::fs::write(nested.join("tracked.txt"), b"committed\n").expect("nested tracked file");
+    git(
+        &non_utf8_fixture,
+        nested.as_path(),
+        &["add", "--", "tracked.txt"],
+    );
+    git(
+        &non_utf8_fixture,
+        nested.as_path(),
+        &["commit", "--quiet", "--message=inner"],
+    );
+    let tip: String = nested_repository_tip(&non_utf8_fixture, nested.as_path());
+    let before: usize = audit_lines_of(work.repo.as_path()).len();
+    let observed: Observed = run_wrapped(
+        &non_utf8_fixture,
+        work.linked.as_path(),
+        &["clean", "-f", "-f", "-d", "-X"],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(
+        !nested.exists(),
+        "the clean left the nested repository where Git deletes it"
+    );
+    let line: String =
+        clean_allowed_audit_line(audit_lines_since(work.repo.as_path(), before).as_slice());
+    let mut path_bytes: Vec<u8> = b"nested/".to_vec();
+    path_bytes.extend_from_slice(name.as_encoded_bytes());
+    let shown: String = String::from_utf8_lossy(path_bytes.as_slice()).into_owned();
+    assert_eq!(
+        nested_repository_tip_of(line.as_str(), shown.as_str(), "refs/heads/inner"),
+        tip,
+        "the audit line names the tip of a repository whose directory name is not UTF-8: {line}"
+    );
+    remove(&non_utf8_fixture);
+
+    let bare_fixture: Fixture = fixture("discard-clean-nested-bare-refs");
+    let bare_work: LinkedWorktree =
+        repository_with_a_linked_worktree(&bare_fixture, "repo", b"nested/\n");
+    let bare: PathBuf = bare_work.linked.join("nested/bare.git");
+    std::fs::create_dir_all(bare.as_path()).expect("the bare repository's directory");
+    git(
+        &bare_fixture,
+        bare.as_path(),
+        &["init", "--bare", "--quiet", "--initial-branch=inner"],
+    );
+    let bare_before: usize = audit_lines_of(bare_work.repo.as_path()).len();
+    let bare_observed: Observed = run_wrapped(
+        &bare_fixture,
+        bare_work.linked.as_path(),
+        &["clean", "-f", "-f", "-d", "-X"],
+    );
+    assert_eq!(bare_observed.code, Some(0), "{}", stderr_of(&bare_observed));
+    assert!(
+        !bare.exists(),
+        "the clean left the bare nested repository where Git deletes it"
+    );
+    let bare_line: String = clean_allowed_audit_line(
+        audit_lines_since(bare_work.repo.as_path(), bare_before).as_slice(),
+    );
+    let entry: serde_json::Value = nested_repositories_of(bare_line.as_str())
+        .into_iter()
+        .find(|repository| return repository["path"].as_str() == Some("nested/bare.git"))
+        .unwrap_or_else(|| panic!("nested/bare.git missing from {bare_line}"));
+    assert_eq!(
+        entry["refs"].as_str(),
+        Some("cannot be read"),
+        "a repository whose references cannot be read says so: {bare_line}"
+    );
+    assert!(
+        entry["why"]
+            .as_str()
+            .is_some_and(|why| return !why.is_empty()),
+        "the unreadable repository carries a reason: {bare_line}"
+    );
+    remove(&bare_fixture);
+}
+
+/// What:
 ///  A clean whose typed dry run never answered stops and keeps the nested repository where it is.
 /// Why:
 ///  A read that ended without an exit status says nothing about what Git would delete,
@@ -1853,6 +1958,98 @@ fn an_interactive_clean_keeps_a_nested_repository_by_one_force() {
         "untracked user data\n"
     );
     remove(&fixture);
+}
+
+/// What:
+///  An interactive clean in a repository the worktree policy does not guard does not promise
+///  the naming and log its non-interactive clean leaves out there.
+/// Why:
+///  The notice must say what the same clean without `-i` does:
+///  a repository whose settings turn `linked-worktree-only` off,
+///  or that is exempt,
+///  is deleted
+///  with no line naming it and no audit entry for its branch tips.
+#[test]
+fn an_interactive_clean_without_the_worktree_policy_does_not_promise_naming_or_logging() {
+    for (name, exempt) in [
+        ("discard-clean-interactive-policy-off", false),
+        ("discard-clean-interactive-exempt", true),
+    ] {
+        let fixture: Fixture = fixture(name);
+        let work: LinkedWorktree =
+            repository_with_a_linked_worktree(&fixture, "repo", b"nested/\ncache/\n");
+        let nested: PathBuf = nested_repository_at(&fixture, work.linked.as_path(), "nested");
+        if !exempt {
+            std::fs::write(
+                work.linked
+                    .join("monochromatic-git-policy-cli.config.jsonc"),
+                b"{ \"policies\": { \"linked-worktree-only\": \"off\" } }\n",
+            )
+            .expect("settings that turn the policy off");
+        }
+        let mut quitting: std::process::Command = wrapped(&fixture);
+        quitting
+            .current_dir(work.linked.as_path())
+            .args(["clean", "-i", "-f", "-f", "-d", "-X"]);
+        if exempt {
+            quitting.env("UV_CACHE_DIR", fixture.root.as_os_str());
+        }
+        let quit: Observed = observe(&mut quitting, b"q\n");
+        assert_eq!(quit.code, Some(0), "{name}: {}", stderr_of(&quit));
+        let said: String = stderr_of(&quit);
+        assert!(
+            said.contains("nested"),
+            "{name}: the notice names the repository the clean keeps: {said}"
+        );
+        assert!(
+            said.contains("Git deletes it"),
+            "{name}: the notice says the non-interactive clean deletes it: {said}"
+        );
+        assert!(
+            !said.contains("logs its path and branch tips"),
+            "{name}: the notice promised a log the policy does not write: {said}"
+        );
+        assert!(
+            !said.contains("names it on standard error"),
+            "{name}: the notice promised a name the policy does not print: {said}"
+        );
+        assert!(
+            said.contains("names nothing on standard error"),
+            "{name}: the notice says the wrapper names nothing there: {said}"
+        );
+        assert!(
+            nested.join("untracked.txt").exists(),
+            "{name}: quitting deletes nothing"
+        );
+        // The non-interactive clean this notice speaks of deletes the repository with no name and no nested log.
+        let before: usize = audit_lines_of(work.repo.as_path()).len();
+        let mut deleting: std::process::Command = wrapped(&fixture);
+        deleting
+            .current_dir(work.linked.as_path())
+            .args(["clean", "-f", "-f", "-d", "-X"]);
+        if exempt {
+            deleting.env("UV_CACHE_DIR", fixture.root.as_os_str());
+        }
+        let deleted: Observed = observe(&mut deleting, b"");
+        assert_eq!(deleted.code, Some(0), "{name}: {}", stderr_of(&deleted));
+        assert!(
+            !nested.exists(),
+            "{name}: the non-interactive clean deletes the nested repository"
+        );
+        assert!(
+            !stderr_of(&deleted).contains(&deleted_nested_repository_notice("nested")),
+            "{name}: the non-interactive clean names the repository: {}",
+            stderr_of(&deleted)
+        );
+        let lines: Vec<String> = audit_lines_since(work.repo.as_path(), before);
+        assert!(
+            lines.iter().all(|line| {
+                return !line.contains("nestedRepositories");
+            }),
+            "{name}: the non-interactive clean logged nested repositories: {lines:?}"
+        );
+        remove(&fixture);
+    }
 }
 
 //endregion

@@ -10,7 +10,7 @@
 //!  whose index copy and worktree files hold only the conflict Git recorded;
 //!  the real checkout,
 //!  its index and its rerere cache are never written.
-//!  A path whose bytes differ from that result,
+//!  A path whose bytes or mode or type differ from that result,
 //!  or that cannot be compared at all,
 //!  is the person's work.
 //!
@@ -61,6 +61,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_abort_discard_rerere_listings::{
     copy_cache_entry,
     merge_rr_mapping,
+    paths_whose_mode_differs,
     real_cache_entry,
     unmerged_paths,
 };
@@ -123,7 +124,8 @@ fn recorded_rerere_paths(
     if std::fs::symlink_metadata(real_cache.as_path()).is_err() {
         return None;
     }
-    let unmerged: Vec<Vec<u8>> = unmerged_paths(facts)?;
+    let unmerged: Vec<Vec<u8>> = unmerged_paths(facts, root)?;
+    let mode_changed: Vec<Vec<u8>> = paths_whose_mode_differs(facts)?;
     let scratch: PathBuf = prepare_repository_scratch(common_dir, SCRATCH_PLACES).ok()?;
     let name: String = format!("rerere-abort-{}", random_uuid().unwrap_or_default());
     let tree: PathBuf = scratch.join(name);
@@ -179,6 +181,9 @@ fn recorded_rerere_paths(
     }
     let mut excused: Vec<Vec<u8>> = Vec::new();
     for candidate in candidates {
+        if mode_changed.contains(candidate) {
+            continue;
+        }
         let Some(native) = path_from_git_bytes(candidate.as_slice()) else {
             continue;
         };

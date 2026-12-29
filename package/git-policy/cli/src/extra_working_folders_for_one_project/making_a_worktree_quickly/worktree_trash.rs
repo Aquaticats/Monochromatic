@@ -98,7 +98,6 @@ use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_s
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::reopen_trash;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest;
 
 use set_aside_entries::{
@@ -192,22 +191,29 @@ fn kept_trash_of(
     stage: &Path,
     source_root: &Path,
 ) -> Option<TrashManifest> {
-    let listing = std::fs::read_dir(stage.join(TRASH_PARENT)).ok()?;
-    for entry in listing.flatten() {
-        let name: String = entry.file_name().to_str()?.to_string();
-        if !is_trash_name(name.as_str())
-            || !entry.path().is_dir()
-            || source_root.join(TRASH_PARENT).join(name.as_str()).exists()
+    let mut chosen: Option<TrashManifest> = None;
+    for manifest in worktree_trash_own_manifest::all_below(stage) {
+        if !manifest.kept
+            || source_root
+                .join(TRASH_PARENT)
+                .join(manifest.name.as_str())
+                .exists()
         {
             continue;
         }
-        if let Some(manifest) = worktree_trash_own_manifest::read(stage, name.as_str())
-            && manifest.kept
-        {
-            return Some(manifest);
+        let better: bool = match &chosen {
+            None => true,
+            Some(was) => match (manifest.copied_git.is_some(), was.copied_git.is_some()) {
+                (false, true) => true,
+                (true, false) => false,
+                _ => manifest.name.as_str() < was.name.as_str(),
+            },
+        };
+        if better {
+            chosen = Some(manifest);
         }
     }
-    return None;
+    return chosen;
 }
 
 /// The one leave-out body.
@@ -259,8 +265,13 @@ fn prune_snapshot_with(
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());
+    let existing: Option<TrashManifest> = if source.trash_ignored {
+        kept_trash_of(stage, source.root.as_path())
+    } else {
+        None
+    };
+    let previous: Option<TrashManifest> = existing.clone();
     let trash: Option<Trash> = if source.trash_ignored {
-        let existing: Option<TrashManifest> = kept_trash_of(stage, source.root.as_path());
         let opened: Result<Trash, String> = match existing {
             Some(manifest) => reopen_trash(&root, &manifest),
             None => make_trash(&root),
@@ -286,11 +297,15 @@ fn prune_snapshot_with(
         };
         worktree_folder_paths.push(relative.to_path_buf());
     }
+    let initial_entries = match &previous {
+        Some(manifest) => manifest.entries.clone(),
+        None => Vec::new(),
+    };
     let mut aside: Aside = Aside {
         root,
         stage: stage.to_path_buf(),
         trash,
-        entries: Vec::new(),
+        entries: initial_entries,
         count: 0,
         worktree_folders: worktree_folder_paths,
     };
@@ -343,10 +358,32 @@ fn prune_snapshot_with(
     );
     note("leaveOutMoves", &aside.count.to_string());
     let count: usize = aside.count;
+    let discard_when_empty: bool = previous.is_none();
     let manifest: Option<TrashManifest> = match aside.trash {
-        Some(made) => match made.finish(aside.entries) {
+        Some(made) => match made.finish(aside.entries, discard_when_empty) {
             Some(mut finished) => {
-                finished.inherited = inherited_into_trash;
+                match &previous {
+                    Some(was) => {
+                        finished.kept = was.kept;
+                        finished.copied_git = was.copied_git;
+                        // What: the written entry indices go on with the entries they name.
+                        // Why:  the repeated add appends behind the entries it reopened, so each recorded index still names its writer's file.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // finished.writtenIndices = was.writtenIndices;
+                        // ```
+                        finished.written_indices = was.written_indices.clone();
+                        finished.inherited = if was.inherited == was.entries.len() {
+                            was.inherited.saturating_add(inherited_into_trash)
+                        } else {
+                            was.inherited
+                        };
+                    }
+                    None => {
+                        finished.inherited = inherited_into_trash;
+                    }
+                }
                 Some(finished)
             }
             None => None,

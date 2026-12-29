@@ -347,6 +347,8 @@ fn serves_as_the_door_client_fixture() {
     if mode == "hold" {
         let mut stream = TcpStream::connect(address).expect("the holder connects");
         let _ = stream.write_all(&request);
+        // The file tells the test that this connection stands.
+        fs::write(&response_path, "connected").expect("the holder says that it is connected");
         loop {
             std::thread::sleep(Duration::from_secs(1));
         }
