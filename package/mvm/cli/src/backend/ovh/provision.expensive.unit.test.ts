@@ -71,10 +71,16 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   OVH_KEYS_ABSENT_VARIABLE,
+  OVH_PERMISSION_ABSENT_VARIABLE,
   howToGoOnWithoutAnAbsentNeed,
 } from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 //region Names
+
+/**
+ Environment variable a person sets to authorize this billed test explicitly.
+ */
+const LIVE_TEST_ENV = 'MVM_OVH_LIVE_TEST';
 
 /**
  The five names this test needs, in the order the backend requires them.
@@ -113,9 +119,10 @@ const ASKED_MEMORY_GIB = 4;
 //endregion Names
 
 /**
- What the live run needs: every one of the five names, from the environment or the encrypted store.
+ What the live run needs: a person's explicit permission for a billed instance, then every one of the five names, from
+ the environment or the encrypted store. The names alone permit nothing: every run on this computer finds them.
 
- @returns the lack naming each name not found, or nothing when all are there
+ @returns the lack of the permission or of each name not found, or nothing when all are there
 
  @example
  ```ts
@@ -123,6 +130,14 @@ const ASKED_MEMORY_GIB = 4;
  ```
  */
 async function probeTheKeys(): Promise<NeedProbe> {
+  if (process.env[LIVE_TEST_ENV] !== '1') {
+    return {
+      lack: {
+        reason: `${LIVE_TEST_ENV} is not 1, so nobody has permitted a billed OVHcloud instance`,
+        variable: OVH_PERMISSION_ABSENT_VARIABLE,
+      },
+    };
+  }
   await loadBackendCredentials({ kind: 'ovh', },);
   /**
    The names neither the environment nor the store holds.
@@ -148,7 +163,7 @@ async function probeTheKeys(): Promise<NeedProbe> {
 }
 
 /**
- Whether the run has the keys, asked before the test is named.
+ Whether the run has the permission and the keys, asked before the test is named.
  */
 const KEYS = await probeTheKeys();
 
