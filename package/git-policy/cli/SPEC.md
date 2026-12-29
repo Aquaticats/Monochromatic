@@ -8506,6 +8506,17 @@ whether the commit service's own removal or another typed removal holds it;
 when that holder ends with the worktree gone and its registration ended the typed removal answers exit code 0 in one line naming the removal that did it,
 when that holder ends and the worktree still stands the typed removal takes the claim and does its own work,
 and when the bound passes the refusal names the owner's process and claim file and how long it waited.
+A removal that waited looks at the worktree again once it holds the claim and before it unmounts anything
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_checking_under_the_claim.rs`):
+it reads the slot's record and the mount anew,
+because the command that takes a removal back can have mounted the clone meanwhile,
+makes the refusals an unforced removal makes before the claim,
+and asks what Git work the removal would destroy,
+so a file or a commit made while it waited is kept.
+A mount table that cannot be read then refuses too.
+A removal that waited for nothing makes no second look,
+and a forced one asks nothing there,
+as before the claim.
 An add,
 a settling,
 a conversion or a claim that does not name a removal is refused at once with the owner's process and claim file named,
@@ -8950,6 +8961,10 @@ and a holder the scan before a snapshot delete sees.
 The while begins at the first block and is one for the whole removal,
 and one line says then what is waited for.
 Each new unmount request has a nonce of its own.
+Before each further unmount request the removal makes the same second look as after a wait for the claim,
+because a program that held the worktree can write a file before it leaves;
+a refusal there leaves the clone mounted,
+gives the claim back and writes no removal record.
 Two forces do not wait,
 because the forced act ends the holders and waits for itself,
 and the commit service does not wait,

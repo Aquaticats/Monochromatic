@@ -574,7 +574,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-program-refuses-the-mark",
     ),
     (
-        "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs",
+        "extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/a_worktrees_cleanliness_sentence.rs",
         19,
         "an-option-or-its-value",
     ),

@@ -3455,6 +3455,54 @@ fn a_cancel_mounting_the_copy_back_during_the_wait_keeps_a_written_file() {
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 
+/// A mount table that cannot be read.
+struct AMountTableNobodyCanRead;
+
+impl MountedDatasets for AMountTableNobodyCanRead {
+    fn mounted_datasets(&self) -> Result<Vec<MountedDatasetInstance>, String> {
+        return Err(String::from("the mount table went away"));
+    }
+
+    fn mount_holding(
+        &self,
+        _path: &Path,
+    ) -> Result<Option<MountHoldingAPath>, String> {
+        return Ok(None);
+    }
+}
+
+/// What:
+///  The mount table cannot be read after the wait:
+///  an unforced removal keeps the worktree and says why,
+///  and a forced one asks nothing.
+#[test]
+fn a_mount_table_nobody_can_read_after_the_wait_keeps_the_worktree_unforced() {
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-cancelled-mount");
+    let cleanliness = ACleanlinessOfTheSlotFile;
+    let unforced = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
+    let said: String =
+        super::super::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            &unforced,
+            SLOT,
+            &AMountTableNobodyCanRead,
+        )
+        .expect_err("an unread mount table keeps the worktree");
+    assert!(
+        said.contains("the mount table went away") && said.contains("Nothing was removed"),
+        "{said}"
+    );
+    let forced = a_typed_request(&fixture, &cleanliness, RemovalForce::of_count(1));
+    assert_eq!(
+        super::super::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            &forced,
+            SLOT,
+            &AMountTableNobodyCanRead,
+        ),
+        Ok(())
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
 /// What:
 ///  A file written while another removal holds the claim keeps the worktree when the typed removal takes it,
 ///  unforced,
@@ -3549,8 +3597,6 @@ fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
         .expect("the trash manifest");
         holder.release();
     }));
-    let first = refusals_before_the_removal(&request, true, &binding, SLOT, &None)
-        .expect("the check before the claim refuses the writer's trash file");
     let looks = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let unmount = a_done_unmount(&fixture);
     let result = complete_the_typed_removal_under_the_claim(
@@ -3562,6 +3608,8 @@ fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
         &looks,
     );
     let stop = result.expect_err("the writer's trash file keeps the worktree under the claim");
+    let first = refusals_before_the_removal(&request, true, &binding, SLOT, &None)
+        .expect("the check before the claim refuses the writer's trash file");
     assert!(matches!(stop, RemovalStop::WorktreeKept(_)), "{stop:?}");
     assert!(
         first.stderr.contains("files a worktree add set aside")
@@ -3771,12 +3819,13 @@ fn a_file_written_during_the_unmount_wait_keeps_the_copy_mounted_and_writes_no_r
         stop.message()
     );
     assert_eq!(unmount.calls.get(), 1, "the second unmount try did not run");
-    assert!(
-        super::super::worktree_removal_checking_under_the_claim::the_clone_is_mounted_at_the_slot(
+    assert_eq!(
+        super::super::worktree_removal_checking_under_the_claim::whether_the_clone_is_mounted_at_the_slot(
             &the_fixture_binding(&fixture),
             &mounts,
             fixture.slot_path.as_path(),
         ),
+        Ok(true),
         "the copy is still mounted at its slot"
     );
     assert_eq!(

@@ -381,6 +381,13 @@ fn complete_the_typed_removal(
         clone: fixture.clone(),
         slot: slot_path.clone(),
     };
+    let check = || {
+        return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
+            &request,
+            SLOT,
+            &mounts,
+        );
+    };
     let input: RemovalCompletion<'_> = RemovalCompletion {
         entry: &at,
         reads,
@@ -400,13 +407,6 @@ fn complete_the_typed_removal(
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         after_a_wait: Some(&check),
-    };
-    let check = || {
-        return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
-            &request,
-            SLOT,
-            &mounts,
-        );
     };
     let removed = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_recorded_binding(
         common.as_path(),

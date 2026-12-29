@@ -11926,11 +11926,6 @@
         "copying_ignored_files_into_a_stage",
         "worktree_copy_settling"
       ],
-      "worktree_copy_source_still_being_filled": [
-        "cli",
-        "copying_ignored_files_around_one_git_command",
-        "worktree_copy_source_still_being_filled"
-      ],
       "worktree_copy_stage": [
         "cli",
         "copying_ignored_files_into_a_stage",

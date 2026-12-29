@@ -31,8 +31,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
-    MountRows,
+    CloneMount,
+    clone_mount_of,
     read_mount_rows,
+    slot_mount_of,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
     BindingReading,
@@ -46,35 +48,41 @@ use std::path::Path;
 
 /// What:
 ///  Whether the binding record's clone stands mounted at its own slot,
-///  read from the mount table under the removal's claim.
+///  read from the mount table under the removal's claim,
+///  or why nobody can tell.
 /// Why:
 ///  A removal that waited for another removal or a cancel must see the mount left now,
 ///  so a copy mounted back while it waited is read as a worktree.
+///  A table that cannot be read says nothing about a file written meanwhile,
+///  so the removal refuses instead of taking the clone for unmounted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theCloneIsMountedAtItsSlot(binding, mounts, slot) // true | false
+/// whetherTheCloneIsMountedAtTheSlot(binding, mounts, slot) // true | false, throws the reason
 /// ```
-pub(crate) fn the_clone_is_mounted_at_the_slot(
+pub(super) fn whether_the_clone_is_mounted_at_the_slot(
     binding: &BindingReading,
     mounts: &dyn MountedDatasets,
     slot: &Path,
-) -> bool {
+) -> Result<bool, String> {
     let BindingReading::Record(record) = binding else {
-        return false;
+        return Ok(false);
     };
-    let MountRows::Rows(rows) = read_mount_rows(mounts) else {
-        return false;
+    return match clone_mount_of(
+        &read_mount_rows(mounts),
+        &slot_mount_of(mounts, slot),
+        record.clone_dataset.as_str(),
+        slot,
+    ) {
+        CloneMount::AtItsSlot => Ok(true),
+        CloneMount::Unreadable {
+            reason,
+        } => Err(format!(
+            "monochromatic-git-policy-cli: refusing to remove the worktree {}: this command waited, and the mount table could not be read afterwards ({reason}), so nobody looked for a file written meanwhile. Nothing was removed. Run the same command again.",
+            slot.display()
+        )),
+        _somewhere_else => Ok(false),
     };
-    for row in &rows {
-        if row.dataset == record.clone_dataset
-            && row.mount_point == slot
-            && row.shows_the_datasets_own_root()
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What:
@@ -96,16 +104,19 @@ pub(crate) fn the_refusals_after_a_wait(
     slot: &str,
     mounts: &dyn MountedDatasets,
 ) -> Result<(), String> {
+    if request.force.is_given() {
+        return Ok(());
+    }
     let binding: BindingReading =
         read_binding_reading(home_folder(request.common_dir).as_path(), slot);
     let mounted_at_slot: bool =
-        the_clone_is_mounted_at_the_slot(&binding, mounts, request.target);
+        whether_the_clone_is_mounted_at_the_slot(&binding, mounts, request.target)?;
     if let Some(answer) =
         refusals_before_the_removal(request, mounted_at_slot, &binding, slot, &None)
     {
         return Err(answer.stderr.trim_end_matches('\n').to_string());
     }
-    if request.force.is_given() || !mounted_at_slot {
+    if !mounted_at_slot {
         return Ok(());
     }
     let BindingReading::Record(record) = &binding else {
@@ -117,15 +128,13 @@ pub(crate) fn the_refusals_after_a_wait(
     let Some(context) = request.cleanliness.git_context() else {
         return Ok(());
     };
-    if let Some(why) =
-        git_work_it_would_destroy(
-            context,
-            request.common_dir,
-            request.target,
-            registration.as_path(),
-            false,
-        )
-    {
+    if let Some(why) = git_work_it_would_destroy(
+        context,
+        request.common_dir,
+        request.target,
+        registration.as_path(),
+        false,
+    ) {
         return Err(typed_refusal(request.target, why.as_str()));
     }
     return Ok(());
@@ -152,7 +161,8 @@ pub(super) struct CompleteTheBoundClonesRemoval<'request, 'slot, 'sources> {
 
 impl TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_, '_> {
     fn run(&self) -> TheRemovalAnswer {
-        let check = || return the_refusals_after_a_wait(self.request, self.slot.as_str(), self.mounts);
+        let check =
+            || return the_refusals_after_a_wait(self.request, self.slot.as_str(), self.mounts);
         return complete_the_bound_clones_removal(
             self.request.common_dir,
             self.slot.as_str(),

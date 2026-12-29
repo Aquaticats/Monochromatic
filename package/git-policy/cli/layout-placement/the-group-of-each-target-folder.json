@@ -288,6 +288,7 @@
         "naming_a_copy_made_ahead_and_asking_the_service_for_one",
         "planning_a_worktree_add_and_what_git_made",
         "printing_the_zfs_route_section_from_one_gather_of_facts",
+        "reading_an_unfinished_copy_of_ignored_files",
         "reading_and_parsing_one_attributes_file",
         "reading_attribute_files_and_proving_removal_cleanliness",
         "reading_the_ignored_files_and_stage_containers_standing_in_the_tree",
@@ -701,6 +702,13 @@
       "stands_under": "waits_logs_names_and_checksums_used_everywhere",
       "why": "Holds child_class, the push deadline settings and wait_ceilings, how long the program waits, which is this shelf's first sentence, and the map of 2026-11-07 put it here.",
       "what_it_holds": "The kinds of Git step, the longest waits, and the push deadline setting."
+    },
+    "cli/reading_an_unfinished_copy_of_ignored_files": {
+      "crate": "cli",
+      "folder": "reading_an_unfinished_copy_of_ignored_files",
+      "stands_under": "extra_working_folders_for_one_project",
+      "why": "Holds the records of a copy of ignored files that did not finish. The copy of ignored files writes them and the removal of a worktree asks them, so they stand below both and neither of the two folders uses the other.",
+      "what_it_holds": "Reads the records of a copy of ignored files that did not finish, where the worktree each one names stands now, and whether a worktree is still being filled."
     },
     "cli/reading_attribute_files_and_proving_removal_cleanliness": {
       "crate": "cli",

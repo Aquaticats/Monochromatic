@@ -194,7 +194,9 @@ pub(crate) fn complete_after_check_for_the_order(
         }
     };
     let check_is_made: bool = !matches!(purpose, ClaimPurpose::Removal)
-        || wait.as_ref().is_some_and(TheWaitForAHolderToLeave::did_wait);
+        || wait
+            .as_ref()
+            .is_some_and(TheWaitForAHolderToLeave::did_wait);
     if check_is_made {
         check().map_err(a_kept_worktree)?;
     }
