@@ -3284,7 +3284,7 @@ fn the_claim_is_released(fixture: &RemovalFixture) -> bool {
 ///  and the removal that waited must not destroy the file another program wrote while it waited.
 #[test]
 fn a_file_written_during_the_wait_keeps_the_worktree_unforced() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-file-written");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-file-written");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
@@ -3340,7 +3340,7 @@ fn a_file_written_during_the_wait_keeps_the_worktree_unforced() {
 ///  a removal that waited must meet the same refusal and keep that only copy.
 #[test]
 fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-trash-written");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-trash-written");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
@@ -3414,7 +3414,7 @@ fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
 ///  so the second look must not refuse one.
 #[test]
 fn an_ordinary_ignored_file_written_during_the_wait_is_treated_as_before_the_claim() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-ignored-file");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-ignored-file");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
@@ -3450,7 +3450,7 @@ fn an_ordinary_ignored_file_written_during_the_wait_is_treated_as_before_the_cla
 ///  and the force the person did not give keeps it mounted and whole.
 #[test]
 fn a_program_that_entered_during_the_wait_and_still_runs_refuses() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-process");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-process");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
@@ -3509,7 +3509,7 @@ fn a_program_that_entered_during_the_wait_and_still_runs_refuses() {
 ///  so a clean slot still goes.
 #[test]
 fn nothing_written_during_the_wait_is_removed_as_now() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-nothing-written");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-nothing-written");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
@@ -3536,7 +3536,7 @@ fn nothing_written_during_the_wait_is_removed_as_now() {
 ///  so it must pass the same refusal after it.
 #[test]
 fn with_force_a_file_written_during_the_wait_does_not_keep_the_worktree() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-force");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-force");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::of_count(1));
     let binding = the_fixture_binding(&fixture);
@@ -3565,7 +3565,7 @@ fn with_force_a_file_written_during_the_wait_does_not_keep_the_worktree() {
 ///  so the check under the claim must skip it too and not stop a resumed removal.
 #[test]
 fn a_resumed_unmounted_removal_is_not_stopped_by_a_check_it_would_not_have_met() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("under-claim-resumed-unmounted");
+    let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-resumed-unmounted");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
     let binding = the_fixture_binding(&fixture);
