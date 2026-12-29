@@ -113,7 +113,9 @@ fn a_compile_script_checks_each_changed_package_once_and_names_it() {
             "{package} clippy line in {script}"
         );
         assert!(
-            script.contains(format!("cargo fmt --manifest-path {package}/Cargo.toml -- --check").as_str()),
+            script.contains(
+                format!("cargo fmt --manifest-path {package}/Cargo.toml -- --check").as_str()
+            ),
             "{package} format command in {script}"
         );
     }

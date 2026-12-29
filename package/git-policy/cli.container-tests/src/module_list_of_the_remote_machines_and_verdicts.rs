@@ -548,6 +548,10 @@ pub mod remote_try_reds;
 #[path = "remote_try_verdict.rs"]
 pub mod remote_try_verdict;
 
+/// The verdict's reading of red format and Clippy package lines.
+#[path = "remote_try_verdict_red_checks.rs"]
+pub mod remote_try_verdict_red_checks;
+
 /// Renting the machine of one try from the provider with room.
 #[path = "remote_try_providers.rs"]
 pub mod remote_try_providers;

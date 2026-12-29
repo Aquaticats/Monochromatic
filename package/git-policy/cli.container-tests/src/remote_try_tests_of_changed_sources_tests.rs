@@ -254,13 +254,12 @@ fn a_changed_library_file_names_its_rust_package() {
         "package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs",
         "README.md",
     ]);
-    let packages: Vec<String> =
-        crate::remote_try_changed_source_files::changed_packages_of(
-            &git,
-            root.as_str(),
-            "the-commit",
-        )
-        .expect("the changed packages read");
+    let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
+        &git,
+        root.as_str(),
+        "the-commit",
+    )
+    .expect("the changed packages read");
     assert_eq!(
         packages,
         vec![String::from(
@@ -273,17 +272,13 @@ fn a_changed_library_file_names_its_rust_package() {
 fn a_changed_wrapper_file_names_only_the_wrapper_package() {
     let root: String = repository_root();
     let git: FixedGit = git_with_changed_paths(&[PHASE_SOURCE]);
-    let packages: Vec<String> =
-        crate::remote_try_changed_source_files::changed_packages_of(
-            &git,
-            root.as_str(),
-            "the-commit",
-        )
-        .expect("the changed packages read");
-    assert_eq!(
-        packages,
-        vec![String::from("package/git-policy/cli")]
-    );
+    let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
+        &git,
+        root.as_str(),
+        "the-commit",
+    )
+    .expect("the changed packages read");
+    assert_eq!(packages, vec![String::from("package/git-policy/cli")]);
 }
 
 #[test]
