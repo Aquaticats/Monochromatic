@@ -1854,6 +1854,14 @@ fn a_push_of_a_branch_following_another_name_repairs_its_own_tracking_reference(
         tip,
         "the repaired reference names the pushed commit"
     );
+    let remote_refs_after: BTreeMap<String, String> = remote_refs(&remote);
+    assert_eq!(
+        remote_refs_after
+            .get("refs/heads/feature")
+            .map(String::as_str),
+        Some(tip.as_str()),
+        "the remote's branch holds the pushed commit"
+    );
     remove(&root);
 }
 
