@@ -15,7 +15,7 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 
 #[test]
-fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves() {
+fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves_to_set_aside() {
     let root: PathBuf = fixture("move-gone-path");
     let clone: PathBuf = root.join("clone");
     let trash_path: PathBuf = clone.join(".claude").join("cli-git-trash").join("t");
