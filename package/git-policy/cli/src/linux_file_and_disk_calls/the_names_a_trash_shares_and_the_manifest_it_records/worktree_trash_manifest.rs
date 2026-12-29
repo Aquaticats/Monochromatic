@@ -339,18 +339,19 @@ impl TrashManifest {
                 "the record of the trash {name} says more entries were inherited than it records"
             ));
         }
-        if let Some(index) = written_indices
-            .iter()
-            .find(|index| **index >= entries.len())
-        {
-            return Err(format!(
-                "the record of the trash {name} names the written entry {index}, which it does not record"
-            ));
+        for index in &written_indices {
+            if *index >= entries.len() {
+                return Err(format!(
+                    "the record of the trash {name} names the written entry {index}, which it does not record"
+                ));
+            }
         }
-        if let Some(index) = written_indices.iter().find(|index| **index < inherited) {
-            return Err(format!(
-                "the record of the trash {name} names the inherited entry {index} as written"
-            ));
+        for index in &written_indices {
+            if *index < inherited {
+                return Err(format!(
+                    "the record of the trash {name} names the inherited entry {index} as written"
+                ));
+            }
         }
         return Ok(TrashManifest {
             name: name.to_string(),

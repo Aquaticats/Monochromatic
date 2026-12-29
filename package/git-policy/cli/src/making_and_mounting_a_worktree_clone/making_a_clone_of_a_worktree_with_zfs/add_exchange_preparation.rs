@@ -289,9 +289,7 @@ fn write_the_pointer_entry(
             // ```ts
             // updated.writtenIndices = updated.writtenIndices.filter((index) => index < updated.entries.length);
             // ```
-            updated
-                .written_indices
-                .retain(|index| *index < updated.entries.len());
+            updated.written_indices.truncate(updated.entries.len());
             updated.copied_git = Some(copied);
             write_the_manifest_atomically(trash, &updated)?;
             if let Err(error) = root.sync_all() {

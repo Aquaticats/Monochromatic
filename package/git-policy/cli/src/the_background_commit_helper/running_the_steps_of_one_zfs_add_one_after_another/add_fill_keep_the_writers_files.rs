@@ -70,9 +70,13 @@ fn differing_paths(
     };
     let commit_files: HashMap<Vec<u8>, CommitFile> = commit_files_of(input, format);
     if let Ok(root) = open_root(input.clone_root) {
-        paths.retain(|path| {
-            return !same_as_commit_at(&root, path.as_slice(), &commit_files, format);
-        });
+        let mut kept: Vec<Vec<u8>> = Vec::new();
+        for path in paths {
+            if !same_as_commit_at(&root, path.as_slice(), &commit_files, format) {
+                kept.push(path);
+            }
+        }
+        paths = kept;
     }
     return Ok(paths);
 }
@@ -87,8 +91,10 @@ fn differing_paths_between(
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
-    let root: std::fs::File = open_root(clone_root)
-        .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
+    let root: std::fs::File = match open_root(clone_root) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the clone root cannot be opened ({error})")),
+    };
     // A place that cannot be opened tells nothing, and what no place can tell counts as written.
     let mut origins: Vec<std::fs::File> = Vec::new();
     for path in inherited_from {
@@ -137,9 +143,10 @@ fn differing_paths_between(
             continue;
         };
         let link_target: Option<Vec<u8>> = if kind == CapturedKind::Link {
-            read_link_at(parent, name.as_os_str())
-                .ok()
-                .map(|found| return found.as_os_str().as_bytes().to_vec())
+            match read_link_at(parent, name.as_os_str()) {
+                Ok(found) => Some(found.as_os_str().as_bytes().to_vec()),
+                Err(_unreadable) => None,
+            }
         } else {
             None
         };
@@ -192,11 +199,14 @@ fn under_any(
     path: &[u8],
     bases: &[Vec<u8>],
 ) -> bool {
-    return bases.iter().any(|base| {
+    for base in bases {
         let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-        return path == trimmed
-            || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
-    });
+        if path == trimmed || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Move each differing path into a new trash entry and say where it went.
@@ -232,12 +242,19 @@ fn set_aside_paths(
         Some(found) => found,
         None => make_a_trash(&root, clone_root)?,
     };
-    let claude: std::fs::File = open_directory_at(&root, OsStr::new(".claude"))
-        .map_err(|error| return format!("the clone's .claude cannot be opened ({error})"))?;
-    let parent: std::fs::File = open_directory_at(&claude, OsStr::new("cli-git-trash"))
-        .map_err(|error| return format!("the trash parent cannot be opened ({error})"))?;
-    let trash: std::fs::File = open_directory_at(&parent, OsStr::new(manifest.name.as_str()))
-        .map_err(|error| return format!("the trash cannot be opened ({error})"))?;
+    let claude: std::fs::File = match open_directory_at(&root, OsStr::new(".claude")) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the clone's .claude cannot be opened ({error})")),
+    };
+    let parent: std::fs::File = match open_directory_at(&claude, OsStr::new("cli-git-trash")) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the trash parent cannot be opened ({error})")),
+    };
+    let trash: std::fs::File = match open_directory_at(&parent, OsStr::new(manifest.name.as_str()))
+    {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the trash cannot be opened ({error})")),
+    };
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
