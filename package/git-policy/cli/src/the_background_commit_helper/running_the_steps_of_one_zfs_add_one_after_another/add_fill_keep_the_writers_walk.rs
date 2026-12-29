@@ -166,7 +166,7 @@ pub(crate) fn written_below_inherited(
         if meta.file_type().is_dir() {
             let snapshot_folder: bool = inherited
                 .as_ref()
-                .is_some_and(|found| found.file_type().is_dir());
+                .is_some_and(|found| return found.file_type().is_dir());
             if snapshot_folder || holds_an_ignored_path(at.as_slice(), ignored) {
                 let folder = match chain.directory(&names) {
                     Ok(found) => found,

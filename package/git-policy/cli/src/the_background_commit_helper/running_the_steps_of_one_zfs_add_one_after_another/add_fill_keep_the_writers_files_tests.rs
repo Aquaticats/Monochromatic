@@ -39,9 +39,7 @@ fn an_inherited_file(
 }
 
 /// The trash path of the first kept entry.
-fn first_kept(
-    manifest: &crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest
-) -> String {
+fn first_kept() -> String {
     return crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(0);
 }
 
@@ -77,7 +75,7 @@ fn a_new_file_below_an_inherited_untracked_folder_is_set_aside() {
                 .join(".claude")
                 .join("cli-git-trash")
                 .join(manifest.name.as_str())
-                .join(first_kept(&manifest))
+                .join(first_kept())
         )
         .expect("the kept bytes"),
         b"written during the add\n"
@@ -112,7 +110,7 @@ fn a_changed_inherited_untracked_file_is_set_aside() {
                 .join(".claude")
                 .join("cli-git-trash")
                 .join(manifest.name.as_str())
-                .join(first_kept(&manifest))
+                .join(first_kept())
         )
         .expect("the kept bytes"),
         b"changed during the add\n"
@@ -143,7 +141,7 @@ fn an_unchanged_inherited_untracked_file_stays_for_the_clean() {
     assert_eq!(
         set_aside_paths(clone.as_path(), None, paths.as_slice())
             .expect("nothing is moved")
-            .map(|manifest| manifest.name),
+            .map(|manifest| return manifest.name),
         None
     );
     assert!(clone.join("notes.txt").exists());
