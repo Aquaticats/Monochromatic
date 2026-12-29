@@ -35,7 +35,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
+    own_group,
+    spawn_owned,
+};
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -204,8 +207,10 @@ fn a_process_that_holds_an_address_for_a_control() {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let sleeper: Child =
-        spawn_owned(&mut sleep_command).expect("the child that holds the listening descriptor");
+    let sleeper: Child = sleep_command
+        .spawn()
+        .expect("the child that holds the listening descriptor");
+    own_group(&sleeper);
     println!("READY {}", sleeper.id());
     let _shown = std::io::stdout().flush();
     let _waited: std::io::Result<std::process::ExitStatus> = wait_within(sleeper, PATIENCE);
