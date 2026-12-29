@@ -284,7 +284,7 @@ fn start_holder(
             read > 0,
             "the holder ended before it held the address: {line}"
         );
-        if line.starts_with("READY") {
+        if line.contains("READY") {
             break;
         }
     }
