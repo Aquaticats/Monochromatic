@@ -264,8 +264,8 @@ fn a_later_attempt_leaves_the_text_of_the_earlier_one_in_the_log() {
 
 #[test]
 fn a_tests_try_prepares_a_btrfs_folder_and_sets_no_acknowledgement() {
-    let step: TryStep = try_step_of(&[String::from("tests"), String::from("worktree_trash")])
-        .expect("tests step");
+    let step: TryStep =
+        try_step_of(&[String::from("tests"), String::from("worktree_trash")]).expect("tests step");
     let script: String = guest_script_of(&step);
     assert!(script.contains("mkfs.btrfs --quiet"), "{script}");
     assert!(
@@ -280,11 +280,14 @@ fn a_tests_try_prepares_a_btrfs_folder_and_sets_no_acknowledgement() {
 
 #[test]
 fn a_try_whose_btrfs_folder_failed_ends_by_naming_what_was_left_out_and_why() {
-    let step: TryStep = try_step_of(&[String::from("tests"), String::from("worktree_trash")])
-        .expect("tests step");
+    let step: TryStep =
+        try_step_of(&[String::from("tests"), String::from("worktree_trash")]).expect("tests step");
     let script: String = guest_script_of(&step);
     assert!(script.contains("BTRFS LEFT OUT: %s"), "{script}");
-    assert!(script.contains("BTRFS CONTROLS LEFT OUT: %s (%s)"), "{script}");
+    assert!(
+        script.contains("BTRFS CONTROLS LEFT OUT: %s (%s)"),
+        "{script}"
+    );
     let reported_at: usize = script
         .find("BTRFS CONTROLS LEFT OUT: %s (%s)")
         .expect("the left-out summary line");

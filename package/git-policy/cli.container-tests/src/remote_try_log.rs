@@ -3,6 +3,12 @@
 //! the tests nextest ran,
 //! each failed test and its whole panic message.
 
+/// Import the record of btrfs controls a try left out and the reader of its summary lines.
+use crate::remote_try_btrfs_left_out::{
+    BtrfsLeftOut,
+    read_btrfs_left_out_line,
+};
+
 /// One line of a guest log that records a step and its status.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,6 +56,9 @@ pub struct LogReport {
     /// How many tests the cli.container-tests run reported,
     /// when its summary named a count.
     pub container_tests_run: Option<u64>,
+    /// The btrfs controls left out for want of a btrfs folder,
+    /// when the guest log named them.
+    pub btrfs_left_out: Option<BtrfsLeftOut>,
 }
 
 /// Remove terminal colour escapes from one log line.
@@ -253,6 +262,7 @@ pub fn log_report_of(text: &str) -> LogReport {
         if line.starts_with("```") {
             continue;
         }
+        read_btrfs_left_out_line(&mut report.btrfs_left_out, line);
         if let Some(record) = step_record_of(line) {
             let is_end: bool = record.name == "END";
             if record.name == "TESTS" {

@@ -212,6 +212,24 @@ fn print_reds(
     }
 }
 
+/// Print the btrfs controls left out when the guest could not make its btrfs folder.
+fn print_btrfs_left_out(report: &LogReport) {
+    let Some(left) = report.btrfs_left_out.as_ref() else {
+        return;
+    };
+    for control in &left.controls {
+        println!(
+            "  left out for want of Btrfs: {}",
+            mask_line(control.as_str())
+        );
+    }
+    println!(
+        "  btrfs controls left out: {} ({})",
+        left.count,
+        mask_line(left.reason.as_str())
+    );
+}
+
 /// Run one try call and answer its exit status.
 ///
 /// In TS you'd write (pseudocode):
@@ -250,8 +268,21 @@ pub fn run_try(
     let entries: Vec<RedEntry> = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE)?;
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     print_reds(&report, entries.as_slice(), &verdict);
+    print_btrfs_left_out(&report);
     println!("whole log: {log_path}");
-    println!("end: {}", if verdict.ok { "green" } else { "not green" });
+    let end_word: String = if verdict.ok {
+        String::from("green")
+    } else if let Some(left) = &report.btrfs_left_out
+        && left.count > 0
+    {
+        format!(
+            "not green ({} controls left out for want of Btrfs)",
+            left.count
+        )
+    } else {
+        String::from("not green")
+    };
+    println!("end: {end_word}");
     if verdict.ok {
         return Ok(0);
     }
