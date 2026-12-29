@@ -799,7 +799,7 @@ fn the_unmounted(facts: &CloneFacts) {
     else {
         panic!("a known unmounted clone passes: {state:?}");
     };
-    assert!(detail.contains("no such phrase"), "{detail}");
+    assert!(detail.contains("unmounted"), "{detail}");
     assert!(
         facts.holders.holders.is_empty() && facts.holders.incomplete.is_empty(),
         "nothing holds it: {:?}",
