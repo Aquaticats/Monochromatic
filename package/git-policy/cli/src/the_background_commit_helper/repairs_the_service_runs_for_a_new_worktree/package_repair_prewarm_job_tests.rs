@@ -2788,3 +2788,62 @@ fn the_filling_record_names_every_field_and_the_stale_source() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A removal that starts while the service holds a claimed Cargo look record is not held up by it.
+/// Why:
+///  The service keeps the claimed record open only to notice a removal's exclusive hold;
+///  it locks the record nowhere,
+///  so the removal's own hold is taken at once and the look pauses on it.
+#[test]
+fn a_removal_that_starts_while_the_service_holds_the_look_is_not_held_up_by_it() {
+    let root: PathBuf = fixture("cargo-look-removal-not-held-up");
+    let common: PathBuf = root.join("common");
+    let target: PathBuf = root.join("worktree");
+    let claimed: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED,
+    );
+    std::fs::create_dir_all(target.as_path()).expect("the worktree");
+    std::fs::create_dir_all(claimed.as_path()).expect("the claimed folder");
+    let created: &str = "2026-12-29T00:00:00+00:00";
+    let item: WorkItem = WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Prewarm,
+        repository: target.clone(),
+        git_dir: common.clone(),
+        branch_ref: String::from(crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::PREWARM_REFERENCE),
+        oid: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::object_name_of(target.as_path(), created),
+        parent: String::new(),
+        created: String::from(created),
+        tries: 0,
+        transport: false,
+    };
+    let record: PathBuf = claimed.join(item.id());
+    std::fs::write(record.as_path(), item.encode()).expect("the claimed record");
+    let service: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("the service opens the claimed record");
+    service
+        .try_lock_shared()
+        .expect("the service looks at the hold without keeping it");
+    service.unlock().expect("the service releases its look");
+    let pause: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(common.as_path(), target.as_path());
+    let observer: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("a second opener of the record");
+    assert!(
+        matches!(observer.try_lock(), Err(std::fs::TryLockError::WouldBlock)),
+        "the removal took the record exclusively while the service kept it open"
+    );
+    let paused: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        wait_while_a_removal_pauses_the_copy(Some(&service), Duration::ZERO),
+    )
+    .expect("the look's pause answers");
+    assert!(!paused, "the look sees the removal's hold");
+    drop(pause);
+    let goes_on: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        wait_while_a_removal_pauses_the_copy(Some(&service), Duration::ZERO),
+    )
+    .expect("the look's pause answers after the removal");
+    assert!(goes_on, "the look goes on once the removal ends");
+    remove(root.as_path());
+}

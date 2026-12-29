@@ -1019,3 +1019,575 @@ fn package_repair_build_directory_placement_reads_configuration_and_environment(
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
+
+/// A stand-in Cargo that records each run and then runs the shell lines `body`.
+fn package_repair_cargo_script(
+    bin: &Path,
+    root: &Path,
+    body: &str,
+) -> PathBuf {
+    let program: PathBuf = bin.join("cargo");
+    let calls: PathBuf = root.join("cargo-calls");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{calls}'\n{body}",
+        calls = calls.display(),
+        body = body,
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(program.as_path(), script.as_bytes());
+    return calls;
+}
+
+/// Make one package directory with a manifest under `destination`.
+fn package_repair_manifest_directory(
+    destination: &Path,
+    relative: &str,
+) {
+    let directory: PathBuf = destination.join(relative);
+    std::fs::create_dir_all(directory.as_path()).expect("the manifest directory");
+    std::fs::write(
+        directory.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the manifest");
+}
+
+/// Count the metadata runs a stand-in Cargo recorded.
+fn package_repair_metadata_runs(calls: &Path) -> usize {
+    let recorded: String = std::fs::read_to_string(calls).unwrap_or_default();
+    return recorded
+        .lines()
+        .filter(|line: &&str| return line.starts_with("metadata "))
+        .count();
+}
+
+/// What:
+///  Many workspaces sharing one Cargo configuration start Cargo once before the answer.
+/// Why:
+///  The group's one answered build directory sends the whole group to the service,
+///  and the count shows the configuration is asked of Cargo once and never read by the wrapper.
+#[test]
+fn package_repair_cargo_look_asks_cargo_once_before_the_answer_for_many_workspaces_of_one_configuration()
+ {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-one-group");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("the configuration");
+    for name in ["a", "b", "c"] {
+        package_repair_manifest_directory(destination.as_path(), name);
+    }
+    let calls: PathBuf = package_repair_recording_cargo(
+        bin.as_path(),
+        root.as_path(),
+        outside.to_str().expect("utf8"),
+    );
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b", "c"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        1,
+        "one Cargo question for the one configuration: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert_eq!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .as_slice(),
+        &[directories.clone()],
+        "the whole group is handed to the service"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A second configuration deeper in the tree starts its own Cargo question and makes a group of its own.
+/// Why:
+///  Two groups mean two probes before the answer and still one look record carrying every workspace.
+#[test]
+fn package_repair_cargo_look_a_second_configuration_deeper_in_the_tree_makes_a_group_of_its_own() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-two-groups");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the upper config");
+    std::fs::create_dir_all(destination.join("deep/.cargo").as_path()).expect("the lower config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    let text: String = format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string());
+    std::fs::write(destination.join(".cargo/config.toml"), text.as_bytes()).expect("upper config");
+    std::fs::write(destination.join("deep/.cargo/config.toml"), text.as_bytes())
+        .expect("lower config");
+    for name in ["a", "b", "deep/c", "deep/d"] {
+        package_repair_manifest_directory(destination.as_path(), name);
+    }
+    let calls: PathBuf = package_repair_recording_cargo(
+        bin.as_path(),
+        root.as_path(),
+        outside.to_str().expect("utf8"),
+    );
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b", "deep/c", "deep/d"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "one Cargo question for each of the two configurations: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert_eq!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .as_slice(),
+        &[directories.clone()],
+        "both groups are handed to the service in one look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  An inside build directory settles its whole group before the answer.
+/// Why:
+///  The probe answers inside while the configuration file's text would have said outside;
+///  this shows the answer comes from Cargo and every workspace of the group is settled before the answer.
+#[test]
+fn package_repair_cargo_look_an_inside_directory_settles_its_whole_group_before_the_answer() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-inside-group");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("the configuration");
+    for name in ["a", "b"] {
+        package_repair_manifest_directory(destination.as_path(), name);
+    }
+    let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "each workspace of the settled group is read once: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "no workspace of the inside group is handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A refusing Cargo settles its whole group before the answer,
+///  as today.
+/// Why:
+///  The configuration file's text would have said outside;
+///  the refusal still settles every workspace of the group before the answer and hands none to the service.
+#[test]
+fn package_repair_cargo_look_a_refusing_cargo_settles_its_whole_group_before_the_answer() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-refusing-cargo");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("the configuration");
+    for name in ["a", "b"] {
+        package_repair_manifest_directory(destination.as_path(), name);
+    }
+    let calls: PathBuf = package_repair_cargo_script(
+        bin.as_path(),
+        root.as_path(),
+        "printf 'error: the stand-in cargo refuses\\n' >&2\nexit 101\n",
+    );
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "each workspace of the refusing group is asked once: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "no workspace of the refusing group is handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A relative environment value's `..` in Cargo's answer settles its whole group before the answer.
+/// Why:
+///  Cargo joins a relative value onto the directory without normalizing it;
+///  a path with `..` could place one workspace inside and another outside,
+///  so the group is settled.
+#[test]
+fn package_repair_cargo_look_a_relative_environment_value_settles_its_group_before_the_answer() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-relative-value");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!(
+            "[build]\ntarget-dir = {:?}\n",
+            outside.display().to_string()
+        ),
+    )
+    .expect("the configuration");
+    package_repair_manifest_directory(destination.as_path(), "a");
+    package_repair_manifest_directory(destination.as_path(), "a/b");
+    let calls: PathBuf =
+        package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/../outside");
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "a/b"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "each workspace of the relative-value group is asked once: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "no workspace of the relative-value group is handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A manifest directory reached through a link out of the worktree settles before the answer.
+/// Why:
+///  Its Cargo answer could differ from another workspace of the same configuration,
+///  so a link leaving the worktree is settled rather than grouped.
+#[test]
+fn package_repair_cargo_look_a_link_in_the_path_settles_before_the_answer() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-link-in-path");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    let outside_package: PathBuf = root.join("outside-package");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(outside_package.as_path()).expect("the outside package");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    std::fs::write(
+        outside_package.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the outside manifest");
+    let link: PathBuf = destination.join("linked");
+    std::os::unix::fs::symlink(outside_package.as_path(), link.as_path()).expect("the link");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!(
+            "[build]\ntarget-dir = {:?}\n",
+            outside.display().to_string()
+        ),
+    )
+    .expect("the configuration");
+    let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = vec![link.clone()];
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        1,
+        "the linked workspace is settled before the answer: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "a link out of the worktree is never handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  A workspace whose workspace root is above the worktree settles before the answer.
+/// Why:
+///  Its workspace root could place the build directory outside while another workspace's stays inside,
+///  so an ancestor manifest above the worktree sends its workspace to the settled group.
+#[test]
+fn package_repair_cargo_look_a_workspace_root_above_the_worktree_settles_before_the_answer() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-workspace-above");
+    let source: PathBuf = root.join("source");
+    let outer: PathBuf = root.join("outer");
+    let destination: PathBuf = outer.join("worktree");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(source.as_path()).expect("the source");
+    std::fs::create_dir_all(outer.as_path()).expect("the outer workspace");
+    std::fs::write(outer.join("Cargo.toml"), b"[workspace]\nmembers = []\n")
+        .expect("the outer manifest");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the config");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let outside: PathBuf = root.join("outside-build");
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        format!(
+            "[build]\ntarget-dir = {:?}\n",
+            outside.display().to_string()
+        ),
+    )
+    .expect("the configuration");
+    package_repair_manifest_directory(destination.as_path(), "a");
+    package_repair_manifest_directory(destination.as_path(), "b");
+    let calls: PathBuf = package_repair_recording_cargo(
+        bin.as_path(),
+        root.as_path(),
+        outside.to_str().expect("utf8"),
+    );
+    let environment: RepairEnvironment = package_repair_environment(
+        root.as_path(),
+        bin.as_path(),
+        Some(root.join("home/.cargo")),
+    );
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held: true,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let directories: Vec<PathBuf> = ["a", "b"]
+        .iter()
+        .map(|name| return destination.join(name))
+        .collect();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories.as_slice())),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source: source.as_path(),
+        destination: destination.as_path(),
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _did = repair_copied_folder(&request, &mut said, &as_trait);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        2,
+        "each workspace under a manifest above the worktree is settled before the answer: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert!(
+        program
+            .look_calls
+            .lock()
+            .expect("the look calls")
+            .is_empty(),
+        "workspaces whose root is above the worktree are never handed to a later look"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
