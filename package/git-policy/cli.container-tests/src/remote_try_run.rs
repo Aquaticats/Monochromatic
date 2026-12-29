@@ -249,7 +249,7 @@ pub fn run_try(
     log_dir: &Path,
     words: &[String],
 ) -> Result<i32, String> {
-    let step: TryStep = try_step_of(words)?;
+    let mut step: TryStep = try_step_of(words)?;
     let requested: String = request_words_of(&step);
     check_request(worktree, name)?;
     std::fs::create_dir_all(log_dir).map_err(|error| {
@@ -261,7 +261,6 @@ pub fn run_try(
     let commit: String = wait_for_origin(worktree)?;
     let absolute_worktree = std::fs::canonicalize(worktree)
         .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
-    let mut step: TryStep = step;
     let mut selection_problem: Option<String> = None;
     let mut added_lines: Vec<String> = Vec::new();
     if let TryStep::Tests(test_words) = &step {

@@ -92,7 +92,10 @@ fn selected_for(
 ) -> SelectedTests {
     let root: String = repository_root();
     let git: FixedGit = git_with_changed_paths(paths);
-    let owned_words: Vec<String> = words.iter().map(|word| String::from(*word)).collect();
+    let owned_words: Vec<String> = words
+        .iter()
+        .map(|word| return String::from(*word))
+        .collect();
     return selected_tests_for_commit(&git, root.as_str(), "the-commit", owned_words.as_slice());
 }
 
@@ -111,7 +114,7 @@ fn a_changed_source_file_brings_its_test_beside_the_words() {
     let phase_entry = selection
         .added
         .iter()
-        .find(|entry| entry.word == PHASE_TEST_WORD)
+        .find(|entry| return entry.word == PHASE_TEST_WORD)
         .expect("the phase test word is added");
     assert_eq!(phase_entry.because, PHASE_SOURCE);
 }
@@ -131,7 +134,7 @@ fn a_changed_test_file_selects_that_one_test_module() {
     let phase_entry = selection
         .added
         .iter()
-        .find(|entry| entry.word == PHASE_TEST_WORD)
+        .find(|entry| return entry.word == PHASE_TEST_WORD)
         .expect("the test file's own test word is added");
     assert_eq!(phase_entry.because, PHASE_TEST_FILE);
 }
@@ -168,14 +171,14 @@ fn a_renamed_file_selects_the_test_of_the_new_path_only() {
         selection
             .words
             .iter()
-            .all(|word| !word.contains("renamed_from")),
+            .all(|word| return !word.contains("renamed_from")),
         "{:?}",
         selection.words
     );
     let phase_entry = selection
         .added
         .iter()
-        .find(|entry| entry.word == PHASE_TEST_WORD)
+        .find(|entry| return entry.word == PHASE_TEST_WORD)
         .expect("the new path's test word is added");
     assert_eq!(phase_entry.because, PHASE_SOURCE);
 }
@@ -209,7 +212,7 @@ fn words_and_changed_files_that_name_the_same_test_run_once() {
             selection
                 .words
                 .iter()
-                .filter(|existing| *existing == word)
+                .filter(|existing| return *existing == word)
                 .count(),
             1,
             "{word}"
@@ -218,7 +221,7 @@ fn words_and_changed_files_that_name_the_same_test_run_once() {
             selection
                 .added
                 .iter()
-                .all(|entry| entry.word != PHASE_TEST_WORD),
+                .all(|entry| return entry.word != PHASE_TEST_WORD),
             "{word}: {:?}",
             selection.added
         );
@@ -232,13 +235,13 @@ fn the_added_tests_are_printed_once_with_the_file_that_brought_each() {
     assert_eq!(lines.len(), 2, "{lines:?}");
     let phase_lines: Vec<&String> = lines
         .iter()
-        .filter(|line| line.contains(PHASE_TEST_WORD))
+        .filter(|line| return line.contains(PHASE_TEST_WORD))
         .collect();
     assert_eq!(phase_lines.len(), 1, "{lines:?}");
     assert!(phase_lines[0].contains(PHASE_SOURCE), "{lines:?}");
     let guard_lines: Vec<&String> = lines
         .iter()
-        .filter(|line| line.contains(GUARD_TEST_WORD))
+        .filter(|line| return line.contains(GUARD_TEST_WORD))
         .collect();
     assert_eq!(guard_lines.len(), 1, "{lines:?}");
     assert!(guard_lines[0].contains(GUARD_REASON), "{lines:?}");
