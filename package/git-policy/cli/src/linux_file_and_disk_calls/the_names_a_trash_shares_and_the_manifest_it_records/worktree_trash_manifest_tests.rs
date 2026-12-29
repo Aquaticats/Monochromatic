@@ -105,10 +105,38 @@ fn written_entries_are_recorded_by_their_indices() {
         manifest.encode()
     );
     for bad in [
-        format!("k{};{};{};{};{};w0,", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
-        format!("k{};{};{};{};{};w0,5", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
-        format!("k{};{};{};{};{};w", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
-        format!("k{};{};{};{};{};w0;w1", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
+        format!(
+            "k{};{};{};{};{};w0,",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w0,5",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
+        format!(
+            "k{};{};{};{};{};w0;w1",
+            identity(31).encode(),
+            identity(32).encode(),
+            identity(33).encode(),
+            identity(34).encode(),
+            identity(35).encode()
+        ),
     ] {
         assert!(
             TrashManifest::decode(name.as_str(), bad.as_str()).is_err(),

@@ -1263,8 +1263,9 @@ fn move_one_writers_file(
         open_directory_at(&root, std::ffi::OsStr::new(".claude")).expect("the claude folder");
     let parent: std::fs::File = open_directory_at(&claude, std::ffi::OsStr::new("cli-git-trash"))
         .expect("the trash parent");
-    let trash: std::fs::File = open_directory_at(&parent, std::ffi::OsStr::new(manifest.name.as_str()))
-        .expect("the trash");
+    let trash: std::fs::File =
+        open_directory_at(&parent, std::ffi::OsStr::new(manifest.name.as_str()))
+            .expect("the trash");
     let mut chain: DirectoryChain<'_> = DirectoryChain::new(&root).expect("the stage is walked");
     assert!(
         set_aside_one((&trash, manifest), &mut chain, stage, path)
@@ -1384,6 +1385,7 @@ fn a_second_trash_is_told_apart_by_the_manifests_when_the_leave_out_reopens() {
             birth: None,
         }),
         inherited: 0,
+        written: Some(0),
     };
     crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         stage.as_path(),

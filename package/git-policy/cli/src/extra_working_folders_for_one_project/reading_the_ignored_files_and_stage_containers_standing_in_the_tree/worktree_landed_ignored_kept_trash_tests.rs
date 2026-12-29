@@ -269,9 +269,11 @@ fn an_old_manifest_without_the_written_record_holds_nobody_s_file() {
     let second_leave_out: PathBuf = trash.join(entry_name(2));
     std::fs::create_dir_all(inherited.join("payload").as_path()).expect("the inherited entry");
     std::fs::write(inherited.join("payload/taken"), b"old trash\n").expect("the inherited file");
-    std::fs::create_dir_all(first_leave_out.join("payload").as_path()).expect("the first leave-out");
+    std::fs::create_dir_all(first_leave_out.join("payload").as_path())
+        .expect("the first leave-out");
     std::fs::write(first_leave_out.join("payload/taken"), b"cache\n").expect("the cache file");
-    std::fs::create_dir_all(second_leave_out.join("payload").as_path()).expect("the second leave-out");
+    std::fs::create_dir_all(second_leave_out.join("payload").as_path())
+        .expect("the second leave-out");
     std::fs::write(second_leave_out.join("payload/taken"), b"cache\n").expect("the cache file");
     let manifest_text: String = format!(
         "k{};{};{};{};i1",
@@ -293,10 +295,7 @@ fn an_old_manifest_without_the_written_record_holds_nobody_s_file() {
         &NoSnapshot,
     )
     .expect("the ignored files can be asked of Git");
-    assert!(
-        alone.is_empty(),
-        "an old manifest keeps nothing: {alone:?}"
-    );
+    assert!(alone.is_empty(), "an old manifest keeps nothing: {alone:?}");
     remove(root.as_path());
 }
 
@@ -326,10 +325,14 @@ fn written_left_out_written_names_exactly_the_two_written_ones() {
         &NoSnapshot,
     )
     .expect("the ignored files can be asked of Git");
-    assert_eq!(alone.count, 2, "exactly two written entries stand: {alone:?}");
+    assert_eq!(
+        alone.count, 2,
+        "exactly two written entries stand: {alone:?}"
+    );
     assert!(
         alone.shown[0].ends_with(format!("{TRASH_PARENT}/{name}/{}", entry_name(0)).as_str())
-            && alone.shown[1].ends_with(format!("{TRASH_PARENT}/{name}/{}", entry_name(2)).as_str()),
+            && alone.shown[1]
+                .ends_with(format!("{TRASH_PARENT}/{name}/{}", entry_name(2)).as_str()),
         "the two written entries are named: {alone:?}"
     );
     assert!(
