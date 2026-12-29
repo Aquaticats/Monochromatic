@@ -1,7 +1,7 @@
 /**
  The shared list of GitHub runs: the writer asks GitHub through a stand-in `gh` on `PATH` and replaces one whole file, and the
- waiter reads that file without asking GitHub, ends with the run's outcome, and ends with its own status when the list stops
- being renewed or the deadline passes.
+ waiter reads that file, checks a completed run once with GitHub, ends with the run's outcome, and ends with its own status
+ when the list stops being renewed or the deadline passes.
 
  Every folder, home and `PATH` here is the test's own, so no test reaches GitHub, starts a unit or reads the account's state
  folder.
@@ -52,7 +52,7 @@ const WAIT_COMMAND = new URL('wait-for-a-github-run.ts', import.meta.url,).pathn
 /**
  The header suffix every list carries after its timestamp.
  */
-const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
+const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated | attempt';
 
 /**
  How many characters of the test commit's hexadecimal text the list keeps.
@@ -445,6 +445,7 @@ function runOf({
   branch = 'main',
   sha = 'abcdef1234567890',
   event = 'push',
+  attempt = 1,
 }: {
   readonly id: number;
   readonly status?: string;
@@ -453,6 +454,7 @@ function runOf({
   readonly branch?: string;
   readonly sha?: string;
   readonly event?: string;
+  readonly attempt?: number;
 },): Record<string, unknown> {
   return {
     id,
@@ -462,6 +464,7 @@ function runOf({
     head_branch: branch,
     head_sha: sha,
     event,
+    run_attempt: attempt,
     created_at: '2026-12-27T04:00:00Z',
     updated_at: '2026-12-27T04:01:00Z',
   };
@@ -487,6 +490,7 @@ function lineOf({
   branch = 'main',
   sha = 'abcdef1234567890',
   event = 'push',
+  attempt = 1,
 }: {
   readonly id: number;
   readonly status?: string;
@@ -495,11 +499,12 @@ function lineOf({
   readonly branch?: string;
   readonly sha?: string;
   readonly event?: string;
+  readonly attempt?: number;
 },): string {
   return `${String(id,)} ${status} ${conclusion ?? '-'} | ${name} | ${branch} | ${sha.slice(
     0,
     TEST_SHA_PREFIX_CHARACTERS,
-  )} | ${event} | 2026-12-27T04:00:00Z | 2026-12-27T04:01:00Z`;
+  )} | ${event} | 2026-12-27T04:00:00Z | 2026-12-27T04:01:00Z | ${String(attempt,)}`;
 }
 
 /**
@@ -798,6 +803,38 @@ async function runWaiter({
       stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
     };
   }
+}
+
+/**
+ Reads how many times the wait asked GitHub for one run's current attempt and status.
+
+ @param fixture - the fixture whose stand-in logged every call
+ @param runId - the run the ask is about
+ @returns the number of asks about this run
+ */
+async function runCheckCallCountOf({
+  fixture,
+  runId,
+}: {
+  readonly fixture: Fixture;
+  readonly runId: number;
+},): Promise<number> {
+  /**
+   The one call the wait makes about this run.
+   */
+  const line = `api repos/Aquaticats/Monochromatic/actions/runs/${String(runId,)}`;
+  /**
+   Every call the stand-in logged.
+   */
+  const log = await readFile(
+    fixture.ghLog,
+    { encoding: 'utf8', },
+  );
+  return log.split('\n',)
+    .filter(function isCheck(call,) {
+      return call === line;
+    },)
+    .length;
 }
 
 /**
@@ -1241,6 +1278,12 @@ await describe({
                     conclusion: 'success',
                   },),], }, },
                 ],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
               },
             },);
             /**
@@ -1282,6 +1325,7 @@ await describe({
               status: 'completed',
               conclusion: 'success',
             },)}\n`,);
+            expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
           },
         },),
         it({
@@ -1297,6 +1341,18 @@ await describe({
                 status: 'completed',
                 conclusion: 'failure',
               },),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
+              },
             },);
             /**
              What the waiter answered.
@@ -1316,6 +1372,149 @@ await describe({
               status: 'completed',
               conclusion: 'failure',
             },)}\n`,);
+            expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'waits for a run the list calls completed after GitHub says it started again, and names the attempt',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            /**
+             The first attempt's line as the list still holds it.
+             */
+            const firstAttempt = lineOf({ id: 100, status: 'completed', conclusion: 'failure', attempt: 1, },);
+            /**
+             The second attempt's line the list gets once the writer catches up.
+             */
+            const secondAttempt = lineOf({ id: 100, status: 'completed', conclusion: 'success', attempt: 2, },);
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [firstAttempt,],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 2,
+                    status: 'in_progress',
+                  }, },],
+                },
+              },
+            },);
+            /**
+             The waiter still running after its one check of GitHub.
+             */
+            const waiting = runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=1',
+              ],
+            },);
+            await waitUntil({
+              what: 'the wait to ask GitHub about run 100',
+              condition: async () => (await runCheckCallCountOf({ fixture, runId: 100, },)) === 1,
+              timeoutMilliseconds: 2_000,
+            },);
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [secondAttempt,],
+            },);
+            const ran = await waiting;
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${secondAttempt}\n`,);
+            expect(ran.stdout,).toContain('| 2',);
+            expect(ran.stderr,).toBe('',);
+            expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'asks GitHub once while the stale completed line stands and the restarted run goes on',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({ id: 100, status: 'completed', conclusion: 'failure', attempt: 1, },),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 2,
+                    status: 'in_progress',
+                  }, },],
+                },
+              },
+            },);
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=0.15',
+                '--period-seconds=0.03',
+                '--seconds-between-asks=1',
+              ],
+            },);
+            expect(ran.status,).toBe(3,);
+            expect(ran.stdout,).toBe('',);
+            expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'says GitHub did not answer the completed-run check and goes on by the list',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            /**
+             The completed failure line the list holds.
+             */
+            const line = lineOf({ id: 100, status: 'completed', conclusion: 'failure', attempt: 1, },);
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [line,],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{
+                    status: 1,
+                    stderr: 'gh: Bad Gateway (HTTP 502)\n',
+                  },],
+                },
+              },
+            },);
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+              ],
+            },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stdout,).toBe(`${line}\n`,);
+            expect(ran.stderr,).toContain('GitHub did not answer');
+            expect(ran.stderr,).toContain('Bad Gateway');
+            expect(ran.stderr,).toContain('going on by the list');
+            expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
           },
         },),
         it({
@@ -1406,6 +1605,18 @@ await describe({
               askedAt: '2026-12-26T21:01:00.000Z',
               lines: [lineOf({ id: 100, }),],
             },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
+              },
+            },);
             await setSystemdRunPlan({
               fixture,
               plan: {
@@ -1485,6 +1696,18 @@ await describe({
               fixture.path,
               'writer-starts.txt',
             );
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
+              },
+            },);
             await setSystemdRunPlan({
               fixture,
               plan: {
@@ -1549,6 +1772,18 @@ await describe({
               file: fixture.list,
               askedAt: '2026-12-26T21:01:00.000Z',
               lines: [lineOf({ id: 100, }),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
+              },
             },);
             await setSystemdRunPlan({
               fixture,
