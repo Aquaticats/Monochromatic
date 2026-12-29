@@ -232,12 +232,12 @@ pub(super) fn split_workspaces_by_build_directory_outside(
 pub(super) async fn split_by_the_cargo_look_awaiting(
     request: &RepairRequest<'_>,
     tool: &CargoTool,
-    canonical_worktree: Option<&Path>,
+    real_worktree: Option<&Path>,
     directories: &[PathBuf],
     steps: &StepTimesMeasured,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> CargoLookSplit {
-    let Some(canonical_worktree) = canonical_worktree else {
+    let Some(canonical_worktree) = real_worktree else {
         return CargoLookSplit {
             settled: directories.to_vec(),
             deferred: Vec::new(),
@@ -305,9 +305,9 @@ pub(super) async fn split_by_the_cargo_look_awaiting(
     let mut group_is_deferred: Vec<bool> = vec![false; groups.len()];
     let mut settled_pre_read: Vec<(PathBuf, Result<Workspace, WorkspaceReadFailure>)> = Vec::new();
     let mut deferred_pre_read: Vec<(PathBuf, Result<Workspace, WorkspaceReadFailure>)> = Vec::new();
-    let mut outcomes = outcomes.into_iter();
+    let mut answers_in_order = outcomes.into_iter();
     for (group_index, group) in groups.iter().enumerate() {
-        let read: Result<Workspace, WorkspaceReadFailure> = match outcomes.next() {
+        let read: Result<Workspace, WorkspaceReadFailure> = match answers_in_order.next() {
             Some(Ok(inner)) => inner,
             Some(Err(reason)) => Err(WorkspaceReadFailure {
                 reported: reason,
