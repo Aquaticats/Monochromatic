@@ -3153,8 +3153,7 @@ fn hold_the_slots_claim_until_released(common: &Path) -> AClaimHolder {
 /// while a holder keeps the claim until the removal thread has started.
 fn complete_the_typed_removal_under_the_claim(
     fixture: &RemovalFixture,
-    request: &TheSlotRemoval<'_>,
-    binding: &BindingReading,
+    force: RemovalForce,
     mounted_at_slot: bool,
     wait: Option<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave>,
     holder: AClaimHolder,
@@ -3162,6 +3161,9 @@ fn complete_the_typed_removal_under_the_claim(
     return std::thread::scope(|scope| {
         let (started_tx, started_rx) = std::sync::mpsc::channel();
         let removal = scope.spawn(|| {
+            let cleanliness = ACleanlinessOfTheSlotFile;
+            let request = a_typed_request(fixture, &cleanliness, force);
+            let binding = the_fixture_binding(fixture);
             let recorded = fixture.recorded();
             let entry = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry {
                 common_dir: fixture.common(),
@@ -3205,7 +3207,7 @@ fn complete_the_typed_removal_under_the_claim(
                 cancelling: None,
                 budget: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::the_budget(),
                 now: "2026-11-25T09:12:44-05:00",
-                force: request.force,
+                force,
                 forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
             };
             let removed = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_recorded_binding(
@@ -3213,7 +3215,7 @@ fn complete_the_typed_removal_under_the_claim(
                 &recorded,
             );
             let check = || {
-                return the_refusals_under_the_claim(request, mounted_at_slot, binding, SLOT);
+                return the_refusals_under_the_claim(&request, mounted_at_slot, &binding, SLOT);
             };
             let _ = started_tx.send(());
             return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order(
@@ -3296,8 +3298,7 @@ fn a_file_written_during_the_wait_keeps_the_worktree_unforced() {
         .expect("a file written during the wait");
     let result = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
@@ -3374,8 +3375,7 @@ fn an_ignored_trash_file_written_during_the_wait_refuses_as_before_the_claim() {
         .expect("the check before the claim refuses the writer's trash file");
     let result = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
@@ -3427,8 +3427,7 @@ fn an_ordinary_ignored_file_written_during_the_wait_is_treated_as_before_the_cla
     std::fs::write(ignored.as_path(), b"ignored during the wait").expect("an ignored file");
     let result = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
@@ -3471,8 +3470,7 @@ fn a_program_that_entered_during_the_wait_and_still_runs_refuses() {
         .expect("a program working in the slot");
     let result = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
@@ -3518,8 +3516,7 @@ fn nothing_written_during_the_wait_is_removed_as_now() {
     let holder = hold_the_slots_claim_until_released(fixture.common());
     let done = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
@@ -3549,8 +3546,7 @@ fn with_force_a_file_written_during_the_wait_does_not_keep_the_worktree() {
         .expect("a file written during the wait");
     let done = complete_the_typed_removal_under_the_claim(
         &fixture,
-        &request,
-        &binding,
+        request.force,
         true,
         Some(a_short_claim_wait()),
         holder,
