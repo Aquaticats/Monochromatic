@@ -3,13 +3,14 @@
  
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions real, billed servers, so it only runs when
+ a person set `MVM_HETZNER_LIVE_TEST` to `1` and
  `HCLOUD_TOKEN` is in the environment or the repository's encrypted
- `.env.local.json`; otherwise it fails and names the token (see
+ `.env.local.json`; otherwise it fails and names what is missing (see
  `../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts`). Run it deliberately, for
  example:
  
  ```sh
- HCLOUD_TOKEN=... node package/mvm/cli/src/backend/hetzner/provision.expensive.unit.test.ts
+ MVM_HETZNER_LIVE_TEST=1 node package/mvm/cli/src/backend/hetzner/provision.expensive.unit.test.ts
  ```
  
  It provisions a throwaway server, execs a command, round-trips a file,
@@ -47,13 +48,20 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   HCLOUD_TOKEN_ABSENT_VARIABLE,
+  HETZNER_PERMISSION_ABSENT_VARIABLE,
   howToGoOnWithoutAnAbsentNeed,
 } from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 /**
- What the live run needs: a token, from the environment or the encrypted store.
+ Environment variable a person sets to authorize this billed test explicitly.
+ */
+const LIVE_TEST_ENV = 'MVM_HETZNER_LIVE_TEST';
 
- @returns the lack of a token, or nothing when there is one
+/**
+ What the live run needs: a person's explicit permission for billed servers, then a token, from the environment or the
+ encrypted store. The token alone permits nothing: every run on this computer finds it.
+
+ @returns the lack of the permission or the token, or nothing when both are there
 
  @example
  ```ts
@@ -61,6 +69,14 @@ import {
  ```
  */
 async function probeTheToken(): Promise<NeedProbe> {
+  if (process.env[LIVE_TEST_ENV] !== '1') {
+    return {
+      lack: {
+        reason: `${LIVE_TEST_ENV} is not 1, so nobody has permitted a billed Hetzner server`,
+        variable: HETZNER_PERMISSION_ABSENT_VARIABLE,
+      },
+    };
+  }
   await loadBackendCredentials({ kind: 'hetzner', },);
   if (credentialValueOf({ name: 'HCLOUD_TOKEN', },) !== NO_CREDENTIAL_VALUE) {
     return {};
@@ -80,7 +96,7 @@ async function probeTheToken(): Promise<NeedProbe> {
 }
 
 /**
- Whether the run has a token, asked before the test is named.
+ Whether the run has the permission and a token, asked before the test is named.
  */
 const TOKEN = await probeTheToken();
 

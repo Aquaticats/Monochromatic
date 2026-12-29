@@ -6453,9 +6453,9 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only when
-`HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
-without it the test fails,
+It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only with `MVM_HETZNER_LIVE_TEST=1`
+and when `HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
+without either the test fails,
 as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
@@ -7020,8 +7020,8 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only when
-all five names are set in the environment or `.env.local.json`;
+It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only with `MVM_OVH_LIVE_TEST=1`
+and when all five names are set in the environment or `.env.local.json`;
 without them it fails,
 as [every live billed test](#live-billed-tests-without-what-they-need) does.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
@@ -7041,6 +7041,9 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 ## Live billed tests without what they need
 
 The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+Each asks first for a person's permission in a variable of its own,
+because a key in the encrypted store is there for every run on the computer,
+and a run that starts every `*.unit.test.ts` file of the package would make billed machines with it.
 Without what it needs,
 such a test fails and names what is missing,
 so `test.hetzner`,
@@ -7058,8 +7061,12 @@ never on its `[PASS]` line.
 
 - `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
   there is no `HCLOUD_TOKEN`.
+- `MVM_HETZNER_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_HETZNER_LIVE_TEST` is not `1`.
 - `MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
   `MVM_GCLOUD_LIVE_TEST` is not `1`.
+- `MVM_OVH_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_OVH_LIVE_TEST` is not `1`.
 - `MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED`:
   one of the five OVHcloud names is missing.
 

@@ -201,6 +201,10 @@ pub(crate) struct RememberedKept {
     /// The last kept-worktree notice of this worktree,
     /// or nothing for a record written before this release kept it.
     pub(crate) notice: Option<KeptNoticeRecord>,
+    /// Why its tip's maker could not be proven,
+    /// naming the other branch,
+    /// or nothing when it was kept for another reason.
+    pub(crate) tip_kept_reason: Option<String>,
 }
 
 /// What:

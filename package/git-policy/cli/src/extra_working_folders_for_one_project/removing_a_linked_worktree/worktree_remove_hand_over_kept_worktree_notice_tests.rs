@@ -36,6 +36,7 @@ fn doctor_lists_a_remembered_worktree_only_while_it_stands() {
             meaning: String::from("its branch has moved"),
             printed: true,
         }),
+        tip_kept_reason: None,
     };
     remember_kept(root.as_path(), &record).expect("the kept record");
     let listed: String = doctor_kept_worktree_lines(root.as_path());

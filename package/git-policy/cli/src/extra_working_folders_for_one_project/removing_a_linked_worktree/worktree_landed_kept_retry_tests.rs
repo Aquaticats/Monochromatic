@@ -42,6 +42,7 @@ fn record_of(root: &std::path::Path) -> RememberedKept {
         landed_commit: Some(String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")),
         source_root: Some(root.join("main")),
         notice: None,
+        tip_kept_reason: None,
     };
 }
 

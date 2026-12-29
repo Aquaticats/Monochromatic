@@ -14,11 +14,11 @@
 
 use super::{
     BranchReflogs,
-    MergeMove,
     branch_created_from,
     branch_made_at,
     branch_moved_onto,
 };
+use super::super::worktree_branch_reflog_tip_move::MergeMove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     take_bytes_read,
