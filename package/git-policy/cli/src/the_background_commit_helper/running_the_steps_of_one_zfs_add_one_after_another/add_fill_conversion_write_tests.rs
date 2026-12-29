@@ -180,11 +180,13 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         source.clean.index_bytes.as_slice(),
     )
     .expect("the private index");
+    let fence: Fence = read_the_conversion_fence(&source, &git_context()).expect("the fence");
     let written: usize = write_the_conversion_paths(
         &source,
         &git_context(),
         (admin.as_path(), repo.as_path()),
         (source.clean.hash_length, NOTHING_IS_PROVEN_UNREAD),
+        fence,
     )
     .expect("Git writes what the rule makes of each fenced path");
     // The private index holds Git's own record of what it wrote: `-u` recorded the converted file's length.
@@ -261,11 +263,13 @@ fn a_source_no_conversion_rule_reaches_writes_nothing() {
         source.clean.index_bytes.as_slice(),
     )
     .expect("the private index");
+    let fence: Fence = read_the_conversion_fence(&source, &git_context()).expect("the fence");
     let written: usize = write_the_conversion_paths(
         &source,
         &git_context(),
         (admin.as_path(), repo.as_path()),
         (source.clean.hash_length, NOTHING_IS_PROVEN_UNREAD),
+        fence,
     )
     .expect("nothing to write is no refusal");
     assert_eq!(written, 0, "the fence leaves no path to Git");

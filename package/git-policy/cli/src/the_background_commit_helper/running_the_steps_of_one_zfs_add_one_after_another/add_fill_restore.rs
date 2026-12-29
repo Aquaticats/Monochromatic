@@ -44,7 +44,11 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use super::add_proof_clean_removes_record::publish_clean_removes;
 use super::add_proof_origin_restore_records::publish_restore_changes;
-use super::add_fill_conversion_write::write_the_conversion_paths;
+use super::add_fill_conversion_write::{
+    read_the_conversion_fence,
+    write_the_conversion_paths,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked;
 use super::add_fill_post_restore_check::check_the_written_paths;
 use std::path::Path;
@@ -95,6 +99,10 @@ pub(super) fn the_restore_still_runs(
 ///  so the paths a conversion rule reaches are written through Git after it,
 ///  and the check that follows refuses a path another session wrote there,
 ///  while these steps ran.
+///  The conversion fence is read on a thread beside the restore,
+///  because the reads need only the source and the Git context and write nothing;
+///  a refusal of the restore answers first once the scope has waited for the read,
+///  and a refusal of the read answers after a restore that succeeded.
 ///
 /// # Errors
 /// The restore refused:
@@ -123,43 +131,69 @@ pub(super) fn restore_the_clone(
     // ```ts
     // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
     // ```
-    input
-        .stops
-        .hold("restore")
-        .map_err(std::convert::identity)?;
-    let removes: Vec<Vec<u8>> = end_step_with(
-        begin_step("zfsCleanList"),
-        listed_untracked(input.context, &target, input.clone_root),
-    )?;
-    if fresh_proof {
-        publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
-    }
-    let conversion: ConversionEnvironment = for_context(input.context);
-    let mut runner: RouteGit<'_> = RouteGit {
-        real_git: input.real_git,
-        overlay: input.overlay,
-    };
-    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
-        input.context,
-        &target,
-        input.clone_root,
-    )?;
-    let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
-        begin_step("zfsRestore"),
-        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes, &carried_ignored),
-    )?;
-    end_step_with(
-        begin_step("zfsRestore"),
-        restore_dirty_carrying(
-            input.source,
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "`std::thread::scope` and `Builder::spawn_scoped` accept only callables, and the read carries the input's borrows; see package/git-policy/cli/doc/closure-lint-suppressions.md"
+        )
+    )]
+    let outcome: Result<(
+        Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
+        Fence,
+    ), String> = std::thread::scope(|scope| {
+        let read = std::thread::Builder::new()
+            .name(String::from("conversion-read"))
+            .spawn_scoped(scope, || {
+                return read_the_conversion_fence(input.source, input.context);
+            });
+        input
+            .stops
+            .hold("restore")
+            .map_err(std::convert::identity)?;
+        let removes: Vec<Vec<u8>> = end_step_with(
+            begin_step("zfsCleanList"),
+            listed_untracked(input.context, &target, input.clone_root),
+        )?;
+        if fresh_proof {
+            publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
+        }
+        let conversion: ConversionEnvironment = for_context(input.context);
+        let mut runner: RouteGit<'_> = RouteGit {
+            real_git: input.real_git,
+            overlay: input.overlay,
+        };
+        let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
+            input.context,
             &target,
             input.clone_root,
-            &mut runner,
-            input.context,
-            &conversion,
-            Some(carried_ignored.as_slice()),
-        ),
-    )?;
+        )?;
+        let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
+            begin_step("zfsRestore"),
+            super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes, &carried_ignored),
+        )?;
+        end_step_with(
+            begin_step("zfsRestore"),
+            restore_dirty_carrying(
+                input.source,
+                &target,
+                input.clone_root,
+                &mut runner,
+                input.context,
+                &conversion,
+                Some(carried_ignored.as_slice()),
+            ),
+        )?;
+        let fence: Fence = match read {
+            Ok(handle) => match handle.join() {
+                Ok(result) => result?,
+                Err(panic) => std::panic::resume_unwind(panic),
+            },
+            Err(_refused) => read_the_conversion_fence(input.source, input.context)?,
+        };
+        return Ok((with_kept, fence));
+    });
+    let (with_kept, fence): (Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>, Fence) = outcome?;
     let written: usize = end_step_with(
         begin_step("zfsConversions"),
         write_the_conversion_paths(
@@ -167,6 +201,7 @@ pub(super) fn restore_the_clone(
             input.context,
             (input.admin_path, input.clone_root),
             (input.hash_length, input.capture.index.mtime),
+            fence,
         ),
     )?;
     let checked: usize = end_step_with(
