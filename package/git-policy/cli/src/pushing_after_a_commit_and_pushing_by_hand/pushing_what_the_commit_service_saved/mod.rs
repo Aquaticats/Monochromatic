@@ -144,6 +144,9 @@
 //!   the line prefixes,
 //!   the attempt limit,
 //!   the stale-rejection test and the small Git queries.
+//! - `auto_push_reconcile_another_name.rs`:
+//!   whether a branch pushed to a name it does not follow may reconcile with that remote branch,
+//!   and the notice when it may not.
 //! - `auto_push_reconcile_branch_move.rs`:
 //!   the step that moves the branch to the published merge,
 //!   with the window a command's own `git switch` opens in it
@@ -321,6 +324,10 @@ pub mod words_and_limits_of_a_reconcile;
 /// The largest answer one command of the second pass may print,
 /// and the ceiling each command is bounded by.
 pub mod auto_push_reconcile_merge_commit_answer_ceilings;
+
+/// Whether an automatic push of a branch to a name it does not follow may reconcile with that remote branch,
+/// and the notice when it may not.
+pub mod auto_push_reconcile_another_name;
 
 /// The merge commit of a reconcile,
 /// built in the object store without a worktree or an index.

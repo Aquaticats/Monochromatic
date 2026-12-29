@@ -22,6 +22,11 @@
 //! - `auto_push_reconcile_branch_report.rs`:
 //!   the words of that move,
 //!   every ending said in one place.
+//! - `auto_push_reconcile_run_state.rs`:
+//!   the state one reconcile run carries from its first attempt to the merge push it waits for.
+//! - `auto_push_reconcile_another_name_decision.rs`:
+//!   the refusal of a reconcile when the destination is a branch name the branch does not follow
+//!   and its history does not show it ever had that remote branch.
 //! - `auto_push_reconcile_run.rs`:
 //!   one reconcile run of a rejected push,
 //!   answered step by step.
@@ -57,6 +62,13 @@ pub mod auto_push_reconcile_pushed_branch_advance;
 /// The words of that move,
 /// every ending said in one place.
 pub mod auto_push_reconcile_branch_report;
+
+/// The state one reconcile run carries from its first attempt to the merge push it waits for.
+pub mod auto_push_reconcile_run_state;
+
+/// The refusal of a reconcile when the destination is a branch name the branch does not follow
+/// and its history does not show it ever had that remote branch.
+pub mod auto_push_reconcile_another_name_decision;
 
 /// One reconcile run of a rejected push,
 /// answered step by step.

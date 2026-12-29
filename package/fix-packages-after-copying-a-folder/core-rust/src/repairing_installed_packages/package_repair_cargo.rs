@@ -67,12 +67,11 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import the repair over one list of manifest directories.
 use crate::repairing_installed_packages::package_repair_cargo_directories::repair_cargo_directories_awaiting;
-/// Import the jobs of one workspace's metadata read,
-/// the program lookup,
-/// and the split by the Cargo look.
-use crate::repairing_installed_packages::package_repair_cargo_jobs::{
+/// Import the jobs of one workspace's metadata read and the program lookup.
+use crate::repairing_installed_packages::package_repair_cargo_jobs::look_for_the_program;
+/// Import the split by the Cargo look.
+use crate::repairing_installed_packages::package_repair_cargo_look_split::{
     CargoLookSplit,
-    look_for_the_program,
     split_by_the_cargo_look_awaiting,
 };
 /// Import the Cargo program and the bounds of its runs,

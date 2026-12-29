@@ -11266,6 +11266,11 @@ of which the two that rewrite link layouts in place are the service's work whene
   For each remaining group the add starts `cargo metadata` for one workspace of the group before the answer,
   side by side when there are several groups,
   with the environment and the directory that command gets today.
+  The probe is the first member of the group that the file system does not already show refusing the same way in both checkouts,
+  and the first member when every one of them does.
+  A probe whose manifest is unreadable in both checkouts or whose path dependency is missing in both is passed over,
+  and the next member that the file system does not so show is asked in its place,
+  so a package Cargo refuses in the source too does not settle its whole group before the answer.
   If that answer names a workspace root inside the worktree and a build directory provably outside it,
   the whole group goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
   and the manifest directories of those groups,
@@ -11297,12 +11302,21 @@ of which the two that rewrite link layouts in place are the service's work whene
   its `build_directory` and its `target_directory`;
   the same command in the source's counterpart workspace names the source's build directory.
   When that command fails in the worktree,
-  the source's counterpart workspace is asked the same question once,
+  the file system first answers whether the source manifest refuses the same way:
+  a manifest unreadable with the same error kind in both checkouts,
+  invalid TOML in both checkouts,
+  or a path dependency whose `Cargo.toml` is missing in both checkouts makes the package break equally there,
+  and it is passed over with no notice and no second Cargo start,
+  with one line that only the verbose switch shows naming the package and the reason.
+  Otherwise the source's counterpart workspace is asked the same question once,
   with the source and copy roots replaced by one placeholder in the failure words:
   when it fails there with those same words,
-  the package is passed over with no notice,
-  and one line that only the verbose switch shows names the package and the reason,
+  the package is passed over with the same line,
+  and when it cannot be told or Cargo reads the source,
+  the notice stays,
   so an add whose copy broke nothing does not tell the person to run a command that cannot help.
+  The file-system answer covers no other refusal,
+  such as a workspace or version conflict.
   When Cargo reads the source's counterpart workspace and not the worktree's,
   the notice stays,
   and its `cargo clean --offline --package` command names the real members of that source workspace.
@@ -19348,8 +19362,20 @@ and the upstream a push follows comes from that one read.
   a branch made from `origin/main` is backed up under its own name,
   while Git itself refuses that branch under `simple` (`die_push_simple` in `builtin/push.c`),
   and a push typed by hand keeps Git's answer.
-  When the remote's branch of the branch's own name moved on meanwhile,
-  the reconcile merges that branch into it the same as for a branch that tracks it.
+  When the remote's branch of the branch's own name holds other commits,
+  it is reconciled only when this branch is known to have had that remote branch:
+  one it pushed before,
+  or whose earlier state its history holds,
+  shown by a value in that remote-tracking reference's reflog that is an ancestor of the pushed commit and not an ancestor of the branch it follows.
+  A fetch in another worktree that moved the shared remote-tracking reference changes neither proof.
+  Otherwise the rejection stays,
+  nothing is fetched,
+  merged or moved,
+  and the notice says that a branch of that name with other commits is already on that remote,
+  that the commit is only on this computer when so,
+  and the commands that push it under another name or follow and merge that remote branch when it is one's own.
+  The same rule holds under `push.default=current`.
+  A branch that follows the branch it is pushed to is reconciled as before.
   Under `simple` and the setting left unset,
   a branch that bears the name of the remote's default branch and follows another branch of that remote is a skip,
   with a note that says why and names the branch it tracks,
@@ -19413,7 +19439,11 @@ and the upstream a push follows comes from that one read.
 - A push of a branch with an upstream that the remote refuses as stale
   (its output holds `[rejected]`,
   the marker Git does not translate) is reconciled by the same push
-  whenever its destination is one ref of one remote that the settings name (see "Destination").
+  whenever its destination is one ref of one remote that the settings name (see "Destination")
+  and,
+  for a branch pushed to a name it does not follow,
+  the remote branch is one the branch is known to have had (`auto_push_reconcile_another_name.rs`);
+  otherwise the rejection stays with a notice that names the foreign branch and the ways out.
   The remote `.`,
   a `remote.<name>.push` refspec,
   `matching`,
@@ -19424,7 +19454,7 @@ and the upstream a push follows comes from that one read.
   An amended or rebased branch is reconciled like any other:
   the merge brings the published commits it replaced into the remote history beside the new ones,
   and only a real overlap between the two is a conflict.
-  Histories that share no commit are merged too (`--allow-unrelated-histories`).
+  Histories that share no commit are merged too (`--allow-unrelated-histories`) when the branch follows the branch it is pushed to or is known to have had that remote branch (see "Destination").
   The attempt fetches the remote branch into the private ref `refs/cli-git/auto-push/fetch-<pid>`
   (never `FETCH_HEAD`,
   which every fetch shares),

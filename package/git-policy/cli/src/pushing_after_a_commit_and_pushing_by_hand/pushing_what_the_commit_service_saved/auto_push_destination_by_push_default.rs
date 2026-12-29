@@ -491,7 +491,7 @@ pub(crate) fn tracking_ref_of_push(
 /// ```ts
 /// const isRemoteName = (remote) => remote !== '' && remote !== '.' && !remote.includes(':') && !remote.startsWith('/') && !remote.startsWith('./') && !remote.startsWith('../');
 /// ```
-fn is_a_remote_name(remote: &str) -> bool {
+pub(super) fn is_a_remote_name(remote: &str) -> bool {
     return names_a_remote(remote)
         && !remote.contains(':')
         && !remote.starts_with('/')
