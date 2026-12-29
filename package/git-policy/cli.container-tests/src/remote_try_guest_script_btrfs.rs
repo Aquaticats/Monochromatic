@@ -186,7 +186,7 @@ pub(crate) fn tests_function_lines_of() -> Vec<String> {
             shell_quote(POSITIVE_FILTER_AWK)
         ),
         format!(
-            "      try_test_root={RENTED_BTRFS_ROOT} try_real_btrfs_root={RENTED_BTRFS_ROOT} as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final -E \"$btrfs_filter\" >> /tmp/g.log 2>&1"
+            "      try_test_root={RENTED_BTRFS_ROOT} try_real_btrfs_root={RENTED_BTRFS_ROOT} as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\" -E \"$btrfs_filter\" >> /tmp/g.log 2>&1"
         ),
         String::from("      btrfs_test_status=$?"),
         String::from("    fi"),
