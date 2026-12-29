@@ -7,7 +7,7 @@ The game lights the planes and vehicles as they turn,
 choosing from pictures drawn at different angles.
 Built with Rust and Bevy 0.20.
 
-![Kestrel flying over the river under fire from a gunboat and a tower](https://monochromatic-lfs.aquaticat.workers.dev/ad97c2bdc0f9445a3af5a5d2ab33247ccf04ae6c54fe6a7abc167432c328f7b8/package/game/gold-inside-out/flight.png)
+![Kestrel over a river between the towers as the computer flies a demo](https://monochromatic-lfs.aquaticat.workers.dev/a91b1c89db6c6f51b28cad27e8f6bb3506585896ae6ce359d181eb0b16448ac5/package/game/gold-inside-out/flight.png)
 
 ## Play on Linux
 
@@ -714,6 +714,11 @@ the font and the phone icons.
 The task uses `uv` for Pillow,
 FontTools and Shapely.
 Ordinary builds use the supplied artwork.
+Redrawing it can change the encoded files.
+In a clean run the phone icons kept every pixel,
+and four WebP sheets differed by at most one step per color channel.
+The generator also names the font family `Gold Inside Out`.
+The original font still carries the old name `Skylock` and has the same glyphs.
 
 ## Source guide
 
