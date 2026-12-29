@@ -862,6 +862,9 @@ fn an_update_only_pass_does_not_spread_newer_content_through_a_hard_link() {
             trees(format!("sync-link-spread-{}", newer.replace('/', "-")).as_str());
         std::fs::write(source.join("dir/a"), b"old").expect("a");
         std::fs::hard_link(source.join("dir/a"), source.join("dir/b")).expect("b");
+        // The kernel stamps files by a clock that moves in ticks,
+        // so without an earlier time here the editor's file could carry the very time of the old one and not be newer.
+        set_mtime(source.join("dir/a").as_path(), 1_100_000_000);
         run(source.as_path(), destination.as_path(), COPY);
         replace_atomically(destination.join(newer).as_path(), b"new, from an editor");
         // The update-only pass's own counts, which say whether it judged the entry equal, older or newer.
