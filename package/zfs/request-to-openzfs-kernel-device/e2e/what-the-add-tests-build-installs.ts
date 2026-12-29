@@ -133,27 +133,31 @@ export async function installZfsAddTestsBuild({
     .trim();
   if (installed === digest)
     return;
-  for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-    await host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'push',
-        options.name,
-        file.localPath,
-        options.backend
-          .pushDestinationOf(file.sharedName),
-      ],
-      log: `${logPrefix}-add-tests-push-${file.sharedName
-        .replaceAll(
-          '.',
-          '-'
-        )}.log`,
-      timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
-    },);
-  }
+  await Promise.all(zfsAddTestsBuildFiles({ buildDirectory, },)
+    .map(function pushOne(file: {
+      readonly localPath: string;
+      readonly sharedName: string;
+    },): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'push',
+          options.name,
+          file.localPath,
+          options.backend
+            .pushDestinationOf(file.sharedName),
+        ],
+        log: `${logPrefix}-add-tests-push-${file.sharedName
+          .replaceAll(
+            '.',
+            '-'
+          )}.log`,
+        timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
+      },);
+    },),);
   await guest({
     options,
     script: zfsAddTestsGuestInstallLines({

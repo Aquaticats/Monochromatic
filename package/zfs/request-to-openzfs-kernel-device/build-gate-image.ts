@@ -30,6 +30,7 @@ import {
   packageDir,
 } from './the-gate-builds-context-folder.ts';
 import {
+  isRecord,
   NO_VALUE,
 } from './the-gate-builds-values.ts';
 import {
@@ -63,17 +64,80 @@ type SharedContainerLimit = {
 };
 
 /**
- The shared bound and its build-argument builder, from the one copy `package/container-limit/core` holds.
+ Check the loaded container limit module against its expected shape.
+
+ @param value - what the dynamic import answered
+
+ @returns the checked module
+
+ @throws Error when the module does not carry the shared limits and their builder
+
+ @example
+ ```ts
+ sharedContainerLimitOf({ value: loaded });
+ ```
  */
-const {
-  buildLimitArguments,
-  defaultContainerLimits
-} = await import(
+function sharedContainerLimitOf({ value, }: { readonly value: unknown },): SharedContainerLimit {
+  if ((!isRecord(value,)) || ((typeof value.buildLimitArguments) !== 'function')
+    || (!isRecord(value.defaultContainerLimits))) {
+    throw new Error('the container limit module exports no buildLimitArguments and defaultContainerLimits',);
+  }
+  /**
+   The builder function read out of the loaded module.
+   */
+  const loaded = value.buildLimitArguments;
+  /**
+   The shared limits record read out of the loaded module.
+   */
+  const limits = value.defaultContainerLimits;
+  if (((typeof limits.memory) !== 'string') || ((typeof limits.cpus) !== 'number')
+    || ((typeof limits.pidsLimit) !== 'number')) {
+    throw new Error('the container limit module carries no memory, cpus and pidsLimit limits',);
+  }
+  return {
+    buildLimitArguments: function buildLimitWords(options: {
+      readonly memory: string;
+      readonly cpus: number;
+      readonly pidsLimit: number;
+    },): readonly string[] {
+      /**
+       What the builder answered, checked as a word list before use.
+       */
+      const words: unknown = Reflect.apply(
+        loaded,
+        undefined,
+        [options,],
+      );
+      if (!Array.isArray(words,))
+        throw new Error('buildLimitArguments answered no word list',);
+      return words.filter(function isWord(word: unknown,): word is string {
+        return (typeof word) === 'string';
+      },);
+    },
+    defaultContainerLimits: {
+      memory: limits.memory,
+      cpus: limits.cpus,
+      pidsLimit: limits.pidsLimit,
+    },
+  };
+}
+
+/**
+ What the dynamic import of the container limit module answered.
+ */
+const loadedLimits: unknown = await import(
   new URL(
     '../../mutation-test/cli-cargo-mutants/src/container-limits.ts',
     import.meta.url,
   ).href,
-) as SharedContainerLimit;
+);
+/**
+ The shared bound and its build-argument builder, from the one copy `package/container-limit/core` holds.
+ */
+const {
+  buildLimitArguments,
+  defaultContainerLimits,
+} = sharedContainerLimitOf({ value: loadedLimits, },);
 
 //region Constants
 

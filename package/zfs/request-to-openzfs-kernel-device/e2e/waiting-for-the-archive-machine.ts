@@ -65,6 +65,81 @@ async function whenArchiveBuildEnds(archiveBuild: Promise<unknown>,): Promise<vo
 }
 
 /**
+ Read the listing once, then wait a poll pause and read again until the archive machine stands or the wait ends.
+
+ @param options - the run's options
+
+ @param backend - the backend the archive build was asked on
+
+ @param machineName - the name the archive machine was asked for
+
+ @param archiveBuild - the archive build, which ends the wait when it finishes or fails
+
+ @param ended - holder of whether the archive build already ended
+
+ @param deadline - when the wait stops, in milliseconds since the epoch
+ */
+async function readArchiveListingUntilItShows({
+  options,
+  backend,
+  machineName,
+  archiveBuild,
+  ended,
+  deadline,
+}: {
+  readonly options: Options;
+  readonly backend: GuestBackend;
+  readonly machineName: string;
+  readonly archiveBuild: Promise<unknown>;
+  readonly ended: { yes: boolean };
+  readonly deadline: number;
+},): Promise<void> {
+  if (ended.yes || (Date.now() >= deadline))
+    return;
+  try {
+    /**
+     The listing this read answered.
+     */
+    const listed = machinesListedIn(
+      await hostCapture({
+        options,
+        command: 'mvm',
+        args: [
+          ...backend.mvmArgumentWords,
+          'list',
+        ],
+        log: 'zfs-suite-archive-machine.log',
+        timeoutMs: ARCHIVE_MACHINE_READ_MS,
+      },),
+    );
+    if (listed.some(function isIt(row: { readonly name: string },): boolean {
+      return isArchiveMachineName({
+        listed: row.name,
+        machineName,
+      },);
+    },))
+      return;
+  }
+  catch (error: unknown) {
+    console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
+  }
+  if (ended.yes)
+    return;
+  await Promise.race([
+    delay(ARCHIVE_MACHINE_POLL_MS,),
+    whenArchiveBuildEnds(archiveBuild,),
+  ],);
+  await readArchiveListingUntilItShows({
+    options,
+    backend,
+    machineName,
+    archiveBuild,
+    ended,
+    deadline,
+  },);
+}
+
+/**
  Wait until the archive machine stands, or until the archive build ended, before any guest is made.
 
  @param options - the run's options
@@ -107,42 +182,14 @@ export async function waitForArchiveMachine({
     await archiveBuild;
     ended.yes = true;
   })();
-  while ((!ended.yes) && (Date.now() < deadline)) {
-    try {
-      /**
-       The listing this read answered.
-       */
-      const listed = machinesListedIn(
-        await hostCapture({
-          options,
-          command: 'mvm',
-          args: [
-            ...backend.mvmArgumentWords,
-            'list',
-          ],
-          log: 'zfs-suite-archive-machine.log',
-          timeoutMs: ARCHIVE_MACHINE_READ_MS,
-        },),
-      );
-      if (listed.some(function isIt(row: { readonly name: string },): boolean {
-        return isArchiveMachineName({
-          listed: row.name,
-          machineName,
-        },);
-      },))
-        return;
-    }
-    catch (error: unknown) {
-      console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
-    }
-    if (ended.yes)
-      break;
-    // oxlint-disable-next-line no-await-in-loop -- one pause between two listing reads, woken when the build ends
-    await Promise.race([
-      delay(ARCHIVE_MACHINE_POLL_MS,),
-      whenArchiveBuildEnds(archiveBuild,),
-    ],);
-  }
+  await readArchiveListingUntilItShows({
+    options,
+    backend,
+    machineName,
+    archiveBuild,
+    ended,
+    deadline,
+  },);
 }
 
 //endregion Waiting

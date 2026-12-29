@@ -255,15 +255,13 @@ export async function step16Record({
     log: 'step16-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  for (
-    const name of [
-      'step16-wrapper-build',
-      'step16-teardown',
-      'step16-versions',
-      'step16-suite',
-    ] as const
-  ) {
-    await host({
+  await Promise.all([
+    'step16-wrapper-build',
+    'step16-teardown',
+    'step16-versions',
+    'step16-suite',
+  ].map(function pullOne(name: string,): Promise<void> {
+    return host({
       options,
       command: 'mvm',
       args: [
@@ -280,7 +278,7 @@ export async function step16Record({
       ],
       log: `step16-host-pull-${name}.log`,
     });
-  }
+  },),);
 }
 
 /**

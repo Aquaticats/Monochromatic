@@ -96,31 +96,38 @@ export async function record({
     log: 'guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  for (
-    const [from, to,] of [
-      [
-        `${options.backend
-          .pushedFolder}/zfs-root-suite.log`,
-        'root-suite.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-account-suite.log`,
-        'account-suite.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-versions.log`,
-        'versions.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-teardown.log`,
-        'teardown.log',
-      ],
-    ] as const
-  ) {
-    await host({
+  /**
+   Every log this pull reads from the guest and where it lands in the run's log folder.
+   */
+  const pulled = [
+    [
+      `${options.backend
+        .pushedFolder}/zfs-root-suite.log`,
+      'root-suite.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-account-suite.log`,
+      'account-suite.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-versions.log`,
+      'versions.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-teardown.log`,
+      'teardown.log',
+    ],
+  ] as const;
+  await Promise.all(pulled.map(function pullOne(
+    one: readonly [
+      string,
+      string
+    ],
+  ): Promise<void> {
+    return host({
       options,
       command: 'mvm',
       args: [
@@ -128,15 +135,15 @@ export async function record({
           .mvmArgumentWords,
         'pull',
         options.name,
-        from,
+        one[0],
         join(
           options.logDir,
-          to,
+          one[1],
         ),
       ],
-      log: `host-pull-${to}`,
+      log: `host-pull-${one[1]}`,
     },);
-  }
+  },),);
 }
 
 //endregion Recording the run

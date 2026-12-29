@@ -24,6 +24,15 @@ import {
   pathExists,
 } from './the-gate-builds-values.ts';
 
+//region Constants
+
+/**
+ The mode an installed locked binary is given so the Containerfile can run it.
+ */
+const BINARY_FILE_MODE = 0o755;
+
+//endregion Constants
+
 //region Paths
 
 /**
@@ -189,7 +198,7 @@ export async function fetchBinary({
     throw new Error(`${row}: the archive holds no ${bin}`,);
   await chmod(
     installed,
-    0o755,
+    BINARY_FILE_MODE,
   );
   /**
    The path the Containerfile copies the binary from.
@@ -246,28 +255,44 @@ async function findBinary({
   const directExists = await pathExists({ path: direct, },);
   if (directExists)
     return direct;
-  for (const entry of await readdir(
+  /**
+   Every entry of the context folder, read once so the nested candidates are known before any is checked.
+   */
+  const entries = await readdir(
     context,
     { withFileTypes: true, },
-  )) {
-    if (!entry.isDirectory())
-      continue;
-    /**
-     The binary inside this nested folder.
-     */
-    const nested = join(
-      context,
-      entry.name,
-      bin,
-    );
-    /**
-     Whether the binary stands inside this nested folder.
-     */
-    const nestedExists = await pathExists({ path: nested, },);
-    if (nestedExists)
-      return nested;
-  }
-  return NO_PATH;
+  );
+  /**
+   The candidate binary path inside every nested folder.
+   */
+  const candidates = entries
+    .filter(function isFolder(entry: { readonly isDirectory: () => boolean },): boolean {
+      return entry.isDirectory();
+    },)
+    .map(function nestedBinary(entry: { readonly name: string },): string {
+      return join(
+        context,
+        entry.name,
+        bin,
+      );
+    },);
+  /**
+   Each candidate path that exists, or {@link NO_PATH} when it does not.
+   */
+  const present = await Promise.all(candidates.map(async function candidateOrAbsent(
+    candidate: string,
+  ): Promise<string | typeof NO_PATH> {
+    return (await pathExists({ path: candidate, },)) ? candidate : NO_PATH;
+  },),);
+  /**
+   The first nested candidate path that exists.
+   */
+  const found = present.find(function isFound(value: string | typeof NO_PATH,): boolean {
+    return value !== NO_PATH;
+  },);
+  if (found === undefined)
+    return NO_PATH;
+  return found;
 }
 
 /**

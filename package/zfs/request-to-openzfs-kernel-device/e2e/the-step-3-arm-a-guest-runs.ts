@@ -310,15 +310,13 @@ async function step3Record({
     log: 'step3-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  for (
-    const name of [
-      'step3-suite',
-      'step3-teardown',
-      'step3-versions',
-      'step3-wrapper-build',
-    ] as const
-  ) {
-    await host({
+  await Promise.all([
+    'step3-suite',
+    'step3-teardown',
+    'step3-versions',
+    'step3-wrapper-build',
+  ].map(function pullOne(name: string,): Promise<void> {
+    return host({
       options,
       command: 'mvm',
       args: [
@@ -335,7 +333,7 @@ async function step3Record({
       ],
       log: `step3-host-pull-${name}.log`,
     });
-  }
+  },),);
 }
 
 /**

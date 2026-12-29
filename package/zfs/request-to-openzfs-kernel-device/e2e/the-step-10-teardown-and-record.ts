@@ -248,24 +248,25 @@ export async function step10Record({
       'utf8',
     ),
   },);
-  for (const name of named.present) {
-    await host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'pull',
-        options.name,
-        `${pushedFolder}/${name}.log`,
-        join(
-          options.logDir,
-          `${name}.log`,
-        ),
-      ],
-      log: `step10-host-pull-${name}.log`,
-    },);
-  }
+  await Promise.all(named.present
+    .map(function pullOne(name: string,): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'pull',
+          options.name,
+          `${pushedFolder}/${name}.log`,
+          join(
+            options.logDir,
+            `${name}.log`,
+          ),
+        ],
+        log: `step10-host-pull-${name}.log`,
+      },);
+    },),);
   for (const name of named.missing)
     console.log(`zfs add record: no ${name}.log on guest '${options.name}', not pulled`,);
 }

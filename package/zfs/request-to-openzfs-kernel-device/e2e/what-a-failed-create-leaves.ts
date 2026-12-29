@@ -232,13 +232,23 @@ export async function removeWhatAFailedCreateLeft({
     ...((environment === undefined) ? {} : { environment, }),
   },);
   /**
+   The clock the reads are measured against.
+   */
+  const startedAt = Date.now();
+  /**
+   When the waiting stops, whatever the last read showed.
+   */
+  const deadline = startedAt + bounds.listingMs;
+  /**
    What the listing showed after that: no machine of that name, the one still there, or nothing it could read.
    */
-  const listing = await listingAfterRemoval({
+  const listing = await readTheListingUntilGone({
     logDir,
     backend,
     name,
     bounds,
+    startedAt,
+    deadline,
     ...((environment === undefined) ? {} : { environment, }),
   },);
   if (listing.answer === 'unreadable') {
@@ -401,11 +411,7 @@ async function readTheListing({
 }
 
 /**
- Read the listing again every {@link RemovalBounds.pollMs} until it no longer shows the name, waiting at most
- {@link RemovalBounds.listingMs} between the first read and the last.
-
- Each read is one host command under the bound those get, so a listing that is merely slow is read rather than killed by
- the removal's own budget: the budget bounds the waiting, not one read.
+ Read the listing once, then again after each poll pause until the name is gone or the deadline passes.
 
  @param logDir - the run's log directory
 
@@ -415,81 +421,82 @@ async function readTheListing({
 
  @param bounds - the bounds the removal runs under
 
+ @param startedAt - when the waiting began, in milliseconds since the epoch
+
+ @param deadline - when the waiting stops, in milliseconds since the epoch
+
+ @param environment - the environment every command is started with, or absent for this process's own
+
  @returns that the name is gone, the state the last read gave it and how long that took
  */
-async function listingAfterRemoval({
+async function readTheListingUntilGone({
   logDir,
   backend,
   name,
   bounds,
+  startedAt,
+  deadline,
   environment,
 }: {
   readonly logDir: string;
   readonly backend: GuestBackend;
   readonly name: string;
   readonly bounds: RemovalBounds;
+  readonly startedAt: number;
+  readonly deadline: number;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<ListingEnd> {
   /**
-   The clock the reads are measured against.
+   What this read of the listing showed.
    */
-  const startedAt = Date.now();
-  /**
-   When the waiting stops, whatever the last read showed.
-   */
-  const deadline = startedAt + bounds.listingMs;
-  // A block of its own, so the state the loop carries is not a `let` at the function's root.
-  {
-    /**
-     The state the last read that showed the machine gave it, empty when no read showed one.
-     */
-    let lastState = '';
-    for (;;) {
-      /**
-       What this read of the listing showed.
-       */
-      const reading = await readTheListing({
-        logDir,
-        backend,
-        name,
-        ...((environment === undefined) ? {} : { environment, }),
-      },);
-      if (reading.answer === 'gone') {
-        return {
-          answer: 'gone',
-        };
-      }
-      if (reading.answer === 'unreadable') {
-        return {
-          answer: 'unreadable',
-          words: reading.words,
-        };
-      }
-      lastState = reading.state;
-      /**
-       What is left of the waiting after this read.
-       */
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) {
-        return {
-          answer: 'listed',
-          state: lastState,
-          seconds: Math.ceil((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
-        };
-      }
-      Atomics.wait(
-        new Int32Array(
-          new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT,),
-        ),
-        0,
-        0,
-        Math.min(
-          bounds.pollMs,
-          remaining,
-        ),
-      );
-    }
+  const reading = await readTheListing({
+    logDir,
+    backend,
+    name,
+    ...((environment === undefined) ? {} : { environment, }),
+  },);
+  if (reading.answer === 'gone') {
+    return {
+      answer: 'gone',
+    };
   }
+  if (reading.answer === 'unreadable') {
+    return {
+      answer: 'unreadable',
+      words: reading.words,
+    };
+  }
+  /**
+   What is left of the waiting after this read.
+   */
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) {
+    return {
+      answer: 'listed',
+      state: reading.state,
+      seconds: Math.ceil((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
+    };
+  }
+  Atomics.wait(
+    new Int32Array(
+      new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT,),
+    ),
+    0,
+    0,
+    Math.min(
+      bounds.pollMs,
+      remaining,
+    ),
+  );
+  return await readTheListingUntilGone({
+    logDir,
+    backend,
+    name,
+    bounds,
+    startedAt,
+    deadline,
+    ...((environment === undefined) ? {} : { environment, }),
+  },);
 }
 
 /**

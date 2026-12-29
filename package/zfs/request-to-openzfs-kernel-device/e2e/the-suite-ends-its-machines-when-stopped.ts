@@ -103,14 +103,16 @@ export function registerSuiteExitAction(action: () => Promise<void>,): Disposabl
  ```
  */
 export async function runSuiteExitActions(): Promise<void> {
-  for (const action of exitActions) {
+  await Promise.all([...exitActions,].map(async function runOne(
+    action: () => Promise<void>,
+  ): Promise<void> {
     try {
       await action();
     }
     catch (error: unknown) {
       console.error(`zfs add suite: an exit action failed: ${String(error,)}`,);
     }
-  }
+  },),);
 }
 
 //endregion The suite's process number and running children
@@ -251,18 +253,17 @@ export function keepTheSuiteEndingItsMachines({
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
     await runSuiteExitActions();
-    /**
-     Every machine this suite still remembers.
-     */
-    const all = machines.all();
-    for (const [index, machine] of all.entries()) {
-      // oxlint-disable-next-line no-await-in-loop -- each destroy finishes before the next machine's does
-      await endOneMachine({
-        machine,
-        logDir,
-        logNumber: index + 1,
-      },);
-    }
+    await Promise.all(machines.all()
+      .map(function endOne(
+        machine: SuiteMachine,
+        index: number,
+      ): Promise<void> {
+        return endOneMachine({
+          machine,
+          logDir,
+          logNumber: index + 1,
+        },);
+      },),);
     for (const each of ENDING_SIGNALS)
       process.removeAllListeners(each,);
     process.kill(

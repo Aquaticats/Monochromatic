@@ -17,22 +17,22 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { join, } from 'node:path';
 
-// This module's name matches the test-import rule's fixture glob, and its source modules are the guest recipe itself,
-// not a package artifact a test should reach: this crate ships only Rust, and has no JavaScript build to import.
-// The rule's documented out-of-scope form is the dynamic import (doc/planning/oxlint-test-import-eventual-artifact.md).
 import type {
   UbuntuGuestBuildOptions,
   UbuntuGuestInstallOptions,
 } from './fixture.prepare-the-ubuntu-guest-options.ts';
-
-/**
- The packages the guest install step installs, from the recipe module the check exercises.
- */
-const { UBUNTU_GUEST_PACKAGES, }: { readonly UBUNTU_GUEST_PACKAGES: readonly string[] } = await import('./prepare-the-ubuntu-guest-install.ts');
 import {
   type TheHomeACheckWritesUnder,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
+
+// This module's name matches the test-import rule's fixture glob, and its source modules are the guest recipe itself,
+// not a package artifact a test should reach: this crate ships only Rust, and has no JavaScript build to import.
+// The rule's documented out-of-scope form is the dynamic import (doc/planning/oxlint-test-import-eventual-artifact.md).
+/**
+ The packages the guest install step installs, from the recipe module the check exercises.
+ */
+const { UBUNTU_GUEST_PACKAGES, }: { readonly UBUNTU_GUEST_PACKAGES: readonly string[] } = await import('./prepare-the-ubuntu-guest-install.ts');
 
 /**
  The kernel release the stand-in `uname` answers with, which is Beam's image release.

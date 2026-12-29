@@ -19,6 +19,7 @@ import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 import type {
+  SuiteMachine,
   SuiteMachines,
 } from './the-suite-ends-its-machines-when-stopped.ts';
 
@@ -102,11 +103,16 @@ export async function destroyRemainingMachinesOnce({
   readonly logDir: string;
 },): Promise<readonly StandingMachine[]> {
   /**
-   Machines that still stand after the second ending.
+   Every machine this suite still remembers.
    */
-  const stillStanding: StandingMachine[] = [];
-  for (const [index, machine] of machines.all()
-    .entries()) {
+  const all = machines.all();
+  /**
+   Whether each machine's second ending confirmed it gone.
+   */
+  const ended = await Promise.all(all.map(async function endOne(
+    machine: SuiteMachine,
+    index: number,
+  ): Promise<boolean> {
     try {
       await host({
         options: { logDir, },
@@ -119,15 +125,26 @@ export async function destroyRemainingMachinesOnce({
         ],
         log: `step10-destroy-once-more-${String(index + 1,)}.log`,
       },);
-      machines.remove(machine.name,);
+      return true;
     }
     catch (error: unknown) {
       console.error(`zfs add suite: ending '${machine.name}' once more failed: ${String(error,)}`,);
-      stillStanding.push({
-        name: machine.name,
-        backendKind: machine.backendKind,
-      },);
+      return false;
     }
+  },),);
+  /**
+   Machines that still stand after the second ending.
+   */
+  const stillStanding: StandingMachine[] = [];
+  for (const [index, machine] of all.entries()) {
+    if (ended[index] === true) {
+      machines.remove(machine.name,);
+      continue;
+    }
+    stillStanding.push({
+      name: machine.name,
+      backendKind: machine.backendKind,
+    },);
   }
   return stillStanding;
 }

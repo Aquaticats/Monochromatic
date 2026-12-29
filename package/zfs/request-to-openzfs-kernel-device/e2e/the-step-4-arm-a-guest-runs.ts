@@ -355,15 +355,13 @@ async function step4Record({
     log: 'step4-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  for (
-    const name of [
-      'step4-suite',
-      'step4-teardown',
-      'step4-versions',
-      'step4-wrapper-build',
-    ] as const
-  ) {
-    await host({
+  await Promise.all([
+    'step4-suite',
+    'step4-teardown',
+    'step4-versions',
+    'step4-wrapper-build',
+  ].map(function pullOne(name: string,): Promise<void> {
+    return host({
       options,
       command: 'mvm',
       args: [
@@ -380,7 +378,7 @@ async function step4Record({
       ],
       log: `step4-host-pull-${name}.log`,
     });
-  }
+  },),);
 }
 
 /**
