@@ -2945,9 +2945,9 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         table.as_path(),
         landed.common.as_path(),
     );
-    // The programs a proof went past are words for a person, and this control reads the answer alone.
     // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
     make_the_worktree_unproven(landed.worktree.as_path());
+    // The programs a proof went past are words for a person, and this control reads the answer alone.
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
