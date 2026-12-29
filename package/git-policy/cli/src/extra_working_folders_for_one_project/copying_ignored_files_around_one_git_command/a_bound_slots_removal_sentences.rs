@@ -215,8 +215,9 @@ pub(super) fn written_trash_files_sentence(
     );
 }
 
-/// The sentence one refusal where the clone bound to the slot is unmounted,
-/// so nothing reads whether its worktree holds changes this removal would destroy.
+/// What:
+///  The sentence one refusal prints where the clone bound to the slot is unmounted,
+///  so nothing reads whether its worktree holds changes this removal would destroy.
 /// Why:
 ///  Git reads a worktree's changes only where its folder exists,
 ///  and it removes the registration of a worktree whose folder is missing without asking for `--force`
