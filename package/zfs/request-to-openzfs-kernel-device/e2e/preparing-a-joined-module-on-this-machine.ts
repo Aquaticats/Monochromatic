@@ -17,6 +17,9 @@ import {
   SUITE_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
 import {
+  prepareStep21OnThisMachine,
+} from './preparing-the-step-21-guest-module-on-this-machine.ts';
+import {
   STEP7_CLONE,
   STEP7_CLONE_SNAPSHOT,
   STEP7_FIXTURE_ROOT,
@@ -110,6 +113,10 @@ export async function prepareJoinedModuleOnThisMachine({
   }
   if (module === 'zfs_lost_event_triggers_guest') {
     await prepareLostEventsOnThisMachine(options,);
+    return;
+  }
+  if (module === 'zfs_step_21_guest') {
+    await prepareStep21OnThisMachine(options,);
     return;
   }
   if (!JOINED_MODULES_NEEDING_FIXTURE_POOL.includes(module,))

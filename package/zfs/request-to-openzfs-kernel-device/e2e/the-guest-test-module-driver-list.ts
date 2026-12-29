@@ -34,11 +34,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     task: '//package/git-policy/cli:e2e.zfs-step-22-measurements',
   },
   {
-    modules: ['zfs_step_21_guest',],
-    driver: 'check_guest_zfs_step_21',
-    task: '//package/git-policy/cli:e2e.zfs-step-21-arms',
-  },
-  {
     modules: [
       'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_reboot_guest_tests',
       'zfs_shutdown_stop_line_guest',

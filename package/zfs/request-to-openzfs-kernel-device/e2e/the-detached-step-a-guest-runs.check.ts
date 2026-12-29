@@ -24,6 +24,7 @@ import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
+import { NO_PROGRESS_ATTEMPT_LIMIT, } from './running-a-detached-step-on-the-guest.ts';
 
 //region The home and bounds
 
@@ -56,11 +57,6 @@ const PROCESS_GONE_LOOKS = 40;
  Pause between two looks for the guest's process to go.
  */
 const PROCESS_GONE_PAUSE_MS = 50;
-
-/**
- How long a step whose answers keep ending without an end record and new bytes may take to fail.
- */
-const NO_PROGRESS_WAIT_BOUND_MS = 10_000;
 
 /**
  Seconds a quiet step stays silent while the guest still runs it.
@@ -338,8 +334,9 @@ hold({
   subject: 'the detached step',
 },);
 hold({
-  claim: `the no-progress failure came soon (${String(noProgress.elapsedMs,)} ms)`,
-  holds: noProgress.elapsedMs < NO_PROGRESS_WAIT_BOUND_MS,
+  claim: `the no-progress failure came at answer ${String(NO_PROGRESS_ATTEMPT_LIMIT,)} in a row`,
+  holds: noProgress.failed
+    .includes(`mvm exec ended ${String(NO_PROGRESS_ATTEMPT_LIMIT,)} times in a row`,),
   subject: 'the detached step',
 },);
 hold({
