@@ -180,14 +180,14 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         source.clean.index_bytes.as_slice(),
     )
     .expect("the private index");
-    let fence: Fence = read_the_conversion_fence(&source, &git_context()).expect("the fence");
-    let expected_writes: usize = fence.git_writes.len();
+    let read_fence: Fence = read_the_conversion_fence(&source, &git_context()).expect("the fence");
+    let expected_writes: usize = read_fence.git_writes.len();
     let written: usize = write_the_conversion_paths(
         &source,
         &git_context(),
         (admin.as_path(), repo.as_path()),
         (source.clean.hash_length, NOTHING_IS_PROVEN_UNREAD),
-        fence,
+        read_fence,
     )
     .expect("Git writes what the rule makes of each fenced path");
     // The private index holds Git's own record of what it wrote: `-u` recorded the converted file's length.

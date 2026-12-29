@@ -450,7 +450,7 @@ fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let (read_started, restore_refused, child_alive, refusal) = std::thread::scope(|scope| {
+    let (read_started, restore_refused, child_alive, restored) = std::thread::scope(|scope| {
         let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
         let read_started: bool = wait_until(|| return pid_file.exists());
         let mut restore_refused: bool = false;
@@ -466,8 +466,8 @@ fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
                 release_the_fifo(fifo.as_path());
             }
         }
-        let refusal = restore.join().expect("the restore's thread ends");
-        return (read_started, restore_refused, child_alive, refusal);
+        let restored = restore.join().expect("the restore's thread ends");
+        return (read_started, restore_refused, child_alive, restored);
     });
     assert!(
         read_started,
@@ -481,7 +481,7 @@ fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
         child_alive,
         "the read child still runs when the restore refuses"
     );
-    let refusal: String = refusal.expect_err("the restore refuses its reset");
+    let refusal: String = restored.expect_err("the restore refuses its reset");
     assert!(
         refusal.contains("`git read-tree --reset -u` ended with"),
         "{refusal}"
@@ -529,20 +529,20 @@ fn a_read_that_fails_refuses_as_today() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let (asked_while_held, refusal, said) = std::thread::scope(|scope| {
+    let (asked_while_held, restored, said) = std::thread::scope(|scope| {
         let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
         let asked_while_held: bool = wait_until(|| return asked.exists());
         append_line(log.as_path(), "restore-released");
         std::fs::write(release.as_path(), b"release\n").expect("the release");
-        let refusal = restore.join().expect("the restore's thread ends");
+        let restored = restore.join().expect("the restore's thread ends");
         let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
-        return (asked_while_held, refusal, said);
+        return (asked_while_held, restored, said);
     });
     assert!(
         asked_while_held,
         "the failing read was asked while the restore was held open: {said}"
     );
-    let refusal: String = refusal.expect_err("the early read refuses the add");
+    let refusal: String = restored.expect_err("the early read refuses the add");
     assert_eq!(
         refusal, today,
         "the failed early read gives the same refusal as the serial fence: {said}"

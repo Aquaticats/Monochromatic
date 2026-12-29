@@ -543,11 +543,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               a read error ends it. The entry goes when the add path is a task, where an awaited `tokio::time::sleep` ends the pause",
     },
     Allowed {
-        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_restore.rs",
-        rule: "thread-start",
-        why: "the conversion fence read runs on a scoped thread beside the ZFS restore and is joined before the conversion write; the add's route is a synchronous command on its own thread, not a worker of the runtime, and a task replaces it when the add path is a task",
-    },
-    Allowed {
         file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_recovery_slot_cleanup.rs",
         rule: "blocking-sleep",
         why: "the pause between looks for the handler's end of the recovery slot's record after an unmount it served, on the \
