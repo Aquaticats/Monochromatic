@@ -157,10 +157,10 @@ pub(crate) fn written_below_inherited(
             Err(error) => return Err(format!("{shown} cannot be examined ({error})")),
         };
         let inherited: Option<std::fs::Metadata> = match snapshot_chain.as_mut() {
-            Some(snapshot) => snapshot
-                .directory(parents)
-                .ok()
-                .and_then(|folder| entry_metadata_at(folder, name.as_os_str()).ok()),
+            Some(snapshot) => match snapshot.directory(parents) {
+                Ok(folder) => entry_metadata_at(folder, name.as_os_str()).ok(),
+                Err(_not_in_snapshot) => None,
+            },
             None => None,
         };
         if meta.file_type().is_dir() {
