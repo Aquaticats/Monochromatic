@@ -185,7 +185,8 @@ await describe({
               env: {
                 ...fixtureGitEnvironment(),
                 HOME: fixture.root,
-                PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
+                // A rented machine has the plain Git, and a wrapper first on this PATH writes lines of its own.
+                PATH: `${standIn.directory}:/usr/bin:${process.env.PATH ?? ''}`,
               },
             },
           );
