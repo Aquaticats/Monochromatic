@@ -16,7 +16,7 @@
 //! const socket = connectWithin(address); // an error when the socket takes nothing within 5 s
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use super::service_server_socket_address::Bind;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECT_CEILING;
 use std::io::ErrorKind;
 use std::os::fd::{
@@ -57,7 +57,7 @@ impl Address {
     fn path(
         path: &Path,
         within: Duration,
-    ) -> Self {
+    ) -> std::io::Result<Self> {
         use std::os::unix::ffi::OsStrExt as _;
         return Self::named(
             path.as_os_str().as_bytes(),
@@ -73,7 +73,7 @@ impl Address {
     fn abstract_name(
         name: &str,
         within: Duration,
-    ) -> Self {
+    ) -> std::io::Result<Self> {
         return Self::named(
             name.as_bytes(),
             within,
@@ -90,7 +90,7 @@ impl Address {
         within: Duration,
         named: String,
         kernel_named: bool,
-    ) -> Self {
+    ) -> std::io::Result<Self> {
         // SAFETY: `sockaddr_un` is a plain structure of integers and a byte array, for which all zero bytes are a valid value:
         //  the family says which kind of address it is, and the name is written after this.
         let mut structure: libc::sockaddr_un = unsafe { std::mem::zeroed() };
@@ -100,25 +100,24 @@ impl Address {
         let start: usize = usize::from(kernel_named);
         let ending: usize = usize::from(!kernel_named);
         let room: usize = structure.sun_path.len().saturating_sub(start + ending);
-        let taken: usize = bytes.len().min(room);
-        for (slot, byte) in structure
-            .sun_path
-            .iter_mut()
-            .skip(start)
-            .zip(bytes.iter())
-            .take(taken)
-        {
-            *slot = libc::c_char::try_from(*byte).unwrap_or(0);
+        if bytes.len() > room {
+            return Err(std::io::Error::new(
+                ErrorKind::InvalidInput,
+                format!("the socket address {named} is too long for one socket address structure"),
+            ));
+        }
+        for (slot, byte) in structure.sun_path.iter_mut().skip(start).zip(bytes.iter()) {
+            *slot = libc::c_char::from_ne_bytes([*byte]);
         }
         let offset: usize = size_of::<libc::sa_family_t>();
         let length: libc::socklen_t =
-            libc::socklen_t::try_from(offset + start + taken + ending).unwrap_or(0);
-        return Self {
+            libc::socklen_t::try_from(offset + start + bytes.len() + ending).unwrap_or(0);
+        return Ok(Self {
             structure,
             length,
             within,
             named,
-        };
+        });
     }
 
     /// What:
@@ -299,10 +298,10 @@ pub(crate) fn connect_within_for(
 ) -> std::io::Result<UnixStream> {
     let addressed: Address = match address {
         #[cfg(target_os = "linux")]
-        Bind::Abstract(name) => Address::abstract_name(name, within),
+        Bind::Abstract(name) => Address::abstract_name(name, within)?,
         #[cfg(not(target_os = "linux"))]
         Bind::Abstract(_) => return Err(std::io::Error::other("abstract sockets need Linux")),
-        Bind::Path(path) => Address::path(path, within),
+        Bind::Path(path) => Address::path(path, within)?,
         Bind::Inherited => {
             return Err(std::io::Error::other(
                 "a client does not inherit the socket",

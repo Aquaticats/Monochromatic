@@ -29,7 +29,7 @@
 /// ```ts
 /// import { Bind } from './service_server_socket_binding';
 /// ```
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 /// What:
 ///  The note a service writes beside its address:
 ///  its process number and what tells that process from a later one of the same number.

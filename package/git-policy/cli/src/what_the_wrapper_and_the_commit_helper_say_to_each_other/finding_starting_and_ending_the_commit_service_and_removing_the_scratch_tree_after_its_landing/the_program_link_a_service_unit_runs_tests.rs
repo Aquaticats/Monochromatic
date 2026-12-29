@@ -4,7 +4,7 @@
 //! and a link that cannot be pointed leaves no temporary name behind.
 
 use super::*;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 
 /// What:
 ///  The start's own facts for a fixture folder,

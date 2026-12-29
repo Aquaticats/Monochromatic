@@ -86,7 +86,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::io::{
@@ -258,22 +258,22 @@ fn start_holder(
         HolderWork::Silent => HOLDER_MODE_SILENT,
         HolderWork::LeftOver => HOLDER_MODE_LEFT_OVER,
     };
-    let mut command: Command = Command::new(std::env::current_exe().expect("the test executable"));
-    command
-        .args([
-            "--exact",
-            "service::a_process_that_holds_an_address_for_a_control",
-            "--nocapture",
-        ])
-        .env(HOLDER_ADDRESS_VARIABLE, address)
-        .env(HOLDER_MODE_VARIABLE, mode)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+    let mut environment: Vec<(&str, &std::ffi::OsStr)> = vec![
+        (HOLDER_ADDRESS_VARIABLE, std::ffi::OsStr::new(address)),
+        (HOLDER_MODE_VARIABLE, std::ffi::OsStr::new(mode)),
+    ];
     if is_path {
-        command.env("CLI_GIT_TEST_HOLDER_PATH", "1");
+        environment.push(("CLI_GIT_TEST_HOLDER_PATH", std::ffi::OsStr::new("1")));
     }
-    let mut child: Child = spawn_owned(&mut command).expect("the holder starts");
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: "service::a_process_that_holds_an_address_for_a_control",
+            environment: environment.as_slice(),
+            standard_input: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        },
+    );
     let out: std::process::ChildStdout = child.stdout.take().expect("the holder's stdout");
     let mut lines: BufReader<std::process::ChildStdout> = BufReader::new(out);
     let mut line: String = String::new();

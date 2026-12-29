@@ -49,7 +49,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{

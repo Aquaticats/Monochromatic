@@ -218,7 +218,7 @@ pub fn failure_facts(
     let unix_lines: Vec<String> = std::fs::read_to_string("/proc/net/unix")
         .unwrap_or_default()
         .lines()
-        .filter(|line| line.contains(address))
+        .filter(|line| return line.contains(address))
         .map(str::to_string)
         .collect();
     lines.push(format!(
@@ -231,7 +231,7 @@ pub fn failure_facts(
             return line
                 .split_whitespace()
                 .nth(6)
-                .map(|inode| format!("socket:[{inode}]"));
+                .map(|inode| return format!("socket:[{inode}]"));
         })
         .collect();
     lines.push(String::from(
@@ -240,15 +240,18 @@ pub fn failure_facts(
     if let Ok(processes) = std::fs::read_dir("/proc") {
         for process in processes.flatten() {
             let pid: String = process.file_name().to_string_lossy().into_owned();
-            if !pid.chars().all(|character| character.is_ascii_digit()) {
+            if !pid
+                .chars()
+                .all(|character| return character.is_ascii_digit())
+            {
                 continue;
             }
             let base: std::path::PathBuf = process.path();
             let cmdline: String = std::fs::read(base.join("cmdline"))
-                .map(|bytes| String::from_utf8_lossy(bytes.as_slice()).replace('\0', " "))
+                .map(|bytes| return String::from_utf8_lossy(bytes.as_slice()).replace('\0', " "))
                 .unwrap_or_default();
             let cwd: String = std::fs::read_link(base.join("cwd"))
-                .map(|path| path.to_string_lossy().into_owned())
+                .map(|path| return path.to_string_lossy().into_owned())
                 .unwrap_or_default();
             let mut open: Vec<String> = Vec::new();
             let mut socket_holder: bool = false;
@@ -256,9 +259,9 @@ pub fn failure_facts(
                 for fd in fds.flatten() {
                     let name: String = fd.file_name().to_string_lossy().into_owned();
                     let target: String = std::fs::read_link(fd.path())
-                        .map(|path| path.to_string_lossy().into_owned())
+                        .map(|path| return path.to_string_lossy().into_owned())
                         .unwrap_or_default();
-                    if socket_inodes.iter().any(|inode| target == *inode) {
+                    if socket_inodes.contains(&target) {
                         socket_holder = true;
                     }
                     if target.contains(root_text.as_str()) || target.starts_with("socket:[") {
@@ -270,7 +273,9 @@ pub fn failure_facts(
                 || cmdline.contains(address)
                 || cwd.contains(root_text.as_str())
                 || socket_holder
-                || open.iter().any(|entry| entry.contains(root_text.as_str()));
+                || open
+                    .iter()
+                    .any(|entry| return entry.contains(root_text.as_str()));
             if of_the_fixture {
                 lines.push(format!(
                     "  pid {pid}: cmdline={cmdline:?} cwd={cwd:?} open={open:?} holds_abstract_socket={socket_holder}"

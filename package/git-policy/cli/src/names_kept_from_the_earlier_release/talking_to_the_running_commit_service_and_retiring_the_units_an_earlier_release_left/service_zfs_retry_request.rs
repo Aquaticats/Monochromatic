@@ -14,10 +14,9 @@
 
 /// The same socket as a commit,
 /// including the kernel name when a pathname would be too long.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::{service_address_of_a_worktree::socket_address_of,service_server_socket_binding::Bind};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::{service_address_of_a_worktree::socket_address_of,service_server_socket_address::Bind,service_client_connect_within_a_bound::connect_within_for};
 /// A zero wait offers the socket a single nonblocking connection.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::{
-    service_client_connect_within_a_bound::connect_within_for,
     service_client_listen_and_ask_to_retire::connection_is_this_account,
     service_host_of_a_worktree::runtime_directory_of_this_session,
 };

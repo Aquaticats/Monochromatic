@@ -55,7 +55,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
     path as pid_note,
     read as read_note,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     SERVICE_GONE_AFTER_A_STOP,
     WARM_REQUEST_CONNECT_CEILING,
@@ -247,7 +247,7 @@ pub(crate) enum AddressState {
 /// ```
 pub(crate) fn address_state(address: &Bind) -> AddressState {
     // The connect's own answer: the stream it made, or the error the kernel refused it with.
-    let connected = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_connect_within_a_bound::connect_within_for(
+    let connected = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_client_connect_within_a_bound::connect_within_for(
         address,
         WARM_REQUEST_CONNECT_CEILING,
     );

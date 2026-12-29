@@ -7,10 +7,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `service_client_connect_within_a_bound.rs`:
-//!   the connect itself,
-//!   waited for with a bound because a socket whose queue of unaccepted connections is full takes no connection until
-//!   something accepts.
 //! - `service_client_listen_and_ask_to_retire_write_within.rs`:
 //!   what became of writing one line into a connection,
 //!   and the write itself.
@@ -60,11 +56,6 @@ pub(crate) mod service_client_listen_and_ask_to_retire_write_within;
 /// writing a request within a bound,
 /// and asking an older service to retire.
 pub mod service_client_listen_and_ask_to_retire;
-
-/// The connect itself,
-/// waited for with a bound because a socket whose queue of unaccepted connections is full takes no connection
-/// until something accepts.
-pub mod service_client_connect_within_a_bound;
 
 /// The note an instance's units leave beside their socket,
 /// and the two functions that write it.

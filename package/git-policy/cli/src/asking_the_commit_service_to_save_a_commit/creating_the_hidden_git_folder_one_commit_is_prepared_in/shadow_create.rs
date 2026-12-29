@@ -219,7 +219,7 @@ pub fn take_or_create_shadow(
     transaction_directory: &Path,
     carry_conclusion: bool,
     clock: &mut BuildPartClock,
-    service: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind,
+    service: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind,
 ) -> Result<ShadowTree, GitFailure> {
     let template: ShadowTemplate = ShadowTemplate::of(context, &capture.layout)?;
     // What: The commit asks whether the service drew a finished shadow ahead of it, and where it is.

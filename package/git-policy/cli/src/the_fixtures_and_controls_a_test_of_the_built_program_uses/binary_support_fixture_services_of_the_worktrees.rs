@@ -37,7 +37,7 @@ use crate::support_resource_limits::{
     ServiceLaunch,
     restrict_to_one_cpu,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -263,7 +263,7 @@ impl FixtureService {
                 children.remove(&key);
                 panic!(
                     "the fixture's commit service ended ({status}) before it listened at {}; what it wrote to its log is in this test's output",
-                    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&address)
+                    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::address_text(&address)
                 );
             }
             // A service that is starting on a loaded host is working: it reads its configuration, opens its log and binds
@@ -276,7 +276,7 @@ impl FixtureService {
             assert!(
                 last_change.elapsed() < SERVICE_QUIET_WINDOW,
                 "the fixture's commit service at {} showed no sign of work for {:?} while it was starting",
-                git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&address),
+                git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::address_text(&address),
                 SERVICE_QUIET_WINDOW
             );
             std::thread::sleep(std::time::Duration::from_millis(5));

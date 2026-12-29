@@ -4,7 +4,18 @@
 //! the descriptor the service manager passed in,
 //! and the one taker of a stale address whose claim the others leave alone.
 
+use super::super::service_server_socket_address::{
+    Bind,
+    address_text,
+};
+use super::super::service_server_socket_who_listens::{
+    AddressHolder,
+    address_holder,
+    listener_state,
+    listener_state_of,
+};
 use super::*;
+use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::MemberRead;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -302,6 +313,39 @@ fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
 }
 
 /// What:
+///  Only a connection taken by a living listener or by one that cannot be told counts as another command's start.
+/// Why:
+///  A failed connect must go on to the start as before,
+///  and a leftover child whose process is gone leaves the address to a new service.
+#[test]
+fn only_a_taken_connection_by_living_or_untold_counts_as_another_command() {
+    assert!(AddressHolder::Living.counts_as_another_command());
+    assert!(AddressHolder::Untold.counts_as_another_command());
+    assert!(!AddressHolder::Gone.counts_as_another_command());
+    assert!(!AddressHolder::Nobody.counts_as_another_command());
+    assert!(!AddressHolder::Unknown.counts_as_another_command());
+}
+
+/// What:
+///  A look that could not judge the address leaves the bind's refusal alone without retrying.
+/// Why:
+///  A failed connect judges nothing and must not turn into a retry or a second service;
+///  `bind_within` leaves an address it cannot judge as it did before.
+#[test]
+fn an_unknown_holder_leaves_the_bind_refusal_alone_at_once() {
+    let address: Bind = Bind::Abstract(control_name("unknown-once"));
+    let _held: UnixListener = bind(&address).expect("the holder's listener");
+    let refused: std::io::Error = bind_within(
+        &address,
+        BOUND_FOR_THE_CONTROL,
+        &mut |_pause| panic!("an address it cannot judge must not be retried"),
+        &mut |_address| return AddressHolder::Unknown,
+    )
+    .expect_err("an unknown holder leaves the refusal alone");
+    assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
+}
+
+/// What:
 ///  A look that answers `Nobody` after a refused bind lets the start try again and bind when the address frees.
 /// Why:
 ///  The child can reach its exec between the failed bind and the look;
@@ -343,11 +387,11 @@ fn a_process_number_of_zero_or_less_is_unknown_not_gone() {
     use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
     assert_eq!(
         listener_state_of(0, MemberRead::Gone),
-        AddressHolder::Unknown
+        AddressHolder::Untold
     );
     assert_eq!(
         listener_state_of(-7, MemberRead::Gone),
-        AddressHolder::Unknown
+        AddressHolder::Untold
     );
     assert_eq!(
         listener_state_of(
@@ -365,7 +409,7 @@ fn a_process_number_of_zero_or_less_is_unknown_not_gone() {
     assert_eq!(listener_state_of(17, MemberRead::Gone), AddressHolder::Gone);
     assert_eq!(
         listener_state_of(17, MemberRead::Unreadable),
-        AddressHolder::Unknown
+        AddressHolder::Untold
     );
 }
 

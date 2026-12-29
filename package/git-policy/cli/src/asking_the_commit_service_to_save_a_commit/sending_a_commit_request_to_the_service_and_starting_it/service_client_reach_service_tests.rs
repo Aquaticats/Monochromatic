@@ -46,7 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     RELEASE,
     ServiceMessage,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 /// Reading the lines a stand-in service's client sends,
 /// and writing its greeting.
 use std::io::{

@@ -15,54 +15,15 @@ use super::service_server_inherited_socket::{
     INHERITED_DESCRIPTOR,
     ensure_socket_passed_in,
 };
-use super::service_server_socket_descriptor::{
-    close_descriptor,
-    listening_process_id,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECT_CEILING;
-use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
-    MemberRead,
-    member_read,
+use super::service_server_socket_address::Bind;
+use super::service_server_socket_who_listens::{
+    AddressHolder,
+    address_holder,
 };
 use std::os::unix::net::{
     UnixListener,
     UnixStream,
 };
-/// Where the listening socket comes from.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Bind {
-    /// A Linux abstract name:
-    /// one binder at a time,
-    /// gone with the process,
-    /// no file to go stale.
-    Abstract(String),
-    /// A path in a private directory,
-    /// for platforms without abstract names.
-    Path(std::path::PathBuf),
-    /// The socket the service manager opened and passed in.
-    Inherited,
-}
-
-/// What:
-///  The address a service is asked at,
-/// as the text a person can act on.
-/// Why:
-///  A notice and a failure name the address,
-/// which is the one fact that tells two worktrees' services apart;
-/// an abstract name has no path a person can look at,
-/// so it is said to be a name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// addressText({ path: '/run/user/1000/monochromatic-git-policy-cli/abc.sock' }) // that path
-/// ```
-pub fn address_text(address: &Bind) -> String {
-    return match address {
-        Bind::Abstract(name) => format!("the name {name}"),
-        Bind::Path(path) => path.display().to_string(),
-        Bind::Inherited => String::from("the one this service was started with"),
-    };
-}
 
 /// What:
 ///  Opens the listening socket.
@@ -87,37 +48,19 @@ pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
 /// How long a start waits for a child that inherited a killed service's listening socket to exec and close it.
 /// Why this bound:
 ///  A killed service's child holds the listening socket only between its fork and its exec,
-///  and a control gives that moment three hundred milliseconds while the suite runs thirty-two tests at once.
-///  Three seconds is ten times that moment and stays below the client's `START_WAIT` (ten seconds),
+///  and a control of this holds the socket while its child sleeps and then lets go.
+///  The wait spans that moment with room for every other test of a busy suite and stays below the client's
+///  `START_WAIT`,
 ///  so a service that never gets the address reports `cannot listen` before the client's own wait ends.
 pub(crate) const LISTENER_LEFT_OVER_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// How long a start pauses between two binds of an address a dead process's child still holds.
 /// Why:
-///  One look is two cheap system calls,
+///  One look is a few cheap system calls,
 /// and a pause keeps the tries from spinning a processor of a busy host
-///  while leaving fifty tries under `LISTENER_LEFT_OVER_WAIT`.
+///  while leaving more than one try under `LISTENER_LEFT_OVER_WAIT`.
 pub(crate) const LISTENER_LEFT_OVER_PAUSE: std::time::Duration =
     std::time::Duration::from_millis(60);
-
-/// What the kernel says about the process that called `listen` at an address,
-/// or whether anything listens there any more.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum AddressHolder {
-    /// A living process listens at the address.
-    Living,
-    /// The process that called `listen` has gone,
-    /// zombie included;
-    /// a child may still hold the descriptor.
-    Gone,
-    /// Nobody listens any more:
-    /// the connection was refused or the socket file is gone.
-    Nobody,
-    /// It cannot be told:
-    /// a process of another namespace names zero,
-    /// or a read failed.
-    Unknown,
-}
 
 /// The wait between two binds,
 /// run on the process's runtime so no worker blocks on a clock.
@@ -138,7 +81,9 @@ fn pause_between_listener_binds(pause: std::time::Duration) {
 ///  `SO_PEERCRED` on a connection to the socket names the process that called `listen`:
 ///  a living one means a running service is there and the start leaves it alone at once;
 ///  a gone one or an address that freed between the bind and the look means the start can try again;
-///  one that cannot be told leaves the address alone as before.
+///  one that cannot be judged,
+///  whether taken or refused,
+///  leaves the address alone as before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +105,9 @@ pub(crate) fn bind_within(
             {
                 let holder: AddressHolder = holder_state(address);
                 match holder {
-                    AddressHolder::Living | AddressHolder::Unknown => return Err(error),
+                    AddressHolder::Living | AddressHolder::Untold | AddressHolder::Unknown => {
+                        return Err(error);
+                    }
                     AddressHolder::Gone | AddressHolder::Nobody => {}
                 }
                 let ends: std::time::Instant =
@@ -201,186 +148,6 @@ fn bind_once(address: &Bind) -> std::io::Result<UnixListener> {
         }
     };
     return Ok(listener);
-}
-
-/// What:
-///  Whether a living process holds `address`,
-///  whether its process is gone,
-///  or whether nobody listens there any more.
-/// Why:
-///  A connection to a listening socket succeeds even when its owner is dead and only a child that has not exec'd holds the descriptor.
-///  `SO_PEERCRED` names the process that called `listen`,
-///  and the tree's `/proc/<pid>/stat` reader tells a living process from a gone one and a zombie in one look.
-///  The bounded connect is made here rather than calling `service_client_connect_within_a_bound`,
-///  because that file stands in `reaching_the_service_of_a_worktree`,
-///  which already uses this folder,
-///  and `rust/folder-uses-links` refuses a folder loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// addressHolder(address) // living | gone | nobody | unknown
-/// ```
-pub(crate) fn address_holder(address: &Bind) -> AddressHolder {
-    let stream: UnixStream = match connect_to_address(address) {
-        Ok(stream) => stream,
-        Err(error) => return holder_from_connect_error(&error),
-    };
-    let pid: i32 = match listening_process_id(&stream) {
-        Some(pid) => pid,
-        None => return AddressHolder::Unknown,
-    };
-    return listener_state(pid);
-}
-
-/// What a failed connection to an address says about who listens there.
-fn holder_from_connect_error(error: &std::io::Error) -> AddressHolder {
-    let nobody: bool = matches!(
-        error.kind(),
-        std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound
-    ) || matches!(
-        error.raw_os_error(),
-        Some(libc::ECONNREFUSED | libc::ENOENT)
-    );
-    return if nobody {
-        AddressHolder::Nobody
-    } else {
-        AddressHolder::Unknown
-    };
-}
-
-/// What a process number and its `/proc/<pid>/stat` read say about the listener.
-/// A zero or negative number names another process namespace and is never read as gone.
-fn listener_state_of(
-    pid: i32,
-    record: MemberRead,
-) -> AddressHolder {
-    if pid <= 0 {
-        return AddressHolder::Unknown;
-    }
-    return match record {
-        MemberRead::Found {
-            ..
-        } => AddressHolder::Living,
-        MemberRead::Gone => AddressHolder::Gone,
-        MemberRead::Unreadable => AddressHolder::Unknown,
-    };
-}
-
-/// The state of the process `pid` the kernel named,
-/// read through the tree's reader that treats a zombie as gone.
-fn listener_state(pid: i32) -> AddressHolder {
-    if pid <= 0 {
-        return AddressHolder::Unknown;
-    }
-    return listener_state_of(pid, member_read(pid));
-}
-
-/// One bounded connection to `address`,
-/// for asking who listens there.
-fn connect_to_address(address: &Bind) -> std::io::Result<UnixStream> {
-    let (structure, length): (libc::sockaddr_un, libc::socklen_t) = socket_address_of(address)?;
-    // SAFETY: `socket` takes three integers and touches no memory of this process.
-    let descriptor: std::os::fd::RawFd = unsafe {
-        libc::socket(
-            libc::AF_UNIX,
-            libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
-            0,
-        )
-    };
-    if descriptor < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    let deadline: std::time::Instant = std::time::Instant::now() + CONNECT_CEILING;
-    loop {
-        // SAFETY: the descriptor is this live socket, and the structure with its length is one address the call reads.
-        let asked: libc::c_int =
-            unsafe { libc::connect(descriptor, (&raw const structure).cast(), length) };
-        if asked == 0 {
-            // SAFETY: this descriptor was made here and is handed to the stream alone.
-            return Ok(unsafe { std::os::fd::FromRawFd::from_raw_fd(descriptor) });
-        }
-        let error: std::io::Error = std::io::Error::last_os_error();
-        match error.raw_os_error() {
-            Some(libc::EISCONN) => {
-                // SAFETY: as above.
-                return Ok(unsafe { std::os::fd::FromRawFd::from_raw_fd(descriptor) });
-            }
-            Some(libc::EAGAIN | libc::EINPROGRESS | libc::EALREADY | libc::EINTR) => {}
-            _ => {
-                close_descriptor(descriptor);
-                return Err(error);
-            }
-        }
-        let left: std::time::Duration =
-            deadline.saturating_duration_since(std::time::Instant::now());
-        if left.is_zero() {
-            close_descriptor(descriptor);
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                format!(
-                    "the socket at {} took no connection within {} ms",
-                    address_text(address),
-                    CONNECT_CEILING.as_millis()
-                ),
-            ));
-        }
-        let milliseconds: libc::c_int =
-            libc::c_int::try_from(left.as_millis().max(1)).unwrap_or(libc::c_int::MAX);
-        let mut waiting: libc::pollfd = libc::pollfd {
-            fd: descriptor,
-            events: libc::POLLOUT,
-            revents: 0,
-        };
-        // SAFETY: `waiting` is one valid pollfd for the call, which reads and writes only that.
-        let ready: libc::c_int = unsafe { libc::poll(&raw mut waiting, 1, milliseconds) };
-        if ready < 0 {
-            let failed: std::io::Error = std::io::Error::last_os_error();
-            if failed.kind() == std::io::ErrorKind::Interrupted {
-                continue;
-            }
-            close_descriptor(descriptor);
-            return Err(failed);
-        }
-    }
-}
-
-/// The socket address structure `address` names,
-/// and how many bytes of it belong to the name.
-fn socket_address_of(address: &Bind) -> std::io::Result<(libc::sockaddr_un, libc::socklen_t)> {
-    let (bytes, kernel_named): (&[u8], bool) = match address {
-        #[cfg(target_os = "linux")]
-        Bind::Abstract(name) => (name.as_bytes(), true),
-        #[cfg(not(target_os = "linux"))]
-        Bind::Abstract(_) => return Err(std::io::Error::other("abstract sockets need Linux")),
-        Bind::Path(path) => {
-            use std::os::unix::ffi::OsStrExt as _;
-            (path.as_os_str().as_bytes(), false)
-        }
-        Bind::Inherited => {
-            return Err(std::io::Error::other(
-                "an inherited socket has no address to connect to",
-            ));
-        }
-    };
-    // SAFETY: `sockaddr_un` is a plain structure of integers and bytes, for which all zero bytes are valid.
-    let mut structure: libc::sockaddr_un = unsafe { std::mem::zeroed() };
-    structure.sun_family = libc::sa_family_t::try_from(libc::AF_UNIX).unwrap_or(0);
-    let start: usize = usize::from(kernel_named);
-    let ending: usize = usize::from(!kernel_named);
-    let room: usize = structure.sun_path.len().saturating_sub(start + ending);
-    if bytes.len() > room {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            format!("the socket address {} is too long", address_text(address)),
-        ));
-    }
-    for (slot, byte) in structure.sun_path.iter_mut().skip(start).zip(bytes.iter()) {
-        *slot = libc::c_char::try_from(*byte).unwrap_or(0);
-    }
-    let offset: usize = std::mem::size_of::<libc::sa_family_t>();
-    let length: libc::socklen_t =
-        libc::socklen_t::try_from(offset + start + bytes.len() + ending).unwrap_or(0);
-    return Ok((structure, length));
 }
 
 /// What:

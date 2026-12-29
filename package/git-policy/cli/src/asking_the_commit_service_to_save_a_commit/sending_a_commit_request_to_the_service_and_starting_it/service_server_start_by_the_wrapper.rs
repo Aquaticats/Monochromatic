@@ -54,10 +54,9 @@ use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_se
 /// `StarterMarker` is the right to start this worktree's service,
 /// held while this command starts it.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper_the_marker::StarterMarker;
-use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::{
-    accepts,
-    answered,
-};
+use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::answered;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_who_listens::address_holder;
 /// `BackgroundServer` is what the program library's start of a server is handed.
 use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
 /// The program library's one start of a server,
@@ -187,13 +186,7 @@ pub(crate) fn start_within(
     //       a leftover child of a killed service holds a listening socket whose process is gone,
     //       and a service may take the address once it is free;
     //       a holder that cannot be told is left alone as before.
-    if matches!(
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_holder(
-            &server.address,
-        ),
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Living
-            | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Unknown
-    ) {
+    if another_command_starts_it(&server.address) {
         return StartAttempt::AnotherCommandStartsIt;
     }
     if make_the_folder_private(server.directory().as_path()).is_err() {
@@ -208,13 +201,7 @@ pub(crate) fn start_within(
     // What: The command that held the marker before this one may have made the service exist between the two looks.
     // Why:  A server started beside a live one cannot bind, so this command would spend its wait to learn what it can see now;
     //       a holder that went or no longer listens means the start goes on to bind within its bound.
-    if matches!(
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_holder(
-            &server.address,
-        ),
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Living
-            | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Unknown
-    ) {
+    if another_command_starts_it(&server.address) {
         return StartAttempt::AnotherCommandStartsIt;
     }
     let log: PathBuf = server.log();
@@ -260,17 +247,16 @@ pub(crate) fn start_within(
     // In TS you'd write (pseudocode):
     // ```ts
     // if (ended === 'answered') return 'greeted';
-    // if (ended === 'time-ran-out' && accepts(server.address)) return 'another-command-starts-it';
+    // if (ended === 'time-ran-out' && anotherCommandStartsIt(server.address)) return 'another-command-starts-it';
     // return { didNotGreet: log };
     // ```
     return match came_to {
         Ok(HowTheWaitEnded::Answered) => StartAttempt::Greeted,
-        // What: A start that did not greet, while the address still takes a connection, is a service that was already
-        //       there and is leaving: the server this command started could not bind and exited, and the caller keeps
-        //       waiting. The `if` after the case is a guard: the arm is taken only when `accepts` answers yes.
-        // Why:  Failing here would fail a commit whose service is about to be free, and the caller's own ceiling bounds
-        //       the wait.
-        Ok(HowTheWaitEnded::TimeRanOut) if accepts(&server.address) => {
+        // What: A start that did not greet, while a connection is taken by a living listener or one that cannot be
+        //       told, is a service that was already there: the caller keeps waiting.
+        // Why:  The same question as the two looks before the start;
+        //       a leftover whose process is gone does not count here either, and the caller's own ceiling bounds the wait.
+        Ok(HowTheWaitEnded::TimeRanOut) if another_command_starts_it(&server.address) => {
             StartAttempt::AnotherCommandStartsIt
         }
         // The wait passed with nothing at the address, each start ended before it greeted, or nothing could be started.
@@ -278,6 +264,16 @@ pub(crate) fn start_within(
             StartAttempt::DidNotGreet(log)
         }
     };
+}
+
+/// What:
+///  Whether a connection was taken at `address` by a living listener or by a listener that cannot be told,
+///  which is what says another command starts the service.
+/// Why:
+///  A failed connect judges nothing and goes on to the start as before,
+///  and a leftover child whose process is gone leaves the address for a new service.
+fn another_command_starts_it(address: &Bind) -> bool {
+    return address_holder(address).counts_as_another_command();
 }
 
 /// What:
