@@ -31,9 +31,8 @@ import {
 import {
   prepareThisMachineAsGuest,
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
-import type {
-  Options,
-} from './the-options-a-guest-run-names.ts';
+import { prepareStep19JoinedModuleOnThisMachine, } from './preparing-the-step-19-joined-modules-on-this-machine.ts';
+import type { Options, } from './the-options-a-guest-run-names.ts';
 
 /**
  The URL of the measured Sanoid release the guest driver installs.
@@ -96,6 +95,11 @@ export async function prepareJoinedModuleOnThisMachine({
     log: 'joined-module-base.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
+  if (await prepareStep19JoinedModuleOnThisMachine({
+    options,
+    module,
+  },))
+    return;
   if (module === 'zfs_sanoid_coverage_guest') {
     await prepareSanoidOnThisMachine(options,);
     return;

@@ -17,6 +17,10 @@ import {
   OPENZFS_PREFIX,
   STEP10_OPENZFS_PREBUILT,
 } from './the-guest-and-openzfs-paths.ts';
+import {
+  STEP19_JOINED_MODULE_VARIABLE_NAMES,
+  step19GuestEnvironmentWords,
+} from './the-step-19-joined-module-paths.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The step 10 arm's own paths
@@ -233,6 +237,7 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_SWEEP_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SWEEP_POOL=${OTHER_GUEST_POOL}`,
     `CLI_GIT_ZFS_SWEEP_SBIN=${sbin}`,
+    ...step19GuestEnvironmentWords(hostname,),
     `CLI_GIT_ZFS_SWEEP_CHECKOUT=${OTHER_GUEST_SWEEP_CHECKOUT}`,
     `CLI_GIT_ZFS_UNMOUNT_GUEST=${hostname}`,
   ];
@@ -242,6 +247,7 @@ export function otherGuestEnvironmentWords({
  The environment variables each joined module reads, by module name.
  */
 const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  ...STEP19_JOINED_MODULE_VARIABLE_NAMES,
   zfs_adoption_guest: [
     'CLI_GIT_ZFS_ADOPTION_GUEST',
   ],
