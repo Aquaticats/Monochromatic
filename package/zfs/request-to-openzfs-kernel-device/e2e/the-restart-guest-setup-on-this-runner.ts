@@ -150,6 +150,7 @@ export function rootfsScript(): string {
     'set -eu',
     `rm --recursive --force ${GUEST_ROOTFS}`,
     `mkdir --parents ${GUEST_ROOTFS}/etc ${GUEST_ROOTFS}/var ${GUEST_ROOTFS}/run ${GUEST_ROOTFS}/tmp ${GUEST_ROOTFS}/root ${GUEST_ROOTFS}/opt ${GUEST_ROOTFS}/home ${GUEST_ROOTFS}/proc ${GUEST_ROOTFS}/sys ${GUEST_ROOTFS}/dev ${GUEST_ROOTFS}/usr`,
+    `chmod 0777 ${GUEST_ROOTFS}/tmp`,
     `ln --symbolic usr/lib ${GUEST_ROOTFS}/lib`,
     `ln --symbolic usr/bin ${GUEST_ROOTFS}/bin`,
     `ln --symbolic usr/sbin ${GUEST_ROOTFS}/sbin`,
