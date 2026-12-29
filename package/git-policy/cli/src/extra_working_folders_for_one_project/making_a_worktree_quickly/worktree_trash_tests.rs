@@ -1227,8 +1227,8 @@ fn a_repeated_leave_out_reopens_the_kept_trash_and_continues_behind_its_entries(
     let trashes: Vec<String> = std::fs::read_dir(stage.join(TRASH_PARENT))
         .expect("the trash parent lists")
         .flatten()
-        .filter(|entry| entry.path().is_dir())
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|entry| return entry.path().is_dir())
+        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
         .collect();
     assert_eq!(trashes, vec![opened.name.clone()], "one trash stands");
     remove(root.as_path());
