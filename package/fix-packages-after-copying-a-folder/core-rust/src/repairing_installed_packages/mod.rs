@@ -144,6 +144,9 @@
 //!   clean what is already here.
 //! - `package_repair_cargo_jobs.rs`:
 //!   the answers package repair cargo jobs holds.
+//! - `package_repair_cargo_source_failure.rs`:
+//!   what the Cargo repair asks the source checkout when a copied package's metadata fails,
+//!   and the notice or journal line it answers.
 //! - `package_repair_cargo.rs`:
 //!   the Cargo repair of a new worktree:
 //!   clone external build state,
@@ -363,6 +366,13 @@ pub mod package_repair_prewarm_job_filling;
 /// clean what is already here.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_one_workspace;
+
+/// What the Cargo repair does with a package's failed metadata read:
+/// ask the source checkout once,
+/// pass the package over when it fails the same way there,
+/// and keep the notice with a real member when the source reads it.
+#[cfg(target_os = "linux")]
+pub(super) mod package_repair_cargo_source_failure;
 
 /// The Cargo repair of a new worktree:
 /// clone external build state,

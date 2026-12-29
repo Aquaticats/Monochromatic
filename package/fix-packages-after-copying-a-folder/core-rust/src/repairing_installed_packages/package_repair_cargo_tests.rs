@@ -267,16 +267,16 @@ fn cargo_repair_scene(
     packages: &[&str],
 ) -> Scene {
     let root: PathBuf = fixture(name);
-    let source: PathBuf = root.join("source");
-    let destination: PathBuf = root.join("destination");
+    let named_source: PathBuf = root.join("source");
+    let named_destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
-    for directory in [&source, &destination, &bin] {
+    for directory in [&named_source, &named_destination, &bin] {
         std::fs::create_dir_all(directory.as_path()).expect("the scene directory");
     }
     let source: PathBuf =
-        std::fs::canonicalize(source.as_path()).expect("the canonical source root");
+        std::fs::canonicalize(named_source.as_path()).expect("the canonical source root");
     let destination: PathBuf =
-        std::fs::canonicalize(destination.as_path()).expect("the canonical copy root");
+        std::fs::canonicalize(named_destination.as_path()).expect("the canonical copy root");
     let mut manifest_directories: Vec<PathBuf> = Vec::new();
     for package in packages {
         for checkout in [&source, &destination] {
@@ -509,8 +509,9 @@ fn a_package_broken_in_the_source_and_in_the_copy_is_passed_over_with_one_journa
     );
     assert!(
         routed[0].message.contains(package.to_str().expect("utf8"))
-            && routed[0].message.contains("failed to read"),
-        "the journal line names the package and the reason: {:?}",
+            && routed[0].message.contains("failed to read")
+            && routed[0].message.lines().count() == 1,
+        "the journal line names the package and the reason on one line: {:?}",
         routed[0]
     );
     assert_eq!(
@@ -588,7 +589,8 @@ fn one_add_reports_the_copy_broken_package_and_passes_the_source_broken_one_over
     let source_broken_only_here: PathBuf = scene.source.join("broken-only-here");
     let copy_healthy: PathBuf = scene.destination.join("healthy");
     let source_healthy: PathBuf = scene.source.join("healthy");
-    std::fs::remove_dir_all(source_healthy.as_path()).expect("the healthy package has no source counterpart");
+    std::fs::remove_dir_all(source_healthy.as_path())
+        .expect("the healthy package has no source counterpart");
     let (findings, events, calls): (Vec<Finding>, Vec<ASaidEvent>, String) =
         run_cargo_repair(&scene);
     let printed: String = render(scene.destination.as_path(), findings.as_slice(), false);
