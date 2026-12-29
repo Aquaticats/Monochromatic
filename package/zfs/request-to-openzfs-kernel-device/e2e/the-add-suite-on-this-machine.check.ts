@@ -28,6 +28,9 @@ import {
   holdTheAddSuiteSelectedModulesClaims,
 } from './holding-the-add-suite-selected-modules-claims.ts';
 import {
+  holdTheRemovalLineageArmClaims,
+} from './holding-the-removal-lineage-arm-claims.ts';
+import {
   addSuitePlanOf,
   addSuiteShareAssignedNamesOf,
   addSuiteShareCountOf,
@@ -359,6 +362,7 @@ hold({
 },);
 
 holdTheAddSuiteSelectedModulesClaims();
+holdTheRemovalLineageArmClaims();
 
 //endregion The claims
 
