@@ -339,9 +339,7 @@ async function startCommand({
   return {
     child,
     ended,
-    stderrSoFar: function stderrSoFar(): string {
-      return Buffer.concat(stderr,).toString('utf8',);
-    },
+    stderrSoFar: (): string => Buffer.concat(stderr,).toString('utf8',),
   };
 }
 
