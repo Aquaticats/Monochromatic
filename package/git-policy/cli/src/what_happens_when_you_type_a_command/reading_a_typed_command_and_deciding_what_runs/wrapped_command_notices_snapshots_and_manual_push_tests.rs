@@ -13,7 +13,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_worktrees::CommitNamer;
+use std::path::Path;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
@@ -148,7 +150,13 @@ fn a_worktree_with_nothing_held_says_nothing() {
         "a worktree with nothing held says nothing"
     );
     assert!(
-        push_notices_for(git_dir.as_path(), git_dir.as_path(), &AsIs).is_empty(),
+        push_notices_for(
+            git_dir.as_path(),
+            git_dir.as_path(),
+            &AsIs,
+            &nothing_asked()
+        )
+        .is_empty(),
         "and nothing failed either"
     );
     assert!(

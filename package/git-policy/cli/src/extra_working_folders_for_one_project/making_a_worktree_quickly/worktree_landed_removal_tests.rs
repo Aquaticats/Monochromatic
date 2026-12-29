@@ -974,7 +974,11 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
     // What the next command does with the removal this one made.
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::settle_removals(landed.common.as_path());
     let texts: Vec<String> = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(
-        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::orphaned_push_failures(landed.common.as_path(), &plain),
+        crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::orphaned_push_failures(
+            landed.common.as_path(),
+            &plain,
+            &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked,
+        ),
     );
     assert!(
         texts.iter().any(|text| {
@@ -2611,7 +2615,11 @@ fn a_branch_that_merely_sat_on_an_older_commit_is_no_candidate() {
 
 /// The words of every notice a person sees after a removal snapshot was settled.
 fn orphaned_notice_texts(landed: &Landed) -> Vec<String> {
-    return shown_notices(orphaned_push_failures(landed.common.as_path(), &plain));
+    return shown_notices(orphaned_push_failures(
+        landed.common.as_path(),
+        &plain,
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked,
+    ));
 }
 
 /// What:

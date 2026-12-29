@@ -93,6 +93,7 @@ fn shown(repo: &Repo) -> Vec<String> {
     return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
         repo.common.as_path(),
         &plain,
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked,
     ));
 }
 

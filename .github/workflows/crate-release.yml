@@ -188,6 +188,20 @@ jobs:
       actions: write
       contents: read
     steps:
+    # The program is a release check, so it runs from the ref the workflow is dispatched on, before the named commit is
+    # checked out, as the release job's checks do.
+    - name: Checkout the publish step of the dispatched ref
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - name: Install Node and the workspace packages the publish step imports
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+        install-filter: '@monochromatic-dev/crate-release-cli...'
+
     - name: Start cargo-publish for the crate on its release branch
       env:
         GH_TOKEN: ${{ github.token }}

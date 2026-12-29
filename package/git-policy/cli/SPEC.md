@@ -19878,6 +19878,12 @@ and the upstream a push follows comes from that one read.
   because a remote's hook controls that text:
   a hook that prints the wrapper's own delivery sentence is shown as what Git said and changes no framing
   (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
+  Before a record is shown,
+  the command asks Git once whether any remote-tracking reference of this repository contains its commit;
+  one that does makes the commit safe,
+  so the record ends without a word,
+  while none that does or a question that cannot be answered leaves the record shown as above.
+  A command that finds no record asks no question.
   The notice claims no delivery at all,
   in any framing:
   a stopped or unfinished push says only that it did not finish and that the remote may or may
