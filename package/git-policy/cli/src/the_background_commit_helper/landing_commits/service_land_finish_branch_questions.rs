@@ -234,10 +234,10 @@ pub(crate) fn decision_for(
     let until: std::time::Instant =
         std::time::Instant::now()
             + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
-    if let Some(pid) = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), until) {
-        if !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, until) {
-            return Some(Recovery::Hold);
-        }
+    if let Some(pid) = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), until)
+        && !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, until)
+    {
+        return Some(Recovery::Hold);
     }
     let current: String = current_value(git, intent)?;
     let decided_without_ancestry: bool =
