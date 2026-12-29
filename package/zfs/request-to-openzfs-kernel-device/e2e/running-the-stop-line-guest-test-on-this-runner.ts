@@ -138,40 +138,36 @@ async function buildAndInstallStopLinePrograms(options: Options,): Promise<void>
 }
 
 /**
- Print the result lines one stop-line phase log holds.
+ Print the result lines one stop-line phase log holds, and refuse a skipped or missing test.
 
- @param options - run options naming the log folder
+ @param text - the phase log text
 
- @param log - the log's name under that folder
+ @param log - the log's name
+
+ @throws Error when the log holds a SKIPPED line or no one passed test
 
  @example
  ```ts
- await printStopLineResultLines({ options, log: 'stop-line-phase-scene.log' });
+ refuseASkippedStopLineLog({ text: 'test result: ok. 1 passed', log: 'stop-line-phase-scene.log' });
  ```
  */
-async function printStopLineResultLines({
-  options,
+function refuseASkippedStopLineLog({
+  text,
   log,
 }: {
-  readonly options: Options;
+  readonly text: string;
   readonly log: string;
-},): Promise<void> {
-  /**
-   The whole phase log the guest command wrote.
-   */
-  const text = await readFile(
-    join(
-      options.logDir,
-      log,
-    ),
-    'utf8',
-  );
+},): void {
   for (const line of text.split('\n',)) {
     if (STOP_LINE_RESULT_MARKERS.some(function markerOf(marker: string,): boolean {
       return line.includes(marker,);
     },))
       console.log(`stop-line guest: ${line}`,);
+    if (line.startsWith('SKIPPED',))
+      throw new Error(`${log} holds a SKIPPED line, so the arm did not run`,);
   }
+  if ((!text.includes(STOP_LINE_GUEST_TEST,)) || (!text.includes('test result: ok. 1 passed',)))
+    throw new Error(`${log} does not show the stop-line test passed once; a filter that ran no test is red`,);
 }
 
 /**
@@ -208,8 +204,14 @@ async function runStopLineStep({
       log,
       timeout,
     },);
-    await printStopLineResultLines({
-      options,
+    refuseASkippedStopLineLog({
+      text: await readFile(
+        join(
+          options.logDir,
+          log,
+        ),
+        'utf8',
+      ),
       log,
     },);
   }
