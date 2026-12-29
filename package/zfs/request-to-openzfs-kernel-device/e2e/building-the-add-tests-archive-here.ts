@@ -127,8 +127,8 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     'set -eu',
     THE_TARGET_FOLDER_LINE,
     `rm --force ${shellQuote(archivePath,)}`,
-    `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
-    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > ${shellQuote(listPath,)}`,
+    `cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file ${shellQuote(archivePath,)}`,
+    `cargo nextest list --release --locked --features test-only-switches --lib --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
     `cp Cargo.toml ${shellQuote(join(
       workspaceDirectory,
