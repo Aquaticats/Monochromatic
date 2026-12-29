@@ -116,18 +116,37 @@ pub fn item_of(
     destination: &Path,
     entries: &[PrewarmEntry],
 ) -> Result<WorkItem, String> {
+    return Ok(item_of_payload(common_dir, destination, encode(entries)?));
+}
+
+/// What:
+///  A prewarm-kind record whose payload is already encoded,
+///  either a list of fill entries or a Cargo look request.
+/// Why:
+///   The filling and the later Cargo look travel in the same kind of queue record,
+///  and both need the one moment-based object name so two records of one worktree never collide.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const itemOfPayload = (commonDir, destination, payload) => { const created = nowISONeverTheSameTwice(); return { kind: 'prewarm', repository: destination, gitDir: commonDir, ref: PREWARM_REFERENCE, oid: objectNameOf(destination, created), parent: payload, created, tries: 0, transport: false }; };
+/// ```
+pub(crate) fn item_of_payload(
+    common_dir: &Path,
+    destination: &Path,
+    payload: String,
+) -> WorkItem {
     let created: String = now_iso_never_the_same_twice();
-    return Ok(WorkItem {
+    return WorkItem {
         kind: WorkKind::Prewarm,
         repository: destination.to_path_buf(),
         git_dir: common_dir.to_path_buf(),
         branch_ref: String::from(PREWARM_REFERENCE),
         oid: object_name_of(destination, created.as_str()),
-        parent: encode(entries)?,
+        parent: payload,
         created,
         tries: 0,
         transport: false,
-    });
+    };
 }
 
 /// What:
