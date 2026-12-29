@@ -32,14 +32,18 @@ Entries that left this file are kept whole:
 
 ## May version 152 of the Git program be released and installed
 
-Ready since 2026-12-29 13:48:
-its changes are on `main`,
-and the run of `main` that tests them is green
-([52587153938](https://github.com/Aquaticats/Monochromatic/actions/runs/52587153938)).
+Its changes are on `main`,
+and the run of `main` that tests them is green since 2026-12-29 15:16
+([52601471948](https://github.com/Aquaticats/Monochromatic/actions/runs/52601471948)).
+A reading of the whole version then found two faults in the backup of branches,
+which came with this version.
+Both get mended first;
+a yes given now is used once the mends are on `main` and its run is green.
 
 What it brings:
 
-- Removing a worktree answers sooner.
+- Removing a worktree answers sooner,
+  also right after it was made.
   The folder is renamed,
   and the files are deleted afterwards in the background,
   so the disk space is free a little later.
@@ -52,43 +56,49 @@ What it brings:
   when the main folder already stands at the wanted commit.
   The gain is estimated at about half a second of six;
   it gets measured after the installation.
-- Removing a worktree works right after it was made,
-  and while the program's own cleanup is removing it.
+- A worktree can be removed while the program's own cleanup is removing it.
 - A branch that follows another name is backed up under its own name.
 - No false alarm any more that a commit is only on this computer.
 - A new worktree carries no trash of an earlier one along,
   and prints no lines about steps that need nothing.
+- A background service that starts no longer takes the cleanup of finished worktrees away from one that is still
+  running it,
+  and work that was put off is not lost when it is looked at too early.
+  Version 151 has both faults.
 
-What is not known yet:
-two tests of the background work were red once each on 2026-12-29,
-in runs of thousands of tests at once,
-and green in every other run of that day.
-Two agents look for the cause.
-Neither test concerns a change of this version,
-and version 151 holds the same code.
+What gets mended first:
 
-The full ZFS run was last green for the new worktree part (52571962059);
-the release starts another one by itself and does not wait for it.
+- When `origin` already holds a branch of the same name that the local branch never had,
+  the backup merges it into the local branch by itself.
+- When a branch follows another remote than `origin`,
+  the backup goes to that remote,
+  though the answer of 2026-12-29 names only `origin`.
+
+What is not known:
+why one test of the cleanup was red once on 2026-12-29.
+In that run a finished worktree stayed in place,
+and nothing was lost.
+An agent looks for the cause.
 
 Choices:
 
-- Release and install now.
+- Release and install as soon as both mends are on a green `main`.
   For it:
   removals,
-  backups and reports get better at once,
-  and nothing gets worse that is known.
+  backups and the background work get better,
+  and the two faults never reach this computer.
   Against it:
-  if the agents find a fault in the background work,
+  if the agent finds a fault behind the red test,
   its mend needs one more version.
-- Wait for the answer about the two tests.
+- Wait for the answer about the red test as well.
   For it:
   perhaps one release less.
   Against it:
   nobody knows how long the search takes,
-  and the installed version has the same open point.
+  and version 151 keeps its two known faults meanwhile.
 
 Ranking:
-release and install now > wait,
+release after the two mends > wait,
 because waiting does not make the installed version any safer.
 
 ## May the part of the Git program that runs as root be updated
