@@ -266,6 +266,7 @@ pub(super) async fn look_awaiting_with(
         || look
             .manifest_directories
             .iter()
+            .map(PathBuf::as_path)
             .any(is_not_an_absolute_directory)
     {
         return Verdict::Failed(String::from(
