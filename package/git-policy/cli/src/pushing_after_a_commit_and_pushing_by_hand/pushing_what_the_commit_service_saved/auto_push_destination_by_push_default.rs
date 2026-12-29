@@ -118,6 +118,58 @@ fn is_the_remote_default_branch(settings: &PushSettings) -> bool {
     };
 }
 
+///  Whether a `simple` push of this branch is refused because its own name is the remote's default branch
+///  and it follows another branch.
+/// Why:
+///   Both the destination reading and the question about a commit's publication must know the branch is not pushed;
+///  such a branch has no push destination to ask about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leftOut = (branchRef, settings) => branch(settings) === short(branchRef) && settings.namesAnUpstream() && namesARemote(settings.pushRemote) && !settings.mirror && settings.refspecs.length === 0 && settings.pushRemote === settings.trackedRemote && (settings.mode === '' || settings.mode === 'simple') && singleMerge(settings) !== own(branchRef) && isTheRemoteDefaultBranch(settings);
+/// ```
+pub(crate) fn left_out_for_the_remote_default_branch(
+    branch_ref: &str,
+    settings: &PushSettings,
+) -> bool {
+    let Some(short) = branch_ref.strip_prefix("refs/heads/") else {
+        return false;
+    };
+    if short != settings.branch
+        || !settings.names_an_upstream()
+        || !names_a_remote(settings.push_remote.as_str())
+        || settings.mirror
+        || !settings.refspecs.is_empty()
+        || settings.push_remote != settings.tracked_remote
+        || !matches!(settings.mode.as_str(), "" | "simple")
+    {
+        return false;
+    }
+    let [merge] = settings.merges.as_slice() else {
+        return false;
+    };
+    if !merge.starts_with("refs/heads/") || merge == "refs/heads/" {
+        return false;
+    }
+    return follows_another_on_the_default_branch(settings, merge.as_str());
+}
+
+///  Whether the branch follows another branch while its own name is the remote's default branch.
+/// Why:
+///   The skip and the destination read share one rule so they cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const follows = (settings, merge) => merge !== `refs/heads/${settings.branch}` && isTheRemoteDefaultBranch(settings);
+/// ```
+fn follows_another_on_the_default_branch(
+    settings: &PushSettings,
+    merge: &str,
+) -> bool {
+    let own: String = format!("refs/heads/{}", settings.branch);
+    return merge != own && is_the_remote_default_branch(settings);
+}
+
 ///  The skip of a branch named the remote's default branch that follows another branch,
 /// under `simple` or the setting left unset.
 /// Why:
@@ -244,14 +296,13 @@ fn upstream_target<'a>(
     return match to_upstream {
         ToUpstream::Named(_) => ByMode::Target(merge.clone()),
         ToUpstream::Simple => {
-            let own: String = format!("refs/heads/{branch}");
-            if merge.as_str() != own.as_str() && is_the_remote_default_branch(settings) {
+            if follows_another_on_the_default_branch(settings, merge.as_str()) {
                 return ByMode::Refused(skip(
                     branch,
                     &default_branch_note(settings, merge.as_str()),
                 ));
             }
-            ByMode::Target(own)
+            ByMode::Target(format!("refs/heads/{branch}"))
         }
     };
 }
@@ -399,6 +450,9 @@ pub(crate) fn tracking_ref_of_push(
     branch_ref: &str,
     settings: &PushSettings,
 ) -> Option<String> {
+    if left_out_for_the_remote_default_branch(branch_ref, settings) {
+        return None;
+    }
     if let Some(destination) = destination_of(branch_ref, settings)
         && is_a_remote_name(destination.remote.as_str())
     {

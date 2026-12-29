@@ -20,7 +20,10 @@
 /// Import the rule that names the remote a push of a branch goes to,
 /// the settings read from the listing,
 /// and the destination those settings name.
-use super::auto_push_destination_by_push_default::destination_of;
+use super::auto_push_destination_by_push_default::{
+    destination_of,
+    left_out_for_the_remote_default_branch,
+};
 use super::auto_push_destination_settings::{
     PushSettings,
     is_the_address_of_origin,
@@ -53,7 +56,11 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// Import the rule that turns a configured remote and merge into a tracking ref,
 /// and the refs themselves.
 use crate::running_the_real_git_program::answering_questions_without_starting_git::reference_and_configuration_answers::tracking_ref;
-use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
+    Lookup,
+    RefValue,
+    Refs,
+};
 /// Import the reader of a commit object's parents,
 /// which is what the walk follows.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
@@ -153,7 +160,8 @@ fn destination_tip(
     };
     let remotes: Vec<String> = branch_values(listed.as_slice(), name, "remote");
     let merges: Vec<String> = branch_values(listed.as_slice(), name, "merge");
-    let settings: PushSettings = push_settings_from_listed(listed.as_slice(), name);
+    let mut settings: PushSettings = push_settings_from_listed(listed.as_slice(), name);
+    settings.remote_default_branch = remote_default_branch_of(refs, settings.push_remote.as_str());
     // What:     No `merge` value, or no `remote` value, is a branch whose settings name no upstream.
     // Why:      The same reading the service's push plan makes (`names_an_upstream`): Git needs both.
     //
@@ -213,16 +221,16 @@ fn destination_tip(
     // ```ts
     // const destinationTracking = destinationOf(branchRef, settings) && trackingRef(listed, destination.remote, destination.mergeRef);
     // ```
-    let destination_tracking: Option<String> = match destination_of(watch.branch_ref(), &settings) {
-        Some(destination) => tracking_ref(
+    if left_out_for_the_remote_default_branch(watch.branch_ref(), &settings) {
+        return Ok(None);
+    }
+    if let Some(destination) = destination_of(watch.branch_ref(), &settings)
+        && let Some(of) = tracking_ref(
             listed.as_slice(),
             destination.remote.as_str(),
             destination.merge_ref.as_str(),
-        ),
-        None => None,
-    };
-    if let Some(of) = destination_tracking.as_deref()
-        && let Some(tip) = refs.resolve(of)
+        )
+        && let Some(tip) = refs.resolve(of.as_str())
     {
         return Ok(Some(tip));
     }
@@ -236,6 +244,30 @@ fn destination_tip(
         return Err(declined("upstream-tracking-ref-missing", tracking));
     };
     return Ok(Some(tip));
+}
+
+/// What:
+///  The short name of the remote's default branch from the repository's own `refs/remotes/<remote>/HEAD`,
+///  or nothing when that ref is missing or names none.
+/// Why:
+///   The push rules leave out a branch named the remote's default branch that follows another branch,
+///  and the trigger reads the same answer from the files without starting Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remoteDefaultBranch = (refs, remote) => refs.lookup(`refs/remotes/${remote}/HEAD`)?.target?.match(new RegExp(`^refs/remotes/${remote}/(.+)$`))?.[1];
+/// ```
+fn remote_default_branch_of(
+    refs: &Refs,
+    remote: &str,
+) -> Option<String> {
+    let name: String = format!("refs/remotes/{remote}/HEAD");
+    let Lookup::Found(RefValue::Symbolic(target)) = refs.lookup(name.as_str()) else {
+        return None;
+    };
+    let prefix: String = format!("refs/remotes/{remote}/");
+    let short: &str = target.strip_prefix(prefix.as_str())?;
+    return (!short.is_empty()).then_some(short.to_owned());
 }
 
 /// What:

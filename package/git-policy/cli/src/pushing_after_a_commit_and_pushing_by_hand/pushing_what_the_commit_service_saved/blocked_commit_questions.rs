@@ -37,6 +37,8 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_by_push_default::tracking_ref_of_push;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
     PushSettings,
+    default_branch_of_remote_head,
+    names_a_remote,
     push_settings_from_listing_bytes,
 };
 /// The decision the answers feed,
@@ -282,7 +284,18 @@ pub fn upstream_of_a_branch(
     if output.code != Some(0) {
         return None;
     }
-    let settings: PushSettings = push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    let mut settings: PushSettings =
+        push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    if names_a_remote(settings.push_remote.as_str()) {
+        let reference: String = format!("refs/remotes/{}/HEAD", settings.push_remote);
+        if let Some(answer) = history.ask(&["symbolic-ref", "--quiet", reference.as_str()]) {
+            settings.remote_default_branch = default_branch_of_remote_head(
+                answer.code,
+                answer.stdout.as_slice(),
+                settings.push_remote.as_str(),
+            );
+        }
+    }
     return tracking_ref_of_push(branch_ref, &settings);
 }
 

@@ -306,27 +306,30 @@ pub(crate) async fn read_push_settings_awaiting(
     return Ok(Some(settings));
 }
 
-/// The short name of the remote's default branch from what the repository holds,
-/// or nothing when `refs/remotes/<remote>/HEAD` is missing or names none.
+/// What:
+///  The short name of the remote's default branch from one `symbolic-ref` answer,
+///  or nothing when `refs/remotes/<remote>/HEAD` is missing or names none.
 /// Why:
 ///   No question is put to the remote;
-///   the session reads the symbolic ref of its own repository.
-fn default_branch_of_remote_head(
-    answer: &QueryOutput,
+///  the session reads the symbolic ref of its own repository,
+///  and every face that reads the settings asks the same reference and reads the same answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const defaultBranch = (code, stdout, remote) => code !== 0 ? undefined : stdout.trim().startsWith(`refs/remotes/${remote}/`) ? stdout.trim().slice(`refs/remotes/${remote}/`.length) || undefined : undefined;
+/// ```
+pub(crate) fn default_branch_of_remote_head(
+    code: Option<i32>,
+    stdout: &[u8],
     remote: &str,
 ) -> Option<String> {
-    if answer.code != Some(0) {
+    if code != Some(0) {
         return None;
     }
-    let named: String = String::from_utf8_lossy(answer.stdout.as_slice())
-        .trim()
-        .to_owned();
+    let named: String = String::from_utf8_lossy(stdout).trim().to_owned();
     let prefix: String = format!("refs/remotes/{remote}/");
     let short: &str = named.strip_prefix(prefix.as_str())?;
-    if short.is_empty() {
-        return None;
-    }
-    return Some(short.to_owned());
+    return (!short.is_empty()).then_some(short.to_owned());
 }
 
 /// The arguments of the one local query for `refs/remotes/<remote>/HEAD`.
@@ -349,7 +352,8 @@ fn read_remote_default_branch(
     }
     let remote: String = settings.push_remote.clone();
     let answer: QueryOutput = run_query(git, &remote_head_query(remote.as_str()))?;
-    settings.remote_default_branch = default_branch_of_remote_head(&answer, remote.as_str());
+    settings.remote_default_branch =
+        default_branch_of_remote_head(answer.code, answer.stdout.as_slice(), remote.as_str());
     return Ok(());
 }
 
@@ -365,7 +369,8 @@ async fn read_remote_default_branch_awaiting(
     }
     let remote: String = settings.push_remote.clone();
     let answer: QueryOutput = run_query_awaiting(git, &remote_head_query(remote.as_str())).await?;
-    settings.remote_default_branch = default_branch_of_remote_head(&answer, remote.as_str());
+    settings.remote_default_branch =
+        default_branch_of_remote_head(answer.code, answer.stdout.as_slice(), remote.as_str());
     return Ok(());
 }
 
@@ -468,6 +473,7 @@ pub(super) fn push_settings_from_listed(
         mode: last_listed_entry(listed, "push.default"),
         push_remote,
         tracked_remote,
+        remote_default_branch: None,
     };
 }
 

@@ -41,6 +41,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// Import the settings read from Git's configuration listing for a push's destination.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
     PushSettings,
+    default_branch_of_remote_head,
+    names_a_remote,
     push_settings_from_listing_bytes,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -172,7 +174,20 @@ fn push_tracking_ref(
     if output.code != Some(0) {
         return None;
     }
-    let settings: PushSettings = push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    let mut settings: PushSettings =
+        push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    if names_a_remote(settings.push_remote.as_str()) {
+        let reference: String = format!("refs/remotes/{}/HEAD", settings.push_remote);
+        let asking: GitRequest =
+            GitRequest::new(record.cwd, &["symbolic-ref", "--quiet", reference.as_str()]);
+        if let Ok(answer) = run_git(record.context, &asking) {
+            settings.remote_default_branch = default_branch_of_remote_head(
+                answer.code,
+                answer.stdout.as_slice(),
+                settings.push_remote.as_str(),
+            );
+        }
+    }
     let branch_ref: String = format!("refs/heads/{short}");
     return tracking_ref_of_push(branch_ref.as_str(), &settings);
 }
