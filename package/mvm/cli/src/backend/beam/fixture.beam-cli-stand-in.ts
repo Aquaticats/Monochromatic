@@ -43,6 +43,7 @@ import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+import { BEAM_STREAM_END_MARKER, } from '../../../dist/final/node/index.mjs';
 
 //region State
 
@@ -290,6 +291,21 @@ type StandInWorld = {
     readonly stdout: string;
     readonly stderr: string;
   }[];
+  /**
+   Scenario whose client ends with the two lines Beam's client prints when its
+   process manager address is unavailable, after the command's output, and
+   changes what Beam's listing then holds for the machine.
+   */
+  readonly clientEndsWithGoneWords?: {
+    readonly whenCommandIncludes?: string;
+    readonly outputStderr?: string;
+    readonly machineAfter?: {
+      readonly remove?: boolean;
+      readonly status?: string;
+      readonly error?: string;
+      readonly stopReason?: string;
+    };
+  };
   /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
@@ -1642,7 +1658,7 @@ function answerPhaseReply({
     process.stdout
       .write(reply.stdout,);
     process.stderr
-      .write(reply.stderr,);
+      .write(`${reply.stderr}${BEAM_STREAM_END_MARKER}`,);
     process.exitCode = reply.exit_code;
     return;
   }
@@ -1677,6 +1693,76 @@ async function vmExec({
    The world as it stood.
    */
   const world = await readWorld();
+  /**
+   The scripted client-gone scenario, when its command matches.
+   */
+  const clientGone = world.clientEndsWithGoneWords;
+  /**
+   Command words as one line, for matching the scenario.
+   */
+  const commandText = command.join(' ',);
+  if ((clientGone !== undefined)
+    && ((clientGone.whenCommandIncludes === undefined)
+      || commandText.includes(clientGone.whenCommandIncludes,))) {
+    /**
+     The machine change the scenario makes after the client failure.
+     */
+    const { machineAfter, } = clientGone;
+    /**
+     Whether the scenario removes the machine from Beam's listing.
+     */
+    const removes = machineAfter?.remove === true;
+    /**
+     Status the scenario leaves the machine with.
+     */
+    const statusAfter = machineAfter?.status;
+    /**
+     Reason the scenario leaves on the machine record.
+     */
+    const errorAfter = machineAfter?.error;
+    /**
+     Stop reason the scenario leaves on the machine record.
+     */
+    const stopReasonAfter = machineAfter?.stopReason;
+    if (machineAfter !== undefined) {
+      await editWorld(function changeMachineAfterClientGone(current,) {
+        /**
+         Machine record the scenario changes, when the world holds it.
+         */
+        const held = current.machines[name];
+        /**
+         Machines after this change.
+         */
+        const machines = { ...current.machines, };
+        if (removes) {
+          Reflect.deleteProperty(
+            machines,
+            name,
+          );
+        }
+        else if (held !== undefined) {
+          machines[name] = {
+            ...held,
+            ...((statusAfter === undefined) ? {} : { status: statusAfter, }),
+            ...((errorAfter === undefined) ? {} : { error: errorAfter, }),
+            ...((stopReasonAfter === undefined) ? {} : { stop_reason: stopReasonAfter, }),
+          };
+        }
+        return {
+          ...current,
+          machines,
+        };
+      },);
+    }
+    if (!asJson) {
+      process.stderr
+        .write(`${clientGone.outputStderr ?? ''}${BEAM_STREAM_END_MARKER}`,);
+    }
+    process.stderr
+      .write('! Unable to cancel process 1076: <_InactiveRpcError of RPC that terminated with:\n        status = StatusCode.DEADLINE_EXCEEDED\n        details = "Deadline Exceeded"\n>\n✗ sandbox process manager address unavailable\n',);
+    process.exitCode = 1;
+    return;
+  }
   /**
    Whether the scripted refusal names no command or names this one.
    */
@@ -1753,7 +1839,7 @@ async function vmExec({
         process.stdout
           .write(entry.stdout,);
         process.stderr
-          .write(entry.stderr,);
+          .write(`${entry.stderr}${BEAM_STREAM_END_MARKER}`,);
       }
       process.exitCode = entry.exit_code;
       if (asJson) {
@@ -2371,7 +2457,7 @@ async function vmExec({
     process.stdout
       .write(reply.stdout,);
     process.stderr
-      .write(reply.stderr,);
+      .write(`${reply.stderr}${BEAM_STREAM_END_MARKER}`,);
     process.exitCode = reply.exit_code;
     return;
   }

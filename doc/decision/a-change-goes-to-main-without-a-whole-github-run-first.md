@@ -42,6 +42,10 @@ and nobody waits for one.
   Clippy and formatting for changed Rust,
   the type check for changed TypeScript,
   and the short rule checks of the package.
+  For changed Markdown under `doc/` they include
+  `package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts`:
+  the linter does not see what that test refuses,
+  such as a code span broken across two lines.
 - The run that a push to `main` starts by itself is the whole test.
   The session that landed the change watches it.
 - A newer push can replace the waiting run of a commit before any job starts,
