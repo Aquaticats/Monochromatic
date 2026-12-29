@@ -464,7 +464,7 @@ pub(crate) fn log_adopted_batches(
             }
             Handled::Dropped => "dropped the intent of a batch the earlier service wrote",
             Handled::Held => {
-                "left the batch the earlier service wrote held: a Git process that moves the branch still runs, and the batch is decided at the next landing"
+                "left the batch the earlier service wrote held: a reference lock on its branch stands, or a Git process that moves the branch still runs, and the next command or landing that finds neither decides it"
             }
         };
         log_entry(

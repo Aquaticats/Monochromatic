@@ -1157,14 +1157,14 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unreadable_process_sen
 }
 
 /// What:
-///  A line about a batch whose branch-moving Git child still runs says what is known:
-///  a Git process that moves the branch still runs,
-///  and the batch is decided at the next landing.
+///  A line about a held batch names both reasons it can have,
+///  a reference lock on its branch and a Git process that still moves it,
+///  and what decides the batch.
 /// Why:
 ///  The branch decision answers `Recovery::Hold` with `Handled::Held` when the child outlives its wait,
-///  and nobody looked at a reference lock there.
+///  and a held record whose reference lock stands answers the same.
 ///  The line must not claim the branch has not moved while that child can move it,
-///  nor name a lock this command never read.
+///  nor one of the two reasons alone.
 #[test]
 fn a_held_batch_line_names_the_running_git_child_and_the_next_landing() {
     let batch = crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::SettledBatch {
@@ -1178,12 +1178,12 @@ fn a_held_batch_line_names_the_running_git_child_and_the_next_landing() {
     };
     let line: String = line_of(&batch);
     assert!(
-        line.contains("a Git process that moves the branch still runs, and the batch is decided at the next landing"),
+        line.contains("a Git process that moves the branch still runs, and the next command or landing that finds neither decides it"),
         "the line says what is known and what happens next: {line}"
     );
     assert!(
-        !line.contains("reference lock"),
-        "the line claims no lock nobody looked at: {line}"
+        line.contains("a reference lock on its branch stands, or a Git process"),
+        "the answer does not say which of the two held the batch, so the line names both: {line}"
     );
     assert!(
         !line.contains("branch has not moved"),

@@ -29528,8 +29528,11 @@ a held batch is settled first
 and one whose lock still stands is left with `Handled::Held` and `Recovery::Hold`,
 because dropping it would take a commit the person made and kept.
 A batch whose branch decision finds a Git process that moves the branch still running is left the same way,
-and its words say that a Git process that moves the branch still runs and the batch is decided at the next landing,
-because nobody looked at a reference lock there and that child may move the branch.
+and the words for both name both reasons,
+because the answer does not say which of them held it:
+a reference lock on the branch stands,
+or a Git process that moves the branch still runs,
+and the next command or landing that finds neither decides it.
 A held batch whose settlement finished every obligation of it
 is reported as `Handled::Finished` with `Recovery::Finish`,
 so the person who asked what became of it reads that it finished,

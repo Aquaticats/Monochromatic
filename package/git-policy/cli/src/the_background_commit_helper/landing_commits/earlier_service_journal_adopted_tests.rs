@@ -1368,10 +1368,9 @@ fn a_command_line_longer_than_the_bytes_read_counts_as_may_be_running() {
 /// Why:
 ///  The branch decision answers `Recovery::Hold` with `Handled::Held` when a Git process that moves the branch
 ///  outlives its wait,
-///  and a held record that still stands answers the same;
-///  nobody looked at a reference lock there,
-///  and that child can be moving the branch at that moment,
-///  so the line says a Git process that moves the branch still runs and the batch is decided at the next landing.
+///  and a held record whose reference lock still stands answers the same;
+///  the report does not say which of the two it was,
+///  so the line names both and what decides the batch.
 ///  A decision word of `drop` beside the report tells the person two things at once,
 ///  one of them false:
 ///  nothing was dropped,
@@ -1417,12 +1416,12 @@ fn a_held_batch_of_a_running_git_child_is_reported_as_held() {
         "nothing was dropped: {line}"
     );
     assert!(
-        line.contains("a Git process that moves the branch still runs, and the batch is decided at the next landing"),
+        line.contains("a Git process that moves the branch still runs, and the next command or landing that finds neither decides it"),
         "the line says what is known and what happens next: {line}"
     );
     assert!(
-        !line.contains("reference lock"),
-        "the line claims no lock nobody looked at: {line}"
+        line.contains("a reference lock on its branch stands, or a Git process"),
+        "the answer does not say which of the two held the batch, so the line names both: {line}"
     );
     assert!(
         !line.contains("branch has not moved"),
