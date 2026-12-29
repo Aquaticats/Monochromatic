@@ -100,5 +100,11 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_plain_folder_for_the_service",
     "why": "It deletes the renamed plain folder the commit service record names with the held-parent walk at idle I/O priority."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_leaving_queueing.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_leaving_queueing",
+    "why": "It queues one leaving's delete again and words the answer, for a renamed subvolume and for a renamed ordinary worktree folder."
   }
 }

@@ -124,9 +124,8 @@ fn hold_plain(
 ) -> HeldPlain {
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let target: PathBuf = std::fs::canonicalize(worktree).expect("canonical worktree");
-    let registration =
-        registration_of(common.as_path(), target.as_path(), target.as_os_str())
-            .expect("the worktree's registration");
+    let registration = registration_of(common.as_path(), target.as_path(), target.as_os_str())
+        .expect("the worktree's registration");
     let held = hold(target.as_path(), &registration).expect("the held worktree");
     return HeldPlain {
         common,
@@ -149,6 +148,7 @@ fn hand_over_held(
         parent_path,
         held.target.file_name().expect("a worktree name"),
         &held.held.identity,
+        &held.held.admin_identity,
         held.target.as_path(),
         held.registration.id.as_os_str(),
         told,
@@ -173,7 +173,10 @@ fn a_plain_hand_over_renames_writes_the_records_and_the_service_deletes_the_fold
     );
     assert!(!held.target.exists(), "the person's path is gone");
     assert!(hidden.is_dir(), "the files stand under the hidden name");
-    assert!(hidden.join("tracked.txt").is_file(), "the tracked file stands there");
+    assert!(
+        hidden.join("tracked.txt").is_file(),
+        "the tracked file stands there"
+    );
     let item: WorkItem = plain_folder_item(
         held.common.as_path(),
         held.target.parent().expect("a parent directory"),
@@ -191,11 +194,7 @@ fn a_plain_hand_over_renames_writes_the_records_and_the_service_deletes_the_fold
         1,
         "the leaving record stands until the next command proves the folder gone"
     );
-    assert_eq!(
-        told.told_of.borrow().len(),
-        1,
-        "the service is told once"
-    );
+    assert_eq!(told.told_of.borrow().len(), 1, "the service is told once");
     let table: PathBuf = an_empty_process_table(root.as_path());
     assert_eq!(
         delete_subvolume_of_with(None, &item, table.as_path()),
@@ -205,7 +204,11 @@ fn a_plain_hand_over_renames_writes_the_records_and_the_service_deletes_the_fold
     assert!(!hidden.exists(), "the hidden folder is gone");
     let again = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
     assert!(!again.queued, "nothing is queued for a folder that is gone");
-    assert!(again.said.is_empty(), "and nothing is said: {:?}", again.said);
+    assert!(
+        again.said.is_empty(),
+        "and nothing is said: {:?}",
+        again.said
+    );
     assert!(
         leaving_records(held.common.as_path()).is_empty(),
         "the leaving record goes with the folder"
@@ -224,16 +227,23 @@ fn a_folder_with_another_identity_at_the_hidden_name_is_left_alone_and_named() {
         answer: Ok(()),
     };
     hand_over_held(&held, &told).expect("the plain worktree is handed over");
-    let parent_path: PathBuf = held.target.parent().expect("a parent directory").to_path_buf();
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
     let hidden: PathBuf = hidden_path_of(parent_path.as_path(), &held.held.identity);
     let moved: PathBuf = root.join("the-original");
     std::fs::rename(hidden.as_path(), moved.as_path()).expect("the original moved aside");
     std::fs::create_dir(hidden.as_path()).expect("another folder takes the name");
     let kept: PathBuf = hidden.join("kept.txt");
     std::fs::write(kept.as_path(), b"another folder's bytes\n").expect("the replacement's file");
-    let item: WorkItem =
-        plain_folder_item(held.common.as_path(), parent_path.as_path(), &held.held.identity)
-            .expect("the item");
+    let item: WorkItem = plain_folder_item(
+        held.common.as_path(),
+        parent_path.as_path(),
+        &held.held.identity,
+    )
+    .expect("the item");
     let table: PathBuf = an_empty_process_table(root.as_path());
     let verdict: Verdict = delete_subvolume_of_with(None, &item, table.as_path());
     assert!(
@@ -241,12 +251,8 @@ fn a_folder_with_another_identity_at_the_hidden_name_is_left_alone_and_named() {
         "the replacement is left and the answer names it: {verdict:?}"
     );
     assert!(kept.is_file(), "the replacement and its file are untouched");
-    record_a_leaving_with_owner(
-        held.common.as_path(),
-        &item,
-        Some("1:ended"),
-    )
-    .expect("a leaving record whose command is gone");
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("a leaving record whose command is gone");
     let answer = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
     assert!(
         answer
@@ -258,7 +264,10 @@ fn a_folder_with_another_identity_at_the_hidden_name_is_left_alone_and_named() {
     );
     assert!(!answer.queued, "it queues no delete of another folder");
     assert!(kept.is_file(), "the replacement is still untouched");
-    assert!(moved.is_dir(), "the original folder stays where the control moved it");
+    assert!(
+        moved.is_dir(),
+        "the original folder stays where the control moved it"
+    );
     remove(root.as_path());
 }
 
@@ -268,10 +277,17 @@ fn a_folder_with_another_identity_at_the_hidden_name_is_left_alone_and_named() {
 fn a_kill_between_the_record_and_the_rename_leaves_the_whole_worktree() {
     let (root, repo, worktree) = a_plain_worktree("plain-hand-over-kill-before-rename");
     let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
-    let parent_path: PathBuf = held.target.parent().expect("a parent directory").to_path_buf();
-    let item: WorkItem =
-        plain_folder_item(held.common.as_path(), parent_path.as_path(), &held.held.identity)
-            .expect("the item");
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
+    let item: WorkItem = plain_folder_item(
+        held.common.as_path(),
+        parent_path.as_path(),
+        &held.held.identity,
+    )
+    .expect("the item");
     let hidden: PathBuf = PathBuf::from(item.parent.as_str());
     record_destroy(
         held.common.as_path(),
@@ -285,19 +301,20 @@ fn a_kill_between_the_record_and_the_rename_leaves_the_whole_worktree() {
         held.registration.id.as_os_str(),
         hidden.as_path(),
     );
-    record_a_leaving_with_owner(
-        held.common.as_path(),
-        &item,
-        Some("1:ended"),
-    )
-    .expect("the leaving record a killed command left");
-    let problems: Vec<String> =
-        finish_interrupted_destroys(held.common.as_path());
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("the leaving record a killed command left");
+    let problems: Vec<String> = finish_interrupted_destroys(held.common.as_path());
     assert!(problems.is_empty(), "nothing to report: {problems:?}");
     let answer = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
-    assert!(!answer.queued, "the hidden path does not exist to be queued");
+    assert!(
+        !answer.queued,
+        "the hidden path does not exist to be queued"
+    );
     assert!(answer.said.is_empty(), "nothing to say: {:?}", answer.said);
-    assert!(held.target.is_dir(), "the whole worktree stands in its place");
+    assert!(
+        held.target.is_dir(),
+        "the whole worktree stands in its place"
+    );
     assert!(
         held.target.join("tracked.txt").is_file(),
         "with its files still there"
@@ -324,26 +341,30 @@ fn a_deletion_cut_short_is_queued_again_by_the_next_command_and_the_service_fini
     let (root, repo, worktree) = a_plain_worktree("plain-hand-over-cut-deletion");
     std::fs::create_dir_all(worktree.join("ignored").as_path()).expect("an ignored folder");
     std::fs::write(worktree.join("ignored/one.txt").as_path(), b"one\n").expect("an ignored file");
-    std::fs::write(worktree.join("ignored/two.txt").as_path(), b"two\n").expect("another ignored file");
+    std::fs::write(worktree.join("ignored/two.txt").as_path(), b"two\n")
+        .expect("another ignored file");
     let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
     let told: RememberingTold = RememberingTold {
         told_of: RefCell::new(Vec::new()),
         answer: Ok(()),
     };
     hand_over_held(&held, &told).expect("the plain worktree is handed over");
-    let parent_path: PathBuf = held.target.parent().expect("a parent directory").to_path_buf();
-    let item: WorkItem =
-        plain_folder_item(held.common.as_path(), parent_path.as_path(), &held.held.identity)
-            .expect("the item");
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
+    let item: WorkItem = plain_folder_item(
+        held.common.as_path(),
+        parent_path.as_path(),
+        &held.held.identity,
+    )
+    .expect("the item");
     let hidden: PathBuf = PathBuf::from(item.parent.as_str());
     std::fs::remove_file(hidden.join("tracked.txt").as_path())
         .expect("one entry a killed deletion already took");
-    record_a_leaving_with_owner(
-        held.common.as_path(),
-        &item,
-        Some("1:ended"),
-    )
-    .expect("the leaving record of a killed command");
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("the leaving record of a killed command");
     // The queue record was settled before the cut, so the next command is what notices the folder still stands.
     let pending: PathBuf = pending_record_path(held.common.as_path(), &item);
     let _gone: std::io::Result<()> = std::fs::remove_file(pending.as_path());
@@ -376,10 +397,15 @@ fn a_wake_that_fails_puts_the_folder_back_and_leaves_no_record() {
     let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
     let told: RememberingTold = RememberingTold {
         told_of: RefCell::new(Vec::new()),
-        answer: Err(String::from("no commit service can be started from this session")),
+        answer: Err(String::from(
+            "no commit service can be started from this session",
+        )),
     };
     let answer = hand_over_held(&held, &told);
-    assert!(answer.is_err(), "the hand-over answers why it did not stand");
+    assert!(
+        answer.is_err(),
+        "the hand-over answers why it did not stand"
+    );
     assert_eq!(
         told.told_of.borrow().len(),
         1,
@@ -408,10 +434,7 @@ fn a_wake_that_fails_puts_the_folder_back_and_leaves_no_record() {
         leaving_records(held.common.as_path()).is_empty(),
         "no leaving record is left"
     );
-    forget_destroy(
-        held.common.as_path(),
-        held.registration.id.as_os_str(),
-    );
+    forget_destroy(held.common.as_path(), held.registration.id.as_os_str());
     remove(root.as_path());
 }
 

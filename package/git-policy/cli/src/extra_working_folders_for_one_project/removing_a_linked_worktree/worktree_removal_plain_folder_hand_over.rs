@@ -24,6 +24,17 @@
 // import type { GitContext } from '../transaction_git_request_and_reply_types';
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+// What:     `debug` and `warn` write the hand-over's diagnostic lines to standard error.
+// Why:      A wake that fails warns, and a hand-over that stands says so in the journal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent; the package's own logger, called by tag
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+    debug,
+    warn,
+};
 // What:     `ObjectId` is the device, inode and birth time of the worktree root an open descriptor proved.
 // Why:      The record names that identity so the service deletes only the folder the removal proved.
 //
@@ -32,6 +43,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 // import type { ObjectId } from '../fs_beneath_identity';
 // ```
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+// What:     `rename_at` renames one plain name below a held directory descriptor.
+// Why:      The rename happens inside the parent the removal already holds, never by a path resolved again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { renameAt } from '../fs_beneath_entries';
+// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at;
 // What:     `WorkItem` is one queued job; `WorkKind` names the queue family.
 // Why:      The plain folder's delete travels in the same queue as the subvolume delete.
 //
@@ -77,22 +96,51 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     ThroughTheService,
     ToldOfHandOver,
 };
-// What:     `record_a_leaving` writes the durable leaving record before a rename.
+// What:     `record_a_leaving` and `forget_the_leaving` maintain the durable leaving record.
 // Why:      A command killed after the rename still leaves a record the next command queues from.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { recordALeaving } from './worktree_removal_leaving_that_outlives_its_record';
+// import { recordALeaving, forgetTheLeaving } from './worktree_removal_leaving_that_outlives_its_record';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_that_outlives_its_record::record_a_leaving;
-// What:     `printable` nothing; the imports below are the write, rename and record primitives this file uses.
-// Why:      They keep the hand-over's order explicit.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_that_outlives_its_record::{
+    forget_the_leaving,
+    record_a_leaving,
+};
+// What:     `queue_the_removal` writes the work item into the queue; `pending_record_path` names that pending record.
+// Why:      The wake-failure fallback takes the record back only while it is still pending.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // no equivalent; each import names one primitive
+// import { queueTheRemoval } from './worktree_remove_hand_over_queue_and_wake_hand_over';
+// import { pendingRecordPath } from './worktree_remove_hand_over_queue_and_wake';
 // ```
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::rename_at;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::queue_the_removal;
+// What:     the interrupted-destroy record functions keep the registration finishable after a kill.
+// Why:      A kill after the rename leaves the registration standing for the next command to remove.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { forgetDestroy, recordDestroy, recordDestroyed, recordLeaving } from './worktree_removal_interrupted_destroy';
+// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_interrupted_destroy::{
+    forget_destroy,
+    record_destroy,
+    record_destroyed,
+    record_leaving,
+};
+// What:     the phase-marker reader is the test-only event pause and kill seam.
+// Why:      A control holds or kills the command at the two windows around the rename.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Phase, reachTransactionPhase } from '../phase_markers_for_crash_tests';
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -103,16 +151,9 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the reading of a folder's identity and the error type this file never constructs directly.
-/// What:
-///     `File` is an owned open directory descriptor and `Path`/`PathBuf` are borrowed/owned paths.
-/// Why:
-///     The rename is made through the held parent descriptor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { File } from 'node:fs';
-/// ```
+/// The tag every diagnostic line of this subject carries.
+const TAG: &str = "worktreeRemovalPlainFolderHandOver";
+
 /// What:
 ///     The reference a plain-folder delete record carries.
 /// Why:
@@ -143,7 +184,7 @@ pub(crate) fn plain_folder_identity_digest(identity: &ObjectId) -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bytes = Buffer.from(`plain-worktree-removal\0${identity.encode()}`);
+    // const named = `plain-worktree-removal\0${identity.encode()}`;
     // ```
     let named: String = format!("plain-worktree-removal\0{}", identity.encode());
     // What: the sha1 bytes spelled as hexadecimal.
@@ -151,7 +192,7 @@ pub(crate) fn plain_folder_identity_digest(identity: &ObjectId) -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return Buffer.from(sha1(bytes)).toString('hex');
+    // return Buffer.from(sha1(Buffer.from(named))).toString('hex');
     // ```
     return hexadecimal_of_bytes(sha1(named.as_bytes()).as_slice());
 }
@@ -215,27 +256,192 @@ pub(crate) fn plain_folder_item(
 }
 
 /// What:
-///  Hand one proven ordinary worktree's folder to the service,
-///  with the wake given.
+///  Put the renamed folder back where the person's command found it.
 /// Why:
-///   This is the stub the controls of this change run red against before the rename and records are wired.
+///   Both a failed enqueue and a wake that failed leave the folder where it was before the hand-over,
+///   so today's removal runs over the same path unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverPlainRemoval({ commonDir, parent, parentPath, name, identity, target, registration, told });
+/// const renamedBack = renameAt(parent, deleting, parent, name);
+/// ```
+fn rename_back(
+    parent: &File,
+    deleting: &OsStr,
+    name: &OsStr,
+) -> Result<(), String> {
+    return rename_at(parent, deleting, parent, name, false).map_err(rename_back_refusal);
+}
+
+/// What:
+///  Word the error a failed rename back returned.
+/// Why:
+///  A named function takes the error where an ordinary function call does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const renameBackRefusal = (error) => `the folder cannot be renamed back (${error})`;
+/// ```
+fn rename_back_refusal(error: std::io::Error) -> String {
+    return format!("the folder cannot be renamed back ({error})");
+}
+
+/// What:
+///  Hand one proven ordinary worktree's folder to the service,
+///  with the wake given.
+/// Why:
+///   Every step before the one rename leaves the folder in place if it fails;
+///  a kill after the records leaves either the whole worktree or a record the next command finishes;
+///  and a wake that cannot be made renames the folder back so the old removal runs unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// handOverPlainRemovalWith({ commonDir, parent, parentPath, name, identity, adminIdentity, target, registration, told });
 /// ```
 pub(crate) fn hand_over_plain_removal_with(
-    _common_dir: &Path,
-    _parent: &File,
-    _parent_path: &Path,
-    _name: &OsStr,
-    _identity: &ObjectId,
-    _target: &Path,
-    _registration: &OsStr,
-    _told: &dyn ToldOfHandOver,
+    common_dir: &Path,
+    parent: &File,
+    parent_path: &Path,
+    name: &OsStr,
+    identity: &ObjectId,
+    admin_identity: &ObjectId,
+    target: &Path,
+    registration: &OsStr,
+    told: &dyn ToldOfHandOver,
 ) -> Result<(), String> {
-    let _item: WorkItem = plain_folder_item(_common_dir, _parent_path, _identity)?;
-    return Err(String::from("the plain folder hand-over is not wired yet"));
+    let item: WorkItem = plain_folder_item(common_dir, parent_path, identity)?;
+    if let Err(reason) = record_a_leaving(common_dir, &item) {
+        return Err(format!(
+            "the delete of {} cannot be recorded: {reason}",
+            target.display()
+        ));
+    }
+    if let Err(reason) = record_destroy(common_dir, registration, admin_identity, target) {
+        warn(
+            TAG,
+            format!(
+                "the destroy of {} is not recorded, so a command that dies before its registration is removed leaves it to `git worktree prune`: {reason}",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
+    let deleting: OsString = deleting_name(plain_folder_id(identity));
+    let hidden_path: PathBuf = parent_path.join(deleting.as_os_str());
+    record_leaving(common_dir, registration, hidden_path.as_path());
+    if let Err(error) = reach_transaction_phase(Phase::PlainRemovalRecorded, None) {
+        warn(
+            TAG,
+            format!(
+                "the phase marker before the plain rename of {} failed ({error})",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
+    if let Err(error) = rename_at(parent, name, parent, deleting.as_os_str(), false) {
+        forget_the_leaving(common_dir, item.id().as_str());
+        forget_destroy(common_dir, registration);
+        return Err(format!(
+            "the folder of {} cannot be renamed out of the way ({error})",
+            target.display()
+        ));
+    }
+    if let Err(error) = reach_transaction_phase(Phase::PlainRemovalRenamed, None) {
+        warn(
+            TAG,
+            format!(
+                "the phase marker after the plain rename of {} failed ({error})",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
+    if let Err(reason) = queue_the_removal(common_dir, &item) {
+        if rename_back(parent, deleting.as_os_str(), name).is_ok() {
+            forget_the_leaving(common_dir, item.id().as_str());
+            forget_destroy(common_dir, registration);
+            return Err(format!(
+                "the delete of {} cannot be recorded: {reason}",
+                target.display()
+            ));
+        }
+        warn(
+            TAG,
+            format!(
+                "the delete of {} cannot be recorded ({reason}) and its folder cannot be renamed back, so the leaving record names it for the next command",
+                target.display()
+            )
+            .as_str(),
+        );
+        record_destroyed(common_dir, registration);
+        return Ok(());
+    }
+    if let Err(why) = told.told(common_dir) {
+        let pending: PathBuf = pending_record_path(common_dir, &item);
+        let taken_back: bool = match std::fs::remove_file(pending.as_path()) {
+            Ok(()) => true,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(error) => {
+                warn(
+                    TAG,
+                    format!(
+                        "the pending record of {} cannot be taken back ({error}); it stays for the service",
+                        target.display()
+                    )
+                    .as_str(),
+                );
+                false
+            }
+        };
+        if taken_back {
+            if rename_back(parent, deleting.as_os_str(), name).is_ok() {
+                forget_the_leaving(common_dir, item.id().as_str());
+                forget_destroy(common_dir, registration);
+                return Err(format!(
+                    "the delete of {} is recorded and not woken ({why})",
+                    target.display()
+                ));
+            }
+            warn(
+                TAG,
+                format!(
+                    "the folder of {} cannot be renamed back after the failed wake ({why}), so it stays hidden and its delete is queued again",
+                    target.display()
+                )
+                .as_str(),
+            );
+            if let Err(reason) = queue_the_removal(common_dir, &item) {
+                warn(
+                    TAG,
+                    format!(
+                        "the delete of {} cannot be queued again ({reason}); the leaving record still names it",
+                        target.display()
+                    )
+                    .as_str(),
+                );
+            }
+        }
+        warn(
+            TAG,
+            format!(
+                "the delete of {} is recorded and not woken ({why})",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
+    record_destroyed(common_dir, registration);
+    debug(
+        TAG,
+        format!(
+            "the folder of {} waits for the service's delete at {}",
+            target.display(),
+            hidden_path.display()
+        )
+        .as_str(),
+    );
+    return Ok(());
 }
 
 /// What:
@@ -245,7 +451,7 @@ pub(crate) fn hand_over_plain_removal_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// handOverPlainRemoval(context, commonDir, parent, parentPath, name, identity, target, registration);
+/// handOverPlainRemoval(context, commonDir, parent, parentPath, name, identity, adminIdentity, target, registration);
 /// ```
 pub(crate) fn hand_over_plain_removal(
     context: &GitContext,
@@ -254,6 +460,7 @@ pub(crate) fn hand_over_plain_removal(
     parent_path: &Path,
     name: &OsStr,
     identity: &ObjectId,
+    admin_identity: &ObjectId,
     target: &Path,
     registration: &OsStr,
 ) -> Result<(), String> {
@@ -263,6 +470,7 @@ pub(crate) fn hand_over_plain_removal(
         parent_path,
         name,
         identity,
+        admin_identity,
         target,
         registration,
         &ThroughTheService {

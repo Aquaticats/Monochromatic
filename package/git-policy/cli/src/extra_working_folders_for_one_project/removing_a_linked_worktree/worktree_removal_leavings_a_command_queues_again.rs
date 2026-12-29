@@ -37,7 +37,6 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
-use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_queued_ids::queued_ids;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
@@ -45,13 +44,41 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_id;
+// What:     `identity_of` reads the identity of a folder already opened.
+// Why:      A plain leaving's folder is proven by its identity digest rather than a subvolume id.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { identityOf } from '../fs_beneath_identity';
+// ```
+// What:     `PLAIN_WORKTREE_DELETE_REFERENCE` marks the plain folder's leaving records.
+// Why:      The look sends a plain folder's record to its own queueing step.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PLAIN_WORKTREE_DELETE_REFERENCE } from './worktree_removal_plain_folder_hand_over';
+// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::PLAIN_WORKTREE_DELETE_REFERENCE;
+// What:     the queueing and answer value moved to a file of their own under the code-line limit.
+// Why:      This file keeps the look and its two folder shapes, and re-exports the answer's name callers already use.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { queueOnePlainFolderLeaving, queueTheDeleteOfOneStandingLeaving, SAID } from './worktree_removal_leaving_queueing';
+// export { Leavings } from './worktree_removal_leaving_queueing';
+// ```
+pub use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::Leavings;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::{
+    SAID,
+    queue_one_plain_folder_leaving,
+    queue_the_delete_of_one_standing_leaving,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,
     RECORD_LIMIT,
     forget_the_leaving,
     leaving_records,
-    queue_the_delete_again,
     read_the_leaving,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
@@ -66,29 +93,6 @@ use std::path::{
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeRemovalLeavings";
-
-/// The words every line of this module starts with,
-/// so a person reading a terminal knows which program said it.
-const SAID: &str = "monochromatic-git-policy-cli:";
-
-/// What:
-///  What one command's look at the leaving records came to.
-/// Why:
-///   The caller tells the service once when a delete was queued,
-///  and writes every line it is given,
-///  so the two halves of the answer travel together.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Leavings = { queued: boolean; said: string[] };
-/// ```
-pub struct Leavings {
-    /// Whether this command queued a delete a round of the service will run.
-    pub queued: bool,
-    /// What the person reads:
-    /// one line per leaving this program may not delete and per queueing that could not be made.
-    pub said: Vec<String>,
-}
 
 /// What:
 ///  Queue the delete of every leaving no queue record owes any more,
@@ -271,6 +275,10 @@ fn queue_one_leaving(
         debug(TAG, format!("the record {record:?} was written by a command that may still be running, so it is left alone").as_str());
         return;
     }
+    if leaving.item.branch_ref == PLAIN_WORKTREE_DELETE_REFERENCE {
+        queue_one_plain_folder_leaving(common_dir, record, id, &leaving, owed, answer);
+        return;
+    }
     if leaving.item.branch_ref != DELETE_REFERENCE {
         answer.said.push(format!("{SAID} the record {record:?} does not name a subvolume a removal renamed aside, so it was left exactly as it is."));
         forget_the_leaving(common_dir, id);
@@ -326,73 +334,6 @@ fn queue_one_leaving(
         Standing::TheSubvolumeItNames => {}
     }
     queue_the_delete_of_one_standing_leaving(common_dir, &leaving, target.as_path(), owed, answer);
-}
-
-/// What:
-///  Queue the delete of a leaving whose subvolume still stands where the rename put it,
-///  unless a round already owes that delete,
-///  and say so when the attempts a record may cost are spent.
-/// Why:
-///   A record in `pending`,
-/// `claimed`,
-/// `recovering` or `held` is work a round has or will be handed,
-///  so queueing it again would cost a round and say nothing.
-///   Everything else is a delete nothing reads again:
-///  a record settled in `done` by a round that looked before the rename,
-///  one settled in `failed` once its attempts ran out,
-///  or no record at all.
-///   The count of queueings is what ends this:
-///  a directory the kernel refuses every time must be the person's to remove rather than an attempt on every command,
-///  and the words name the directory and the two commands that end it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (owed.has(leaving.item.id())) return;
-/// if (leaving.tries >= MAX_TRIES) { answer.said.push(spentWords); return; }
-/// const queued = queueTheDeleteAgain(commonDir, leaving); if (queued.error) { answer.said.push(cannotQueueWords(queued.error)); return; }
-/// answer.queued = true;
-/// ```
-fn queue_the_delete_of_one_standing_leaving(
-    common_dir: &Path,
-    leaving: &Leaving,
-    target: &Path,
-    owed: &HashSet<String>,
-    answer: &mut Leavings,
-) {
-    if owed.contains(leaving.item.id().as_str()) {
-        debug(
-            TAG,
-            format!(
-                "a round of the service owes the delete of {}, so nothing here is queued",
-                target.display()
-            )
-            .as_str(),
-        );
-        return;
-    }
-    if leaving.tries >= MAX_TRIES {
-        answer.said.push(format!(
-            "{SAID} the subvolume a removed worktree was renamed to at {named} is still there after {} more attempts to delete it, so nothing here deletes it; `journalctl --identifier=monochromatic-git-policy-cli` says why the commit service could not, and `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
-            leaving.tries,
-            named = target.display(),
-            operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
-        ));
-        return;
-    }
-    match queue_the_delete_again(common_dir, leaving) {
-        // This command queued the delete, so it is the one whose queueing the record counts.
-        Ok(true) => answer.queued = true,
-        // Another command of the repository queued the same delete between this one's look and its write: that command's
-        // count is the one this attempt costs, and this one says nothing about it.
-        Ok(false) => {}
-        Err(reason) => {
-            answer.said.push(format!(
-                "{SAID} the subvolume a removed worktree was renamed to at {named} still stands there, and the delete that would remove it cannot be queued ({reason}), so `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
-                named = target.display(),
-                operand_named = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
-            ));
-        }
-    }
 }
 
 /// Controls stay out of the release executable.

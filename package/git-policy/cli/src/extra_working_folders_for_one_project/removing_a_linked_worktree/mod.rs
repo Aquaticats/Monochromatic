@@ -302,6 +302,13 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
+//! - `worktree_removal_plain_folder_hand_over.rs`:
+//!   the rename and records that hand an ordinary worktree's folder to the commit service.
+//! - `worktree_removal_leaving_queueing.rs`:
+//!   queueing one leaving's delete again,
+//!   for a renamed subvolume and for a renamed plain folder.
+//! - `worktree_removal_plain_folder_for_the_service.rs`:
+//!   the service's deletion of that renamed folder with the held-parent walk.
 //! - `worktree_removal_leavings_a_command_queues_again.rs`:
 //!   the look every command makes at those records:
 //!   the delete of a leaving no queue record owes is queued again,
@@ -321,10 +328,6 @@
 //! - `worktree_remove_last_look.rs`:
 //!   the one step of a removal that asks its caller that question,
 //!   immediately before anything is destroyed.
-//! - `worktree_removal_plain_folder_hand_over.rs`:
-//!   the rename and records that hand an ordinary worktree's folder to the commit service.
-//! - `worktree_removal_plain_folder_for_the_service.rs`:
-//!   the service's deletion of that renamed folder with the held-parent walk.
 //! - `worktree_remove_operations.rs`:
 //!   the operations of one removal that touch the kernel or start Git,
 //!   behind one trait,
@@ -747,6 +750,10 @@ pub(crate) mod worktree_removal_plain_folder_hand_over;
 
 /// The service's deletion of the renamed ordinary worktree folder with the held-parent walk.
 pub(crate) mod worktree_removal_plain_folder_for_the_service;
+
+/// Queueing one leaving's delete again,
+/// for a subvolume and for a plain folder.
+pub(crate) mod worktree_removal_leaving_queueing;
 pub mod worktree_removal_of_a_plain_worktree_old;
 pub mod worktree_removal_of_a_plain_worktree_resume;
 /// Whether everything Git reports about a worktree is an entry missing from it,

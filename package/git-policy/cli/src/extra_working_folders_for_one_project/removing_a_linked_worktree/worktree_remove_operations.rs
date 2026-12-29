@@ -380,6 +380,7 @@ impl RemoveOperations for LinuxOperations {
             held.parent_path.as_path(),
             held.name.as_os_str(),
             &held.identity,
+            &held.admin_identity,
             target,
             registration,
         );

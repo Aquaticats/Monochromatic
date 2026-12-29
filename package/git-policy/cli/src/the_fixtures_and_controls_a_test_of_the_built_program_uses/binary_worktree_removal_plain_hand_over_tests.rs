@@ -59,9 +59,7 @@ const PAUSE: Duration = Duration::from_millis(20);
 ///  A repository with one tracked file and an ordinary linked worktree `../topic`.
 /// Why:
 ///  The ordinary worktree is the subject of every control here.
-fn a_plain_worktree(
-    fixture: &Fixture,
-) -> (PathBuf, PathBuf) {
+fn a_plain_worktree(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("a tracked file");
     std::fs::write(repo.join(".gitignore"), b"ignored/\n").expect("an ignore rule");
@@ -83,11 +81,7 @@ fn a_plain_worktree(
     let linked: PathBuf = fixture.root.join("topic");
     age(linked.join("tracked.txt").as_path());
     age(linked.join(".gitignore").as_path());
-    git(
-        fixture,
-        linked.as_path(),
-        &["update-index", "--refresh"],
-    );
+    git(fixture, linked.as_path(), &["update-index", "--refresh"]);
     return (repo, linked);
 }
 
@@ -145,11 +139,7 @@ fn worktree_list(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    let output = git(
-        fixture,
-        repo,
-        &["worktree", "list", "--porcelain"],
-    );
+    let output = git(fixture, repo, &["worktree", "list", "--porcelain"]);
     return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 
@@ -165,11 +155,7 @@ fn a_plain_removal_answers_while_the_service_is_held_and_an_add_reuses_the_path(
     give_service_environment(
         &fixture,
         PHASE_SIGNAL_VARIABLE,
-        format!(
-            "plain-removal-deleting:pause:{}",
-            markers.display()
-        )
-        .as_str(),
+        format!("plain-removal-deleting:pause:{}", markers.display()).as_str(),
     );
     let removed: Observed = observe_without_waiting_for_the_after_commit_work(
         wrapped(&fixture)
@@ -184,10 +170,7 @@ fn a_plain_removal_answers_while_the_service_is_held_and_an_add_reuses_the_path(
         String::from_utf8_lossy(removed.stderr.as_slice())
     );
     wait_for_file(markers.join("plain-removal-deleting.reached").as_path());
-    assert!(
-        !linked.exists(),
-        "the person's path is free at the answer"
-    );
+    assert!(!linked.exists(), "the person's path is free at the answer");
     let hidden: Vec<PathBuf> = hidden_in(fixture.root.as_path());
     assert_eq!(
         hidden.len(),
@@ -218,8 +201,11 @@ fn a_plain_removal_answers_while_the_service_is_held_and_an_add_reuses_the_path(
         linked.join("tracked.txt").is_file(),
         "the new worktree stands at the freed path"
     );
-    std::fs::write(markers.join("plain-removal-deleting.release").as_path(), b"")
-        .expect("let the service go on");
+    std::fs::write(
+        markers.join("plain-removal-deleting.release").as_path(),
+        b"",
+    )
+    .expect("let the service go on");
     wait_for_hidden_gone(fixture.root.as_path());
     remove(&fixture);
 }
@@ -237,10 +223,7 @@ fn a_kill_after_the_plain_removals_rename_is_finished_by_the_next_command() {
             .current_dir(repo.as_path())
             .env(
                 PHASE_SIGNAL_VARIABLE,
-                format!(
-                    "plain-removal-renamed:kill:{}",
-                    markers.display()
-                ),
+                format!("plain-removal-renamed:kill:{}", markers.display()),
             )
             .args(["worktree", "remove", "../topic"]),
         b"",
@@ -262,11 +245,7 @@ fn a_kill_after_the_plain_removals_rename_is_finished_by_the_next_command() {
         repo.join(".git/worktrees/topic").is_dir(),
         "the kill left the registration standing"
     );
-    let next: Observed = run_wrapped(
-        &fixture,
-        repo.as_path(),
-        &["status", "--short"],
-    );
+    let next: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--short"]);
     assert_eq!(
         next.code,
         Some(0),
@@ -321,11 +300,7 @@ fn counted_removal_fixture(
     for name in &names {
         age(linked.join(name.as_str()).as_path());
     }
-    git(
-        &fixture,
-        linked.as_path(),
-        &["update-index", "--refresh"],
-    );
+    git(&fixture, linked.as_path(), &["update-index", "--refresh"]);
     return (fixture, repo, linked);
 }
 
@@ -352,16 +327,14 @@ fn unlinkat_calls_of_removal(
         .arg(fixture.root.join("bin/git"))
         .args(["worktree", "remove", "../topic"])
         .current_dir(repo);
-    let observed: Observed =
-        observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    let observed: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
     assert_eq!(
         observed.code,
         Some(0),
         "the traced removal runs: {}",
         String::from_utf8_lossy(observed.stderr.as_slice())
     );
-    let traced: String =
-        std::fs::read_to_string(trace.as_path()).expect("the tracer's own log");
+    let traced: String = std::fs::read_to_string(trace.as_path()).expect("the tracer's own log");
     return traced
         .lines()
         .filter(|line| return line.contains("unlinkat("))
@@ -377,13 +350,11 @@ fn a_plain_removals_unlink_calls_do_not_grow_with_the_files_of_the_tree() {
     }
     let (small, small_repo, _small_linked) =
         counted_removal_fixture("plain-removal-calls-small", 8);
-    let small_calls: usize =
-        unlinkat_calls_of_removal(&small, small_repo.as_path(), "small");
+    let small_calls: usize = unlinkat_calls_of_removal(&small, small_repo.as_path(), "small");
     remove(&small);
     let (large, large_repo, _large_linked) =
         counted_removal_fixture("plain-removal-calls-large", 48);
-    let large_calls: usize =
-        unlinkat_calls_of_removal(&large, large_repo.as_path(), "large");
+    let large_calls: usize = unlinkat_calls_of_removal(&large, large_repo.as_path(), "large");
     remove(&large);
     assert_eq!(
         large_calls, small_calls,
