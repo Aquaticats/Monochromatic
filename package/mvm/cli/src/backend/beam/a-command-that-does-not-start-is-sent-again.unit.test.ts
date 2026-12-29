@@ -47,6 +47,7 @@ import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { STAND_IN_PAUSE_ENV, } from '../../fixture.stand-in-pause.ts';
 import {
   beamCalls,
   beamEnv,
@@ -69,16 +70,11 @@ const CASE_START_WAIT_MS = '400';
 const CASE_QUESTION_TIMEOUT_MS = '3000';
 
 /**
- Stream bound this case gives the hanging sending, longer than the case's own
- ten-second bound so red without the claim retry fails at the case bound.
+ Stream bound this case gives the hanging sending. It lies past the bound of the
+ case itself, so nothing but a second claim question can end the run: the first
+ sending would answer with the same status and output if it ended by itself.
  */
-const CASE_STREAM_TIMEOUT_MS = '60000';
-
-/**
- Bound within which the retried claim question must finish the run, several
- start waits plus process startup and far below the stream bound.
- */
-const CASE_CLAIM_RETRY_BOUND_MS = 8_000;
+const CASE_STREAM_TIMEOUT_MS = String(2 * LAST_RESORT_MS,);
 
 /**
  File the stand-in appends one line per phase command it actually ran.
@@ -95,6 +91,32 @@ const POLL_MS = 20;
 //region Helpers
 
 /**
+ A question bound that lets every stand-in wait out its configured pause before
+ it answers, so a slowed stand-in cannot turn an answering question into no
+ answer.
+
+ @param baseMs - bound the case wants at ordinary speed
+
+ @returns bound in milliseconds
+ */
+function slowQuestionTimeoutMs({
+  baseMs,
+}: {
+  readonly baseMs: number;
+},): number {
+  /**
+   Milliseconds each stand-in waits before it answers, unreadable or unset
+   values ask for none.
+   */
+  const paused = Number(process.env[STAND_IN_PAUSE_ENV] ?? '',);
+  /**
+   Positive configured pause, or zero when none was asked.
+   */
+  const pauseMs = (Number.isFinite(paused,) && (paused > 0)) ? paused : 0;
+  return baseMs + (2 * pauseMs);
+}
+
+/**
  The environment a run-commit CLI child needs to reach the stand-in and the
  host's Git.
 
@@ -108,7 +130,7 @@ function cliEnvironment({ state, }: { readonly state: string; },): Record<string
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
     MVM_BEAM_COMMAND_START_WAIT_MS: CASE_START_WAIT_MS,
-    MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: CASE_QUESTION_TIMEOUT_MS,
+    MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_QUESTION_TIMEOUT_MS,), },),),
     PATH: `/usr/bin:${process.env.PATH ?? ''}`,
   };
 }
@@ -332,7 +354,6 @@ await describe({
       children: [
         it({
           name: 'sends a command again when the first sending never starts and runs it once',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -372,7 +393,6 @@ await describe({
         },),
         it({
           name: 'follows the first sending that starts late and runs the command once',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -405,7 +425,6 @@ await describe({
         },),
         it({
           name: 'ignores a failed second sending while the first holds the claim and keeps its whole output',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -457,7 +476,6 @@ await describe({
         },),
         it({
           name: 'asks again who holds the claim when the first token question gets no answer',
-          timeout: 10_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -477,29 +495,19 @@ await describe({
                 claimQuestionHangsTimes: 1,
               },
             },);
-            /**
-             When this run started, to show the retried question ends it well
-             below the hanging sending's stream bound.
-             */
-            const startedAt = performance.now();
             const result = await runCommand({
               command: 'echo mvm-claim-question-retry',
               env: {
-                MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: '200',
+                MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_QUESTION_TIMEOUT_MS,), },),),
                 [STREAM_EXEC_TIMEOUT_ENV]: CASE_STREAM_TIMEOUT_MS,
               },
               sandbox,
               state,
               work: fixture.work,
             },);
-            /**
-             Milliseconds this run took.
-             */
-            const elapsed = performance.now() - startedAt;
             expect(result.exitCode,).toBe(7,);
             expect(result.stdout,).toBe('the whole retried output',);
             expect(result.stderr.split('did not answer the question whether the command started',).length - 1,).toBe(1,);
-            expect(elapsed,).toBeLessThan(CASE_CLAIM_RETRY_BOUND_MS,);
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isPhaseSending(call,) {
               const joined = call.join(' ',);
@@ -510,7 +518,6 @@ await describe({
         },),
         it({
           name: 'leaves a command that started silently alone however long it prints nothing',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -604,7 +611,6 @@ await describe({
       children: [
         it({
           name: 'refuses with the reason when a command does not start after its last sending',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -636,7 +642,6 @@ await describe({
         },),
         it({
           name: 'keeps waiting when start questions hang several times and keeps the command status and all output',
-          timeout: 30_000,
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
@@ -658,7 +663,7 @@ await describe({
             },);
             const { child, ended, } = await startCommand({
               command: 'echo mvm-question-hangs',
-              env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: '200', },
+              env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_QUESTION_TIMEOUT_MS,), },),), },
               sandbox,
               state,
               work: fixture.work,

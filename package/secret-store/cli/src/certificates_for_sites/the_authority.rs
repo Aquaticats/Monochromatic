@@ -42,6 +42,7 @@ use std::sync::Arc;
 /// `CertificateParams` is what will be in one,
 /// `KeyPair` is a key with both halves,
 /// `Issuer` is an authority that can sign,
+/// `PublicKeyData` reads the public half of a key as bytes,
 /// and the others are single details.
 /// Why:
 /// Nothing outside of this computer has to know these certificates.
@@ -60,6 +61,7 @@ use rcgen::{
     Issuer,
     KeyPair,
     KeyUsagePurpose,
+    PublicKeyData,
 };
 
 /// What:
@@ -78,11 +80,14 @@ use rcgen::{
 /// import { createSecureContext } from 'node:tls';
 /// ```
 use rustls::{
+    RootCertStore,
     ServerConfig,
     crypto::aws_lc_rs,
     pki_types::{
+        CertificateDer,
         PrivateKeyDer,
         PrivatePkcs8KeyDer,
+        pem::PemObject,
     },
     sign::{
         CertifiedKey,
@@ -193,6 +198,8 @@ pub enum CertificateProblem {
         /// What the library says.
         rustls::Error,
     ),
+    /// The certificate file is not the certificate of the key beside it.
+    Foreign,
 }
 
 /// What:
@@ -214,6 +221,10 @@ impl fmt::Display for CertificateProblem {
         return match self {
             CertificateProblem::Making(cause) => write!(out, "cannot make a certificate: {cause}"),
             CertificateProblem::Using(cause) => write!(out, "cannot use a certificate: {cause}"),
+            CertificateProblem::Foreign => write!(
+                out,
+                "the certificate and the key belong to different authorities"
+            ),
         };
     }
 }
@@ -277,17 +288,105 @@ impl From<rustls::Error> for CertificateProblem {
 /// function newAuthority(): AuthorityText
 /// ```
 pub fn new_authority() -> Result<AuthorityText, CertificateProblem> {
+    let details: CertificateParams = authority_details()?;
+    let key: KeyPair = KeyPair::generate()?;
+    return Ok(AuthorityText {
+        certificate: details.self_signed(&key)?.pem(),
+        key: Zeroizing::new(key.serialize_pem()),
+    });
+}
+
+/// What:
+/// The details every certificate of this authority carries.
+/// Why:
+/// The authority is made once at the installation,
+/// and each start of the service builds the same authority again from the key,
+/// without reading the certificate file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function authorityDetails(): CertificateParams
+/// ```
+fn authority_details() -> Result<CertificateParams, rcgen::Error> {
     let mut details: CertificateParams = CertificateParams::new(Vec::<String>::new())?;
     details.distinguished_name = DistinguishedName::new();
     details.distinguished_name.push(DnType::CommonName, NAME);
     details.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
     // Python refuses an authority that does not say this about itself.
     details.key_usages = vec![KeyUsagePurpose::KeyCertSign];
-    let key: KeyPair = KeyPair::generate()?;
-    return Ok(AuthorityText {
-        certificate: details.self_signed(&key)?.pem(),
-        key: Zeroizing::new(key.serialize_pem()),
-    });
+    return Ok(details);
+}
+
+/// What:
+/// Refuses a certificate file that cannot be read,
+/// or that is not the certificate of the key beside it.
+/// Why:
+/// A damaged or foreign file must not turn into a working authority
+/// because the new issuer is built from its own values and the key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkAuthorityCertificate(certificate: string, key: KeyPair): void
+/// ```
+fn check_authority_certificate(
+    certificate: &str,
+    key: &KeyPair,
+) -> Result<(), CertificateProblem> {
+    let certificate_der: CertificateDer<'static> =
+        CertificateDer::from_pem_slice(certificate.as_bytes()).map_err(unreadable_certificate)?;
+    let mut roots: RootCertStore = RootCertStore::empty();
+    roots.add(certificate_der).map_err(unreadable_certificate)?;
+    let Some(anchor) = roots.roots.first() else {
+        return Err(CertificateProblem::Making(
+            rcgen::Error::CouldNotParseCertificate,
+        ));
+    };
+    let certificate_key: &[u8] = anchor.subject_public_key_info.as_ref();
+    let key_bytes: Vec<u8> = key.subject_public_key_info();
+    let key_contents: &[u8] = der_sequence_contents(&key_bytes);
+    if certificate_key != key_contents {
+        return Err(CertificateProblem::Foreign);
+    }
+    return Ok(());
+}
+
+/// What:
+/// Turns a failure to read a certificate into the problem of an unreadable certificate.
+/// Why:
+/// Both certificate readers report the same sentence to a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unreadableCertificate(_cause: unknown): CertificateProblem
+/// ```
+fn unreadable_certificate<Cause>(_cause: Cause) -> CertificateProblem {
+    return CertificateProblem::Making(rcgen::Error::CouldNotParseCertificate);
+}
+
+/// What:
+/// The bytes inside a DER sequence:
+/// what follows its tag and length.
+/// Why:
+/// A trust anchor's public key is the sequence's contents,
+/// while the key pair's is the whole sequence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function derSequenceContents(bytes: Uint8Array): Uint8Array
+/// ```
+fn der_sequence_contents(der: &[u8]) -> &[u8] {
+    let first_length: u8 = der[1];
+    let (content, length): (usize, usize) = if first_length < 0x80 {
+        (2, usize::from(first_length))
+    } else {
+        let count: usize = usize::from(first_length & 0x7f);
+        let mut length: usize = 0;
+        for offset in 0..count {
+            length = (length << 8) | usize::from(der[2 + offset]);
+        }
+        (2 + count, length)
+    };
+    return &der[content..content + length];
 }
 
 /// What:
@@ -334,8 +433,10 @@ impl SiteCertificates {
         certificate: &str,
         key: &str,
     ) -> Result<SiteCertificates, CertificateProblem> {
-        let issuer: Issuer<'static, KeyPair> =
-            Issuer::from_ca_cert_pem(certificate, KeyPair::from_pem(key)?)?;
+        let authority_key: KeyPair = KeyPair::from_pem(key)?;
+        check_authority_certificate(certificate, &authority_key)?;
+        let details: CertificateParams = authority_details()?;
+        let issuer: Issuer<'static, KeyPair> = Issuer::new(details, authority_key);
         let site_key: KeyPair = KeyPair::generate()?;
         let as_bytes: PrivateKeyDer<'static> =
             PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(site_key.serialize_der()));
