@@ -84,12 +84,7 @@ const TAG: &str = "packageRepairCargoLook";
 ///  and the add's start directory.
 /// Why:
 ///  The blocking job owns what it reads so the runtime task doing the wait borrows nothing across it.
-type TheHandOver = (
-    PathBuf,
-    PathBuf,
-    PathBuf,
-    CargoLookRequest,
-);
+type TheHandOver = (PathBuf, PathBuf, PathBuf, CargoLookRequest);
 
 /// What:
 ///  What the prepare job left:
@@ -129,9 +124,7 @@ enum Prepared {
 /// ```ts
 /// function prepareInAJob([realGit, commonDir, destination, look, start]) { const item = itemOfPayload(...); enqueue(...); const route = routeFromEnvironment(realGit, commonDir); if (!route) return declined(...); ... wake ... }
 /// ```
-fn prepare_in_a_job(
-    (real_git, common_dir, destination, look): TheHandOver,
-) -> Prepared {
+fn prepare_in_a_job((real_git, common_dir, destination, look): TheHandOver) -> Prepared {
     let payload: String = match encode_look(&look) {
         Ok(encoded) => encoded,
         Err(reason) => {
@@ -321,8 +314,8 @@ pub(crate) async fn hand_the_look_over(
         } => {
             if the_service_claimed(work_dir.as_path(), id.as_str(), RELINK_CLAIM_WAIT).await {
                 let millis: u128 = began.elapsed().as_millis();
-                let state: ClaimedCheck = (work_dir, id, address, destination, millis);
-                match run_a_job_or_in_turn(state, check_claimed).await {
+                let claimed_state: ClaimedCheck = (work_dir, id, address, destination, millis);
+                match run_a_job_or_in_turn(claimed_state, check_claimed).await {
                     Ok(ClaimedOutcome::Held(answer)) => answer,
                     Ok(ClaimedOutcome::NotHeld(answer)) => answer,
                     Err(refusal) => WhatTheCargoLookCameTo::NotHeld {

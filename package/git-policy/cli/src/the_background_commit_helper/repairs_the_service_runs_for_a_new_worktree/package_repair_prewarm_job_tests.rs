@@ -17,6 +17,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     filling_record_line,
     source_build_stale,
 };
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::wait_while_a_removal_pauses_the_copy;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -2358,7 +2359,7 @@ fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go()
     let bound: Duration = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::COPY_PAUSED_LOOK_PAUSE.saturating_mul(4);
     let began: std::time::Instant = std::time::Instant::now();
     let while_held: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        super::wait_while_a_removal_pauses_the_copy(Some(&copy), bound),
+        wait_while_a_removal_pauses_the_copy(Some(&copy), bound),
     )
     .expect("the wait answers");
     let waited: Duration = began.elapsed();
@@ -2372,7 +2373,7 @@ fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go()
     );
     drop(removal);
     let once_let_go: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        super::wait_while_a_removal_pauses_the_copy(Some(&copy), Duration::ZERO),
+        wait_while_a_removal_pauses_the_copy(Some(&copy), Duration::ZERO),
     )
     .expect("the wait answers");
     assert!(
@@ -2732,8 +2733,7 @@ mod a_filling_leaves_out_what_a_new_worktree_cannot_use_tests;
 /// ```
 #[test]
 fn the_filling_record_names_every_field_and_the_stale_source() {
-    let line: String =
-        filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
+    let line: String = filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
     for field in [
         "/a/worktree",
         "published=2",

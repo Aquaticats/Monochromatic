@@ -104,7 +104,9 @@ pub(crate) fn cargo_for(
 /// ```ts
 /// const refusal = (item) => registrationOf(item.gitDir, item.repository)?.error;
 /// ```
-pub(super) fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> Option<Verdict> {
+pub(super) fn refusal_of_a_worktree_this_repository_does_not_register(
+    item: &WorkItem
+) -> Option<Verdict> {
     return match registration_of(item.git_dir.as_path(), item.repository.as_path()) {
         Ok(_registration) => None,
         Err(refusal) => Some(verdict_for_a_refusal(refusal)),
@@ -239,10 +241,24 @@ pub(crate) async fn fill_the_entries_awaiting_with(
     if said_out_of_open_files(first_failure.as_str()) {
         return Verdict::Retry(first_failure.clone());
     }
-    if failures.iter().all(|(_, missing)| return *missing) {
+    if failures.iter().all(all_missing_their_source) {
         return Verdict::Retry(first_failure.clone());
     }
     return Verdict::Failed(first_failure.clone());
+}
+
+/// What:
+///  Whether one failure is a source folder absent while it was copied.
+/// Why:
+///   A source a cleanup removed can be built again,
+///  so a filling whose failures are all that keeps its record pending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const allMissingTheirSource = ([, missing]) => missing;
+/// ```
+fn all_missing_their_source(failure: &(String, bool)) -> bool {
+    return failure.1;
 }
 
 /// What:
@@ -250,7 +266,7 @@ pub(crate) async fn fill_the_entries_awaiting_with(
 /// Why:
 ///   The line names every count and duration the filling recorded,
 ///  in fixed field names a control checks.
-fn filling_record_line(
+pub(crate) fn filling_record_line(
     repository: &Path,
     published: usize,
     kept: usize,
@@ -308,7 +324,7 @@ fn modified_time(path: &Path) -> Option<std::time::SystemTime> {
 ///  manifest or profile changed after the last build record is stale,
 ///   and the first build in the new worktree must compile nearly everything anyway.
 ///   One look at the source build directory's top level finds its profile locks and no walk reads below it.
-fn source_build_stale(entry: &PrewarmEntry) -> bool {
+pub(crate) fn source_build_stale(entry: &PrewarmEntry) -> bool {
     let Some(from) = entry.from.as_ref() else {
         return false;
     };

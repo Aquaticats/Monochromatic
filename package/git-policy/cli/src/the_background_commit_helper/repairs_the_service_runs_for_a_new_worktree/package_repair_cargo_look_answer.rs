@@ -130,11 +130,9 @@ pub(super) fn own_after_declined(
         )
         .as_str(),
     );
-    if let Some(claim) = HeldRelinkClaim::take_of_kind(
-        work_dir.as_path(),
-        id.as_str(),
-        WorkKind::Prewarm,
-    ) {
+    if let Some(claim) =
+        HeldRelinkClaim::take_of_kind(work_dir.as_path(), id.as_str(), WorkKind::Prewarm)
+    {
         return WhatTheCargoLookCameTo::NotHeld {
             reason,
             queued: Some(taking_back(QueuedBack::Claim(claim.kept_fresh()))),
@@ -159,13 +157,7 @@ pub(super) fn own_after_declined(
 /// Why:
 ///   The check opens the queue and the service's address,
 ///  so it runs as a job of the blocking pool.
-pub(super) type ClaimedCheck = (
-    PathBuf,
-    String,
-    Bind,
-    PathBuf,
-    u128,
-);
+pub(super) type ClaimedCheck = (PathBuf, String, Bind, PathBuf, u128);
 
 /// What:
 ///  What the check of a claimed look record answered.
@@ -190,7 +182,7 @@ pub(super) enum ClaimedOutcome {
 /// const checkClaimed = ([workDir, id, address, destination, millis]) => { const claim = claimOfAServiceThatEnded(workDir, id, address, Prewarm); if (claim) return { kind: 'not-held', reason: `the commit service claimed the record ${id} and ended before looking at its Cargo workspaces`, queued: claim }; if (!pending(workDir, id).exists()) return { kind: 'held', finding: heldFinding(...) }; return { kind: 'not-held', ...ownAfterDeclined(...) }; };
 /// ```
 pub(super) fn check_claimed(
-    (work_dir, id, address, destination, millis): ClaimedCheck,
+    (work_dir, id, address, destination, millis): ClaimedCheck
 ) -> ClaimedOutcome {
     let reason: String = format!(
         "the commit service claimed the record {id} and ended before looking at its Cargo workspaces"

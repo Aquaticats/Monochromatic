@@ -68,8 +68,7 @@ pub fn split_manifest_directories_by_build_directory(
             BuildDirectoryPlacement::OutsideTheWorktree => {
                 after_answer.push(directory.clone());
             }
-            BuildDirectoryPlacement::InsideTheWorktree
-            | BuildDirectoryPlacement::Unknown => {
+            BuildDirectoryPlacement::InsideTheWorktree | BuildDirectoryPlacement::Unknown => {
                 before_answer.push(directory.clone());
             }
         }
@@ -311,12 +310,7 @@ fn classify_templated_value(
         }
         return BuildDirectoryPlacement::InsideTheWorktree;
     }
-    return classify_plain_value(
-        expanded.as_str(),
-        root,
-        worktree_root,
-        canonical_worktree,
-    );
+    return classify_plain_value(expanded.as_str(), root, worktree_root, canonical_worktree);
 }
 
 /// What:
@@ -340,8 +334,7 @@ pub fn build_directory_placement(
     let Ok(canonical_worktree) = std::fs::canonicalize(worktree_root) else {
         return BuildDirectoryPlacement::Unknown;
     };
-    let setting: BuildDirectorySetting =
-        build_directory_setting(manifest_directory, environment);
+    let setting: BuildDirectorySetting = build_directory_setting(manifest_directory, environment);
     return match setting {
         BuildDirectorySetting::BuildDir {
             text,

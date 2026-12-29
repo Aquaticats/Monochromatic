@@ -606,7 +606,9 @@ impl TheProgramsOwnPartOfARepair for RecordingLookProgram {
         _request: &'a RepairRequest<'_>,
         _tools: &'a [&'a str],
         _steps: &'a StepTimesMeasured,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = WhatTheCommitServiceAnswered> + Send + 'a>> {
+    ) -> std::pin::Pin<
+        Box<dyn std::future::Future<Output = WhatTheCommitServiceAnswered> + Send + 'a>,
+    > {
         return Box::pin(async move {
             return WhatTheCommitServiceAnswered::NotHeld {
                 reason: String::from("this control asks for no relink"),
@@ -632,7 +634,10 @@ impl TheProgramsOwnPartOfARepair for RecordingLookProgram {
         _steps: &'a StepTimesMeasured,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Finding> + Send + 'a>> {
         return Box::pin(async move {
-            self.fillings.lock().expect("the fillings").extend_from_slice(entries);
+            self.fillings
+                .lock()
+                .expect("the fillings")
+                .extend_from_slice(entries);
             return Finding {
                 tool: Tool::Cargo,
                 outcome: Outcome::Repaired {
@@ -649,7 +654,8 @@ impl TheProgramsOwnPartOfARepair for RecordingLookProgram {
         _request: &'a RepairRequest<'_>,
         manifest_directories: &'a [PathBuf],
         _steps: &'a StepTimesMeasured,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = WhatTheCargoLookCameTo> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = WhatTheCargoLookCameTo> + Send + 'a>>
+    {
         return Box::pin(async move {
             self.look_calls
                 .lock()
@@ -731,7 +737,8 @@ fn package_repair_recording_cargo(
 ///  an outside build directory cannot carry the source's copied artifacts into a build started at once,
 ///  so its look may run after the answer.
 #[test]
-fn package_repair_a_workspace_with_its_build_folder_outside_is_handed_to_the_service_and_no_cargo_metadata_starts_before_the_answer() {
+fn package_repair_a_workspace_with_its_build_folder_outside_is_handed_to_the_service_and_no_cargo_metadata_starts_before_the_answer()
+ {
     let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-outside-deferred");
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
@@ -739,8 +746,13 @@ fn package_repair_a_workspace_with_its_build_folder_outside_is_handed_to_the_ser
     std::fs::create_dir_all(source.as_path()).expect("the source");
     std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the destination config");
     std::fs::create_dir_all(bin.as_path()).expect("the stand-in programs");
-    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the source manifest");
-    std::fs::write(destination.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the copy manifest");
+    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n")
+        .expect("the source manifest");
+    std::fs::write(
+        destination.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\n",
+    )
+    .expect("the copy manifest");
     let outside: PathBuf = root.join("outside-build");
     std::fs::write(
         destination.join(".cargo/config.toml"),
@@ -780,9 +792,15 @@ fn package_repair_a_workspace_with_its_build_folder_outside_is_handed_to_the_ser
         "no cargo metadata is started before the add answers: {recorded}"
     );
     let look_calls = program.look_calls.lock().expect("the look calls");
-    assert_eq!(look_calls.as_slice(), &[vec![destination.clone()]], "the workspace is handed to the service");
+    assert_eq!(
+        look_calls.as_slice(),
+        &[vec![destination.clone()]],
+        "the workspace is handed to the service"
+    );
     assert!(
-        did.findings.iter().any(|finding: &Finding| matches!(finding.outcome, Outcome::Queued { .. })),
+        did.findings
+            .iter()
+            .any(|finding: &Finding| matches!(finding.outcome, Outcome::Queued { .. })),
         "the handed-over look is reported as queued: {:?} {}",
         did.findings,
         String::from_utf8_lossy(said.as_slice())
@@ -802,10 +820,16 @@ fn package_repair_a_workspace_with_a_copied_build_folder_inside_is_settled_befor
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
     std::fs::create_dir_all(source.as_path()).expect("the source");
-    std::fs::create_dir_all(destination.join("target/debug").as_path()).expect("the copied build state");
+    std::fs::create_dir_all(destination.join("target/debug").as_path())
+        .expect("the copied build state");
     std::fs::create_dir_all(bin.as_path()).expect("the stand-in programs");
-    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the source manifest");
-    std::fs::write(destination.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the copy manifest");
+    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n")
+        .expect("the source manifest");
+    std::fs::write(
+        destination.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\n",
+    )
+    .expect("the copy manifest");
     std::fs::write(destination.join("target/debug/artifact"), b"old").expect("the copied artifact");
     let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
     let environment: RepairEnvironment = package_repair_environment(
@@ -840,10 +864,20 @@ fn package_repair_a_workspace_with_a_copied_build_folder_inside_is_settled_befor
         "the inside workspace is read before the answer: {recorded}"
     );
     let look_calls = program.look_calls.lock().expect("the look calls");
-    assert!(look_calls.is_empty(), "the inside workspace is not handed to a later look");
+    assert!(
+        look_calls.is_empty(),
+        "the inside workspace is not handed to a later look"
+    );
     let staging: PathBuf = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::staging_of(destination.join("target").as_path());
-    assert!(!destination.join("target").exists(), "the copied build folder is moved aside before the answer");
-    assert!(staging.exists(), "the copied build folder stands at the staging name: {}", staging.display());
+    assert!(
+        !destination.join("target").exists(),
+        "the copied build folder is moved aside before the answer"
+    );
+    assert!(
+        staging.exists(),
+        "the copied build folder stands at the staging name: {}",
+        staging.display()
+    );
     assert_eq!(program.fillings.lock().expect("the fillings").len(), 1);
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
@@ -864,16 +898,24 @@ fn package_repair_no_service_settles_the_outside_workspace_before_the_answer() {
     std::fs::create_dir_all(source.as_path()).expect("the source");
     std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the destination config");
     std::fs::create_dir_all(bin.as_path()).expect("the stand-in programs");
-    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the source manifest");
-    std::fs::write(destination.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n").expect("the copy manifest");
+    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n")
+        .expect("the source manifest");
+    std::fs::write(
+        destination.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\n",
+    )
+    .expect("the copy manifest");
     let outside: PathBuf = root.join("outside-build");
     std::fs::write(
         destination.join(".cargo/config.toml"),
         format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
     )
     .expect("the Cargo configuration");
-    let calls: PathBuf =
-        package_repair_recording_cargo(bin.as_path(), root.as_path(), outside.to_str().expect("utf8"));
+    let calls: PathBuf = package_repair_recording_cargo(
+        bin.as_path(),
+        root.as_path(),
+        outside.to_str().expect("utf8"),
+    );
     let environment: RepairEnvironment = package_repair_environment(
         root.as_path(),
         bin.as_path(),
@@ -934,7 +976,10 @@ fn package_repair_build_directory_placement_reads_configuration_and_environment(
     );
     std::fs::write(
         manifest.join(".cargo/config.toml"),
-        format!("[build]\nbuild-dir = {:?}\n", root.join("outside").display().to_string()),
+        format!(
+            "[build]\nbuild-dir = {:?}\n",
+            root.join("outside").display().to_string()
+        ),
     )
     .expect("an outside build directory");
     assert_eq!(
@@ -945,7 +990,11 @@ fn package_repair_build_directory_placement_reads_configuration_and_environment(
     let mut environment_override: RepairEnvironment = environment.clone();
     environment_override.cargo_build_build_dir = Some(worktree.join("target").into_os_string());
     assert_eq!(
-        build_directory_placement(worktree.as_path(), manifest.as_path(), &environment_override),
+        build_directory_placement(
+            worktree.as_path(),
+            manifest.as_path(),
+            &environment_override
+        ),
         BuildDirectoryPlacement::InsideTheWorktree,
         "CARGO_BUILD_BUILD_DIR overrides the configuration file"
     );
@@ -959,11 +1008,8 @@ fn package_repair_build_directory_placement_reads_configuration_and_environment(
         BuildDirectoryPlacement::Unknown,
         "a template with a parent segment cannot be told cheaply"
     );
-    std::fs::write(
-        manifest.join(".cargo/config.toml"),
-        String::new(),
-    )
-    .expect("an empty configuration");
+    std::fs::write(manifest.join(".cargo/config.toml"), String::new())
+        .expect("an empty configuration");
     let mut environment_target: RepairEnvironment = environment.clone();
     environment_target.cargo_target_dir = Some(root.join("outside-target").into_os_string());
     assert_eq!(

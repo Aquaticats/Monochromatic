@@ -171,7 +171,9 @@ impl TheProgramsOwnPartOfARepair for TheLookServedByThisProgram {
             return Finding {
                 tool: Tool::Cargo,
                 outcome: Outcome::Repaired {
-                    detail: String::from("the Cargo look holds the fillings for its own filling step"),
+                    detail: String::from(
+                        "the Cargo look holds the fillings for its own filling step",
+                    ),
                     millis: 0,
                 },
                 note: None,
@@ -190,9 +192,7 @@ impl TheProgramsOwnPartOfARepair for TheLookServedByThisProgram {
     /// ```ts
     /// beforeAWorkspaceWork() { if (!await waitWhilePaused(claim, longest)) timedOut = true; }
     /// ```
-    fn before_a_workspace_work<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+    fn before_a_workspace_work<'a>(&'a self) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         let claim: Option<Arc<std::fs::File>> = self.claim.clone();
         let timed_out: Arc<AtomicBool> = Arc::clone(&self.timed_out);
         return Box::pin(async move {
@@ -204,6 +204,44 @@ impl TheProgramsOwnPartOfARepair for TheLookServedByThisProgram {
             }
         });
     }
+}
+
+/// What:
+///  Whether one manifest directory is relative or empty.
+/// Why:
+///   A relative directory would resolve against a process directory the service does not share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNotAnAbsoluteDirectory = (directory) => !isAbsolute(directory) || directory === '';
+/// ```
+fn is_not_an_absolute_directory(directory: &PathBuf) -> bool {
+    return !directory.is_absolute() || directory.as_os_str().is_empty();
+}
+
+/// What:
+///  The words of one failed workspace finding,
+///  or nothing for a successful or queued one.
+/// Why:
+///   The look's verdict names the first failure after all fillings it decided have run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failedWorkspaceWords = (finding) => finding.outcome.kind === 'failed' ? `${finding.outcome.reason}; run ${finding.outcome.runInstead}` : undefined;
+/// ```
+fn failed_workspace_words(finding: &Finding) -> Option<String> {
+    return match &finding.outcome {
+        Outcome::Failed {
+            reason,
+            run_instead,
+        } => Some(format!("{reason}; run {run_instead}")),
+        Outcome::Repaired {
+            ..
+        }
+        | Outcome::Queued {
+            ..
+        } => None,
+    };
 }
 
 /// What:
@@ -228,7 +266,7 @@ pub(super) async fn look_awaiting_with(
         || look
             .manifest_directories
             .iter()
-            .any(|directory| !directory.is_absolute() || directory.as_os_str().is_empty())
+            .any(is_not_an_absolute_directory)
     {
         return Verdict::Failed(String::from(
             "the Cargo look names a path that is not absolute, so it is left exactly as it is",
@@ -291,16 +329,7 @@ pub(super) async fn look_awaiting_with(
             COPY_PAUSE_LONGEST.as_secs()
         ));
     }
-    let failures: Vec<String> = findings
-        .iter()
-        .filter_map(|finding: &Finding| match &finding.outcome {
-            Outcome::Failed {
-                reason,
-                run_instead,
-            } => Some(format!("{reason}; run {run_instead}")),
-            Outcome::Repaired { .. } | Outcome::Queued { .. } => None,
-        })
-        .collect();
+    let failures: Vec<String> = findings.iter().filter_map(failed_workspace_words).collect();
     let captured: Vec<PrewarmEntry> = match entries.lock() {
         Ok(mut held) => std::mem::take(&mut *held),
         Err(_) => Vec::new(),

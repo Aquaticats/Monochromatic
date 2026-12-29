@@ -127,13 +127,8 @@ pub async fn repair_cargo_awaiting(
     let mut findings: Vec<Finding> = Vec::new();
     if !settled_here.is_empty() {
         findings.extend(
-            repair_cargo_directories_awaiting(
-                request,
-                settled_here.as_slice(),
-                steps,
-                the_program,
-            )
-            .await,
+            repair_cargo_directories_awaiting(request, settled_here.as_slice(), steps, the_program)
+                .await,
         );
     }
     if !looked_later.is_empty() {

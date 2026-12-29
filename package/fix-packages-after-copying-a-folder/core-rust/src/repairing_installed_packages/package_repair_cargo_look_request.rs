@@ -78,10 +78,7 @@ pub fn encode(request: &CargoLookRequest) -> Result<String, String> {
         directories.push(serde_json::Value::from(text));
     }
     let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
-    fields.insert(
-        String::from("kind"),
-        serde_json::Value::from("cargo-look"),
-    );
+    fields.insert(String::from("kind"), serde_json::Value::from("cargo-look"));
     fields.insert(String::from("source"), serde_json::Value::from(source));
     fields.insert(
         String::from("manifestDirectories"),

@@ -348,9 +348,7 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
     /// ```ts
     /// beforeAWorkspaceWork(): Promise<void>
     /// ```
-    fn before_a_workspace_work<'a>(
-        &'a self,
-    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+    fn before_a_workspace_work<'a>(&'a self) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         return Box::pin(async {});
     }
 }
