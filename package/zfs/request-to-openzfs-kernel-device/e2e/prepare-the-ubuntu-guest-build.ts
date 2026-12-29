@@ -107,8 +107,8 @@ function octalEscapesOf(bytes: readonly number[],): string {
        */
       const octalDigits = byte.toString(OCTAL_RADIX,)
         .padStart(
-          OCTAL_ESCAPE_DIGITS,
-          '0',
+        OCTAL_ESCAPE_DIGITS,
+        '0',
         );
       return `\\${octalDigits}`;
     },)

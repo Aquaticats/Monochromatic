@@ -53,16 +53,52 @@ const FAILED_COMMAND_TAIL_LINES = 10;
 
  @returns the tail, or no lines when the log cannot be read
  */
-function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly string[] {
-  let written = '';
+/**
+ Read one log file's whole text, treating a missing file as no text.
+
+ @param logPath - the log file the command wrote
+
+ @returns the log's text, or an empty string when no such file exists
+
+ @throws Error for any read failure other than a missing file
+
+ @example
+ ```ts
+ const written = readTheLog({ logPath: '/logs/mvm-list.log' });
+ ```
+ */
+function readTheLog({ logPath, }: { readonly logPath: string },): string {
   try {
-    written = readFileSync(logPath, 'utf8',);
+    return readFileSync(
+      logPath,
+      'utf8',
+    );
   }
   catch (caught) {
-    if (caught instanceof Error && 'code' in caught && caught.code === 'ENOENT')
-      return [];
+    if ((Error.isError(caught,)) && ('code' in caught)
+      && (caught.code === 'ENOENT'))
+      return '';
     throw caught;
   }
+}
+
+/**
+ The last non-empty trimmed lines of one command's log.
+
+ @param logPath - the log file the command wrote
+
+ @returns the tail, or no lines when the log cannot be read
+
+ @example
+ ```ts
+ const tail = lastLinesOfLog({ logPath: '/logs/mvm-list.log' });
+ ```
+ */
+function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly string[] {
+  /**
+   The log's whole text, empty when the file is not there.
+   */
+  const written = readTheLog({ logPath, },);
   return written.split('\n',)
     .map(function trimmed(line: string,): string {
       return line.trim();
@@ -84,12 +120,22 @@ function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly s
 
  @returns the headline, its last lines and the log name
  */
-function failedHostCommand({ headline, logPath, log, }: {
+function failedHostCommand({
+  headline,
+  logPath,
+  log,
+}: {
   readonly headline: string;
   readonly logPath: string;
   readonly log: string;
 },): Error {
+  /**
+   The last non-empty lines the failed command wrote.
+   */
   const tail = lastLinesOfLog({ logPath, },);
+  /**
+   The log tail sentence the refusal adds, empty when the log holds no text.
+   */
   const detail = (tail.length === 0)
     ? ''
     : `, and the last lines it wrote are:\n${tail.join('\n',)}`;
@@ -236,10 +282,24 @@ export function host({
     },
   );
   if ((result.error) || (result.status !== 0)) {
-    const logPath = join(options.logDir, log,);
-    const headline = result.error?.message
+    /**
+     The log file this command wrote under the run's log folder.
+     */
+    const logPath = join(
+      options.logDir,
+      log,
+    );
+    /**
+     The command and status sentence the refusal leads with.
+     */
+    const headline = result.error
+      ?.message
       ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({ headline, logPath, log, },);
+    throw failedHostCommand({
+      headline,
+      logPath,
+      log,
+    },);
   }
 }
 
@@ -317,6 +377,9 @@ export function hostCapture({
       ...((environment === undefined) ? {} : { env: environment, }),
     },
   );
+  /**
+   The log file this command wrote under the run's log folder.
+   */
   const logPath = join(
     options.logDir,
     log,
@@ -327,9 +390,17 @@ export function hostCapture({
     { mode: LOG_FILE_MODE, },
   );
   if ((result.error) || (result.status !== 0)) {
-    const headline = result.error?.message
+    /**
+     The command and status sentence the refusal leads with.
+     */
+    const headline = result.error
+      ?.message
       ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({ headline, logPath, log, },);
+    throw failedHostCommand({
+      headline,
+      logPath,
+      log,
+    },);
   }
   return result.stdout;
 }
