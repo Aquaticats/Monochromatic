@@ -18,6 +18,11 @@
 //! - `service_address_takeover_claim.rs`:
 //!   the right to replace one address's socket file,
 //!   held for the three system calls of a takeover and no longer.
+//! - `service_server_inherited_socket.rs`:
+//!   the descriptor and the two manager variables of a socket passed in by systemd.
+//! - `service_server_socket_descriptor.rs`:
+//!   the process number the kernel reports for a connection's listener,
+//!   and closing a descriptor.
 //! - `service_server_socket_binding.rs`:
 //!   gets the listening socket of the commit service.
 //! - `service_server_pid_note_of_an_instance.rs`:
@@ -82,6 +87,13 @@ pub mod the_program_link_a_service_unit_runs;
 /// The right to replace one address's socket file,
 /// held for the three system calls of a takeover and no longer.
 pub mod service_address_takeover_claim;
+
+/// The descriptor and the two manager variables of a socket passed in by systemd.
+pub mod service_server_inherited_socket;
+
+/// The process number the kernel reports for a connection's listener,
+/// and closing a descriptor.
+pub mod service_server_socket_descriptor;
 
 /// Gets the listening socket of the commit service.
 pub mod service_server_socket_binding;

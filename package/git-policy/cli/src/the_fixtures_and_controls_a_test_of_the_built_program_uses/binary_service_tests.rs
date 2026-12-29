@@ -2816,6 +2816,7 @@ fn a_commit_starts_a_service_left_over_child_held_at_a_path() {
         crate::service_starts::the_log_beside(runtime.as_path(), repo.as_path()).as_path(),
     )
     .unwrap_or_default();
+    println!("COMMIT_WAITED_MS {}", waited.as_millis());
     let subject: String = crate::service_starts::subject(&fixture, repo.as_path());
     crate::service_starts::leave(&address, runtime.as_path(), &fixture);
     assert!(

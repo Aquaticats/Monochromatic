@@ -182,18 +182,18 @@ pub(crate) fn start_within(
     // const retired = retireTheEarlierRelease(server);
     // ```
     let _retired: Vec<PathBuf> = retire_the_earlier_release(server);
-    // What: Whether anything holds the address is asked before the greeting is: one connect costs the connect and no read.
-    // Why:  A service that takes the connection and says nothing spends a second of `GREETING_READ`, and the caller waits for
-    //       a service that is there either way.
-    // What: Whether something answers at the address is asked before a start; a leftover child of a killed service
-    //       holds a listening socket whose owner is dead, and a new service may take the address once it is free.
-    // Why:  `accepts` alone read the leftover socket as another command's start, and the command waited out its whole
-    //       start wait for a service that was gone.
-    if accepts(&server.address)
-        && crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_held_by_a_living_process(
+    // What: Whether a living process holds the address is asked before a start, one connect and no greeting read.
+    // Why:  A living service is another command's start and is left alone;
+    //       a leftover child of a killed service holds a listening socket whose process is gone,
+    //       and a service may take the address once it is free;
+    //       a holder that cannot be told is left alone as before.
+    if matches!(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_holder(
             &server.address,
-        ) != Some(false)
-    {
+        ),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Living
+            | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Unknown
+    ) {
         return StartAttempt::AnotherCommandStartsIt;
     }
     if make_the_folder_private(server.directory().as_path()).is_err() {
@@ -206,12 +206,15 @@ pub(crate) fn start_within(
     };
     let _held = starter;
     // What: The command that held the marker before this one may have made the service exist between the two looks.
-    // Why:  A server started beside a live one cannot bind, so this command would spend its wait to learn what it can see now.
-    if accepts(&server.address)
-        && crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_held_by_a_living_process(
+    // Why:  A server started beside a live one cannot bind, so this command would spend its wait to learn what it can see now;
+    //       a holder that went or no longer listens means the start goes on to bind within its bound.
+    if matches!(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_holder(
             &server.address,
-        ) != Some(false)
-    {
+        ),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Living
+            | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::AddressHolder::Unknown
+    ) {
         return StartAttempt::AnotherCommandStartsIt;
     }
     let log: PathBuf = server.log();

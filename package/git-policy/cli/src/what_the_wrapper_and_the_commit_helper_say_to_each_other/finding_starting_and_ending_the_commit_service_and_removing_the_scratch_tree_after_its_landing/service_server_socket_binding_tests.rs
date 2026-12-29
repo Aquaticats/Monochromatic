@@ -211,7 +211,7 @@ fn a_living_services_address_is_left_alone_at_once() {
         &address,
         BOUND_FOR_THE_CONTROL,
         &mut |_pause| panic!("a living service's address must not be retried"),
-        &mut address_held_by_a_living_process,
+        &mut address_holder,
     )
     .expect_err("a second bind leaves a living service's address alone");
     assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
@@ -232,7 +232,7 @@ fn a_leftover_holder_that_never_lets_go_reaches_the_bound() {
         &address,
         BOUND_FOR_THE_CONTROL,
         &mut |pause| pauses.push(pause),
-        &mut |_address| Some(false),
+        &mut |_address| AddressHolder::Gone,
     )
     .expect_err("the bound ends the retry loop");
     assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
@@ -273,7 +273,7 @@ fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
                     let _ = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     return ();
                 },
-                &mut address_held_by_a_living_process,
+                &mut address_holder,
             );
         }));
     }
@@ -300,4 +300,110 @@ fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
         "the refused start leaves the living service alone at once"
     );
     drop(listeners);
+}
+
+/// What:
+///  A look that answers `Nobody` after a refused bind lets the start try again and bind when the address frees.
+/// Why:
+///  The child can reach its exec between the failed bind and the look;
+///  that look must not end the start although the address is free now.
+#[test]
+fn a_look_of_nobody_after_a_refused_bind_tries_again_and_binds() {
+    let address: Bind = Bind::Abstract(control_name("nobody-once"));
+    let mut held: Option<UnixListener> = Some(bind(&address).expect("the holder's listener"));
+    let mut looks: usize = 0;
+    let mut pauses: Vec<Duration> = Vec::new();
+    let bound: UnixListener = bind_within(
+        &address,
+        BOUND_FOR_THE_CONTROL,
+        &mut |pause| {
+            pauses.push(pause);
+            drop(held.take());
+        },
+        &mut |_address| {
+            looks += 1;
+            return AddressHolder::Nobody;
+        },
+    )
+    .expect("the start binds once nobody listens");
+    assert_eq!(looks, 1, "one look answered nobody");
+    assert_eq!(pauses.len(), 1, "the start tried again once");
+    drop(bound);
+}
+
+/// What:
+///  A process number of zero or less is `Unknown`,
+///  never `Gone`;
+///  the other process records keep their names.
+/// Why:
+///  The kernel writes zero for a listener in another process namespace,
+///  which is a holder that cannot be told,
+///  and telling it apart from a dead process is the pure decision this control pins.
+#[test]
+fn a_process_number_of_zero_or_less_is_unknown_not_gone() {
+    use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::TreeMember;
+    assert_eq!(
+        listener_state_of(0, MemberRead::Gone),
+        AddressHolder::Unknown
+    );
+    assert_eq!(
+        listener_state_of(-7, MemberRead::Gone),
+        AddressHolder::Unknown
+    );
+    assert_eq!(
+        listener_state_of(
+            17,
+            MemberRead::Found {
+                member: TreeMember {
+                    pid: 17,
+                    started: 1,
+                },
+                parent: 1,
+            },
+        ),
+        AddressHolder::Living
+    );
+    assert_eq!(listener_state_of(17, MemberRead::Gone), AddressHolder::Gone);
+    assert_eq!(
+        listener_state_of(17, MemberRead::Unreadable),
+        AddressHolder::Unknown
+    );
+}
+
+/// What:
+///  A zombie listener answers signal zero yet is told as gone.
+/// Why:
+///  A killed service nobody has reaped still has a process number that answers signal zero;
+///  the tree's `/proc/<pid>/stat` reader tells the zombie and this state is `Gone`.
+#[test]
+fn a_zombie_listener_is_gone_not_living() {
+    let mut command: std::process::Command = std::process::Command::new("/bin/true");
+    let child: std::process::Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the child starts");
+    let pid: i32 = i32::try_from(child.id()).expect("a process number");
+    let began: std::time::Instant = std::time::Instant::now();
+    loop {
+        let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+        let zombie: bool = stat
+            .rfind(')')
+            .and_then(|close| stat.get(close + 2..))
+            .is_some_and(|after| after.starts_with("Z "));
+        if zombie {
+            break;
+        }
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the child becomes a zombie within {PATIENCE:?}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // SAFETY: signal zero only asks whether this process number still exists.
+    let zero: libc::c_int = unsafe { libc::kill(pid, 0) };
+    assert_eq!(zero, 0, "a zombie still answers signal zero");
+    assert_eq!(listener_state(pid), AddressHolder::Gone);
+    let _waited: std::io::Result<std::process::ExitStatus> = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+        child,
+        PATIENCE,
+    );
 }
