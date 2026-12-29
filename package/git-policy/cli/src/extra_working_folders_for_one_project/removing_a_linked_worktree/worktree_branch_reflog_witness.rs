@@ -70,6 +70,7 @@ pub(crate) fn witness_before_in_text(
     }
     let mut last_before: Option<String> = None;
     let mut oldest_old: Option<String> = None;
+    let mut oldest_line_read: bool = false;
     let mut oldest_unreadable: bool = false;
     let mut same_second_values: Vec<String> = Vec::new();
     for line in text.split(super::worktree_branch_reflog_tip_move::is_line_end) {
@@ -78,7 +79,10 @@ pub(crate) fn witness_before_in_text(
         };
         let second_of_line: Option<i64> =
             super::worktree_branch_reflog_tip_move::reflog_line_second(line);
-        if oldest_old.is_none() && !oldest_unreadable {
+        // Only the oldest line says what the witness held before its reflog began:
+        // when that line makes the witness, a later line's start is a state of its own time.
+        if !oldest_line_read {
+            oldest_line_read = true;
             match std::str::from_utf8(old).ok() {
                 Some(value) if !super::worktree_branch_reflog_tip_move::is_no_commit(old) => {
                     oldest_old = Some(value.to_owned());
@@ -113,3 +117,8 @@ pub(crate) fn witness_before_in_text(
         same_second_values,
     };
 }
+
+/// The controls of this parse stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_branch_reflog_witness_tests.rs"]
+mod tests;
