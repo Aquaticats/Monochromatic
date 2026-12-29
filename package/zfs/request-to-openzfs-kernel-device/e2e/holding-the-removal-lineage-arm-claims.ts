@@ -4,10 +4,17 @@ import {
   addSuiteTestNamesFromListJson,
 } from './reading-the-add-suite-test-names-from-a-list.ts';
 import {
+  addSuiteAllListFilterset,
+  addSuiteLibraryListFilterset,
   addSuiteListFilterset,
   addSuiteMeasuredKeyOf,
   isAddSuiteTestName,
+  suiteOnlySelectsLibraryProgram,
+  suiteOnlySelectsPresentProgram,
 } from './the-add-suite-selected-modules.ts';
+import {
+  holdTheAddSuiteLibraryCheckClaims,
+} from './holding-the-add-suite-library-check-claims.ts';
 import {
   addSuitePlanOf,
 } from './the-add-suite-share-plan.ts';
@@ -212,9 +219,17 @@ function suiteOnlyWordSelectsOneRemovalArm(): boolean {
  */
 function selectionTakesRemovalArms(): boolean {
   /**
-   The shared nextest list filterset.
+   The library nextest list filterset.
    */
-  const filterset = addSuiteListFilterset();
+  const filterset = addSuiteLibraryListFilterset();
+  /**
+   The combined nextest list filterset the rented and container archives use.
+   */
+  const combined = addSuiteAllListFilterset();
+  /**
+   The present nextest list filterset, which names no library arm.
+   */
+  const present = addSuiteListFilterset();
   return REMOVAL_LINEAGE_ARM_NAMES.every(function selected(name: string,): boolean {
     /**
      The function name below the module path, which the measured-time map keys.
@@ -222,8 +237,37 @@ function selectionTakesRemovalArms(): boolean {
     const measuredKey = name.slice(name.lastIndexOf('::',) + 2,);
     return isAddSuiteTestName(name,)
       && filterset.includes(`test(=${name})`,)
+      && combined.includes(`test(=${name})`,)
+      && (!present.includes(`test(=${name})`,))
       && (addSuiteMeasuredKeyOf(name,) === measuredKey);
   },);
+}
+
+/**
+ Whether a suite-only word picks the library program only for an arm name and the present program for another word.
+
+ @returns whether the word selects each program as the workflow jobs do
+
+ @example
+ ```ts
+ aSuiteOnlyWordPicksItsProgram(); // true
+ ```
+ */
+function aSuiteOnlyWordPicksItsProgram(): boolean {
+  /**
+   The first removal-lineage library arm's full name.
+   */
+  const [firstArm = '',] = REMOVAL_LINEAGE_ARM_NAMES;
+  /**
+   The short function name of one removal-lineage library arm.
+   */
+  const armName = firstArm.slice(firstArm.lastIndexOf('::',) + 2,);
+  return suiteOnlySelectsLibraryProgram('',)
+    && suiteOnlySelectsPresentProgram('',)
+    && suiteOnlySelectsLibraryProgram(armName,)
+    && (!suiteOnlySelectsPresentProgram(armName,))
+    && (!suiteOnlySelectsLibraryProgram('joined-modules',))
+    && suiteOnlySelectsPresentProgram('joined-modules',);
 }
 
 /**
@@ -298,14 +342,20 @@ function libraryRowAndSkipAreRead(): boolean {
 }
 
 /**
- Hold the removal-lineage library arm claims.
+ Hold the removal-lineage library arm claims and the last check's library controls.
+
+ @param folder - the check's own home folder, under which the last check's fixtures work
 
  @example
  ```ts
- holdTheRemovalLineageArmClaims();
+ await holdTheRemovalLineageArmClaims({ folder });
  ```
  */
-export function holdTheRemovalLineageArmClaims(): void {
+export async function holdTheRemovalLineageArmClaims({
+  folder,
+}: {
+  readonly folder: string;
+},): Promise<void> {
   hold({
     claim: 'the archive list, ordinary plan and one share take in the four removal-lineage library arms',
     holds: ordinaryPlanHoldsRemovalArms(),
@@ -315,8 +365,12 @@ export function holdTheRemovalLineageArmClaims(): void {
     holds: suiteOnlyWordSelectsOneRemovalArm(),
   },);
   hold({
-    claim: 'the selection name, list filterset and measured key take in every removal-lineage arm',
+    claim: 'the selection name, library and combined list filtersets and measured key take in every removal-lineage arm',
     holds: selectionTakesRemovalArms(),
+  },);
+  hold({
+    claim: 'a suite-only word naming a removal arm picks only the library program and another word picks only the present one',
+    holds: aSuiteOnlyWordPicksItsProgram(),
   },);
   hold({
     claim: 'the removal-lineage share is given the guest, pool, prefix and root of all four arms',
@@ -326,6 +380,7 @@ export function holdTheRemovalLineageArmClaims(): void {
     claim: 'a library suite result row names its arm and an arm that printed SKIPPED is failed',
     holds: libraryRowAndSkipAreRead(),
   },);
+  await holdTheAddSuiteLibraryCheckClaims({ folder, },);
 }
 
 //endregion The claims

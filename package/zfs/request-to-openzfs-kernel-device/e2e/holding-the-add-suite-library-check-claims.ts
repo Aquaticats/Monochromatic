@@ -1,8 +1,8 @@
 // Holding the last check job's verdicts on the library build, share and tests.
 //
 // What:  runs the add-suite check against disposable plan and log folders with a complete run,
-//        then with the library build plan missing.
-// Why:   the last job is the one result, so a missing library build must turn it red.
+//        then with the library build plan, share log and one arm row missing.
+// Why:   the last job is the one result, so each missing piece must turn it red.
 
 import {
   mkdir,
@@ -106,11 +106,39 @@ function savedPlanText({
 }
 
 /**
+ Build the library share's nextest log text from the arm names it prints as passing.
+
+ @param names - the library arm names the log prints
+
+ @returns the log text with one PASS row for each arm
+
+ @example
+ ```ts
+ libraryPassLog(REMOVAL_LINEAGE_ARM_TEST_NAMES);
+ ```
+ */
+function libraryPassLog(names: readonly string[],): string {
+  /**
+   The PASS rows, one per arm name.
+   */
+  const rows = names.map(function passRow(name: string,): string {
+    return `        PASS [   1.000s] (  1/1) monochromatic-git-policy-cli ${name}`;
+  },);
+  return `${rows.join('\n',)}\n`;
+}
+
+/**
  Write one check fixture under a folder of its own.
 
- @param fixture - the fixture folder and what it leaves out
+ @param folder - the fixture folder
 
- @returns the options the check reads, and no verdict
+ @param omitLibraryBuild - whether to leave the library build plan absent
+
+ @param omitLibraryShare - whether to leave the library share log absent
+
+ @param omitLibraryTest - whether to leave one library arm PASS row out
+
+ @returns the options the check reads
 
  @example
  ```ts
@@ -131,43 +159,79 @@ async function writeLibraryCheckFixture({
   /**
    The present build folder holding its saved plan.
    */
-  const addTestsBuildDir = join(folder, 'add-tests-build',);
+  const addTestsBuildDir = join(
+    folder,
+    'add-tests-build',
+  );
   /**
    The library build folder holding its saved plan.
    */
-  const libraryTestsBuildDir = join(folder, 'library-tests-build',);
+  const libraryTestsBuildDir = join(
+    folder,
+    'library-tests-build',
+  );
   /**
    The downloaded share logs folder.
    */
-  const suiteLogsDir = join(folder, 'suite-logs',);
+  const suiteLogsDir = join(
+    folder,
+    'suite-logs',
+  );
   /**
    The present share's log folder.
    */
-  const presentLogFolder = join(suiteLogsDir, PRESENT_SHARE_LOG_FOLDER,);
+  const presentLogFolder = join(
+    suiteLogsDir,
+    PRESENT_SHARE_LOG_FOLDER,
+  );
   /**
    The library share's log folder.
    */
-  const libraryLogFolder = join(suiteLogsDir, REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,);
+  const libraryLogFolder = join(
+    suiteLogsDir,
+    REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
+  );
   await Promise.all([
-    mkdir(addTestsBuildDir, { recursive: true, },),
-    mkdir(libraryTestsBuildDir, { recursive: true, },),
-    mkdir(presentLogFolder, { recursive: true, },),
-    mkdir(libraryLogFolder, { recursive: true, },),
+    mkdir(
+      addTestsBuildDir,
+      { recursive: true, },
+    ),
+    mkdir(
+      libraryTestsBuildDir,
+      { recursive: true, },
+    ),
+    mkdir(
+      presentLogFolder,
+      { recursive: true, },
+    ),
+    mkdir(
+      libraryLogFolder,
+      { recursive: true, },
+    ),
   ],);
   await writeFile(
-    join(addTestsBuildDir, SUITE_PLAN_FILE,),
+    join(
+      addTestsBuildDir,
+      SUITE_PLAN_FILE,
+    ),
     savedPlanText({
       names: [PRESENT_TEST_NAME,],
       module: PRESENT_SHARE_MODULE,
     },),
   );
   await writeFile(
-    join(presentLogFolder, 'step10-suite.log',),
+    join(
+      presentLogFolder,
+      'step10-suite.log',
+    ),
     `        PASS [   1.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${PRESENT_TEST_NAME}\n`,
   );
   if (!omitLibraryBuild) {
     await writeFile(
-      join(libraryTestsBuildDir, SUITE_PLAN_FILE,),
+      join(
+        libraryTestsBuildDir,
+        SUITE_PLAN_FILE,
+      ),
       savedPlanText({
         names: REMOVAL_LINEAGE_ARM_TEST_NAMES,
         module: LIBRARY_SHARE_MODULE,
@@ -182,10 +246,11 @@ async function writeLibraryCheckFixture({
       ? REMOVAL_LINEAGE_ARM_TEST_NAMES.slice(1,)
       : REMOVAL_LINEAGE_ARM_TEST_NAMES;
     await writeFile(
-      join(libraryLogFolder, 'step10-suite.log',),
-      `${printed.map(function passRow(name: string,): string {
-        return `        PASS [   1.000s] (  1/1) monochromatic-git-policy-cli ${name}`;
-      },).join('\n',)}\n`,
+      join(
+        libraryLogFolder,
+        'step10-suite.log',
+      ),
+      libraryPassLog(printed,),
     );
   }
   return {
@@ -218,10 +283,16 @@ async function verdictOf(fixture: LibraryCheckFixture,): Promise<{
   const options = await writeLibraryCheckFixture(fixture,);
   try {
     await runThisMachineAddSuiteCheck(options,);
-    return { refused: false, said: '', };
+    return {
+      refused: false,
+      said: '',
+    };
   }
   catch (caught: unknown) {
-    return { refused: true, said: String(caught,), };
+    return {
+      refused: true,
+      said: String(caught,),
+    };
   }
 }
 
@@ -245,28 +316,15 @@ export async function holdTheAddSuiteLibraryCheckClaims({
   readonly folder: string;
 },): Promise<void> {
   /**
-   How many fixtures this call has made, so each gets its own folder.
-   */
-  let sequence = 0;
-  /**
-   Make one fixture folder of its own under this check's home.
-
-   @param name - the fixture's name
-   @returns the fixture folder
-   */
-  async function fixtureFolder(name: string,): Promise<string> {
-    sequence += 1;
-    /**
-     The fixture's folder, unique in this check's home.
-     */
-    const made = join(folder, 'library-check', `${String(sequence,)}-${name}`,);
-    await mkdir(made, { recursive: true, },);
-    return made;
-  }
-  /**
    The complete run's verdict.
    */
-  const complete = await verdictOf({ folder: await fixtureFolder('complete',), },);
+  const complete = await verdictOf({
+    folder: join(
+      folder,
+      'library-check',
+      'complete',
+    ),
+  },);
   hold({
     claim: 'a complete present and library run passes the last check',
     holds: !complete.refused,
@@ -276,44 +334,88 @@ export async function holdTheAddSuiteLibraryCheckClaims({
    The missing-library-build verdict.
    */
   const missingBuild = await verdictOf({
-    folder: await fixtureFolder('missing-library-build',),
+    folder: join(
+      folder,
+      'library-check',
+      'missing-library-build',
+    ),
     omitLibraryBuild: true,
   },);
+  /**
+   Whether the missing-build refusal names the library tests build.
+   */
+  const buildNamed = missingBuild.said
+    .includes('library tests build',);
+  /**
+   Whether the missing-build refusal names the saved plan file.
+   */
+  const planNamed = missingBuild.said
+    .includes(SUITE_PLAN_FILE,);
   hold({
     claim: 'a missing library build plan turns the last check red and names the library tests build',
-    holds: missingBuild.refused
-      && missingBuild.said.includes('library tests build',)
-      && missingBuild.said.includes(SUITE_PLAN_FILE,),
+    holds: [
+      missingBuild.refused,
+      buildNamed,
+      planNamed,
+    ].every(Boolean,),
     subject: SUBJECT,
   },);
   /**
    The missing-library-share verdict.
    */
   const missingShare = await verdictOf({
-    folder: await fixtureFolder('missing-library-share',),
+    folder: join(
+      folder,
+      'library-check',
+      'missing-library-share',
+    ),
     omitLibraryShare: true,
   },);
+  /**
+   Whether the missing-share refusal names the library share.
+   */
+  const shareNamed = missingShare.said
+    .includes('library share',);
+  /**
+   Whether the missing-share refusal names the share log folder.
+   */
+  const folderNamed = missingShare.said
+    .includes(REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,);
   hold({
     claim: 'a missing library share log turns the last check red and names the library share',
-    holds: missingShare.refused
-      && missingShare.said.includes('library share',)
-      && missingShare.said.includes(REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,),
+    holds: [
+      missingShare.refused,
+      shareNamed,
+      folderNamed,
+    ].every(Boolean,),
     subject: SUBJECT,
   },);
   /**
    The missing-library-test verdict.
    */
   const missingTest = await verdictOf({
-    folder: await fixtureFolder('missing-library-test',),
+    folder: join(
+      folder,
+      'library-check',
+      'missing-library-test',
+    ),
     omitLibraryTest: true,
   },);
   /**
-   The library arm whose PASS row the fixture Leaves out.
+   The library arm whose PASS row the fixture leaves out.
    */
   const omittedArm = REMOVAL_LINEAGE_ARM_TEST_NAMES[0] ?? '';
+  /**
+   Whether the missing-test refusal names the omitted arm.
+   */
+  const omittedNamed = missingTest.said
+    .includes(omittedArm,);
   hold({
     claim: 'a library arm with no PASS row turns the last check red and names that arm',
-    holds: missingTest.refused && missingTest.said.includes(omittedArm,),
+    holds: [
+      missingTest.refused,
+      omittedNamed,
+    ].every(Boolean,),
     subject: SUBJECT,
   },);
 }

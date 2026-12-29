@@ -274,9 +274,9 @@ export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {
 })();
 
 /**
- The `test(<module>::)` terms that list the selected modules with nextest.
+ The `test(<module>::)` terms that list the selected present modules with nextest.
 
- @returns the nextest filterset expression selecting every selected module
+ @returns the nextest filterset expression selecting every selected present module
 
  @example
  ```ts
@@ -284,15 +284,45 @@ export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {
  ```
  */
 export function addSuiteListFilterset(): string {
+  return ADD_SUITE_MODULES
+    .map(function moduleTerm({ name, }: AddSuiteModule,): string {
+      return `test(${name}::)`;
+    },)
+    .join(' | ',);
+}
+
+/**
+ The `test(=<name>)` terms that list the removal-lineage library arms with nextest.
+
+ @returns the nextest filterset expression selecting every removal-lineage library arm
+
+ @example
+ ```ts
+ addSuiteLibraryListFilterset();
+ ```
+ */
+export function addSuiteLibraryListFilterset(): string {
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES
+    .map(function removalArmTerm(name: string,): string {
+      return `test(=${name})`;
+    },)
+    .join(' | ',);
+}
+
+/**
+ The nextest list filterset selecting the present modules and the removal-lineage library arms.
+
+ @returns both filtersets joined as one expression
+
+ @example
+ ```ts
+ addSuiteAllListFilterset();
+ ```
+ */
+export function addSuiteAllListFilterset(): string {
   return [
-    ...ADD_SUITE_MODULES
-      .map(function moduleTerm({ name, }: AddSuiteModule,): string {
-        return `test(${name}::)`;
-      },),
-    ...REMOVAL_LINEAGE_ARM_TEST_NAMES
-      .map(function removalArmTerm(name: string,): string {
-        return `test(=${name})`;
-      },),
+    addSuiteListFilterset(),
+    addSuiteLibraryListFilterset(),
   ].join(' | ',);
 }
 

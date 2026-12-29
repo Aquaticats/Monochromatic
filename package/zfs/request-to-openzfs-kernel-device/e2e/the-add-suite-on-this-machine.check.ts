@@ -28,9 +28,6 @@ import {
   holdTheAddSuiteSelectedModulesClaims,
 } from './holding-the-add-suite-selected-modules-claims.ts';
 import {
-  holdTheAddSuiteLibraryCheckClaims,
-} from './holding-the-add-suite-library-check-claims.ts';
-import {
   holdTheRemovalLineageArmClaims,
 } from './holding-the-removal-lineage-arm-claims.ts';
 import {
@@ -50,6 +47,9 @@ import {
 } from './this-machine-guest.ts';
 
 // The subjects get a home of their own before any of them starts, so nothing here can write under the caller's.
+/**
+ The check's own home folder, holding every disposable control fixture.
+ */
 const { folder: theCheckHome, } = await useTheHomeACheckWritesUnder({ name: 'add-suite-on-this-machine', },);
 
 //region Constants
@@ -365,8 +365,7 @@ hold({
 },);
 
 holdTheAddSuiteSelectedModulesClaims();
-holdTheRemovalLineageArmClaims();
-await holdTheAddSuiteLibraryCheckClaims({ folder: theCheckHome, },);
+await holdTheRemovalLineageArmClaims({ folder: theCheckHome, },);
 
 //endregion The claims
 

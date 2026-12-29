@@ -36,112 +36,20 @@ import {
   resultNamesOfLog,
 } from './the-add-suite-result-rows.ts';
 import {
+  librarySavedPlanOf,
+  suitePlanOfJson,
+} from './the-add-suite-check-saved-plan.ts';
+import {
+  NO_LOG_TEXT,
+  optionalLogOf,
+} from './the-add-suite-check-log-file.ts';
+import {
   printEndLines,
   SUITE_PLAN_FILE,
   type SavedSuitePlan,
 } from './the-add-suite-on-this-machine.ts';
 
-/**
- The text a missing log file leaves, a symbol so no real log can equal it.
-
- Used where a share's log artifact is absent: the check job must name that share missing instead of reading empty text.
- */
-const NO_LOG_TEXT: unique symbol = Symbol('missing share log file text');
-
 //region The last check job
-
-/**
- Whether one parsed JSON value is a saved suite plan.
-
- @param value - the parsed JSON value
-
- @returns whether it carries the plan fields this checker reads
- */
-function isSavedSuitePlan(value: unknown,): value is SavedSuitePlan {
-  if (((typeof value) !== 'object') || (value === null))
-    return false;
-  return ('shareCount' in value)
-    && ((typeof value.shareCount) === 'number')
-    && ('accountSelected' in value)
-    && ((typeof value.accountSelected) === 'boolean')
-    && ('suiteRepeats' in value)
-    && ((typeof value.suiteRepeats) === 'number')
-    && ('testNames' in value)
-    && Array.isArray(value.testNames)
-    && ('names' in value)
-    && Array.isArray(value.names)
-    && ('wholeNames' in value)
-    && Array.isArray(value.wholeNames)
-    && ('shares' in value)
-    && Array.isArray(value.shares);
-}
-
-/**
- Parse the saved plan text this run wrote into its build folder.
-
- @param text - the saved plan's JSON text
-
- @returns the plan, with the fields the checker reads
-
- @throws Error when the text is not a saved plan
- */
-function suitePlanOfJson(text: string,): SavedSuitePlan {
-  /**
-   The parsed JSON value, checked before it is trusted as a plan.
-   */
-  const parsed: unknown = JSON.parse(text,);
-  if (!isSavedSuitePlan(parsed,))
-    throw new Error('the build folder holds no saved suite plan this checker can read',);
-  return parsed;
-}
-
-/**
- Read the saved plan a build job wrote, naming the library build when its plan is absent or unreadable.
-
- @param buildDirectory - the library build job's downloaded folder
-
- @returns the saved library plan
-
- @throws Error when the library build folder holds no readable saved plan
- */
-async function librarySavedPlanOf(buildDirectory: string,): Promise<SavedSuitePlan> {
-  try {
-    return suitePlanOfJson(
-      await readFile(
-        join(
-          buildDirectory,
-          SUITE_PLAN_FILE,
-        ),
-        'utf8',
-      ),
-    );
-  }
-  catch (caught: unknown) {
-    throw new Error(
-      `the library tests build in '${buildDirectory}' holds no readable ${SUITE_PLAN_FILE}: ${String(caught,)}`,
-    );
-  }
-}
-
-/**
- Read one share's log, or a missing share's reason.
-
- @param path - the log file path
- 
- @returns the log text, or no text when absent
- */
-async function optionalLogOf(path: string,): Promise<string | typeof NO_LOG_TEXT> {
-  try {
-    return await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error) {
-    console.log(`zfs add suite: no log at ${path}: ${String(error,)}`);
-    return NO_LOG_TEXT;
-  }
-}
 
 /**
  The account share’s log part and the arm’s failure words, read from the account log when selected.
@@ -389,14 +297,32 @@ export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,
     expectedRuns: suiteRepeats,
   },);
   /**
+   The library plan's whole test names, none when the library program did not run.
+   */
+  const libraryWholeNames = (librarySaved === undefined) ? [] : librarySaved.wholeNames;
+  /**
+   The present plan's whole test names.
+   */
+  const savedWholeNames = saved.wholeNames;
+  /**
+   How many tests the present archive lists.
+   */
+  const savedWholeCount = savedWholeNames.length;
+  /**
+   How many tests the library archive lists.
+   */
+  const libraryWholeCount = libraryWholeNames.length;
+  /**
+   How many tests both archives list, so a narrowed summary says how many of the whole suite ran.
+   */
+  const wholeTestCount = savedWholeCount + libraryWholeCount;
+  /**
    The merged log and its failed and never-ran names, the words the check job prints and judges.
    */
   const merged = mergeAddSuiteLogs({
     parts,
     expectedNames,
-    wholeTestCount: saved.wholeNames
-      .length + (librarySaved?.wholeNames
-        .length ?? 0),
+    wholeTestCount,
     splitArmNames,
     elapsedSeconds: 0,
     ...((accountFailure === '') ? {} : {
