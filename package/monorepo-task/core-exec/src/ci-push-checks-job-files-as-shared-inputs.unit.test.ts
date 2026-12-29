@@ -8,6 +8,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
@@ -298,6 +299,7 @@ const INPUTS = await packageInputsOf({
   manifests: gitOf([
     'ls-files',
     'package/*/*/package.json',
+    EXCLUDE_GAMES,
   ],)
     .split('\n',)
     .map(function manifestOf(path: string,) {

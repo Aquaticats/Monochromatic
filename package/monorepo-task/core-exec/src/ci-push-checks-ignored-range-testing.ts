@@ -7,6 +7,7 @@
  @module
  */
 
+export { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
 export {
   changedPathsOf,
   treePathsOf,

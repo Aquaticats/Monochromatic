@@ -2068,6 +2068,9 @@ That covers mixed changes,
 scheduled runs and manual checks of the whole tree.
 The quick checks and [workspace setup](../../../.github/actions/pants-setup/action.yml)
 also leave games out of the working directory for tools that walk the filesystem.
+Git still lists the omitted files in its index.
+A check or test using `git ls-files` to read the checkout must also exclude `package/game/`.
+Use `EXCLUDE_GAMES` from the CI path filter for that Git argument in this package.
 Shared code outside the category keeps its own checks.
 
 ### The workflow

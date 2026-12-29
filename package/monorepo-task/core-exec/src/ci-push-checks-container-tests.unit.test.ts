@@ -11,6 +11,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { execFileSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
@@ -485,7 +486,7 @@ const ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
  */
 const CHECKOUT_BUILD_FILES = new Map(execFileSync(
   'git',
-  ['ls-files', '-z', 'package/*/*/BUILD',],
+  ['ls-files', '-z', '--', 'package/*/*/BUILD', EXCLUDE_GAMES,],
   {
     cwd: ROOT,
     encoding: 'utf8',

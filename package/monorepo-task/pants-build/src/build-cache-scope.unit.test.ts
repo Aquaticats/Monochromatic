@@ -322,7 +322,8 @@ function checkoutWritingSuccessTargets(repoRoot: string,): ParsedTarget[] {
    */
   const listed = spawnSync(
     'git',
-    ['ls-files', '**/BUILD', 'BUILD',],
+    // The index still lists the games that CI leaves out of the working tree.
+    ['ls-files', '--', '**/BUILD', 'BUILD', ':(top,exclude)package/game/',],
     {
       cwd: repoRoot,
       encoding: 'utf8',

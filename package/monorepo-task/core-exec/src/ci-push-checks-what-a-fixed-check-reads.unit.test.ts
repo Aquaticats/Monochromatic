@@ -9,6 +9,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   describe,
   expect,
@@ -293,6 +294,8 @@ function cargoFoldersOfCheckout(): ReadonlySet<string> {
     [
       'ls-files',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     {
       cwd: REPOSITORY_ROOT,

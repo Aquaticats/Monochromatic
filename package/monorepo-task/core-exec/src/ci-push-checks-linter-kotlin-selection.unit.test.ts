@@ -8,6 +8,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   describe,
   expect,
@@ -90,7 +91,7 @@ function starts(path: string,): boolean {
  */
 const BUILD_FILES = (await runProgram({
   program: 'git',
-  args: ['-C', REPOSITORY_ROOT, 'ls-files', '--', ':(glob)package/*/*/BUILD',],
+  args: ['-C', REPOSITORY_ROOT, 'ls-files', '--', EXCLUDE_GAMES, ':(glob)package/*/*/BUILD',],
 },)).stdout
   .split('\n',)
   .filter(function isPath(path: string,): boolean {
