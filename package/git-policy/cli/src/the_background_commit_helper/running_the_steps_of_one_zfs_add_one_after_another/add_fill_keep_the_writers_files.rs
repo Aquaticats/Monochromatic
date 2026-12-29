@@ -41,7 +41,7 @@ fn differing_paths(
         None => &[],
     };
     return differing_paths_between(
-        (input.clone_root, input.snapshot_root),
+        (input.clone_root, input.inherited_from),
         input.capture.entries.as_slice(),
         baseline,
         listed,
@@ -53,7 +53,7 @@ fn differing_paths(
 /// or whose untracked bytes the clean removes,
 /// skipping the source's own changes.
 fn differing_paths_between(
-    (clone_root, snapshot_root): (&Path, Option<&Path>),
+    (clone_root, inherited_from): (&Path, &[&Path]),
     capture: &[CapturedEntry],
     baseline: &[Vec<u8>],
     listed: &[Vec<u8>],
@@ -61,10 +61,13 @@ fn differing_paths_between(
 ) -> Result<Vec<Vec<u8>>, String> {
     let root: std::fs::File = open_root(clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
-    let snapshot_root_file: Option<std::fs::File> = match snapshot_root {
-        Some(path) => open_root(path).ok(),
-        None => None,
-    };
+    // A place that cannot be opened tells nothing, and what no place can tell counts as written.
+    let mut origins: Vec<std::fs::File> = Vec::new();
+    for path in inherited_from {
+        if let Ok(opened) = open_root(path) {
+            origins.push(opened);
+        }
+    }
     let Ok(mut chain) = DirectoryChain::new(&root) else {
         return Err(String::from("the clone root cannot be walked"));
     };
@@ -129,12 +132,8 @@ fn differing_paths_between(
             continue;
         }
         if under_any(path.as_slice(), baseline) {
-            let written: Vec<Vec<u8>> = written_below_inherited(
-                &root,
-                snapshot_root_file.as_ref(),
-                path.as_slice(),
-                ignored,
-            )?;
+            let written: Vec<Vec<u8>> =
+                written_below_inherited(&root, origins.as_slice(), path.as_slice(), ignored)?;
             for one in written {
                 if seen.insert(one.clone()) {
                     paths.push(one);

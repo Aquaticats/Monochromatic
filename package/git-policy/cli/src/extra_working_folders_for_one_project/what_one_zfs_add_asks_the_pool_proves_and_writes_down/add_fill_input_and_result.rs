@@ -47,10 +47,11 @@ pub struct FillInput<'a> {
     /// The mounted clone's root,
     /// which is the slot.
     pub clone_root: &'a Path,
-    /// The mounted origin snapshot the clone was made from,
-    /// when it stands;
-    /// nothing when the snapshot's own files cannot be read for evidence.
-    pub(crate) snapshot_root: Option<&'a Path>,
+    /// Where the files the clone inherited can be seen as they were:
+    /// the origin snapshot when it is mounted,
+    /// and the checkout it was taken of,
+    /// whose files are the same objects until somebody changes them.
+    pub(crate) inherited_from: &'a [&'a Path],
     /// The repository's common Git directory.
     pub common_dir: &'a Path,
     /// The capture the proof compares with.

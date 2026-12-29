@@ -56,7 +56,7 @@ fn a_new_file_below_an_inherited_untracked_folder_is_set_aside() {
     let baseline: Vec<Vec<u8>> = vec![b"loose/".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"loose".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
-        (clone.as_path(), Some(snapshot.as_path())),
+        (clone.as_path(), &[snapshot.as_path()]),
         &[],
         baseline.as_slice(),
         listed.as_slice(),
@@ -92,7 +92,7 @@ fn a_changed_inherited_untracked_file_is_set_aside() {
     let baseline: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
-        (clone.as_path(), Some(snapshot.as_path())),
+        (clone.as_path(), &[snapshot.as_path()]),
         &[],
         baseline.as_slice(),
         listed.as_slice(),
@@ -130,7 +130,7 @@ fn an_unchanged_inherited_untracked_file_stays_for_the_clean() {
     let baseline: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
-        (clone.as_path(), Some(snapshot.as_path())),
+        (clone.as_path(), &[snapshot.as_path()]),
         &[],
         baseline.as_slice(),
         listed.as_slice(),
@@ -145,5 +145,40 @@ fn an_unchanged_inherited_untracked_file_stays_for_the_clean() {
         None
     );
     assert!(clone.join("notes.txt").exists());
+    remove(root.as_path());
+}
+
+/// An add whose root half does not mount the origin snapshot asks the checkout the snapshot was taken of,
+/// whose files are the same objects.
+#[test]
+fn an_unchanged_inherited_file_stays_when_no_snapshot_is_mounted() {
+    let (root, clone, checkout) = a_clone_beside_its_snapshot("keep-inherited-no-mount");
+    an_inherited_file(
+        checkout.as_path(),
+        clone.as_path(),
+        "loose/unchanged.txt",
+        b"from the source
+",
+    );
+    std::fs::write(
+        clone.join("loose/new.txt"),
+        b"written during the add
+",
+    )
+    .expect("the new file");
+    let baseline: Vec<Vec<u8>> = vec![b"loose/".to_vec()];
+    let listed: Vec<Vec<u8>> = vec![b"loose".to_vec()];
+    let paths: Vec<Vec<u8>> = differing_paths_between(
+        (
+            clone.as_path(),
+            &[root.join("no-mount").as_path(), checkout.as_path()],
+        ),
+        &[],
+        baseline.as_slice(),
+        listed.as_slice(),
+        &[],
+    )
+    .expect("the clone is read");
+    assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
     remove(root.as_path());
 }

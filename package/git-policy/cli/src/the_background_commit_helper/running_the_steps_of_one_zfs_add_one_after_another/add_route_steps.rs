@@ -166,11 +166,12 @@ pub fn step_fill(
     };
     let snapshot_mount: std::path::PathBuf =
         crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path(record.nonce.as_str());
-    let snapshot_root: Option<&std::path::Path> = if snapshot_mount.is_dir() {
-        Some(snapshot_mount.as_path())
-    } else {
-        None
-    };
+    // An add whose root half is older or does not answer goes on with no snapshot mounted, so the checkout is asked too.
+    let mut inherited_from: Vec<&std::path::Path> = Vec::new();
+    if snapshot_mount.is_dir() {
+        inherited_from.push(snapshot_mount.as_path());
+    }
+    inherited_from.push(steps.route.source_root.as_path());
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
         match super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
@@ -178,7 +179,7 @@ pub fn step_fill(
                 plan: steps.plan,
                 slot: steps.route.slot.as_str(),
                 clone_root: steps.route.destination.as_path(),
-                snapshot_root,
+                inherited_from: inherited_from.as_slice(),
                 common_dir: steps.route.common_dir.as_path(),
                 capture: &capture,
                 hash_length: steps.source.clean.hash_length,
