@@ -50,7 +50,7 @@ pub struct FillInput<'a> {
     /// The mounted origin snapshot the clone was made from,
     /// when it stands;
     /// nothing when the snapshot's own files cannot be read for evidence.
-    pub snapshot_root: Option<&'a Path>,
+    pub(crate) snapshot_root: Option<&'a Path>,
     /// The repository's common Git directory.
     pub common_dir: &'a Path,
     /// The capture the proof compares with.
