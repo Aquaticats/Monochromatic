@@ -320,6 +320,7 @@ pub(super) fn sweep_selected(
         // A candidate whose tip's maker cannot be told stays with that reason recorded,
         // and later sweeps never retry it into a removal.
         if let Some(reason) = kept_reasons.get(branch.as_str()).copied() {
+            examined_this_sweep.insert(one.worktree.clone());
             keep_candidate_for_a_tip(
                 TipKeptCandidate {
                     place,
@@ -350,7 +351,10 @@ pub(super) fn sweep_selected(
             },
             &mut sweep,
         ) {
-            Ok(true) => continue,
+            Ok(true) => {
+                examined_this_sweep.insert(one.worktree.clone());
+                continue;
+            }
             Ok(false) => {}
             Err(reason) => {
                 sweep.failed = Some(reason);
@@ -449,6 +453,7 @@ pub(super) fn sweep_selected(
             OutcomeOfOne {
                 branch: branch.as_str(),
                 examined,
+                read_record: None,
             },
             &mut sweep,
         );

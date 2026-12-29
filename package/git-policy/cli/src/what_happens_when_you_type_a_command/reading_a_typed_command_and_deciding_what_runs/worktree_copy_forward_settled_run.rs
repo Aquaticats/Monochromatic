@@ -132,14 +132,16 @@ pub(super) fn say_what_a_plain_add_copies(
         Err(error) => format!("an amount that could not be counted ({})", error.0),
     };
     let left_out: &str = match observation.selection {
-        CopySelection::MainCheckout => "; nested checkouts, caches and run records are left out",
-        _ => "",
+        CopySelection::MainCheckout | CopySelection::Ignored => {
+            "; caches, run records and other checkouts are left out"
+        }
+        CopySelection::Paths(_) => "",
     };
     let why: String = why_a_plain_add_by_its_words(arguments, invocation.destination.as_deref());
     // `let _written` drops the answer of the write: a closed standard error must not stop the add.
     let _written = writeln!(
         stderr,
-        "monochromatic-git-policy-cli: this add is not made as a clone, {why}. Git makes it, and then {amount} of ignored files are copied from {} into the new worktree, builds included, because a new worktree is given what its source ignores{left_out}. An add that is cloned reads `git worktree add -b <new-branch> <path> <commit>`, without `--no-checkout` or `--orphan` and with no global option but -C.",
+        "monochromatic-git-policy-cli: this add is not made as a clone, {why}. Git makes it, and then {amount} of ignored files are copied from {} into the new worktree, builds included{left_out}. An add that is cloned reads `git worktree add -b <new-branch> <path> <commit>`, without `--no-checkout` or `--orphan` and with no global option but -C.",
         quote(source.to_string_lossy().as_ref())
     );
 }

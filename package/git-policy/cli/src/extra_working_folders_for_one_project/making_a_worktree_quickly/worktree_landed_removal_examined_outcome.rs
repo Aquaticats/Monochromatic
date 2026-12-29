@@ -17,7 +17,11 @@
 //! ```
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::{
+    forget_kept,
+    forget_kept_if_it_is_the_record,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::Examined;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::HandedOverWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
@@ -44,6 +48,9 @@ pub(super) struct OutcomeOfOne<'a> {
     pub(super) branch: &'a str,
     /// What the examination came to.
     pub(super) examined: Examined,
+    /// The record the retry read for this worktree,
+    /// when this examination is that retry's.
+    pub(super) read_record: Option<&'a RememberedKept>,
 }
 
 /// What:
@@ -67,10 +74,18 @@ pub(super) fn record_examined(
     let OutcomeOfOne {
         branch,
         examined,
+        read_record,
     } = outcome;
+    let forget = |worktree: &Path| {
+        if let Some(record) = read_record {
+            forget_kept_if_it_is_the_record(place.common_dir, record);
+            return;
+        }
+        forget_kept(place.common_dir, worktree);
+    };
     match examined {
         Examined::Removed => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget(one.worktree.as_path());
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed.push(RemovedWorktree {
@@ -79,7 +94,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::RemovedAround(left) => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget(one.worktree.as_path());
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed_around.push(RemovedAroundWorktree {
@@ -89,7 +104,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::EmptiedAround => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget(one.worktree.as_path());
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed_emptied.push(RemovedWorktree {
@@ -98,7 +113,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::Unfinished(report) => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget(one.worktree.as_path());
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.unfinished.push(UnfinishedWorktree {
@@ -129,7 +144,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::Unproven => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget(one.worktree.as_path());
             sweep.unproven.push(UnprovenWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),

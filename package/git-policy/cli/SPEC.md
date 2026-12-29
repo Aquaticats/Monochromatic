@@ -2179,10 +2179,12 @@ A directory of that name outside the trash parent is no trash and is never touch
 A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
-A linked or bare source has no cache or run-record rule,
-so there the leave-out moves only another command's stage containers:
-everything else such a source ignores is carried,
-as it is by the ignored-state copy.
+A linked or bare source has no cache or run-record rule in this leave-out,
+so there the snapshot's leave-out moves only another command's stage containers:
+everything else such a source ignores is carried by the snapshot.
+An ignored-state copy leaves out caches,
+run records,
+another checkout and the Cargo build folders the commit service fills later for every source.
 First it works out what the source's index tracks:
 every directory above a tracked file,
 and every directory-valued index entry (a gitlink) at its own path.
