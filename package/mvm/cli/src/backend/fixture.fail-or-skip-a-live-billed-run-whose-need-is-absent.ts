@@ -23,6 +23,16 @@ export const HCLOUD_TOKEN_ABSENT_VARIABLE = 'MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGE
 export const GCLOUD_PERMISSION_ABSENT_VARIABLE = 'MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED';
 
 /**
+ States that this run has no permission to make a billed Hetzner server.
+ */
+export const HETZNER_PERMISSION_ABSENT_VARIABLE = 'MVM_HETZNER_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED';
+
+/**
+ States that this run has no permission to make a billed OVHcloud instance.
+ */
+export const OVH_PERMISSION_ABSENT_VARIABLE = 'MVM_OVH_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED';
+
+/**
  States that this run lacks some of the OVHcloud keys.
  */
 export const OVH_KEYS_ABSENT_VARIABLE = 'MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED';

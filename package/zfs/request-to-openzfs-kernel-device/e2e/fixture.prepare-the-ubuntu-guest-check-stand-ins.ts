@@ -9,7 +9,8 @@
  `Bad function name`.
  */
 
-import { spawnSync, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
   rm,
@@ -19,6 +20,7 @@ import {
   delimiter,
   join,
 } from 'node:path';
+import { text, } from 'node:stream/consumers';
 
 import {
   folders,
@@ -46,15 +48,33 @@ import {
 
  @example
  ```ts
- const standIns = standInScripts(trees, scenario);
+ const standIns = standInScripts({ trees, scenario });
  ```
  */
-function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Record<string, string>> {
+function standInScripts({
+  trees,
+  scenario,
+}: {
+  readonly trees: ScenarioTrees;
+  readonly scenario: Scenario;
+},): Readonly<Record<string, string>> {
+  /**
+   The digest line the stand-in `curl` writes, which omits the release when the scenario asks for that.
+   */
   const sumsLine = scenario.kernelDigestLine
     ? `${KERNEL_TARBALL_SHA256}  linux-${KERNEL_RELEASE}.tar.xz`
     : `0000000000000000000000000000000000000000000000000000000000000000  linux-6.17.0.tar.xz`;
+  /**
+   Whether the stand-in `dpkg-query` reports the build packages installed.
+   */
   const dpkgInstalled = scenario.dpkgInstalled === true;
+  /**
+   The package names the stand-in `dpkg-query` reports missing, as one space-separated list.
+   */
   const dpkgMissing = (scenario.dpkgMissing ?? []).join(' ',);
+  /**
+   The `dpkg-query` status line format for the headers package in this scenario.
+   */
   const headersState = scenario.dpkgHeadersInstalled === true ? 'ii  %s installed' : 'un  %s not installed';
   return {
     'dpkg-query': `printf 'dpkg-query %s\\n' "$*" >> '${trees.calls}'; case "$2" in linux-headers-*) printf '${headersState}\\n' "$2" ;; *) if test '${dpkgInstalled ? 'yes' : 'no'}' = yes; then case " ${dpkgMissing} " in *" $2 "*) printf 'un  %s not installed\\n' "$2" ;; *) printf 'ii  %s installed\\n' "$2" ;; esac; else printf 'un  %s not installed\\n' "$2"; fi ;; esac; exit 0`,
@@ -65,7 +85,7 @@ function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Rec
     nproc: `printf '4\\n'`,
     systemctl: `printf 'systemctl %s\\n' "$*" >> '${trees.calls}'; exit 0`,
     timeout: `printf 'timeout %s\\n' "$*" >> '${trees.calls}'; exit 0`,
-    'apt-cache': `printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? "printf 'Package: linux-headers-6.18.64\\n'; exit 0" : 'exit 100'}`,
+    'apt-cache': `printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? String.raw`printf 'Package: linux-headers-6.18.64\n'; exit 0` : 'exit 100'}`,
     'apt-get': `printf 'apt-get %s\\n' "$*" >> '${trees.calls}'; case "$*" in *linux-headers-*) if test '${scenario.headersAvailable ? 'yes' : 'no'}' = yes; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/build'; exit 0; fi; exit 100 ;; esac; exit 0`,
     curl: `printf 'curl %s\\n' "$*" >> '${trees.calls}'; out=; prev=; for a in "$@"; do if test "$prev" = --output; then out=$a; fi; prev=$a; done; case "$*" in *rustup-init*) printf '%s\\n' '#!/bin/sh' 'mkdir --parents ${trees.root}/.cargo/bin' 'printf "#!/bin/sh\\nexit 0\\n" > ${trees.root}/.cargo/bin/cargo' 'chmod +x ${trees.root}/.cargo/bin/cargo' > "$out" ;; *cargo-nextest*) printf 'nextest-archive' > "$out" ;; *linux-zfs.tar.xz*) printf '%s' '${scenario.writesKernelTarball ? KERNEL_TARBALL_BYTES : 'other-kernel-bytes'}' > "$out" ;; *sha256sums.asc*) printf '%s\\n' '${sumsLine}' > "$out" ;; *zfs-2.4.4.tar.gz*) printf '%s' '${OPENZFS_TARBALL_BYTES}' > "$out" ;; esac; exit 0`,
     tar: `file=; dir=; prev=; for a in "$@"; do if test "$prev" = --file; then file=$a; fi; if test "$prev" = --directory; then dir=$a; fi; prev=$a; done; printf 'tar %s\\n' "$*" >> '${trees.calls}'; case "$file" in *cargo-nextest*) printf '%s\\n' '#!/bin/sh' 'exit 0' ;; *zfs-2.4.4*) mkdir --parents "$dir/zfs-2.4.4"; cp --archive '${trees.openZfsTemplate}/.' "$dir/zfs-2.4.4/" ;; *linux-zfs.tar.xz*) cp --archive '${trees.kernelTemplate}/.' "$dir/" ;; esac`,
@@ -91,7 +111,7 @@ function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Rec
 
  @example
  ```ts
- const folder = await writeStandIns({ trees, scenario, });
+ const folder = await writeStandIns({ trees, scenario });
  ```
  */
 async function writeStandIns({
@@ -119,10 +139,10 @@ async function writeStandIns({
     folder,
     { recursive: true, },
   );
-  await Promise.all(Object.entries(standInScripts(
+  await Promise.all(Object.entries(standInScripts({
     trees,
     scenario,
-  ),)
+  },),)
     .map(async function writeProgram([program, body,]: readonly [
       string,
       string,
@@ -149,8 +169,21 @@ async function writeStandIns({
  @param body - the shell lines the phase under test makes
 
  @returns the exit status and both output streams
+
+ @example
+ ```ts
+ const result = await runShell({ trees, scenario, body: ['true'] });
+ ```
  */
-export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonly string[],): Promise<{
+export async function runShell({
+  trees,
+  scenario,
+  body,
+}: {
+  readonly trees: ScenarioTrees;
+  readonly scenario: Scenario;
+  readonly body: readonly string[];
+},): Promise<{
   readonly status: number;
   readonly out: string;
   readonly err: string;
@@ -162,30 +195,86 @@ export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: r
     trees,
     scenario,
   },);
-  const result = spawnSync('sh', ['-ec', body.join('\n',),], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
+  /**
+   The shell child the phase's lines run in.
+   */
+  const child = spawn(
+    'sh',
+    [
+      '-ec',
+      body.join('\n',),
+    ],
+    {
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+      env: {
+        ...process.env,
       // The phases read these two names themselves; a machine that sets them would point the phase at its own folders.
-      CARGO_HOME: undefined,
-      RUSTUP_HOME: undefined,
-      HOME: folders.home,
-      TMPDIR: folders.temporary,
-      TMP: folders.temporary,
-      XDG_CACHE_HOME: join(folders.folder, 'cache',),
-      XDG_CONFIG_HOME: join(folders.folder, 'config',),
-      XDG_DATA_HOME: join(folders.folder, 'data',),
-      XDG_RUNTIME_DIR: folders.runtime,
-      XDG_STATE_HOME: join(folders.folder, 'state',),
-      PATH: [
-        standIns,
-        process.env.PATH ?? '',
-      ]
-        .join(delimiter,),
+        CARGO_HOME: undefined,
+        RUSTUP_HOME: undefined,
+        HOME: folders.home,
+        TMPDIR: folders.temporary,
+        TMP: folders.temporary,
+        XDG_CACHE_HOME: join(
+          folders.folder,
+          'cache',
+        ),
+        XDG_CONFIG_HOME: join(
+          folders.folder,
+          'config',
+        ),
+        XDG_DATA_HOME: join(
+          folders.folder,
+          'data',
+        ),
+        XDG_RUNTIME_DIR: folders.runtime,
+        XDG_STATE_HOME: join(
+          folders.folder,
+          'state',
+        ),
+        PATH: [
+          standIns,
+          process.env
+            .PATH
+            ?? '',
+        ]
+          .join(delimiter,),
+      },
     },
-    timeout: 60_000,
-  },);
-  return { status: result.status ?? -1, out: result.stdout, err: result.stderr, };
+  );
+  /**
+   The child's standard output stream, which the pipes give.
+   */
+  const outStream = child.stdout;
+  /**
+   The child's standard error stream, which the pipes give.
+   */
+  const errStream = child.stderr;
+  if ((outStream === null) || (errStream === null))
+    throw new Error('the shell step did not get pipes for its output',);
+  /**
+   The shell's stdout, stderr and close event, gathered together.
+   */
+  const [out, err, closed,] = await Promise.all([
+    text(outStream,),
+    text(errStream,),
+    once(
+      child,
+      'close',
+    ),
+  ]);
+  /**
+   The shell's exit status, which is a number when it ended by itself.
+   */
+  const status: unknown = closed[0];
+  return {
+    status: (typeof status) === 'number' ? status : -1,
+    out,
+    err,
+  };
 }
 
 //endregion The stand-ins

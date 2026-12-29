@@ -48,7 +48,7 @@ const RECONNECT_MAX_DELAY_MS = 5_000;
 /**
  Answers in a row that ended without an end record and brought no new byte before the step fails.
  */
-const NO_PROGRESS_ATTEMPT_LIMIT = 3;
+export const NO_PROGRESS_ATTEMPT_LIMIT = 3;
 
 //endregion Bounds
 

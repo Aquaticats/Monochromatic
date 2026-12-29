@@ -1374,6 +1374,25 @@ mvm says once for the whole phase on standard error that the machine did not ans
 the start question and the question of which ended sending holds the claim are asked again after each wait,
 the latter while another sending still runs.
 A command whose output stays below the ceiling takes the same path with no extra exec;
+when Beam's own client ends with `! Unable to cancel process …` and
+`✗ sandbox process manager address unavailable` on standard error,
+`run-commit`,
+`exec` and `run` ask Beam once with `beam vm list` whether the machine still runs.
+A machine the listing no longer names,
+or names in any state other than `running` or `starting`,
+ends the run with status 121 and the gone sentence,
+with Beam's reason when its record carries one,
+and saves no template and pulls no result;
+a machine still listed as `running` or `starting` ends with status 123
+and says the connection broke off while its machine still runs,
+and saves no template either.
+A command that prints those words itself keeps its own status 1,
+because the client's lines are read only after the guest script's end marker,
+which mvm removes before forwarding.
+[What the client's process manager lines stand for][beam-client-gone] records the source,
+Beam's spot-machine documentation and one real run.
+
+[beam-client-gone]: ../../../doc/troubleshooting/beam-process-manager-gone-during-a-run-commit.md
 `mvm --backend beam shell` is refused because it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,
 which this workstation's AppArmor profile refuses).
@@ -6434,9 +6453,9 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only when
-`HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
-without it the test fails,
+It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only with `MVM_HETZNER_LIVE_TEST=1`
+and when `HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
+without either the test fails,
 as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
@@ -7001,8 +7020,8 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only when
-all five names are set in the environment or `.env.local.json`;
+It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only with `MVM_OVH_LIVE_TEST=1`
+and when all five names are set in the environment or `.env.local.json`;
 without them it fails,
 as [every live billed test](#live-billed-tests-without-what-they-need) does.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
@@ -7022,6 +7041,9 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 ## Live billed tests without what they need
 
 The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+Each asks first for a person's permission in a variable of its own,
+because a key in the encrypted store is there for every run on the computer,
+and a run that starts every `*.unit.test.ts` file of the package would make billed machines with it.
 Without what it needs,
 such a test fails and names what is missing,
 so `test.hetzner`,
@@ -7039,8 +7061,12 @@ never on its `[PASS]` line.
 
 - `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
   there is no `HCLOUD_TOKEN`.
+- `MVM_HETZNER_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_HETZNER_LIVE_TEST` is not `1`.
 - `MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
   `MVM_GCLOUD_LIVE_TEST` is not `1`.
+- `MVM_OVH_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_OVH_LIVE_TEST` is not `1`.
 - `MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED`:
   one of the five OVHcloud names is missing.
 
