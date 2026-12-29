@@ -106,117 +106,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
     Phase,
     reach_transaction_phase,
 };
+// What:     `LoweredIoPriority` lowers this thread to the idle I/O class and restores its own on drop.
+// Why:      The service's deletion is slow storage work, so it runs behind other disk work and leaves a pool thread as it found it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LoweredIoPriority } from '../idle_io_priority';
+// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::PathBuf;
-
-/// What:
-///     The `ioprio_set(2)` selector that names the calling thread.
-/// Why:
-///     The idle class belongs to the thread that unlinks,
-///     not to the whole service.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WHO_PROCESS = 1;
-/// ```
-const WHO_PROCESS: libc::c_int = 1;
-
-/// What:
-///     The kernel's I/O priority value of class `idle`:
-///     class 3 shifted by thirteen bits.
-/// Why:
-///     The constants are built here so the class and shift stay visible.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const IDLE = (3 << 13) | 0;
-/// ```
-const IDLE: libc::c_int = (3 << 13) | 0;
-
-/// What:
-///     Whether the kernel's answer is a priority it holds.
-/// Why:
-///     A refused `ioprio_get` answers negative and is no value to restore.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isAPriority = (value) => value >= 0;
-/// ```
-fn is_a_priority(value: &libc::c_int) -> bool {
-    return *value >= 0;
-}
-
-/// What:
-///     This thread's I/O priority now,
-///     or nothing when the kernel will not say.
-/// Why:
-///     The drop restores the value read here,
-///     and a write without a read could leave idle behind.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const priorityHere = () => ioprioGet(0) >= 0 ? ioprioGet(0) : undefined;
-/// ```
-fn priority_here() -> Option<libc::c_int> {
-    // SAFETY: `syscall` reads two integers and writes nothing in this process.
-    let found: libc::c_long =
-        unsafe { libc::syscall(libc::SYS_ioprio_get, WHO_PROCESS, 0 as libc::c_int) };
-    return libc::c_int::try_from(found).ok().filter(is_a_priority);
-}
-
-/// What:
-///     Ask the kernel to set this thread's I/O priority to `value`.
-/// Why:
-///     A filesystem without per-thread priority refuses,
-///     and the deletion still runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const setPriorityHere = (value) => ioprioSet(0, value) === 0;
-/// ```
-fn set_priority_here(value: libc::c_int) -> bool {
-    // SAFETY: `syscall` reads three integers and writes nothing in this process.
-    let answered: libc::c_long =
-        unsafe { libc::syscall(libc::SYS_ioprio_set, WHO_PROCESS, 0 as libc::c_int, value) };
-    return answered == 0;
-}
-
-/// What:
-///  This thread's I/O priority at idle for as long as the value lives,
-///  and restored when it drops.
-/// Why:
-///  A pool thread is reused for other service work,
-///  so the priority must return to what it was.
-struct LoweredIoPriority {
-    /// The priority read before lowering,
-    /// when the kernel answered.
-    before: Option<libc::c_int>,
-    /// Whether this thread was actually lowered.
-    lowered: bool,
-}
-
-impl LoweredIoPriority {
-    /// Lower this thread to the idle I/O class when the kernel allows it.
-    fn lower() -> LoweredIoPriority {
-        let before: Option<libc::c_int> = priority_here();
-        let lowered: bool = before.is_some() && set_priority_here(IDLE);
-        return LoweredIoPriority {
-            before,
-            lowered,
-        };
-    }
-}
-
-impl Drop for LoweredIoPriority {
-    fn drop(&mut self) {
-        if self.lowered
-            && let Some(value) = self.before
-        {
-            let _restored: bool = set_priority_here(value);
-        }
-    }
-}
 
 /// What:
 ///  The inputs of one plain-folder deletion,

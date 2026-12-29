@@ -19,9 +19,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LoweredIoPriority } from './idle-io-priority';
+/// import { LoweredIoPriority } from '../../linux_file_and_disk_calls/file_operations_that_never_follow_a_link/idle_io_priority';
 /// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idle_io_priority::LoweredIoPriority;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority;
 /// Import the finding of the common Git directory.
 /// What:
 ///  A worktree's own Git directory names the directory all worktrees share.

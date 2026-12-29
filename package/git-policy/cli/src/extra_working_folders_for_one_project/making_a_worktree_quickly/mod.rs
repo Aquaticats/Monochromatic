@@ -7,8 +7,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `idle_io_priority.rs`:
-//!   running one stretch of storage work at the lowest I/O priority Linux offers.
 //! - `ladder_step_ceilings.rs`:
 //!   which of the ladder's own Git steps has a ceiling,
 //!   and which number that ceiling is.
@@ -650,10 +648,6 @@ pub mod worktree_trash_shared;
 /// and having the commit service empty it.
 #[cfg(target_os = "linux")]
 pub mod worktree_trash;
-
-/// Running one stretch of storage work at the lowest I/O priority Linux offers.
-#[cfg(target_os = "linux")]
-pub mod idle_io_priority;
 
 /// The reason a trash the emptying leaves gives for every step it would not take,
 /// which every step and the service's own line are worded from.
