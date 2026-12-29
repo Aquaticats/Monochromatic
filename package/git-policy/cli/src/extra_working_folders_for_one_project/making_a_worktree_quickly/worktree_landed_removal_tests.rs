@@ -8289,6 +8289,9 @@ fn a_kept_worktree_kept_again_for_its_tip_keeps_its_record_and_doctor_line() {
 /// Why:
 ///  The builder keep wrote its record before the retry pass,
 ///  and a retry that deleted by name removed it and said somebody began to work there again.
+///  The child is made from main and merges the gate,
+///  so it holds the gate's new tip and was not itself made at that tip,
+///  which is the branch another one still builds on.
 #[test]
 fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
     crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
@@ -8359,9 +8362,10 @@ fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
             "-b",
             "child",
             child.to_str().expect("a UTF-8 fixture path"),
-            "gate",
+            "main",
         ],
     );
+    git(child.as_path(), &["merge", "--quiet", "gate"]);
     record(common.as_path(), child.as_path()).expect("the child worktree's record");
     commit_in(child.as_path(), "child.txt", "work built on the gate\n");
     let before: String = head_of(older.as_path());
