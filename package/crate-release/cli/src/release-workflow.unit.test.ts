@@ -1,4 +1,7 @@
-import { existsSync } from 'node:fs';
+import {
+  existsSync,
+  statSync,
+} from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -386,6 +389,85 @@ function evaluatedGroup({
   if ((typeof chosen) !== 'string')
     throw new Error(`the values given for this dispatch hold no text input named ${argumentInput}: ${expression}`);
   return (switched ? prefix : literal).replace(groupExpressionDelimiters.placeholder, chosen);
+}
+
+/**
+ Repository file a whitespace-separated word of a workflow script names.
+
+ @param token - one word of a script line
+
+ @returns the repository-relative path when the word names a file of the repository
+ */
+function repositoryFileNamedBy(token: string): string | undefined {
+  /**
+   The word without quotes or a leading `./`.
+   */
+  const candidate = token.replace(/^['"]|['"]$/g, '')
+    .replace(/^\.\//, '');
+  if ((candidate === '') || candidate.startsWith('-') || candidate.startsWith('/') || candidate.includes('$'))
+    return undefined;
+  /**
+   The path under the repository root.
+   */
+  const path = join(
+    root,
+    candidate
+  );
+  return (existsSync(path) && statSync(path)
+    .isFile()) ? candidate : undefined;
+}
+
+/**
+ Jobs that run a file of the repository in a step before a checkout of the repository stands.
+
+ @param lines - workflow file lines
+
+ @returns ids of the jobs in file order
+ */
+function jobsRunningRepositoryFileBeforeCheckout({ lines }: { readonly lines: readonly string[] }): readonly string[] {
+  /**
+   Ids of the jobs found.
+   */
+  const offenders: string[] = [];
+  for (const job of jobBlocks(lines)) {
+    /**
+     Whether a checkout step has stood earlier in this job.
+     */
+    let checkedOut = false;
+    for (const step of stepBlocks(job.lines)) {
+      if (checkedOut)
+        continue;
+      if (step.some(function isCheckout(line) {
+        return line.trim()
+          .startsWith('uses: actions/checkout@');
+      })) {
+        checkedOut = true;
+        continue;
+      }
+      /**
+       Every word of the step's scripts.
+       */
+      const words = runScripts(step)
+        .flat()
+        .flatMap(function split(line) {
+          return line.split(/\s+/);
+        });
+      /**
+       Whether the step runs a file of the repository itself or through a local action.
+       */
+      const runsRepositoryFile = words.some(function namesFile(word) {
+        return repositoryFileNamedBy(word) !== undefined;
+      }) || step.some(function isLocalAction(line) {
+        return line.trim()
+          .startsWith('uses: ./');
+      });
+      if (runsRepositoryFile) {
+        offenders.push(job.id);
+        break;
+      }
+    }
+  }
+  return offenders;
 }
 
 /**
@@ -930,6 +1012,26 @@ await describe({
             expect(text).toContain('node package/crate-release/cli/bin/start-cargo-publish.ts');
             expect(text).not.toContain('gh workflow run');
           },
+        }),
+        ...[
+          {
+            workflow: releaseWorkflow,
+            lines: releaseLines,
+          },
+          {
+            workflow: defaultWorkflow,
+            lines: publishLines,
+          },
+        ].map(function workflowCase({
+          workflow,
+          lines,
+        }) {
+          return it({
+            name: `${workflow} runs no file of the repository in a step before a checkout stands`,
+            fn: async () => {
+              expect(jobsRunningRepositoryFileBeforeCheckout({ lines })).toEqual([]);
+            },
+          });
         }),
         it({
           name: 'targets a dry-run input, a crate input and a release commit input that the publish workflow declares',
