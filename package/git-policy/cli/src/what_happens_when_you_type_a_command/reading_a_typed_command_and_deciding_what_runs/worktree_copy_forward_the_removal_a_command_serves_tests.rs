@@ -24,7 +24,10 @@
 //! expect(exists(`${nested}/tracked.txt`)).toBe(true);
 //! ```
 
-use super::a_typed_removal_of_git_work_refused;
+use super::{
+    a_typed_removal_of_git_work_refused,
+    a_typed_removal_of_git_work_refused_with_mounts,
+};
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -52,6 +55,21 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
     TheSlotRemoval,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::REMOVED_EXIT_CODE;
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
+    ScriptedMountTable,
+    row,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    CLONE_DATASET,
+    publish_under,
+    record_naming,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE,
+    RemovalFixture,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -881,4 +899,307 @@ fn a_forced_bound_copy_removal_asks_nothing_and_removes_the_copy() {
     assert_eq!(code, REMOVED_EXIT_CODE, "the bound route removed the copy");
     assert!(!made.worktree.exists(), "the worktree is gone");
     remove(made.root.as_path());
+}
+
+/// What:
+///  The facts of one bound-copy removal with a removal plan of its own,
+///  naming the worktree and the force a control asks with.
+/// Why:
+///  A plain removal carries a plan,
+///  and the mounted bound copy is the form the route answers before that plan's own questions,
+///  so the control states the facts the planner builds for that spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = withARemovalPlan(made, 0);
+/// ```
+fn with_a_removal_plan(
+    made: &AWorktreeForABoundCopyRemoval,
+    force: usize,
+) -> CopyFacts {
+    return CopyFacts {
+        identity: WorktreeIdentity::MainWorktree {
+            common_dir: made.common.clone(),
+            git_dir: made.common.clone(),
+            worktree_root: made.repo.clone(),
+        },
+        common_dir: Some(made.common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: made.worktree.clone(),
+            operand: made.worktree.clone().into_os_string(),
+            force: force > 0,
+        }),
+        removal_target: Some(made.worktree.clone()),
+        removal_force: force,
+        removal_settings: Vec::new(),
+        quiet: false,
+    };
+}
+
+/// What:
+///  Publish the binding record of the fixture worktree as a filled bound slot.
+/// Why:
+///  The seam reads the slot's binding record to tell a mounted bound copy from an ordinary worktree,
+///  and the record writer writes the same bytes the add writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// publishABindingRecord(made);
+/// ```
+fn publish_a_binding_record(made: &AWorktreeForABoundCopyRemoval) {
+    let registration: PathBuf = made.common.join("worktrees").join("topic");
+    let pointer: Vec<u8> =
+        std::fs::read(made.worktree.join(".git")).expect("the worktree's pointer reads");
+    publish_under(
+        made.common.as_path(),
+        &record_naming(
+            Phase::Filled,
+            made.worktree.as_path(),
+            registration.as_path(),
+            Some(pointer),
+        ),
+        "topic",
+    );
+}
+
+/// What:
+///  A scripted mount table with the clone mounted at the fixture worktree's slot.
+/// Why:
+///  A control reads no mount of this machine,
+///  and the table shows the clone dataset at the slot path the record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mounts = aTableWithTheCloneAt(made.worktree);
+/// ```
+fn a_table_with_the_clone_at(worktree: &Path) -> ScriptedMountTable {
+    return ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            worktree.to_str().expect("a text path"),
+            "zfs",
+            CLONE_DATASET,
+        ),
+    ]);
+}
+
+/// What:
+///  A scripted mount table with nothing mounted at the fixture worktree's slot.
+/// Why:
+///  An unmounted copy is the state whose bound route refusal this seam must preserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mounts = aTableWithNothingAtTheSlot();
+/// ```
+fn a_table_with_nothing_at_the_slot() -> ScriptedMountTable {
+    return ScriptedMountTable::holding(&[row(1, 0, "/", "/", "zfs", "tank/ROOT")]);
+}
+
+/// What:
+///  A worktree with one unreferenced detached commit,
+///  whose object name the control reads.
+/// Why:
+///  The Git-work question refuses it,
+///  so a mounted bound copy asks and an unmounted or resumed one keeps its own route's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = aDetachedCommitTheWorktreeAloneNames(made);
+/// ```
+fn a_detached_commit_the_worktree_alone_names(made: &AWorktreeForABoundCopyRemoval) -> String {
+    std::fs::write(
+        made.worktree.join("tracked.txt"),
+        b"a commit the worktree alone names\n",
+    )
+    .expect("an edit to a tracked file");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=its own commit"],
+    );
+    return String::from_utf8(git(made.worktree.as_path(), &["rev-parse", "HEAD"]).stdout)
+        .expect("the commit's object name")
+        .trim()
+        .to_owned();
+}
+
+/// What:
+///  A plain typed removal of a mounted bound copy asks the Git-work question
+///  before the bound route takes the worktree,
+///  naming the commit only its detached `HEAD` holds.
+/// Why:
+///  The plain spelling carries a removal plan,
+///  and the mounted bound route answers before that plan's own questions,
+///  so this is the state the installed release destroyed.
+#[test]
+fn a_mounted_bound_copy_with_a_removal_plan_asks_the_git_work_question() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-mounted-plan", false);
+    let commit: String = a_detached_commit_the_worktree_alone_names(&made);
+    publish_a_binding_record(&made);
+    let mounts: ScriptedMountTable = a_table_with_the_clone_at(made.worktree.as_path());
+    let facts: CopyFacts = with_a_removal_plan(&made, 0);
+    let answered: Option<
+        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer,
+    > = a_typed_removal_of_git_work_refused_with_mounts(
+        Path::new(REAL_GIT),
+        isolated_overlay().as_slice(),
+        &facts,
+        &mounts,
+    );
+    let Some(served) = answered else {
+        panic!("a mounted bound copy with a detached commit is refused at the seam");
+    };
+    let said: String = refusal_words_of(served.run);
+    assert!(
+        said.contains("keeps Git work that a removal would destroy"),
+        "the refusal is the typed removal's own: {said}"
+    );
+    assert!(
+        said.contains(&commit[..12]),
+        "the refusal names the commit: {said}"
+    );
+    remove(made.root.as_path());
+}
+
+/// What:
+///  An unmounted bound copy with the same detached commit keeps the bound route's answer,
+///  so the seam returns none and the route's own sentence stands.
+/// Why:
+///  An unmounted copy answers as it did before this question was moved to the seam.
+#[test]
+fn an_unmounted_bound_copy_keeps_the_bound_routes_answer() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-unmounted-keeps", false);
+    let _commit: String = a_detached_commit_the_worktree_alone_names(&made);
+    publish_a_binding_record(&made);
+    let mounts: ScriptedMountTable = a_table_with_nothing_at_the_slot();
+    let facts: CopyFacts = with_a_removal_plan(&made, 0);
+    let answered: Option<
+        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer,
+    > = a_typed_removal_of_git_work_refused_with_mounts(
+        Path::new(REAL_GIT),
+        isolated_overlay().as_slice(),
+        &facts,
+        &mounts,
+    );
+    assert!(
+        answered.is_none(),
+        "an unmounted bound copy keeps the bound route's own refusal"
+    );
+    remove(made.root.as_path());
+}
+
+/// What:
+///  A bound copy whose removal resumes a standing plan keeps the bound route's answer,
+///  even when the clone is mounted and the worktree would otherwise be refused.
+/// Why:
+///  A removal that resumes what it already destroyed answers as it did before this question was added.
+#[test]
+fn a_resumed_bound_copy_keeps_the_bound_routes_answer() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("bound-copy-resumed-keeps");
+    let _plan = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            fixture.slot_path.to_str().expect("a text path"),
+            "zfs",
+            CLONE,
+        ),
+    ]);
+    let facts: CopyFacts = CopyFacts {
+        identity: WorktreeIdentity::MainWorktree {
+            common_dir: fixture.common_dir.clone(),
+            git_dir: fixture.common_dir.clone(),
+            worktree_root: fixture.common_dir.clone(),
+        },
+        common_dir: Some(fixture.common_dir.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: fixture.slot_path.clone(),
+            operand: fixture.slot_path.clone().into_os_string(),
+            force: false,
+        }),
+        removal_target: Some(fixture.slot_path.clone()),
+        removal_force: 0,
+        removal_settings: Vec::new(),
+        quiet: false,
+    };
+    let answered: Option<
+        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer,
+    > = a_typed_removal_of_git_work_refused_with_mounts(
+        Path::new(REAL_GIT),
+        isolated_overlay().as_slice(),
+        &facts,
+        &mounts,
+    );
+    assert!(
+        answered.is_none(),
+        "a resumed bound copy keeps the bound route's own answer"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  The ordinary bound copy on a branch,
+///  measured for the Git processes and reads the question adds.
+/// Why:
+///  Temporary measurement control for the report.
+#[test]
+fn a_bound_copy_on_a_branch_measure() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-measure", true);
+    publish_a_binding_record(&made);
+    let mounts: ScriptedMountTable = a_table_with_the_clone_at(made.worktree.as_path());
+    let marker: PathBuf = made.root.join("git-starts");
+    let stand_in: PathBuf = made.root.join("counting-git");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec {REAL_GIT} \"$@\"\n",
+        marker.display()
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
+    let facts: CopyFacts = with_a_removal_plan(&made, 0);
+    let syscr = |text: &str| -> u64 {
+        return text
+            .lines()
+            .find_map(|line| {
+                return line
+                    .strip_prefix("syscr: ")
+                    .and_then(|value| return value.trim().parse().ok());
+            })
+            .unwrap_or(0);
+    };
+    let start: String = std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let calibration: String =
+        std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let _ = a_typed_removal_of_git_work_refused_with_mounts(
+        stand_in.as_path(),
+        isolated_overlay().as_slice(),
+        &facts,
+        &mounts,
+    );
+    let done: String = std::fs::read_to_string("/proc/self/io").expect("this process's io counts");
+    let overhead: u64 = syscr(calibration.as_str()).saturating_sub(syscr(start.as_str()));
+    let reads: u64 = syscr(done.as_str())
+        .saturating_sub(syscr(calibration.as_str()))
+        .saturating_sub(overhead);
+    let git_starts: usize = std::fs::read_to_string(marker.as_path())
+        .map(|lines: String| lines.lines().count())
+        .unwrap_or(0);
+    panic!("MEASURE ordinary-branch-bound-copy git_starts={git_starts} read_syscalls={reads}");
 }

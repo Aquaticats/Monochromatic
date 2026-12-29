@@ -361,6 +361,13 @@ fn run_served(
     {
         return ServedAnswer::with_the_name_open(finished);
     }
+    // The Git work a typed removal would leave named by nothing is asked before anything of this route is chosen,
+    // so a mounted bound copy meets the same question before the bound route takes it,
+    // the planned route of an ordinary worktree asks it itself,
+    // and the answer of an unmounted or resumed bound copy stays the bound route's own.
+    if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
+        return refusal;
+    }
     // What: the hold that pauses the service's copy of the worktree between its package folders.
     // Why:  it lives until this served run returns, covering both the removal this program performs and a fallback to
     //       Git, and the kernel drops it when the command process ends.
@@ -415,11 +422,6 @@ fn run_served(
                 code: answer.code,
             });
         }
-    }
-    // The Git work a typed removal would leave named by nothing is asked before anything of this route is chosen, so the
-    // question is the same one the two landed routes ask and no spelling of the command escapes it.
-    if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
-        return refusal;
     }
     // Outside a worktree the wrapper still records ignored entries before handing the command to Git.
     if matches!(facts.identity, WorktreeIdentity::OutsideWorktree) {
