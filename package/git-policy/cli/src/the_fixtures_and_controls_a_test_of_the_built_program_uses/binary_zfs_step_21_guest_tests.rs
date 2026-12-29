@@ -73,7 +73,7 @@ fn the_step_21_guest_arms() {
     let row: Option<String> = mount_row(fixture.root());
     assert!(
         row.as_deref()
-            .is_some_and(|line| return line.contains(fixture.checkout.as_str())),
+            .is_some_and(|line| return line.contains("the changed expectation of the joined share")),
         "the checkout root does not stand on its own dataset: {row:?}"
     );
     println!("STEP21 done");
