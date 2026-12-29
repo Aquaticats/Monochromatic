@@ -1,0 +1,253 @@
+// Running one ZFS guest test that needs a restart on a throwaway GitHub runner.
+//
+// What:  prepares this runner as the guest, builds the library test binary and release binary, builds a rootfs for a
+//        podman container that boots its own systemd against the runner's kernel and OpenZFS module, lays out the step
+//        19 pool inside it, and drives the boot arm's phases across container restarts.
+// Why:  a GitHub runner loses its job on a machine reboot, so the restart is a container stop and start with a fresh
+//        systemd and a fresh pool import from the cache file.
+
+import {
+  resolve,
+} from 'node:path';
+
+import {
+  host,
+} from './host-commands.ts';
+import {
+  prepareThisMachineAsGuest,
+} from './preparing-this-machine-as-the-add-suite-guest.ts';
+import {
+  guest,
+} from './running-a-command-on-the-guest.ts';
+import {
+  attemptPhase,
+  CONTAINER_STEP_TIMEOUT_MS,
+  failingBoot,
+  restartGuest,
+  runStep,
+} from './running-a-restart-guest-phase-on-this-runner.ts';
+import {
+  containerRunArguments,
+  GUEST_CONTAINER,
+  GUEST_RELEASE_BINARY,
+  GUEST_ROOTFS,
+  GUEST_RUNNER_FOLDER,
+  GUEST_TEST_BINARY,
+  INSTALLED_PROGRAM,
+  inContainerCommand,
+  layoutScript,
+  phaseScript,
+  POOL,
+  recordCheckoutScript,
+  rootfsScript,
+  waitForBootScript,
+} from './the-restart-guest-setup-on-this-runner.ts';
+import type {
+  Options,
+} from './the-options-a-guest-run-names.ts';
+
+/**
+ How long this runner's build of the test and release programs may take.
+ */
+const BUILD_TIMEOUT_MS = 1_500_000;
+
+/**
+ The providers a failing boot breaks in order.
+ */
+const FAILING_PROVIDERS: readonly string[] = [
+  'import',
+  'key',
+  'checkout-mount',
+];
+
+/**
+ The first restart number a failing boot takes.
+ */
+const FIRST_FAILING_BOOT_INDEX = 3;
+
+/**
+ Build the test and release programs on this runner and install them where the container reads them.
+
+ @param options - run options
+
+ @throws Error when the cargo build or the install failed
+
+ @example
+ ```ts
+ await buildAndInstallPrograms(options);
+ ```
+ */
+async function buildAndInstallPrograms(options: Options,): Promise<void> {
+  /**
+   The wrapper crate the test and release programs are built from.
+   */
+  const crateDirectory = resolve(
+    options.wrapperCrate,
+    'package/git-policy/cli',
+  );
+  host({
+    options,
+    command: 'sh',
+    args: [
+      '-ec',
+      [
+        'set -eu',
+        'cargo build --locked --bins',
+        'cargo test --lib --locked --features test-only-switches --no-run',
+        String.raw`binary=$(find target/debug/deps -maxdepth 1 -type f -executable -name 'git_policy_cli-*' -printf '%T@ %p\n' | sort --numeric-sort | tail --lines=1 | cut --delimiter=' ' --fields=2-)`,
+        'test -x "$binary"',
+        `install --mode=0755 "$binary" ${GUEST_ROOTFS}/tmp/lib-test-binary`,
+        `install --mode=0755 target/debug/monochromatic-git-policy-cli ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
+      ].join('\n',),
+    ],
+    log: 'restart-build.log',
+    timeoutMs: BUILD_TIMEOUT_MS,
+    workingFolder: crateDirectory,
+  },);
+  await guest({
+    options,
+    script: [
+      'set -eu',
+      `install --directory --mode=0755 ${GUEST_RUNNER_FOLDER}`,
+      `install --mode=0755 ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_TEST_BINARY}`,
+      `install --mode=0755 ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli ${GUEST_RELEASE_BINARY}`,
+      'install --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli',
+      'install --directory --mode=0755 /etc/zfs/zed.d',
+      `install --mode=0755 --owner=root --group=root ${GUEST_RELEASE_BINARY} ${INSTALLED_PROGRAM}`,
+      `ln --symbolic --force ${INSTALLED_PROGRAM} /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`,
+      `rm --force ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
+    ].join('\n',),
+    log: 'restart-install-programs.log',
+    timeout: CONTAINER_STEP_TIMEOUT_MS,
+  },);
+}
+
+/**
+ Run the boot arm's phases on this runner and fail when any phase's test fails.
+
+ @param options - run options naming the log folder and checkout
+
+ @throws Error when the build, layout, restart or one phase's test failed
+
+ @example
+ ```ts
+ await runRestartGuestTestOnThisRunner(options);
+ ```
+ */
+export async function runRestartGuestTestOnThisRunner(options: Options,): Promise<void> {
+  await prepareThisMachineAsGuest(options,);
+  await guest({
+    options,
+    script: rootfsScript(),
+    log: 'restart-rootfs.log',
+    timeout: CONTAINER_STEP_TIMEOUT_MS,
+  },);
+  await buildAndInstallPrograms(options,);
+  /**
+   The failure a restarted phase threw, kept until the container is removed.
+   */
+  const failure = await attemptPhase(async function runPhases(): Promise<void> {
+    await runStep({
+      options,
+      log: 'restart-container-start.log',
+      script: [
+        'set -eu',
+        `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
+        `podman run ${containerRunArguments()
+          .join(' ',)}`,
+        waitForBootScript('boot-1',),
+      ].join('\n',),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    await runStep({
+      options,
+      log: 'restart-layout.log',
+      script: inContainerCommand([
+        layoutScript(),
+        recordCheckoutScript(),
+      ].join('\n',),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    await runStep({
+      options,
+      log: 'restart-phase-install.log',
+      script: inContainerCommand(phaseScript({
+        phase: 'install',
+      },),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    await restartGuest({
+      options,
+      label: 'boot-2',
+      index: 1,
+    },);
+    await runStep({
+      options,
+      log: 'restart-phase-read-healthy-1.log',
+      script: inContainerCommand(phaseScript({
+        phase: 'read',
+        expectation: 'healthy',
+      },),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    await runStep({
+      options,
+      log: 'restart-phase-clone.log',
+      script: inContainerCommand(phaseScript({
+        phase: 'clone',
+        slot: 'one',
+      },),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    await restartGuest({
+      options,
+      label: 'boot-3',
+      index: 2,
+    },);
+    await runStep({
+      options,
+      log: 'restart-phase-read-healthy-2.log',
+      script: inContainerCommand(phaseScript({
+        phase: 'read',
+        expectation: 'healthy',
+        slot: 'one',
+      },),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+    for (const [position, provider,] of FAILING_PROVIDERS.entries()) {
+      await failingBoot({
+        options,
+        provider,
+        index: FIRST_FAILING_BOOT_INDEX + position,
+      },);
+    }
+    await runStep({
+      options,
+      log: 'restart-phase-remove.log',
+      script: inContainerCommand(phaseScript({
+        phase: 'remove',
+      },),),
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+  },);
+  try {
+    await guest({
+      options,
+      script: [
+        'set -eu',
+        `podman stop --time 30 ${GUEST_CONTAINER} 2>/dev/null || true`,
+        `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
+        `LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin zpool export -f ${POOL} || true`,
+      ].join('\n',),
+      log: 'restart-cleanup.log',
+      timeout: CONTAINER_STEP_TIMEOUT_MS,
+    },);
+  }
+  catch (cleanupError) {
+    console.log(`restart guest: cleanup failed: ${String(cleanupError,)}`,);
+  }
+  if (Error.isError(failure,))
+    throw failure;
+  if (failure !== undefined)
+    throw new Error('a restart phase failed with a value that is no error',);
+}

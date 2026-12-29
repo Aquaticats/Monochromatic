@@ -246,6 +246,12 @@ const {
 const {
   runThisMachineAddSuiteCheck,
 } = await import('./the-add-suite-on-this-machine-check.ts');
+/**
+ The restart check a GitHub runner drives the reboot guest test with.
+ */
+const {
+  runRestartGuestTestOnThisRunner,
+} = await import('./running-a-guest-test-that-restarts-on-this-runner.ts');
 
 /**
  The arguments selecting this guest and its work.
@@ -276,6 +282,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   'zfs-add-module': runThisMachineAddSuiteModule,
   'zfs-add-suite-check': runThisMachineAddSuiteCheck,
   'zfs-add-suite': addSuiteStep,
+  'zfs-restart-guest-test': runRestartGuestTestOnThisRunner,
   'zfs-add': step10Step,
   'zfs-add-arm': step10ArmsStep,
   'zfs-add-origin-snapshot-arm': step10OriginSnapshotStep,
