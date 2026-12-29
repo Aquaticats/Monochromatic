@@ -95,6 +95,36 @@ function finished({
 }
 
 /**
+ A `gh api` listing of the release workflow holding the given run identifiers.
+
+ @param runIds - identifiers of the runs the listing holds
+
+ @returns the finished call
+ */
+function releaseRunListing(runIds: readonly number[]): ProgramResult {
+  return answered({ workflow_runs: runIds.map(function runOf(id) {
+    return {
+      id,
+      head_sha: originHead,
+      created_at: '2026-11-11T01:00:30Z',
+    };
+  }) });
+}
+
+/**
+ Whether a call reads the release workflow's runs.
+
+ @param call - program call
+
+ @returns true for that listing
+ */
+function listsReleaseRuns(call: ProgramCall): boolean {
+  return (call.program === 'gh')
+    && (call.args[0] === 'api')
+    && (call.args[1]?.includes(`/actions/workflows/${releaseWorkflow}/runs?`) === true);
+}
+
+/**
  What a checkout whose default branch origin holds completely, and a repository with nothing released and no release
  branch, answer to the dispatch.
 
@@ -141,6 +171,13 @@ function usualWorld(): readonly StandInRule[] {
     {
       when: 'gh repo view',
       answers: [succeeded('o/r\n')],
+    },
+    {
+      when: `actions/workflows/${releaseWorkflow}/runs`,
+      answers: [
+        releaseRunListing([41]),
+        releaseRunListing([42]),
+      ],
     },
     {
       when: '/compare/',
@@ -233,6 +270,7 @@ async function record({
 } = {}) {
   const allCalls: ProgramCall[] = [];
   const printed: string[] = [];
+  const sleeps: number[] = [];
   const stand = standInRunner([
     ...rules,
     ...gitRules(git),
@@ -257,6 +295,9 @@ async function record({
     print: function print(line) {
       printed.push(line);
     },
+    sleep: async function sleep(milliseconds) {
+      sleeps.push(milliseconds);
+    },
   });
   const calls = allCalls.filter(function startsTheWorkflow(call) {
     return (call.program === 'gh') && (call.args[0] === 'workflow');
@@ -271,6 +312,7 @@ async function record({
     calls,
     gateCalls,
     printed,
+    sleeps,
   };
 }
 
@@ -389,14 +431,50 @@ await describe({
           },
         }),
         it({
-          name: 'says so and shows how to list the run when gh printed no address',
+          name: 'finds the run it started when gh printed no address, and shows the wait command',
           fn: async () => {
             const result = await record({
               result: { status: 0, stdout: '✓ Created workflow_dispatch event for crate-release.yml at main\n', stderr: '' },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  releaseRunListing([41]),
+                  releaseRunListing([42]),
+                ],
+              }],
             });
             expect(result.status).toBe(0);
-            expect(result.printed.at(-1)).toContain('RELEASE STARTED, but gh did not print the address of the created run.');
-            expect(result.printed.at(-1)).toContain(`gh run list --workflow=${releaseWorkflow} --limit=1`);
+            const text = result.printed.join('\n');
+            expect(text).toContain('https://github.com/o/r/actions/runs/42');
+            expect(text).not.toContain('/actions/runs/41');
+            expect(text).toContain(`crate-release-await --crate ${options.crate} 42 ${options.to}`);
+            expect(result.printed.at(-1)).toBe('RELEASE STARTED https://github.com/o/r/actions/runs/42');
+          },
+        }),
+        it({
+          name: 'does not ask a lookup read again when GitHub answers no, and reports that the run is unknown',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [{ status: 1, stdout: '', stderr: 'gh: Not Found (HTTP 404)\n' }],
+              }],
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            expect(result.lines.filter(function isLookup(line) {
+              return line.includes('/runs?');
+            })).toHaveLength(1);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed.join('\n')).toContain('UNKNOWN');
+            expect(result.printed.join('\n')).toContain('gh: Not Found (HTTP 404)');
           },
         }),
         it({
@@ -411,6 +489,223 @@ await describe({
             expect(result.printed.some(function isStarted(line) {
               return line.startsWith('RELEASE STARTED');
             })).toBe(false);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            const dispatchAt = result.allCalls.findIndex(function isDispatch(call) {
+              return (call.program === 'gh') && (call.args[0] === 'workflow');
+            });
+            expect(result.allCalls.slice(dispatchAt + 1).filter(listsReleaseRuns)).toEqual([]);
+          },
+        }),
+        it({
+          name: 'does not send the dispatch again when its answer is lost, finds the run it may have started and names it with the wait command',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  releaseRunListing([41]),
+                  releaseRunListing([42]),
+                ],
+              }],
+            });
+            expect(result.status).toBe(0);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            const text = result.printed.join('\n');
+            expect(text).toContain('unknown');
+            expect(text).toContain('https://github.com/o/r/actions/runs/42');
+            expect(text).toContain(`crate-release-await --crate ${options.crate} 42 ${options.to}`);
+            expect(result.printed.at(-1)).toBe('RELEASE STARTED https://github.com/o/r/actions/runs/42');
+          },
+        }),
+        it({
+          name: 'asks a lookup read that got no answer again with growing pauses, so a lost dispatch answer still names the run it started',
+          fn: async () => {
+            const unreachable: ProgramResult = {
+              status: 1,
+              stdout: '',
+              stderr: 'net/http: TLS handshake timeout',
+            };
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  releaseRunListing([41]),
+                  unreachable,
+                  unreachable,
+                  releaseRunListing([42]),
+                ],
+              }],
+            });
+            expect(result.status).toBe(0);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            expect(result.sleeps.length).toBe(2);
+            expect(result.sleeps[0]).toBeGreaterThan(0);
+            expect(result.sleeps[1]).toBe((result.sleeps[0] ?? 0) * 2);
+            expect(result.printed.join('\n')).toContain('https://github.com/o/r/actions/runs/42');
+          },
+        }),
+        it({
+          name: 'says what is unknown and shows the wait command when no run appears after a lost dispatch answer',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": context deadline exceeded\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [answered({ workflow_runs: [] })],
+              }],
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            const lookups = result.lines.filter(function isLookup(line) {
+              return line.includes('/runs?');
+            });
+            expect(lookups.length).toBeGreaterThan(2);
+            expect(result.sleeps.length).toBe(lookups.length - 2);
+            expect(result.sleeps[1]).toBe((result.sleeps[0] ?? 0) * 2);
+            const text = result.printed.join('\n');
+            expect(text).toContain('UNKNOWN');
+            expect(text).toContain(`gh run list --workflow=${releaseWorkflow} --limit=1`);
+            expect(text).toContain(`crate-release-await --crate ${options.crate}`);
+          },
+        }),
+        it({
+          name: 'does not list runs after a dispatch whose answer names the run, and reads the listing once before it',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 0,
+                stdout: 'https://github.com/o/r/actions/runs/42\n',
+                stderr: '',
+              },
+            });
+            const dispatchAt = result.allCalls.findIndex(function isDispatch(call) {
+              return (call.program === 'gh') && (call.args[0] === 'workflow');
+            });
+            expect(result.allCalls.slice(0, dispatchAt).filter(listsReleaseRuns)).toHaveLength(1);
+            expect(result.allCalls.slice(dispatchAt + 1).filter(listsReleaseRuns)).toEqual([]);
+          },
+        }),
+        it({
+          name: 'names no run when a lost dispatch answer lists only an older run that was there before it',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [releaseRunListing([41])],
+              }],
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            const text = result.printed.join('\n');
+            expect(text).not.toContain('/actions/runs/41');
+            expect(text).toContain('UNKNOWN');
+            expect(text).toContain(`gh run list --workflow=${releaseWorkflow} --limit=1`);
+          },
+        }),
+        it({
+          name: 'names the new run when it appears on the second look after the older run',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  releaseRunListing([41]),
+                  releaseRunListing([41]),
+                  releaseRunListing([41, 42]),
+                ],
+              }],
+            });
+            expect(result.status).toBe(0);
+            expect(result.lines.filter(function isDispatch(line) {
+              return line.includes('gh workflow run');
+            })).toHaveLength(1);
+            expect(result.sleeps.length).toBe(1);
+            expect(result.sleeps[0]).toBeGreaterThan(0);
+            const text = result.printed.join('\n');
+            expect(text).toContain('https://github.com/o/r/actions/runs/42');
+            expect(text).not.toContain('/actions/runs/41');
+          },
+        }),
+        it({
+          name: 'names no older run when gh printed no address and the listing holds only that older run',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 0,
+                stdout: '✓ Created workflow_dispatch event for crate-release.yml at main\n',
+                stderr: '',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [releaseRunListing([41])],
+              }],
+            });
+            expect(result.status).toBe(0);
+            const text = result.printed.join('\n');
+            expect(text).not.toContain('/actions/runs/41');
+            expect(text).toContain(`gh run list --workflow=${releaseWorkflow} --limit=1`);
+          },
+        }),
+        it({
+          name: 'says the run cannot be told when the listing before the dispatch got no answer',
+          fn: async () => {
+            const result = await record({
+              result: {
+                status: 1,
+                stdout: '',
+                stderr: 'Post "https://api.github.com/repos/o/r/actions/workflows/crate-release.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout\n',
+              },
+              rules: [{
+                when: `actions/workflows/${releaseWorkflow}/runs`,
+                answers: [
+                  {
+                    status: 1,
+                    stdout: '',
+                    stderr: 'net/http: TLS handshake timeout',
+                  },
+                  releaseRunListing([42]),
+                ],
+              }],
+            });
+            expect(result.status).toBe(failureExitCode);
+            const text = result.printed.join('\n');
+            expect(text).toContain('cannot be told');
+            expect(text).toContain(`gh run list --workflow=${releaseWorkflow} --limit=1`);
+            expect(text).not.toContain('/actions/runs/42');
           },
         }),
         //region Origin containment before the dispatch
@@ -434,7 +729,8 @@ await describe({
                   'merge-base',
                   'rev-parse',
                 ]);
-                expect(result.allCalls.at(-1)?.args[0]).toBe('workflow');
+                expect(result.allCalls.at(-1)?.args[0]).toBe('api');
+                expect(result.calls.at(-1)?.args[0]).toBe('workflow');
                 expect(result.allCalls.every(function inRoot(call) {
                   return call.cwd === options.root;
                 })).toBe(true);

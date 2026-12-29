@@ -321,6 +321,29 @@ impl Stops {
     }
 
     /// What:
+    ///  Hold one step of a control add until `until` stands.
+    /// Why:
+    ///  A control inside the process arms the hold without changing the process environment,
+    ///  and the add waits at that step until the control releases it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const stops = Stops.holding('restore', releasePath);
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn holding(
+        step: &str,
+        until: &std::path::Path,
+    ) -> Stops {
+        return Stops {
+            step: None,
+            hold_step: Some(String::from(step)),
+            hold_until: Some(until.to_path_buf()),
+            hold_consume: false,
+        };
+    }
+
+    /// What:
     ///  Wait at `step` until the control's release file stands,
     ///  when a control named this step.
     /// Why:

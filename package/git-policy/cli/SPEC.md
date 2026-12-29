@@ -11249,6 +11249,49 @@ of which the two that rewrite link layouts in place are the service's work whene
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
+  Before the add answers,
+  it groups the tracked manifest directories by the `.cargo/config` and `.cargo/config.toml` files that exist in their ancestors,
+  from the directory itself up to the root of the file system.
+  Only whether such a file exists is asked,
+  never what it says.
+  When the command's environment sets `CARGO_TARGET_DIR`,
+  `CARGO_BUILD_TARGET_DIR`,
+  `CARGO_BUILD_BUILD_DIR` or `CARGO_HOME`,
+  every group is settled before the answer,
+  because the service's look runs with its own environment and could find another build directory.
+  A workspace whose path leaves the worktree through a link,
+  whose configuration look fails,
+  or that lies under a worktree with a `Cargo.toml` above it,
+  is put in the group settled before the answer.
+  For each remaining group the add starts `cargo metadata` for one workspace of the group before the answer,
+  side by side when there are several groups,
+  with the environment and the directory that command gets today.
+  If that answer names a workspace root inside the worktree and a build directory provably outside it,
+  the whole group goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
+  and the manifest directories of those groups,
+  which the commit service claims and drains after the add has answered:
+  the service reads those workspaces with `cargo metadata`,
+  decides their plans,
+  moves or cleans what a plan needs,
+  and fills the build directories the plans chose in the same job.
+  Before the service repairs a workspace,
+  its build directory must be provably outside the worktree by the same check the add uses;
+  a workspace whose directory is not provably outside is left alone,
+  and one line in the service's journal names the workspace and that directory.
+  If the answer names a build directory inside the worktree,
+  or has a `..` component,
+  or Cargo refuses,
+  or the answer cannot be read,
+  the whole group is settled before the answer
+  and its workspaces are read by `cargo metadata` and repaired or handed to the filling exactly as before.
+  When no service takes that record,
+  the add makes that look itself before it answers,
+  as it does for the relink record,
+  and settles or removes the record after its own look.
+  A removal that comes while the service looks holds the claimed record exclusively,
+  and the service pauses before the next workspace's work exactly as the filling pauses before the next folder (`CopyPause`).
+  The line the add prints for a look the service holds names the record and the queue's states,
+  and counts no workspaces it has not looked at.
   `cargo metadata --locked --offline --no-deps` names the workspace root,
   its members,
   its `build_directory` and its `target_directory`;

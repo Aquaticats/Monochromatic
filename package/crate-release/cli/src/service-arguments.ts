@@ -264,6 +264,48 @@ export function buildReleaseAssetsArguments({
 }
 
 /**
+ Command line that goes on waiting for one release run.
+
+ @param crate - crate name
+
+ @param version - version being released
+
+ @param runId - numeric run identifier, or a placeholder when it is not known
+
+ @param repo - `owner/name` of the repository, when one was named
+
+ @returns the command a person can paste to wait for the run
+
+ @example
+ ```ts
+ buildAwaitCommandLine({ crate: 'c', version: '1.0.0', runId: '123' });
+ ```
+ */
+export function buildAwaitCommandLine({
+  crate,
+  version,
+  runId,
+  repo,
+}: {
+  readonly crate: string;
+  readonly version: string;
+  readonly runId: string;
+  readonly repo?: string;
+}): string {
+  return [
+    'crate-release-await',
+    '--crate',
+    crate,
+    ...(repo === undefined ? [] : [
+      '--repo',
+      repo,
+    ]),
+    runId,
+    version,
+  ].join(' ');
+}
+
+/**
  Address of one version of a crate in the crates.io API.
 
  @param crateName - crate name

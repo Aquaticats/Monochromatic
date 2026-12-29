@@ -1,4 +1,7 @@
+import { setTimeout as sleepFor } from 'node:timers/promises';
+
 import {
+  dispatchedRunLookupBoundSeconds,
   failureExitCode,
   ghProgram,
   originRemote,
@@ -11,12 +14,20 @@ import {
 } from './dispatch-gate.ts';
 import type { DispatchOptions } from './dispatch-options.ts';
 import { formatCommandLine } from './command-line.ts';
+import {
+  dispatchGotNoAnswer,
+  findRunAfterDispatch,
+  readRunsBeforeDispatch,
+  runAddressOf,
+} from './dispatched-release-run-lookup.ts';
 import { CrateReleaseError } from './error.ts';
+import { failureReason } from './follow-run.ts';
 import { fetchOriginBranch } from './origin-branch-fetch.ts';
 import {
   checkOriginContainment,
   refusalLines,
 } from './origin-containment.ts';
+import { describeDuration } from './publish-results.ts';
 import { prepareReleaseBranches } from './release-branches-prepare.ts';
 import {
   assertReleasable,
@@ -27,7 +38,10 @@ import type {
   ProgramCall,
   ProgramResult,
 } from './run-program.ts';
-import { buildReleaseDispatchArguments } from './service-arguments.ts';
+import {
+  buildAwaitCommandLine,
+  buildReleaseDispatchArguments,
+} from './service-arguments.ts';
 
 /**
  Runs one program call to completion and reports how it ended.
@@ -117,6 +131,7 @@ export async function dispatchRelease({
   runGate = run,
   assertSource,
   print,
+  sleep = sleepFor,
 }: {
   readonly options: DispatchOptions;
   readonly generation: number;
@@ -128,6 +143,7 @@ export async function dispatchRelease({
   readonly runGate?: DispatchRunner;
   readonly assertSource?: (commit: string) => Promise<void>;
   readonly print: (line: string) => void;
+  readonly sleep?: (milliseconds: number) => Promise<void>;
 }): Promise<number> {
   // The workflow releases a commit of origin, and a published crate version can never be taken back, so nothing is
   // dispatched until origin's branch is fetched, and, for a release of its head, until it is known to hold every local
@@ -236,6 +252,15 @@ export async function dispatchRelease({
     }),
     cwd: options.root,
   };
+  /**
+   The release workflow runs that were listed before the dispatch, so a run listed afterwards counts only when this
+   listing did not hold it.
+   */
+  const runsBefore = await readRunsBeforeDispatch({
+    options,
+    branch: origin.branch,
+    run,
+  });
   print(`$ ${formatCommandLine(call)}`);
   /**
    How `gh` ended.
@@ -249,10 +274,6 @@ export async function dispatchRelease({
     text: result.stderr,
     print
   });
-  if (result.status !== 0) {
-    print(`FAILED ${releaseWorkflow} was not started (gh exited ${String(result.status)})`);
-    return failureExitCode;
-  }
   /**
    The address of the created run, when `gh` printed one.
    */
@@ -261,9 +282,115 @@ export async function dispatchRelease({
    What the run does, for the line that reports it.
    */
   const kind = options.dryRun ? 'RELEASE DRY RUN STARTED' : 'RELEASE STARTED';
-  if (address.found)
-    print(`${kind} ${address.value}`);
+
+  /**
+   Build the wait command for a found run.
+
+   @param runId - numeric run identifier, or a placeholder when it is not known
+
+   @returns the command a person can paste to wait for the run
+   */
+  function waitCommandOf(runId: string): string {
+    return buildAwaitCommandLine({
+      crate: options.crate,
+      version: options.to,
+      runId,
+      ...(options.repo === undefined ? {} : { repo: options.repo }),
+    });
+  }
+
+  if (result.status === 0) {
+    if (address.found) {
+      print(`${kind} ${address.value}`);
+      return 0;
+    }
+    /**
+     The run found after `gh` printed no address.
+     */
+    const looked = await findRunAfterDispatch({
+      options,
+      branch: origin.branch,
+      run,
+      sleep,
+      print,
+      before: runsBefore,
+    });
+    if (looked.found) {
+      /**
+       The found run.
+       */
+      const found = looked.value;
+      /**
+       The found run's address.
+       */
+      const runAddress = runAddressOf({
+        run: found,
+        repo: subject.repo,
+      });
+      print(`gh printed no run address (${address.reason})`);
+      print(`Wait for it with: ${waitCommandOf(found.runId)}`);
+      print(`${kind} ${runAddress}`);
+      return 0;
+    }
+    if (runsBefore.found)
+      print(`${kind}, but ${address.reason} No ${releaseWorkflow} run appeared on ${origin.branch} within ${describeDuration(dispatchedRunLookupBoundSeconds)}: ${looked.reason}`);
+    else
+      print(`${kind}, but ${address.reason} ${looked.reason}`);
+    print(`List it with: gh run list --workflow=${releaseWorkflow} --limit=1`);
+    print(`then wait with: ${waitCommandOf('<run>')}`);
+    return 0;
+  }
+  if (!dispatchGotNoAnswer(result)) {
+    print(`FAILED ${releaseWorkflow} was not started (gh exited ${String(result.status)})`);
+    return failureExitCode;
+  }
+  /**
+   The run found after the dispatch answer was lost.
+   */
+  const looked = await findRunAfterDispatch({
+    options,
+    branch: origin.branch,
+    run,
+    sleep,
+    print,
+    before: runsBefore,
+  });
+  if (looked.found) {
+    /**
+     The found run.
+     */
+    const found = looked.value;
+    /**
+     The found run's address.
+     */
+    const runAddress = runAddressOf({
+      run: found,
+      repo: subject.repo,
+    });
+    print(
+      `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
+        failureReason(result)
+      }). Found run ${runAddress} created ${found.createdAt}, which may be the one dispatched.`,
+    );
+    print(`Wait for it with: ${waitCommandOf(found.runId)}`);
+    print(`${kind} ${runAddress}`);
+    return 0;
+  }
+  if (runsBefore.found)
+    print(
+      `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
+        failureReason(result)
+      }) and no run appeared on ${origin.branch} within ${
+        describeDuration(dispatchedRunLookupBoundSeconds)
+      }: ${looked.reason}`,
+    );
   else
-    print(`${kind}, but ${address.reason} List it with: gh run list --workflow=${releaseWorkflow} --limit=1`);
-  return 0;
+    print(
+      `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
+        failureReason(result)
+      }). ${looked.reason}`,
+    );
+  print(`List it with: gh run list --workflow=${releaseWorkflow} --limit=1`);
+  print(`then wait with: ${waitCommandOf('<run>')}`);
+  return failureExitCode;
 }

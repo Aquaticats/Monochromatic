@@ -28,6 +28,9 @@ use crate::remote_try_reds::{
 };
 use crate::remote_try_verdict::try_verdict_of;
 
+/// The library package whose red package line the verdict must list.
+const RED_PACKAGE: &str = "package/fix-packages-after-copying-a-folder/core-rust";
+
 /// Lines copied from a real whole run of 2026-12-27.
 const REAL_TESTS_LOG: &str = include_str!("../fixtures/rented-try/try-tests-red.txt");
 /// Lines copied from a real whole run of 2026-12-27.
@@ -472,6 +475,53 @@ fn a_whole_log_requires_the_container_tests_to_have_run() {
         "{:?}",
         verdict.problems
     );
+}
+
+#[test]
+fn a_red_format_step_of_a_changed_package_is_named_in_the_verdict() {
+    let log: String = format!(
+        "COMMIT abc\nFMT 0\nFMT 1 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nCLIPPY 0\nCLIPPY 0 {RED_PACKAGE}\nEND 0\n"
+    );
+    let report: LogReport = log_report_of(log.as_str());
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(
+        verdict.problems.iter().any(|problem| {
+            return problem.contains(RED_PACKAGE) && problem.contains("rustfmt");
+        }),
+        "{:?}",
+        verdict.problems
+    );
+}
+
+#[test]
+fn a_red_clippy_step_of_a_changed_package_is_named_in_the_verdict() {
+    let log: String = format!(
+        "COMMIT abc\nFMT 0\nFMT 0 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nCLIPPY 0\nCLIPPY 1 {RED_PACKAGE}\nEND 0\n"
+    );
+    let report: LogReport = log_report_of(log.as_str());
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
+    assert!(!verdict.ok);
+    assert!(
+        verdict.problems.iter().any(|problem| {
+            return problem.contains(RED_PACKAGE) && problem.contains("Clippy");
+        }),
+        "{:?}",
+        verdict.problems
+    );
+}
+
+#[test]
+fn a_green_changed_package_step_keeps_the_verdict_green() {
+    let log: String = format!(
+        "COMMIT abc\nFMT 0\nFMT 0 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nFETCH 0 {RED_PACKAGE}\nCLIPPY 0\nCLIPPY 0 {RED_PACKAGE}\nEND 0\n"
+    );
+    let report: LogReport = log_report_of(log.as_str());
+    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
+    assert!(verdict.ok, "{:?}", verdict.problems);
 }
 
 #[test]
