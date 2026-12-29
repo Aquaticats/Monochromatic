@@ -66,7 +66,7 @@ use std::path::{
 
 /// What:
 ///  Take back at a service start every landed sweep of the repositories this service watches
-///  whose holder is gone or whose holder cannot be judged and whose lease ran out.
+///  whose claimant is proven gone or is not running and whose lease ran out.
 /// Why:
 ///   A service killed while it held a landed sweep leaves the item claimed,
 ///  and the next service begins it rather than waiting a whole lease;

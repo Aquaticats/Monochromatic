@@ -211,8 +211,8 @@ pub(crate) fn requeue_expired_reporting_telling(
 }
 
 /// What:
-///  Return every claim of an id starting `prefix` whose holder is proven gone,
-///  or whose holder cannot be judged and whose lease ran out,
+///  Return every claim of an id starting `prefix` whose claimant is proven gone,
+///  or whose claimant is not running and whose lease ran out,
 ///  at a service start,
 ///  or to `failed` when its tries run out.
 /// Why:
@@ -243,8 +243,8 @@ pub(crate) fn requeue_claims_matching_at_start(
             };
             let expired: bool = match holder {
                 Claimant::Gone => true,
-                Claimant::Runs | Claimant::PushRuns => false,
-                Claimant::Unjudged => {
+                Claimant::Runs => false,
+                Claimant::PushRuns | Claimant::Unjudged => {
                     let stamp: ClaimTime = stamp_of_entry(name.as_str(), modified);
                     now.is_past_the_boot_of(&stamp) || now.elapsed_since(&stamp) > CLAIM_LEASE
                 }
