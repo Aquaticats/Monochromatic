@@ -8023,6 +8023,493 @@ fn a_tie_keeps_both_worktrees_across_a_later_landing_with_one_notice_and_one_doc
 }
 
 /// What:
+///  Run the service's landed sweep for one merge just made,
+///  through the durable record its merge writes,
+///  and answer the service journal lines it logged.
+/// Why:
+///  A control reads what the service records,
+///  including the lines it says about a kept worktree.
+fn sweep_merge_as_the_service(
+    common_dir: &Path,
+    receiving: &Path,
+    landed_branch: &str,
+    before: &str,
+    after: &str,
+    registered_before: &RegisteredBefore,
+    proc_root: &Path,
+) -> Vec<String> {
+    let context = git_context();
+    let lineage: Lineage<'_> = Lineage::read(&context, common_dir);
+    let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge_with_reasons(
+        &context,
+        receiving,
+        common_dir,
+        before,
+        after,
+        landed_branch,
+        &lineage,
+    )
+    .expect("the landed candidates");
+    let candidates: Vec<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate> = found
+        .into_iter()
+        .map(|one| {
+            return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: one.landing.reference,
+                tip: one.landing.tip,
+                kept_reason: one.kept_reason,
+            };
+        })
+        .collect();
+    let sweep_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: landed_branch.to_owned(),
+        before: before.to_owned(),
+        after: after.to_owned(),
+        source_root: Some(receiving.to_path_buf()),
+        candidates,
+        registered_before: registered_before.admins(),
+    };
+    let item = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        common_dir,
+        &sweep_record,
+    )
+    .expect("the sweep record");
+    let mut verdict: Option<Verdict> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        verdict = Some(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+                Some(&context),
+                &item,
+                proc_root,
+            ),
+        );
+    });
+    assert_eq!(verdict, Some(Verdict::Done), "the sweep finishes");
+    return entries
+        .into_iter()
+        .map(|entry| return entry.message)
+        .collect();
+}
+
+/// What:
+///  A worktree kept for a tip whose maker could not be told keeps its new record
+///  when its branch commits again and a later landing cannot tell its maker either.
+/// Why:
+///  The retry pass read the earlier record before the candidate pass wrote the new one,
+///  and treating the earlier record's older tip as a move deleted the new record,
+///  so doctor stopped listing the worktree and the sweep said somebody began to work there again.
+#[test]
+fn a_kept_worktree_kept_again_for_its_tip_keeps_its_record_and_doctor_line() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("maker-tie-new-commit-kept-again");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let feature: PathBuf = root.join("feature");
+    let task: PathBuf = root.join("task");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            feature.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "task",
+            task.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    record(common.as_path(), feature.as_path()).expect("feature's add record");
+    record(common.as_path(), task.as_path()).expect("task's add record");
+    commit_in(feature.as_path(), "feature.txt", "the feature's own work\n");
+    let first_tip: String = head_of(feature.as_path()).trim().to_owned();
+    git(task.as_path(), &["reset", "--hard", "--quiet", "feature"]);
+    set_reflog_second(
+        common.as_path(),
+        "feature",
+        first_tip.as_str(),
+        1_798_493_100,
+    );
+    set_reflog_second(common.as_path(), "task", first_tip.as_str(), 1_798_493_100);
+    let before: String = head_of(main.as_path());
+    let seen_before: RegisteredBefore =
+        registered_before(common.as_path()).expect("the registrations before the merge");
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let after: String = head_of(main.as_path());
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    let first_log: Vec<String> = sweep_merge_as_the_service(
+        common.as_path(),
+        main.as_path(),
+        "main",
+        before.trim(),
+        after.trim(),
+        &seen_before,
+        table.as_path(),
+    );
+    assert!(
+        first_log
+            .iter()
+            .all(|line| return !line.contains("somebody began to work there again")),
+        "the first tie keeps both worktrees without saying they were worked in: {first_log:?}"
+    );
+    let first_notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+        common.as_path(),
+    );
+    for notice in &first_notices {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
+            common.as_path(),
+            notice,
+        );
+    }
+    let _first_words: Vec<String> = shown_notices(first_notices);
+    commit_in(
+        feature.as_path(),
+        "second.txt",
+        "the feature's next commit\n",
+    );
+    let second_tip: String = head_of(feature.as_path()).trim().to_owned();
+    let rival: PathBuf = root.join("rival");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "rival",
+            rival.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    record(common.as_path(), rival.as_path()).expect("rival's add record");
+    git(rival.as_path(), &["reset", "--hard", "--quiet", "feature"]);
+    set_reflog_second(
+        common.as_path(),
+        "feature",
+        second_tip.as_str(),
+        1_798_493_200,
+    );
+    set_reflog_second(
+        common.as_path(),
+        "rival",
+        second_tip.as_str(),
+        1_798_493_200,
+    );
+    let second_before: String = head_of(main.as_path());
+    let second_seen: RegisteredBefore =
+        registered_before(common.as_path()).expect("the registrations before the next merge");
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let second_after: String = head_of(main.as_path());
+    let second_log: Vec<String> = sweep_merge_as_the_service(
+        common.as_path(),
+        main.as_path(),
+        "main",
+        second_before.trim(),
+        second_after.trim(),
+        &second_seen,
+        table.as_path(),
+    );
+    assert!(
+        second_log
+            .iter()
+            .all(|line| return !line.contains("somebody began to work there again")),
+        "the next tie keeps the worktree without saying somebody worked there: {second_log:?}"
+    );
+    let second_notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+        common.as_path(),
+    );
+    for notice in &second_notices {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
+            common.as_path(),
+            notice,
+        );
+    }
+    let second_words: Vec<String> = shown_notices(second_notices);
+    assert!(
+        second_words
+            .iter()
+            .all(|line| return !line.contains("somebody began to work there again")),
+        "the notice names no work that did not happen: {second_words:?}"
+    );
+    let doctor: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
+        common.as_path(),
+    );
+    let feature_word: String = feature.display().to_string();
+    let feature_line: &str = doctor
+        .lines()
+        .find(|line| return line.contains(feature_word.as_str()))
+        .unwrap_or_else(|| return panic!("doctor still lists the worktree: {doctor}"));
+    assert!(
+        feature_line.contains("feature or rival"),
+        "doctor lists the new reason: {feature_line}"
+    );
+    assert!(
+        !doctor.contains("somebody began to work there again"),
+        "doctor says nobody began to work there again: {doctor}"
+    );
+    let kept = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        common.as_path(),
+    );
+    let record_of_feature = kept
+        .iter()
+        .find(|one| return one.worktree == feature)
+        .expect("the worktree keeps its record");
+    assert_eq!(
+        record_of_feature.tip, second_tip,
+        "the record names the new tip"
+    );
+    assert!(
+        record_of_feature
+            .tip_kept_reason
+            .as_deref()
+            .is_some_and(|why| return why.contains("feature or rival")),
+        "the record names the new reason: {record_of_feature:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A worktree kept because another branch builds on its new tip keeps its new record
+///  when the passing sweep's retry pass still holds the earlier record of its older tip.
+/// Why:
+///  The builder keep wrote its record before the retry pass,
+///  and a retry that deleted by name removed it and said somebody began to work there again.
+#[test]
+fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-kept-builder-new-commit");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let older: PathBuf = root.join("older");
+    let gate: PathBuf = root.join("gate");
+    let child: PathBuf = root.join("child");
+    git(main.as_path(), &["branch", "older", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            older.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "gate",
+            gate.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    record(common.as_path(), gate.as_path()).expect("the gate worktree's record");
+    commit_in(gate.as_path(), "gate.txt", "the gate's work\n");
+    let earlier_tip: String = head_of(gate.as_path()).trim().to_owned();
+    let registration: PathBuf = admin_of(gate.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        gate.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity of the gate worktree");
+    let earlier = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: gate.clone(),
+        registration,
+        identity,
+        branch: String::from("refs/heads/gate"),
+        destination: String::from("older"),
+        tip: earlier_tip,
+        landed_commit: None,
+        source_root: Some(older.clone()),
+        notice: None,
+        tip_kept_reason: None,
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        common.as_path(),
+        &earlier,
+    )
+    .expect("the earlier kept record");
+    commit_in(gate.as_path(), "gate2.txt", "the gate's next work\n");
+    let next_tip: String = head_of(gate.as_path()).trim().to_owned();
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "child",
+            child.to_str().expect("a UTF-8 fixture path"),
+            "gate",
+        ],
+    );
+    record(common.as_path(), child.as_path()).expect("the child worktree's record");
+    commit_in(child.as_path(), "child.txt", "work built on the gate\n");
+    let before: String = head_of(older.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: gate.clone(),
+    });
+    git(older.as_path(), &["merge", "--quiet", "--ff-only", "gate"]);
+    let after: String = head_of(older.as_path());
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    let logged: Vec<String> = sweep_merge_as_the_service(
+        common.as_path(),
+        older.as_path(),
+        "older",
+        before.trim(),
+        after.trim(),
+        &registered_before,
+        table.as_path(),
+    );
+    assert!(
+        logged
+            .iter()
+            .all(|line| return !line.contains("somebody began to work there again")),
+        "the builder keep says nobody began to work there: {logged:?}"
+    );
+    let notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+        common.as_path(),
+    );
+    for notice in &notices {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
+            common.as_path(),
+            notice,
+        );
+    }
+    let words: Vec<String> = shown_notices(notices);
+    assert!(
+        words
+            .iter()
+            .all(|line| return !line.contains("somebody began to work there again")),
+        "the notice names no work that did not happen: {words:?}"
+    );
+    let doctor: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
+        common.as_path(),
+    );
+    let gate_word: String = gate.display().to_string();
+    let gate_line: &str = doctor
+        .lines()
+        .find(|line| return line.contains(gate_word.as_str()))
+        .unwrap_or_else(|| return panic!("doctor still lists the worktree: {doctor}"));
+    assert!(
+        gate_line.contains("refs/heads/child") && gate_line.contains("still built on"),
+        "doctor lists the builder reason: {gate_line}"
+    );
+    let kept = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        common.as_path(),
+    );
+    let record_of_gate = kept
+        .iter()
+        .find(|one| return one.worktree == gate)
+        .expect("the worktree keeps its record");
+    assert_eq!(record_of_gate.tip, next_tip, "the record names the new tip");
+    remove(root.as_path());
+}
+
+/// What:
+///  The retry pass deletes a record only when it is the one it read.
+/// Why:
+///  A newer record written for the same worktree after the pass read the earlier one
+///  is another sweep's statement and is not the pass's to delete.
+#[test]
+fn a_retry_only_deletes_the_record_it_read() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let landed: Landed = a_repository_with_a_worktree("landed-retry-record-read");
+    let registration: PathBuf = admin_of(landed.worktree.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        landed.worktree.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity of the worktree");
+    let earlier = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: landed.worktree.clone(),
+        registration: registration.clone(),
+        identity: identity.clone(),
+        branch: String::from("refs/heads/feature"),
+        destination: String::from("main"),
+        tip: String::from("0000000000000000000000000000000000000000"),
+        landed_commit: None,
+        source_root: Some(landed.main.clone()),
+        notice: None,
+        tip_kept_reason: Some(String::from("the earlier reason")),
+    };
+    let current_tip: String = head_of(landed.worktree.as_path()).trim().to_owned();
+    let newer = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        tip: current_tip,
+        tip_kept_reason: Some(String::from("the newer reason")),
+        ..earlier.clone()
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        landed.common.as_path(),
+        &newer,
+    )
+    .expect("the newer record stands on disk");
+    let context = git_context();
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let place: LandedPlace<'_> = place_of(
+        &landed,
+        &context,
+        &registered_before,
+        table.as_path(),
+        landed.common.as_path(),
+    );
+    let lineage: Lineage<'_> = Lineage::read(&context, landed.common.as_path());
+    let registered =
+        registered_worktrees(landed.common.as_path()).expect("the registered worktrees");
+    let control = LandedSweepControl::none();
+    let already_looked: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    let progress = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepProgress {
+        control: &control,
+        already_looked: &already_looked,
+        sweep_id: None,
+    };
+    let examined_this_sweep: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    let mut sweep: LandedSweep = LandedSweep::default();
+    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_remembered_worktrees::retry_remembered(
+        &place,
+        &no_service_answers,
+        &[earlier],
+        registered.as_slice(),
+        &examined_this_sweep,
+        &lineage,
+        &mut sweep,
+        &progress,
+    );
+    let kept = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        landed.common.as_path(),
+    );
+    assert_eq!(
+        kept,
+        vec![newer],
+        "the newer record is not the one the retry read, so it stays"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
 ///  After the maker's branch is deleted,
 ///  a later landing leaves the taker's worktree alone.
 /// Why:

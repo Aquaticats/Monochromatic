@@ -66,7 +66,7 @@ use std::path::Path;
 /// function sayWhatAPlainAddCopies(invocation: Invocation, args: string[], stderr: Writable): void;
 /// ```
 #[cfg(unix)]
-fn say_what_a_plain_add_copies(
+pub(super) fn say_what_a_plain_add_copies(
     invocation: &Invocation,
     arguments: &[OsString],
     stderr: &mut impl Write,
