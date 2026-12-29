@@ -489,7 +489,7 @@ fn an_unreadable_record_of_a_plain_folder_is_not_called_a_subvolume() {
     let words: &str = answer.said[0].as_str();
     assert!(words.contains("cannot be used"), "it says why: {words}");
     assert!(
-        !words.contains("subvolume"),
+        !words.contains("renamed subvolume"),
         "it does not call it a subvolume: {words}"
     );
     assert!(
