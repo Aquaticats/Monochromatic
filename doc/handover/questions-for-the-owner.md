@@ -35,9 +35,8 @@ Entries that left this file are kept whole:
 Its changes are on `main`,
 and the run of `main` that tests them is green since 2026-12-29 15:16
 ([52601471948](https://github.com/Aquaticats/Monochromatic/actions/runs/52601471948)).
-A reading of the whole version then found two faults in the backup of branches,
-which came with this version.
-Both get mended first;
+A reading of the whole version then found faults that came with it.
+They get mended first;
 a yes given now is used once the mends are on `main` and its run is green.
 
 What it brings:
@@ -68,11 +67,24 @@ What it brings:
 
 What gets mended first:
 
+- A typed removal of a worktree can wait up to 50 seconds for another removal of the same worktree,
+  and does not look again afterwards.
+  A file written in that time would be deleted with the worktree.
+- A typed removal also waits behind the command that takes a removal back,
+  and then removes the worktree that command has just restored.
+- An older version that still runs beside the new one cannot read who is removing a worktree,
+  and advises deleting that note by hand.
+- After a restart of the computer at the wrong moment,
+  the folder of a removed ordinary worktree stays on the disk.
 - When `origin` already holds a branch of the same name that the local branch never had,
   the backup merges it into the local branch by itself.
 - When a branch follows another remote than `origin`,
   the backup goes to that remote,
   though the answer of 2026-12-29 names only `origin`.
+
+All of them were read in the source;
+none has been met in use,
+because the installed version 151 does not have these parts.
 
 What is not known:
 why one test of the cleanup was red once on 2026-12-29.
@@ -82,11 +94,11 @@ An agent looks for the cause.
 
 Choices:
 
-- Release and install as soon as both mends are on a green `main`.
+- Release and install as soon as these mends are on a green `main`.
   For it:
   removals,
   backups and the background work get better,
-  and the two faults never reach this computer.
+  and the listed faults never reach this computer.
   Against it:
   if the agent finds a fault behind the red test,
   its mend needs one more version.
@@ -98,7 +110,7 @@ Choices:
   and version 151 keeps its two known faults meanwhile.
 
 Ranking:
-release after the two mends > wait,
+release after these mends > wait,
 because waiting does not make the installed version any safer.
 
 ## May the part of the Git program that runs as root be updated
