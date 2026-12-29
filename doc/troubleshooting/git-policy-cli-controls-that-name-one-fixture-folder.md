@@ -113,3 +113,37 @@ and left the rest of its pre-existing btrfs failures as they were.
 - A folder a killed run leaves is no longer met by a later run of another process number,
   so a fixture root collects those until something sweeps it:
   that was already true of every fixture name that only one control writes.
+
+## A later run with the same process number
+
+The sentence about another process number left one case open,
+and it came true at GitHub on 2026-12-29:
+[the run of `main` at `280d59e99af`](https://github.com/Aquaticats/Monochromatic/actions/runs/52585420922) was red in three controls of the staging folder,
+and none of them concerned the change that run was for.
+
+- `staging_claim_preparation::tests::a_claim_whose_attempt_is_still_at_work_is_not_taken` read a record
+  "written by process 77788 in the PID namespace pid:[4026532239],
+  which is not this one,
+  and it is 48 minutes old".
+- `staging_claim_preparation::tests::a_symlink_cannot_redirect_the_staging_claim` could not make its folder:
+  `Os { code: 17, kind: AlreadyExists }`.
+- `staging_cleanup::tests::a_failed_or_partial_mount_table_keeps_the_entire_staging_record`
+  got `Removed { record: true, claim: true }` where the folder had to be kept.
+  Its first step reads a mount table that must be missing,
+  and its last step writes a whole one at that place and leaves it there.
+
+The machines that run the crate tests there keep `~/.cargo/build` on a cache volume from run to run
+(`.github/actions/namespace-machine-setup/action.yml`),
+the fixture root stands inside it,
+and every machine starts counting processes anew.
+So a process could get the number an earlier run's process had,
+and `fixture_root` took `process-<number>` as it stood.
+
+A process now makes its folder instead of taking one
+(`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/the_folder_a_process_makes_its_fixtures_in.rs`):
+an empty one of that name is made anew,
+and beside one that holds something it makes `process-<number>-2` and so on.
+Nothing an earlier process left is changed or removed.
+Two processes with one number that run at the same time in two PID namespaces over one root
+can still meet on a name while neither has written anything;
+that was so before.
