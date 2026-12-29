@@ -185,8 +185,38 @@ pub(super) fn a_set_aside_clones_unforced_removal_sentence(slot: &str) -> String
 }
 
 /// What:
-///  The sentence one refusal prints where the clone bound to the slot is unmounted,
-///  so nothing reads whether its worktree holds changes this removal would destroy.
+///  The sentence one unforced removal of a mounted clone prints when its worktree keeps files a worktree add
+///  set aside because somebody wrote them during the fill.
+/// Why:
+///  The trash is ignored,
+///  so real Git would delete the only copy without a word;
+///  the refusal names the entries and real Git's own forced command,
+///  as the typed removal of an ordinary worktree does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = writtenTrashFilesSentence('one', 'it holds files ...');
+/// ```
+pub(super) fn written_trash_files_sentence(
+    slot: &str,
+    reason: &str,
+) -> String {
+    // What: the slot quoted as a shell reads one word back.
+    // Why:  the sentence prints a command a person copies, so a path with a space or a quote stays one operand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quotedSlot = shellQuote(slot);
+    // ```
+    let quoted_slot: String =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(slot.as_bytes());
+    return format!(
+        "monochromatic-git-policy-cli: the worktree at the slot `{slot}` cannot be removed: {reason}. Nothing was removed and Git did not run. If it must go anyway, `git worktree remove --force -- {quoted_slot}` runs as real Git runs it and deletes all of it."
+    );
+}
+
+/// The sentence one refusal where the clone bound to the slot is unmounted,
+/// so nothing reads whether its worktree holds changes this removal would destroy.
 /// Why:
 ///  Git reads a worktree's changes only where its folder exists,
 ///  and it removes the registration of a worktree whose folder is missing without asking for `--force`

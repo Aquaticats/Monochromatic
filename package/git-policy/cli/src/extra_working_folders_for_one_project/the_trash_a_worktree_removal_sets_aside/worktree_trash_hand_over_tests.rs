@@ -111,6 +111,7 @@ fn worktree_with_planted_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
+        written: Some(0),
     };
     return (root, worktree, common, manifest);
 }

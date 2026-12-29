@@ -58,6 +58,17 @@ pub(crate) fn set_aside_one(
         }
     };
     manifest.entries.push(identity);
+    // What: the writer count now names every trailing entry, or every non-inherited entry when an old manifest had no count.
+    // Why:  a rewrite of an old manifest cannot tell its leave-outs from writers, so it keeps the whole non-inherited range as written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // manifest.written = manifest.written === undefined ? manifest.entries.length - manifest.inherited : manifest.written + 1;
+    // ```
+    manifest.written = Some(match manifest.written {
+        Some(count) => count + 1,
+        None => manifest.entries.len().saturating_sub(manifest.inherited),
+    });
     write_the_manifest_atomically(trash, manifest)?;
     if let Err(error) = rename_at(
         holder,

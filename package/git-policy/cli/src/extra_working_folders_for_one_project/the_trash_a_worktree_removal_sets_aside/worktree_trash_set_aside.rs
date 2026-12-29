@@ -350,6 +350,7 @@ impl Trash {
             kept: false,
             copied_git: None,
             inherited: 0,
+            written: Some(0),
         });
     }
 }

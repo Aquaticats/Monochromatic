@@ -224,6 +224,21 @@ pub(crate) fn what_the_conditions_allow_before_the_hold(
     if let Some(outcome) = no_git_work_is_left_named_by_nothing(request, target, &registration) {
         return Err(outcome);
     }
+    // What:     whether the worktree holds files a worktree add set aside into its trash because somebody
+    //           wrote them during the fill.
+    // Why:      the trash is ignored, so real Git would delete the only copy without a word; an unforced
+    //           removal refuses as it does for an untracked file, and a forced one is the person's own.
+    if !request.plan.force
+        && let Some(reason) =
+            crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_kept_trash_files::why_written_trash_files_keep(
+                target,
+            )
+    {
+        return Err(RemoveOutcome::Refused(typed_refusal(
+            target,
+            reason.as_str(),
+        )));
+    }
     // What:     whether a worktree this repository registers inside the one the person named goes
     //           with the destroy. It takes that worktree's checkout and its own Git directory, so
     //           its tracked edit and the record that names it are then named by nothing.

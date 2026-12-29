@@ -96,6 +96,7 @@ fn make_a_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
+        written: Some(0),
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;

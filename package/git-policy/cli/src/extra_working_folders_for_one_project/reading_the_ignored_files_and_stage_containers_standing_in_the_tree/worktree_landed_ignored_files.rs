@@ -39,6 +39,19 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+/// Import the files a worktree add set aside into its trash because somebody wrote them.
+/// What:
+///  `written_trash_files` reads each trash's own manifest and names the entries that may be a writer's.
+/// Why:
+///  The trash parent is ignored,
+/// so Git's list names the whole `.claude/` directory
+///  and this look must add the writer's entries itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writtenTrashFiles } from './worktree_landed_ignored_kept_trash_files';
+/// ```
+use super::worktree_landed_ignored_kept_trash_files::written_trash_files;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::plain;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::{
@@ -328,6 +341,16 @@ pub(crate) fn ignored_entries_alone_here_through(
             }
             Ok(false) => {}
             Err(reason) => return Err(reason),
+        }
+    }
+    let written: Vec<String> = match written_trash_files(worktree) {
+        Ok(found) => found,
+        Err(reason) => return Err(reason),
+    };
+    for name in written {
+        alone.count += 1;
+        if alone.shown.len() < SHOWN_NAMES {
+            alone.shown.push(name);
         }
     }
     return Ok(alone);
