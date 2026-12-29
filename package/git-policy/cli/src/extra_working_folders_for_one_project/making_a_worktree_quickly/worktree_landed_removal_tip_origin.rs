@@ -14,7 +14,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     WitnessVerdict,
     witness_verdict,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog_tip_move::{
     MergeMove,
     TipMove,
 };

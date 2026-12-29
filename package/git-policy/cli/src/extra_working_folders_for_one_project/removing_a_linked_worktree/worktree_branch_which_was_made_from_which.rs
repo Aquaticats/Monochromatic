@@ -66,12 +66,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```ts
 /// import { BranchReflogs, MergeMove } from './worktree_branch_reflog';
 /// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
-    BranchReflogs,
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::BranchReflogs;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog_tip_move::{
     MergeMove,
     TipMove,
-    WitnessReflog,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog_witness::WitnessReflog;
 /// What:
 ///  `HashSet` is a set with constant-time membership,
 ///  the sibling of the ordered `BTreeSet`.

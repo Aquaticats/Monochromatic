@@ -4,8 +4,8 @@
 //!  A destination or remote-tracking branch is asked whether it held the tip before the branch moved onto it,
 //!  and a witness that does not hold the tip now costs no reflog read.
 
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
-    MergeMove,
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog_tip_move::MergeMove;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog_witness::{
     WitnessBefore,
     WitnessReflog,
 };

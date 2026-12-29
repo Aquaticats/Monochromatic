@@ -5738,7 +5738,11 @@ fn a_sweep_over_three_hundred_branches_reads_the_main_reflog_once() {
         bytes <= expected_limit,
         "one sweep took {bytes} bytes, which is more than the {expected_limit} a first-line sweep costs"
     );
-    let branch_opens_limit: usize = 2 * branch_count + 4;
+    // Each candidate's witness question starts one Git program to ask whether its tip is an ancestor of
+    // the value before its move, and that start reads the repository's commondir once.
+    // The new opened file is that same `commondir` for one branch and for three hundred,
+    // so the bound allows one commondir open for each branch beside the reflog reads of a remembering sweep.
+    let branch_opens_limit: usize = 3 * branch_count + 4;
     assert!(
         reads.len() <= branch_opens_limit,
         "one sweep opened {} files, more than the {branch_opens_limit} a remembering sweep opens",
@@ -8093,6 +8097,284 @@ fn a_fresh_task_stays_kept_when_the_remote_tracking_reflog_is_gone() {
         .iter()
         .any(|record| return record.worktree == task && record.tip_kept_reason.is_some()),
         "the worktree gets its retry record with the reason"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tied worktree whose branch makes one more commit and lands goes like any other finished worktree,
+///  and its old kept record and doctor line go with it.
+/// Why:
+///  The record with a tip-kept reason is never retried into a removal while it names the old tip;
+///  a later commit that lands is a new candidate and is removed like any other finished worktree.
+#[test]
+fn a_tied_worktree_that_commits_and_lands_goes_with_its_kept_record_and_doctor_line() {
+    let root: PathBuf = fixture("maker-tie-then-commits-and-lands");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let common: PathBuf = main.join(".git");
+    commit_in(main.as_path(), "README.md", "# fixture\n");
+    let feature: PathBuf = root.join("feature");
+    let task: PathBuf = root.join("task");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            feature.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "task",
+            task.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    record(common.as_path(), feature.as_path()).expect("feature's add record");
+    record(common.as_path(), task.as_path()).expect("task's add record");
+    commit_in(feature.as_path(), "feature.txt", "the feature's own work\n");
+    let tip: String = head_of(feature.as_path()).trim().to_owned();
+    git(task.as_path(), &["reset", "--hard", "--quiet", "feature"]);
+    set_reflog_second(common.as_path(), "feature", tip.as_str(), 1_798_492_500);
+    set_reflog_second(common.as_path(), "task", tip.as_str(), 1_798_492_500);
+    let before: String = head_of(main.as_path());
+    let seen_before: RegisteredBefore =
+        registered_before(common.as_path()).expect("the registrations before the merge");
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let after: String = head_of(main.as_path());
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    let context = git_context();
+    let lineage: Lineage<'_> = Lineage::read(&context, common.as_path());
+    let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge_with_reasons(
+        &context,
+        main.as_path(),
+        common.as_path(),
+        before.as_str(),
+        after.trim(),
+        "main",
+        &lineage,
+    )
+    .expect("the landed candidates");
+    let candidates: Vec<_> = found
+        .into_iter()
+        .map(|one| {
+            return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: one.landing.reference,
+                tip: one.landing.tip,
+                kept_reason: one.kept_reason,
+            };
+        })
+        .collect();
+    let sweep_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before: before.clone(),
+        after: after.trim().to_owned(),
+        source_root: Some(main.clone()),
+        candidates,
+        registered_before: seen_before.admins(),
+    };
+    let item = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        common.as_path(),
+        &sweep_record,
+    )
+    .expect("the sweep record");
+    let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+        Some(&context),
+        &item,
+        table.as_path(),
+    );
+    assert_eq!(verdict, Verdict::Done, "the tie sweep finishes");
+    let notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+        common.as_path(),
+    );
+    for notice in &notices {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::note_kept_notice_claimed(
+            common.as_path(),
+            notice,
+        );
+    }
+    let _texts: Vec<String> = shown_notices(notices);
+    let doctor_before = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
+        common.as_path(),
+    );
+    assert!(
+        doctor_before.contains(feature.display().to_string().as_str()),
+        "doctor lists the tied feature worktree: {doctor_before}"
+    );
+    commit_in(
+        feature.as_path(),
+        "second.txt",
+        "the feature's next commit\n",
+    );
+    let next_tip: String = head_of(feature.as_path()).trim().to_owned();
+    set_reflog_second(
+        common.as_path(),
+        "feature",
+        next_tip.as_str(),
+        1_798_492_600,
+    );
+    let next_before: String = head_of(main.as_path());
+    let next_seen: RegisteredBefore =
+        registered_before(common.as_path()).expect("the registrations before the next merge");
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let next_after: String = head_of(main.as_path());
+    let place: LandedPlace<'_> = LandedPlace {
+        context: &context,
+        cwd: main.as_path(),
+        common_dir: common.as_path(),
+        current_root: Some(main.as_path()),
+        proc_root: table.as_path(),
+        registered_before: &next_seen,
+        git_dir: common.as_path(),
+        told: &no_service_answers,
+    };
+    let next_sweep: LandedSweep =
+        sweep_landed_worktrees(&place, next_before.as_str(), next_after.as_str(), "main");
+    let handed = next_sweep
+        .handed_over
+        .iter()
+        .find(|one| return one.worktree == feature)
+        .expect("the next commit of the tied branch lands and is handed over");
+    let removal_verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
+        Some(&context),
+        &handed.record,
+        table.as_path(),
+    );
+    assert_eq!(removal_verdict, Verdict::Done, "the removal finishes");
+    assert!(
+        !feature.exists(),
+        "the worktree whose next commit landed is gone"
+    );
+    let kept = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        common.as_path(),
+    );
+    assert!(
+        kept.iter().all(|record| return record.worktree != feature),
+        "the old kept record goes with the removal: {kept:?}"
+    );
+    let doctor_after = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
+        common.as_path(),
+    );
+    assert!(
+        !doctor_after.contains(feature.display().to_string().as_str()),
+        "doctor no longer lists the removed worktree: {doctor_after}"
+    );
+    assert!(
+        task.exists() && doctor_after.contains(task.display().to_string().as_str()),
+        "the other tied worktree stays and is still listed: {doctor_after}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A branch whose commit was pushed to a remote that had no destination branch before,
+///  with a later second push,
+///  goes when it lands.
+/// Why:
+///  The first push writes the oldest line of `refs/remotes/<remote>/<destination>` with no commit before it,
+///  and the second line starts at the pushed commit;
+///  reading that start as a state held before the branch's move called the maker a taker.
+#[test]
+fn a_made_tip_pushed_to_a_new_remote_branch_with_a_second_push_goes() {
+    let root: PathBuf = fixture("maker-pushed-new-remote-then-second-push");
+    let remote: PathBuf = root.join("remote.git");
+    git(
+        root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            remote.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let main: PathBuf = repository(root.as_path(), "main");
+    let common: PathBuf = main.join(".git");
+    commit_in(main.as_path(), "README.md", "# fixture\n");
+    git(
+        main.as_path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            remote.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let feature: PathBuf = root.join("feature");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            feature.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    record(common.as_path(), feature.as_path()).expect("feature's add record");
+    commit_in(feature.as_path(), "feature.txt", "the feature's own work\n");
+    let tip: String = head_of(feature.as_path()).trim().to_owned();
+    set_reflog_second(common.as_path(), "feature", tip.as_str(), 1_798_492_700);
+    git(
+        feature.as_path(),
+        &["push", "--quiet", "origin", "feature:main"],
+    );
+    set_reflog_second(
+        common.as_path(),
+        "refs/remotes/origin/main",
+        tip.as_str(),
+        1_798_492_800,
+    );
+    git(main.as_path(), &["branch", "later", "feature"]);
+    git(main.as_path(), &["switch", "--quiet", "later"]);
+    commit_in(main.as_path(), "later.txt", "the later work\n");
+    let later: String = head_of(main.as_path()).trim().to_owned();
+    git(main.as_path(), &["push", "--quiet", "origin", "later:main"]);
+    set_reflog_second(
+        common.as_path(),
+        "refs/remotes/origin/main",
+        later.as_str(),
+        1_798_492_900,
+    );
+    git(main.as_path(), &["switch", "--quiet", "main"]);
+    let before: String = head_of(main.as_path());
+    let seen_before: RegisteredBefore =
+        registered_before(common.as_path()).expect("the registrations before the merge");
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let sweep: LandedSweep = sweep_the_landed_merge(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        before.as_str(),
+        &seen_before,
+    );
+    assert!(
+        sweep
+            .removed
+            .iter()
+            .any(|one| return one.worktree == feature)
+            || sweep
+                .handed_over
+                .iter()
+                .any(|one| return one.worktree == feature),
+        "the pushed maker branch goes when it lands: {sweep:?}"
     );
     remove(root.as_path());
 }

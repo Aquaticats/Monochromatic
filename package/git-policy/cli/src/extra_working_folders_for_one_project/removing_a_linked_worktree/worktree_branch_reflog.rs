@@ -32,17 +32,15 @@
 // Whether the byte separates two fields of a reflog line.
 // The answer is the shared one: `is_space_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
-pub(crate) use super::worktree_branch_reflog_witness::{
-    WitnessBefore,
-    WitnessReflog,
-};
-pub(crate) use super::worktree_branch_reflog_tip_move::{
+use super::worktree_branch_reflog_tip_move::{
     MergeMove,
     TipMove,
-};
-use super::worktree_branch_reflog_tip_move::{
     is_line_end,
     moved_onto_when_in_text,
+};
+use super::worktree_branch_reflog_witness::{
+    WitnessBefore,
+    WitnessReflog,
 };
 
 /// What:
