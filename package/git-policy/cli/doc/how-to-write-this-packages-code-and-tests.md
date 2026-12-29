@@ -451,6 +451,11 @@ failing with `DirectoryNotEmpty` and with a `create_dir` panic.
 The binary test target's own helper names its folders the same way
 (`native-binary-<process id>-<the number this call took>-<name>`,
 `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_directories.rs`).
+Every folder of one process stands below `process-<process id>`,
+which the process made itself:
+where an earlier process of that number left something,
+the name ends in `-2` and so on,
+so ask `fixture_root` for it and never build the name.
 Never write a fixed path outside the fixture root (no `/tmp`,
 no shared name under the build folder).
 

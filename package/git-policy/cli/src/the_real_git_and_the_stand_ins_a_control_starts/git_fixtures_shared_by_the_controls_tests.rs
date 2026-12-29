@@ -103,8 +103,13 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
             root.display()
         );
     }
+    // The number may be followed by `-2` and so on, where an earlier process of this number left something.
+    let own_name: String = format!("process-{}", std::process::id());
     assert!(
-        root.ends_with(format!("process-{}", std::process::id()).as_str()),
+        root.file_name().is_some_and(|name| {
+            let text: std::borrow::Cow<'_, str> = name.to_string_lossy();
+            return text == own_name || text.starts_with(format!("{own_name}-").as_str());
+        }),
         "{}",
         root.display()
     );

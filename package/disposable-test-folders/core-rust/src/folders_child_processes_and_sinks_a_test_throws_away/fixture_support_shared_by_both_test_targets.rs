@@ -216,6 +216,19 @@ pub fn run_fixture_root() -> PathBuf {
 }
 
 /// What:
+///  The folder this process made for its fixtures,
+///  set at the first question for it.
+/// Why:
+///  A second making would give a second folder,
+///  and every fixture of one process stands below one root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let theFolderOfThisProcess: string | undefined;
+/// ```
+static THE_FOLDER_OF_THIS_PROCESS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// What:
 ///  The directory this process's fixtures are created in:
 ///  `process-<pid>` under the run's own fixture root (`run_fixture_root`),
 ///  never `/tmp`.
@@ -230,24 +243,36 @@ pub fn run_fixture_root() -> PathBuf {
 ///  ten to twenty seconds while the same three passed alone.
 ///  A directory of the process's own makes every fixed name below it the process's,
 ///  and nothing else changes:
+///  a process number comes back while a build folder is kept,
+///  so the folder is one this process made (`the_folder_a_process_makes_its_fixtures_in.rs`),
+///  which ends in `-2` and so on where an earlier process of this number left something;
 ///  fixtures are still removed by their own test and kept for inspection on request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const root = join(runFixtureRoot(), `process-${process.pid}`);
+/// const root = (theFolderOfThisProcess ??= aFolderMadeForProcess(runFixtureRoot(), process.pid));
 /// ```
 pub fn fixture_root() -> PathBuf {
-    // What: the folder is per process, named after the process number that `id()` reads.
-    // Why: two test processes of the same checkout, and two checkouts, then never share one fixed name below it.
+    // What: `get_or_init` runs its closure at the first call of this process and answers the stored path ever after.
+    // Why: the folder is made once and named after the process number, so two test processes never share one fixed name
+    //  below it, and one that an earlier process of this number left is not taken.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const root = join(base, `process-${process.pid}`);
+    // const root = (theFolderOfThisProcess ??= aFolderMadeForProcess(runFixtureRoot(), process.pid));
     // ```
-    let root: PathBuf = run_fixture_root().join(format!("process-{}", std::process::id()));
+    let root: PathBuf = THE_FOLDER_OF_THIS_PROCESS
+        .get_or_init(|| {
+            return super::the_folder_a_process_makes_its_fixtures_in::a_folder_made_for_process(
+                run_fixture_root().as_path(),
+                std::process::id(),
+            )
+            .expect("fixture root");
+        })
+        .clone();
     // What: `create_dir_all` makes the folder and any parent that is missing; `expect` ends the test with a message
     //  when it fails, and it then returns `()`.
-    // Why: every caller writes fixtures under this folder, so it must exist before the first one is made.
+    // Why: every caller writes fixtures under this folder, and a control that removed it gets it back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
