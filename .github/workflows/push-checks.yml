@@ -714,9 +714,6 @@ jobs:
           filter: blob:none
           fetch-depth: 1
           persist-credentials: false
-# Directory walks (including the whole-tree text scan) must see the same files as the plan.
-      - name: Leave games out of the quick checks
-        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Fetch the history the ranges are measured against
         run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
       - name: Fetch the commit the forbidden-strings scan starts at
@@ -767,6 +764,10 @@ jobs:
       - name: record forbidden-strings ci-push-checks-changed-tree-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
         run: echo The forbidden-strings scan passed at this commit
+# Directory walks must see the same files as the plan. The scan above reads every file Git lists, the games among them,
+# so the games leave the checkout only after it.
+      - name: Leave games out of the quick checks
+        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the quick checks run
