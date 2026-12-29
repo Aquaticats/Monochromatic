@@ -31,7 +31,6 @@ import {
   BEAM_REMEDY,
 } from './config.ts';
 
-
 //region Constants
 
 /**
@@ -91,17 +90,6 @@ function beamStartError({
   return new Error(`the beam command could not be started: ${caughtValueText(error,)}`,);
 }
 
-/**
- Words for one sending, with its claim token exported before the phase script.
-
- @param sendingNumber - zero-based index of this sending
-
- @param startClaimPath - guest file the phase claims exclusively, omitted when there is no claim
-
- @param words - phase words the port built
-
- @returns words whose script carries the sending's token
- */
 /**
  Words for one sending, with its claim token exported before the phase script.
 
