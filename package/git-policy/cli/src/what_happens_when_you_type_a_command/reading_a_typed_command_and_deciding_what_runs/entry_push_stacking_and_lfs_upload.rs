@@ -358,10 +358,9 @@ pub(crate) fn stack_if_push(
             String::new()
         };
         let global_prefix: &[OsString] = &command.arguments[..command.subcommand_index];
-        let working_directory: Option<PathBuf> = match start.path() {
-            Some(directory) => Some(effective_directory(directory, global_prefix)),
-            None => None,
-        };
+        let working_directory: Option<PathBuf> = start
+            .path()
+            .map(|directory| effective_directory(directory, global_prefix));
         let starting: &Path = start.path().unwrap_or(Path::new("."));
         let mut repository_prefix: Vec<OsString> = without_repository_selection(global_prefix);
         repository_prefix.extend(from_global_options(starting, global_prefix));
