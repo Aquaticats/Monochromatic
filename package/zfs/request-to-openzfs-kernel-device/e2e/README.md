@@ -1219,10 +1219,12 @@ A test of the suite that prints a `SKIP` line is failed by the merged log,
 as is an `UNRUN` line outside the reboot and power-cut arms the suite names as not run.
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
-`zfs_step_22_measurement`,
 `boot_unit_reboot_guest_tests`,
 `zfs_shutdown_stop_line_guest`,
 and no workflow starts any cli.e2e guest driver by itself.
+The step 22 measurement module `zfs_step_22_measurement` is selected only when the suite-only word `zfs_step_22_measurement` names it,
+never by the nightly `joined-modules` or the ordinary suite,
+and dispatch `gh workflow run git-wrapper-zfs-worktree-tests.yml --ref main --field suite-only=zfs_step_22_measurement` starts it alone on a fresh runner whose share makes the `zfsstep22` pool and names its workload.
 The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fresh runner
 with the suite-only word `orders_a_real_boot`.
 It builds the library test binary and the release binary on the runner,

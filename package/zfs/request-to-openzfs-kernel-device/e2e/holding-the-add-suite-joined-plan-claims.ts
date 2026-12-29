@@ -44,23 +44,95 @@ const MEASUREMENT_PLAN_LIST = JSON.stringify({
 },);
 
 /**
- A plan when the list and word make one, or nothing when the plan refuses them.
+ Whether the measurement word gives its module alone.
 
- @param options - plan inputs
-
- @returns the plan or nothing
+ @returns whether the plan has that one share and one test
  */
-function planOrNothing(options: {
-  readonly listJson: string;
-  readonly suiteOnly?: string;
-  readonly includeJoined?: boolean;
-},) {
+function measurementWordGivesOnlyItsModule(): boolean {
   try {
-    return addSuitePlanOf(options,);
+    /**
+     The plan the measurement word makes on the workflow's joined path.
+     */
+    const plan = addSuitePlanOf({
+      listJson: MEASUREMENT_PLAN_LIST,
+      suiteOnly: 'zfs_step_22_measurement',
+      includeJoined: true,
+    },);
+    /**
+     The plan's shares and selected names.
+     */
+    const {
+      shares,
+      names,
+    } = plan;
+    /**
+     The plan's first share, the only one when the word selects one module.
+     */
+    const [share,] = shares;
+    if ((shares.length !== 1) || (share === undefined))
+      return false;
+    if (share.module !== 'zfs_step_22_measurement')
+      return false;
+    if (names.length !== 1)
+      return false;
+    return names[0] === MEASUREMENT_TEST_NAME;
   }
   catch (error) {
     console.log(String(error,),);
-    return undefined;
+    return false;
+  }
+}
+
+/**
+ Whether every plan without the measurement word keeps its archive test out of every share.
+
+ @returns whether no plan without that word gives the measurement module a share
+ */
+function plansWithoutWordKeepMeasurementOut(): boolean {
+  try {
+    /**
+     The plans without the word: nightly joined, joined word, ordinary manual and another module's word.
+     */
+    const plans = [
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+      },),
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+        suiteOnly: 'joined-modules',
+      },),
+      addSuitePlanOf({ listJson: MEASUREMENT_PLAN_LIST, },),
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+        suiteOnly: 'zfs_adoption_guest',
+      },),
+    ];
+    for (const plan of plans) {
+      /**
+       The plan's archive names, selected names and shares.
+       */
+      const {
+        wholeNames,
+        names,
+        shares,
+      } = plan;
+      if (!wholeNames.includes(MEASUREMENT_TEST_NAME,))
+        return false;
+      if (names.includes(MEASUREMENT_TEST_NAME,))
+        return false;
+      if (shares.some(function namesMeasurement(share: { readonly module: string },): boolean {
+        return share.module === 'zfs_step_22_measurement';
+      },))
+        return false;
+    }
+    return true;
+  }
+  catch (error) {
+    console.log(String(error,),);
+    return false;
   }
 }
 
@@ -303,14 +375,6 @@ async function workflowCacheShape(): Promise<boolean> {
  */
 export async function holdTheJoinedPlanClaims(): Promise<void> {
   /**
-   The plan the step 22 measurement word makes on the workflow's joined path.
-   */
-  const measurementPlan = planOrNothing({
-    listJson: MEASUREMENT_PLAN_LIST,
-    suiteOnly: 'zfs_step_22_measurement',
-    includeJoined: true,
-  },);
-  /**
    The environment words the step 22 measurement module reads.
    */
   const measurementWords = joinedModuleEnvironmentWords({
@@ -320,10 +384,7 @@ export async function holdTheJoinedPlanClaims(): Promise<void> {
   },);
   hold({
     claim: 'the zfs_step_22_measurement word gives that module alone with its own variables',
-    holds: (measurementPlan?.shares.length === 1)
-      && (measurementPlan.shares[0]?.module === 'zfs_step_22_measurement')
-      && (measurementPlan.names.length === 1)
-      && (measurementPlan.names[0] === MEASUREMENT_TEST_NAME)
+    holds: measurementWordGivesOnlyItsModule()
       && measurementWords.includes('CLI_GIT_ZFS_STEP22_GUEST=a-guest',)
       && measurementWords.includes('CLI_GIT_ZFS_STEP22_POOL=zfsstep22',)
       && measurementWords.includes('CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin',)
@@ -332,36 +393,9 @@ export async function holdTheJoinedPlanClaims(): Promise<void> {
         return word.startsWith('CLI_GIT_ZFS_STEP22_WORKLOAD=',);
       },),
   },);
-  /**
-   Every plan without the word: the nightly joined run, the joined word, the ordinary manual run and another module's word.
-   */
-  const plansWithoutWord = [
-    planOrNothing({
-      listJson: MEASUREMENT_PLAN_LIST,
-      includeJoined: true,
-    },),
-    planOrNothing({
-      listJson: MEASUREMENT_PLAN_LIST,
-      includeJoined: true,
-      suiteOnly: 'joined-modules',
-    },),
-    planOrNothing({ listJson: MEASUREMENT_PLAN_LIST, },),
-    planOrNothing({
-      listJson: MEASUREMENT_PLAN_LIST,
-      includeJoined: true,
-      suiteOnly: 'zfs_adoption_guest',
-    },),
-  ];
   hold({
     claim: 'without the zfs_step_22_measurement word the archive holds the measurement test and no share holds it',
-    holds: plansWithoutWord.every(function withoutMeasurement(plan): boolean {
-      return (plan !== undefined)
-        && plan.wholeNames.includes(MEASUREMENT_TEST_NAME,)
-        && (!plan.names.includes(MEASUREMENT_TEST_NAME,))
-        && plan.shares.every(function notMeasurement(share: { readonly module: string },): boolean {
-          return share.module !== 'zfs_step_22_measurement';
-        },);
-    },),
+    holds: plansWithoutWordKeepMeasurementOut(),
   },);
   hold({
     claim: 'an ordinary manual plan keeps the add family only and the joined plan gives each joined module its own share',
