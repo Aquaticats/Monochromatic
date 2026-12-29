@@ -694,7 +694,7 @@ fn the_removal_completion_guest_arms() {
         live: &live,
         sent: RefCell::new(Vec::new()),
     };
-    let kept = complete_the_typed_removal(
+    let kept_attempt = complete_the_typed_removal(
         &fixture,
         kept_recorded.clone_guid,
         &reads,
@@ -703,9 +703,9 @@ fn the_removal_completion_guest_arms() {
         &settle,
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
     );
-    let kept_stop: RemovalStop = match kept {
+    let kept_stop: RemovalStop = match kept_attempt {
         Ok(_) => panic!("a file written during the wait keeps the clone"),
-        Err(stop) => stop,
+        Err(refusal) => refusal,
     };
     assert!(
         matches!(kept_stop, RemovalStop::WorktreeKept(_))

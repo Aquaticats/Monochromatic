@@ -88,7 +88,7 @@ fn process_working_refusal(
         return None;
     };
     let registration = record.registration_path()?;
-    match process_working_inside(
+    return match process_working_inside(
         request.target,
         registration.as_path(),
         Path::new(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
@@ -115,7 +115,7 @@ fn process_working_refusal(
             ),
             code: REFUSED_EXIT_CODE,
         }),
-    }
+    };
 }
 
 /// What:
