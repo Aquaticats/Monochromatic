@@ -89,8 +89,9 @@ which writes `✗ <text>` on standard error and exits 1
 ```
 
 The second line is that `terminal.error(str(exc))`.
-The installed client holds no copy of `sandbox process manager address
-unavailable` (a search over its `beta9` package finds none),
+The installed client holds no copy of
+`sandbox process manager address unavailable`
+(a search over its `beta9` package finds none),
 so the text is the `error_msg` of a response the client received.
 Two paths raise a listed exception with such a response message:
 `Sandbox.connect` raises `SandboxConnectionError(response.error_msg)` when the
@@ -168,8 +169,8 @@ asked on 2026-12-28 at 20:43 local time,
 holds `stop_reason: preempted` and `last_exit_code: 562` for each of the three machines.
 The machine that was stopped by hand for the real run holds no `stop_reason` and `last_exit_code: 560`.
 The same list names 50 spot machines with `stop_reason: preempted`:
-half of them lived five minutes or less when Beam took them back,
-the longest 65 minutes.
+31 of them lived five minutes or less when Beam took them back,
+the median four minutes and the longest 65.
 On 2026-12-28 (UTC) it was 10 of the 653 spot machines made that day.
 
 ## What mvm does now
