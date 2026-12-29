@@ -164,3 +164,117 @@ pub fn service_log_once_it_says(
         std::thread::sleep(LOOK_EVERY);
     }
 }
+
+/// What:
+///  Every fact a killed-service failure needs to tell why the restarted service did not listen:
+///  the service log,
+///  the journal folder with its records,
+///  the index lock and its owner record,
+///  the abstract socket line,
+///  and every process of the fixture with its open files.
+/// Why:
+///  A restarted service's words went to a stream the failure never carried,
+///  and the killed service's lock,
+///  children and socket owner are all outside the client's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = failureFacts(root, repo, address);
+/// ```
+pub fn failure_facts(
+    root: &Path,
+    repo: &Path,
+    address: &str,
+) -> String {
+    let root_text: String = root.to_string_lossy().into_owned();
+    let mut lines: Vec<String> = Vec::new();
+    lines.push(service_log(root));
+    let journal: std::path::PathBuf = root.join("journal");
+    lines.push(format!("journal folder {}:", journal.display()));
+    if let Ok(entries) = std::fs::read_dir(journal.as_path()) {
+        let mut names: Vec<String> = entries
+            .flatten()
+            .map(|entry| {
+                let name: String = entry.file_name().to_string_lossy().into_owned();
+                let body: String = std::fs::read_to_string(entry.path())
+                    .unwrap_or_default()
+                    .chars()
+                    .take(4000)
+                    .collect();
+                return format!("  {name}: {body:?}");
+            })
+            .collect();
+        names.sort();
+        lines.extend(names);
+    } else {
+        lines.push(String::from("  (no journal folder)"));
+    }
+    let lock: std::path::PathBuf = repo.join(".git/index.lock");
+    let lock_text: String = match std::fs::read_to_string(lock.as_path()) {
+        Ok(text) => text,
+        Err(error) => format!("no lock ({error})"),
+    };
+    lines.push(format!("index lock {}: {lock_text:?}", lock.display()));
+    let unix_lines: Vec<String> = std::fs::read_to_string("/proc/net/unix")
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| line.contains(address))
+        .map(str::to_string)
+        .collect();
+    lines.push(format!(
+        "abstract socket lines for {address}: {unix_lines:?}"
+    ));
+    let socket_inodes: Vec<String> = unix_lines
+        .iter()
+        .filter_map(|line| {
+            line.split_whitespace()
+                .last()
+                .map(|inode| format!("socket:[{inode}]"))
+        })
+        .collect();
+    lines.push(String::from(
+        "processes of the fixture and what they hold open:",
+    ));
+    if let Ok(processes) = std::fs::read_dir("/proc") {
+        for process in processes.flatten() {
+            let pid: String = process.file_name().to_string_lossy().into_owned();
+            if !pid.chars().all(|character| character.is_ascii_digit()) {
+                continue;
+            }
+            let base: std::path::PathBuf = process.path();
+            let cmdline: String = std::fs::read(base.join("cmdline"))
+                .map(|bytes| String::from_utf8_lossy(bytes.as_slice()).replace('\0', " "))
+                .unwrap_or_default();
+            let cwd: String = std::fs::read_link(base.join("cwd"))
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let mut open: Vec<String> = Vec::new();
+            let mut socket_holder: bool = false;
+            if let Ok(fds) = std::fs::read_dir(base.join("fd")) {
+                for fd in fds.flatten() {
+                    let name: String = fd.file_name().to_string_lossy().into_owned();
+                    let target: String = std::fs::read_link(fd.path())
+                        .map(|path| path.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    if socket_inodes.iter().any(|inode| target == *inode) {
+                        socket_holder = true;
+                    }
+                    if target.contains(root_text.as_str()) || target.starts_with("socket:[") {
+                        open.push(format!("{name}->{target}"));
+                    }
+                }
+            }
+            let of_the_fixture: bool = cmdline.contains(root_text.as_str())
+                || cmdline.contains(address)
+                || cwd.contains(root_text.as_str())
+                || socket_holder
+                || open.iter().any(|entry| entry.contains(root_text.as_str()));
+            if of_the_fixture {
+                lines.push(format!(
+                    "  pid {pid}: cmdline={cmdline:?} cwd={cwd:?} open={open:?} holds_abstract_socket={socket_holder}"
+                ));
+            }
+        }
+    }
+    return lines.join("\n");
+}

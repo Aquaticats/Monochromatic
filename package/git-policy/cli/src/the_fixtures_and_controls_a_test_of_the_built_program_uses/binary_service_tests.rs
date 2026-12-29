@@ -203,6 +203,15 @@ fn start_service(
 ) -> Service {
     let journal: PathBuf = fixture.root.join("journal");
     let mut command: Command = crate::support_fixture_service_start::service_command();
+    let log = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(
+            fixture
+                .root
+                .join(crate::support_fixture_service_log::SERVICE_LOG_FILE),
+        )
+        .expect("the fixture service log");
     command
         .args([
             "--journal",
@@ -212,7 +221,7 @@ fn start_service(
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
+        .stderr(Stdio::from(log));
     if let Some(point) = fault {
         command.env(FAULT_VARIABLE, point);
     }
@@ -343,11 +352,17 @@ fn restarted_service_client(name: &str) -> ClientConfig {
 ///  When the client ended without an answer,
 /// with the failure and every notice it printed.
 fn answered_after_the_restart(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
     client: std::thread::JoinHandle<(Result<Submitted, ClientFailure>, String)>,
     point: &str,
 ) -> Submitted {
     let (answered, notices) = client.join().expect("client thread");
-    return answered.unwrap_or_else(|failure| panic!("{point}: the client ended before the restarted service answered: {failure:?}; it was told:\n{notices}"));
+    return answered.unwrap_or_else(|failure| panic!(
+        "{point}: the client ended before the restarted service answered: {failure:?}; it was told:\n{notices}\n{}",
+        crate::support_fixture_service_log::failure_facts(fixture.root.as_path(), repo, name)
+    ));
 }
 
 /// A request that sets `path` to `content`,
@@ -1572,7 +1587,7 @@ fn a_service_killed_at_each_point_of_a_batch_lands_the_commit_exactly_once() {
             );
         }
         let restarted: Service = start_service(&fixture, name.as_str(), None);
-        let answered = answered_after_the_restart(client, point);
+        let answered = answered_after_the_restart(&fixture, &repo, name.as_str(), client, point);
         assert!(
             matches!(answered, Submitted::Landed { .. }),
             "{point}: {answered:?}"
@@ -2406,7 +2421,7 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
         let status = ended_at_fault(&mut doomed, point);
         assert!(!status.success(), "{point}: the service was killed");
         let restarted: Service = start_service(&fixture, name.as_str(), None);
-        let answered = answered_after_the_restart(client, point);
+        let answered = answered_after_the_restart(&fixture, &repo, name.as_str(), client, point);
         if !matches!(answered, Submitted::Landed { .. }) {
             let journal: PathBuf = fixture.root.join("journal");
             let mut held: Vec<String> = std::fs::read_dir(journal.as_path())
@@ -2435,7 +2450,12 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
             let landed: std::collections::HashMap<String, String> =
                 landed_commits(journal.as_path());
             panic!(
-                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; landed: {landed:?}; journal: {held:?}"
+                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; landed: {landed:?}; journal: {held:?}\n{}",
+                crate::support_fixture_service_log::failure_facts(
+                    fixture.root.as_path(),
+                    repo.as_path(),
+                    name.as_str()
+                )
             );
         }
         assert_eq!(
