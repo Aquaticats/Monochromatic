@@ -142,7 +142,7 @@ pub fn run_case(case_name: &str) {
         temp.path(),
     );
     let expected: &Value = &case["expected"];
-    if operation == "repairLibraryTestFiles" || operation == "repairLiveLibraryTests" {
+    if operation == "repairLibraryTestFiles" {
         assert_eq!(
             actual["value"]["names"],
             expected["value"]["names"],

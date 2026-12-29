@@ -6,7 +6,12 @@
 
 mod source_layout_corpus_support;
 
+use git_policy_cli_container_tests::source_layout_repair_library_tests::library_test_files_of;
 use source_layout_corpus_support::run_case;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Captured case:
 /// repair-lifted-up.
@@ -15,11 +20,55 @@ fn source_layout_repair_lifted_up() {
     run_case("repair-lifted-up");
 }
 
-/// Captured case:
-/// repair-live-library-tests.
+/// Every test file that stands in the repair library's source folder now is found,
+/// under its own name.
+/// Why no captured list:
+///  a list of the names turned red with every test file somebody added,
+///  while a file the reader passes over is what this control is for,
+///  so the names are read from the folder at the run.
 #[test]
 fn source_layout_repair_live_library_tests() {
-    run_case("repair-live-library-tests");
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut standing: Vec<String> = Vec::new();
+    let mut folders: Vec<PathBuf> =
+        vec![root.join("package/fix-packages-after-copying-a-folder/core-rust/src")];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder.as_path()).expect("a source folder can be listed") {
+            let path: PathBuf = entry.expect("an entry of a source folder").path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            let name: String = path
+                .file_name()
+                .expect("a file has a name")
+                .to_string_lossy()
+                .into_owned();
+            if let Some(module) = name.strip_suffix(".rs")
+                && module.ends_with("_tests")
+            {
+                standing.push(module.to_owned());
+            }
+        }
+    }
+    standing.sort();
+    assert!(
+        !standing.is_empty(),
+        "the repair library has test files to compare"
+    );
+    let found = library_test_files_of(root.as_path(), "fix-packages-after-copying-a-folder")
+        .expect("the layout of the repair library is read");
+    let mut names: Vec<String> = found.names.clone();
+    names.sort();
+    assert_eq!(
+        names, standing,
+        "each test file in the folder is found once"
+    );
+    assert_eq!(
+        found.test_files,
+        standing.len(),
+        "the count is that of the names"
+    );
 }
 
 /// Captured case:
