@@ -347,6 +347,9 @@ const GCLOUD_STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstan
  ```
  */
 export async function gcloudHostKeyEnv({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<Readonly<Record<string, string>>> {
+  /**
+   Folder the backend keeps its host keypair in.
+   */
   const dir = join(
     sandbox.state,
     'gcloud-host',
