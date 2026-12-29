@@ -206,13 +206,19 @@ fn name_and_log_the_nested_repositories_a_clean_would_delete(
             )
             .as_str(),
         );
-        let entry: String = format!("{shown}/");
-        let refs: Result<Vec<(String, String)>, String> =
-            match branches_of_the_nested_repository(&context, root, entry.as_str()) {
-                Some(NestedRefs::Refs(held)) => Ok(held),
-                Some(NestedRefs::Unreadable(why)) => Err(why),
-                None => Ok(Vec::<(String, String)>::new()),
-            };
+        let mut entry: Vec<u8> = path.clone();
+        entry.push(b'/');
+        let refs: Result<Vec<(String, String)>, String> = match branches_of_the_nested_repository(
+            &context,
+            root,
+            entry.as_slice(),
+        ) {
+            Some(NestedRefs::Refs(held)) => Ok(held),
+            Some(NestedRefs::Unreadable(why)) => Err(why),
+            None => Err(String::from(
+                "the nested repository directory holds no `.git` entry, so its references could not be read",
+            )),
+        };
         audited.push(NestedRepositoryAudit {
             path: shown,
             refs,
