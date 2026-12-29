@@ -247,6 +247,116 @@ fn assert_not_pushed(
     );
 }
 
+/// The commit `reference` holds in `directory`,
+/// or nothing when the reference does not exist.
+fn ref_tip_in(
+    fixture: &Fixture,
+    directory: &Path,
+    reference: &str,
+) -> Option<String> {
+    let listed = git(
+        fixture,
+        directory,
+        &["for-each-ref", "--format=%(objectname)", reference],
+    );
+    let text: String = String::from_utf8_lossy(&listed.stdout).trim().to_owned();
+    return (!text.is_empty()).then_some(text);
+}
+
+/// Create `feature` at `origin/main` with `origin/main` as its upstream and check it out,
+/// then move `origin/main` on by a commit from the other clone when `move_main` is true.
+fn followed_branch(
+    world: &World,
+    move_main: bool,
+) {
+    git(
+        &world.fixture,
+        &world.repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--track",
+            "origin/main",
+        ],
+    );
+    if !move_main {
+        return;
+    }
+    std::fs::write(world.other.join("main-moved.txt"), "main moved\n")
+        .expect("the moved main file");
+    git(&world.fixture, &world.other, &["add", "main-moved.txt"]);
+    git(
+        &world.fixture,
+        &world.other,
+        &["commit", "--quiet", "--message=main moved"],
+    );
+    git(
+        &world.fixture,
+        &world.other,
+        &["push", "--quiet", "origin", "main"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["fetch", "--quiet", "origin", "main"],
+    );
+}
+
+/// Run `command` on the checked out `feature` branch,
+/// wait for the service,
+/// and return the tip of `feature` afterwards.
+fn run_command_and_tip(
+    world: &World,
+    command: &str,
+) -> String {
+    let patch: PathBuf = world.fixture.root.join("feature.patch");
+    let observed: Observed = match command {
+        "cherry-pick" => run(world, &["cherry-pick", "topic"]),
+        "revert" => run(world, &["revert", "--no-edit", "HEAD"]),
+        "am" => {
+            let bytes = git(
+                &world.fixture,
+                &world.repo,
+                &["format-patch", "--stdout", "main..topic"],
+            )
+            .stdout;
+            std::fs::write(&patch, bytes).expect("the patch file");
+            run(world, &["am", patch.to_str().expect("UTF-8")])
+        }
+        "merge" => run(world, &["merge", "--no-ff", "--no-edit", "topic"]),
+        other => panic!("unknown command {other}"),
+    };
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{command}: {text}");
+    settle_service_work(world.repo.as_path());
+    return tip(world, world.repo.as_path(), "refs/heads/feature");
+}
+
+/// Run `command` on a new followed branch and assert the remote's own-name branch received its commit,
+/// leaving the remote's default branch where it was.
+fn assert_followed_branch_pushed(
+    world: &World,
+    command: &str,
+    move_main: bool,
+) {
+    followed_branch(world, move_main);
+    let main_before: Option<String> =
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/main");
+    let local: String = run_command_and_tip(world, command);
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
+        Some(local.as_str()),
+        "{command}: the remote's branch of its own name holds the new commit"
+    );
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/main"),
+        main_before,
+        "{command}: nothing was pushed to the remote's default branch"
+    );
+}
+
 /// A merge commit is pushed once the command returns.
 #[test]
 fn a_merge_commit_is_pushed() {
@@ -463,6 +573,171 @@ fn a_merge_into_a_diverged_branch_is_not_pushed() {
     let remote_before: String = tip(&world, world.remote.as_path(), "main");
     let observed: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
     assert_not_pushed(&world, &observed, remote_before.as_str());
+    remove_settled(&world.fixture);
+}
+
+/// A cherry-pick on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// after `origin/main` has moved.
+#[test]
+fn a_cherry_pick_on_a_followed_branch_after_origin_main_moved_is_pushed() {
+    let world: World = world("trigger-followed-moved-cherry-pick");
+    assert_followed_branch_pushed(&world, "cherry-pick", true);
+    remove_settled(&world.fixture);
+}
+
+/// A revert on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// after `origin/main` has moved.
+#[test]
+fn a_revert_on_a_followed_branch_after_origin_main_moved_is_pushed() {
+    let world: World = world("trigger-followed-moved-revert");
+    assert_followed_branch_pushed(&world, "revert", true);
+    remove_settled(&world.fixture);
+}
+
+/// An applied patch on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// after `origin/main` has moved.
+#[test]
+fn an_applied_patch_on_a_followed_branch_after_origin_main_moved_is_pushed() {
+    let world: World = world("trigger-followed-moved-am");
+    assert_followed_branch_pushed(&world, "am", true);
+    remove_settled(&world.fixture);
+}
+
+/// A merge on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// after `origin/main` has moved.
+#[test]
+fn a_merge_on_a_followed_branch_after_origin_main_moved_is_pushed() {
+    let world: World = world("trigger-followed-moved-merge");
+    assert_followed_branch_pushed(&world, "merge", true);
+    remove_settled(&world.fixture);
+}
+
+/// A cherry-pick on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// while `origin/main` stays where it was.
+#[test]
+fn a_cherry_pick_on_a_followed_branch_while_origin_main_stayed_is_pushed() {
+    let world: World = world("trigger-followed-stayed-cherry-pick");
+    assert_followed_branch_pushed(&world, "cherry-pick", false);
+    remove_settled(&world.fixture);
+}
+
+/// A revert on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// while `origin/main` stays where it was.
+#[test]
+fn a_revert_on_a_followed_branch_while_origin_main_stayed_is_pushed() {
+    let world: World = world("trigger-followed-stayed-revert");
+    assert_followed_branch_pushed(&world, "revert", false);
+    remove_settled(&world.fixture);
+}
+
+/// An applied patch on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// while `origin/main` stays where it was.
+#[test]
+fn an_applied_patch_on_a_followed_branch_while_origin_main_stayed_is_pushed() {
+    let world: World = world("trigger-followed-stayed-am");
+    assert_followed_branch_pushed(&world, "am", false);
+    remove_settled(&world.fixture);
+}
+
+/// A merge on a new branch tracking `origin/main` reaches the remote's own-name branch
+/// while `origin/main` stays where it was.
+#[test]
+fn a_merge_on_a_followed_branch_while_origin_main_stayed_is_pushed() {
+    let world: World = world("trigger-followed-stayed-merge");
+    assert_followed_branch_pushed(&world, "merge", false);
+    remove_settled(&world.fixture);
+}
+
+/// A new branch that is only brought up to `origin/main` holds nothing of its own,
+/// so no branch of its name is made at the remote.
+#[test]
+fn a_followed_branch_fast_forwarded_to_origin_main_makes_no_branch_at_the_remote() {
+    let world: World = world("trigger-followed-fast-forward");
+    followed_branch(&world, true);
+    let observed: Observed = run(&world, &["merge", "--ff-only", "origin/main"]);
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    assert_eq!(
+        tip(&world, world.repo.as_path(), "refs/heads/feature"),
+        tip(&world, world.repo.as_path(), "refs/remotes/origin/main"),
+        "the branch stands at the branch it follows"
+    );
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature"),
+        None,
+        "no branch was made at the remote"
+    );
+    remove_settled(&world.fixture);
+}
+
+/// A new branch tracking `origin/main` whose own-name remote branch exists and is an ancestor
+/// fast-forwards that remote branch.
+#[test]
+fn a_followed_branch_whose_own_name_branch_is_an_ancestor_is_pushed() {
+    let world: World = world("trigger-followed-ancestor");
+    followed_branch(&world, false);
+    let base: String = tip(&world, world.repo.as_path(), "refs/heads/feature");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["update-ref", "refs/remotes/origin/feature", base.as_str()],
+    );
+    let local: String = run_command_and_tip(&world, "merge");
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
+        Some(local.as_str()),
+        "the remote's branch of its own name followed the new commit"
+    );
+    remove_settled(&world.fixture);
+}
+
+/// A new branch tracking `origin/main` whose own-name remote branch holds other commits
+/// is judged against that branch and stays local.
+#[test]
+fn a_followed_branch_whose_own_name_branch_holds_other_commits_is_not_pushed() {
+    let world: World = world("trigger-followed-foreign");
+    git(
+        &world.fixture,
+        &world.other,
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(world.other.join("other.txt"), "other work\n").expect("the other work");
+    git(&world.fixture, &world.other, &["add", "other.txt"]);
+    git(
+        &world.fixture,
+        &world.other,
+        &["commit", "--quiet", "--message=other work"],
+    );
+    git(
+        &world.fixture,
+        &world.other,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    let foreign: String = tip(&world, world.other.as_path(), "refs/heads/feature");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["fetch", "--quiet", "origin", "feature"],
+    );
+    followed_branch(&world, false);
+    let local: String = run_command_and_tip(&world, "cherry-pick");
+    assert_ne!(local, foreign, "the local branch took its new commit");
+    assert_eq!(
+        ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
+        Some(foreign.as_str()),
+        "the remote's branch of its own name kept its other commits"
+    );
+    assert!(
+        trigger_record(&world).contains("\"reason\":\"not-ahead\""),
+        "{}",
+        trigger_record(&world)
+    );
     remove_settled(&world.fixture);
 }
 

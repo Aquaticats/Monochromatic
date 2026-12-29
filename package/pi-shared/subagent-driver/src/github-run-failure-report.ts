@@ -182,6 +182,22 @@ function failureReasonOf(error: unknown,): string {
 }
 
 /**
+ The line naming the command that repeats one job by its number.
+
+ @param jobId - the job's number on GitHub
+
+ @returns the command line
+
+ @example
+ ```ts
+ const line = rerunJobLineOf({ jobId: 162874480294 });
+ ```
+ */
+function rerunJobLineOf({ jobId, }: { readonly jobId: number },): string {
+  return `  gh run rerun --job ${String(jobId,)} --repo ${DEFAULT_GITHUB_REPOSITORY}`;
+}
+
+/**
  Asks GitHub for the jobs of one run.
 
  @param runId - the run's number
@@ -361,6 +377,7 @@ async function genericFailureLines({
     else {
       lines.push(`failed job ${String(job.databaseId,)} "${job.name}" (${job.conclusion === '' ? 'no conclusion' : job.conclusion}):`,);
     }
+    lines.push(rerunJobLineOf({ jobId: job.databaseId, }),);
     for (const step of failedSteps) {
       if (endedSuccess) {
         lines.push(`  step ${String(step.number,)} "${step.name}" failed inside job ${String(job.databaseId,)} "${job.name}", which ended "success"`,);
@@ -491,7 +508,10 @@ export async function failureReportOfRun({ runId, }: { readonly runId: number },
             continue;
           }
           for (const job of checkJobs) {
-            lines.push(`red check ${check.id} (job ${String(job.databaseId,)}):`,);
+            lines.push(
+              `red check ${check.id} (job ${String(job.databaseId,)}):`,
+              rerunJobLineOf({ jobId: job.databaseId, }),
+            );
             /**
              The red job's log, or NO_LOG when GitHub did not answer.
              */

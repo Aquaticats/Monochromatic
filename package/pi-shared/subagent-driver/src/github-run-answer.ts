@@ -30,6 +30,11 @@ export type GithubRun = {
   readonly id: number;
 
   /**
+   The run's attempt number, which starts at one and grows when the run is started again.
+   */
+  readonly run_attempt: number;
+
+  /**
    Whether the run is queued, in progress or over.
    */
   readonly status: string;
@@ -133,6 +138,13 @@ export function githubRunFromAnswer(value: unknown,): GithubRun {
     throw new Error('gh api answered a run without a numeric id',);
   }
   /**
+   The run's attempt number.
+   */
+  const { run_attempt: runAttempt, } = record;
+  if ((typeof runAttempt) !== 'number') {
+    throw new Error(`gh api answered run ${String(id,)} without a numeric run_attempt`,);
+  }
+  /**
    The run's conclusion, which is a text when it is there and absent otherwise.
    */
   const { conclusion, } = record;
@@ -143,6 +155,7 @@ export function githubRunFromAnswer(value: unknown,): GithubRun {
   }
   return {
     id,
+    run_attempt: runAttempt,
     status: textFieldOf({
       record,
       field: 'status',
@@ -229,4 +242,57 @@ export async function askGithubFor({ path, }: { readonly path: string },): Promi
     throw new Error(`gh api ${path} failed: ${reason}`,);
   }
   return JSON.parse(answer.stdout,);
+}
+
+/**
+ The attempt number and status of one run, as GitHub answers now.
+ */
+export type GithubRunCurrentState = {
+  /**
+   The run's attempt number, which starts at one and grows when the run is started again.
+   */
+  readonly attempt: number;
+
+  /**
+   Whether the run is queued, in progress or over.
+   */
+  readonly status: string;
+};
+
+/**
+ Reads a run's attempt and status from GitHub's answer about that one run.
+
+ @param answer - what `gh api` answered about the run
+
+ @returns the attempt number and status GitHub reports now
+
+ @throws Error when the answer is no object or lacks a numeric run_attempt or a text status
+
+ @example
+ ```ts
+ const current = githubRunCurrentStateOfAnswer({ answer: { run_attempt: 2, status: 'in_progress', }, });
+ ```
+ */
+export function githubRunCurrentStateOfAnswer({ answer, }: { readonly answer: unknown },): GithubRunCurrentState {
+  if (!isRecord(answer,)) {
+    throw new Error('gh api answered a run that is no object',);
+  }
+  /**
+   The field holding the attempt number.
+   */
+  const { run_attempt: attempt, } = answer;
+  if ((typeof attempt) !== 'number') {
+    throw new Error('gh api answered a run without a numeric run_attempt',);
+  }
+  /**
+   The field holding the status text.
+   */
+  const { status, } = answer;
+  if ((typeof status) !== 'string') {
+    throw new Error('gh api answered a run without text in status',);
+  }
+  return {
+    attempt,
+    status,
+  };
 }
