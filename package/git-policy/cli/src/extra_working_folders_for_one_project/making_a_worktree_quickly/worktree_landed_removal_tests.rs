@@ -956,16 +956,17 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
     )
     .expect("a failed push nobody has seen yet");
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the landed worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes: {sweep:?}"
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(
         !admin.exists(),
         "the removal took the record that named the failure"
@@ -1114,23 +1115,20 @@ fn a_landed_clean_worktree_is_removed_and_its_branch_stays() {
     let sweep: LandedSweep = land_feature(&landed);
     assert!(sweep.failed.is_none(), "{:?}", sweep.failed);
     assert!(
-        sweep.removed.is_empty(),
-        "no removal runs on the merge's own thread: {sweep:?}"
-    );
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "one landed worktree waits for the commit service: {sweep:?}"
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed clean worktree goes: {sweep:?}"
     );
     assert!(
         sweep.kept.is_empty() && sweep.unproven.is_empty(),
         "{sweep:?}"
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
     let branch: String = git_text(
         landed.main.as_path(),
@@ -1164,6 +1162,8 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
     let landed: Landed = a_repository_with_a_worktree("landed-handed-over");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let sweep: LandedSweep = land_feature(&landed);
     assert!(
         sweep.removed.is_empty(),
@@ -1251,6 +1251,8 @@ fn a_hand_over_wakes_the_service_of_the_queue_it_wrote_to() {
     let landed: Landed = a_repository_with_a_worktree("landed-hand-over-wake");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let woken: std::cell::RefCell<Vec<PathBuf>> = std::cell::RefCell::new(Vec::new());
     let told =
         |_context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
@@ -1331,16 +1333,17 @@ fn a_removed_worktrees_shadow_pool_goes_with_it() {
         pool.display()
     );
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "one landed worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "one landed worktree goes: {sweep:?}"
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(
         !pool.exists(),
         "the pool of the removed worktree goes with it: {}",
@@ -1605,12 +1608,13 @@ fn a_landed_worktree_with_a_hundred_hidden_processes_is_removed() {
         sweep.kept.is_empty(),
         "hidden processes keep nothing: {sweep:?}"
     );
-    assert_eq!(
-        sweep.removed.len() + sweep.handed_over.len(),
-        1,
-        "{sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes: {sweep:?}"
     );
-    assert_eq!(let_the_service_finish(&sweep, &landed), vec![Verdict::Done]);
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(let_the_service_finish(&sweep, &landed), vec![Verdict::Done]);
+    }
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
 }
 
@@ -1967,17 +1971,18 @@ fn a_landed_worktree_whose_ignored_file_the_repository_also_holds_is_removed() {
     std::fs::write(landed.worktree.join(".env").as_path(), b"A=1\n")
         .expect("the copy the add carries into the worktree");
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the shared ignored file does not keep the worktree: {sweep:?}"
     );
     assert!(sweep.kept.is_empty(), "{sweep:?}");
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
 }
 
@@ -2009,6 +2014,8 @@ fn an_ignored_file_changed_after_the_remembered_look_keeps_the_worktree_at_remov
         crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::identity_reads(
             stayed_identity,
         );
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let sweep: LandedSweep = land_feature(&landed);
     assert_eq!(
         sweep.handed_over.len(),
@@ -2073,16 +2080,17 @@ fn a_landed_worktree_holding_an_ignored_build_directory_is_removed() {
     )
     .expect("a file of that directory");
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the ignored build directory does not keep the worktree: {sweep:?}"
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
 }
 
@@ -2231,10 +2239,9 @@ fn a_landed_worktree_holding_a_commit_keeps_it_on_a_side_reference() {
         .expect("the record of a worktree this program made");
     let held: String = hold_a_commit_in_the_worktree(&landed, 7);
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the landed worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes once its commit is kept: {sweep:?}"
     );
     assert_eq!(
         sweep.kept_commits.len(),
@@ -2287,16 +2294,17 @@ fn a_landed_worktree_whose_held_record_cannot_be_read_keeps_its_commit() {
     std::fs::write(record_path.as_path(), b"a record another release wrote\n")
         .expect("a record this build cannot read");
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.removed.len() + sweep.handed_over.len(),
-        1,
-        "the landed worktree is removed once its commit is kept, here or by the service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes once its commit is kept: {sweep:?}"
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(
         sweep
             .kept_commits
@@ -2385,10 +2393,9 @@ fn a_landed_worktree_whose_kept_reference_names_another_commit_keeps_its_commit_
         elsewhere,
         "the commit the taken name already held stays named"
     );
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the landed worktree waits for the commit service once its commit is kept: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes once its commit is kept: {sweep:?}"
     );
 }
 
@@ -2585,12 +2592,17 @@ fn a_branch_that_merely_sat_on_an_older_commit_is_no_candidate() {
     record(landed.common.as_path(), older.as_path())
         .expect("the record of a worktree this program made");
     let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "only the branch the merge landed is handed over: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "only the branch the merge landed goes: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, landed.worktree);
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(
         older.exists(),
         "a branch that sat on an older commit is no work this merge brought in"
@@ -2934,6 +2946,8 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         landed.common.as_path(),
     );
     // The programs a proof went past are words for a person, and this control reads the answer alone.
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let examined: Examined = examine_and_remove(
         &place,
         &no_service_answers,
@@ -3297,24 +3311,18 @@ fn a_landed_worktree_whose_tip_another_branch_was_made_at_is_removed() {
         "the branch a person made at the tip starts on the same commit"
     );
     let sweep: LandedSweep = land_feature(&landed);
-    // The removal is Git's own read of every tracked file of the worktree, so the merge records it and returns: the
-    //  service's call is where it happens.
-    assert!(
-        sweep.removed.is_empty(),
-        "no removal runs on the merge's own thread: {sweep:?}"
-    );
     assert!(sweep.kept.is_empty(), "nothing keeps it: {sweep:?}");
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
-        "the landed worktree waits for the commit service: {sweep:?}"
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
+        "the landed worktree goes: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, landed.worktree);
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal succeeds"
-    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
     assert!(
         !landed.worktree.exists(),
         "the worktree whose branch landed is gone"
@@ -3754,6 +3762,52 @@ fn age_what_the_worktree_holds(worktree: &Path) {
     // outputOfWithinBound(command, FIXTURE_GIT_BOUND);
     // ```
     let _refreshed = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND);
+}
+
+/// What:
+///  Whether the sweep took `worktree` out of the way,
+///  here or by handing it over to the commit service.
+/// Why:
+///  A worktree whose stat data proves it clean is removed here,
+///  and one whose stat data proves nothing is handed over;
+///  both end it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const took = theSweepTookTheWorktree(sweep, worktree);
+/// ```
+fn the_sweep_took_the_worktree(
+    sweep: &LandedSweep,
+    worktree: &Path,
+) -> bool {
+    return sweep
+        .removed
+        .iter()
+        .any(|one| return one.worktree == worktree)
+        || sweep
+            .handed_over
+            .iter()
+            .any(|one| return one.worktree == worktree);
+}
+
+/// What:
+///  Move a worktree's tracked file an hour ahead of its index,
+///  so its stat proof can never hold.
+/// Why:
+///  A control about the hand-over needs the removal handed to the commit service in any second of the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// makeTheWorktreeUnproven('/fixture/worktree'); // README.md is an hour ahead of its index
+/// ```
+fn make_the_worktree_unproven(worktree: &Path) {
+    let path: PathBuf = worktree.join("README.md");
+    let file: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .expect("the tracked file");
+    file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(3600))
+        .expect("a file time an hour ahead of the index");
 }
 
 /// What:
@@ -4301,6 +4355,8 @@ fn a_worktree_kept_by_the_service_after_a_hand_over_is_retried_by_a_later_sweep(
         .expect("the record of a worktree this program made");
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let feature_tip: String = head_of(landed.worktree.as_path());
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let first: LandedSweep = sweep_with_recorded_candidates(
         &landed,
         &[("refs/heads/feature", feature_tip.as_str())],
@@ -4804,6 +4860,8 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
     record(landed.common.as_path(), landed.worktree.as_path()).expect("creation record");
     let tip: String = head_of(landed.worktree.as_path());
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    // A file an hour ahead of the index can never prove anything, so this worktree is always handed over.
+    make_the_worktree_unproven(landed.worktree.as_path());
     let queued: LandedSweep = sweep_with_recorded_candidates(
         &landed,
         &[("refs/heads/feature", tip.as_str())],
@@ -6847,12 +6905,21 @@ fn a_branch_that_lands_on_main_by_a_fast_forward_is_seen() {
         before.as_str(),
         &registered_before,
     );
-    assert_eq!(
-        sweep.handed_over.len(),
-        1,
+    assert!(
+        the_sweep_took_the_worktree(&sweep, landed.worktree.as_path()),
         "the branch that landed on main is seen: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, landed.worktree);
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
+    assert!(
+        !landed.worktree.exists(),
+        "the worktree that landed is gone"
+    );
     remove(landed.root.as_path());
 }
 
@@ -8281,17 +8348,22 @@ fn a_tied_worktree_that_commits_and_lands_goes_with_its_kept_record_and_doctor_l
     };
     let next_sweep: LandedSweep =
         sweep_landed_worktrees(&place, next_before.as_str(), next_after.as_str(), "main");
-    let handed = next_sweep
+    assert!(
+        the_sweep_took_the_worktree(&next_sweep, feature.as_path()),
+        "the next commit of the tied branch lands and goes: {next_sweep:?}"
+    );
+    if let Some(handed) = next_sweep
         .handed_over
         .iter()
         .find(|one| return one.worktree == feature)
-        .expect("the next commit of the tied branch lands and is handed over");
-    let removal_verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
-        Some(&context),
-        &handed.record,
-        table.as_path(),
-    );
-    assert_eq!(removal_verdict, Verdict::Done, "the removal finishes");
+    {
+        let removal_verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
+            Some(&context),
+            &handed.record,
+            table.as_path(),
+        );
+        assert_eq!(removal_verdict, Verdict::Done, "the removal finishes");
+    }
     assert!(
         !feature.exists(),
         "the worktree whose next commit landed is gone"
