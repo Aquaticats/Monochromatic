@@ -78,7 +78,8 @@ The build selects neither package.
 An authority file written before the change keeps working:
 `SiteCertificates::from_text` parses the certificate and checks its public key against the key beside it,
 then signs with the same authority name and key identifier the certificate carries.
-A damaged or foreign certificate file is refused with `CertificateProblem::Making(CouldNotParseCertificate)` or `CertificateProblem::Foreign`.
+A damaged or foreign certificate file is refused with `CertificateProblem::Making(CouldNotParseCertificate)`
+or `CertificateProblem::Foreign`.
 
 ## What does not help
 
