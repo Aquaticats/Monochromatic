@@ -26,7 +26,7 @@
 //!  one force passes,
 //!  two pass everything.
 //!  The proof itself is the crate's own
-//!  (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`),
+//!  (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting`),
 //!  so this file adds a name and no second cleanliness rule.
 //!  That proof reads through the four marks and heads Git's own removal deletes without a force
 //!  (`SPEC.md`,
@@ -53,7 +53,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
-    check_clean_for_a_removal_by_content,
+    check_clean_for_a_removal_by_content_counting,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
 use std::path::Path;
@@ -130,14 +130,19 @@ impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
         &self,
         places: &TheSlotToCheck<'_>,
     ) -> Result<(), CleanRefusal> {
-        return check_clean_for_a_removal_by_content(
+        return match check_clean_for_a_removal_by_content_counting(
             self.context,
             &TheWorktreeToProve {
                 root: places.slot,
                 git_dir: places.registration,
                 common_dir: places.common_dir,
             },
-        );
+            // This route answers before Git runs, so nobody would prove what a bound left unread.
+            None,
+        ) {
+            Ok(_files_read) => Ok(()),
+            Err(refusal) => Err(refusal),
+        };
     }
 }
 
