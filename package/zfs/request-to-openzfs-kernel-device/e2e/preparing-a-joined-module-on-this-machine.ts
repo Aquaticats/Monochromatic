@@ -47,6 +47,10 @@ const SANOID_SHA256 = '1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72e
  The Ubuntu 24.04 Sanoid 2.2.0 package the guest driver keeps as its control release.
  */
 const SANOID_CONTROL_URL = 'https://archive.ubuntu.com/ubuntu/pool/universe/s/sanoid/sanoid_2.2.0-1_all.deb';
+/**
+ The sha256 Ubuntu's package list of 24.04 names for that control package.
+ */
+const SANOID_CONTROL_SHA256 = '1d86ea281d5194a7d0247d67f7f4f2b2c5caab003cd820b52d4f770223e34061';
 
 /**
  Prepare one fresh GitHub runner for one joined module as its cli.e2e driver prepares its guest: packages and the
@@ -147,6 +151,7 @@ async function prepareSanoidOnThisMachine(options: Options,): Promise<void> {
     'export DEBIAN_FRONTEND=noninteractive',
     'apt-get --option Acquire::Retries=2 --yes install libconfig-inifiles-perl libcapture-tiny-perl > /root/sanoid-install.log 2>&1',
     `curl --fail --location --retry 3 --max-time 600 --output /root/sanoid-control.deb ${SANOID_CONTROL_URL} >> /root/sanoid-install.log 2>&1`,
+    String.raw`printf '%s  %s\n' ${SANOID_CONTROL_SHA256} /root/sanoid-control.deb | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1`,
     'rm --recursive --force /root/sanoid-control',
     'dpkg-deb --extract /root/sanoid-control.deb /root/sanoid-control',
     'install --directory --mode=0755 /usr/share/sanoid',
