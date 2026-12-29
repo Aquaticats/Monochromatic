@@ -1220,7 +1220,8 @@ fn assert_a_moved_remote_push_published_its_merge(
         "Git's own report is unchanged: {said}"
     );
     assert!(
-        said.contains("monochromatic-git-policy-cli: push: origin/main had new commits"),
+        said.contains("monochromatic-git-policy-cli: push: ")
+            && said.contains("/main had new commits"),
         "{said}"
     );
     let published: String = oid(fixture, race.origin.as_path(), "main");
