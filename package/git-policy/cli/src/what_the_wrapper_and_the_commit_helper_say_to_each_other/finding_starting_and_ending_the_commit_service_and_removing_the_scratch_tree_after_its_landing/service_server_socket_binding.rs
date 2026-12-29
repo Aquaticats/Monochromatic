@@ -124,7 +124,6 @@ pub(crate) enum AddressHolder {
 fn pause_between_listener_binds(pause: std::time::Duration) {
     let _slept = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         tokio::time::sleep(pause).await;
-        return ();
     });
 }
 

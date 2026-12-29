@@ -2,11 +2,11 @@
 //! One descriptor number and the checks of the manager's two variables.
 
 /// File descriptor the service manager passes the listening socket on (`SD_LISTEN_FDS_START`).
-pub const INHERITED_DESCRIPTOR: i32 = 3;
+pub(crate) const INHERITED_DESCRIPTOR: i32 = 3;
 
 /// Whether the service manager passed this process a listening socket:
 /// the variables `LISTEN_PID` and `LISTEN_FDS` of this process's environment name this process and at least one descriptor.
-pub fn socket_passed_in() -> bool {
+pub(crate) fn socket_passed_in() -> bool {
     return ensure_socket_passed_in(
         std::env::var("LISTEN_PID").ok().as_deref(),
         std::env::var("LISTEN_FDS").ok().as_deref(),

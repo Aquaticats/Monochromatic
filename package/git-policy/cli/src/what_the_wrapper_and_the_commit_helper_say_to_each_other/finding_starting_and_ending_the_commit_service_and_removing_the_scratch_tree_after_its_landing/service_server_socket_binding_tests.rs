@@ -232,7 +232,7 @@ fn a_leftover_holder_that_never_lets_go_reaches_the_bound() {
         &address,
         BOUND_FOR_THE_CONTROL,
         &mut |pause| pauses.push(pause),
-        &mut |_address| AddressHolder::Gone,
+        &mut |_address| return AddressHolder::Gone,
     )
     .expect_err("the bound ends the retry loop");
     assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
@@ -271,7 +271,6 @@ fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
                 BOUND_FOR_THE_CONTROL,
                 &mut |_pause| {
                     let _ = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                    return ();
                 },
                 &mut address_holder,
             );
@@ -387,8 +386,8 @@ fn a_zombie_listener_is_gone_not_living() {
         let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
         let zombie: bool = stat
             .rfind(')')
-            .and_then(|close| stat.get(close + 2..))
-            .is_some_and(|after| after.starts_with("Z "));
+            .and_then(|close| return stat.get(close + 2..))
+            .is_some_and(|after| return after.starts_with("Z "));
         if zombie {
             break;
         }
