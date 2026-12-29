@@ -26,6 +26,7 @@ import {
 import {
   attemptPhase,
   CONTAINER_STEP_TIMEOUT_MS,
+  runStep,
 } from './running-a-restart-guest-phase-on-this-runner.ts';
 import {
   shellQuote,
@@ -271,7 +272,7 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
    The failure a phase threw, kept until the container is removed.
    */
   const failure = await attemptPhase(async function runPhases(): Promise<void> {
-    await runStopLineStep({
+    await runStep({
       options,
       log: 'stop-line-container-start.log',
       script: [
@@ -291,7 +292,7 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       ].join('\n',),
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
-    await runStopLineStep({
+    await runStep({
       options,
       log: 'stop-line-layout.log',
       script: inContainerCommand([
@@ -301,13 +302,13 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       ].join('\n',),),
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
-    await runStopLineStep({
+    await runStep({
       options,
       log: 'stop-line-boot-2.log',
       script: stopLineRestartScript('stop-line-boot-2',),
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
-    await runStopLineStep({
+    await runStep({
       options,
       log: 'stop-line-gate-active.log',
       script: inContainerCommand(waitForGateActiveScript(),),
@@ -319,7 +320,7 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       script: inContainerCommand(stopLinePhaseScript('scene',),),
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
-    await runStopLineStep({
+    await runStep({
       options,
       log: 'stop-line-shutdown.log',
       script: stopLineRestartScript('stop-line-boot-3',),
