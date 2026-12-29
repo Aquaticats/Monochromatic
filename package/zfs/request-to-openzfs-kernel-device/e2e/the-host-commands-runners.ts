@@ -5,6 +5,8 @@ import type {
 } from 'node:child_process';
 import { once, } from 'node:events';
 import { readFile, } from 'node:fs/promises';
+import type { Readable, } from 'node:stream';
+import { finished, } from 'node:stream/promises';
 
 //region Constants
 
@@ -41,11 +43,17 @@ export type ChildEnd = {
 };
 
 /**
- Wait for one child process, killing it when its bound runs out.
+ Wait for one child process to end, asking it to end when its bound runs out.
+
+ A child past its bound is waited for until it has really ended, as `spawnSync` waits:
+ a create that is still ending could otherwise make its machine after the caller has cleaned up behind it.
+ Pipes are given up at the bound, because a grandchild that holds one would keep it open for as long as it runs.
 
  @param child - the started child process
 
- @param boundMs - milliseconds the child may run before this call kills it
+ @param boundMs - milliseconds the child may run before this call asks it to end
+
+ @param pipes - the child's output streams this call also waits for, none when its output goes to a file
 
  @returns the status, timeout mark and failure message of the ended child
 
@@ -57,94 +65,78 @@ export type ChildEnd = {
 export async function waitForChildEnd({
   child,
   boundMs,
+  pipes = [],
 }: {
   readonly child: ChildProcess;
   readonly boundMs: number;
+  readonly pipes?: readonly Readable[];
 },): Promise<ChildEnd> {
   /**
-   The bound state, held in one object so the function root carries no `let`.
-   */
-  const state = { timedOut: false, };
-  /**
-   The signal the bound aborts when it passes.
+   Aborted when the bound passes, which ends the wait for the pipes.
    */
   const bound = new AbortController();
   /**
    The timer that holds the child's bound.
    */
   const timer = setTimeout(
-    function killPastBound(): void {
-      state.timedOut = true;
-      child.kill();
+    function endPastBound(): void {
       bound.abort();
+      child.kill();
     },
     boundMs,
   );
   /**
-   The timer that kills the child at its bound, cleared when the child ends first.
+   The end of the timer, whichever way this call ends.
    */
   using armed = {
     [Symbol.dispose](): void {
       clearTimeout(timer,);
     },
   };
-  try {
-    /**
-     The child's exit or the bound passing.
-     */
-    const closed: readonly unknown[] = await Promise.race([
-      (async function childExited(): Promise<readonly unknown[]> {
-        /**
-         What the child's exit event carried.
-         */
-        const exit: readonly unknown[] = await once(
-          child,
-          'exit',
-        );
-        return exit;
-      })(),
-      (async function boundPassed(): Promise<readonly unknown[]> {
-        await once(
-          bound.signal,
-          'abort',
-        );
-        throw new Error('the child bound passed',);
-      })(),
-    ],);
-    if (state.timedOut) {
-      return {
-        status: NO_EXIT_STATUS,
-        timedOut: true,
-        failure: '',
-      };
-    }
+  /**
+   The child's own exit, or the error its start gave, once its pipes have ended or been given up too.
+   */
+  const [exit,] = await Promise.allSettled([
+    once(
+      child,
+      'exit',
+    ),
+    ...pipes.map(async function pipeEnded(pipe: Readable,): Promise<void> {
+      await finished(
+        pipe,
+        { signal: bound.signal, },
+      );
+    },),
+  ],);
+  if (bound.signal
+    .aborted) {
+    for (const pipe of pipes)
+      pipe.destroy();
     return {
-      status: ((typeof closed[0]) === 'number') ? closed[0] : NO_EXIT_STATUS,
-      timedOut: false,
+      status: NO_EXIT_STATUS,
+      timedOut: true,
       failure: '',
     };
   }
-  catch (error: unknown) {
-    if (state.timedOut) {
-      return {
-        status: NO_EXIT_STATUS,
-        timedOut: true,
-        failure: '',
-      };
-    }
-    if (Error.isError(error,)) {
-      return {
-        status: NO_EXIT_STATUS,
-        timedOut: false,
-        failure: error.message,
-      };
-    }
+  if (exit.status === 'rejected') {
     return {
       status: NO_EXIT_STATUS,
       timedOut: false,
-      failure: String(error,),
+      failure: Error.isError(exit.reason,)
+        ? exit.reason
+          .message
+        : String(exit.reason,),
     };
   }
+  /**
+   The exit status, which is no number when a signal ended the child.
+   */
+  const status: unknown = exit.value[0];
+  return {
+    status: ((typeof status) === 'number') ? status : NO_EXIT_STATUS,
+    timedOut: false,
+    failure: '',
+  };
 }
 
 //endregion Child end

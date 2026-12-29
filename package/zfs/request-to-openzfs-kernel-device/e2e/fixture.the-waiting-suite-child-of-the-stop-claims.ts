@@ -53,6 +53,10 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
         import.meta.dirname,
         'host-commands.ts'
       ),)};`,
+      `import { answerToAGuestCommand } from ${JSON.stringify(join(
+        import.meta.dirname,
+        'running-a-command-on-the-guest.ts'
+      ),)};`,
       `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(
         import.meta.dirname,
         'the-suite-ends-its-machines-when-stopped.ts'
@@ -69,6 +73,12 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
       '    await host({ options: { logDir }, command: "mvm", args: ["--backend", "gcloud", "create", "--name", "after-stop"], log: "main-create.log" });',
       '    process.exit(0);',
       '  }',
+      '})();',
+      '// The stand-in programs come first, and the shell of a guest command is the one of this machine.',
+      'process.env.PATH += ":/bin";',
+      'void (async function guestFlow(): Promise<void> {',
+      '  await answerToAGuestCommand({ options: { logDir, name: "here", backend: { local: true } }, command: "exec sleep 60", timeout: 60_000 });',
+      '  process.exit(0);',
       '})();',
       'console.log("READY");',
       'setInterval(function () {}, 1000);',

@@ -13,7 +13,6 @@
 import {
   spawn,
 } from 'node:child_process';
-import { once, } from 'node:events';
 import {
   open,
   writeFile,
@@ -22,9 +21,7 @@ import { join, } from 'node:path';
 
 import {
   failedHostCommand,
-  NO_EXIT_STATUS,
   waitForChildEnd,
-  type ChildEnd,
 } from './the-host-commands-runners.ts';
 import {
   aSuiteStopHasBegun,
@@ -313,124 +310,16 @@ export async function hostCapture({
     },
   );
   /**
-   The bound state, held in one object so the function root carries no `let`.
-   */
-  const bound = {
-    passed: false,
-    signal: new AbortController(),
-  };
-  /**
-   The timer that holds this command's bound.
-   */
-  const timer = setTimeout(
-    function killPastBound(): void {
-      bound.passed = true;
-      child.kill();
-      bound.signal
-        .abort();
-    },
-    boundMs,
-  );
-  /**
-   The timer that holds this command's bound, cleared when the command ends first.
-   */
-  using armed = {
-    [Symbol.dispose](): void {
-      clearTimeout(timer,);
-    },
-  };
-  /**
-   Wait for the captured child's exit and both streams, or for the bound to pass.
-
-   @returns the status, timeout mark and failure message of the ended child
-
-   @example
-   ```ts
-   await captureEnd();
-   ```
-   */
-  async function captureEnd(): Promise<ChildEnd> {
-    try {
-      /**
-       The child's exit with its streams ended, or the bound passing.
-       */
-      const closed = await Promise.race([
-        (async function streamsEnded(): Promise<readonly unknown[]> {
-          /**
-           The two stream-end events, listened for before the child can exit and end them too soon.
-           */
-          const bothStreamsEnded = Promise.all([
-            once(
-              stdoutStream,
-              'end',
-            ),
-            once(
-              stderrStream,
-              'end',
-            ),
-          ],);
-          /**
-           What the child's own exit event carried.
-           */
-          const exit: readonly unknown[] = await once(
-            child,
-            'exit',
-          );
-          await bothStreamsEnded;
-          return exit;
-        })(),
-        (async function boundPassed(): Promise<readonly unknown[]> {
-          await once(
-            bound.signal
-              .signal,
-            'abort',
-          );
-          throw new Error('the command bound passed',);
-        })(),
-      ],);
-      if (bound.passed) {
-        return {
-          status: NO_EXIT_STATUS,
-          timedOut: true,
-          failure: '',
-        };
-      }
-      return {
-        status: ((typeof closed[0]) === 'number') ? closed[0] : NO_EXIT_STATUS,
-        timedOut: false,
-        failure: '',
-      };
-    }
-    catch (error: unknown) {
-      if (bound.passed) {
-        return {
-          status: NO_EXIT_STATUS,
-          timedOut: true,
-          failure: '',
-        };
-      }
-      if (Error.isError(error,)) {
-        return {
-          status: NO_EXIT_STATUS,
-          timedOut: false,
-          failure: error.message,
-        };
-      }
-      return {
-        status: NO_EXIT_STATUS,
-        timedOut: false,
-        failure: String(error,),
-      };
-    }
-  }
-  /**
    What the command ended with.
    */
-  const ended = await captureEnd();
-  if (bound.passed) {
-    stdoutStream.destroy();
-    stderrStream.destroy();
-  }
+  const ended = await waitForChildEnd({
+    child,
+    boundMs,
+    pipes: [
+      stdoutStream,
+      stderrStream,
+    ],
+  },);
   if (aSuiteStopHasBegun())
     await waitPastTheSuiteStop();
   /**

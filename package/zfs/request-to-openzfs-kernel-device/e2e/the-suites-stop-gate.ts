@@ -1,4 +1,4 @@
-// The stop gate: once a suite stop begins, main-flow host commands wait on the stop and never start or answer.
+// The stop gate: once a suite stop begins, commands of the main flow, here and on a guest, never answer again.
 
 import { once, } from 'node:events';
 

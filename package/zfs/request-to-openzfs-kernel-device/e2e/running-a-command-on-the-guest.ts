@@ -19,6 +19,10 @@ import {
 } from './the-command-a-guest-is-sent.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import {
+  aSuiteStopHasBegun,
+  waitPastTheSuiteStop,
+} from './the-suites-stop-gate.ts';
+import {
   trackChildProgram,
   trackChildThatEndsWithTheArchive,
 } from './tracked-child-programs.ts';
@@ -175,6 +179,8 @@ export async function answerToAGuestCommand({
       'close',
     ),
   ],);
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   return {
     status: ((typeof closed[0]) === 'number') ? closed[0] : 0,
     endedBySignal: (typeof closed[0]) !== 'number',
@@ -275,6 +281,8 @@ export async function guest({
     child,
     'close',
   );
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   if (closed[0] !== 0)
     throw new Error(`mvm exec exited ${String(closed[0],)}; see ${log}`,);
 }
@@ -418,6 +426,8 @@ export async function guestThroughTheCut({
       'close',
     ),
   ],);
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
 }
 
 //endregion Running one command

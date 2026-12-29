@@ -315,6 +315,12 @@ export async function cargoNextestOnPath(path: string = '',): Promise<string> {
       return candidate;
     }
     catch (caught: unknown) {
+      if (!(Error.isError(caught,) && ('code' in caught)
+        && (caught.code === 'ENOENT')))
+        console.error(
+          'zfs add tests: a file that may not be read counts as absent:',
+          caught,
+        );
       return NO_CANDIDATE;
     }
   },),);
@@ -385,6 +391,12 @@ export async function requireCompleteZfsAddTestsBuild(buildDirectory: string,): 
       return true;
     }
     catch (caught: unknown) {
+      if (!(Error.isError(caught,) && ('code' in caught)
+        && (caught.code === 'ENOENT')))
+        console.error(
+          'zfs add tests: a file that may not be read counts as absent:',
+          caught,
+        );
       return false;
     }
   },),);
