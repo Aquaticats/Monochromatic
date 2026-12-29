@@ -16,7 +16,7 @@
 //! const before = fixture.protectedGuids(); remove(); expect(fixture.planEntries()).toBe(0);
 //! ```
 
-use super::removal_live_fixtures::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_live_fixtures::{
     A_HARNESSES_COMMAND_DEADLINE,
     LivePoolFixture,
 };

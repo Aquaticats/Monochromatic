@@ -567,12 +567,6 @@ mod removal_guest_arm_tests;
 #[path = "removal_live_fixtures_tests.rs"]
 pub(crate) mod removal_live_fixtures;
 
-/// What only an arm that removes a clone asks of that fixture.
-/// Never part of the release executable.
-#[cfg(test)]
-#[path = "removal_live_fixtures_for_arms_that_remove_a_clone_tests.rs"]
-pub(crate) mod removal_live_fixtures_for_arms_that_remove_a_clone;
-
 /// The guest arm of the resume:
 /// a plan that stands beside a bookmark nothing explains,
 /// once with no force,
