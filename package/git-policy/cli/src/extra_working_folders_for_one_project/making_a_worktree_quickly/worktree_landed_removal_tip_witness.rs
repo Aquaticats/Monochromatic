@@ -178,7 +178,7 @@ pub(crate) fn witness_verdict(query: WitnessQuery<'_, '_>) -> Result<WitnessVerd
         )));
     };
     let read: WitnessReflog = lineage.witness_before(reference, second, skip_push, landing_move);
-    let value: Option<String> = match read.before {
+    let before: Option<String> = match read.before {
         WitnessBefore::NoReflog => {
             return Ok(WitnessVerdict::CannotTell(String::from(
                 "that branch has no reflog",
@@ -190,26 +190,25 @@ pub(crate) fn witness_verdict(query: WitnessQuery<'_, '_>) -> Result<WitnessVerd
             )));
         }
         WitnessBefore::NoBefore => None,
-        WitnessBefore::Value(value) => Some(value),
+        WitnessBefore::Value(held) => Some(held),
     };
-    let before_value: Option<String> = value.clone();
-    let mut before_held: bool = false;
-    if let Some(value) = before_value.as_deref()
-        && value_holds_tip(context, cwd, tip, value)?
+    let mut held_before: bool = false;
+    if let Some(before_value) = before.as_deref()
+        && value_holds_tip(context, cwd, tip, before_value)?
     {
-        before_held = true;
+        held_before = true;
     }
-    if before_held {
+    if held_before {
         return Ok(WitnessVerdict::HadFirst);
     }
     let mut same_second_values: Vec<String> = read.same_second_values;
     same_second_values.sort_unstable();
     same_second_values.dedup();
-    for value in &same_second_values {
-        if before_value.as_deref() == Some(value.as_str()) {
+    for same_second in &same_second_values {
+        if before.as_deref() == Some(same_second.as_str()) {
             continue;
         }
-        if !value_holds_tip(context, cwd, tip, value.as_str())? {
+        if !value_holds_tip(context, cwd, tip, same_second.as_str())? {
             continue;
         }
         // A remote-tracking line in the second the branch moved means the commit came from outside,
