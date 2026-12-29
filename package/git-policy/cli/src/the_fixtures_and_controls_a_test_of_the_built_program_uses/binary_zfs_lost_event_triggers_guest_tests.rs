@@ -109,6 +109,28 @@ fn guest() -> bool {
     return true;
 }
 
+/// What:
+///  Writes one line and its end with a single write.
+/// Why:
+///  Two zedlets append to one log at the same time,
+///  and only one write is whole beside another process's.
+///  A line written in two parts let a second start land before the first one's end
+///  (GitHub run 52443438287,
+///  2026-12-28):
+///  the two starts were read as one,
+///  and the control missed an overlap that was there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// file.write(`${line}\n`);
+/// ```
+fn write_line(
+    file: &mut impl Write,
+    line: &str,
+) -> std::io::Result<()> {
+    return file.write_all(format!("{line}\n").as_bytes());
+}
+
 /// Append one line to a fixture log,
 /// created when it is not there yet.
 fn append(
@@ -125,7 +147,7 @@ fn append(
                 path.display()
             )
         });
-    writeln!(file, "{line}").expect("a fixture log takes one line");
+    write_line(&mut file, line).expect("a fixture log takes one line");
 }
 
 /// One fixture file's whole text,
@@ -435,4 +457,42 @@ fn overlap_of(delivered: &[String]) -> usize {
         }
     }
     return most;
+}
+
+/// A writer that counts how often it is written to.
+struct CountedWrites {
+    /// The bytes of every write,
+    /// one entry a write.
+    writes: Vec<Vec<u8>>,
+}
+
+impl Write for CountedWrites {
+    /// Keeps the bytes of one write.
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        self.writes.push(bytes.to_vec());
+        return Ok(bytes.len());
+    }
+
+    /// Holds nothing back.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// A log line and its end are one write,
+/// so that a line of another process never lands between them.
+#[test]
+fn a_log_line_and_its_end_are_one_write() {
+    let mut counted: CountedWrites = CountedWrites {
+        writes: Vec::new(),
+    };
+    write_line(&mut counted, "start pid=1").expect("the line is written");
+    assert_eq!(
+        counted.writes,
+        vec![b"start pid=1\n".to_vec()],
+        "one write holds the line and its end"
+    );
 }
