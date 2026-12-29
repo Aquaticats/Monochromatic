@@ -130,3 +130,8 @@ impl TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_, '_> {
         );
     }
 }
+
+#[allow(dead_code)]
+pub(crate) fn the_refusals_under_the_claim(_request: &TheSlotRemoval<'_>, _mounted_at_slot: bool, _binding: &BindingReading, _slot: &str) -> Result<(), String> {
+    return Ok(());
+}
