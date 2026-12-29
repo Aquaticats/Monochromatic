@@ -2340,7 +2340,7 @@ fn a_worktree_copy_killed_at_each_ioctl_leaves_a_recoverable_repository() {
             });
         assert!(
             acknowledged,
-            "the control needs a fixture root on a file system that shares data blocks between files, so the copy flow \
+            "the control needs a btrfs fixture root or another that shares data blocks between files, so the copy flow \
              clones and makes an ioctl, but {} shares none; set CLI_GIT_TEST_ROOT to a directory on such a file system, \
              or set {ABSENT_ACKNOWLEDGED_VARIABLE}=1 to state that this run has none",
             root.display()
