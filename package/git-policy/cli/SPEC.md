@@ -19156,6 +19156,16 @@ and the upstream a push follows comes from that one read.
   and a push typed by hand keeps Git's answer.
   When the remote's branch of the branch's own name moved on meanwhile,
   the reconcile merges that branch into it the same as for a branch that tracks it.
+  Under `simple` and the setting left unset,
+  a branch named the remote's default branch that follows another branch is a skip,
+  with a note that says why and names the branch it tracks,
+  the remote and the two commands:
+  the automatic push never sends a branch to the remote's default branch unless the branch follows it.
+  The default branch is read from `refs/remotes/<remote>/HEAD`,
+  or `main` and `master` count when that ref is missing,
+  and no question is put to the remote.
+  A branch with no upstream at all keeps the own-name push,
+  also when its name is `main`.
   A skip sends nothing and takes no branch's tip anywhere,
   so the service records a push that was not made,
   settles the item as done and plans no retry,

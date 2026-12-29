@@ -755,6 +755,16 @@ run the real Git unchanged.
    Git's own default refuses it,
    so a push typed by hand keeps that answer,
    and `push.default=upstream` is the setting under which the auto-push sends a branch to a differently named upstream.
+   Under `simple` and the setting left unset,
+   a branch named the remote's default branch that follows another branch is left out,
+   with a note that says why and names the branch it tracks,
+   the remote and the two commands:
+   the automatic push never sends a branch to the remote's default branch unless the branch follows it.
+   The default branch is read from `refs/remotes/<remote>/HEAD`,
+   or `main` and `master` count when that ref is missing,
+   and no question is put to the remote.
+   A branch with no upstream at all keeps the own-name push,
+   also when its name is `main`.
   The resident service pushes the branch its record names and never reads `HEAD`.
    It sends the branch where the settings send it,
    as a plain `git push` of that branch does except for the differently named upstream under `simple` noted above,

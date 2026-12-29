@@ -119,6 +119,9 @@ pub(crate) struct PushSettings {
     pub(super) refspecs: Vec<String>,
     /// Whether `remote.<push remote>.mirror` is true.
     pub(super) mirror: bool,
+    /// Short name of the remote's default branch as `refs/remotes/<push remote>/HEAD` names it,
+    /// or nothing when that ref is missing.
+    pub(super) remote_default_branch: Option<String>,
 }
 
 /// Argument list from string literals and owned text.
@@ -268,7 +271,11 @@ pub(super) fn read_push_settings(
     };
     let arguments = argv(&["config", "--list", "-z", "--show-scope"]);
     let listing = run_query(git, &arguments)?;
-    return push_settings_of(&listing, name);
+    let Some(mut settings) = push_settings_of(&listing, name)? else {
+        return Ok(None);
+    };
+    read_remote_default_branch(git, &mut settings)?;
+    return Ok(Some(settings));
 }
 
 ///  The same settings,
@@ -292,7 +299,74 @@ pub(crate) async fn read_push_settings_awaiting(
     };
     let arguments = argv(&["config", "--list", "-z", "--show-scope"]);
     let listing = run_query_awaiting(git, &arguments).await?;
-    return push_settings_of(&listing, name);
+    let Some(mut settings) = push_settings_of(&listing, name)? else {
+        return Ok(None);
+    };
+    read_remote_default_branch_awaiting(git, &mut settings).await?;
+    return Ok(Some(settings));
+}
+
+/// The short name of the remote's default branch from what the repository holds,
+/// or nothing when `refs/remotes/<remote>/HEAD` is missing or names none.
+/// Why:
+///   No question is put to the remote;
+///   the session reads the symbolic ref of its own repository.
+fn default_branch_of_remote_head(
+    answer: &QueryOutput,
+    remote: &str,
+) -> Option<String> {
+    if answer.code != Some(0) {
+        return None;
+    }
+    let named: String = String::from_utf8_lossy(answer.stdout.as_slice())
+        .trim()
+        .to_owned();
+    let prefix: String = format!("refs/remotes/{remote}/");
+    let short: &str = named.strip_prefix(prefix.as_str())?;
+    if short.is_empty() {
+        return None;
+    }
+    return Some(short.to_owned());
+}
+
+/// The arguments of the one local query for `refs/remotes/<remote>/HEAD`.
+/// Why:
+///   Both faces of the settings read ask the same query.
+fn remote_head_query(remote: &str) -> Vec<OsString> {
+    let reference: String = format!("refs/remotes/{remote}/HEAD");
+    return argv(&["symbolic-ref", "--quiet", reference.as_str()]);
+}
+
+/// Read the remote's default branch into `settings`.
+/// Why:
+///   The push decision refuses sending a branch named the remote's default branch to it unless the branch follows it.
+fn read_remote_default_branch(
+    git: &PushGit,
+    settings: &mut PushSettings,
+) -> Result<(), SingleFlightError> {
+    if !names_a_remote(settings.push_remote.as_str()) {
+        return Ok(());
+    }
+    let remote: String = settings.push_remote.clone();
+    let answer: QueryOutput = run_query(git, &remote_head_query(remote.as_str()))?;
+    settings.remote_default_branch = default_branch_of_remote_head(&answer, remote.as_str());
+    return Ok(());
+}
+
+/// The awaited face of `read_remote_default_branch`.
+/// Why:
+///   A task of the runtime cannot start Git synchronously.
+async fn read_remote_default_branch_awaiting(
+    git: &PushGit,
+    settings: &mut PushSettings,
+) -> Result<(), SingleFlightError> {
+    if !names_a_remote(settings.push_remote.as_str()) {
+        return Ok(());
+    }
+    let remote: String = settings.push_remote.clone();
+    let answer: QueryOutput = run_query_awaiting(git, &remote_head_query(remote.as_str())).await?;
+    settings.remote_default_branch = default_branch_of_remote_head(&answer, remote.as_str());
+    return Ok(());
 }
 
 ///  The settings one finished configuration listing answers for `name`,
@@ -446,6 +520,7 @@ fn push_settings_from_snapshot(
         mode: last_of(snapshot, "push.default"),
         push_remote,
         tracked_remote,
+        remote_default_branch: None,
     };
 }
 
