@@ -374,3 +374,40 @@ pub(crate) fn value_now(
 ) -> Option<String> {
     return current_value(git, held);
 }
+
+/// What:
+///  The Git context every start of a settlement runs in:
+///  the caller's,
+///  with the repository the record names after whatever its own options wrote.
+/// Why:
+///  A Git directory beside the work tree is found only when it is named,
+///  and the record's absolute paths must win over an earlier relative option
+///  (`repository_selection.rs`,
+///  `of_paths`):
+///  Git reads the last of two `--git-dir` options
+///  (measured on 2026-11-10 with 2.56.0,
+///  `git --git-dir=a --git-dir=b rev-parse --absolute-git-dir` answers `b`,
+///  and the same line the other way round answers `a`),
+///  so the record's selection goes after the caller's own.
+///  The caller's own options stay in front,
+///  so a plain layout keeps the context it was given and nothing starts Git that would not have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const acting = { ...context, globalPrefix: [...context.globalPrefix, ...ofPaths(held.gitDir, held.repository)] };
+/// ```
+pub(crate) fn context_of(
+    git: &GitContext,
+    held: &Held,
+) -> GitContext {
+    let mut prefix: Vec<OsString> = git.global_prefix.clone();
+    prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
+        held.git_dir.as_path(),
+        held.repository.as_path(),
+    ));
+    return GitContext {
+        global_prefix: prefix,
+        common_dir: Some(held.common_dir.clone()),
+        ..git.clone()
+    };
+}

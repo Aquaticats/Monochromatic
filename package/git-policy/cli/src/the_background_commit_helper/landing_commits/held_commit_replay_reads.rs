@@ -157,3 +157,73 @@ pub(crate) fn cannot_be_carried(
     }
     return false;
 }
+
+/// What:
+///  The reason the replay of `held` onto `current` refuses before it writes a commit,
+///  or nothing when its first commit to carry could be written.
+/// Why:
+///  A settlement that can only refuse needs no index lock:
+///  taking one while it reads keeps another command out and can fail that command after Git wrote part of its own merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = refusalBeforeACarry(git, held, current); // string | undefined
+/// ```
+pub(crate) fn refusal_before_a_carry(
+    git: &GitContext,
+    held: &Held,
+    current: &str,
+) -> Option<String> {
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let old_parents: Option<Vec<String>> = match old_is_a_commit {
+        true => parents_of(git, held.repository.as_path(), held.old.as_str()),
+        false => None,
+    };
+    let mut base: &str = held.old.as_str();
+    let head: String = current.to_string();
+    for prepared in &held.commits {
+        if is_ancestor(git, held, prepared.as_str(), head.as_str()) {
+            base = prepared.as_str();
+            continue;
+        }
+        let Some(parents) = parents_of(git, held.repository.as_path(), prepared.as_str()) else {
+            return Some(format!("the commit {prepared} cannot be read"));
+        };
+        let is_amend: bool = old_parents.as_ref() == Some(&parents);
+        let is_merge_conclusion: bool = parents.len() == 2
+            && !is_amend
+            && old_is_a_commit
+            && parents.first().map(String::as_str) == Some(held.old.as_str())
+            && base == held.old.as_str();
+        match parents.len() {
+            1 => {}
+            0 if !old_is_a_commit || is_amend => {}
+            0 => {
+                return Some(format!(
+                    "the commit {prepared} has no parent, so the branch it was made on was created while the lock stood"
+                ));
+            }
+            _ if is_amend => {}
+            _ if is_merge_conclusion => {}
+            many => {
+                return Some(format!(
+                    "the commit {prepared} has {many} parents, and a commit that concludes a merge cannot be carried onto another head"
+                ));
+            }
+        }
+        let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
+            return Some(format!("the commit {prepared} cannot be read"));
+        };
+        let Some(fields) = stored_commit_fields(raw.as_slice()) else {
+            return Some(format!("the commit {prepared} cannot be read as a commit"));
+        };
+        if fields.is_signed() {
+            return Some(format!(
+                "the commit {prepared} is signed, and a commit made again would have to be signed again by a program that may ask for a key"
+            ));
+        }
+        // This commit would be written, so only the lock holder may decide it.
+        return None;
+    }
+    return None;
+}
