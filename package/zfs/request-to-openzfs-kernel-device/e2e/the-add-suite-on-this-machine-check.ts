@@ -17,12 +17,15 @@ import {
 import {
   ACCOUNT_TEST_NAME,
   type AddSuiteShare,
+  suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
 import {
   ADD_SUITE_MAIN_MODULE,
+  suiteOnlySelectsLibraryProgram,
+  suiteOnlySelectsPresentProgram,
 } from './the-add-suite-selected-modules.ts';
 import {
   mergeAddSuiteLogs,
@@ -31,11 +34,7 @@ import {
 import {
   resultNamesOfLog,
 } from './the-add-suite-result-rows.ts';
-import type {
-  Options,
-} from './the-options-a-guest-run-names.ts';
 import {
-  buildDirectoryOf,
   printEndLines,
   SUITE_PLAN_FILE,
   type SavedSuitePlan,
@@ -93,6 +92,34 @@ function suitePlanOfJson(text: string,): SavedSuitePlan {
   if (!isSavedSuitePlan(parsed,))
     throw new Error('the build folder holds no saved suite plan this checker can read',);
   return parsed;
+}
+
+/**
+ Read the saved plan a build job wrote, naming the library build when its plan is absent or unreadable.
+
+ @param buildDirectory - the library build job's downloaded folder
+
+ @returns the saved library plan
+
+ @throws Error when the library build folder holds no readable saved plan
+ */
+async function librarySavedPlanOf(buildDirectory: string,): Promise<SavedSuitePlan> {
+  try {
+    return suitePlanOfJson(
+      await readFile(
+        join(
+          buildDirectory,
+          SUITE_PLAN_FILE,
+        ),
+        'utf8',
+      ),
+    );
+  }
+  catch (caught: unknown) {
+    throw new Error(
+      `the library tests build in '${buildDirectory}' holds no readable ${SUITE_PLAN_FILE}: ${String(caught,)}`,
+    );
+  }
 }
 
 /**
@@ -175,16 +202,26 @@ async function accountShareOutcomeOf({
 }
 
 /**
+ The options the last check reads: the downloaded build plan folders, share logs and narrowing word.
+ */
+export type AddSuiteCheckOptions = {
+  readonly addTestsBuildDir?: string;
+  readonly libraryTestsBuildDir?: string;
+  readonly suiteLogsDir?: string;
+  readonly suiteOnly?: string;
+};
+
+/**
  Check every share's log and fail when a share is missing, a test did not run, or a test is red.
 
- @param options - run options naming the build folder and the downloaded share logs folder
+ @param options - run options naming the build folders and the downloaded share logs folder
 
  @example
  ```ts
  await runThisMachineAddSuiteCheck(options);
  ```
  */
-export async function runThisMachineAddSuiteCheck(options: Options,): Promise<void> {
+export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,): Promise<void> {
   /**
    The downloaded share logs folder, read once so the async helpers see a present path.
    */
@@ -194,9 +231,29 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
   if (options.addTestsBuildDir === undefined)
     throw new Error('the suite check needs --add-tests-build-dir <directory>',);
   /**
-   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   The present build folder holding its saved plan.
    */
-  const buildDirectory = buildDirectoryOf(options,);
+  const buildDirectory = options.addTestsBuildDir;
+  /**
+   The narrowing word from the option or environment, so the check knows which builder ran.
+   */
+  const suiteOnly = suiteOnlyWordOf(((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),);
+  /**
+   Whether this run built and shared the present native_binary program.
+   */
+  const presentSelected = suiteOnlySelectsPresentProgram(suiteOnly,);
+  /**
+   Whether this run built and shared the library removal arms program.
+   */
+  const librarySelected = suiteOnlySelectsLibraryProgram(suiteOnly,);
+  /**
+   The library build folder holding its saved plan when the library program ran.
+   */
+  const libraryBuildDirectory = options.libraryTestsBuildDir;
+  if (librarySelected && ((libraryBuildDirectory === undefined) || (libraryBuildDirectory === '')))
+    throw new Error('the suite check needs --library-tests-build-dir <directory> when the library arms are selected',);
+  if (librarySelected)
+    await librarySavedPlanOf(libraryBuildDirectory ?? '',);
   /**
    The plan the build job wrote, kept whole because the check job has only the downloaded folder.
    */

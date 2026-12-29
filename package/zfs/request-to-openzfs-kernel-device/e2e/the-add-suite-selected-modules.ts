@@ -182,6 +182,42 @@ export function isRemovalLineageArmTestName(name: string,): boolean {
 }
 
 /**
+ Whether a suite-only word selects the library removal arms program, as the workflow job condition does.
+
+ @param suiteOnly - the suite-only word, empty for the whole suite
+
+ @returns whether the library program is built and shared for this run
+
+ @example
+ ```ts
+ suiteOnlySelectsLibraryProgram('the_removal_lineage_guest_arms'); // true
+ ```
+ */
+export function suiteOnlySelectsLibraryProgram(suiteOnly: string,): boolean {
+  if (suiteOnly === '')
+    return true;
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES.some(function namesArm(fullName: string,): boolean {
+    return suiteOnly.includes(fullName.slice(fullName.lastIndexOf('::',) + 2),);
+  },);
+}
+
+/**
+ Whether a suite-only word selects the present native_binary program, as the workflow job condition does.
+
+ @param suiteOnly - the suite-only word, empty for the whole suite
+
+ @returns whether the present program is built and shared for this run
+
+ @example
+ ```ts
+ suiteOnlySelectsPresentProgram('zfs_add_guest'); // true
+ ```
+ */
+export function suiteOnlySelectsPresentProgram(suiteOnly: string,): boolean {
+  return (suiteOnly === '') || (!suiteOnlySelectsLibraryProgram(suiteOnly,));
+}
+
+/**
  The guest modules selected only when a suite-only word names them, never by the ordinary or joined plan.
  */
 export const MEASUREMENT_ONLY_MODULE_NAMES: readonly string[] = [
