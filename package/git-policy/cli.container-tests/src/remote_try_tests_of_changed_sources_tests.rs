@@ -248,6 +248,22 @@ fn the_added_tests_are_printed_once_with_the_file_that_brought_each() {
 }
 
 #[test]
+fn a_changed_library_rust_file_adds_the_source_rules_and_no_wrapper_test_word() {
+    let selection = selected_for(
+        &["package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs"],
+        &["some_other_word"],
+    );
+    assert_eq!(selection.problem, None);
+    assert_eq!(
+        selection.words,
+        vec![
+            String::from("some_other_word"),
+            String::from(GUARD_TEST_WORD),
+        ]
+    );
+}
+
+#[test]
 fn a_changed_library_file_names_its_rust_package() {
     let root: String = repository_root();
     let git: FixedGit = git_with_changed_paths(&[

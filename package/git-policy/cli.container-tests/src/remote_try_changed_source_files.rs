@@ -1,9 +1,9 @@
 //! What:
 //!  Reading the files one commit changed since its merge base with origin/main,
-//!  the wrapper source files among them,
+//!  the Rust source files among them,
 //!  and the Rust packages those files belong to.
 //! Why:
-//!  A `tests` try adds the tests of the wrapper source files,
+//!  A `tests` try adds the tests of the changed wrapper source files and the source rules,
 //!  and a `compile` or `whole` try checks every Rust package a changed file belongs to.
 //!  A branch with no merge base cannot name them.
 //!
@@ -41,20 +41,10 @@ use std::path::{
     PathBuf,
 };
 
-/// The start of a path of one Rust source file of the wrapper crate.
-const WRAPPER_SOURCE_FILE_START: &str = "package/git-policy/cli/src/";
+/// The ending of one Rust source file's path.
+const RUST_SOURCE_SUFFIX: &str = ".rs";
 /// The manifest whose folder is one Rust package.
 const CARGO_MANIFEST: &str = "Cargo.toml";
-
-/// Whether one path is a Rust source file of the wrapper crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isWrapperSource = (path: string) => path.startsWith(prefix) && path.endsWith('.rs');
-/// ```
-fn wrapper_source_file_of_path(path: &str) -> bool {
-    return path.starts_with(WRAPPER_SOURCE_FILE_START) && path.ends_with(".rs");
-}
 
 /// Read the merge base commit of one commit and origin/main.
 ///
@@ -172,7 +162,7 @@ fn package_of_changed_path(
     return None;
 }
 
-/// Read the wrapper source files one commit changed since its merge base with origin/main.
+/// Read the Rust source files one commit changed since its merge base with origin/main.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,18 +174,18 @@ pub fn changed_source_files_of<G: GitQueries + ?Sized>(
     commit: &str,
 ) -> Result<Vec<String>, String> {
     // What: every path the commit changed since the merge base.
-    // Why:  the wrapper source files are the Rust ones below its source folder.
+    // Why:  the Rust source files select tests and the source rules.
     let changed_paths: Vec<String> = changed_paths_of(git, worktree, commit)?;
-    // What: the changed Rust source files of the wrapper crate.
+    // What: the changed Rust source files.
     // Why:  a non-Rust path carries no Rust test modules.
     let mut changed_files: Vec<String> = Vec::new();
     for path in changed_paths {
-        if wrapper_source_file_of_path(path.as_str()) {
+        if path.ends_with(RUST_SOURCE_SUFFIX) {
             changed_files.push(path);
         }
     }
-    // What: the wrapper crate's changed Rust source files.
-    // Why:  the caller selects their tests.
+    // What: the changed Rust source files.
+    // Why:  the caller selects their tests and the source rules.
     // In TS: `return changedFiles;`
     return Ok(changed_files);
 }

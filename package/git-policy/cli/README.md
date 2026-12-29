@@ -11346,8 +11346,8 @@ A package is checked once,
 and a branch that changes only the wrapper adds no package check.
 
 `tests` and `whole` run every selected control once on an ordinary folder.
-A `tests` step also adds the tests of every wrapper Rust source file changed between the merge base with `origin/main` and the tested commit,
-reading test names from the crate's own module declarations:
+A `tests` step also adds the tests of every Rust source file changed between the merge base with `origin/main` and the tested commit,
+reading wrapper test names from the crate's own module declarations:
 the tests in the file,
 its `_tests.rs` sibling,
 and,
