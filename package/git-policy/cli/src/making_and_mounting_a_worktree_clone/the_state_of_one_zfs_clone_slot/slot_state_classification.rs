@@ -388,7 +388,7 @@ pub fn classify_slot(readings: &SlotReadings) -> SlotRouteState {
             CloneMount::AtItsSlot => SlotRouteState::MountedManagedClone {
                 clone_dataset: record.clone_dataset.clone(),
             },
-            CloneMount::Nowhere => SlotRouteState::KnownUnmountedClone {
+            CloneMount::Nowhere => SlotRouteState::PendingRemoval {
                 clone_dataset: record.clone_dataset.clone(),
             },
             CloneMount::AtTheStagingFolder {
