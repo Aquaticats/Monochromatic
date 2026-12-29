@@ -317,7 +317,10 @@ fn a_file_the_compared_checkout_lacks_is_logged_as_absent_there() {
             &ASecond(now + FUTURE_SECOND_MARGIN),
         )
         .expect("Git lists the ignored files");
-        assert_eq!(alone.shown, vec![String::from("draft.secret")], "{alone:?}");
+        assert!(
+            alone.is_empty(),
+            "the file unchanged since the add keeps nothing: {alone:?}"
+        );
     });
     let said: Vec<String> = entries
         .into_iter()
@@ -326,7 +329,8 @@ fn a_file_the_compared_checkout_lacks_is_logged_as_absent_there() {
     let named: String = ignored.main.display().to_string();
     assert!(
         said.iter()
-            .any(|message| message.contains("has no such file in") && message.contains(named.as_str())),
+            .any(|message| message.contains("has no such file in")
+                && message.contains(named.as_str())),
         "the journal says the compared checkout has no such file: {said:?}"
     );
     assert!(
