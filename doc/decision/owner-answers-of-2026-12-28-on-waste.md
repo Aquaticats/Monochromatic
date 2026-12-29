@@ -342,6 +342,26 @@ with the idle worktrees that held some of them.
 and that work is given up.
 No copy of it was bundled.
 
+## Checks and waits that a session adds on its own
+
+A session had run all checks at GitHub for its branch before each landing,
+although `main` runs them again right after
+([decision](a-change-goes-to-main-without-a-whole-github-run-first.md)).
+Asked whether a rule about landing should hold for every session:
+
+> LND as you proposed is way too specific.
+
+Asked whether the general rule `HLD` may be extended,
+so that an extra check counts as a precaution
+and has to name a recorded failure that nothing else catches
+(the first option):
+
+> 1,
+> and also still refine the .html to include this waste;
+> 1 will not be enough so we'll discuss it further later.
+
+What else is needed is not decided.
+
 ## Nothing is measured when the answer changes nothing
 
 > Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?
