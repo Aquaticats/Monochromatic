@@ -66,6 +66,7 @@ env:
 jobs:
   module:
     name: build the guest OpenZFS module once
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
     runs-on: ubuntu-latest
     # The module build measure includes the Ubuntu package install and the OpenZFS build; updated after measurement.
     timeout-minutes: 30
@@ -113,6 +114,7 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -178,6 +180,7 @@ jobs:
 
   shares:
     name: share (${{ matrix.module }} ${{ matrix.index }})
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' }}
     needs: [build, module]
     strategy:
       fail-fast: false
@@ -255,7 +258,7 @@ jobs:
   check:
     name: check every share and test
     needs: [build, shares]
-    if: ${{ always() }}
+    if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
     timeout-minutes: 15
@@ -291,3 +294,53 @@ jobs:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           SUITE_LOGS_DIRECTORY: ${{ runner.temp }}/suite-logs
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"
+
+  restart:
+    name: restart probe on this runner
+    if: ${{ inputs.suite-only == 'orders_a_real_boot' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Read this runner's kernel release
+        id: kernel
+        run: |
+          printf 'release=' > "$GITHUB_OUTPUT"
+          cat /proc/sys/kernel/osrelease >> "$GITHUB_OUTPUT"
+
+      - name: Restore the built OpenZFS module and userspace
+        id: module-cache-restore
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+
+      - name: Probe the runner
+        run: |
+          set -eu
+          echo "kernel=$(uname -r)"
+          echo "cache-hit=${{ steps.module-cache-restore.outputs.cache-hit }}"
+          echo "pid1=$(cat /proc/1/comm)"
+          systemctl --version | head -1 || true
+          ls -l /dev/kvm || echo no-kvm
+          ls -la /boot || true
+          ls /lib/modules/$(uname -r) || true
+          ls /opt/openzfs-2.4.4/sbin /opt/openzfs-2.4.4/lib/systemd/system 2>&1 || true
+          ls -ld /usr/lib/systemd/system/zfs* /lib/systemd/system/zfs* 2>&1 || true
+          command -v qemu-system-x86_64 || true
+          command -v systemd-nspawn || true
+          command -v unshare || true
+          command -v podman || true
+          command -v docker || true
+          command -v debootstrap || true
+          systemd-detect-virt || true
+          free -m || true
+          nproc || true
+          df -h / || true
+          cat /etc/os-release
