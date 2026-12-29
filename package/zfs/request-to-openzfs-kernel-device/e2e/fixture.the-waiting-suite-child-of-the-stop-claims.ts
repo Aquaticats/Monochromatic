@@ -49,6 +49,14 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
   await writeFile(
     scriptPath,
     [
+      `import { host } from ${JSON.stringify(join(
+        import.meta.dirname,
+        'host-commands.ts'
+      ),)};`,
+      `import { answerToAGuestCommand } from ${JSON.stringify(join(
+        import.meta.dirname,
+        'running-a-command-on-the-guest.ts'
+      ),)};`,
       `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(
         import.meta.dirname,
         'the-suite-ends-its-machines-when-stopped.ts'
@@ -56,7 +64,22 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
       'const machines = suiteMachines();',
       'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
       'machines.add({ name: process.argv[3], backendKind: "beam" });',
-      'keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[4] });',
+      'const logDir = process.argv[4];',
+      'keepTheSuiteEndingItsMachines({ machines, logDir });',
+      'void (async function main(): Promise<void> {',
+      '  try {',
+      '    await host({ options: { logDir }, command: process.execPath, args: ["-e", "setInterval(function () {}, 1000);"], log: "main-child.log" });',
+      '  } catch {',
+      '    await host({ options: { logDir }, command: "mvm", args: ["--backend", "gcloud", "create", "--name", "after-stop"], log: "main-create.log" });',
+      '    process.exit(0);',
+      '  }',
+      '})();',
+      '// The stand-in programs come first, and the shell of a guest command is the one of this machine.',
+      'process.env.PATH += ":/bin";',
+      'void (async function guestFlow(): Promise<void> {',
+      '  await answerToAGuestCommand({ options: { logDir, name: "here", backend: { local: true } }, command: "exec sleep 60", timeout: 60_000 });',
+      '  process.exit(0);',
+      '})();',
       'console.log("READY");',
       'setInterval(function () {}, 1000);',
     ].join('\n',),
@@ -124,14 +147,22 @@ async function waitForReady({
  @returns its non-empty lines
  */
 async function linesOf(path: string,): Promise<readonly string[]> {
-  return (await readFile(
-    path,
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },);
+  try {
+    return (await readFile(
+      path,
+      'utf8',
+    ))
+      .split('\n',)
+      .filter(function hasText(line: string,): boolean {
+        return line.length > 0;
+      },);
+  }
+  catch (caught: unknown) {
+    if (Error.isError(caught,) && ('code' in caught)
+      && (caught.code === 'ENOENT'))
+      return [];
+    throw caught;
+  }
 }
 
 /**
@@ -157,6 +188,7 @@ export async function runStoppedChild({
 },): Promise<{
   readonly calls: readonly string[];
   readonly machines: readonly string[];
+  readonly destroyFinished: readonly string[];
   readonly endedBy: string;
 }> {
   /**
@@ -211,6 +243,13 @@ export async function runStoppedChild({
       'calls.txt',
     ),
     '',
+  );
+  await writeFile(
+    join(
+      state,
+      'destroy-finished-marker',
+    ),
+    'destroy-finished.txt',
   );
   /**
    The child program file.
@@ -290,6 +329,10 @@ export async function runStoppedChild({
       .map(function nameOf(line: string,): string {
         return line.split(' ',)[0] ?? '';
       },),
+    destroyFinished: await linesOf(join(
+      state,
+      'destroy-finished.txt',
+    ),),
     endedBy: String(closed[1] ?? ''),
   };
 }

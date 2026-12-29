@@ -18,7 +18,14 @@ import {
   type GuestScript,
 } from './the-command-a-guest-is-sent.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
-import { trackChildProgram, } from './the-suite-ends-its-machines-when-stopped.ts';
+import {
+  aSuiteStopHasBegun,
+  waitPastTheSuiteStop,
+} from './the-suites-stop-gate.ts';
+import {
+  trackChildProgram,
+  trackChildThatEndsWithTheArchive,
+} from './tracked-child-programs.ts';
 
 //region One command and its log
 
@@ -150,6 +157,7 @@ export async function answerToAGuestCommand({
       },
     );
   trackChildProgram(child,);
+  trackChildThatEndsWithTheArchive(child,);
   /**
    The stream the command writes its standard output to, which is a pipe because this call asked for one.
    */
@@ -171,6 +179,8 @@ export async function answerToAGuestCommand({
       'close',
     ),
   ],);
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   return {
     status: ((typeof closed[0]) === 'number') ? closed[0] : 0,
     endedBySignal: (typeof closed[0]) !== 'number',
@@ -263,6 +273,7 @@ export async function guest({
       },
     );
   trackChildProgram(child,);
+  trackChildThatEndsWithTheArchive(child,);
   /**
    What the child's own `close` event carried: its status first, which is nothing when a signal ended it.
    */
@@ -270,6 +281,8 @@ export async function guest({
     child,
     'close',
   );
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   if (closed[0] !== 0)
     throw new Error(`mvm exec exited ${String(closed[0],)}; see ${log}`,);
 }
@@ -404,6 +417,7 @@ export async function guestThroughTheCut({
     },
   );
   trackChildProgram(child,);
+  trackChildThatEndsWithTheArchive(child,);
   // The settled promise swallows the transport's failure as the synchronous spawner did: what the arm wrote on the
   // guest's own disk is what this step judges next.
   await Promise.allSettled([
@@ -412,6 +426,8 @@ export async function guestThroughTheCut({
       'close',
     ),
   ],);
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
 }
 
 //endregion Running one command

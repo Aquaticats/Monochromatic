@@ -68,7 +68,7 @@ export async function buildAndInstallRestartedGuestPrograms({
   readonly testKind: 'lib' | 'test';
   readonly logPrefix: string;
 },): Promise<void> {
-  host({
+  await host({
     options,
     command: 'sh',
     args: [

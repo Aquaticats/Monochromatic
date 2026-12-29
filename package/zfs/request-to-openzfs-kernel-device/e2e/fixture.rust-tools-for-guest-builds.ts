@@ -3,12 +3,18 @@
  A guest that receives a checked executable needs only OpenZFS.
  */
 
-import {
+// This module's name matches the test-import rule's fixture glob, and its source module is the guest recipe itself,
+// not a package artifact a test should reach: this crate ships only Rust, and has no JavaScript build to import.
+// The rule's documented out-of-scope form is the dynamic import (doc/planning/oxlint-test-import-eventual-artifact.md).
+/**
+ The marker and toolchain shell lines the guest recipe installs with.
+ */
+const {
   DEV_TOOLS_ROOT,
   devToolsLinkToolchainLines,
   devToolsLogLine,
   devToolsMarkerLines,
-} from './dev-tools-marker-for-the-guest.ts';
+} = await import('./dev-tools-marker-for-the-guest.ts');
 
 //region Installer versions recorded with the guest build
 

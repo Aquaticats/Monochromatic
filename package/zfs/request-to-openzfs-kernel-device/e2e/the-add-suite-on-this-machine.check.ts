@@ -6,6 +6,10 @@ import { promisify, } from 'node:util';
 import { THE_TARGET_FOLDER_LINE, } from './building-the-add-tests-archive-here.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
+  ONE_RED_TEST_LOG,
+  ONE_TEST_RAN_TWICE_LOG,
+} from './fixture.the-add-suite-ran-name-logs.ts';
+import {
   resolveGuestBackend,
 } from './guest-backend.ts';
 import {
@@ -14,6 +18,9 @@ import {
 import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
+import {
+  resultNamesOfLog,
+} from './the-add-suite-result-rows.ts';
 import {
   holdTheJoinedPlanClaims,
 } from './holding-the-add-suite-joined-plan-claims.ts';
@@ -217,6 +224,23 @@ hold({
       'zfs_add_guest::a',
       'zfs_add_guest::a',
     ],
+  },)
+    .includes('ran 2 times: zfs_add_guest::a',),
+},);
+hold({
+  claim: 'a nextest log with one red test and its repeated summary row yields no coverage problem',
+  holds: addSuiteCoverageProblemsOf({
+    expectedNames: ['zfs_add_guest::a',],
+    ranNames: resultNamesOfLog(ONE_RED_TEST_LOG,),
+  },)
+    .length
+    === 0,
+},);
+hold({
+  claim: 'a test that really ran twice in two nextest runs still yields a coverage problem',
+  holds: addSuiteCoverageProblemsOf({
+    expectedNames: ['zfs_add_guest::a',],
+    ranNames: resultNamesOfLog(ONE_TEST_RAN_TWICE_LOG,),
   },)
     .includes('ran 2 times: zfs_add_guest::a',),
 },);

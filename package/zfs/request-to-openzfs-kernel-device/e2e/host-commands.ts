@@ -11,15 +11,25 @@
 //        provider's build of a whole machine.
 
 import {
-  spawnSync,
+  spawn,
 } from 'node:child_process';
 import {
-  closeSync,
-  openSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+  open,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import {
+  failedHostCommand,
+  waitForChildEnd,
+} from './the-host-commands-runners.ts';
+import {
+  aSuiteStopHasBegun,
+  waitPastTheSuiteStop,
+} from './the-suites-stop-gate.ts';
+import {
+  trackChildProgram,
+} from './tracked-child-programs.ts';
 
 //region Constants
 
@@ -40,100 +50,6 @@ export const HOST_COMMAND_TIMEOUT_MS = 120_000;
  The mode every log of this recipe is written with, so another account on this host reads none of it.
  */
 const LOG_FILE_MODE = 0o600;
-
-/**
- How many trailing non-empty lines a failed host command repeats in its refusal.
- */
-const FAILED_COMMAND_TAIL_LINES = 10;
-
-/**
- Read one log file's whole text, treating a missing file as no text.
-
- @param logPath - the log file the command wrote
-
- @returns the log's text, or an empty string when no such file exists
-
- @throws Error for any read failure other than a missing file
-
- @example
- ```ts
- const written = readTheLog({ logPath: '/logs/mvm-list.log' });
- ```
- */
-function readTheLog({ logPath, }: { readonly logPath: string },): string {
-  try {
-    return readFileSync(
-      logPath,
-      'utf8',
-    );
-  }
-  catch (caught) {
-    if ((Error.isError(caught,)) && ('code' in caught)
-      && (caught.code === 'ENOENT'))
-      return '';
-    throw caught;
-  }
-}
-
-/**
- The last non-empty trimmed lines of one command's log.
-
- @param logPath - the log file the command wrote
-
- @returns the tail, or no lines when the log cannot be read
-
- @example
- ```ts
- const tail = lastLinesOfLog({ logPath: '/logs/mvm-list.log' });
- ```
- */
-function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly string[] {
-  /**
-   The log's whole text, empty when the file is not there.
-   */
-  const written = readTheLog({ logPath, },);
-  return written.split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },)
-    .slice(-FAILED_COMMAND_TAIL_LINES,);
-}
-
-/**
- The refusal sentence for one failed host command, with the log tail it wrote.
-
- @param headline - the command and status sentence
-
- @param logPath - the log file the command wrote
-
- @param log - the log file's name in the run's log folder
-
- @returns the headline, its last lines and the log name
- */
-function failedHostCommand({
-  headline,
-  logPath,
-  log,
-}: {
-  readonly headline: string;
-  readonly logPath: string;
-  readonly log: string;
-},): Error {
-  /**
-   The last non-empty lines the failed command wrote.
-   */
-  const tail = lastLinesOfLog({ logPath, },);
-  /**
-   The log tail sentence the refusal adds, empty when the log holds no text.
-   */
-  const detail = (tail.length === 0)
-    ? ''
-    : `, and the last lines it wrote are:\n${tail.join('\n',)}`;
-  return new Error(`${headline}${detail}; see ${log}`,);
-}
 
 //endregion Constants
 
@@ -174,50 +90,11 @@ export type HostCommand = {
    The folder the program is started in, or `undefined` for this process's own.
    */
   readonly workingFolder?: string;
+  /**
+   Whether this command belongs to the suite stop itself, which alone runs once the stop has begun.
+   */
+  readonly duringStop?: boolean;
 };
-
-/**
- One log file held open, which closes itself when the block that holds it ends.
- */
-type OpenLog = {
-  /**
-   The descriptor the command writes to.
-   */
-  readonly descriptor: number;
-  /**
-   Closes that descriptor, whatever ended the block that held it.
-   */
-  readonly [Symbol.dispose]: () => void;
-};
-
-/**
- Open one log file.
-
- @param where - the file to open
-
- @returns the open log, which closes itself at the end of its block
-
- @example
- ```ts
- using output = openedLog({ where: join(logDir, 'mvm-create.log') });
- ```
- */
-function openedLog({ where, }: { readonly where: string },): OpenLog {
-  /**
-   The descriptor this log is written to, closed by the record this function returns.
-   */
-  const descriptor = openSync(
-    where,
-    'w',
-    LOG_FILE_MODE,
-  );
-  return {
-    descriptor,
-    [Symbol.dispose]: function closeTheDescriptor(): void {
-      closeSync(descriptor,);
-    },
-  };
-}
 
 /**
  Run one host command whose whole output goes to its own log.
@@ -239,7 +116,7 @@ function openedLog({ where, }: { readonly where: string },): OpenLog {
  host({ options, command: 'mvm', args: ['--backend', 'ovh', 'list',], log: 'mvm-list.log', });
  ```
  */
-export function host({
+export async function host({
   options,
   command,
   args,
@@ -247,48 +124,68 @@ export function host({
   timeoutMs,
   environment,
   workingFolder,
-}: HostCommand,): void {
+  duringStop = false,
+}: HostCommand,): Promise<void> {
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
+  /**
+   The log file this command wrote under the run's log folder.
+   */
+  const logPath = join(
+    options.logDir,
+    log,
+  );
   /**
    The log this command's whole output goes to, closed however this call ends.
    */
-  using output = openedLog({
-    where: join(
-      options.logDir,
-      log,
-    ),
-  },);
+  await using output = await open(
+    logPath,
+    'w',
+    LOG_FILE_MODE,
+  );
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
-   What the command answered, kept only so its status and its own error can be read.
+   The bound this command runs under, its caller's or the shipped default.
    */
-  const result = spawnSync(
+  const boundMs = timeoutMs ?? HOST_COMMAND_TIMEOUT_MS;
+  /**
+   The child process this command starts.
+   */
+  const child = spawn(
     command,
     args,
     {
       stdio: [
         'ignore',
-        output.descriptor,
-        output.descriptor,
+        output.fd,
+        output.fd,
       ],
-      timeout: timeoutMs ?? HOST_COMMAND_TIMEOUT_MS,
       ...((environment === undefined) ? {} : { env: environment, }),
       ...((workingFolder === undefined) ? {} : { cwd: workingFolder, }),
     },
   );
-  if ((result.error) || (result.status !== 0)) {
-    /**
-     The log file this command wrote under the run's log folder.
-     */
-    const logPath = join(
-      options.logDir,
-      log,
-    );
+  trackChildProgram(child,);
+  /**
+   What the child ended with.
+   */
+  const ended = await waitForChildEnd({
+    child,
+    boundMs,
+  },);
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
+  if ((ended.failure !== '') || ended.timedOut
+    || (ended.status !== 0)) {
     /**
      The command and status sentence the refusal leads with.
      */
-    const headline = result.error
-      ?.message
-      ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({
+    const headline = (ended.failure !== '')
+      ? ended.failure
+      : ended.timedOut
+        ? `spawn ${command} ETIMEDOUT`
+        : `${command} ${args.join(' ',)} exited ${String(ended.status,)}`;
+    throw await failedHostCommand({
       headline,
       logPath,
       log,
@@ -350,26 +247,81 @@ export type HostCapture = {
  const listing = hostCapture({ options, command: 'mvm', args: ['list',], log: 'list.log', });
  ```
  */
-export function hostCapture({
+export async function hostCapture({
   options,
   command,
   args,
   log,
   timeoutMs,
   environment,
-}: HostCapture,): string {
+}: HostCapture,): Promise<string> {
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
-   What the command answered, its standard output handed back to the caller.
+   The bound this command runs under, its caller's or the shipped default.
    */
-  const result = spawnSync(
+  const boundMs = timeoutMs ?? HOST_COMMAND_TIMEOUT_MS;
+  /**
+   The child process this command starts, its output streams read as they arrive.
+   */
+  const child = spawn(
     command,
     args,
     {
-      encoding: 'utf8',
-      timeout: timeoutMs ?? HOST_COMMAND_TIMEOUT_MS,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
       ...((environment === undefined) ? {} : { env: environment, }),
     },
   );
+  trackChildProgram(child,);
+  /**
+   The stream the command writes its standard output to.
+   */
+  const stdoutStream = child.stdout;
+  /**
+   The stream the command writes its standard error to.
+   */
+  const stderrStream = child.stderr;
+  if ((stdoutStream === null) || (stderrStream === null))
+    throw new Error('a captured host command was started without its two output streams',);
+  /**
+   The captured standard output so far.
+   */
+  const stdout = { text: '', };
+  /**
+   The captured standard error so far.
+   */
+  const stderr = { text: '', };
+  stdoutStream.setEncoding('utf8',);
+  stderrStream.setEncoding('utf8',);
+  stdoutStream.on(
+    'data',
+    function stdoutChunk(chunk: string,): void {
+      stdout.text += chunk;
+    },
+  );
+  stderrStream.on(
+    'data',
+    function stderrChunk(chunk: string,): void {
+      stderr.text += chunk;
+    },
+  );
+  /**
+   What the command ended with.
+   */
+  const ended = await waitForChildEnd({
+    child,
+    boundMs,
+    pipes: [
+      stdoutStream,
+      stderrStream,
+    ],
+  },);
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
    The log file this command wrote under the run's log folder.
    */
@@ -377,25 +329,28 @@ export function hostCapture({
     options.logDir,
     log,
   );
-  writeFileSync(
+  await writeFile(
     logPath,
-    `${result.stdout}${result.stderr}`,
+    `${stdout.text}${stderr.text}`,
     { mode: LOG_FILE_MODE, },
   );
-  if ((result.error) || (result.status !== 0)) {
+  if ((ended.failure !== '') || ended.timedOut
+    || (ended.status !== 0)) {
     /**
      The command and status sentence the refusal leads with.
      */
-    const headline = result.error
-      ?.message
-      ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({
+    const headline = (ended.failure !== '')
+      ? ended.failure
+      : ended.timedOut
+        ? `spawn ${command} ETIMEDOUT`
+        : `${command} ${args.join(' ',)} exited ${String(ended.status,)}`;
+    throw await failedHostCommand({
       headline,
       logPath,
       log,
     },);
   }
-  return result.stdout;
+  return stdout.text;
 }
 
 //endregion Running one command

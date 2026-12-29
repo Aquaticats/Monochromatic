@@ -26,6 +26,9 @@ import type {
 import {
   trackChildProgram,
 } from './the-suite-ends-its-machines-when-stopped.ts';
+import {
+  trackChildThatEndsWithTheArchive,
+} from './tracked-child-programs.ts';
 
 //region Constants
 
@@ -180,6 +183,7 @@ export async function runRecipeStepAsAProgram({
     },
   );
   trackChildProgram(child,);
+  trackChildThatEndsWithTheArchive(child,);
   /**
    What the child's close event carried: its exit status first.
    */

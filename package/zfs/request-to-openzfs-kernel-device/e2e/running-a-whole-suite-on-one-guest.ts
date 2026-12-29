@@ -45,7 +45,7 @@ export async function runThenDestroy({
   readonly guest: GuestRunner;
   readonly guestCapture: GuestCaptureRunner;
 },): Promise<void> {
-  create({ options, },);
+  await create({ options, },);
   /**
    The wrapper arm pulls its own logs. Only the binding suites need the separate recording step.
    */
@@ -86,14 +86,14 @@ export async function runThenDestroy({
       }
     }
     try {
-      releaseAfterRun({ options, },);
+      await releaseAfterRun({ options, },);
     }
     catch (destruction) {
       console.error(`zfs fixture: destroying '${options.name}' also failed: ${String(destruction,)}`,);
     }
     throw (Error.isError(error,)) ? error : new Error(String(error,),);
   }
-  releaseAfterRun({ options, },);
+  await releaseAfterRun({ options, },);
 }
 
 /**
@@ -105,14 +105,14 @@ export async function runThenDestroy({
 
  @example
  ```ts
- releaseAfterRun({ options, });
+ await releaseAfterRun({ options, });
  ```
  */
-export function releaseAfterRun({ options, }: { readonly options: Options },): void {
+export async function releaseAfterRun({ options, }: { readonly options: Options },): Promise<void> {
   if (options.keepGuest)
     console.log(`zfs fixture: --keep-guest kept '${options.name}' to inspect and destroy`,);
   else
-    destroy(options,);
+    await destroy(options,);
 }
 
 //endregion A whole suite on one guest

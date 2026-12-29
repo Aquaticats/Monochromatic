@@ -14,6 +14,9 @@ import {
 } from './the-guest-and-openzfs-paths.ts';
 import type { GuestRunner, } from './the-command-a-guest-is-sent.ts';
 import { host, } from './host-commands.ts';
+import {
+  oneAfterAnother,
+} from './one-after-another.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Recording the run
@@ -96,47 +99,55 @@ export async function record({
     log: 'guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  for (
-    const [from, to,] of [
-      [
-        `${options.backend
-          .pushedFolder}/zfs-root-suite.log`,
-        'root-suite.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-account-suite.log`,
-        'account-suite.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-versions.log`,
-        'versions.log',
-      ],
-      [
-        `${options.backend
-          .pushedFolder}/zfs-teardown.log`,
-        'teardown.log',
-      ],
-    ] as const
-  ) {
-    host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'pull',
-        options.name,
-        from,
-        join(
-          options.logDir,
-          to,
-        ),
-      ],
-      log: `host-pull-${to}`,
-    },);
-  }
+  /**
+   Every log this pull reads from the guest and where it lands in the run's log folder.
+   */
+  const pulled = [
+    [
+      `${options.backend
+        .pushedFolder}/zfs-root-suite.log`,
+      'root-suite.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-account-suite.log`,
+      'account-suite.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-versions.log`,
+      'versions.log',
+    ],
+    [
+      `${options.backend
+        .pushedFolder}/zfs-teardown.log`,
+      'teardown.log',
+    ],
+  ] as const;
+  await oneAfterAnother({
+    items: pulled,
+    run: function pullOne(one: readonly [
+      string,
+      string
+    ],): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'pull',
+          options.name,
+          one[0],
+          join(
+            options.logDir,
+            one[1],
+          ),
+        ],
+        log: `host-pull-${one[1]}`,
+      },);
+    },
+  },);
 }
 
 //endregion Recording the run

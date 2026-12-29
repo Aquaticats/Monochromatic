@@ -266,10 +266,10 @@ type CreateAttempt = { readonly answer: 'made' } | {
 
  @example
  ```ts
- createTheMachine({ logDir, name: 'gb-r1', backend: GUEST_BACKENDS.ovh, bounds: CREATE_BOUNDS, });
+ await createTheMachine({ logDir, name: 'gb-r1', backend: GUEST_BACKENDS.ovh, bounds: CREATE_BOUNDS, });
  ```
  */
-export function createTheMachine(machine: MachineToCreate,): void {
+export async function createTheMachine(machine: MachineToCreate,): Promise<void> {
   refuseANameThatIsNoName({ name: machine.name, },);
   /**
    The run's log directory, the name this run asks for and the backend it resolved.
@@ -284,7 +284,7 @@ export function createTheMachine(machine: MachineToCreate,): void {
    The machines `mvm` already knows, so a name one of them holds is refused rather than taken over.
    */
   const held = machinesListedIn(
-    hostCapture({
+    await hostCapture({
       options: { logDir, },
       command: 'mvm',
       args: [
@@ -305,10 +305,10 @@ export function createTheMachine(machine: MachineToCreate,): void {
   /**
    What became of the create: the machine it made, or the failure that stopped it.
    */
-  const attempt = attemptTheCreate(machine,);
+  const attempt = await attemptTheCreate(machine,);
   if (attempt.answer === 'made')
     return;
-  removeWhatAFailedCreateLeft({
+  await removeWhatAFailedCreateLeft({
     logDir,
     name,
     backend,
@@ -325,7 +325,7 @@ export function createTheMachine(machine: MachineToCreate,): void {
 
  @returns the machine this create made, or the failure that stopped it
  */
-function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
+async function attemptTheCreate(machine: MachineToCreate,): Promise<CreateAttempt> {
   /**
    The run's log directory, the name it asks for, the backend it resolved, the image word and the bounds.
    */
@@ -339,7 +339,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
     environment,
   } = machine;
   try {
-    host({
+    await host({
       options: { logDir, },
       command: 'mvm',
       args: [
@@ -358,7 +358,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
       timeoutMs: bounds.createMs,
       ...((environment === undefined) ? {} : { environment, }),
     },);
-    makeThePushedFolder({
+    await makeThePushedFolder({
       logDir,
       name,
       backend,
@@ -391,7 +391,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
 
  @throws Error naming the command and its status when the folder could not be made
  */
-function makeThePushedFolder({
+async function makeThePushedFolder({
   logDir,
   name,
   backend,
@@ -401,7 +401,7 @@ function makeThePushedFolder({
   readonly name: string;
   readonly backend: GuestBackend;
   readonly environment?: Readonly<Record<string, string>>;
-},): void {
+},): Promise<void> {
   /**
    The command that makes the folder, or nothing on a backend that mounts it at create time.
    */
@@ -411,7 +411,7 @@ function makeThePushedFolder({
     name,
   },))
     return;
-  host({
+  await host({
     options: { logDir, },
     command: 'mvm',
     args: [

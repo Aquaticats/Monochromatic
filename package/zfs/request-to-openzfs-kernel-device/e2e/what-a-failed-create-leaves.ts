@@ -9,6 +9,8 @@
 // Why once: a second destroy ask would need a state a listing alone does not prove, and a machine a provider is still
 //        building can refuse a delete it would take a minute later.
 
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import type { GuestBackend, } from './guest-backend.ts';
 import {
   host,
@@ -207,24 +209,24 @@ type ListingEnd = { readonly answer: 'gone' } | {
 
  @example
  ```ts
- removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
+ await removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
  ```
  */
-export function removeWhatAFailedCreateLeft({
+export async function removeWhatAFailedCreateLeft({
   logDir,
   backend,
   name,
   cause,
   bounds,
   environment,
-}: FailedCreate,): never {
+}: FailedCreate,): Promise<never> {
   console.log(
     `zfs fixture: the create of '${name}' failed; asking mvm to destroy '${name}' on backend '${backend.kind}'`,
   );
   /**
    Whether the destroy the removal asked for worked, and what it said when it did not.
    */
-  const destroy = attemptDestroy({
+  const destroy = await attemptDestroy({
     logDir,
     backend,
     name,
@@ -232,13 +234,23 @@ export function removeWhatAFailedCreateLeft({
     ...((environment === undefined) ? {} : { environment, }),
   },);
   /**
+   The clock the reads are measured against.
+   */
+  const startedAt = Date.now();
+  /**
+   When the waiting stops, whatever the last read showed.
+   */
+  const deadline = startedAt + bounds.listingMs;
+  /**
    What the listing showed after that: no machine of that name, the one still there, or nothing it could read.
    */
-  const listing = listingAfterRemoval({
+  const listing = await readTheListingUntilGone({
     logDir,
     backend,
     name,
     bounds,
+    startedAt,
+    deadline,
     ...((environment === undefined) ? {} : { environment, }),
   },);
   if (listing.answer === 'unreadable') {
@@ -303,7 +315,7 @@ export function removeWhatAFailedCreateLeft({
 
  @returns whether the destroy exited 0, and what it said when it did not
  */
-function attemptDestroy({
+async function attemptDestroy({
   logDir,
   backend,
   name,
@@ -315,9 +327,9 @@ function attemptDestroy({
   readonly name: string;
   readonly bounds: RemovalBounds;
   readonly environment?: Readonly<Record<string, string>>;
-},): DestroyAttempt {
+},): Promise<DestroyAttempt> {
   try {
-    host({
+    await host({
       options: { logDir, },
       command: 'mvm',
       args: [
@@ -352,7 +364,7 @@ function attemptDestroy({
 
  @returns whether the name is gone, the state it showed, or what the read failed with
  */
-function readTheListing({
+async function readTheListing({
   logDir,
   backend,
   name,
@@ -362,13 +374,13 @@ function readTheListing({
   readonly backend: GuestBackend;
   readonly name: string;
   readonly environment?: Readonly<Record<string, string>>;
-},): Reading {
+},): Promise<Reading> {
   try {
     /**
      The machine of that name this read showed, or nothing when it showed none.
      */
     const listed = machinesListedIn(
-      hostCapture({
+      await hostCapture({
         options: { logDir, },
         command: 'mvm',
         args: [
@@ -401,11 +413,7 @@ function readTheListing({
 }
 
 /**
- Read the listing again every {@link RemovalBounds.pollMs} until it no longer shows the name, waiting at most
- {@link RemovalBounds.listingMs} between the first read and the last.
-
- Each read is one host command under the bound those get, so a listing that is merely slow is read rather than killed by
- the removal's own budget: the budget bounds the waiting, not one read.
+ Read the listing once, then again after each poll pause until the name is gone or the deadline passes.
 
  @param logDir - the run's log directory
 
@@ -415,81 +423,75 @@ function readTheListing({
 
  @param bounds - the bounds the removal runs under
 
+ @param startedAt - when the waiting began, in milliseconds since the epoch
+
+ @param deadline - when the waiting stops, in milliseconds since the epoch
+
+ @param environment - the environment every command is started with, or absent for this process's own
+
  @returns that the name is gone, the state the last read gave it and how long that took
  */
-function listingAfterRemoval({
+async function readTheListingUntilGone({
   logDir,
   backend,
   name,
   bounds,
+  startedAt,
+  deadline,
   environment,
 }: {
   readonly logDir: string;
   readonly backend: GuestBackend;
   readonly name: string;
   readonly bounds: RemovalBounds;
+  readonly startedAt: number;
+  readonly deadline: number;
   readonly environment?: Readonly<Record<string, string>>;
-},): ListingEnd {
+},): Promise<ListingEnd> {
   /**
-   The clock the reads are measured against.
+   What this read of the listing showed.
    */
-  const startedAt = Date.now();
-  /**
-   When the waiting stops, whatever the last read showed.
-   */
-  const deadline = startedAt + bounds.listingMs;
-  // A block of its own, so the state the loop carries is not a `let` at the function's root.
-  {
-    /**
-     The state the last read that showed the machine gave it, empty when no read showed one.
-     */
-    let lastState = '';
-    for (;;) {
-      /**
-       What this read of the listing showed.
-       */
-      const reading = readTheListing({
-        logDir,
-        backend,
-        name,
-        ...((environment === undefined) ? {} : { environment, }),
-      },);
-      if (reading.answer === 'gone') {
-        return {
-          answer: 'gone',
-        };
-      }
-      if (reading.answer === 'unreadable') {
-        return {
-          answer: 'unreadable',
-          words: reading.words,
-        };
-      }
-      lastState = reading.state;
-      /**
-       What is left of the waiting after this read.
-       */
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) {
-        return {
-          answer: 'listed',
-          state: lastState,
-          seconds: Math.ceil((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
-        };
-      }
-      Atomics.wait(
-        new Int32Array(
-          new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT,),
-        ),
-        0,
-        0,
-        Math.min(
-          bounds.pollMs,
-          remaining,
-        ),
-      );
-    }
+  const reading = await readTheListing({
+    logDir,
+    backend,
+    name,
+    ...((environment === undefined) ? {} : { environment, }),
+  },);
+  if (reading.answer === 'gone') {
+    return {
+      answer: 'gone',
+    };
   }
+  if (reading.answer === 'unreadable') {
+    return {
+      answer: 'unreadable',
+      words: reading.words,
+    };
+  }
+  /**
+   What is left of the waiting after this read.
+   */
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) {
+    return {
+      answer: 'listed',
+      state: reading.state,
+      seconds: Math.ceil((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
+    };
+  }
+  await delay(Math.min(
+    bounds.pollMs,
+    remaining,
+  ),);
+  return await readTheListingUntilGone({
+    logDir,
+    backend,
+    name,
+    bounds,
+    startedAt,
+    deadline,
+    ...((environment === undefined) ? {} : { environment, }),
+  },);
 }
 
 /**

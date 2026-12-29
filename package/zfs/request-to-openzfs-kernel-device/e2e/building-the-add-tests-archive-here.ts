@@ -140,7 +140,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
       'nextest.toml',
     ),)}`,
   ].join('\n',);
-  host({
+  await host({
     options,
     command: 'sh',
     args: [
@@ -155,7 +155,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     nextestPath,
     NEXTEST_RUNNER_MODE,
   );
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  await requireCompleteZfsAddTestsBuild(buildDirectory,);
   console.log(`zfs add archive: built and listed the add tests archive into ${buildDirectory}`,);
 }
 

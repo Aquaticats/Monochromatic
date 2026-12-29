@@ -74,11 +74,11 @@ import {
 
  @example
  ```ts
- createStep(options);
+ await createStep(options);
  ```
  */
-export function createStep(options: Options,): void {
-  create({ options, },);
+export async function createStep(options: Options,): Promise<void> {
+  await create({ options, },);
 }
 
 /**
@@ -140,11 +140,11 @@ export async function recordStep(options: Options,): Promise<void> {
 
  @example
  ```ts
- destroyStep(options);
+ await destroyStep(options);
  ```
  */
-export function destroyStep(options: Options,): void {
-  destroy(options,);
+export async function destroyStep(options: Options,): Promise<void> {
+  await destroy(options,);
 }
 
 /**

@@ -18,14 +18,14 @@ import type { Options, } from './the-options-a-guest-run-names.ts';
 
  @example
  ```ts
- destroy({ options, });
+ await destroy({ options, });
  ```
  */
-export function destroy(options: Options,): void {
+export async function destroy(options: Options,): Promise<void> {
   // A name that reads as an option would make this ask `mvm destroy --all`, which deletes every machine mvm owns on
   // that backend, so the step refuses one before it starts anything (see `create-the-machine-step.ts`).
   refuseANameThatIsNoName({ name: options.name, },);
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [
@@ -36,7 +36,7 @@ export function destroy(options: Options,): void {
     ],
     log: 'mvm-destroy.log',
   },);
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [

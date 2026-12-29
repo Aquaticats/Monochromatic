@@ -269,6 +269,61 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/zfs/request-to-openzfs-kernel-device:lint:oxlint
+# Workspace: builds the shared Oxlint config into the checkout
+adhoc_tool(
+    name="lint.oxlint",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "Cargo.lock",
+        "Cargo.toml",
+        "LICENSES/**",
+        "PROVENANCE.md",
+        "README.md",
+        "build-gate-image.ts",
+        "doc/**",
+        "e2e/**",
+        "gate-image-tag.ts",
+        "gate.Containerfile",
+        "pants-tasks.json",
+        "src/**",
+        "tests/**",
+        "../../time-growth-with-input-size/core-rust/src/**",
+        "tsconfig.json",
+        "../../../.gitignore",
+        "../../../oxlint.config.ts",
+        "../../../unit_test_exempt_packages.json",
+        "../../../pnpm-lock.yaml",
+        "../../../pnpm-workspace.yaml",
+        "../../../.browserslistrc",
+        "../../../browserslist-data.lock.json",
+        "../../../chromapm.lock.json",
+        "../../../chromapm.plan.jsonc",
+        "../../../pants.toml",
+        "../../config/oxlint/src/**",
+        "../../config/oxlint/package.json",
+        "../../config/oxlint/tsconfig.json",
+        "../../config/oxlint/rolldown.node.config.ts",
+        "../../oxlint-plugin/*/src/**",
+        "../../oxlint-plugin/*/package.json",
+        "../../oxlint-plugin/*/tsconfig.json",
+        "../../oxlint-plugin/*/rolldown.node.config.ts",
+    ],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/zfs/request-to-openzfs-kernel-device:buildAndLint:types
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(

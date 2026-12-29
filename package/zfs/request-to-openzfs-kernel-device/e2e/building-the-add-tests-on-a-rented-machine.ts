@@ -6,12 +6,9 @@
 // Why not here: this computer's CachyOS glibc is 2.44 while the guests carry Ubuntu 24.04's 2.39, and the owner asked
 //        that nothing be compiled or packed on this computer; the pushed commit is what the rented machine checks out.
 
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
 import {
   chmod,
   mkdir,
-  open,
   readFile,
   rename,
 } from 'node:fs/promises';
@@ -46,8 +43,11 @@ import {
 } from './reading-the-add-tests-archive-command-result.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import {
+  runArchiveCommand,
+  type ArchiveCommandEnd,
+} from './running-the-add-tests-archive-command.ts';
+import {
   registerSuiteExitAction,
-  trackChildProgram,
 } from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
@@ -64,97 +64,6 @@ export const ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS = 1_800_000;
  The mode the nextest runner pulled back is made executable with.
  */
 const NEXTEST_RUNNER_FILE_MODE = 0o755;
-
-/**
- The mode every log this module writes is given.
- */
-const LOG_FILE_MODE = 0o600;
-
-/**
- How the archive command ended: with an exit status, or by a signal.
- */
-type ArchiveCommandEnd = {
-  readonly kind: 'exited';
-  readonly status: number;
-} | {
-  readonly kind: 'signal';
-};
-
-/**
- Run the archive `mvm run-commit` command asynchronously so the test guests' create and prepare start beside it.
-
- @param options - the run's options, whose log directory receives the command output
-
- @param args - the words after `mvm`
-
- @param log - the log name under the run's log directory
-
- @param timeoutMs - the bound in milliseconds the command is given
-
- @param workingFolder - the checkout the command runs in
-
- @returns whether the command exited with a status or a signal ended it
-
- @example
- ```ts
- await runArchiveCommand({ options, args: ['run-commit'], log: 'archive.log', timeoutMs: 1_800_000, workingFolder: '/repo' });
- ```
- */
-async function runArchiveCommand({
-  options,
-  args,
-  log,
-  timeoutMs,
-  workingFolder,
-}: {
-  readonly options: Options;
-  readonly args: readonly string[];
-  readonly log: string;
-  readonly timeoutMs: number;
-  readonly workingFolder: string;
-},): Promise<ArchiveCommandEnd> {
-  /**
-   The log file the command's whole output goes into.
-   */
-  await using output = await open(
-    join(
-      options.logDir,
-      log,
-    ),
-    'w',
-    LOG_FILE_MODE,
-  );
-  /**
-   The command process.
-   */
-  const child = spawn(
-    'mvm',
-    args,
-    {
-      stdio: [
-        'ignore',
-        output.fd,
-        output.fd,
-      ],
-      timeout: timeoutMs,
-      cwd: workingFolder,
-    },
-  );
-  trackChildProgram(child,);
-  /**
-   What the close event carried: the status first.
-   */
-  const closed: readonly unknown[] = await once(
-    child,
-    'close',
-  );
-  return (typeof closed[0]) === 'number'
-    ? {
-      kind: 'exited',
-      status: closed[0],
-    }
-    : { kind: 'signal', };
-}
 
 /**
  The shell script the rented machine runs inside its checkout of the pushed commit.
@@ -226,15 +135,28 @@ export async function buildAddTestsOnRentedMachine({
     `/root/${PULLED_LIST_JSON}`,
   ];
   /**
-   Moves every fetched file out of the checkout root, called on the normal way out and on a signal.
+   The one move every fetched file out of the checkout root, which the normal way out and a signal both wait for.
    */
-  function moveFetched(): void {
-    moveFetchedAddTestsFiles({
-      logDirectory: options.logDir,
-      wrapperCrate: options.wrapperCrate,
-      buildDirectory,
-    },);
-  }
+  const moveFetched = (function onceMove(): () => Promise<void> {
+    /**
+     The move state: whether it began, and the one task both callers wait for.
+     */
+    const state = {
+      started: false,
+      task: Promise.resolve(),
+    };
+    return function moveFetchedFiles(): Promise<void> {
+      if (!state.started) {
+        state.started = true;
+        state.task = moveFetchedAddTestsFiles({
+          logDirectory: options.logDir,
+          wrapperCrate: options.wrapperCrate,
+          buildDirectory,
+        },);
+      }
+      return state.task;
+    };
+  })();
   /**
    The registration that moves fetched files when a signal stops the suite.
    */
@@ -246,9 +168,9 @@ export async function buildAddTestsOnRentedMachine({
     /**
      Moves fetched files when this command block ends or throws.
      */
-    using localMove = {
-      [Symbol.dispose](): void {
-        moveFetched();
+    await using localMove = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await moveFetched();
       },
     };
     return await runArchiveCommand({
@@ -385,7 +307,7 @@ export async function buildAddTestsOnRentedMachine({
         'nextest.toml',
       ),
     );
-    requireCompleteZfsAddTestsBuild(buildDirectory,);
+    await requireCompleteZfsAddTestsBuild(buildDirectory,);
     /**
      The test list the rented machine wrote, read after all required build files exist.
      */

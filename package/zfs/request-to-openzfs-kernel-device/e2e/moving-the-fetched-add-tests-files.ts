@@ -67,7 +67,7 @@ const MOVE_FETCHED_FILES_LOG = 'move-fetched-add-tests-files.log';
  `mvm run-commit --pull` writes each guest file into the caller's working folder under its basename
  (`package/mvm/cli/src/backend/run-commit/run-commit-results.ts:5-6`, `:78`), and that folder is the checkout, so the
  files are moved before another step can see a dirty tree and also from the suite's signal handler.
- The synchronous `host` runner is the same one the suite's signal handler destroys machines through.
+ The `host` runner is the same one the suite's signal handler destroys machines through.
 
  @param logDirectory - the suite's log folder for the move's log
 
@@ -77,10 +77,10 @@ const MOVE_FETCHED_FILES_LOG = 'move-fetched-add-tests-files.log';
 
  @example
  ```ts
- moveFetchedAddTestsFiles({ logDirectory: '/logs', wrapperCrate: '/repo', buildDirectory: '/logs/add-tests-build' });
+ await moveFetchedAddTestsFiles({ logDirectory: '/logs', wrapperCrate: '/repo', buildDirectory: '/logs/add-tests-build' });
  ```
  */
-export function moveFetchedAddTestsFiles({
+export async function moveFetchedAddTestsFiles({
   logDirectory,
   wrapperCrate,
   buildDirectory,
@@ -88,8 +88,8 @@ export function moveFetchedAddTestsFiles({
   readonly logDirectory: string;
   readonly wrapperCrate: string;
   readonly buildDirectory: string;
-},): void {
-  host({
+},): Promise<void> {
+  await host({
     options: { logDir: logDirectory, },
     command: process.execPath,
     args: [
@@ -105,6 +105,7 @@ export function moveFetchedAddTestsFiles({
       },),
     ],
     log: MOVE_FETCHED_FILES_LOG,
+    duringStop: true,
   },);
 }
 

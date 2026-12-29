@@ -7,6 +7,7 @@
 import {
   access,
   mkdir,
+  readdir,
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -18,6 +19,10 @@ import {
   ZFS_ADD_TESTS_NEXTEST_NAME,
   ZFS_ADD_TESTS_WORKSPACE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import {
+  host,
+  hostCapture,
+} from './host-commands.ts';
 import { runTheGuestRecipe, } from './running-the-create-step.ts';
 import {
   BUILD_DIRECTORY,
@@ -35,6 +40,16 @@ import { hold, } from './the-claims-a-check-holds.ts';
  The execute bits of a file mode, any of which makes the runner executable.
  */
 const EXECUTABLE_MODE_BITS = 0o111;
+
+/**
+ The name of the file a command writes as its last act after its bound asked it to end.
+ */
+const LAST_ACT_FILE_NAME = 'the-last-act-of-a-command-past-its-bound';
+
+/**
+ Milliseconds the grandchild-pipe probe allows before it counts as ended at its bound.
+ */
+const GRANDCHILD_PROBE_ALLOWED_MS = 1_000;
 
 /**
  How many hexadecimal digits a SHA-256 digest holds.
@@ -110,11 +125,11 @@ function isLowercaseHex(text: string,): boolean {
  checksDigest(); // true
  ```
  */
-function checksDigest(): boolean {
+async function checksDigest(): Promise<boolean> {
   /**
    The SHA-256 digest of the archive the build wrote.
    */
-  const digest = sha256OfFile(join(
+  const digest = await sha256OfFile(join(
     BUILD_DIRECTORY,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
@@ -221,13 +236,75 @@ export async function holdTheBuildStepClaims(): Promise<void> {
   },);
   hold({
     claim: 'the archive digest is a 64-digit hex string of the archive bytes',
-    holds: checksDigest(),
+    holds: await checksDigest(),
   },);
   hold({
     claim: 'the build step makes no guest call, because its subject is the host container',
     holds: buildRun.calls
       .length
       === 0,
+  },);
+  /**
+   When the grandchild-pipe probe began, in milliseconds since the epoch.
+   */
+  const probeStarted = Date.now();
+  /**
+   What the captured command threw.
+   */
+  const probe = { error: '', };
+  try {
+    await hostCapture({
+      options: { logDir: WORK, },
+      command: 'sh',
+      args: [
+        '-c',
+        'sleep 2 &',
+      ],
+      log: 'grandchild-pipe.log',
+      timeoutMs: 100,
+    },);
+  }
+  catch (caught: unknown) {
+    probe.error = String(caught,);
+  }
+  hold({
+    claim: 'a child that leaves a sleeping grandchild on its pipe ends at the bound',
+    holds: probe.error
+      .includes('spawn sh ETIMEDOUT',)
+      && ((Date.now() - probeStarted) < GRANDCHILD_PROBE_ALLOWED_MS),
+  },);
+  /**
+   The file a command writes as its last act after its bound asked it to end.
+   */
+  const lastAct = join(
+    WORK,
+    LAST_ACT_FILE_NAME,
+  );
+  /**
+   What the command past its bound was reported with.
+   */
+  const pastItsBound = { error: '', };
+  try {
+    await host({
+      options: { logDir: WORK, },
+      command: 'sh',
+      args: [
+        '-c',
+        `trap 'kill $!; sleep 0.3; : > "$0"; exit 0' TERM; sleep 5 & wait`,
+        lastAct,
+      ],
+      log: 'past-its-bound.log',
+      timeoutMs: 100,
+    },);
+  }
+  catch (caught: unknown) {
+    pastItsBound.error = String(caught,);
+  }
+  hold({
+    claim: 'a command past its bound is answered for only after it has ended, so nothing it still does comes later',
+    holds: pastItsBound.error
+      .includes('spawn sh ETIMEDOUT',)
+      && (await readdir(WORK,)).includes(LAST_ACT_FILE_NAME,),
   },);
 }
 

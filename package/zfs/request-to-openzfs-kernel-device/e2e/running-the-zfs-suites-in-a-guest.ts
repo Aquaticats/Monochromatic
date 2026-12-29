@@ -50,7 +50,7 @@ export async function run({
     options.logDir,
     'subject.tar.gz',
   );
-  host({
+  await host({
     options,
     command: 'tar',
     args: [
@@ -65,7 +65,7 @@ export async function run({
     ],
     log: 'host-package.log',
   },);
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [

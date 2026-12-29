@@ -167,10 +167,10 @@ export async function runSuiteShare({
     guestOptions.logDir,
     'step10-suite.log',
   );
-  if (guestOptions.backend
+  await (guestOptions.backend
     .local
-    === true) {
-    await writeFile(
+    === true
+    ? writeFile(
       localSuiteLog,
       await guestCapture({
         options: guestOptions,
@@ -179,10 +179,8 @@ export async function runSuiteShare({
         timeout: LOG_PULL_TIMEOUT_MS,
       },),
       { mode: 0o600, },
-    );
-  }
-  else {
-    host({
+    )
+    : host({
       options: guestOptions,
       command: 'mvm',
       args: [
@@ -195,8 +193,7 @@ export async function runSuiteShare({
       ],
       log: 'step10-host-pull-step10-suite.log',
       timeoutMs: LOG_PULL_TIMEOUT_MS,
-    },);
-  }
+    },));
   /**
    The guest's own nextest log, read before teardown and destroy.
    */
@@ -276,10 +273,10 @@ export async function runAccountArm({
     guestOptions.logDir,
     'step10-account.log',
   );
-  if (guestOptions.backend
+  await (guestOptions.backend
     .local
-    === true) {
-    await writeFile(
+    === true
+    ? writeFile(
       localAccountLog,
       await guestCapture({
         options: guestOptions,
@@ -288,10 +285,8 @@ export async function runAccountArm({
         timeout: LOG_PULL_TIMEOUT_MS,
       },),
       { mode: 0o600, },
-    );
-  }
-  else {
-    host({
+    )
+    : host({
       options: guestOptions,
       command: 'mvm',
       args: [
@@ -304,8 +299,7 @@ export async function runAccountArm({
       ],
       log: 'step10-host-pull-step10-account.log',
       timeoutMs: LOG_PULL_TIMEOUT_MS,
-    },);
-  }
+    },));
   return await readPulledLog(localAccountLog,);
 }
 

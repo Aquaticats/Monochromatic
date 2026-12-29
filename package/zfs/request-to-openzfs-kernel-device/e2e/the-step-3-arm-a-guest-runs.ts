@@ -14,6 +14,9 @@ import type { GuestRunner, } from './the-command-a-guest-is-sent.ts';
 import { join, } from 'node:path';
 
 import { host, } from './host-commands.ts';
+import {
+  oneAfterAnother,
+} from './one-after-another.ts';
 import { caughtWhile, } from './the-failure-a-step-keeps.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import { step3GateSeven, } from './the-late-mount-gate-a-confined-consumer-runs.ts';
@@ -131,7 +134,7 @@ async function step3Arms({
     options.logDir,
     'wrapper.tar.gz'
   );
-  host({
+  await host({
     options,
     command: 'tar',
     args: [
@@ -147,7 +150,7 @@ async function step3Arms({
     ],
     log: 'step3-host-package.log',
   });
-  host({
+  await host({
     options,
     command: 'mvm',
     args: [
@@ -310,32 +313,33 @@ async function step3Record({
     log: 'step3-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  for (
-    const name of [
+  await oneAfterAnother({
+    items: [
       'step3-suite',
       'step3-teardown',
       'step3-versions',
       'step3-wrapper-build',
-    ] as const
-  ) {
-    host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'pull',
-        options.name,
-        `${options.backend
-          .pushedFolder}/${name}.log`,
-        join(
-          options.logDir,
-          `${name}.log`
-        )
-      ],
-      log: `step3-host-pull-${name}.log`,
-    });
-  }
+    ],
+    run: function pullOne(name: string,): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'pull',
+          options.name,
+          `${options.backend
+            .pushedFolder}/${name}.log`,
+          join(
+            options.logDir,
+            `${name}.log`
+          )
+        ],
+        log: `step3-host-pull-${name}.log`,
+      });
+    },
+  },);
 }
 
 /**

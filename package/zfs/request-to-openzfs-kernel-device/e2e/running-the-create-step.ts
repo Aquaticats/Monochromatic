@@ -320,7 +320,7 @@ export async function runTheCreateStep({ scenario, }: {
    */
   const environment = await writeTheScenario({ scenario, },);
   return {
-    said: whatTheStepSaid({
+    said: await whatTheStepSaid({
       scenario,
       environment,
     },),
@@ -339,18 +339,18 @@ export async function runTheCreateStep({ scenario, }: {
 
  @example
  ```ts
- const said = whatTheStepSaid({ scenario: KILLED, environment }); // 'creating ... failed: ...'
+ const said = await whatTheStepSaid({ scenario: KILLED, environment }); // 'creating ... failed: ...'
  ```
  */
-function whatTheStepSaid({
+async function whatTheStepSaid({
   scenario,
   environment,
 }: {
   readonly scenario: Scenario;
   readonly environment: Readonly<Record<string, string>>;
-},): string {
+},): Promise<string> {
   try {
-    createTheMachine({
+    await createTheMachine({
       logDir: LOG_FOLDER,
       name: scenario.machineName ?? 'guest-a',
       backend: GUEST_BACKENDS[scenario.backend],

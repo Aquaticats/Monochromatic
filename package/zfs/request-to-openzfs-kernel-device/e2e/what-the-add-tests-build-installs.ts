@@ -25,6 +25,9 @@ import type {
 } from './the-command-a-guest-is-sent.ts';
 import { RECORD_TIMEOUT_MS, } from './the-guest-and-openzfs-paths.ts';
 import { host, } from './host-commands.ts';
+import {
+  oneAfterAnother,
+} from './one-after-another.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The add tests build a guest holds
@@ -65,11 +68,11 @@ export async function installZfsAddTestsBuild({
   const buildDirectory = options.addTestsBuildDir;
   if (buildDirectory === undefined)
     throw new Error('the add tests install needs --add-tests-build-dir <directory>');
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  await requireCompleteZfsAddTestsBuild(buildDirectory,);
   /**
    This archive's digest, which the guest marker must match before a push is skipped.
    */
-  const digest = sha256OfFile(join(
+  const digest = await sha256OfFile(join(
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
   ),);
@@ -133,27 +136,33 @@ export async function installZfsAddTestsBuild({
     .trim();
   if (installed === digest)
     return;
-  for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-    host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'push',
-        options.name,
-        file.localPath,
-        options.backend
-          .pushDestinationOf(file.sharedName),
-      ],
-      log: `${logPrefix}-add-tests-push-${file.sharedName
-        .replaceAll(
-          '.',
-          '-'
-        )}.log`,
-      timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
-    },);
-  }
+  await oneAfterAnother({
+    items: zfsAddTestsBuildFiles({ buildDirectory, },),
+    run: function pushOne(file: {
+      readonly localPath: string;
+      readonly sharedName: string;
+    },): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'push',
+          options.name,
+          file.localPath,
+          options.backend
+            .pushDestinationOf(file.sharedName),
+        ],
+        log: `${logPrefix}-add-tests-push-${file.sharedName
+          .replaceAll(
+            '.',
+            '-'
+          )}.log`,
+        timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
+      },);
+    },
+  },);
   await guest({
     options,
     script: zfsAddTestsGuestInstallLines({

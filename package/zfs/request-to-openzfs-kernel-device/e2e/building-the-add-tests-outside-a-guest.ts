@@ -87,7 +87,7 @@ export async function buildZfsAddTestsOutsideTheGuest(options: Options,): Promis
     { recursive: true, },
   );
   await copyFile(
-    cargoNextestOnPath(process.env
+    await cargoNextestOnPath(process.env
       .PATH,),
     join(
       buildDirectory,
@@ -126,7 +126,7 @@ export async function buildZfsAddTestsOutsideTheGuest(options: Options,): Promis
   /**
    The host Rust toolchain mounted into the container, so the build compiles with this machine's compiler.
    */
-  const rustSysroot = hostCapture({
+  const rustSysroot = (await hostCapture({
     options,
     command: 'rustc',
     args: [
@@ -135,11 +135,11 @@ export async function buildZfsAddTestsOutsideTheGuest(options: Options,): Promis
     ],
     log: 'zfs-add-build-sysroot.log',
     timeoutMs: RECORD_TIMEOUT_MS,
-  },)
+  },))
     .trim();
   if (rustSysroot.length === 0)
     throw new Error('rustc --print sysroot answered no toolchain path, so the add tests cannot be built in a container',);
-  host({
+  await host({
     options,
     command: 'podman',
     // The container's memory, CPU, process and disk-weight limits are in the argument list the sibling fixture builds.
@@ -151,7 +151,7 @@ export async function buildZfsAddTestsOutsideTheGuest(options: Options,): Promis
     log: 'zfs-add-build.log',
     timeoutMs: ZFS_ADD_TESTS_BUILD_TIMEOUT_MS,
   },);
-  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  await requireCompleteZfsAddTestsBuild(buildDirectory,);
   console.log(`zfs add tests: built the wrapper and its native_binary test program in ${ZFS_ADD_TESTS_BUILD_CONTAINER_IMAGE} into ${buildDirectory}`,);
 }
 

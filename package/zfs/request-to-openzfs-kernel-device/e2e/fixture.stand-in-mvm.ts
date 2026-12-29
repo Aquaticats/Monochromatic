@@ -1432,6 +1432,18 @@ if (verb === 'destroy') {
       },
     );
   }
+  /**
+   The file a finished destroy appends its machine name to, when a scenario asks to see every destroy finish.
+   */
+  const finishedMarker = await control({ controlName: 'destroy-finished-marker', },);
+  if (finishedMarker !== '')
+    await appendFile(
+      join(
+        root,
+        finishedMarker,
+      ),
+      `${name}\n`,
+    );
   console.log(`[info] destroying ${name}`,);
   console.log(`[info] VM ${name} destroyed and gone from the project's listing`,);
   process.exit(0,);

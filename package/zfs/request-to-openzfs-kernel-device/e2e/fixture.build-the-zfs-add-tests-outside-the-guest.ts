@@ -24,13 +24,21 @@ import {
   createHash,
 } from 'node:crypto';
 import {
-  closeSync,
-  existsSync,
-  openSync,
-  readSync,
-  statSync,
+  createReadStream,
 } from 'node:fs';
+import {
+  access,
+  stat,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  pipeline,
+} from 'node:stream/promises';
+
+/**
+ Sentinel saying one PATH directory holds no nextest executable.
+ */
+const NO_CANDIDATE: unique symbol = Symbol('this PATH directory holds no nextest executable',);
 
 /**
  The shared lowest disk weight of `package/container-limit/core`, loaded at run time because this package's TypeScript
@@ -280,7 +288,7 @@ export function zfsAddTestsBuildFiles({
  cargoNextestOnPath();
  ```
  */
-export function cargoNextestOnPath(path: string = '',): string {
+export async function cargoNextestOnPath(path: string = '',): Promise<string> {
   /**
    Every directory the path names, skipping empty entries.
    */
@@ -289,7 +297,12 @@ export function cargoNextestOnPath(path: string = '',): string {
     .filter(function nonEmpty(directory: string,): boolean {
       return directory.length > 0;
     },);
-  for (const directory of directories) {
+  /**
+   The candidate executable in each path directory, or {@link NO_CANDIDATE} where none stands.
+   */
+  const candidates = await Promise.all(directories.map(async function candidateIn(
+    directory: string,
+  ): Promise<string | typeof NO_CANDIDATE> {
     /**
      The candidate executable in this path directory.
      */
@@ -297,12 +310,33 @@ export function cargoNextestOnPath(path: string = '',): string {
       directory,
       ZFS_ADD_TESTS_NEXTEST_NAME,
     );
-    if (existsSync(candidate,))
+    try {
+      await access(candidate,);
       return candidate;
-  }
-  throw new Error(
-    `no ${ZFS_ADD_TESTS_NEXTEST_NAME} executable is on PATH, so the add tests cannot be archived: run 'pants --no-pantsd run //:chromapm.install' to install the repository's locked cargo-nextest`,
-  );
+    }
+    catch (caught: unknown) {
+      if (!(Error.isError(caught,) && ('code' in caught)
+        && (caught.code === 'ENOENT')))
+        console.error(
+          'zfs add tests: a file that may not be read counts as absent:',
+          caught,
+        );
+      return NO_CANDIDATE;
+    }
+  },),);
+  /**
+   The first candidate executable the path holds.
+   */
+  const found = candidates.find(function isCandidate(
+    value: string | typeof NO_CANDIDATE,
+  ): boolean {
+    return value !== NO_CANDIDATE;
+  },);
+  if ((found === NO_CANDIDATE) || (found === undefined))
+    throw new Error(
+      `no ${ZFS_ADD_TESTS_NEXTEST_NAME} executable is on PATH, so the add tests cannot be archived: run 'pants --no-pantsd run //:chromapm.install' to install the repository's locked cargo-nextest`,
+    );
+  return found;
 }
 
 /**
@@ -319,45 +353,15 @@ export function cargoNextestOnPath(path: string = '',): string {
  sha256OfFile();
  ```
  */
-export function sha256OfFile(path: string,): string {
+export async function sha256OfFile(path: string,): Promise<string> {
   /**
-   The incremental hash the blocks are fed into.
+   The incremental hash the file bytes are fed into.
    */
   const hash = createHash('sha256',);
-  /**
-   The descriptor of the file being read, closed however the read ends.
-   */
-  const descriptor = openSync(
-    path,
-    'r',
+  await pipeline(
+    createReadStream(path,),
+    hash,
   );
-  try {
-    /**
-     One block of file bytes, reused for every read.
-     */
-    const block = Buffer.allocUnsafe(1 << 20,);
-    for (;;) {
-      /**
-       How many bytes the last read took, or zero at the end of the file.
-       */
-      const taken = readSync(
-        descriptor,
-        block,
-        0,
-        block.length,
-        null,
-      );
-      if (taken === 0)
-        break;
-      hash.update(block.subarray(
-        0,
-        taken,
-      ),);
-    }
-  }
-  finally {
-    closeSync(descriptor,);
-  }
   return hash.digest('hex',);
 }
 
@@ -373,20 +377,43 @@ export function sha256OfFile(path: string,): string {
  requireCompleteZfsAddTestsBuild();
  ```
  */
-export function requireCompleteZfsAddTestsBuild(buildDirectory: string,): void {
-  for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
-    if (!existsSync(file.localPath,))
+export async function requireCompleteZfsAddTestsBuild(buildDirectory: string,): Promise<void> {
+  /**
+   Every file the guest install pushes into the guest.
+   */
+  const files = zfsAddTestsBuildFiles({ buildDirectory, },);
+  /**
+   Whether each file stands in the host build folder.
+   */
+  const present = await Promise.all(files.map(async function isThere(file: ZfsAddTestsBuildFile,): Promise<boolean> {
+    try {
+      await access(file.localPath,);
+      return true;
+    }
+    catch (caught: unknown) {
+      if (!(Error.isError(caught,) && ('code' in caught)
+        && (caught.code === 'ENOENT')))
+        console.error(
+          'zfs add tests: a file that may not be read counts as absent:',
+          caught,
+        );
+      return false;
+    }
+  },),);
+  for (const [index, file,] of files.entries()) {
+    if (present[index] !== true) {
       throw new Error(
         `the add tests build in '${buildDirectory}' holds no '${file.localPath}', so there is no prebuilt test to run: run the 'zfs-add-build' step with --add-tests-build-dir '${buildDirectory}' first`,
       );
+    }
   }
   /**
    The archive must hold bytes, because nextest refuses an empty archive and a build that wrote nothing must be named.
    */
-  const archiveBytes = statSync(join(
+  const archiveBytes = (await stat(join(
     buildDirectory,
     ZFS_ADD_TESTS_ARCHIVE_NAME,
-  ),)
+  ),))
     .size;
   if (archiveBytes === 0)
     throw new Error(

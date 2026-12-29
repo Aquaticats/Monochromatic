@@ -86,7 +86,7 @@ const {
 
 hold({
   claim: 'a create its bound kills is reported in the words the kill gave',
-  holds: killedSaid.includes('spawnSync mvm ETIMEDOUT',),
+  holds: killedSaid.includes('spawn mvm ETIMEDOUT',),
 },);
 hold({
   claim: 'a create its bound kills asks mvm to destroy the name the run asked for, on the backend the run resolved',

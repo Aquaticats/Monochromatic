@@ -28,7 +28,7 @@ import { holdTheOldRouteAndIncompleteClaims, } from './the-zfs-add-tests-build-c
 import { holdThePrebuiltArmClaims, } from './the-zfs-add-tests-build-check-arm-claims.ts';
 import { claimsHeld, } from './the-claims-a-check-holds.ts';
 
-holdTheModuleCommandShapeClaims();
+await holdTheModuleCommandShapeClaims();
 await holdTheBuildStepClaims();
 await holdThePrebuiltArmClaims();
 await holdTheOldRouteAndIncompleteClaims();

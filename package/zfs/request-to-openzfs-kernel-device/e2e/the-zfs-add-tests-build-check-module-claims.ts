@@ -43,9 +43,9 @@ const BUILD_FOLDER_FILE_COUNT = 4;
  refusesMissingNextest(); // true
  ```
  */
-function refusesMissingNextest(): boolean {
+async function refusesMissingNextest(): Promise<boolean> {
   try {
-    cargoNextestOnPath('',);
+    await cargoNextestOnPath('',);
     return false;
   }
   catch (caught) {
@@ -62,7 +62,7 @@ function refusesMissingNextest(): boolean {
  holdTheModuleCommandShapeClaims();
  ```
  */
-export function holdTheModuleCommandShapeClaims(): void {
+export async function holdTheModuleCommandShapeClaims(): Promise<void> {
   hold({
     claim: 'the prebuilt build runs in an Ubuntu 24.04 container with the guest\'s glibc floor',
     holds: zfsAddTestsBuildContainerArguments({
@@ -146,7 +146,7 @@ export function holdTheModuleCommandShapeClaims(): void {
   },);
   hold({
     claim: 'a path without cargo-nextest is refused by name',
-    holds: refusesMissingNextest(),
+    holds: await refusesMissingNextest(),
   },);
 }
 
