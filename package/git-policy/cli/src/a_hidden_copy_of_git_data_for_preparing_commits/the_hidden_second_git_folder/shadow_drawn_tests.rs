@@ -428,7 +428,7 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
             scratch.as_path(),
             false,
             &mut clock,
-            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind::Path(socket),
         )
         .expect("the commit's shadow, built where the service said");
     assert_eq!(
@@ -975,7 +975,7 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
             scratch.as_path(),
             false,
             &mut clock,
-            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket),
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind::Path(socket),
         )
         .expect("a shadow");
     assert_eq!(

@@ -24,6 +24,8 @@
 //! for (const point of FAULT_POINTS) await killAtPointAndExpectExactlyOnce(point);
 //! ```
 
+use std::os::unix::process::CommandExt as _;
+
 use super::commit::{
     git_text,
     remove_settled,
@@ -35,7 +37,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
+    own_group,
+    spawn_owned,
+};
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -81,7 +86,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::io::{
@@ -118,18 +123,203 @@ const COMMITTER: &str = "T <t@example.invalid> 1793535889 +0000";
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// How long the client of a killed service waits on the restarted one before it calls it stopped.
-/// The restart settles the batch the kill left open before it accepts a connection (`serve_in_a_landing` calls
-///  `settle_open_batches` before `start_acceptor_or_exit`),
-/// and that settle waits up to `SETTLE_LOCK_CEILING` for the `index.lock` the killed service left;
+/// The restart binds its listener before it settles the batch the kill left open,
+/// so while it settles a connection is taken and hears silence,
+/// never absence.
+/// That settle waits up to `SETTLE_LOCK_CEILING` for the `index.lock` the killed service left;
 /// `LANDING_LOCK_CEILING` bounds the first landing after it.
 /// Both are a minute,
-/// which is exactly this control's `PATIENCE`,
-/// so a settle that used its whole ceiling ended the client's wait (`ServiceSilent` after 60 s,
-/// 2026-11-08).
+/// so the client's silence bound is above every ceiling the service can meet while it works.
 /// The event a killed-service control waits for is the answer;
-/// a service that never answers is ended by the per-test limit (five minutes),
-/// so the client's silence bound is above every ceiling the service can meet.
+/// a service that never answers is ended by the per-test limit (five minutes).
 const RESTART_PATIENCE: Duration = Duration::from_secs(240);
+
+/// How long the short client of the leftover-address control waits for a start and for a silence.
+/// Why three seconds:
+///  it is longer than the silent first holder and the notice grace (one second),
+///  so the control prints the notice before the first service greets,
+///  and long enough for the planted child's four hundred milliseconds plus the service's start to pass.
+const SHORT_RESTART_PATIENCE: Duration = Duration::from_secs(3);
+
+/// The environment variables a helper process of these controls reads.
+const HOLDER_ADDRESS_VARIABLE: &str = "CLI_GIT_TEST_HOLDER_ADDRESS";
+const HOLDER_MODE_VARIABLE: &str = "CLI_GIT_TEST_HOLDER_MODE";
+const HOLDER_MODE_SILENT: &str = "silent";
+const HOLDER_MODE_LEFT_OVER: &str = "left-over";
+
+/// What a helper process does while a control holds its address:
+/// either listen silently for a moment,
+/// or bind and give the listening socket to a child before it may be killed.
+/// Why a helper process of the test binary:
+///  the kernel names the process that called `listen`,
+///  which must be a process the control can kill while its child still holds the descriptor;
+/// a thread of this process would leave a living process named.
+#[test]
+fn a_process_that_holds_an_address_for_a_control() {
+    let Ok(address): Result<String, _> = std::env::var(HOLDER_ADDRESS_VARIABLE) else {
+        return;
+    };
+    let is_path: bool = std::env::var("CLI_GIT_TEST_HOLDER_PATH").is_ok();
+    let listener: UnixListener = if is_path {
+        if let Some(parent) = std::path::Path::new(address.as_str()).parent()
+            && let Err(error) = std::fs::create_dir_all(parent)
+        {
+            panic!(
+                "the holder makes the socket's folder {}: {error}",
+                parent.display()
+            );
+        }
+        UnixListener::bind(address.as_str()).expect("the holder binds the path")
+    } else {
+        let socket: SocketAddr = SocketAddr::from_abstract_name(address.as_bytes())
+            .expect("the holder builds the abstract name");
+        UnixListener::bind_addr(&socket).expect("the holder binds the name")
+    };
+    let mode: String = std::env::var(HOLDER_MODE_VARIABLE).unwrap_or_default();
+    if mode == HOLDER_MODE_SILENT {
+        println!("READY");
+        let _shown = std::io::stdout().flush();
+        let mut wait_command: Command = Command::new("/bin/sleep");
+        wait_command
+            .arg("1.2")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let waiting: Child = spawn_owned(&mut wait_command).expect("the silent holder waits");
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(waiting, PATIENCE);
+        return;
+    }
+    // Keep the listening descriptor across the child's exec, so the child holds the address after this process is killed.
+    let descriptor: i32 = {
+        use std::os::fd::AsRawFd;
+        listener.as_raw_fd()
+    };
+    // SAFETY: `fcntl` reads and writes the flags of this live descriptor.
+    unsafe {
+        let flags: i32 = libc::fcntl(descriptor, libc::F_GETFD);
+        assert!(flags >= 0, "the listening descriptor's flags");
+        assert!(
+            libc::fcntl(descriptor, libc::F_SETFD, flags & !libc::FD_CLOEXEC) >= 0,
+            "the listening descriptor stays open across exec"
+        );
+    }
+    let mut sleep_command: Command = Command::new("/bin/sleep");
+    sleep_command
+        .arg("0.4")
+        .process_group(0)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let sleeper: Child = sleep_command
+        .spawn()
+        .expect("the child that holds the listening descriptor");
+    own_group(&sleeper);
+    println!("READY {}", sleeper.id());
+    let _shown = std::io::stdout().flush();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(sleeper, PATIENCE);
+    drop(listener);
+}
+
+/// A helper process a control started,
+/// ended if the control panics.
+struct Holder {
+    child: Option<Child>,
+}
+
+impl Drop for Holder {
+    fn drop(&mut self) {
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+    }
+}
+
+/// What a holder is started for.
+#[derive(Clone, Copy)]
+enum HolderWork {
+    /// Listen without greeting for 1.2 seconds,
+    /// so a client prints its waiting notice first.
+    Silent,
+    /// Bind,
+    /// give the descriptor to a child,
+    /// and let the control kill this process at once.
+    LeftOver,
+}
+
+/// Starts the helper process that binds `address` and waits until it says it holds it.
+fn start_holder(
+    address: &str,
+    is_path: bool,
+    work: HolderWork,
+) -> Holder {
+    let mode: &str = match work {
+        HolderWork::Silent => HOLDER_MODE_SILENT,
+        HolderWork::LeftOver => HOLDER_MODE_LEFT_OVER,
+    };
+    let mut environment: Vec<(&str, &std::ffi::OsStr)> = vec![
+        (HOLDER_ADDRESS_VARIABLE, std::ffi::OsStr::new(address)),
+        (HOLDER_MODE_VARIABLE, std::ffi::OsStr::new(mode)),
+    ];
+    if is_path {
+        environment.push(("CLI_GIT_TEST_HOLDER_PATH", std::ffi::OsStr::new("1")));
+    }
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: "service::a_process_that_holds_an_address_for_a_control",
+            environment: environment.as_slice(),
+            standard_input: Stdio::null(),
+            standard_error: Stdio::null(),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        },
+    );
+    let out: std::process::ChildStdout = child.stdout.take().expect("the holder's stdout");
+    let mut lines: BufReader<std::process::ChildStdout> = BufReader::new(out);
+    let mut line: String = String::new();
+    loop {
+        line.clear();
+        let read: usize = lines.read_line(&mut line).expect("the holder's ready line");
+        assert!(
+            read > 0,
+            "the holder ended before it held the address: {line}"
+        );
+        if line.contains("READY") {
+            break;
+        }
+    }
+    return Holder {
+        child: Some(child),
+    };
+}
+
+/// Ends the holding process,
+/// so its child alone keeps the descriptor.
+fn kill_holder(mut held: Holder) {
+    let Some(mut child) = held.child.take() else {
+        return;
+    };
+    let _killed = child.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+}
+
+/// Waits for a silent holder to end by itself.
+fn wait_for_holder(mut held: Holder) {
+    let Some(child) = held.child.take() else {
+        return;
+    };
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+}
+
+/// The client of the leftover-address control,
+/// whose start wait and silence are both short so the control takes seconds.
+fn short_restart_client(name: &str) -> ClientConfig {
+    return ClientConfig {
+        start_wait: SHORT_RESTART_PATIENCE,
+        heartbeat_silence: SHORT_RESTART_PATIENCE,
+        ..config(name)
+    };
+}
 
 /// The text of a Git query,
 /// without its final newline.
@@ -203,6 +393,15 @@ fn start_service(
 ) -> Service {
     let journal: PathBuf = fixture.root.join("journal");
     let mut command: Command = crate::support_fixture_service_start::service_command();
+    let log = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(
+            fixture
+                .root
+                .join(crate::support_fixture_service_log::SERVICE_LOG_FILE),
+        )
+        .expect("the fixture service log");
     command
         .args([
             "--journal",
@@ -212,7 +411,7 @@ fn start_service(
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(crate::support_fixture_service_start::the_stream_a_fixture_service_writes_to());
+        .stderr(Stdio::from(log));
     if let Some(point) = fault {
         command.env(FAULT_VARIABLE, point);
     }
@@ -343,11 +542,17 @@ fn restarted_service_client(name: &str) -> ClientConfig {
 ///  When the client ended without an answer,
 /// with the failure and every notice it printed.
 fn answered_after_the_restart(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
     client: std::thread::JoinHandle<(Result<Submitted, ClientFailure>, String)>,
     point: &str,
 ) -> Submitted {
     let (answered, notices) = client.join().expect("client thread");
-    return answered.unwrap_or_else(|failure| panic!("{point}: the client ended before the restarted service answered: {failure:?}; it was told:\n{notices}"));
+    return answered.unwrap_or_else(|failure| panic!(
+        "{point}: the client ended before the restarted service answered: {failure:?}; it was told:\n{notices}\n{}",
+        crate::support_fixture_service_log::failure_facts(fixture.root.as_path(), repo, name)
+    ));
 }
 
 /// A request that sets `path` to `content`,
@@ -1572,7 +1777,7 @@ fn a_service_killed_at_each_point_of_a_batch_lands_the_commit_exactly_once() {
             );
         }
         let restarted: Service = start_service(&fixture, name.as_str(), None);
-        let answered = answered_after_the_restart(client, point);
+        let answered = answered_after_the_restart(&fixture, &repo, name.as_str(), client, point);
         assert!(
             matches!(answered, Submitted::Landed { .. }),
             "{point}: {answered:?}"
@@ -2406,7 +2611,7 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
         let status = ended_at_fault(&mut doomed, point);
         assert!(!status.success(), "{point}: the service was killed");
         let restarted: Service = start_service(&fixture, name.as_str(), None);
-        let answered = answered_after_the_restart(client, point);
+        let answered = answered_after_the_restart(&fixture, &repo, name.as_str(), client, point);
         if !matches!(answered, Submitted::Landed { .. }) {
             let journal: PathBuf = fixture.root.join("journal");
             let mut held: Vec<String> = std::fs::read_dir(journal.as_path())
@@ -2435,7 +2640,12 @@ fn a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once() {
             let landed: std::collections::HashMap<String, String> =
                 landed_commits(journal.as_path());
             panic!(
-                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; landed: {landed:?}; journal: {held:?}"
+                "{point}: {answered:?}; branch log: {branch:?}; side refs: {refs:?}; index lock: {lock:?}; landed: {landed:?}; journal: {held:?}\n{}",
+                crate::support_fixture_service_log::failure_facts(
+                    fixture.root.as_path(),
+                    repo.as_path(),
+                    name.as_str()
+                )
             );
         }
         assert_eq!(
@@ -2531,4 +2741,99 @@ fn two_services_of_one_journal_never_number_their_batches_alike() {
         stop(service);
     }
     remove_settled(&fixture);
+}
+
+/// What:
+///  A restarted service starts even while a child of the killed service still holds its listening socket for a moment.
+/// Why:
+///  An abstract name is taken while any process holds the listening socket;
+///  close-on-exec closes it at exec,
+///  not at fork.
+///  A start that tried the address once ended with `cannot listen`,
+///  and the waiting client heard silence until its
+///  whole patience ran out (`ServiceSilent` and the notice that nothing has answered at the name).
+///  This control plants that moment,
+///  starts the next service at once,
+///  and requires the commit to land.
+#[test]
+fn a_restarted_service_starts_while_a_leftover_child_holds_its_address() {
+    let fixture: Fixture = fixture("service-leftover-name");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let name: String = address(&fixture, "leftover");
+    let sent: CommitRequest = request(&fixture, &repo, "leftover-1", "l.txt", "l\n");
+    let silent: Holder = start_holder(name.as_str(), false, HolderWork::Silent);
+    let client_config: ClientConfig = short_restart_client(name.as_str());
+    let client = std::thread::spawn(move || {
+        let mut notices: Vec<u8> = Vec::new();
+        let answered = submit(&client_config, &sent, &mut notices);
+        return (answered, String::from_utf8_lossy(&notices).into_owned());
+    });
+    wait_for_holder(silent);
+    let mut doomed: Service = start_service(&fixture, name.as_str(), Some(PRESTAGE_START));
+    let status = ended_at_fault(&mut doomed, PRESTAGE_START);
+    assert!(
+        !status.success(),
+        "the doomed service was killed at its fault"
+    );
+    let leftover: Holder = start_holder(name.as_str(), false, HolderWork::LeftOver);
+    kill_holder(leftover);
+    let restarted: Service = start_service(&fixture, name.as_str(), None);
+    let answered =
+        answered_after_the_restart(&fixture, &repo, name.as_str(), client, PRESTAGE_START);
+    assert!(
+        matches!(answered, Submitted::Landed { .. }),
+        "the restarted service serves once the leftover child lets its address go: {answered:?}"
+    );
+    assert_eq!(count_of(&fixture, &repo, "message of leftover-1"), 1);
+    stop(restarted);
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A person's commit starts a service at a path socket a child of a killed service still holds,
+///  and does so in seconds.
+/// Why:
+///  The wrapper's own start asked whether anything accepts at the address and took the leftover listening socket for a
+///  running service,
+///  waiting out its whole start wait before starting a replacement;
+///  with the bind's own wait the fresh service starts as soon as the child execs.
+#[test]
+fn a_commit_starts_a_service_left_over_child_held_at_a_path() {
+    let (fixture, repo, runtime) = crate::service_starts::prepared("starts-leftover-child");
+    let address: Bind = crate::service_starts::address_of(runtime.as_path(), repo.as_path());
+    let Bind::Path(socket) = &address else {
+        panic!("the control expects a path address: {address:?}");
+    };
+    let leftover: Holder = start_holder(
+        socket.to_str().expect("a text path"),
+        true,
+        HolderWork::LeftOver,
+    );
+    kill_holder(leftover);
+    let began: Instant = Instant::now();
+    let committed: std::process::Output =
+        crate::service_starts::commit(&fixture, repo.as_path(), runtime.as_path());
+    let waited: Duration = began.elapsed();
+    let stderr: String = String::from_utf8_lossy(committed.stderr.as_slice()).into_owned();
+    let log: String = std::fs::read_to_string(
+        crate::service_starts::the_log_beside(runtime.as_path(), repo.as_path()).as_path(),
+    )
+    .unwrap_or_default();
+    println!("COMMIT_WAITED_MS {}", waited.as_millis());
+    let subject: String = crate::service_starts::subject(&fixture, repo.as_path());
+    crate::service_starts::leave(&address, runtime.as_path(), &fixture);
+    assert!(
+        committed.status.success(),
+        "the commit lands while the leftover child holds the path for a moment ({waited:?}): {stderr}\n{log}"
+    );
+    assert_eq!(subject, "subject");
+    assert!(
+        waited < git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT,
+        "a person waited {waited:?}, the whole start wait, for a leftover child's moment: {stderr}\n{log}"
+    );
+    assert_eq!(
+        log.matches("started release=").count(),
+        1,
+        "one service started: {log}"
+    );
 }

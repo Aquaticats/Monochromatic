@@ -18,6 +18,16 @@
 //! - `service_address_takeover_claim.rs`:
 //!   the right to replace one address's socket file,
 //!   held for the three system calls of a takeover and no longer.
+//! - `service_server_inherited_socket.rs`:
+//!   the descriptor and the two manager variables of a socket passed in by systemd.
+//! - `service_server_socket_address.rs`:
+//!   where a commit service listens,
+//!   and the address in words.
+//! - `service_client_connect_within_a_bound.rs`:
+//!   the bounded connect,
+//!   because a socket whose queue of unaccepted connections is full takes no connection until something accepts.
+//! - `service_server_socket_who_listens.rs`:
+//!   what the kernel says about who listens at an address.
 //! - `service_server_socket_binding.rs`:
 //!   gets the listening socket of the commit service.
 //! - `service_server_pid_note_of_an_instance.rs`:
@@ -82,6 +92,20 @@ pub mod the_program_link_a_service_unit_runs;
 /// The right to replace one address's socket file,
 /// held for the three system calls of a takeover and no longer.
 pub mod service_address_takeover_claim;
+
+/// The descriptor and the two manager variables of a socket passed in by systemd.
+pub mod service_server_inherited_socket;
+
+/// Where a commit service listens,
+/// and the address in words.
+pub mod service_server_socket_address;
+
+/// The bounded connect,
+/// because a socket whose queue of unaccepted connections is full takes no connection until something accepts.
+pub mod service_client_connect_within_a_bound;
+
+/// What the kernel says about who listens at an address.
+pub mod service_server_socket_who_listens;
 
 /// Gets the listening socket of the commit service.
 pub mod service_server_socket_binding;

@@ -3,6 +3,11 @@
 //! a socket whose queue of unaccepted connections is full ends the wait at the bound,
 //! and a failure names the address the service was looked for at.
 
+use super::super::service_server_socket_who_listens::{
+    AddressHolder,
+    address_holder,
+    address_holder_within,
+};
 use super::*;
 use std::os::unix::net::UnixListener;
 use std::time::Instant;
@@ -83,7 +88,7 @@ fn listener_with_a_queue_of_one(socket: &std::path::Path) -> UnixListener {
     address.sun_family =
         libc::sa_family_t::try_from(libc::AF_UNIX).expect("the address family fits");
     for (slot, byte) in address.sun_path.iter_mut().zip(bytes.iter()) {
-        *slot = libc::c_char::try_from(*byte).unwrap_or(0);
+        *slot = libc::c_char::from_ne_bytes([*byte]);
     }
     let length: libc::socklen_t =
         libc::socklen_t::try_from(size_of::<libc::sa_family_t>() + bytes.len() + 1)
@@ -261,6 +266,90 @@ fn the_connect_bound_is_the_silence_a_working_service_keeps() {
         )
         .is_err(),
         "a name nothing listens at takes no connection"
+    );
+}
+
+/// What:
+///  A path with a letter above 127 in it is reached by the bounded connect,
+///  and the look says the living listener is `Living`.
+/// Why:
+///  A byte converted through a signed `c_char` became a zero,
+///  the kernel read a shorter name,
+///  and a living service answered no such file.
+#[test]
+fn a_path_with_a_letter_above_127_is_reached_and_is_living() {
+    use std::os::unix::ffi::OsStrExt as _;
+    let directory: std::path::PathBuf = short_directory("unicode");
+    let socket: std::path::PathBuf = directory.join("\u{fc}.sock");
+    assert!(
+        socket.as_os_str().as_bytes().contains(&0xC3),
+        "the path holds a byte above 127"
+    );
+    let _listener: UnixListener = UnixListener::bind(socket.as_path()).expect("bind");
+    let address: Bind = Bind::Path(socket.clone());
+    let connected: std::io::Result<std::os::unix::net::UnixStream> =
+        connect_within_for(&address, PATIENCE);
+    assert!(
+        connected.is_ok(),
+        "the bounded connect reaches a path with a letter above 127: {:?}",
+        connected.err()
+    );
+    assert_eq!(
+        address_holder(&address),
+        AddressHolder::Living,
+        "the look says the living listener is Living"
+    );
+    let _removed = std::fs::remove_dir_all(directory.as_path());
+}
+
+/// What:
+///  A name too long for the structure is refused and the refusal names it.
+/// Why:
+///  An older function cut the name at the structure's end without a word,
+///  and the kernel then answered about a different name;
+///  a refusal says what happened instead of looking somewhere else.
+#[test]
+fn a_name_too_long_for_the_structure_is_refused() {
+    let long_name: String = "x".repeat(500);
+    let refusal: std::io::Error = connect_within_for(&Bind::Abstract(long_name), PATIENCE)
+        .expect_err("a name too long for one structure is refused");
+    assert_eq!(
+        refusal.kind(),
+        std::io::ErrorKind::InvalidInput,
+        "the refusal is an invalid input: {refusal}"
+    );
+    let words: String = refusal.to_string();
+    assert!(
+        words.contains("is too long for one socket address structure"),
+        "the refusal says the address is too long: {words}"
+    );
+    let long_path: std::path::PathBuf = std::path::PathBuf::from(format!("/{}", "y".repeat(500)));
+    let refusals: std::io::Error = connect_within_for(&Bind::Path(long_path), PATIENCE)
+        .expect_err("a path too long for one structure is refused");
+    assert_eq!(
+        refusals.kind(),
+        std::io::ErrorKind::InvalidInput,
+        "a path too long is refused too: {refusals}"
+    );
+}
+
+/// What:
+///  A look at a full queue says `Unknown` within the bound it was given.
+/// Why:
+///  A socket whose queue nothing accepts keeps a connect waiting with no end in the standard library,
+///  and a failed look must end at its own bound and judge nothing.
+#[test]
+fn a_look_at_a_full_queue_says_unknown_within_its_bound() {
+    let full: FullQueue = a_full_queue("look-full");
+    let given: Duration = Duration::from_millis(50);
+    let began: Instant = Instant::now();
+    let holder: AddressHolder = address_holder_within(&Bind::Path(full.socket.clone()), given);
+    let took: Duration = began.elapsed();
+    assert_eq!(holder, AddressHolder::Unknown, "the look judges nothing");
+    assert!(took >= given, "the look waited what it was given: {took:?}");
+    assert!(
+        took < given + CONNECT_CEILING,
+        "the look ends near its bound: {took:?}"
     );
 }
 

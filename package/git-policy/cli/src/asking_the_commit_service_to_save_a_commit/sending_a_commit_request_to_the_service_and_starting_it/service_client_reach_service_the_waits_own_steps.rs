@@ -325,7 +325,7 @@ pub(crate) fn reach(
             *announced = true;
             said_at = Some(Instant::now());
             let address: String =
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&config.address);
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::address_text(&config.address);
             let who: String = match (&config.start_watch, last_answer.as_ref()) {
                 (None, _) => String::from("and no service manager can be asked to start it"),
                 (Some(watch), Some(ManagerAnswer::State(state))) => {
@@ -436,7 +436,7 @@ fn nothing_answered(
         };
     }
     return ClientFailure::NothingAnswered {
-        address: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::address_text(&config.address),
+        address: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::address_text(&config.address),
         waited,
     };
 }

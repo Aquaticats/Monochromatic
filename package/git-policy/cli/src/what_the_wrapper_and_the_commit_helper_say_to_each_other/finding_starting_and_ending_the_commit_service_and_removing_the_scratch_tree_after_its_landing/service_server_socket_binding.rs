@@ -11,48 +11,19 @@
 //! const listener = bind(path ?? inheritedDescriptor);
 //! ```
 
+use super::service_server_inherited_socket::{
+    INHERITED_DESCRIPTOR,
+    ensure_socket_passed_in,
+};
+use super::service_server_socket_address::Bind;
+use super::service_server_socket_who_listens::{
+    AddressHolder,
+    address_holder,
+};
 use std::os::unix::net::{
     UnixListener,
     UnixStream,
 };
-/// File descriptor the service manager passes the listening socket on (`SD_LISTEN_FDS_START`).
-pub const INHERITED_DESCRIPTOR: i32 = 3;
-
-/// Where the listening socket comes from.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Bind {
-    /// A Linux abstract name:
-    /// one binder at a time,
-    /// gone with the process,
-    /// no file to go stale.
-    Abstract(String),
-    /// A path in a private directory,
-    /// for platforms without abstract names.
-    Path(std::path::PathBuf),
-    /// The socket the service manager opened and passed in.
-    Inherited,
-}
-
-/// What:
-///  The address a service is asked at,
-/// as the text a person can act on.
-/// Why:
-///  A notice and a failure name the address,
-/// which is the one fact that tells two worktrees' services apart;
-/// an abstract name has no path a person can look at,
-/// so it is said to be a name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// addressText({ path: '/run/user/1000/monochromatic-git-policy-cli/abc.sock' }) // that path
-/// ```
-pub fn address_text(address: &Bind) -> String {
-    return match address {
-        Bind::Abstract(name) => format!("the name {name}"),
-        Bind::Path(path) => path.display().to_string(),
-        Bind::Inherited => String::from("the one this service was started with"),
-    };
-}
 
 /// What:
 ///  Opens the listening socket.
@@ -66,16 +37,105 @@ pub fn address_text(address: &Bind) -> String {
 /// const listener = bind(address)
 /// ```
 pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
-    return match address {
+    return bind_within(
+        address,
+        LISTENER_LEFT_OVER_WAIT,
+        &mut pause_between_listener_binds,
+        &mut address_holder,
+    );
+}
+
+/// How long a start waits for a child that inherited a killed service's listening socket to exec and close it.
+/// Why this bound:
+///  A killed service's child holds the listening socket only between its fork and its exec,
+///  and a control of this holds the socket while its child sleeps and then lets go.
+///  The wait spans that moment with room for every other test of a busy suite and stays below the client's
+///  `START_WAIT`,
+///  so a service that never gets the address reports `cannot listen` before the client's own wait ends.
+pub(crate) const LISTENER_LEFT_OVER_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// How long a start pauses between two binds of an address a dead process's child still holds.
+/// Why:
+///  One look is a few cheap system calls,
+/// and a pause keeps the tries from spinning a processor of a busy host
+///  while leaving more than one try under `LISTENER_LEFT_OVER_WAIT`.
+pub(crate) const LISTENER_LEFT_OVER_PAUSE: std::time::Duration =
+    std::time::Duration::from_millis(60);
+
+/// The wait between two binds,
+/// run on the process's runtime so no worker blocks on a clock.
+fn pause_between_listener_binds(pause: std::time::Duration) {
+    let _slept = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
+        tokio::time::sleep(pause).await;
+    });
+}
+
+/// What:
+///  Binds `address`,
+///  retrying while a child of a dead process still holds its listening socket or the address just became free.
+/// Why:
+///  An abstract name and a socket file are taken as long as any process holds the listening socket,
+///  and close-on-exec closes it at exec,
+///  not at fork:
+///  a child the killed service was just starting holds the address until its exec.
+///  `SO_PEERCRED` on a connection to the socket names the process that called `listen`:
+///  a living one means a running service is there and the start leaves it alone at once;
+///  a gone one or an address that freed between the bind and the look means the start can try again;
+///  one that cannot be judged,
+///  whether taken or refused,
+///  leaves the address alone as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// bindWithin(address, 3_000, sleep, holderState) // listener, or the refusal after the bound
+/// ```
+pub(crate) fn bind_within(
+    address: &Bind,
+    wait: std::time::Duration,
+    pause: &mut dyn FnMut(std::time::Duration),
+    holder_state: &mut dyn FnMut(&Bind) -> AddressHolder,
+) -> std::io::Result<UnixListener> {
+    let mut ends_at: Option<std::time::Instant> = None;
+    loop {
+        match bind_once(address) {
+            Ok(listener) => return Ok(listener),
+            Err(error)
+                if error.kind() == std::io::ErrorKind::AddrInUse
+                    && !matches!(address, Bind::Inherited) =>
+            {
+                let holder: AddressHolder = holder_state(address);
+                match holder {
+                    AddressHolder::Living | AddressHolder::Untold | AddressHolder::Unknown => {
+                        return Err(error);
+                    }
+                    AddressHolder::Gone | AddressHolder::Nobody => {}
+                }
+                let ends: std::time::Instant =
+                    *ends_at.get_or_insert(std::time::Instant::now() + wait);
+                let now: std::time::Instant = std::time::Instant::now();
+                if now >= ends {
+                    return Err(error);
+                }
+                pause(LISTENER_LEFT_OVER_PAUSE.min(ends.saturating_duration_since(now)));
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// One bind of `address`,
+/// with the stale-socket-file takeover a path has.
+fn bind_once(address: &Bind) -> std::io::Result<UnixListener> {
+    let listener: UnixListener = match address {
         #[cfg(target_os = "linux")]
         Bind::Abstract(name) => {
             use std::os::linux::net::SocketAddrExt;
             let socket = std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes())?;
-            UnixListener::bind_addr(&socket)
+            UnixListener::bind_addr(&socket)?
         }
         #[cfg(not(target_os = "linux"))]
-        Bind::Abstract(_) => Err(std::io::Error::other("abstract sockets need Linux")),
-        Bind::Path(path) => bind_path(path),
+        Bind::Abstract(_) => return Err(std::io::Error::other("abstract sockets need Linux")),
+        Bind::Path(path) => bind_path(path)?,
         Bind::Inherited => {
             use std::os::fd::FromRawFd;
             ensure_socket_passed_in(
@@ -84,50 +144,10 @@ pub fn bind(address: &Bind) -> std::io::Result<UnixListener> {
                 std::process::id(),
             )?;
             // SAFETY: the manager passed this descriptor to this process and nothing else in the process owns it.
-            Ok(unsafe { UnixListener::from_raw_fd(INHERITED_DESCRIPTOR) })
+            unsafe { UnixListener::from_raw_fd(INHERITED_DESCRIPTOR) }
         }
     };
-}
-
-/// Whether the service manager passed this process a listening socket:
-/// the variables `LISTEN_PID` and `LISTEN_FDS` of this process's environment name this process and at least one descriptor.
-pub fn socket_passed_in() -> bool {
-    return ensure_socket_passed_in(
-        std::env::var("LISTEN_PID").ok().as_deref(),
-        std::env::var("LISTEN_FDS").ok().as_deref(),
-        std::process::id(),
-    )
-    .is_ok();
-}
-
-/// What:
-///  Checks the service manager's socket-activation variables:
-/// `listen_pid` must name this process (`own_pid`) and `listen_fds` must count at least one descriptor.
-/// Why:
-///   The descriptor the manager passes is taken over as the listening socket,
-/// so a variable set for another process,
-/// or a count of none,
-/// must be refused instead of adopting a descriptor that was never passed to this process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (listenPid !== String(ownPid) || !(Number.parseInt(listenFds ?? '0') >= 1)) { throw new Error('no socket was passed in') }
-/// ```
-pub(crate) fn ensure_socket_passed_in(
-    listen_pid: Option<&str>,
-    listen_fds: Option<&str>,
-    own_pid: u32,
-) -> std::io::Result<()> {
-    let announced_for: bool = matches!(listen_pid, Some(pid) if pid == own_pid.to_string());
-    // A count that is missing or does not parse is none.
-    let count: i32 = match listen_fds {
-        Some(text) => text.parse::<i32>().unwrap_or(0),
-        None => 0,
-    };
-    if !announced_for || count < 1 {
-        return Err(std::io::Error::other("no socket was passed in"));
-    }
-    return Ok(());
+    return Ok(listener);
 }
 
 /// What:

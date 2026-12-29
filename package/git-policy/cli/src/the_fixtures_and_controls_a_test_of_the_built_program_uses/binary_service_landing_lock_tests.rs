@@ -567,7 +567,7 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         Change,
         CommitRequest,
     };
-    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
     let fixture: Fixture = fixture("landing-lock-heartbeat");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("ll-beat-{}", std::process::id());

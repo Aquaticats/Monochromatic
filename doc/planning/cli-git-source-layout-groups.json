@@ -9408,7 +9408,7 @@
       ],
       "service_client_connect_within_a_bound": [
         "cli",
-        "reaching_the_service_of_a_worktree",
+        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
         "service_client_connect_within_a_bound"
       ],
       "service_client_interrupted": [
@@ -10141,10 +10141,25 @@
         "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
         "service_server_shutdown_after_a_stop"
       ],
+      "service_server_inherited_socket": [
+        "cli",
+        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
+        "service_server_inherited_socket"
+      ],
+      "service_server_socket_address": [
+        "cli",
+        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
+        "service_server_socket_address"
+      ],
       "service_server_socket_binding": [
         "cli",
         "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
         "service_server_socket_binding"
+      ],
+      "service_server_socket_who_listens": [
+        "cli",
+        "finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing",
+        "service_server_socket_who_listens"
       ],
       "service_server_start_by_the_wrapper": [
         "cli",

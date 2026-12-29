@@ -58,7 +58,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
     RELEASE,
     ServiceMessage,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use std::io::{
     BufRead,
     BufReader,

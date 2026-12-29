@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     RELEASE,
 };
 /// The socket a stand-in service listens on and the address it names.
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 /// The silence a working service may keep,
 /// which the client waits through.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;

@@ -179,6 +179,12 @@
     "file": "binary_support_fixture_service_log",
     "why": "What a fixture's commit services write on their standard error and the end a failure carries, so it is test-only and joins the folder of what a test of the built program uses."
   },
+  "native/binary/binary_support_fixture_service_log_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_service_log_tests",
+    "why": "Controls that a killed-service failure's facts name the process holding the abstract socket, so it is test-only and joins the folder of what a test of the built program uses."
+  },
   "native/binary/binary_support_fixture_service_readiness.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",

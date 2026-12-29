@@ -168,7 +168,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::which_release_is_newe
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 /// What:
 /// What:
 ///  How long one greeting is read before the service at the address is a service this command cannot read.
