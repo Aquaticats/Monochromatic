@@ -11,6 +11,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   changedPathsOf,
@@ -83,6 +84,14 @@ export function packagesInputOf({
    Whether the input asks for the changed packages.
    */
   const changed = words.includes(CHANGED_PACKAGES_WORD,);
+  // An empty list would start every check. Refuse an explicit game instead of silently dropping it.
+  for (const word of words) {
+    /**
+     A task address has a leading double slash that a folder name omits.
+     */
+    const path = word.startsWith('//',) ? word.slice('//'.length,) : word;
+    if (!isCiPath(path,)) throw new SelectionError(`${word} is a game. Run its Pants targets locally.`,);
+  }
   if (changed && (words.length > 1)) {
     throw new SelectionError(`the packages input names ${CHANGED_PACKAGES_WORD} together with package folders; name ${CHANGED_PACKAGES_WORD} alone to select what a push of this branch would select, or name package folders alone`,);
   }

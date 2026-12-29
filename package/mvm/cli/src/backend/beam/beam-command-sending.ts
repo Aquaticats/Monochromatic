@@ -21,6 +21,13 @@ import {
 import { commandPhaseWithClaimToken, } from '../run-commit/command-start-claim.ts';
 import { millisecondsFromEnv, } from './beam-command-timing.ts';
 import {
+  withBeamStreamEndMarker,
+} from './beam-client-end.ts';
+import {
+  forwardBeamStderr,
+  type BeamStreams,
+} from './beam-stream-stderr.ts';
+import {
   BEAM_REMEDY,
 } from './config.ts';
 
@@ -37,13 +44,6 @@ export const STREAM_EXEC_TIMEOUT_MS = 3_600_000;
  */
 export const STREAM_EXEC_TIMEOUT_ENV: string = 'MVM_BEAM_STREAM_EXEC_TIMEOUT_MS';
 
-/**
- Characters of streamed standard error kept to recognise Beam's refusal, which
- is about 120 bytes and arrives at the client's end; sixteen kibibytes holds it
- with room for the text around it.
- */
-const STREAMED_STDERR_TAIL_CHARS = 16_384;
-
 //endregion Constants
 
 //region Shapes
@@ -57,31 +57,6 @@ export type BeamSending = {
   exited: boolean;
   readonly token: string;
 };
-
-/**
- What every sending of one phase tells the watch about its streams.
- */
-export type BeamStreams = {
-  sawOutput: boolean;
-  stderrTail: string;
-};
-
-/**
- Makes the empty stream record one phase starts with.
-
- @returns a fresh stream record
-
- @example
- ```ts
- const streams = createBeamStreams();
- ```
- */
-export function createBeamStreams(): BeamStreams {
-  return {
-    sawOutput: false,
-    stderrTail: '',
-  };
-}
 
 //endregion Shapes
 
@@ -160,6 +135,10 @@ function sendingWordsOf({
 /**
  Forwards one stream to this process and notes whether any output arrived.
 
+ For standard error the wrapper's end marker is removed before forwarding; the
+ text after the last marker is kept apart as the client's own diagnostics, so a
+ command printing the same words itself is still command output.
+
  @param keepTail - whether this stream is standard error whose tail is kept
 
  @param stream - child's readable stream
@@ -185,16 +164,21 @@ function forwardStream({
 },): void {
   if (stream === null)
     return;
+  if (keepTail) {
+    forwardBeamStderr({
+      stream,
+      streams,
+      target,
+      wake,
+    },);
+    return;
+  }
   stream.on(
     'data',
     function forwardChunk(chunk: Buffer,): void {
       if (chunk.length > 0) {
         streams.sawOutput = true;
         wake();
-      }
-      if (keepTail) {
-        streams.stderrTail = (streams.stderrTail + chunk.toString('utf8',))
-          .slice(-STREAMED_STDERR_TAIL_CHARS,);
       }
       target.write(chunk,);
     },
@@ -284,7 +268,7 @@ export function spawnBeamSending({
       ...sendingWordsOf({
         sendingNumber,
         ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
-        words,
+        words: withBeamStreamEndMarker({ words, }),
       },),
     ],
     {

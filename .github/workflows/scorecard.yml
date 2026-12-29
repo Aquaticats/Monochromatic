@@ -46,6 +46,9 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Leave local games out of the files Scorecard reads
+      run: git sparse-checkout set --no-cone '/*' '!/package/game/'
+
     - name: 'Run analysis'
       uses: ossf/scorecard-action@f49aabe0b5af0936a0987cfb85d86b75731b0186 # v2.4.1
       with:

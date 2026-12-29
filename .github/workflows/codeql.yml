@@ -3,6 +3,7 @@ name: CodeQL
 on:
   pull_request:
     branches: ['main']
+    paths-ignore: ['package/game/**']
   schedule:
   - cron: '17 3 * * *'
   workflow_dispatch:
@@ -53,6 +54,8 @@ jobs:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
         config: |
+          paths-ignore:
+            - package/game/**
           threat-models: local
           queries:
             - uses: security-extended
@@ -85,6 +88,7 @@ jobs:
         - part: most-crates
           folders: |
             paths-ignore:
+              - package/game/**
               - package/git-policy/**
               - package/music-player/desktop-app/**
               - package/mutation-test/cli-cargo-mutants/fixtures/**

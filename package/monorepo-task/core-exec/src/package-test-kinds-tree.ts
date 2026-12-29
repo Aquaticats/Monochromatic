@@ -8,6 +8,7 @@
  @module
  */
 
+import { isCiPath, } from './ci-repository-paths.ts';
 import {
   lstat,
   readFile,
@@ -176,7 +177,7 @@ export async function checkoutTreeOf({ root, }: { readonly root: string; },): Pr
    */
   const added = await Promise.all(untracked.split('\0',)
     .filter(function isNamed(path,): boolean {
-      return path !== '';
+      return (path !== '') && isCiPath(path,);
     },)
     .map(async function fileOrNothing(path,): Promise<readonly string[]> {
       return (await lstat(join(
@@ -190,7 +191,7 @@ export async function checkoutTreeOf({ root, }: { readonly root: string; },): Pr
     paths: [
       ...trackedFilePathsOf({ listing: tracked, },)
         .filter(function isThere(path,): boolean {
-          return !gone.has(path,);
+          return isCiPath(path,) && (!gone.has(path,));
         },),
       ...added.flat(),
     ],

@@ -25,11 +25,13 @@ import {
 } from './beam-machine-question.ts';
 import { RUN_COMMIT_PHASE_CLAIM_TAKEN_EXIT_STATUS, } from '../run-commit/command-start-claim.ts';
 import {
-  createBeamStreams,
   spawnBeamSending,
   type BeamSending,
-  type BeamStreams,
 } from './beam-command-sending.ts';
+import {
+  createBeamStreams,
+  type BeamStreams,
+} from './beam-stream-stderr.ts';
 import { posixQuotedWord, } from '../run-report/guest-metrics-shell.ts';
 
 //region Constants

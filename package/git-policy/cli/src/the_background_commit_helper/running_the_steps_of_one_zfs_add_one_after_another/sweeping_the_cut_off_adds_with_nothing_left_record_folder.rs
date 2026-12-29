@@ -86,6 +86,28 @@ fn slot_of_add_record(name: &str) -> Option<String> {
     return None;
 }
 
+/// What:
+///  Whether one slot still has an add record,
+///  asked while the slot's claim is held.
+/// Why:
+///  Another service can remove a slot's records after this one listed them and before this one holds the claim;
+///  the folder is listed again only when none of the plain names stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const still = addRecordNames(slot).some(exists) || slotsToLookAt(home).has(slot);
+/// ```
+pub(super) fn slot_still_has_an_add_record(
+    home: &Path,
+    slot: &str,
+) -> bool {
+    let named: bool = add_record_names(slot).iter().any(|name| {
+        return slot_of_add_record(name.as_str()).is_some()
+            && std::fs::symlink_metadata(home.join(name.as_str())).is_ok();
+    });
+    return named || slots_to_look_at(home).is_ok_and(|slots| return slots.contains(slot));
+}
+
 /// Each slot with an add record in the record folder.
 pub(super) fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
     let listing: std::fs::ReadDir = match std::fs::read_dir(home) {

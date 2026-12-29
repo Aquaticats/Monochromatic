@@ -16,6 +16,9 @@
  # decide for this run and append the answers to $GITHUB_OUTPUT
  node package/monorepo-task/core-exec/src/ci-push-checks.ts
 
+ # compare the queue entry with BASE before starting the plan
+ node package/monorepo-task/core-exec/src/ci-push-checks.ts --merge-group-scope
+
  # print the record step each check is recorded by, for the workflow's own step names
  node package/monorepo-task/core-exec/src/ci-push-checks.ts --print-record-steps
  ```
@@ -23,6 +26,11 @@
  @module
  */
 
+import {
+  appendToRunnerFile,
+  requiredEnvironment,
+} from './github-actions-step-support.ts';
+import { changedPathsOf, } from './ci-push-checks-git.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   decideRun,
@@ -31,11 +39,29 @@ import {
 } from './ci-push-checks-run.ts';
 
 try {
-  console.log(process.argv
-    .includes('--print-record-steps',)
-    ? recordStepLines()
-      .join('\n',)
-    : await decideRun({ runner: runProgram, },),);
+  if (process.argv
+    .includes('--merge-group-scope',)) {
+    /**
+     The changes outside games, with moves reported as a deletion and an addition.
+     */
+    const paths = await changedPathsOf({
+      runner: runProgram,
+      from: requiredEnvironment('BASE',),
+      to: requiredEnvironment('GITHUB_SHA',),
+    },);
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `run=${String(paths.length > 0,)}\n`,
+    },);
+  }
+  else if (process.argv
+    .includes('--print-record-steps',)) {
+    console.log(recordStepLines()
+      .join('\n',),);
+  }
+  else {
+    console.log(await decideRun({ runner: runProgram, },),);
+  }
 }
 catch (error) {
   /**

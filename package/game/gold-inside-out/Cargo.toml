@@ -1,0 +1,92 @@
+[package]
+name = "monochromatic-game-gold-inside-out"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+description = "Fly a squadron over a valley, destroy the factories and get every plane home."
+license = "LGPL-3.0-or-later"
+publish = false
+default-run = "gold-inside-out"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+readme = "README.md"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/game/gold-inside-out"
+
+[lib]
+name = "gold_inside_out"
+
+[[bin]]
+name = "gold-inside-out"
+path = "src/main.rs"
+
+[dependencies]
+# Only the parts of Bevy that the game uses: "2d" and "ui" would add 20 MB to the program.
+bevy = { version = "0.20.1", default-features = false, features = [
+    "std", "async_executor", "multi_threaded", "libm",
+    "bevy_asset", "bevy_log", "bevy_state", "bevy_winit", "bevy_window",
+    "bevy_camera", "bevy_color", "bevy_image", "bevy_mesh", "bevy_shader", "bevy_material", "bevy_text", "png", "webp",
+    "bevy_sprite", "bevy_render", "bevy_core_pipeline", "bevy_post_process", "bevy_sprite_render", "bevy_ui", "bevy_ui_render",
+] }
+bytemuck = { version = "1", features = ["derive"] }
+# To look at the graphics cards before one is chosen, and to ask the chosen one how long it takes. Comes with Bevy already.
+wgpu = { version = "30.0.2", default-features = false }
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["android-native-activity"] }
+[target.'cfg(not(target_os = "android"))'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["bevy_gilrs", "x11", "wayland"] }
+# The shapes of everything that moves: the game draws larger pictures of them for large screens.
+bake = { path = "bake", version = "=0.1.0" }
+
+# All of them come with Bevy already.
+[target.'cfg(target_os = "linux")'.dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["vulkan"] }
+ash = "0.38"
+libloading = "0.8"
+libc = "0.2"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+# To check the shaders without a graphics card.
+naga = { version = "30.0.2", features = ["wgsl-in"] }
+
+# Quick rebuilds of our own code, fast dependencies.
+[profile.dev]
+opt-level = 2
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# For playing thousands of games after a change of numbers: quick to build again.
+[profile.trial]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+strip = false
+
+# The program to hand out: smaller, but it takes long to build.
+[profile.handout]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[workspace]
+exclude = ["bake", "phone"]
+
+# Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"

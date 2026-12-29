@@ -24,6 +24,7 @@ on:
       - '**/package.json'
       - '**/CHANGELOG.md'
       - '.github/workflows/npm-release.yml'
+      - '!package/game/**'
   workflow_dispatch:
 
 permissions: {}

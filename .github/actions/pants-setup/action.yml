@@ -51,6 +51,13 @@ inputs:
 runs:
   using: composite
   steps:
+    # Keep full checkouts equivalent to the planner's input for workspace-wide tools. Existing narrow
+    # checkouts (such as the Windows jobs) already omit games and must stay narrow.
+    - name: Leave games out of workspace discovery
+      if: hashFiles('package/game/*/BUILD') != ''
+      shell: bash
+      run: git sparse-checkout set --no-cone '/*' '!/package/game/'
+
     - name: Resolve the pinned Node and pnpm versions
       id: pins
       shell: bash

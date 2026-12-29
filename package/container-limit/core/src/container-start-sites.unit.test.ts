@@ -163,7 +163,8 @@ const WRAPPER_CRATE = 'package/git-policy/cli';
  */
 const trackedFiles: readonly string[] = execFileSync(
   'git',
-  ['ls-files', '-z',],
+  // The index still lists the games that CI leaves out of the working tree.
+  ['ls-files', '-z', '--', ':(top,exclude)package/game/',],
   {
     cwd: repositoryRoot,
     encoding: 'utf8',

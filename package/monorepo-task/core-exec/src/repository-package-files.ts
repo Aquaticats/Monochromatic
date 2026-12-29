@@ -8,6 +8,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
 import {
   lstat,
   readFile,
@@ -174,7 +175,8 @@ function manifestOf({
 //region Workspace files
 
 /**
- Every file Git tracks in the worktree, as repository-relative POSIX paths.
+ Every file Git tracks in the worktree, as repository-relative POSIX paths, without the games: CI leaves them out of its
+ checkouts while Git still lists them.
 
  @param repositoryRoot - absolute path of the worktree root
 
@@ -198,6 +200,8 @@ export async function trackedRepositoryFiles({
     [
       'ls-files',
       '-z',
+      '--',
+      EXCLUDE_GAMES,
     ],
     { cwd: repositoryRoot, },
   );

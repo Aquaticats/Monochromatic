@@ -6,6 +6,7 @@
  @module
  */
 
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   describe,
   expect,
@@ -261,7 +262,7 @@ function gitOf(args: readonly string[],): string {
 /**
  Every tracked path of this checkout.
  */
-const TRACKED = gitOf(['ls-files',],).trim()
+const TRACKED = gitOf(['ls-files', '--', EXCLUDE_GAMES,],).trim()
   .split('\n',);
 
 /**
