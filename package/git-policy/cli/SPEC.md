@@ -19877,6 +19877,8 @@ and the upstream a push follows comes from that one read.
   one that does makes the commit safe,
   so the record ends without a word,
   while none that does or a question that cannot be answered leaves the record shown as above.
+  Only a record whose words say that the commit may be on no remote ends this way:
+  the report of a push that succeeded and the record of an address with no repository are shown wherever the commit stands.
   A command that finds no record asks no question.
   The notice claims no delivery at all,
   in any framing:
