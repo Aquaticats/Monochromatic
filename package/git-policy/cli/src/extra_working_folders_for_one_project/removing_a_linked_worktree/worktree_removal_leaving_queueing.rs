@@ -105,12 +105,12 @@ pub(super) const SAID: &str = "monochromatic-git-policy-cli:";
 /// ```ts
 /// type Leavings = { queued: boolean; said: string[] };
 /// ```
-pub struct Leavings {
+pub(crate) struct Leavings {
     /// Whether this command queued a delete a round of the service will run.
-    pub queued: bool,
+    pub(crate) queued: bool,
     /// What the person reads:
     /// one line per leaving this program may not delete and per queueing that could not be made.
-    pub said: Vec<String>,
+    pub(crate) said: Vec<String>,
 }
 
 /// Whether an error means nothing stands at the name any more.

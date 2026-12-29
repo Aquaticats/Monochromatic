@@ -60,15 +60,14 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::PLAIN_WORKTREE_DELETE_REFERENCE;
 // What:     the queueing and answer value moved to a file of their own under the code-line limit.
-// Why:      This file keeps the look and its two folder shapes, and re-exports the answer's name callers already use.
+// Why:      This file keeps the look and its two folder shapes, and uses the answer's name where it builds it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { queueOnePlainFolderLeaving, queueTheDeleteOfOneStandingLeaving, SAID } from './worktree_removal_leaving_queueing';
-// export { Leavings } from './worktree_removal_leaving_queueing';
+// import { Leavings, queueOnePlainFolderLeaving, queueTheDeleteOfOneStandingLeaving, SAID } from './worktree_removal_leaving_queueing';
 // ```
-pub use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::Leavings;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::{
+    Leavings,
     SAID,
     queue_one_plain_folder_leaving,
     queue_the_delete_of_one_standing_leaving,
@@ -112,7 +111,7 @@ const TAG: &str = "worktreeRemovalLeavings";
 /// for (const [id, record] of leavingRecords(commonDir)) queueOneLeaving({ commonDir, record, id, answer });
 /// return answer;
 /// ```
-pub fn queue_the_leavings_a_record_no_longer_names(common_dir: &Path) -> Leavings {
+pub(crate) fn queue_the_leavings_a_record_no_longer_names(common_dir: &Path) -> Leavings {
     let mut answer: Leavings = Leavings {
         queued: false,
         said: Vec::new(),

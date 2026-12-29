@@ -21,10 +21,8 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     deleting_name,
     removal_item,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::{
-    Leavings,
-    queue_the_leavings_a_record_no_longer_names,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::Leavings;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names;
 use std::io::Write;
 
 /// What:
