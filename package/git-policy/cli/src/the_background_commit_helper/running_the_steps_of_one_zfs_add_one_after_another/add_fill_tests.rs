@@ -434,9 +434,9 @@ fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
         !clone.join(TRASH_PARENT).join(&earlier).exists(),
         "the earlier trash is not carried in the clone as itself"
     );
-    let manifest: TrashManifest = finished.expect("the leave-out made a trash");
+    let of_this_add: TrashManifest = finished.expect("the leave-out made a trash");
     assert!(
-        manifest.inherited > 0,
+        of_this_add.inherited > 0,
         "what the earlier trash held was moved into this clone's trash, counted as inherited"
     );
     remove(root.as_path());

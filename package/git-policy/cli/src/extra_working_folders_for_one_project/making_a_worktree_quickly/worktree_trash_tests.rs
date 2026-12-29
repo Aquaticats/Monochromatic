@@ -1080,9 +1080,9 @@ fn btrfs_a_manifest_from_an_earlier_release_still_proves_its_trash() {
         std::fs::symlink_metadata(stage.join(TRASH_PARENT).join(&earlier)).is_err(),
         "the trash the earlier release's manifest proves is not carried"
     );
-    let manifest: TrashManifest = trash.expect("the leave-out made a trash");
+    let of_this_add: TrashManifest = trash.expect("the leave-out made a trash");
     assert!(
-        !manifest.entries.is_empty(),
+        !of_this_add.entries.is_empty(),
         "what the earlier trash held moved into this add's trash"
     );
     remove(root.as_path());
