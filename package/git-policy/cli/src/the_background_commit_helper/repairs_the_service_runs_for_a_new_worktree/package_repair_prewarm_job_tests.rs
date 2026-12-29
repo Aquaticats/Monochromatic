@@ -2722,3 +2722,40 @@ fn the_filling_record_names_every_field_and_the_stale_source() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  How long one package folder takes to fill when it holds every entry the 92 folders of one
+///  recorded filling held together.
+/// Why:
+///  Pausing between two folders is enough only if one folder's copy can be waited out,
+///  and this is an upper bound no single recorded folder exceeded:
+///  124,431 entries over 92 folders,
+///  from the journal line of 2026-12-29.
+#[test]
+fn measure_one_package_folder_takes_at_most_the_total_entries_of_all_folders() {
+    const ENTRIES: usize = 124_431;
+    let scene: APrewarmedWorktree = a_prewarmed_worktree("measure-one-package-folder");
+    let from: PathBuf = scene
+        .entry
+        .from
+        .as_ref()
+        .expect("the source build directory")
+        .clone();
+    let deps: PathBuf = from.join("debug/deps");
+    for at in 0..ENTRIES {
+        std::fs::write(deps.join(format!("entry-{at}")), b"x").expect("a source entry");
+    }
+    let began: std::time::Instant = std::time::Instant::now();
+    let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::prewarm_awaiting_with(
+            &scene.item,
+            &the_services_environment(scene.root.as_path()),
+        ),
+    )
+    .expect("the filling answers");
+    let elapsed_ms: u128 = began.elapsed().as_millis();
+    eprintln!("MEASURE one_package_folder entries={ENTRIES} ms={elapsed_ms} verdict={verdict:?}");
+    assert_eq!(verdict, Verdict::Done);
+    assert!(scene.entry.to.exists());
+    remove(scene.root.as_path());
+}

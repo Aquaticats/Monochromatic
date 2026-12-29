@@ -146,10 +146,9 @@ fn wait_until(
 /// bounded,
 /// for `file` to exist.
 fn wait_for_file(file: &Path) {
-    wait_until(
-        format!("{} exists", file.display()).as_str(),
-        &|| return file.exists(),
-    );
+    wait_until(format!("{} exists", file.display()).as_str(), &|| {
+        return file.exists();
+    });
 }
 
 /// Quote a path as one word of the stand-in shell script.
@@ -160,11 +159,8 @@ fn shell_quoted(path: &Path) -> String {
 
 /// Create one FIFO the first folder waits to read.
 fn make_holding_fifo(path: &Path) {
-    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
-        path,
-        0o600,
-    )
-    .expect("the stand-in's release pipe");
+    git_policy_cli::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(path, 0o600)
+        .expect("the stand-in's release pipe");
 }
 
 /// Release a stand-in reading the FIFO,
@@ -315,11 +311,8 @@ fn a_copy_scene(
     let worktree: PathBuf = fixture.root.join("topic");
     let source: PathBuf = fixture.root.join("prewarm-source");
     std::fs::create_dir_all(source.join("debug/deps")).expect("the source build directory");
-    std::fs::write(
-        source.join("debug/deps/lib.rlib"),
-        b"a dependency build",
-    )
-    .expect("the source dependency");
+    std::fs::write(source.join("debug/deps/lib.rlib"), b"a dependency build")
+        .expect("the source dependency");
     let started: PathBuf = fixture.root.join("folders-started");
     let finished: PathBuf = fixture.root.join("folders-finished");
     let fifo: PathBuf = fixture.root.join("first-folder-hold");
@@ -365,17 +358,12 @@ fn wrapped_in_scene(
         &scene.fixture,
         wrapper_first_path(&scene.fixture).as_os_str(),
     );
-    put_bound(
-        &mut command,
-        crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS,
-    );
+    put_bound(&mut command, super::commit::COMMIT_BOUND_SECONDS);
     command.env("XDG_RUNTIME_DIR", scene.runtime.as_path());
     if let Some(seconds) = notice_seconds {
         command.env(WAITING_NOTICE_VARIABLE, seconds);
     }
-    command
-        .current_dir(scene.repo.as_path())
-        .args(arguments);
+    command.current_dir(scene.repo.as_path()).args(arguments);
     return command;
 }
 
@@ -383,20 +371,20 @@ fn wrapped_in_scene(
 fn wake_the_service(scene: &CopyScene) {
     std::fs::write(scene.repo.join("wake.txt"), b"wake\n").expect("the wake file");
     git(&scene.fixture, scene.repo.as_path(), &["add", "wake.txt"]);
-    let mut command: Command = wrapped_in_scene(scene, None, &[
-        "commit",
-        "--quiet",
-        "--message=wake",
-        "--",
-        "wake.txt",
-    ]);
-    let observed: Observed =
-        observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    let mut command: Command = wrapped_in_scene(
+        scene,
+        None,
+        &["commit", "--quiet", "--message=wake", "--", "wake.txt"],
+    );
+    let observed: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
 }
 
 /// Start a typed removal with standard error kept in a file of the fixture.
-fn start_removal(scene: &CopyScene, stderr_path: &Path) -> Child {
+fn start_removal(
+    scene: &CopyScene,
+    stderr_path: &Path,
+) -> Child {
     let mut command: Command = wrapped_in_scene(
         scene,
         Some(A_FOLDER_HELD_OPEN),
@@ -453,7 +441,8 @@ fn assert_the_copy_paused_at(
     while began.elapsed() < Duration::from_millis(500) {
         let count: usize = lines_of(started).len();
         assert_eq!(
-            count, folders_started,
+            count,
+            folders_started,
             "the copy started another folder while the removal waited: {:?}",
             lines_of(started)
         );
@@ -480,7 +469,8 @@ fn assert_every_folder_is_filled(
 /// A removal beside a copy of many package folders goes through before the copy could end,
 /// and the copy starts no further folder.
 #[test]
-fn a_removal_beside_the_copy_of_many_package_folders_goes_through_and_the_copy_starts_no_further_folder() {
+fn a_removal_beside_the_copy_of_many_package_folders_goes_through_and_the_copy_starts_no_further_folder()
+ {
     let scene: CopyScene = a_copy_scene(
         "removal-pauses-copy-many-folders",
         FOLDERS_BESIDE_A_REMOVAL,
@@ -501,9 +491,15 @@ fn a_removal_beside_the_copy_of_many_package_folders_goes_through_and_the_copy_s
         elapsed < OWN_SERVICE_RELINK_WAIT,
         "the removal went through before the copy could fill its many folders ({elapsed:?}): {said}"
     );
-    wait_until("the prewarm record settles after the worktree is gone", &|| {
-        return the_prewarm_settled(scene.repo.join(".git").as_path(), scene.worktree.as_path());
-    });
+    wait_until(
+        "the prewarm record settles after the worktree is gone",
+        &|| {
+            return the_prewarm_settled(
+                scene.repo.join(".git").as_path(),
+                scene.worktree.as_path(),
+            );
+        },
+    );
     let started: Vec<String> = lines_of(scene.started.as_path());
     assert_eq!(
         started.len(),
@@ -552,7 +548,11 @@ fn a_removal_refused_for_a_foreign_program_leaves_the_copy_to_fill_every_folder(
     let status: ExitStatus =
         wait_within(removal, WAIT).expect("the removal refuses while the foreign program runs");
     let said: String = read_plain_text(stderr_path.as_path()).unwrap_or_default();
-    assert_eq!(status.code(), Some(1), "the foreign program keeps the refusal: {said}");
+    assert_eq!(
+        status.code(),
+        Some(1),
+        "the foreign program keeps the refusal: {said}"
+    );
     assert!(
         said.contains(format!("process {foreign_pid} is working in it").as_str()),
         "the refusal names the foreign program: {said}"
@@ -562,10 +562,7 @@ fn a_removal_refused_for_a_foreign_program_leaves_the_copy_to_fill_every_folder(
     wait_until("the prewarm record settles", &|| {
         return the_prewarm_settled(scene.repo.join(".git").as_path(), scene.worktree.as_path());
     });
-    assert_every_folder_is_filled(
-        scene.worktree.as_path(),
-        FOLDERS_AFTER_A_STOPPED_REMOVAL,
-    );
+    assert_every_folder_is_filled(scene.worktree.as_path(), FOLDERS_AFTER_A_STOPPED_REMOVAL);
     remove(&scene.fixture);
 }
 
@@ -595,10 +592,7 @@ fn a_removal_killed_while_it_waits_leaves_the_copy_to_fill_every_folder() {
     wait_until("the prewarm record settles", &|| {
         return the_prewarm_settled(scene.repo.join(".git").as_path(), scene.worktree.as_path());
     });
-    assert_every_folder_is_filled(
-        scene.worktree.as_path(),
-        FOLDERS_AFTER_A_STOPPED_REMOVAL,
-    );
+    assert_every_folder_is_filled(scene.worktree.as_path(), FOLDERS_AFTER_A_STOPPED_REMOVAL);
     assert_eq!(
         lines_of(scene.started.as_path()).len(),
         FOLDERS_AFTER_A_STOPPED_REMOVAL,
