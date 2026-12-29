@@ -716,7 +716,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     // The queue has nowhere to go: the directory the records are written in is a plain file.
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))

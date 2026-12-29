@@ -36,7 +36,7 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves_t
         kept: true,
         copied_git: None,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     let Ok(mut chain) = DirectoryChain::new(&opened) else {
         panic!("the clone root is walked");

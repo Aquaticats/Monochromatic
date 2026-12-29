@@ -133,7 +133,7 @@ fn make_a_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -197,7 +197,7 @@ fn make_a_trash_with_record(
         kept: true,
         copied_git: copied,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(root, &manifest).expect("the manifest");
     return name;
@@ -449,11 +449,13 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         .expect("the origin proof");
     let context = git_context();
     let stops: Stops = Stops::none();
+    let inherited_from: Vec<&std::path::Path> = vec![repo.as_path()];
     let input: FillInput<'_> = FillInput {
         source: &source,
         plan: &plan,
         slot: "topic",
         clone_root: slot.as_path(),
+        inherited_from: inherited_from.as_slice(),
         common_dir: common_dir.as_path(),
         capture: &capture,
         hash_length: 20,

@@ -282,14 +282,6 @@ fn write_the_pointer_entry(
         if read_small_file(trash, previous.as_str())? == pointer {
             let mut updated: TrashManifest = manifest.clone();
             updated.entries.pop();
-            // What: written indices past the popped entry are left out with it.
-            // Why:  the popped entry is the copied administration, not a writer's file, and no index may name an entry the manifest no longer records.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // updated.writtenIndices = updated.writtenIndices.filter((index) => index < updated.entries.length);
-            // ```
-            updated.written_indices.truncate(updated.entries.len());
             updated.copied_git = Some(copied);
             write_the_manifest_atomically(trash, &updated)?;
             if let Err(error) = root.sync_all() {

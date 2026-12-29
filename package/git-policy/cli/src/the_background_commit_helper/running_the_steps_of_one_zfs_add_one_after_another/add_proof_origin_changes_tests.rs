@@ -459,7 +459,7 @@ fn a_moved_directory_matching_the_manifest_is_accepted_and_its_edits_keep_the_tr
         kept: true,
         copied_git: None,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(clone.as_path(), &manifest).expect("manifest");
     publish_left_out_changes(
@@ -528,7 +528,7 @@ fn a_changed_manifest_keeps_the_tree() {
         kept: true,
         copied_git: None,
         inherited: 0,
-        written_indices: Vec::new(),
+        written_indices: Box::default(),
     };
     worktree_trash_own_manifest::write(clone.as_path(), &manifest).expect("manifest");
     publish_left_out_changes(

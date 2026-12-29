@@ -97,7 +97,7 @@ const SHOWN_WRITTEN_NAMES: usize = 3;
 /// return manifest.writtenIndices;
 /// ```
 fn written_entry_indices(manifest: &TrashManifest) -> Vec<usize> {
-    return manifest.written_indices.clone();
+    return manifest.written_indices.to_vec();
 }
 
 /// What:

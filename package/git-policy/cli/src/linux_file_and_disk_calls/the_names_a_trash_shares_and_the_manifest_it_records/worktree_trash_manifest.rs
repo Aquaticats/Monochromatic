@@ -138,7 +138,7 @@ pub struct TrashManifest {
     /// in the order written;
     /// empty when the manifest records none,
     /// which is also what a manifest from before this record decodes to and holds nobody's file.
-    pub(crate) written_indices: Vec<usize>,
+    pub(crate) written_indices: Box<[usize]>,
 }
 
 /// The name,
@@ -360,7 +360,7 @@ impl TrashManifest {
             kept,
             copied_git,
             inherited,
-            written_indices,
+            written_indices: written_indices.into_boxed_slice(),
         });
     }
 }

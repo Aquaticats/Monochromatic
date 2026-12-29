@@ -66,7 +66,9 @@ pub(crate) fn set_aside_one(
     // manifest.writtenIndices.push(manifest.entries.length - 1);
     // ```
     let index: usize = manifest.entries.len() - 1;
-    manifest.written_indices.push(index);
+    let mut indices: Vec<usize> = manifest.written_indices.to_vec();
+    indices.push(index);
+    manifest.written_indices = indices.into_boxed_slice();
     write_the_manifest_atomically(trash, manifest)?;
     if let Err(error) = rename_at(
         holder,

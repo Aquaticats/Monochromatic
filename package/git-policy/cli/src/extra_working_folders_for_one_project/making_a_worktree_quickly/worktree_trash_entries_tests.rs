@@ -96,7 +96,7 @@ fn trash_with_entries(name: &str) -> (PathBuf, Arc<File>, Arc<TrashManifest>) {
             kept: false,
             copied_git: None,
             inherited: 0,
-            written_indices: Vec::new(),
+            written_indices: Box::default(),
         }),
     );
 }
