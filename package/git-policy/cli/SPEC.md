@@ -4530,6 +4530,10 @@ which runs as real Git runs it,
 and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
 (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward.rs`,
 `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_forward_action_planning.rs`).
+A mounted bound ZFS clone's unforced typed removal asks the same question at the copy run's seam before its own bound route is chosen,
+in the same words,
+while a forced removal asks nothing and an unmounted copy or a removal resuming a plan keeps the bound route's own answer
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_the_removal_a_command_serves.rs`).
 A worktree this repository registers inside the one being removed is asked about too,
 and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
 names no branch,
@@ -8553,6 +8557,10 @@ through this crate's own cleanliness proof
 (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting`,
 `src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/the_slots_cleanliness.rs`),
 because Git runs its own proof only while the count is zero and this route answers before Git does.
+Before anything of this route is chosen,
+an unforced typed removal of a mounted clone asks the Git-work question in the typed removal's own words
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_git_work_it_would_destroy.rs`),
+while a forced removal asks nothing and an unmounted copy or a removal resuming a plan keeps the answer the route gave before.
 The sentence it prints is chosen by the kind the proof answered
 (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs`),
 so no worktree is said to hold modified or untracked files when it holds none,
