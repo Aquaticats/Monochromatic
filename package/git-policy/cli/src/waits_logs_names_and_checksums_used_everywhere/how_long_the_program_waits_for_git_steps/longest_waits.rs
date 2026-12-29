@@ -144,11 +144,10 @@ pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);
 /// The longest a typed removal waits for a removal of the same slot to end,
 /// whether the commit service's removal or another typed removal holds the slot's claim.
 /// Why:
-///  A removal of a ZFS clone takes a few seconds and the person who typed a second removal
-///  asked for the same worktree to be gone,
-/// so the second removal waits for the first instead of
-///  refusing it at once;
-/// a holder that stays or cannot say it is a removal still refuses at once.
+///  A removal of a ZFS clone takes a few seconds,
+///  and the person who typed a second removal asked for the same worktree to be gone;
+///  the second removal waits for the first instead of refusing it at once,
+///  while a holder that stays or cannot say it is a removal still refuses at once.
 /// Measured:
 ///  removals of ZFS clones here took 1.2 to 3.6 seconds,
 ///  and one that found a holder took 9.8 seconds;

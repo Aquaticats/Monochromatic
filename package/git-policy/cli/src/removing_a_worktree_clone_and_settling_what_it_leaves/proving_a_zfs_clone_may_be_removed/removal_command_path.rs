@@ -70,7 +70,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::LiveRemovalStagingFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     TheRemovedWorktree,
-    the_removed_worktree_of_a_recorded_binding,
     the_typed_removals_claim_wait,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -300,17 +299,14 @@ pub(crate) fn remove_after_check(
         ClaimPurpose::Removal => Some(the_typed_removals_claim_wait()),
         _other => None,
     };
-    let removed_paths = the_removed_worktree_of_a_recorded_binding(common_dir, &recorded);
-    let removed: TheRemovedWorktree<'_> = TheRemovedWorktree {
-        worktree: removed_paths.0.as_path(),
-        registration: removed_paths.1.as_path(),
-    };
+    let removed: TheRemovedWorktree =
+        TheRemovedWorktree::of_recorded_binding(common_dir, &recorded);
     let completed = complete_after_check_for_the_order(
         &input,
         before_removal,
         claim_purpose,
         claim_wait,
-        Some(&removed),
+        Some(removed),
     );
     if matches!(
         &completed,
@@ -374,10 +370,10 @@ pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
             lines: said,
             code: REFUSED_EXIT_CODE,
         },
-        stop @ RemovalStop::TheSlotWasJustRemoved {
+        just_removed @ RemovalStop::TheSlotWasJustRemoved {
             ..
         } => TheRemovalAnswer {
-            lines: stop.message(),
+            lines: just_removed.message(),
             code: REMOVED_EXIT_CODE,
         },
         other => TheRemovalAnswer::stopped(other.message()),

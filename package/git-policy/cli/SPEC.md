@@ -24629,8 +24629,7 @@ as "Destination" decides;
 from one function that the held line,
 the queued line,
 the held-back line,
-the hand-over and the repair all ask)
-names the ref the branch's pushes update,
+the hand-over and the repair all ask) names the ref the branch's pushes update,
 and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it
 (`held_push_commit_on_the_remote.rs`).
 A `merge-base` that exits other than `0` or `1`,

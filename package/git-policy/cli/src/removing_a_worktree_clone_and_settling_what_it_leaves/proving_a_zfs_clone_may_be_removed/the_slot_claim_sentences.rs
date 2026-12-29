@@ -17,6 +17,7 @@
 
 /// Import the borrowed path a sentence names the claim file by.
 use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
 use std::time::Duration;
 
@@ -82,8 +83,7 @@ pub(super) fn the_slot_claim_sentence(
 ///  The one line a removal answers when a removal holder had just taken the worktree and its registration.
 /// Why:
 ///  The person asked for the worktree to be gone and it is;
-///  the command says in one line that it had
-///  just been removed and which removal did it.
+///  the command says in one line that the removal just took it and which removal did it.
 pub(super) fn the_slot_was_just_removed_sentence(
     slot: &str,
     by: ClaimPurpose,
@@ -92,4 +92,32 @@ pub(super) fn the_slot_was_just_removed_sentence(
         "the worktree of the slot `{slot}` had just been removed by {}, and its registration ended, so this removal took no claim, read no record and destroyed nothing.",
         by.removed_by_words()
     );
+}
+
+/// What:
+///  The sentence of either stop about who held the slot's claim,
+///  and nothing for another stop.
+/// Why:
+///  The two arms stay in this file so the file that walks every stop keeps under its code-line limit.
+pub(super) fn the_slot_claim_stop_sentence(stop: &RemovalStop) -> Option<String> {
+    return match stop {
+        RemovalStop::TheSlotIsClaimed {
+            slot,
+            pid,
+            path,
+            forced_act_since,
+            waited,
+        } => Some(the_slot_claim_sentence(
+            slot.as_str(),
+            *pid,
+            path.as_path(),
+            forced_act_since.as_deref(),
+            *waited,
+        )),
+        RemovalStop::TheSlotWasJustRemoved {
+            slot,
+            by,
+        } => Some(the_slot_was_just_removed_sentence(slot.as_str(), *by)),
+        _other => None,
+    };
 }

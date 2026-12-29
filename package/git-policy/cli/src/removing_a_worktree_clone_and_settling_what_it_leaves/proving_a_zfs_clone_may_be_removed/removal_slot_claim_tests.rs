@@ -865,7 +865,7 @@ fn write_a_claim_naming_purpose(
 ) -> PathBuf {
     let path: PathBuf = the_claim_file(fixture, 1);
     let birth: String = current_birth_identity().expect("this process's birth identity");
-    let namespace: String = current_pid_namespace().unwrap_or_else(|| String::from("-"));
+    let namespace: String = current_pid_namespace().unwrap_or_else(|| return String::from("-"));
     let text: String = format!(
         "monochromatic-git-policy-cli owner-claim v1\npid={}\nbirth={birth}\nnamespace={namespace}\npurpose={purpose}\n",
         std::process::id()

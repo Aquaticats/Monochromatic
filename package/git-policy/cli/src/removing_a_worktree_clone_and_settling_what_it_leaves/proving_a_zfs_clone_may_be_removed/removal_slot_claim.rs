@@ -54,7 +54,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     open_or_create_home,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
+    RecordedBinding,
+    read_the_recorded_binding,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
@@ -90,8 +93,8 @@ use std::path::{
 /// How long one look at a removal's claim lasts between two looks.
 /// Why:
 ///  A removal of a clone takes seconds,
-/// so a look every 50 ms notices its end promptly
-///  without spending processor time on the wait.
+///  so a look every 50 ms notices its end promptly;
+///  the wait spends no processor time while it sleeps.
 const A_LOOK_AT_THE_CLAIMS: Duration = Duration::from_millis(50);
 
 /// What:
@@ -100,17 +103,42 @@ const A_LOOK_AT_THE_CLAIMS: Duration = Duration::from_millis(50);
 ///  The holder's own removal took the worktree and its registration away when it finished;
 ///  seeing both gone is what lets this command answer that the worktree was just removed.
 ///
-pub(crate) struct TheRemovedWorktree<'a> {
+pub(crate) struct TheRemovedWorktree {
     /// The worktree path the binding named.
-    pub(crate) worktree: &'a Path,
+    pub(crate) worktree: PathBuf,
     /// The registration directory under the common directory's `worktrees` folder.
-    pub(crate) registration: &'a Path,
+    pub(crate) registration: PathBuf,
 }
 
-impl TheRemovedWorktree<'_> {
+impl TheRemovedWorktree {
+    /// The worktree and registration paths one recorded binding names.
+    pub(crate) fn of_recorded_binding(
+        common_dir: &Path,
+        recorded: &RecordedBinding,
+    ) -> TheRemovedWorktree {
+        let name: OsString = OsString::from(OsStr::from_bytes(recorded.registration_id.as_slice()));
+        return TheRemovedWorktree {
+            worktree: recorded.slot_path.clone(),
+            registration: common_dir.join("worktrees").join(name),
+        };
+    }
+
+    /// What:
+    ///  The same paths read from the slot's binding record,
+    ///  when that record reads.
+    pub(crate) fn of_binding(
+        common_dir: &Path,
+        slot: &str,
+    ) -> Option<TheRemovedWorktree> {
+        let recorded: RecordedBinding = read_the_recorded_binding(common_dir, slot).ok()?;
+        return Some(TheRemovedWorktree::of_recorded_binding(
+            common_dir, &recorded,
+        ));
+    }
+
     /// Whether both the worktree folder and its registration are gone.
     fn is_gone(&self) -> bool {
-        return path_is_gone(self.worktree) && path_is_gone(self.registration);
+        return path_is_gone(self.worktree.as_path()) && path_is_gone(self.registration.as_path());
     }
 }
 
@@ -121,16 +149,6 @@ fn path_is_gone(path: &Path) -> bool {
         std::fs::symlink_metadata(path),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound
     );
-}
-
-/// The worktree and registration paths one recorded binding names.
-pub(crate) fn the_removed_worktree_of_a_recorded_binding(
-    common_dir: &Path,
-    recorded: &RecordedBinding,
-) -> (PathBuf, PathBuf) {
-    let name: OsString = OsString::from(OsStr::from_bytes(recorded.registration_id.as_slice()));
-    let registration: PathBuf = common_dir.join("worktrees").join(name);
-    return (recorded.slot_path.clone(), registration);
 }
 
 /// What a claim the removal order takes came to.
@@ -326,8 +344,7 @@ pub(crate) fn take_the_claim_over_a_try_to_settle(
 /// What:
 ///  Take the claim for a removal order,
 ///  waiting a bounded time when a removal of the same slot holds it,
-///  and answer that the worktree was just removed when that holder took both the worktree and its
-///  registration away.
+///  and answer that the worktree was just removed when that holder took both the worktree and its registration away.
 /// Why:
 ///  A person's second removal of one slot asked for the same worktree to be gone,
 ///  so when the commit service's removal or another typed removal holds the claim the second removal
@@ -345,7 +362,7 @@ pub(crate) fn take_the_claim_for_the_order(
     slot: &str,
     purpose: ClaimPurpose,
     wait: Option<&TheWaitForAHolderToLeave>,
-    removed: Option<&TheRemovedWorktree<'_>>,
+    removed: Option<&TheRemovedWorktree>,
 ) -> Result<TheClaimTheOrderTook, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
@@ -357,8 +374,8 @@ pub(crate) fn take_the_claim_for_the_order(
         > = take_the_slot_claim_over_a_try_to_settle_with_purpose(home.as_path(), slot, purpose);
         match taken {
             Ok(ClaimOutcome::Held(claim)) => {
-                if let (Some(by), Some(removed)) = (last_removal_holder, removed)
-                    && removed.is_gone()
+                if let (Some(by), Some(gone)) = (last_removal_holder, removed)
+                    && gone.is_gone()
                 {
                     let mut held: RemovalClaim = RemovalClaim {
                         claim,
@@ -377,9 +394,9 @@ pub(crate) fn take_the_claim_for_the_order(
             Ok(ClaimOutcome::Busy(owner)) => {
                 let holder_purpose: ClaimPurpose = match read_record(owner.path.as_path()) {
                     Ok(Some(ClaimRecord::Owned {
-                        purpose,
+                        purpose: named_purpose,
                         ..
-                    })) => purpose,
+                    })) => named_purpose,
                     Ok(Some(ClaimRecord::Released)) | Ok(None) => continue,
                     Err(error) => {
                         return Err(RemovalStop::TheClaimCannotBeTaken {
@@ -401,7 +418,7 @@ pub(crate) fn take_the_claim_for_the_order(
                         waited: None,
                     });
                 }
-                let Some(wait) = wait else {
+                let Some(waiting) = wait else {
                     return Err(RemovalStop::TheSlotIsClaimed {
                         slot: String::from(slot),
                         pid: owner.pid,
@@ -413,7 +430,7 @@ pub(crate) fn take_the_claim_for_the_order(
                 last_removal_holder = Some(holder_purpose);
                 let blocked_by: String =
                     format!("{} (process {})", holder_purpose.holder_words(), owner.pid);
-                if wait.another_try(slot, blocked_by.as_str()) {
+                if waiting.another_try(slot, blocked_by.as_str()) {
                     continue;
                 }
                 return Err(RemovalStop::TheSlotIsClaimed {
@@ -421,7 +438,7 @@ pub(crate) fn take_the_claim_for_the_order(
                     pid: owner.pid,
                     path: owner.path,
                     forced_act_since: owner.forced_act_since,
-                    waited: Some(wait.span()),
+                    waited: Some(waiting.span()),
                 });
             }
             Err(error) => {
