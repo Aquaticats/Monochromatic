@@ -745,13 +745,19 @@ run the real Git unchanged.
    because those settings push a branch only to the branch it tracks.
   A branch with an upstream is pushed to it,
    except that under `push.default` unset or `simple`,
-   a branch whose upstream has another name is pushed to its own name on the remote it tracks,
+   a branch whose upstream has another name is pushed to its own name only when the push remote was chosen by the person
+   (`branch.<name>.pushRemote` or `remote.pushDefault`) or when the remote it follows is `origin`,
    never to the branch it tracks,
    and without changing `branch.<name>.remote` or `branch.<name>.merge`
    (the owner's answer of 2026-12-29,
    [doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md](../../../doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md)):
    such a branch is usually a linked worktree branch created from `origin/main`,
    which Git gave `main` as its upstream but which is no branch of `main`.
+   On any other remote it is skipped,
+   with a note that names the remote,
+   says the commit was not sent,
+   gives the command that sends it to `origin` when there is one,
+   and names the setting that makes a choice permanent.
    Git's own default refuses it,
    so a push typed by hand keeps that answer,
    and `push.default=upstream` is the setting under which the auto-push sends a branch to a differently named upstream.

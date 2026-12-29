@@ -188,7 +188,7 @@ fn a_differently_named_upstream_is_the_branchs_own_name_under_the_default_settin
             remote: String::from("origin"),
             merge_ref: String::from("refs/heads/feature"),
         }),
-        "`push.default` is unset, so the branch goes to its own name on the remote it tracks"
+        "`push.default` is unset, so the branch goes to its own name on `origin`, the remote it tracks"
     );
     git(&root, &["config", "push.default", "upstream"]);
     let named = read_destination(&context, "refs/heads/feature").expect("a read of the settings");
@@ -431,7 +431,9 @@ const DESTINATION_ROWS: &[DestinationRow] = &[
 /// Why:
 ///  `simple`,
 ///  and the setting left unset,
-///  send the branch to its own name on the remote it tracks,
+///  send the branch to its own name on `origin`,
+///  the remote it tracks,
+///  or on a push remote the person chose,
 ///  while every other setting keeps the answer it had;
 ///  the rows that pin an unchanged answer catch an edit that changes one with the rule.
 #[test]

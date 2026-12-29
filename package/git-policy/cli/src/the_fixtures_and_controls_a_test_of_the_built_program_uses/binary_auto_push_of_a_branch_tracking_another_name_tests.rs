@@ -1,7 +1,8 @@
 //! What:
 //!  The backup push of a branch made with `git worktree add -b <branch> <path> origin/main`:
 //!  its upstream has another name,
-//!  so the push goes to its own name on the remote it tracks,
+//!  so the push goes to its own name on `origin`,
+//!  the remote it tracks,
 //!  leaves the branch it tracks and the settings where they were,
 //!  and reconciles with that branch of its own name when it moved on meanwhile.
 //! Why:
