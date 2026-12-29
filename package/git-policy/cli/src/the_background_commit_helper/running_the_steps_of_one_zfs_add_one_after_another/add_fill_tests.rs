@@ -452,6 +452,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         plan: &plan,
         slot: "topic",
         clone_root: slot.as_path(),
+        inherited_from: &[],
         common_dir: common_dir.as_path(),
         capture: &capture,
         hash_length: 20,
