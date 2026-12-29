@@ -273,6 +273,233 @@ fn a_folder_with_another_identity_at_the_hidden_name_is_left_alone_and_named() {
     remove(root.as_path());
 }
 
+/// What:
+///  A record whose device number has changed since is still carried out,
+///  both by the next command's look at the leaving and by the service's delete.
+/// Why:
+///  A file system without a disk device of its own can give the same folder another device number at the next mount,
+///  while its inode and birth time still name the folder the removal renamed aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = { ...identity, device: identity.device + 1 };
+/// handOver(before); expect(queueTheLeavings(common).queued).toBe(true); expect(deleteSubvolumeOf(item)).toBe('done');
+/// ```
+#[test]
+fn a_record_whose_device_number_changed_since_is_still_carried_out() {
+    let (root, repo, worktree) = a_plain_worktree("plain-hand-over-device-changed");
+    let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
+    // What:     the identity the record carries from before the folder got another device number.
+    // Why:      only the device number differs from the folder that stands here now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = { ...held.identity, device: held.identity.device + 1 };
+    // ```
+    let before: ObjectId = ObjectId {
+        device: held.held.identity.device.wrapping_add(1),
+        ..held.held.identity
+    };
+    let told: RememberingTold = RememberingTold {
+        told_of: RefCell::new(Vec::new()),
+        answer: Ok(()),
+    };
+    let parent: File = open_root(parent_path.as_path()).expect("the parent descriptor");
+    hand_over_plain_removal_with(
+        held.common.as_path(),
+        &parent,
+        parent_path.as_path(),
+        held.target.file_name().expect("a worktree name"),
+        &before,
+        &held.held.admin_identity,
+        held.target.as_path(),
+        held.registration.id.as_os_str(),
+        &told,
+    )
+    .expect("the plain worktree is handed over");
+    let item: WorkItem =
+        plain_folder_item(held.common.as_path(), parent_path.as_path(), &before).expect("the item");
+    let hidden: PathBuf = PathBuf::from(item.parent.as_str());
+    assert!(hidden.is_dir(), "the folder is renamed to the hidden name");
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("the leaving record of a command that has ended");
+    let pending: PathBuf = pending_record_path(held.common.as_path(), &item);
+    std::fs::remove_file(pending.as_path())
+        .expect("the earlier delete was settled before the folder stood there");
+    let answer = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
+    assert!(
+        answer.queued,
+        "the next command queues the delete of the same folder: {:?}",
+        answer.said
+    );
+    assert!(
+        answer.said.is_empty(),
+        "and says nothing about it: {:?}",
+        answer.said
+    );
+    let queued: WorkItem = WorkItem::decode(
+        std::fs::read_to_string(pending.as_path())
+            .expect("the queued record")
+            .as_str(),
+    )
+    .expect("a readable record");
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(None, &queued, table.as_path()),
+        Verdict::Done,
+        "the service deletes the folder whose device number has changed"
+    );
+    assert!(!hidden.exists(), "the hidden folder is gone");
+    remove(root.as_path());
+}
+
+/// What:
+///  A replacement at the hidden name with the same inode number and another birth time is left alone and named,
+///  both by the service and by the next command.
+/// Why:
+///  An inode number can be reused by another folder,
+///  so the birth time is what tells them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const other = { ...actual, birth: [actual.birth[0] + 1, actual.birth[1]] };
+/// expect(deleteSubvolumeOf(itemWith(other))).toBe('failed'); expect(queueTheLeavings(common).queued).toBe(false);
+/// ```
+#[test]
+fn a_replacement_with_the_same_inode_and_another_birth_time_is_left_alone_and_named() {
+    let (root, repo, worktree) = a_plain_worktree("plain-hand-over-same-inode-birth");
+    let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
+    let told: RememberingTold = RememberingTold {
+        told_of: RefCell::new(Vec::new()),
+        answer: Ok(()),
+    };
+    hand_over_held(&held, &told).expect("the plain worktree is handed over");
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
+    let hidden: PathBuf = hidden_path_of(parent_path.as_path(), &held.held.identity);
+    let moved: PathBuf = root.join("the-original");
+    std::fs::rename(hidden.as_path(), moved.as_path()).expect("the original moved aside");
+    std::fs::create_dir(hidden.as_path()).expect("another folder takes the name");
+    let kept: PathBuf = hidden.join("kept.txt");
+    std::fs::write(kept.as_path(), b"another folder's bytes\n").expect("the replacement's file");
+    let replacement: File = open_root(hidden.as_path()).expect("the replacement opens");
+    let actual: ObjectId = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&replacement)
+        .expect("the replacement's identity");
+    // What:     the same inode number with a later birth time, which is another folder.
+    // Why:      the record must not delete the replacement even though its inode number is the one recorded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const other = { ...actual, birth: [actual.birth[0] + 1, actual.birth[1]] };
+    // ```
+    let other_birth: ObjectId = ObjectId {
+        birth: Some(match actual.birth {
+            Some((seconds, nanos)) => (seconds + 1, nanos),
+            None => (1, 0),
+        }),
+        ..actual
+    };
+    let mut item: WorkItem =
+        plain_folder_item(held.common.as_path(), parent_path.as_path(), &other_birth)
+            .expect("the item");
+    item.parent = hidden.display().to_string();
+    let table: PathBuf = an_empty_process_table(root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(None, &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains(hidden.display().to_string().as_str())),
+        "the replacement is left and the answer names it: {verdict:?}"
+    );
+    assert!(kept.is_file(), "the replacement and its file are untouched");
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("a leaving record whose command is gone");
+    let answer = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
+    assert!(
+        answer
+            .said
+            .iter()
+            .any(|line| return line.contains(hidden.display().to_string().as_str())),
+        "the next command names the folder it left alone: {:?}",
+        answer.said
+    );
+    assert!(!answer.queued, "it queues no delete of another folder");
+    assert!(kept.is_file(), "the replacement is still untouched");
+    assert!(
+        moved.is_dir(),
+        "the original folder stays where the control moved it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An unreadable record of a plain folder is not called a subvolume and gives no btrfs command.
+/// Why:
+///  The record cannot be read,
+///  so its kind is unknown and the advice must not send a person to a subvolume delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// corrupt(record); const answer = queueTheLeavings(common);
+/// expect(answer.said[0]).not.toContain('subvolume'); expect(answer.said[0]).not.toContain('btrfs subvolume delete');
+/// ```
+#[test]
+fn an_unreadable_record_of_a_plain_folder_is_not_called_a_subvolume() {
+    let (root, repo, worktree) = a_plain_worktree("plain-hand-over-unreadable-record");
+    let held: HeldPlain = hold_plain(repo.as_path(), worktree.as_path());
+    let told: RememberingTold = RememberingTold {
+        told_of: RefCell::new(Vec::new()),
+        answer: Ok(()),
+    };
+    hand_over_held(&held, &told).expect("the plain worktree is handed over");
+    let parent_path: PathBuf = held
+        .target
+        .parent()
+        .expect("a parent directory")
+        .to_path_buf();
+    let item: WorkItem = plain_folder_item(
+        held.common.as_path(),
+        parent_path.as_path(),
+        &held.held.identity,
+    )
+    .expect("the item");
+    let hidden: PathBuf = PathBuf::from(item.parent.as_str());
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("the leaving record of a command that has ended");
+    let records: Vec<(String, PathBuf)> = leaving_records(held.common.as_path());
+    assert_eq!(records.len(), 1, "one leaving record stands: {records:?}");
+    std::fs::write(
+        records[0].1.as_path(),
+        b"this file is no record of a leaving\n",
+    )
+    .expect("the record is overwritten with bytes no reader can use");
+    let answer = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
+    assert_eq!(
+        answer.said.len(),
+        1,
+        "the unreadable record is answered once: {:?}",
+        answer.said
+    );
+    let words: &str = answer.said[0].as_str();
+    assert!(words.contains("cannot be used"), "it says why: {words}");
+    assert!(
+        !words.contains("renamed subvolume"),
+        "it does not call it a subvolume: {words}"
+    );
+    assert!(
+        !words.contains("btrfs subvolume delete"),
+        "it gives no subvolume command: {words}"
+    );
+    assert!(hidden.is_dir(), "the folder is left exactly as it is");
+    remove(root.as_path());
+}
+
 /// A kill between the record and the rename leaves the whole worktree and its registration,
 /// and the next command drops the record that names a hidden folder that does not exist.
 #[test]

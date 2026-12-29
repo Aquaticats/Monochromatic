@@ -25,6 +25,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Finding,
     Outcome,
     Tool,
+    render,
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
     CommonDirectoryAskedAtMostOnce,
@@ -37,6 +38,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     WhatTheCargoLookCameTo,
     WhatTheCommitServiceAnswered,
 };
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -897,6 +899,85 @@ fn package_repair_metadata_runs(calls: &Path) -> usize {
         .count();
 }
 
+/// Count the metadata runs a stand-in Cargo recorded in one directory.
+fn package_repair_metadata_runs_in(
+    calls: &Path,
+    directory: &Path,
+) -> usize {
+    let recorded: String = std::fs::read_to_string(calls).unwrap_or_default();
+    let ending: String = format!("| {}", directory.display());
+    return recorded
+        .lines()
+        .filter(|line: &&str| {
+            return line.starts_with("metadata ") && line.ends_with(ending.as_str());
+        })
+        .count();
+}
+
+/// What:
+///  One Cargo repair run at the wrapper boundary:
+///  the findings it answered and the look records it handed over.
+/// Why:
+///  The controls below differ in the fixture and the fake Cargo,
+///  and each reads the same two results from one run.
+struct PackageRepairRun {
+    findings: Vec<Finding>,
+    look_calls: Vec<Vec<PathBuf>>,
+}
+
+/// Run one Cargo repair over the manifest directories with a held or absent service.
+fn package_repair_run(
+    root: &Path,
+    source: &Path,
+    destination: &Path,
+    bin: &Path,
+    directories: &[PathBuf],
+    held: bool,
+) -> PackageRepairRun {
+    let environment: RepairEnvironment = package_repair_environment(root, bin);
+    let common_directory: CommonDirectoryAskedAtMostOnce =
+        package_repair_common_directory(root.join("git"));
+    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
+        held,
+        look_calls: std::sync::Mutex::new(Vec::new()),
+        fillings: std::sync::Mutex::new(Vec::new()),
+    });
+    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
+    let request: RepairRequest<'_> = RepairRequest {
+        manifest_directories: Some(Ok(directories)),
+        common_directory: &common_directory,
+        git_program: Path::new("git"),
+        source,
+        destination,
+        switch: RepairSwitch::default(),
+        environment: &environment,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
+        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let did = repair_copied_folder(&request, &mut said, &as_trait);
+    let look_calls: Vec<Vec<PathBuf>> = program.look_calls.lock().expect("the look calls").clone();
+    return PackageRepairRun {
+        findings: did.findings,
+        look_calls,
+    };
+}
+
+/// Write one manifest in both checkouts,
+/// making its directories.
+fn package_repair_manifest_in_both(
+    source: &Path,
+    destination: &Path,
+    relative: &str,
+    manifest: &str,
+) {
+    for checkout in [source, destination] {
+        let directory: PathBuf = checkout.join(relative);
+        std::fs::create_dir_all(directory.as_path()).expect("the manifest directory");
+        std::fs::write(directory.join("Cargo.toml"), manifest.as_bytes()).expect("the manifest");
+    }
+}
+
 /// What:
 ///  Many workspaces sharing one Cargo configuration start Cargo once before the answer.
 /// Why:
@@ -1472,6 +1553,225 @@ fn package_repair_cargo_look_a_variable_in_the_command_environment_settles_every
             .expect("the look calls")
             .is_empty(),
         "a set Cargo environment variable starts no hand-over"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// A package whose path dependency is missing in both checkouts is passed over,
+/// and the source checkout starts no Cargo.
+#[test]
+fn package_repair_a_path_dependency_missing_in_both_costs_the_source_no_cargo_start() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-both");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let manifest: &str =
+        "[package]\nname = \"tiny\"\n[dependencies]\nmissing = { path = \"../missing-target\" }\n";
+    package_repair_manifest_in_both(&source, &destination, "broken", manifest);
+    let calls: PathBuf = package_repair_cargo_script(
+        bin.as_path(),
+        root.as_path(),
+        "printf 'error: failed to load manifest for dependency `missing`\n' >&2\nexit 101\n",
+    );
+    let directories: Vec<PathBuf> = vec![destination.join("broken")];
+    let ran: PackageRepairRun =
+        package_repair_run(&root, &source, &destination, &bin, &directories, false);
+    let printed: String = render(destination.as_path(), ran.findings.as_slice(), false);
+    assert_eq!(
+        printed, "",
+        "a package broken in the source too prints no notice: {printed}"
+    );
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        1,
+        "only the copy is asked, and the source starts no Cargo: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert_eq!(
+        package_repair_metadata_runs_in(calls.as_path(), destination.join("broken").as_path()),
+        1,
+        "the copy is asked once"
+    );
+    assert_eq!(
+        package_repair_metadata_runs_in(calls.as_path(), source.join("broken").as_path()),
+        0,
+        "the source starts no Cargo for a path dependency missing there too"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// A package whose path dependency is missing only in the copy keeps its notice,
+/// naming a real member the source's workspace answers.
+#[test]
+fn package_repair_a_path_dependency_missing_only_in_the_copy_keeps_its_notice() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-copy");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let manifest: &str =
+        "[package]\nname = \"tiny\"\n[dependencies]\nmissing = { path = \"../present-target\" }\n";
+    package_repair_manifest_in_both(&source, &destination, "broken", manifest);
+    let present: PathBuf = source.join("present-target");
+    std::fs::create_dir_all(present.as_path()).expect("the source dependency");
+    std::fs::write(
+        present.join("Cargo.toml"),
+        b"[package]\nname = \"present-target\"\n",
+    )
+    .expect("the source dependency manifest");
+    let copy_here: String = destination.join("broken").display().to_string();
+    let source_here: String = source.join("broken").display().to_string();
+    let body: String = format!(
+        "here=$(pwd -P)\ncase \"$here\" in\n  '{copy_here}')\n    printf 'error: failed to load manifest for dependency `missing`\\n' >&2\n    exit 101\n    ;;\n  '{source_here}')\n    printf '{{\"packages\":[{{\"name\":\"real-member\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"%s/target\",\"target_directory\":\"%s/target\"}}\\n' \"$here\" \"$here\" \"$here\"\n    ;;\nesac\n",
+    );
+    let calls: PathBuf = package_repair_cargo_script(bin.as_path(), root.as_path(), body.as_str());
+    let directories: Vec<PathBuf> = vec![destination.join("broken")];
+    let ran: PackageRepairRun =
+        package_repair_run(&root, &source, &destination, &bin, &directories, false);
+    let printed: String = render(destination.as_path(), ran.findings.as_slice(), false);
+    assert!(
+        printed.contains("still needs one step") && printed.contains("--package real-member"),
+        "a copy-only break keeps its notice with a real member: {printed}"
+    );
+    assert!(
+        !printed.contains("<member>"),
+        "the notice holds no placeholder: {printed}"
+    );
+    assert_eq!(
+        package_repair_metadata_runs_in(calls.as_path(), source.join("broken").as_path()),
+        1,
+        "the source is asked once for the member name: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// A manifest unreadable in both checkouts is passed over,
+/// and the source checkout starts no Cargo.
+#[test]
+fn package_repair_an_unreadable_manifest_in_both_costs_the_source_no_cargo_start() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-unreadable-in-both");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    let manifest: &str = "[package]\nname = \"tiny\"\n";
+    package_repair_manifest_in_both(&source, &destination, "broken", manifest);
+    let copy_manifest: PathBuf = destination.join("broken/Cargo.toml");
+    let source_manifest: PathBuf = source.join("broken/Cargo.toml");
+    std::fs::set_permissions(
+        copy_manifest.as_path(),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("the copy manifest refuses reads");
+    std::fs::set_permissions(
+        source_manifest.as_path(),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("the source manifest refuses reads");
+    let calls: PathBuf = package_repair_cargo_script(
+        bin.as_path(),
+        root.as_path(),
+        "printf 'error: failed to read manifest\n' >&2\nexit 101\n",
+    );
+    let directories: Vec<PathBuf> = vec![destination.join("broken")];
+    let ran: PackageRepairRun =
+        package_repair_run(&root, &source, &destination, &bin, &directories, false);
+    let printed: String = render(destination.as_path(), ran.findings.as_slice(), false);
+    assert_eq!(
+        printed, "",
+        "a manifest unreadable in both prints no notice: {printed}"
+    );
+    assert_eq!(
+        package_repair_metadata_runs_in(calls.as_path(), source.join("broken").as_path()),
+        0,
+        "the source starts no Cargo for a manifest unreadable there too: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    std::fs::set_permissions(
+        copy_manifest.as_path(),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("the copy manifest is readable again");
+    std::fs::set_permissions(
+        source_manifest.as_path(),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("the source manifest is readable again");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+/// What:
+///  In the shape of this repository,
+///  119 manifests in four configurations,
+///  four packages Cargo refuses in both checkouts leave the add with one Cargo start per configuration.
+/// Why:
+///  A refusing package must not settle its whole group before the answer
+///  and must not start Cargo in the source checkout on the add's path.
+#[test]
+fn package_repair_cargo_look_refusing_packages_leave_one_cargo_start_per_configuration() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-look-refusing-packages");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("the bin");
+    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the root config");
+    let outside: PathBuf = root.join("outside-build");
+    let configuration: String =
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string());
+    std::fs::write(
+        destination.join(".cargo/config.toml"),
+        configuration.as_bytes(),
+    )
+    .expect("the root configuration");
+    let mut directories: Vec<PathBuf> = Vec::new();
+    let healthy: &str = "[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n";
+    let broken: &str = "[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n[dependencies]\nmissing = { path = \"../missing-target\" }\n";
+    for index in 0..116 {
+        let relative: String = if index < 4 {
+            format!("broken-{index}")
+        } else {
+            format!("healthy-{index}")
+        };
+        let manifest: &str = if index < 4 { broken } else { healthy };
+        package_repair_manifest_in_both(&source, &destination, relative.as_str(), manifest);
+        directories.push(destination.join(relative.as_str()));
+    }
+    for nested in ["deep-a", "deep-b", "deep-c"] {
+        let relative: String = format!("{nested}/package");
+        package_repair_manifest_in_both(&source, &destination, relative.as_str(), healthy);
+        let config_directory: PathBuf = destination.join(nested).join(".cargo");
+        std::fs::create_dir_all(config_directory.as_path()).expect("the nested config");
+        std::fs::write(
+            config_directory.join("config.toml"),
+            configuration.as_bytes(),
+        )
+        .expect("the nested configuration");
+        directories.push(destination.join(relative.as_str()));
+    }
+    let outside_text: String = outside.display().to_string();
+    let body: String = format!(
+        "here=$(pwd -P)\ncase \"$here\" in\n  */broken-*)\n    printf 'error: failed to load manifest for dependency `missing`\\n' >&2\n    exit 101\n    ;;\n  *)\n    printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"{outside_text}\",\"target_directory\":\"%s/target\"}}\\n' \"$here\" \"$here\"\n    ;;\nesac\n",
+    );
+    let calls: PathBuf = package_repair_cargo_script(bin.as_path(), root.as_path(), body.as_str());
+    let ran: PackageRepairRun =
+        package_repair_run(&root, &source, &destination, &bin, &directories, true);
+    assert_eq!(
+        package_repair_metadata_runs(calls.as_path()),
+        4,
+        "one Cargo metadata start per configuration before the answer: {}",
+        std::fs::read_to_string(calls.as_path()).unwrap_or_default()
+    );
+    assert_eq!(
+        ran.look_calls.as_slice(),
+        std::slice::from_ref(&directories),
+        "every manifest directory is handed to the service in one look"
+    );
+    let printed: String = render(destination.as_path(), ran.findings.as_slice(), false);
+    assert!(
+        !printed.contains("still needs one step"),
+        "a refusing package says nothing to the person: {printed}"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

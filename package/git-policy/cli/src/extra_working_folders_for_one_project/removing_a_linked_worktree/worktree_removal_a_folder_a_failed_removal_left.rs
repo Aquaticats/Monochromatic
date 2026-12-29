@@ -226,7 +226,7 @@ fn a_leaving_folder_a_failed_removal_left_report(
         target.as_os_str().as_encoded_bytes(),
     );
     return format!(
-        "monochromatic-git-policy-cli: the folder {target} that a removal renamed aside still stands, because an entry in it could not be deleted: {reason}. Nothing else in it belongs to the worktree. Once you are sure it holds nothing of yours, `rm --recursive {operand_target}` removes it.",
+        "monochromatic-git-policy-cli: the folder {target} that a removal renamed aside still stands, because its deletion failed: {reason}. Once you are sure it holds nothing of yours, `rm --recursive {operand_target}` removes it.",
         target = target.display(),
         reason = reason.trim_end_matches('.'),
     );

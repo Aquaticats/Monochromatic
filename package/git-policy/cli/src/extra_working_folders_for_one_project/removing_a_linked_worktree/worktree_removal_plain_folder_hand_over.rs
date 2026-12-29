@@ -168,25 +168,38 @@ pub(crate) const PLAIN_WORKTREE_DELETE_REFERENCE: &str =
     "refs/worktree/cli-git-service/plain-worktree-delete";
 
 /// What:
-///  The forty-digit digest of a folder's device,
-///  inode and birth time.
+///  The forty-digit digest of a folder's inode and birth time.
 /// Why:
-///   The service compares this digest on the folder it opens with the one the record carries,
-///  so a replacement at the hidden name is left alone and named.
+///   The service looks the folder up by its exact name below the parent it was renamed from,
+///  so the only question is whether the same object stands there.
+///   A device number can move when the file system is mounted again and still names the same folder,
+///  while another folder there has another inode or birth time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plainFolderIdentityDigest = (identity) => sha1(Buffer.from('plain-worktree-removal\0' + identity.encode())).toString('hex');
+/// const plainFolderIdentityDigest = (identity) => sha1(Buffer.from('plain-worktree-removal\0' + inodeAndBirth(identity))).toString('hex');
 /// ```
 pub(crate) fn plain_folder_identity_digest(identity: &ObjectId) -> String {
+    // What: the folder's inode and birth time without its device number.
+    // Why:  the device can change at a remount,
+    //       and the exact parent name asks only which object stands there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = identity.birth ? `${identity.inode}:${birth.seconds}:${birth.nanos}` : `${identity.inode}:-:-`;
+    // ```
+    let text: String = match identity.birth {
+        Some((seconds, nanos)) => format!("{}:{seconds}:{nanos}", identity.inode),
+        None => format!("{}:-:-", identity.inode),
+    };
     // What: the domain word and the identity's encoding as bytes.
     // Why:  the domain separates this digest from every other sha1 in the program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const named = `plain-worktree-removal\0${identity.encode()}`;
+    // const named = `plain-worktree-removal\0${text}`;
     // ```
-    let named: String = format!("plain-worktree-removal\0{}", identity.encode());
+    let named: String = format!("plain-worktree-removal\0{text}");
     // What: the sha1 bytes spelled as hexadecimal.
     // Why:  work item object names hold text only.
     //

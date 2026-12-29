@@ -11266,6 +11266,11 @@ of which the two that rewrite link layouts in place are the service's work whene
   For each remaining group the add starts `cargo metadata` for one workspace of the group before the answer,
   side by side when there are several groups,
   with the environment and the directory that command gets today.
+  The probe is the first member of the group that the file system does not already show refusing the same way in both checkouts,
+  and the first member when every one of them does.
+  A probe whose manifest is unreadable in both checkouts or whose path dependency is missing in both is passed over,
+  and the next member that the file system does not so show is asked in its place,
+  so a package Cargo refuses in the source too does not settle its whole group before the answer.
   If that answer names a workspace root inside the worktree and a build directory provably outside it,
   the whole group goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
   and the manifest directories of those groups,
@@ -11297,12 +11302,21 @@ of which the two that rewrite link layouts in place are the service's work whene
   its `build_directory` and its `target_directory`;
   the same command in the source's counterpart workspace names the source's build directory.
   When that command fails in the worktree,
-  the source's counterpart workspace is asked the same question once,
+  the file system first answers whether the source manifest refuses the same way:
+  a manifest unreadable with the same error kind in both checkouts,
+  invalid TOML in both checkouts,
+  or a path dependency whose `Cargo.toml` is missing in both checkouts makes the package break equally there,
+  and it is passed over with no notice and no second Cargo start,
+  with one line that only the verbose switch shows naming the package and the reason.
+  Otherwise the source's counterpart workspace is asked the same question once,
   with the source and copy roots replaced by one placeholder in the failure words:
   when it fails there with those same words,
-  the package is passed over with no notice,
-  and one line that only the verbose switch shows names the package and the reason,
+  the package is passed over with the same line,
+  and when it cannot be told or Cargo reads the source,
+  the notice stays,
   so an add whose copy broke nothing does not tell the person to run a command that cannot help.
+  The file-system answer covers no other refusal,
+  such as a workspace or version conflict.
   When Cargo reads the source's counterpart workspace and not the worktree's,
   the notice stays,
   and its `cargo clean --offline --package` command names the real members of that source workspace.
