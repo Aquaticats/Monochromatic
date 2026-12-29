@@ -253,35 +253,38 @@ export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,
   const libraryBuildDirectory = options.libraryTestsBuildDir;
   if (librarySelected && ((libraryBuildDirectory === undefined) || (libraryBuildDirectory === '')))
     throw new Error('the suite check needs --library-tests-build-dir <directory> when the library arms are selected',);
-  if (librarySelected) {
-    await librarySavedPlanOf(libraryBuildDirectory ?? '',);
-    /**
-     The library share's nextest log path in the downloaded share logs folder.
-     */
-    const libraryLogPath = join(
-      suiteLogsDir,
-      REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
-      'step10-suite.log',
-    );
-    if (await optionalLogOf(libraryLogPath,) === NO_LOG_TEXT)
-      throw new Error(`the library share's log artifact is missing at '${libraryLogPath}'`,);
-  }
   /**
-   The plan the build job wrote, kept whole because the check job has only the downloaded folder.
+   The plan the present build job wrote, or the empty plan when the library word skipped that job.
    */
-  const saved = suitePlanOfJson(
-    await readFile(
-      join(
-        buildDirectory,
-        SUITE_PLAN_FILE,
+  const saved: SavedSuitePlan = presentSelected
+    ? suitePlanOfJson(
+      await readFile(
+        join(
+          buildDirectory,
+          SUITE_PLAN_FILE,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
-  );
+    )
+    : {
+      shareCount: 0,
+      accountSelected: false,
+      suiteRepeats: 1,
+      testNames: [],
+      names: [],
+      wholeNames: [],
+      shares: [],
+    };
+  /**
+   The plan the library build job wrote, when the library program ran.
+   */
+  const librarySaved = librarySelected
+    ? await librarySavedPlanOf(libraryBuildDirectory ?? '',)
+    : undefined;
   /**
    Every test share’s part log in share order, so the merged summary follows the matrix.
    */
-  const parts = await Promise.all(saved.shares
+  const parts: AddSuitePartLog[] = await Promise.all(saved.shares
     .filter(function notAccount(share: AddSuiteShare,): boolean {
       return share.module !== 'add-account';
     },)
@@ -319,6 +322,44 @@ export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,
    Why the account arm failed, carried separately because the account test has no ordinary row.
    */
   const {accountFailure} = accountShare;
+  if (librarySaved !== undefined) {
+    /**
+     The library share's nextest log path in the downloaded share logs folder.
+     */
+    const libraryLogPath = join(
+      suiteLogsDir,
+      REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
+      'step10-suite.log',
+    );
+    /**
+     The library share's draft or final nextest log text, or the missing marker.
+     */
+    const libraryText = await optionalLogOf(libraryLogPath,);
+    if (libraryText === NO_LOG_TEXT)
+      throw new Error(`the library share's log artifact is missing at '${libraryLogPath}'`,);
+    /**
+     The library plan's one removal-lineage share.
+     */
+    const [libraryShare] = librarySaved.shares;
+    if (libraryShare === undefined)
+      throw new Error('the library tests build plan names no share for the library arms',);
+    parts.push({
+      label: `${libraryShare.module} (share-${String(libraryShare.index,)})`,
+      assignedNames: libraryShare.names,
+      text: libraryText,
+    },);
+  }
+  /**
+   Every test the present and library plans name, so a missing or red library arm is judged with the rest.
+   */
+  const expectedNames: readonly string[] = [
+    ...saved.names,
+    ...((librarySaved === undefined) ? [] : librarySaved.names),
+  ];
+  /**
+   The number of times each selected test ran, from the plan that ran this check's selected program.
+   */
+  const suiteRepeats = (presentSelected ? saved.suiteRepeats : (librarySaved?.suiteRepeats ?? 1));
   /**
    The reboot and power-cut tests, named as not run because a cloud runner cannot cycle its guest.
    */
@@ -343,18 +384,19 @@ export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,
    Mismatches between rows and archive, thrown because a silent gap would read as a pass.
    */
   const coverageProblems = addSuiteCoverageProblemsOf({
-    expectedNames: saved.names,
+    expectedNames,
     ranNames,
-    expectedRuns: saved.suiteRepeats,
+    expectedRuns: suiteRepeats,
   },);
   /**
    The merged log and its failed and never-ran names, the words the check job prints and judges.
    */
   const merged = mergeAddSuiteLogs({
     parts,
-    expectedNames: saved.names,
+    expectedNames,
     wholeTestCount: saved.wholeNames
-      .length,
+      .length + (librarySaved?.wholeNames
+        .length ?? 0),
     splitArmNames,
     elapsedSeconds: 0,
     ...((accountFailure === '') ? {} : {
