@@ -7,7 +7,6 @@
 
 import {
   OPENZFS_PREFIX,
-  OPENZFS_SOURCE,
 } from './the-guest-and-openzfs-paths.ts';
 import {
   shellQuote,
@@ -311,7 +310,7 @@ export function layoutScript(): string {
     'JSONC',
     'chmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
     'chown root:root /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc',
-    `unit_dir=${OPENZFS_SOURCE}/etc/systemd/system; if test ! -f "$unit_dir/zfs-mount.service"; then unit_dir=${OPENZFS_PREFIX}/lib/systemd/system; fi`,
+    `unit_dir=/usr/lib/systemd/system`,
     `install --mode=0644 "$unit_dir/zfs-mount.service" /etc/systemd/system/zfs-mount.service`,
     `install --mode=0644 "$unit_dir/zfs-import-cache.service" /etc/systemd/system/zfs-import-cache.service`,
     `install --mode=0644 "$unit_dir/zfs-import.target" /etc/systemd/system/zfs-import.target`,
