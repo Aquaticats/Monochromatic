@@ -269,7 +269,7 @@ function expectedWaits(): readonly number[] {
   const firstWaitMilliseconds = DOWNLOAD_RETRY_DELAY_SECONDS * MILLISECONDS_PER_SECOND;
   return Array.from(
     { length: DOWNLOAD_RETRY_COUNT, },
-    function pauseAt(index: number,): number {
+    function pauseAt(_value: unknown, index: number,): number {
       return firstWaitMilliseconds * (GROWTH_FACTOR ** index);
     },
   );
