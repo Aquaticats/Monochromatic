@@ -107,6 +107,7 @@ import { copyGitRepository, } from './fixture.git-repository.ts';
 import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import {
   it,
+  LAST_RESORT_MS,
   UNDECIDING_QUOTA_WAIT_SECONDS,
 } from './fixture.test-limits.ts';
 import { releaseStandIns, } from './fixture.stand-in-hold.ts';
@@ -136,13 +137,6 @@ const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
  Pause between two listing tries in the late-listing cases.
  */
 const LATE_LISTING_ANSWER_PAUSE_MS = 1;
-
-/**
- Longest the never-answering listing case may take together, far above its
- small bounds and far below a real minute-long wait.
- */
-const NEVER_ANSWERING_LISTING_CASE_MS = 60_000;
-
 
 /**
  The account processor quota refusal a real shared-tier create answered on
@@ -906,11 +900,6 @@ async function waitForGcloudSshCall({
 }
 
 /**
- How long a case waits for a detached background disk removal to be recorded.
- */
-const BACKGROUND_DISK_WAIT_MS = 10_000;
-
-/**
  Poll interval of the background disk removal waits, in milliseconds.
  */
 const BACKGROUND_DISK_POLL_MS = 10;
@@ -934,7 +923,7 @@ async function waitForWorldDiskGone({
   /**
    Time this wait gives up.
    */
-  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in world per interval
     const world = await readGcloudWorld({ state, },);
@@ -945,7 +934,7 @@ async function waitForWorldDiskGone({
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
     await wait(BACKGROUND_DISK_POLL_MS,);
   }
-  throw new Error(`the disk ${name} still stood after ${String(BACKGROUND_DISK_WAIT_MS,)}ms`,);
+  throw new Error(`the disk ${name} still stood after ${String(LAST_RESORT_MS,)}ms`,);
 }
 
 /**
@@ -967,7 +956,7 @@ async function waitForKeptDiskFailureLine({
   /**
    Time this wait gives up.
    */
-  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the message folder per interval
     const entries = await (async function entriesOrNone(): Promise<readonly string[]> {
@@ -987,7 +976,7 @@ async function waitForKeptDiskFailureLine({
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
     await wait(BACKGROUND_DISK_POLL_MS,);
   }
-  throw new Error('no kept-disk failure line appeared',);
+  throw new Error(`no kept-disk failure line appeared within ${String(LAST_RESORT_MS,)}ms`,);
 }
 
 /**
@@ -1010,7 +999,7 @@ async function waitForGcloudDiskDeleteCall({
   /**
    Time this wait gives up.
    */
-  const deadline = Date.now() + BACKGROUND_DISK_WAIT_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in calls per interval
     const calls = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },);
@@ -1021,7 +1010,7 @@ async function waitForGcloudDiskDeleteCall({
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
     await wait(BACKGROUND_DISK_POLL_MS,);
   }
-  throw new Error(`no compute disks delete call named ${name} was recorded within ${String(BACKGROUND_DISK_WAIT_MS,)}ms`,);
+  throw new Error(`no compute disks delete call named ${name} was recorded within ${String(LAST_RESORT_MS,)}ms`,);
 }
 
 /**
@@ -4278,7 +4267,6 @@ await describe({
                 zones: gcloudStandardZones(),
               },
             },);
-            const started = Date.now();
             const result = await runCli({
               args: ['run-commit', '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
@@ -4293,8 +4281,8 @@ await describe({
             },);
             expect(result.exitCode,).not.toBe(0,);
             expect(result.stderr,).toContain('this computer got no answer from gcloud',);
+            expect(result.stderr,).toContain(`within ${String(LATE_LISTING_ANSWER_WAIT_MS,)}ms`,);
             expect(result.stderr,).not.toContain('is gone',);
-            expect(Date.now() - started,).toBeLessThan(NEVER_ANSWERING_LISTING_CASE_MS,);
           },
         },),
         it({
