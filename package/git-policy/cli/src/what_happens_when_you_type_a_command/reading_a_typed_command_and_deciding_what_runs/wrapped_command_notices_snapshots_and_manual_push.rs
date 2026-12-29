@@ -42,7 +42,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The expansion an alias names,
 ///  which the guard decided on.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::guarded_forwarded_command::GuardedForwarded;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::GitRemoteRecord;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::{
+    GitRemoteRecord,
+    RemoteRecord,
+};
 use super::wrapped_command_notices_snapshots_and_manual_push_git_short_name::GitShortName;
 /// The two forms that are recorded and never refused.
 use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
@@ -409,7 +412,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         cwd: cwd.as_path(),
         objects: objects.as_path(),
     };
-    for notice in &push_notices_for(git_dir.as_path(), common_dir.as_path(), &abbreviate) {
+    for notice in &push_notices_for(
+        git_dir.as_path(),
+        common_dir.as_path(),
+        &abbreviate,
+        &record,
+    ) {
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
@@ -487,27 +495,29 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
 }
 
 /// What:
-///  The failures the service recorded since one was last shown.
+///  The failures the service recorded since one was last shown,
+/// except a record whose commit a remote-tracking reference already contains.
 /// Why:
 ///   Each comes with what removes it once its words are out,
-/// and when nothing failed the check is two directory reads.
+/// and when nothing failed the check is two directory reads and asks Git nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// pushNoticesFor(gitDir, commonDir) // take the notices
+/// pushNoticesFor(gitDir, commonDir, abbreviate, remote) // take the notices
 /// ```
 pub(crate) fn push_notices_for(
     git_dir: &Path,
     common_dir: &Path,
     abbreviate: &dyn CommitNamer,
+    remote: &dyn RemoteRecord,
 ) -> Vec<Notice> {
     let own: bool = notice_directory(git_dir).is_dir();
     let orphaned: bool = common_dir.join(ORPHAN_NOTICE_DIRECTORY).is_dir();
     if !own && !orphaned {
         return Vec::new();
     }
-    let mut notices: Vec<Notice> = push_failures_for(git_dir, None, abbreviate);
-    notices.extend(orphaned_push_failures(common_dir, abbreviate));
+    let mut notices: Vec<Notice> = push_failures_for(git_dir, None, abbreviate, remote);
+    notices.extend(orphaned_push_failures(common_dir, abbreviate, remote));
     return notices;
 }
 

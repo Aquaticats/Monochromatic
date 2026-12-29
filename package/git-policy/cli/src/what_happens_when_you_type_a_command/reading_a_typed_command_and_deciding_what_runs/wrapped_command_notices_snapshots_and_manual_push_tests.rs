@@ -148,7 +148,13 @@ fn a_worktree_with_nothing_held_says_nothing() {
         "a worktree with nothing held says nothing"
     );
     assert!(
-        push_notices_for(git_dir.as_path(), git_dir.as_path(), &AsIs).is_empty(),
+        push_notices_for(
+            git_dir.as_path(),
+            git_dir.as_path(),
+            &AsIs,
+            &nothing_asked()
+        )
+        .is_empty(),
         "and nothing failed either"
     );
     assert!(

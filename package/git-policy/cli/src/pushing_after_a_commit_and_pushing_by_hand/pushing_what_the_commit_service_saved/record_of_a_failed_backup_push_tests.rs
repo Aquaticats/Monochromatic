@@ -50,6 +50,14 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// Import the real Git text reader,
 /// which answers the commit's full object name.
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+/// Import the real Git context the repository question runs with.
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+/// Import the repository question and the answer that asks nothing.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::{
+    GitRemoteRecord,
+    NothingAsked,
+    RemoteRecord,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -85,7 +93,10 @@ fn take_push_failures_for(
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
     return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures_for(
-        directory, worktrees, abbreviate,
+        directory,
+        worktrees,
+        abbreviate,
+        &NothingAsked,
     ));
 }
 
@@ -95,7 +106,9 @@ fn take_orphaned_failures(
     abbreviate: &dyn CommitNamer,
 ) -> Vec<String> {
     return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
-        directory, abbreviate,
+        directory,
+        abbreviate,
+        &NothingAsked,
     ));
 }
 
@@ -1783,26 +1796,41 @@ fn topic_repository(
 ///  and the red run asks this with the shipped reading before the change.
 fn notices_asked_of_repository(
     git_dir: &Path,
-    _repo: &Path,
+    repo: &Path,
 ) -> Vec<String> {
     let identity = |commit: &str| {
         return commit.to_string();
     };
+    let context = git_context();
+    let record: GitRemoteRecord<'_> = GitRemoteRecord {
+        context: &context,
+        cwd: repo,
+    };
     return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures_for(
-        git_dir, None, &identity,
+        git_dir,
+        None,
+        &identity,
+        &record,
     ));
 }
 
 /// The same for the records of removed worktrees.
 fn orphan_notices_asked_of_repository(
     common_dir: &Path,
-    _repo: &Path,
+    repo: &Path,
 ) -> Vec<String> {
     let identity = |commit: &str| {
         return commit.to_string();
     };
+    let context = git_context();
+    let record: GitRemoteRecord<'_> = GitRemoteRecord {
+        context: &context,
+        cwd: repo,
+    };
     return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(orphaned_push_failures(
-        common_dir, &identity,
+        common_dir,
+        &identity,
+        &record,
     ));
 }
 

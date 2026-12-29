@@ -21,6 +21,11 @@
 //! and only while the file still holds the text that was worded,
 //! so a command killed before it prints loses nothing and a
 //!  record the service replaced meanwhile is kept for the person.
+//! Before a record is shown,
+//! the command asks Git whether any remote-tracking reference of this repository contains its commit;
+//! one that does means a remote has the commit,
+//! so the record ends without a word,
+//! and no record means no question is asked.
 //! Records are shown on standard error only,
 //! and not at all to a command whose output a program reads (`--porcelain`,
 //! `-z`,
@@ -60,6 +65,12 @@ use super::push_failure_notice_record_text::{
 use super::push_failure_notice_worktrees::{
     FullCommitName,
     is_for,
+};
+/// Import the question whether Git's record of a remote-tracking reference already contains a record's commit.
+use super::held_push_commit_on_the_remote::{
+    NothingAsked,
+    OnTheRemote,
+    RemoteRecord,
 };
 /// Import the private storage a record is written through,
 /// which makes the directory and replaces the file in one rename.
@@ -265,51 +276,66 @@ pub fn record_lost_push(
 ///   A record is shown once,
 /// to the worktree whose commit it is about;
 /// another worktree's command leaves it where it is,
-/// and nothing is removed here:
+/// and a record the words still need is not removed here:
 /// the removal waits until the words are out,
 /// which only the caller knows.
+///  A record whose commit a remote-tracking reference already contains ends here without words,
+/// because a remote has the commit and the notice would say otherwise;
+/// a question that finds none or cannot be answered leaves the record for the caller to show.
 ///  When nothing failed the notice directory does not exist,
-/// and this is one directory read.
+/// and this is one directory read that asks no question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notices = await readPushFailuresFor(gitDir, worktrees, abbreviate)
+/// const notices = await readPushFailuresFor(gitDir, worktrees, abbreviate, remote)
 /// ```
 pub fn push_failures_for(
     git_dir: &Path,
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
+    remote: &dyn RemoteRecord,
 ) -> Vec<Notice> {
-    return read_records_from(notice_directory(git_dir).as_path(), worktrees, abbreviate);
+    return read_records_from(
+        notice_directory(git_dir).as_path(),
+        worktrees,
+        abbreviate,
+        remote,
+    );
 }
 
 /// What:
 ///  Reads the records of removed worktrees,
 /// which belong to no worktree and so are shown to the first command
-///  that asks.
+///  that asks,
+/// unless a remote-tracking reference already contains the record's commit.
 /// Why:
 ///   The worktree a record was made for is gone,
 /// so nobody else could ever be shown it;
+/// the branch may be gone too,
+///  which is why the remote question looks at every remote-tracking reference;
 /// one directory read when none exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notices = await readOrphanedPushFailures(commonDir, abbreviate)
+/// const notices = await readOrphanedPushFailures(commonDir, abbreviate, remote)
 /// ```
 pub fn orphaned_push_failures(
     common_dir: &Path,
     abbreviate: &dyn CommitNamer,
+    remote: &dyn RemoteRecord,
 ) -> Vec<Notice> {
     return read_records_from(
         common_dir.join(ORPHAN_NOTICE_DIRECTORY).as_path(),
         None,
         abbreviate,
+        remote,
     );
 }
 
 /// Reads the records in one directory that are for the asking worktree,
 /// oldest name first,
-/// without removing any,
+/// removing a record whose commit a remote-tracking reference already contains,
+/// and leaving every record whose words are still to be shown,
 ///  and never a staging file a writer of this folder is still filling.
 /// Why:
 ///  The folder's writers stage each record's bytes in a file beside it:
@@ -323,6 +349,7 @@ fn read_records_from(
     directory: &Path,
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
+    remote: &dyn RemoteRecord,
 ) -> Vec<Notice> {
     let Ok(listing) = std::fs::read_dir(directory) else {
         return Vec::new();
@@ -350,7 +377,12 @@ fn read_records_from(
             let Some(claimed) = take_over(path.as_path(), &token) else {
                 continue;
             };
-            notices.extend(word_records_at(claimed.as_path(), worktrees, abbreviate));
+            notices.extend(word_records_at(
+                claimed.as_path(),
+                worktrees,
+                abbreviate,
+                remote,
+            ));
             continue;
         }
         // A notice that is a named pipe answers as unreadable at once instead of holding the command that shows notices.
@@ -369,7 +401,12 @@ fn read_records_from(
         let Some(claimed) = claim(path.as_path(), &token) else {
             continue;
         };
-        notices.extend(word_records_at(claimed.as_path(), worktrees, abbreviate));
+        notices.extend(word_records_at(
+            claimed.as_path(),
+            worktrees,
+            abbreviate,
+            remote,
+        ));
     }
     return notices;
 }
@@ -391,6 +428,7 @@ fn word_records_at(
     path: &Path,
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
+    remote: &dyn RemoteRecord,
 ) -> Vec<Notice> {
     let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
         return Vec::new();
@@ -403,6 +441,21 @@ fn word_records_at(
         let record: String = file_name_of(path);
         let record_name: &str = record_of_claim(record.as_str()).unwrap_or(record.as_str());
         give_back(path, path.with_file_name(record_name).as_path());
+        return Vec::new();
+    }
+    // What: A record whose commit a remote-tracking reference already contains ends here without words.
+    // Why:  The notice says the commit exists only on this computer,
+    //       and a remote-tracking reference of this repository is Git's own proof that one remote has it;
+    //       answering unknown or not there keeps the notice as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parsed && remote.onARemoteTrackingReference(parsed.commit) === 'there') { unlink(path); return []; }
+    // ```
+    if let Some(read) = &parsed
+        && remote.on_a_remote_tracking_reference(read.commit) == OnTheRemote::There
+    {
+        let _removed = std::fs::remove_file(path);
         return Vec::new();
     }
     let shown: String = match parsed {
@@ -468,7 +521,7 @@ fn worded_record(
 /// const notices = await readPushFailures(gitDir)
 /// ```
 pub fn push_failures(git_dir: &Path) -> Vec<Notice> {
-    return push_failures_for(git_dir, None, &FullCommitName);
+    return push_failures_for(git_dir, None, &FullCommitName, &NothingAsked);
 }
 
 /// Record controls stay out of the release executable.

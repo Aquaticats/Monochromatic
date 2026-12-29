@@ -1251,6 +1251,7 @@ fn a_removal_whose_files_are_gone_is_finished_by_the_next_command_and_keeps_its_
         &|commit: &str| {
             return commit.to_string();
         },
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::held_push_commit_on_the_remote::NothingAsked,
     ));
     assert!(
         shown.iter().any(|text: &String| {

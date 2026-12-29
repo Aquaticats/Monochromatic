@@ -1,18 +1,24 @@
 //! What:
-//!  Whether Git's own record of a branch's remote says a held push's commit has reached it.
+//!  Whether Git's own record of a remote-tracking reference says a commit has reached it:
+//! the branch's upstream for a held push,
+//! and any remote-tracking reference for a failing push's record.
 //! Why:
 //!  A push record is held until the post-commit gate approves it,
 //! and nothing settles it once a later push of the branch has carried its commit.
 //! Every command then says the commit is held while `git status` shows it on the remote,
 //! so the line and Git disagree for as long as the record exists.
 //! The record is settled here,
-//! on the proof that Git already holds the commit in the branch's upstream ref.
+//! on the proof that Git already holds the commit in the branch's upstream ref;
+//! a failure record is about a commit that may have reached another branch's remote-tracking ref,
+//! including one whose branch was deleted,
+//! so its question lists every remote-tracking reference.
 //!
 //! Proof:
 //! a command asks no remote.
 //! The question is put to the local repository alone:
 //! `<branch>@{upstream}` names the remote-tracking ref the branch's pushes update,
-//! and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it.
+//! and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it;
+//! `git for-each-ref --contains <commit> refs/remotes` asks whether any remote-tracking reference holds it.
 //! A remote-tracking ref can lag the remote (a push whose reference update was refused still delivered the commits,
 //! and a ref that was never fetched says nothing),
 //! so a lagging record leaves the held line standing:
@@ -35,7 +41,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 };
 use std::path::Path;
 
-/// What a command can say about a held commit and the branch's remote.
+/// What a command can say about a commit and a remote-tracking reference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,11 +49,11 @@ use std::path::Path;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OnTheRemote {
-    /// Git's record of the branch's upstream ref contains the commit.
+    /// Git's record of the reference contains the commit.
     There,
-    /// Git's record of the branch's upstream ref does not contain the commit.
+    /// Git's record of the reference does not contain the commit.
     NotThere,
-    /// There is no upstream to ask about,
+    /// There is no reference to ask about,
     /// or the question could not be put.
     Unknown,
 }
@@ -69,6 +75,26 @@ pub trait RemoteRecord {
         reference: &str,
         commit: &str,
     ) -> OnTheRemote;
+
+    /// What:
+    ///  Whether any remote-tracking reference of this repository contains the commit.
+    /// Why:
+    ///   A failure record is about one commit,
+    /// and the branch it names may have been deleted or may track another branch,
+    /// so a remote-tracking reference of any name can show the commit is safe;
+    /// a caller that cannot ask leaves the question unknown,
+    /// and the record is shown as before.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// onARemoteTrackingReference(commit: string): OnTheRemote { return 'unknown'; }
+    /// ```
+    fn on_a_remote_tracking_reference(
+        &self,
+        _commit: &str,
+    ) -> OnTheRemote {
+        return OnTheRemote::Unknown;
+    }
 }
 
 /// What:
@@ -196,6 +222,50 @@ impl RemoteRecord for GitRemoteRecord<'_> {
             return OnTheRemote::Unknown;
         };
         return contains(self, upstream.as_str(), commit);
+    }
+
+    fn on_a_remote_tracking_reference(
+        &self,
+        commit: &str,
+    ) -> OnTheRemote {
+        // What: The refs under `refs/remotes` whose tip contains `commit`.
+        // Why:  Git's own reachability answer over every remote-tracking reference,
+        //       so another branch's ref or a deleted branch's leftover ref can answer it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refs = git(['for-each-ref', '--contains', commit, '--format=%(refname)', 'refs/remotes']);
+        // ```
+        let request: GitRequest = GitRequest::new(
+            self.cwd,
+            &[
+                "for-each-ref",
+                "--contains",
+                commit,
+                "--format=%(refname)",
+                "refs/remotes",
+            ],
+        );
+        let Ok(output) = run_git(self.context, &request) else {
+            return OnTheRemote::Unknown;
+        };
+        if output.code != Some(0) {
+            return OnTheRemote::Unknown;
+        }
+        // What: `true` when Git listed at least one remote-tracking ref holding the commit.
+        // Why:  A query that succeeded with no lines proved no remote-tracking ref has the commit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listed = stdout.split('\n').some((line) => line.trim() !== '');
+        // ```
+        let listed: bool = String::from_utf8_lossy(output.stdout.as_slice())
+            .lines()
+            .any(|line| return !line.trim().is_empty());
+        if listed {
+            return OnTheRemote::There;
+        }
+        return OnTheRemote::NotThere;
     }
 }
 
