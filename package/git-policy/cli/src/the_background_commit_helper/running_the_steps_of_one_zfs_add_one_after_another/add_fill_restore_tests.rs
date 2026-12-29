@@ -62,6 +62,12 @@ const CONTROL_WAIT: Duration = Duration::from_secs(10);
 ///  A short look keeps the control about the order of the events.
 const CONTROL_POLL: Duration = Duration::from_millis(5);
 
+/// The plain file's bytes in the target commit.
+/// Why:
+///  The bytes differ in length from the source's,
+///  so no stat-data shortcut can leave the target commit with the source's old blob.
+const TARGET_PLAIN: &[u8] = b"new content\n";
+
 /// What:
 ///  One clone of a clean main checkout at a commit whose target commit differs.
 /// Why:
@@ -131,7 +137,7 @@ fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
         repo.as_path(),
         &["switch", "--quiet", "-c", "target-branch"],
     );
-    tracked(repo.as_path(), "plain.txt", b"new\n");
+    tracked(repo.as_path(), "plain.txt", TARGET_PLAIN);
     tracked(repo.as_path(), "added.txt", b"added\n");
     commit_all(repo.as_path(), "second");
     let target_head: String = text_of(
@@ -547,7 +553,7 @@ fn a_read_that_fails_refuses_as_today() {
     );
     assert_eq!(
         std::fs::read(f.slot.join("plain.txt")).expect("the restored plain file"),
-        b"new\n",
+        TARGET_PLAIN,
         "the restore wrote the target commit before the read refusal returned: {said}"
     );
     assert_eq!(
