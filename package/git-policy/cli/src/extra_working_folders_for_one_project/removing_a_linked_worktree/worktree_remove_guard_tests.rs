@@ -2933,11 +2933,31 @@ fn an_unreadable_process_table_refuses_and_names_the_force() {
     remove(root.as_path());
 }
 
+/// Give `path` a modification time two minutes ahead,
+/// so it shares no second with the index and the content proof must read it.
+/// Why:
+///  A file and index in one second can have exact nanosecond fields that skip the content read;
+///  a second ahead keeps the entry racy without the exact-field shortcut.
+fn set_ahead_of_the_index(path: &Path) {
+    let ahead: std::time::SystemTime =
+        std::time::SystemTime::now() + std::time::Duration::from_secs(120);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the tracked file opens")
+        .set_times(
+            std::fs::FileTimes::new()
+                .set_modified(ahead)
+                .set_accessed(ahead),
+        )
+        .expect("the file's time is set ahead");
+}
+
 /// A plain linked worktree `wt` of a fresh repository with one tracked file,
-/// whose index is given an older time so its entry is as new as the index.
+/// whose entry is as new as the index.
 /// Why:
 ///  A worktree added inside one second has every file as new as its index;
-/// the older index time writes that racy state without the control racing the clock.
+/// the older index time and the file's time ahead write that racy state without the control racing the clock.
 fn racy_plain_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
@@ -2955,6 +2975,7 @@ fn racy_plain_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     );
     let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
     age(repo.join(".git/worktrees/wt/index").as_path());
+    set_ahead_of_the_index(canonical.join("tracked.txt").as_path());
     return (root, repo, canonical);
 }
 
@@ -3236,6 +3257,7 @@ fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
             );
             let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
             age(repo.join(".git/worktrees/wt/index").as_path());
+            set_ahead_of_the_index(canonical.join("large.bin").as_path());
             let common: PathBuf =
                 std::fs::canonicalize(repo.join(".git")).expect("common directory");
             let plan: RemovePlan = plan_named(canonical.as_path(), "../wt");
