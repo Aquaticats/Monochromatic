@@ -5364,3 +5364,79 @@ fn a_push_whose_gate_records_did_not_answer_is_tried_again_and_sends_nothing() {
         remove(stage.root.as_path());
     }
 }
+
+/// What:
+///  A gate that refuses between the push's two reads of the worktree's gate records is seen by one of them,
+///  so the automatic push stops before the commit and publishes nothing.
+/// Why:
+///   The push reads the undecided records first and the refused ones second,
+///  in one job,
+///   and the gate writes its verdict into the held record and its durable verdict record before it gives the held record up
+///   (`work_item_holding.rs`,
+///  `service_handoff.rs`).
+///  A refusal that lands between the two reads is therefore still seen:
+///  a record that was undecided is in the first list,
+///  and one already refused is in the second through its verdict record or the refusal its held record states.
+#[test]
+fn a_gate_refusing_between_the_two_reads_keeps_the_commit_local() {
+    let stage: Stage = stage_without_a_hook("gate-refuses-between-reads");
+    let before: String = tip_of(stage.remote.as_path());
+    assert_ne!(
+        before, stage.landed,
+        "the positive control: the remote does not hold the landed commit before the push"
+    );
+    let work: PathBuf = work_directory(stage.repo.join(".git").as_path());
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(
+        work.as_path(),
+        &stage.item,
+        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
+    )
+    .expect("the push is held while its gate runs");
+    let (reached, let_go) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
+    );
+    let item: WorkItem = stage.item.clone();
+    let work_of_push: PathBuf = work.clone();
+    let verdict: Verdict = std::thread::scope(|scope| {
+        let pushing = scope.spawn(move || {
+            let handlers: GitHandlers =
+                GitHandlers::new_for_a_test(git_context()).with_push_environment(NO_PROMPT);
+            return handlers.push(std::slice::from_ref(&item));
+        });
+        let reached_in_time: Option<bool> =
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
+                FIXTURE_GIT_BOUND,
+                move || {
+                    return reached.blocking_recv().is_ok();
+                },
+            );
+        let refused: bool = if reached_in_time == Some(true) {
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::block(
+                work_of_push.as_path(),
+                &stage.item,
+                "final-newline: the file does not end with a newline",
+            )
+        } else {
+            false
+        };
+        let _released = let_go.send(());
+        let answer: Verdict = pushing.join().expect("the push thread ends");
+        assert_eq!(
+            reached_in_time,
+            Some(true),
+            "the push reaches the point between its two reads of the gate records"
+        );
+        assert!(refused, "the gate's verdict is durable between the reads");
+        return answer;
+    });
+    assert!(
+        matches!(verdict, Verdict::Retry(_)),
+        "the push stops before the refused commit and is tried again: {verdict:?}"
+    );
+    assert_eq!(
+        tip_of(stage.remote.as_path()),
+        before,
+        "the gate's refusal between the two reads kept the commit local"
+    );
+    remove(stage.root.as_path());
+}

@@ -7053,6 +7053,23 @@ and every step reads the state a kill at the step before it leaves:
   times and a link as they are,
   and the add prints one line at the move naming the path and where its bytes are;
   the restore then writes the commit's version there.
+  For an untracked path the source already held,
+  the clone's entry is compared with the entry at the same path in the origin snapshot where that is mounted,
+  and in the checkout it was taken of,
+  whose files are the same objects until somebody changes them:
+  an entry neither holds,
+  or whose kind,
+  inode,
+  size,
+  change time,
+  modification time or execute bit differs,
+  was written during the add and is set aside;
+  an unchanged one stays for `git clean --force -d`,
+  and an ignored path stays as before.
+  What neither can be asked for counts as written.
+  Every entry below an inherited untracked path is examined once in the clone and at most once in each of the two,
+  with no file content read,
+  and the walk keeps at most the directory chain's bound of folders open.
   The untracked list is taken once before that step and serves the clean too;
   a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 - The clone is then restored,
@@ -14262,6 +14279,12 @@ The commit a push sends is fixed before that push reads the worktree's verdicts.
 A commit's record is written before its branch moves,
 so every commit of the branch at that reading has a verdict in it,
 while a commit that lands after it has none.
+The push reads the worktree's undecided held records before its refused verdicts,
+in one job of the blocking pool,
+and the gate writes its refusal into the held record and its durable verdict record before it gives the held record up,
+so a refusal that lands between the two reads is still in one of them:
+a record still undecided is in the first list,
+and one already refused is in the second through its verdict record or the refusal its held record states.
 A push that no verdict holds back therefore names that commit and never the branch's reference,
 so a commit whose own gate is still running is published by its own push alone,
 after its gate has answered.
@@ -29521,6 +29544,12 @@ a held batch is settled first
 (`held_commit_settle.rs`),
 and one whose lock still stands is left with `Handled::Held` and `Recovery::Hold`,
 because dropping it would take a commit the person made and kept.
+A batch whose branch decision finds a Git process that moves the branch still running is left the same way,
+and the words for both name both reasons,
+because the answer does not say which of them held it:
+a reference lock on the branch stands,
+or a Git process that moves the branch still runs,
+and the next command or landing that finds neither decides it.
 A held batch whose settlement finished every obligation of it
 is reported as `Handled::Finished` with `Recovery::Finish`,
 so the person who asked what became of it reads that it finished,

@@ -209,8 +209,12 @@ async fn what_the_person_can_do(
         Err(why) => return could_not_be_asked(why.as_str()),
     };
     let work: std::path::PathBuf = work_directory(item.git_dir.as_path());
-    let blocked = blocked_verdicts(work.as_path());
+    // What: The undecided records are read before the refused ones, as the push's own job reads them.
+    // Why:  A gate writes its refusal into the held record and its durable verdict record before it gives the held record up
+    //       (`work_item_holding.rs`, `service_handoff.rs`), so a refusal between these two reads is still in one list;
+    //       reading the refused list first could miss a commit the gate refuses before the undecided read.
     let undecided: Vec<String> = undecided_commits(work.as_path(), item.branch_ref.as_str());
+    let blocked = blocked_verdicts(work.as_path());
     let mut said: Vec<u8> = Vec::new();
     let prepared = prepare_push_awaiting(
         git,

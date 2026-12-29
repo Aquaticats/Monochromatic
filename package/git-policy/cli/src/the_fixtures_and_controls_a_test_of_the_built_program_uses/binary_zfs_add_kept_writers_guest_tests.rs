@@ -307,6 +307,70 @@ fn a_folder_made_at_the_restore_holds_an_ignored_file_and_a_new_file() {
 }
 
 #[test]
+fn a_write_below_an_inherited_untracked_folder_is_set_aside_and_named() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-inherited";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let inherited_folder: PathBuf = fixture.root.join("inherited-folder");
+    std::fs::create_dir_all(inherited_folder.as_path()).expect("the source folder");
+    std::fs::write(inherited_folder.join("unchanged.txt"), b"unchanged\n")
+        .expect("the unchanged source file");
+    std::fs::write(inherited_folder.join("changed.txt"), b"from the source\n")
+        .expect("the changed source file");
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-inherited-release");
+    let child: Child = hold_at_restore(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let new_bytes: &[u8] = b"my new file below an inherited folder\n";
+    let changed_bytes: &[u8] = b"my edit of an inherited file\n";
+    std::fs::write(slot.join("inherited-folder/new.txt"), new_bytes)
+        .expect("the new file is saved");
+    std::fs::write(slot.join("inherited-folder/changed.txt"), changed_bytes)
+        .expect("the inherited edit is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !slot.join("inherited-folder/new.txt").exists(),
+        "the clean removed the new file after it was set aside: {stderr}"
+    );
+    assert!(
+        !slot.join("inherited-folder/changed.txt").exists(),
+        "the clean removed the changed file after it was set aside: {stderr}"
+    );
+    assert!(
+        !slot.join("inherited-folder/unchanged.txt").exists(),
+        "the unchanged inherited file is removed by the clean: {stderr}"
+    );
+    let kept_new: String =
+        kept_path_in(&stderr, "inherited-folder/new.txt").expect("the line names the new file");
+    assert_eq!(
+        std::fs::read(kept_new.as_str()).ok().as_deref(),
+        Some(new_bytes)
+    );
+    let kept_changed: String = kept_path_in(&stderr, "inherited-folder/changed.txt")
+        .expect("the line names the changed file");
+    assert_eq!(
+        std::fs::read(kept_changed.as_str()).ok().as_deref(),
+        Some(changed_bytes)
+    );
+    assert!(
+        kept_path_in(&stderr, "unchanged.txt").is_none(),
+        "an unchanged inherited file is not set aside: {stderr}"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _folder_gone: std::io::Result<()> = std::fs::remove_dir_all(inherited_folder.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
 fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
     if !guest() {
         return;
