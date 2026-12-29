@@ -215,7 +215,7 @@ impl TheProgramsOwnPartOfARepair for TheLookServedByThisProgram {
 /// ```ts
 /// const isNotAnAbsoluteDirectory = (directory) => !isAbsolute(directory) || directory === '';
 /// ```
-fn is_not_an_absolute_directory(directory: &PathBuf) -> bool {
+fn is_not_an_absolute_directory(directory: &Path) -> bool {
     return !directory.is_absolute() || directory.as_os_str().is_empty();
 }
 
