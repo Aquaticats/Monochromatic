@@ -73,7 +73,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 // ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{TheWorktreeToProve,
-//           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
+//           check_clean_for_a_removal, check_clean_for_a_removal_by_content_counting};` imports
 //           the two faces of the proof a removal makes before it destroys a worktree.
 // Why:      The destroy answers for the same files Git's unforced removal answers
 //           for, so the same two proofs decide it here.
@@ -85,7 +85,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal,
-    check_clean_for_a_removal_by_content,
+    check_clean_for_a_removal_by_content_counting,
 };
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held;` imports the
 //           directories a removal holds open, with the identities it proved.
@@ -175,6 +175,7 @@ pub trait RemoveOperations {
         common_dir: &Path,
     ) -> Result<(), String>;
     /// The proof of the same state that settles by reading a file whatever its stat data cannot vouch for,
+    /// answering how many tracked files it read,
     /// or the reason it is not proven;
     /// a stand-in proves nothing by content,
     /// so a state it refuses stays refused.
@@ -183,7 +184,7 @@ pub trait RemoveOperations {
         _request: &RemoveRequest<'_>,
         _admin: &Path,
         _common_dir: &Path,
-    ) -> Result<(), String> {
+    ) -> Result<u64, String> {
         return Err(String::from(
             "this stand-in proves no file by content, so the state stays unproven",
         ));
@@ -314,8 +315,8 @@ impl RemoveOperations for LinuxOperations {
         request: &RemoveRequest<'_>,
         admin: &Path,
         common_dir: &Path,
-    ) -> Result<(), String> {
-        return match check_clean_for_a_removal_by_content(
+    ) -> Result<u64, String> {
+        return match check_clean_for_a_removal_by_content_counting(
             request.context,
             &TheWorktreeToProve {
                 root: request.plan.target.as_path(),
@@ -323,7 +324,7 @@ impl RemoveOperations for LinuxOperations {
                 common_dir,
             },
         ) {
-            Ok(()) => Ok(()),
+            Ok(files_read) => Ok(files_read),
             Err(refusal) => Err(refusal.reason),
         };
     }

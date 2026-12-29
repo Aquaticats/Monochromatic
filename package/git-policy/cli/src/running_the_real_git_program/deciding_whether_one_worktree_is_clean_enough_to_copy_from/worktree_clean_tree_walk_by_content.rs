@@ -41,6 +41,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
     CleanRefusal,
+    CleanRefusalKind,
     StatEntry,
     StatVerdict,
     file_changed,
@@ -92,10 +93,33 @@ pub fn tree_differs_from_index_by_content(
     indexed: &[IndexEntry],
     index_time: (u32, Option<u32>),
 ) -> Option<CleanRefusal> {
-    return match tree_fields_at_index_time(target, entries, indexed, index_time) {
+    return match tree_fields_at_index_time_within(target, entries, indexed, index_time, None) {
         Ok(_fields) => None,
         Err(refusal) => Some(refusal),
     };
+}
+
+/// What:
+///  The same walk within `read_limit` bytes of content reads in all,
+///  answering how many files it read.
+/// Why:
+///  A removal bounds the bytes its content proof reads;
+///  past the bound it refuses so the removal goes to Git instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function treeDiffersFromIndexByContentWithin(target, entries, indexed, indexTime, readLimit): number; // throws the reason
+/// ```
+pub(crate) fn tree_differs_from_index_by_content_within(
+    target: &ContentTarget<'_>,
+    entries: &[StatEntry],
+    indexed: &[IndexEntry],
+    index_time: (u32, Option<u32>),
+    read_limit: Option<u64>,
+) -> Result<u64, CleanRefusal> {
+    let (_fields, files_read): (Vec<StatFields>, u64) =
+        tree_fields_at_index_time_within(target, entries, indexed, index_time, read_limit)?;
+    return Ok(files_read);
 }
 
 /// What:
@@ -122,7 +146,9 @@ pub fn tree_fields_by_content(
     indexed: &[IndexEntry],
     index_seconds: u32,
 ) -> Result<Vec<StatFields>, CleanRefusal> {
-    return tree_fields_at_index_time(target, entries, indexed, (index_seconds, None));
+    let (fields, _files_read): (Vec<StatFields>, u64) =
+        tree_fields_at_index_time_within(target, entries, indexed, (index_seconds, None), None)?;
+    return Ok(fields);
 }
 
 /// What:
@@ -136,12 +162,13 @@ pub fn tree_fields_by_content(
 /// ```ts
 /// const fields = treeFieldsAtIndexTime(target, entries, indexed, [seconds, nanos]);
 /// ```
-fn tree_fields_at_index_time(
+fn tree_fields_at_index_time_within(
     target: &ContentTarget<'_>,
     entries: &[StatEntry],
     indexed: &[IndexEntry],
     index_time: (u32, Option<u32>),
-) -> Result<Vec<StatFields>, CleanRefusal> {
+    read_limit: Option<u64>,
+) -> Result<(Vec<StatFields>, u64), CleanRefusal> {
     let (index_seconds, index_nanos) = index_time;
     let tick: Option<u64> = match index_nanos {
         Some(_) => coarse_tick_nanos(),
@@ -175,7 +202,9 @@ fn tree_fields_at_index_time(
         )));
     };
     let mut fields: Vec<StatFields> = Vec::with_capacity(entries.len());
-    for (entry, committed) in entries.iter().zip(indexed) {
+    let mut needed: Vec<(usize, u64)> = Vec::new();
+    let mut planned_bytes: u64 = 0;
+    for (position, (entry, committed)) in entries.iter().zip(indexed).enumerate() {
         if entry.path != committed.path {
             return Err(CleanRefusal::unreadable(String::from(
                 "the index entries and their stat data are not the same files",
@@ -210,17 +239,54 @@ fn tree_fields_at_index_time(
             StatVerdict::Unproven(_)
                 if proven_earlier_in_the_same_second(&now, &entry.stored, index_time, tick) => {}
             StatVerdict::Unproven(_reason) => {
-                let place: Place<'_> = Place {
-                    directory,
-                    parents,
-                    name: name.as_os_str(),
-                };
-                judge.agrees(&place, entry, committed.id.as_slice(), index_seconds)?;
+                let size: u64 = metadata.len();
+                planned_bytes = planned_bytes.saturating_add(size);
+                needed.push((position, size));
             }
         }
         fields.push(now);
     }
-    return Ok(fields);
+    if let Some(limit) = read_limit
+        && planned_bytes > limit
+    {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::ContentUnproven,
+            format!(
+                "the {} files whose stat fields prove nothing hold {planned_bytes} bytes, more than the {limit}-byte limit of a removal's content proof",
+                needed.len()
+            ),
+        ));
+    }
+    let mut files_read: u64 = 0;
+    for (position, _size) in needed {
+        let entry: &StatEntry = &entries[position];
+        let committed: &IndexEntry = &indexed[position];
+        let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
+        let Ok(names) = plain_components(Path::new(OsStr::from_bytes(entry.path.as_slice())))
+        else {
+            return Err(CleanRefusal::unreadable(format!(
+                "{shown} is not a plain path"
+            )));
+        };
+        let Some((name, parents)) = names.split_last() else {
+            return Err(CleanRefusal::unreadable(format!(
+                "{shown} is not a plain path"
+            )));
+        };
+        let Some(directory) = directory_of(&mut chain, parents) else {
+            return Err(file_changed(format!(
+                "{shown} is missing from the worktree or reached through a link"
+            )));
+        };
+        let place: Place<'_> = Place {
+            directory,
+            parents,
+            name: name.as_os_str(),
+        };
+        judge.agrees(&place, entry, committed.id.as_slice(), index_seconds)?;
+        files_read += 1;
+    }
+    return Ok((fields, files_read));
 }
 
 /// What:

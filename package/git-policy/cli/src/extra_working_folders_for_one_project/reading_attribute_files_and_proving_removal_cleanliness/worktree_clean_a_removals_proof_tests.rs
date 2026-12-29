@@ -162,7 +162,7 @@ fn stock_gits_removal_of_the_plain_twin(twins: &Twins) -> std::process::Output {
 ///  The two faces judge the same state by two settles,
 ///  and a state the cheap face refuses on its stat data is the one the content face settles,
 ///  so a control reads both and says which refused.
-fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<(), CleanRefusal>) {
+fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<u64, CleanRefusal>) {
     let places: TheWorktreeToProve<'_> = TheWorktreeToProve {
         root: twins.slot.as_path(),
         git_dir: twins.registration.as_path(),
@@ -170,7 +170,7 @@ fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<(), CleanRef
     };
     return (
         check_clean_for_a_removal(&git_context(), &places),
-        check_clean_for_a_removal_by_content(&git_context(), &places),
+        check_clean_for_a_removal_by_content_counting(&git_context(), &places),
     );
 }
 

@@ -73,7 +73,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     record_destroyed,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
-use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::cell::RefCell;
@@ -3005,8 +3005,8 @@ impl RemoveOperations for ProvingAndHanding {
         request: &RemoveRequest<'_>,
         admin: &Path,
         common_dir: &Path,
-    ) -> Result<(), String> {
-        return check_clean_for_a_removal_by_content(
+    ) -> Result<u64, String> {
+        return check_clean_for_a_removal_by_content_counting(
             request.context,
             &TheWorktreeToProve {
                 root: request.plan.target.as_path(),
@@ -3128,8 +3128,7 @@ fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
         &[("MONOCHROMATIC_VERBOSE", OsStr::new("true"))],
         &[],
         || {
-            let (root, repo, worktree) =
-                racy_plain_worktree("remove-content-same-size-edit");
+            let (root, repo, worktree) = racy_plain_worktree("remove-content-same-size-edit");
             let file: PathBuf = worktree.join("tracked.txt");
             let before: std::fs::Metadata =
                 std::fs::metadata(file.as_path()).expect("the tracked file");
@@ -3177,7 +3176,11 @@ fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
             );
             let refused: std::process::Output = git_output(
                 repo.as_path(),
-                &["worktree", "remove", worktree.to_str().expect("a UTF-8 path")],
+                &[
+                    "worktree",
+                    "remove",
+                    worktree.to_str().expect("a UTF-8 path"),
+                ],
             );
             assert_eq!(
                 refused.status.code(),
@@ -3231,8 +3234,7 @@ fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
                     worktree.to_str().expect("a UTF-8 fixture path"),
                 ],
             );
-            let canonical: PathBuf =
-                std::fs::canonicalize(worktree.as_path()).expect("canonical");
+            let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
             age(repo.join(".git/worktrees/wt/index").as_path());
             let common: PathBuf =
                 std::fs::canonicalize(repo.join(".git")).expect("common directory");

@@ -272,39 +272,50 @@ pub fn remove_with(
     if !request.plan.force
         && !continuation.resuming
         && !cut_off
-        && let Err(reason) =
+        && let Err(_stat_reason) =
             operations.check_clean(request, registration.admin.as_path(), request.common_dir)
     {
-        if foreign.is_empty() {
-            if plain_handover
-                && let Some(report) =
-                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
-                        request.context,
-                        request.common_dir,
-                        target,
-                        registration.admin.as_path(),
-                    )
-            {
-                return RemoveOutcome::Refused(report);
-            }
-            debug(
-                TAG,
-                format!(
-                    "{} is not proven clean ({reason}); Git decides",
-                    target.display()
+        if foreign.is_empty()
+            && plain_handover
+            && let Some(report) =
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
+                    request.context,
+                    request.common_dir,
+                    target,
+                    registration.admin.as_path(),
                 )
-                .as_str(),
-            );
-            return RemoveOutcome::LeftToGit;
+        {
+            return RemoveOutcome::Refused(report);
         }
         // The state a worktree is in the moment it was added makes the stat fields of its entries prove nothing, by Git's own
         // racy rule (a whole-second modification time that is not older than the index's), and the proof then refuses a tree
         // Git itself finds unchanged. Git settles such an entry by comparing it with the commit, and so does this program's own
         // proof that reads the files: the state is proven the same way this repository proves a conversion's tree, and no
         // worktree is removed on a cleanliness that was never proven.
-        match operations.check_clean_by_content(request, registration.admin.as_path(), request.common_dir) {
-            Ok(()) => debug(TAG, format!("the stat fields of {} proved nothing and its files are the ones the index names; the proof holds by content", target.display()).as_str()),
+        match operations.check_clean_by_content(
+            request,
+            registration.admin.as_path(),
+            request.common_dir,
+        ) {
+            Ok(files_read) => {
+                let noun: &str = if files_read == 1 { "file" } else { "files" };
+                debug(
+                    TAG,
+                    format!("the stat fields of {} proved nothing; the content of {files_read} {noun} was read and equals the index; the proof holds by content", target.display()).as_str(),
+                );
+            }
             Err(by_content) => {
+                if foreign.is_empty() {
+                    debug(
+                        TAG,
+                        format!(
+                            "{} is not proven clean ({by_content}); Git decides",
+                            target.display()
+                        )
+                        .as_str(),
+                    );
+                    return RemoveOutcome::LeftToGit;
+                }
                 return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::refusal_beside_a_volume(request, target, &registration, foreign.as_slice(), continuation, by_content.as_str());
             }
         }
