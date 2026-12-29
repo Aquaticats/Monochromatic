@@ -13,6 +13,7 @@ import {
   ADD_FAMILY_MODULE_NAMES,
   ADD_SUITE_MAIN_MODULE,
   ADD_SUITE_MODULES,
+  isMeasurementOnlyTestName,
 } from './the-add-suite-selected-modules.ts';
 import {
   partitionAddSuiteTests,
@@ -252,6 +253,21 @@ export function addSuitePlanOf({
     ...((suiteOnly === undefined) ? {} : { only: suiteOnly, }),
   },);
   /**
+   Whether a suite-only word asked for a measurement-only module, because a measurement runs only when named.
+   */
+  const asksForMeasurement = (suiteOnly !== undefined)
+    && narrowedNames.some(function measurement(name: string,): boolean {
+      return isMeasurementOnlyTestName(name,);
+    },);
+  /**
+   The narrowed names without a measurement-only module unless the word asked for one.
+   */
+  const selectedNames = asksForMeasurement
+    ? narrowedNames
+    : narrowedNames.filter(function notMeasurement(name: string,): boolean {
+      return !isMeasurementOnlyTestName(name,);
+    },);
+  /**
    The add-family names this plan keeps when joined modules are not selected for this run.
    */
   const addFamilyNames = new Set(ADD_FAMILY_MODULE_NAMES,);
@@ -259,9 +275,11 @@ export function addSuitePlanOf({
    Every selected name this run keeps: the add family and the account arm always, and joined modules only where asked.
    */
   const names = includeJoined
-    ? narrowedNames
-    : narrowedNames.filter(function addFamilyOnly(name: string,): boolean {
-      return (name === ACCOUNT_TEST_NAME) || addFamilyNames.has(selectedModuleOf(name,),);
+    ? selectedNames
+    : selectedNames.filter(function addFamilyOnly(name: string,): boolean {
+      return (name === ACCOUNT_TEST_NAME)
+        || addFamilyNames.has(selectedModuleOf(name,),)
+        || (asksForMeasurement && isMeasurementOnlyTestName(name,));
     },);
   /**
    Whether the delegated-account test is among the selected names and therefore needs its own share.

@@ -4,6 +4,10 @@
 //        step reads and the one test runner the prebuilt archive and the in-guest build each start.
 
 import {
+  join,
+} from 'node:path';
+
+import {
   addPool,
   sweepPool,
 } from './fixture.remove-the-guests-own-pool.ts';
@@ -108,6 +112,14 @@ export const OTHER_GUEST_GRAMMAR_CHECKOUT: string = `${OTHER_GUEST_ROOT}/grammar
  The pool the doctor module makes and reads.
  */
 export const OTHER_GUEST_DOCTOR_POOL: string = 'zfsdoctorfixture';
+
+/**
+ The wrapper's own source tree this checkout holds, which the step 22 measurement copies into its checkout.
+ */
+export const STEP22_WORKLOAD: string = join(
+  import.meta.dirname,
+  '../../../../package/git-policy/cli/src',
+);
 
 //endregion The step 10 arm's own paths
 
@@ -241,6 +253,11 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_STEP21_POOL=zfsstep21`,
     `CLI_GIT_ZFS_STEP21_SBIN=${sbin}`,
     `CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout`,
+    `CLI_GIT_ZFS_STEP22_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_STEP22_POOL=zfsstep22`,
+    `CLI_GIT_ZFS_STEP22_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout`,
+    `CLI_GIT_ZFS_STEP22_WORKLOAD=${STEP22_WORKLOAD}`,
     `CLI_GIT_ZFS_SWEEP_POOL=${OTHER_GUEST_POOL}`,
     `CLI_GIT_ZFS_SWEEP_SBIN=${sbin}`,
     ...step19GuestEnvironmentWords(hostname,),

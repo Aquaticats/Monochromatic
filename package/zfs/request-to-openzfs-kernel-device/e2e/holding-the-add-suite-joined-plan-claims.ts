@@ -11,6 +11,9 @@ import {
   moduleCacheMissLine,
 } from './preparing-the-module-cache-on-this-machine.ts';
 import {
+  joinedModuleEnvironmentWords,
+} from './the-step-10-arm-paths.ts';
+import {
   hold,
 } from './the-claims-a-check-holds.ts';
 
@@ -19,6 +22,47 @@ import {
  save, and the restart job's restore and save.
  */
 const EXPECTED_CACHE_KEY_LINES = 6;
+
+/**
+ The full nextest name of the step 22 measurement test.
+ */
+const MEASUREMENT_TEST_NAME = 'zfs_step_22_measurement::the_step_22_guest_measurements';
+
+/**
+ A fake archive list naming the add family, one joined module and the step 22 measurement.
+ */
+const MEASUREMENT_PLAN_LIST = JSON.stringify({
+  'rust-suites': {
+    'pkg::native_binary': {
+      testcases: {
+        'zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts': {},
+        'zfs_adoption_guest::a_joined_test': {},
+        [MEASUREMENT_TEST_NAME]: {},
+      },
+    },
+  },
+},);
+
+/**
+ A plan when the list and word make one, or nothing when the plan refuses them.
+
+ @param options - plan inputs
+
+ @returns the plan or nothing
+ */
+function planOrNothing(options: {
+  readonly listJson: string;
+  readonly suiteOnly?: string;
+  readonly includeJoined?: boolean;
+},) {
+  try {
+    return addSuitePlanOf(options,);
+  }
+  catch (error) {
+    console.log(String(error,),);
+    return undefined;
+  }
+}
 
 /**
  Whether the ordinary manual plan keeps only the add family and the joined plan gives each joined module its own share.
@@ -258,6 +302,67 @@ async function workflowCacheShape(): Promise<boolean> {
  ```
  */
 export async function holdTheJoinedPlanClaims(): Promise<void> {
+  /**
+   The plan the step 22 measurement word makes on the workflow's joined path.
+   */
+  const measurementPlan = planOrNothing({
+    listJson: MEASUREMENT_PLAN_LIST,
+    suiteOnly: 'zfs_step_22_measurement',
+    includeJoined: true,
+  },);
+  /**
+   The environment words the step 22 measurement module reads.
+   */
+  const measurementWords = joinedModuleEnvironmentWords({
+    module: 'zfs_step_22_measurement',
+    hostname: 'a-guest',
+    sbin: '/opt/openzfs-2.4.4/sbin',
+  },);
+  hold({
+    claim: 'the zfs_step_22_measurement word gives that module alone with its own variables',
+    holds: (measurementPlan?.shares.length === 1)
+      && (measurementPlan.shares[0]?.module === 'zfs_step_22_measurement')
+      && (measurementPlan.names.length === 1)
+      && (measurementPlan.names[0] === MEASUREMENT_TEST_NAME)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_GUEST=a-guest',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_POOL=zfsstep22',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout',)
+      && measurementWords.some(function hasWorkload(word: string,): boolean {
+        return word.startsWith('CLI_GIT_ZFS_STEP22_WORKLOAD=',);
+      },),
+  },);
+  /**
+   Every plan without the word: the nightly joined run, the joined word, the ordinary manual run and another module's word.
+   */
+  const plansWithoutWord = [
+    planOrNothing({
+      listJson: MEASUREMENT_PLAN_LIST,
+      includeJoined: true,
+    },),
+    planOrNothing({
+      listJson: MEASUREMENT_PLAN_LIST,
+      includeJoined: true,
+      suiteOnly: 'joined-modules',
+    },),
+    planOrNothing({ listJson: MEASUREMENT_PLAN_LIST, },),
+    planOrNothing({
+      listJson: MEASUREMENT_PLAN_LIST,
+      includeJoined: true,
+      suiteOnly: 'zfs_adoption_guest',
+    },),
+  ];
+  hold({
+    claim: 'without the zfs_step_22_measurement word the archive holds the measurement test and no share holds it',
+    holds: plansWithoutWord.every(function withoutMeasurement(plan): boolean {
+      return (plan !== undefined)
+        && plan.wholeNames.includes(MEASUREMENT_TEST_NAME,)
+        && (!plan.names.includes(MEASUREMENT_TEST_NAME,))
+        && plan.shares.every(function notMeasurement(share: { readonly module: string },): boolean {
+          return share.module !== 'zfs_step_22_measurement';
+        },);
+    },),
+  },);
   hold({
     claim: 'an ordinary manual plan keeps the add family only and the joined plan gives each joined module its own share',
     holds: joinedPlanSplit(),
