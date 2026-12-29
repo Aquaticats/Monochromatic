@@ -6,7 +6,7 @@
 //!  The restore may leave `git read-tree --reset -u` out when the copy already holds the commit's tree,
 //!  but only when the reset would write nothing and would leave the same index:
 //!  a marked entry or a resolve-undo record is dropped or renewed by the reset,
-//!  and the cache tree is rebuilt when invalid or absent.
+//!  and the cache tree is rebuilt when it is absent or has no valid part.
 //!  The two Git questions are the two tracked checks the proof asks after the reset,
 //!  so asking them before it trusts nothing new;
 //!  any other answer,
@@ -35,8 +35,11 @@ use std::path::Path;
 ///  Whether an entry carries a flag the reset would change or the index an extension the reset would drop or renew.
 /// Why:
 ///  The reset leaves an assume-unchanged or skip-worktree entry in place but drops intent-to-add and unmerged entries,
-///  drops a resolve-undo record and rebuilds an invalid or absent cache tree;
-///  the reset runs whenever the index may not come out byte for byte as it stands.
+///  drops a resolve-undo record and rebuilds an absent or wholly outdated cache tree;
+///  the reset runs whenever an entry would not come out as it stands.
+///  A cache tree outdated in part does not count:
+///  a commit or a merge in the main checkout leaves one nearly always,
+///  and Git computes those parts again at its next write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,14 +108,17 @@ pub(super) fn the_index_forces_the_reset(
     };
     let mut pending: Vec<&CacheTree> = vec![tree];
     while let Some(node) = pending.pop() {
-        if node.entry_count < 0 || node.id.len() != hash_length {
-            return true;
+        // What: one valid part answers for the whole cache tree.
+        // Why:  every commit and merge outdates the folders above the paths it touched, Git computes those again at its
+        //       next write, and no entry depends on them; only a cache tree without a valid part is worth the reset.
+        if node.entry_count >= 0 {
+            return node.id.len() != hash_length;
         }
         for (_name, child) in &node.subtrees {
             pending.push(child);
         }
     }
-    return false;
+    return true;
 }
 
 /// What:

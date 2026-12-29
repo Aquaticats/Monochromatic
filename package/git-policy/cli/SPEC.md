@@ -1781,7 +1781,9 @@ and restored to what Git's checkout makes,
 and says nothing about left-out changes because there are none.
 The restore leaves its `git read-tree --reset -u` out when the copy already holds the requested commit:
 after the clean and the content settle removed nothing,
-no entry carries a flag or the index an extension the reset would change,
+no entry carries a flag or the index an extension the reset would change
+(a cache tree that a commit or a merge outdated in part does not count,
+because Git computes those parts again and no entry depends on them),
 and `git diff-index --cached --quiet <commit>` and `git diff-files --quiet` both answer 0;
 the proof then checks the untracked files,
 and any other answer or failed question runs the reset and the whole proof as before,

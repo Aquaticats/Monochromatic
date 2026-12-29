@@ -1431,7 +1431,8 @@ fn a_restore_ends_at_the_clean_it_cannot_finish() {
 }
 
 /// What:
-///  A clean source repository with one committed `.gitignore` and `a.txt`,
+///  A clean source repository with a committed `.gitignore`,
+///  `a.txt` and `folder/b.txt`,
 ///  a linked worktree checked out at that commit,
 ///  and the source and target a restore of that worktree is told about.
 /// Why:
@@ -1446,6 +1447,8 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
     let repo: PathBuf = repository(root, "source");
     std::fs::write(repo.join(".gitignore"), b"ignored/\n").expect("the ignore rule");
     std::fs::write(repo.join("a.txt"), b"first\n").expect("the tracked file");
+    std::fs::create_dir(repo.join("folder")).expect("the tracked folder");
+    std::fs::write(repo.join("folder/b.txt"), b"second\n").expect("the file in the folder");
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
     let commit: String = commit_of(repo.as_path(), "HEAD");
@@ -1634,6 +1637,116 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
             .any(|start| return start.ends_with("diff-files --quiet")),
         "the files were asked against the index: {starts:?}"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  Stage other bytes for each path and then the commit's bytes again,
+///  and answer how many parts of the index's cache tree are valid and how many are outdated afterwards.
+/// Why:
+///  Git marks the folders above a staged path outdated and leaves the entries equal to the commit,
+///  which is the state a commit or a merge leaves in the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [path, bytes] of paths) { stage(path, 'other'); stage(path, bytes); }
+/// return countOfValidAndOutdatedParts(readIndex(worktree));
+/// ```
+fn outdate_the_cache_tree_above(
+    worktree: &Path,
+    admin: &Path,
+    paths: &[(&str, &[u8])],
+) -> (usize, usize) {
+    for (path, bytes) in paths {
+        std::fs::write(worktree.join(path), b"other bytes\n").expect("the other bytes");
+        git(worktree, &["add", "--", path]);
+        std::fs::write(worktree.join(path), bytes).expect("the commit's bytes");
+        git(worktree, &["add", "--", path]);
+    }
+    let index: Vec<u8> = std::fs::read(admin.join("index")).expect("the worktree's index");
+    let full = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(
+        index.as_slice(),
+        20,
+    )
+    .expect("the index parses");
+    let mut valid: usize = 0;
+    let mut outdated: usize = 0;
+    let mut pending = vec![full.cache_tree.as_ref().expect("a cache tree")];
+    while let Some(node) = pending.pop() {
+        if node.entry_count < 0 {
+            outdated += 1;
+        } else {
+            valid += 1;
+        }
+        for (_name, child) in &node.subtrees {
+            pending.push(child);
+        }
+    }
+    return (valid, outdated);
+}
+
+/// What:
+///  A cache tree that is outdated in part leaves the reset out.
+/// Why:
+///  Every commit and merge in the main checkout outdates the folders above the paths it touched,
+///  so a restore that asked for a wholly valid cache tree would run the reset for nearly every add,
+///  although no entry differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(outdateTheCacheTreeAbove(worktree, ['a.txt'])).toEqual([1, 1]);
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(0);
+/// ```
+#[test]
+fn a_cache_tree_outdated_in_part_leaves_the_reset_out() {
+    let root: PathBuf = fixture("restore-skip-reset-cache-tree");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    let parts: (usize, usize) = outdate_the_cache_tree_above(
+        worktree.as_path(),
+        target.admin.as_path(),
+        &[("a.txt", b"first\n")],
+    );
+    assert_eq!(
+        parts,
+        (1, 1),
+        "the root is outdated and the folder is valid"
+    );
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 0, "the reset is left out");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the tracked file"),
+        b"first\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A cache tree without one valid part takes the reset.
+/// Why:
+///  Git then reads every folder of the commit again at each question,
+///  and the reset renews the whole cache tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(outdateTheCacheTreeAbove(worktree, ['a.txt', 'folder/b.txt'])).toEqual([0, 2]);
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// ```
+#[test]
+fn a_cache_tree_outdated_throughout_takes_the_reset() {
+    let root: PathBuf = fixture("restore-reset-cache-tree");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    let parts: (usize, usize) = outdate_the_cache_tree_above(
+        worktree.as_path(),
+        target.admin.as_path(),
+        &[("a.txt", b"first\n"), ("folder/b.txt", b"second\n")],
+    );
+    assert_eq!(parts, (0, 2), "no part is valid");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
     remove(root.as_path());
 }
 
