@@ -128,6 +128,18 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::files_and_pr
 /// import { requirePrograms } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_test::require_programs;
+/// One thread's counts.
+/// What:
+///     `threads_of` lists every thread a process has,
+///     each with its number and the name the kernel keeps.
+/// Why:
+///     The keeper thread is found by the name the server gave it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { threadsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_times::threads_of;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -172,12 +184,6 @@ use std::time::SystemTime;
 /// // Built in: `Date.now()` already counts from it.
 /// ```
 use std::time::UNIX_EPOCH;
-
-/// How long the test waits after a link's window is closed before it sends the next link:
-/// the server frees the window a moment after it hid it,
-/// and then looks at its memory,
-/// which must not fall into the next link's time.
-const SETTLING: Duration = Duration::from_millis(300);
 
 /// What:
 ///     The files one link opened.
@@ -347,6 +353,131 @@ fn finished_record(
 }
 
 /// What:
+///     The number of the traced server's thread that keeps its pages in memory,
+///     or nothing before that thread exists.
+/// Why:
+///     Only a running thread has the counters the test waits on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keeperThreadOf(server: number): number | undefined;
+/// ```
+fn keeper_thread_of(server: u32) -> Option<u32> {
+    // `for thread in threads_of(server)` walks each thread the server has; `thread.name` is its kernel name.
+    for thread in threads_of(server) {
+        if thread.name == "pages in memory" {
+            // What:     `Some(thread.thread)` is the present case of `Option` ("a value or nothing"), holding the
+            //           thread's number. `u32` is an unsigned 32 bit number, the sibling of `u64` and `usize`.
+            // Why:      A thread's number fits a process id, which the kernel writes as 32 bits.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return thread.thread;
+            // ```
+            return Some(thread.thread);
+        }
+    }
+    // `None` is the absent case of `Option`.
+    return None;
+}
+
+/// What:
+///     How many times the thread `thread` went to sleep on its own since it started,
+///     as `/proc/<thread>/status` counts it,
+///     or nothing when the thread is gone.
+/// Why:
+///     A thread that took a message and finished its pass has slept once more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function voluntarySleepsOf(thread: number): number | undefined;
+/// ```
+fn voluntary_sleeps_of(thread: u32) -> Option<u64> {
+    // What:     `std::fs::read_to_string(...)` reads the thread's status text. `let Ok(...) = ... else` takes the
+    //           text or leaves with nothing.
+    // Why:      A thread that ended has no status file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = tryRead(`/proc/${thread}/status`); if (status === undefined) return undefined;
+    // ```
+    let Ok(status) = std::fs::read_to_string(format!("/proc/{thread}/status")) else {
+        return None;
+    };
+    // `status.lines()` walks each line; `line.strip_prefix("...:")` lends what follows the label.
+    for line in status.lines() {
+        // `if let Some(text) = ...` runs the block when the line starts with that label.
+        if let Some(text) = line.strip_prefix("voluntary_ctxt_switches:") {
+            // What:     `.trim()` takes the spaces around the number; `.parse::<u64>()` reads it as an unsigned
+            //           64 bit number; `.ok()` turns the answer into "a number or nothing".
+            // Why:      `/proc` writes the count as text, and it only grows.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return Number.parseInt(text.trim(), 10);
+            // ```
+            return text.trim().parse::<u64>().ok();
+        }
+    }
+    return None;
+}
+
+/// What:
+///     Whether the thread `thread` stands still waiting for its next message,
+///     as its kernel wait channel names a futex.
+/// Why:
+///     A pass waits for a helper's answer on a pipe,
+///     which has another wait channel;
+///     once the pass is over,
+///     the thread waits on its channel again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitsForItsNextMessage(thread: number): boolean;
+/// ```
+fn waits_for_its_next_message(thread: u32) -> bool {
+    // What:     `std::fs::read_to_string` reads the wait channel; `.is_ok_and(f)` is "it could be read and `f`
+    //           says yes of it".
+    // Why:      A thread that ended has none, and then it is not waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (tryRead(`/proc/${thread}/wchan`) ?? '').includes('futex');
+    // ```
+    return std::fs::read_to_string(format!("/proc/{thread}/wchan"))
+        .is_ok_and(|channel| return channel.contains("futex"));
+}
+
+/// What:
+///     Waits until the traced server `server` has a thread that keeps its pages in memory,
+///     and answers that thread's number.
+/// Why:
+///     The server starts the thread during its start-up,
+///     and the test needs its number before the first window closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForKeeperThread(session: PickerSession, server: number): number;
+/// ```
+fn wait_for_keeper_thread(
+    session: &PickerSession,
+    server: u32,
+) -> u32 {
+    // `let mut keeper: Option<u32> = None;` holds the thread's number once it exists.
+    let mut keeper: Option<u32> = None;
+    wait_for(
+        "the traced server's thread that keeps its pages in memory",
+        &session.kwin,
+        || {
+            keeper = keeper_thread_of(server);
+            return keeper.is_some();
+        },
+    );
+    // `.expect(text)` takes the number out of the present case or stops the test with the text.
+    return keeper.expect("the wait for the keeper thread ended with its number");
+}
+
+/// What:
 ///     Starts a server under `strace`,
 ///     shows one link to warm it up and then `count` links,
 ///     each client under `strace` too,
@@ -389,6 +520,7 @@ pub fn trace_links(
     wait_for("the traced server to listen", &session.kwin, || {
         return session.listening_server() == Some(server.id());
     });
+    let keeper = wait_for_keeper_thread(session, server.id());
     // What:     `Vec::new()` collects each link's span of time and client record; `for number in 0..=count` counts
     //           from zero up to and including `count`.
     // Why:      Link zero warms the server up: its first window reads fonts once.
@@ -435,6 +567,17 @@ pub fn trace_links(
         let shown = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .expect("a clock after 1970");
+        // What:     `voluntary_sleeps_of(keeper)` reads how many times the keeper thread slept before this link
+        //           ended; `.expect` stops the test when the thread is gone.
+        // Why:      Once the window closes the thread wakes, makes its pass and sleeps again; a greater count while
+        //           it waits for its next message says the pass finished before the next link starts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sleepsBefore = voluntarySleepsOf(keeper)!;
+        // ```
+        let sleeps_before =
+            voluntary_sleeps_of(keeper).expect("the keeper thread's count of its own sleeps");
         client.kill().expect("end the client");
         client.wait().expect("wait for the client's end");
         wait_for(
@@ -444,8 +587,15 @@ pub fn trace_links(
                 return written_since(&server_log, from).contains("window closed");
             },
         );
-        // `std::thread::sleep` waits.
-        std::thread::sleep(SETTLING);
+        wait_for(
+            "the traced server's pages keeper to finish its pass after the traced link closed",
+            &session.kwin,
+            || {
+                // `.unwrap_or(sleeps_before)` keeps the old count while the status file cannot be read.
+                let sleeps = voluntary_sleeps_of(keeper).unwrap_or(sleeps_before);
+                return sleeps > sleeps_before && waits_for_its_next_message(keeper);
+            },
+        );
         // `(a, b, c)` is a triple, a tuple.
         spans.push((
             started,

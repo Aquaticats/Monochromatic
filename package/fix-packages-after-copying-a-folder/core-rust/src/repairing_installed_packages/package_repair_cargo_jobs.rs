@@ -27,9 +27,12 @@ use crate::repairing_installed_packages::package_repair_cargo_one_workspace::{
     CargoTool,
     Done,
     repair_workspace_awaiting,
-    timed_read_workspace_awaiting,
+    timed_read_workspace_failure_awaiting,
 };
-use crate::repairing_installed_packages::package_repair_cargo_workspaces::Workspace;
+use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
+    Workspace,
+    WorkspaceReadFailure,
+};
 use crate::repairing_installed_packages::package_repair_command_finding_the_program::find_program;
 /// Import the steps one repair measures,
 /// so each job writes its own step's time into the repair's one list.
@@ -63,13 +66,13 @@ pub(super) struct ReadWorkspaceJob {
     pub(super) steps: StepTimesMeasured,
 }
 
-impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, String>> for ReadWorkspaceJob {
+impl ConcurrentAwaitingWork<PathBuf, Result<Workspace, WorkspaceReadFailure>> for ReadWorkspaceJob {
     fn run<'a>(
         &'a self,
         directory: &'a PathBuf,
-    ) -> Pin<Box<dyn Future<Output = Result<Workspace, String>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Workspace, WorkspaceReadFailure>> + Send + 'a>> {
         return Box::pin(async move {
-            return timed_read_workspace_awaiting(
+            return timed_read_workspace_failure_awaiting(
                 "cargoMetadataWorktree",
                 &self.tool,
                 directory.as_path(),

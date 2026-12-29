@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const stops = await whereThePushStopsAwaiting(git, branchRef, upstream, verdicts, undecided);
+//! const stops = await whereThePushStopsAwaiting(git, branchRef, destinationTrackingRef, verdicts, undecided);
 //! ```
 
 /// The verdicts the post-commit gates kept.
@@ -130,12 +130,12 @@ async fn awaiting_holds(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function whereThePushStopsAwaiting(git, branchRef, upstream, verdicts, undecided): Promise<WhereThePushStops>;
+/// async function whereThePushStopsAwaiting(git, branchRef, destinationTrackingRef, verdicts, undecided): Promise<WhereThePushStops>;
 /// ```
 pub async fn where_the_push_stops_awaiting(
     git: &PushGit,
     branch_ref: &str,
-    upstream: Option<&str>,
+    destination_tracking_ref: Option<&str>,
     verdicts: &[BlockedVerdict],
     undecided: &[String],
 ) -> WhereThePushStops {
@@ -143,7 +143,7 @@ pub async fn where_the_push_stops_awaiting(
     for one in &mut judged {
         one.on_the_branch = awaiting_holds(git, branch_ref, one.verdict.commit.as_str()).await;
         if wants_the_published_answer(one) {
-            one.published = match upstream {
+            one.published = match destination_tracking_ref {
                 Some(of) => awaiting_holds(git, of, one.verdict.commit.as_str()).await,
                 None => Some(false),
             };

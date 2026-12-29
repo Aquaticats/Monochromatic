@@ -86,6 +86,7 @@ pub async fn push_once_awaiting(
     let PushReady {
         pushed_ref,
         upstream,
+        destination_tracking_ref,
         sent,
         stop,
         pinned,
@@ -127,7 +128,11 @@ pub async fn push_once_awaiting(
     //  (`push_tracking_ref_repair.rs`). Nothing a person asked for waits on it: the push is over.
     let mut note: String = String::new();
     if attempt.exit_code == 0
-        && let Some(of) = pushed_tracking_ref(upstream.as_deref(), &sent, pushed_ref.as_str())
+        && let Some(of) = pushed_tracking_ref(
+            destination_tracking_ref.as_deref(),
+            &sent,
+            pushed_ref.as_str(),
+        )
     {
         // The reference is written by its full name: the name a branch's upstream is answered with, `origin/main`, is no ref.
         let full: String =

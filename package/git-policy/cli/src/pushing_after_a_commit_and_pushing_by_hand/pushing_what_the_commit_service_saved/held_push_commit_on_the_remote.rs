@@ -1,6 +1,6 @@
 //! What:
 //!  Whether Git's own record of a remote-tracking reference says a commit has reached it:
-//! the branch's upstream for a held push,
+//! the remote-tracking reference of the branch's push destination for a held push,
 //! and any remote-tracking reference for a failing push's record.
 //! Why:
 //!  A push record is held until the post-commit gate approves it,
@@ -8,16 +8,19 @@
 //! Every command then says the commit is held while `git status` shows it on the remote,
 //! so the line and Git disagree for as long as the record exists.
 //! The record is settled here,
-//! on the proof that Git already holds the commit in the branch's upstream ref;
+//! on the proof that Git already holds the commit in the branch's push destination's reference;
 //! a failure record is about a commit that may have reached another branch's remote-tracking ref,
 //! including one whose branch was deleted,
-//! so its question lists every remote-tracking reference.
+//! so its question lists every remote-tracking reference,
+//! because only the safety of that commit counts.
 //!
 //! Proof:
 //! a command asks no remote.
 //! The question is put to the local repository alone:
-//! `<branch>@{upstream}` names the remote-tracking ref the branch's pushes update,
-//! and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it;
+//! the push settings name the branch the service sends to (under `push.default=simple` a branch tracking
+//! another name goes to its own name on its push remote),
+//! and the remote-tracking reference of that destination is asked with
+//! `git merge-base --is-ancestor <commit> <that ref>`;
 //! `git for-each-ref --contains <commit> refs/remotes` asks whether any remote-tracking reference holds it.
 //! A remote-tracking ref can lag the remote (a push whose reference update was refused still delivered the commits,
 //! and a ref that was never fetched says nothing),
@@ -34,6 +37,14 @@
 //! const there = onTheRemote(git, cwd, 'refs/heads/main', commit); // 'there' | 'not-there' | 'unknown'
 //! ```
 
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_by_push_default::tracking_ref_of_push;
+/// Import the settings read from Git's configuration listing for a push's destination.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
+    PushSettings,
+    default_branch_of_remote_head,
+    names_a_remote,
+    push_settings_from_listing_bytes,
+};
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -69,7 +80,7 @@ pub enum OnTheRemote {
 /// interface RemoteRecord { onTheRemote(reference: string, commit: string): OnTheRemote }
 /// ```
 pub trait RemoteRecord {
-    /// Whether the commit is in Git's record of `reference`'s upstream ref.
+    /// Whether the commit is in Git's record of the remote-tracking ref of `reference`'s push destination.
     fn on_the_remote(
         &self,
         reference: &str,
@@ -140,42 +151,45 @@ pub struct GitRemoteRecord<'a> {
 }
 
 /// What:
-///  The remote-tracking ref a branch's pushes update,
+///  The remote-tracking ref the service's push of the branch updates,
 /// as `<remote>/<branch>`,
 /// or nothing when the branch has no upstream or Git cannot name it.
 /// Why:
-///   `@{upstream}` is Git's own answer,
-/// so a branch whose upstream was never set is not guessed at from the settings,
-/// and the answer is the ref the wrapper's own push plan asks about (`auto_push_awaiting::plan_named_push_awaiting`).
+///   The push settings name the branch the service sends to,
+///  so the answer is the same destination the push plan asks about
+///  (`auto_push_awaiting::plan_named_push_awaiting`),
+///  also when the branch's own upstream is another branch's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const upstreamOf = (git, cwd, short) => git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', `${short}@{upstream}`]).trim() || undefined;
+/// const pushTrackingRef = (git, cwd, short) => trackingRefOfPush(`refs/heads/${short}`, settingsFromConfigListing(git(['config', '--list', '-z', '--show-scope'])));
 /// ```
-fn upstream_of(
+fn push_tracking_ref(
     record: &GitRemoteRecord<'_>,
     short: &str,
 ) -> Option<String> {
-    let request: GitRequest = GitRequest::new(
-        record.cwd,
-        &[
-            "rev-parse",
-            "--abbrev-ref",
-            "--symbolic-full-name",
-            format!("{short}@{{upstream}}").as_str(),
-        ],
-    );
+    let request: GitRequest =
+        GitRequest::new(record.cwd, &["config", "--list", "-z", "--show-scope"]);
     let output = run_git(record.context, &request).ok()?;
     if output.code != Some(0) {
         return None;
     }
-    let named: String = String::from_utf8_lossy(output.stdout.as_slice())
-        .trim()
-        .to_string();
-    if named.is_empty() {
-        return None;
+    let mut settings: PushSettings =
+        push_settings_from_listing_bytes(output.stdout.as_slice(), short)?;
+    if names_a_remote(settings.push_remote.as_str()) {
+        let reference: String = format!("refs/remotes/{}/HEAD", settings.push_remote);
+        let asking: GitRequest =
+            GitRequest::new(record.cwd, &["symbolic-ref", "--quiet", reference.as_str()]);
+        if let Ok(answer) = run_git(record.context, &asking) {
+            settings.remote_default_branch = default_branch_of_remote_head(
+                answer.code,
+                answer.stdout.as_slice(),
+                settings.push_remote.as_str(),
+            );
+        }
     }
-    return Some(named);
+    let branch_ref: String = format!("refs/heads/{short}");
+    return tracking_ref_of_push(branch_ref.as_str(), &settings);
 }
 
 /// What:
@@ -232,10 +246,10 @@ impl RemoteRecord for GitRemoteRecord<'_> {
         let Some(short) = reference.strip_prefix("refs/heads/") else {
             return OnTheRemote::Unknown;
         };
-        let Some(upstream) = upstream_of(self, short) else {
+        let Some(destination) = push_tracking_ref(self, short) else {
             return OnTheRemote::Unknown;
         };
-        return contains(self, upstream.as_str(), commit);
+        return contains(self, destination.as_str(), commit);
     }
 
     fn on_a_remote_tracking_reference(

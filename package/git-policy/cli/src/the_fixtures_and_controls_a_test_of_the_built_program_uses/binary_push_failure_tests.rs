@@ -442,14 +442,13 @@ fn a_skipped_service_push_keeps_an_earlier_failure() {
 
 /// What:
 ///  A branch made from `origin/main`,
-///  committed to and skipped by the automatic push,
+///  committed to and skipped by the automatic push because `push.default` is `nothing`,
 ///  then merged into `main` and pushed:
 ///  the commit is on `refs/remotes/origin/main`,
 ///  so the next command prints no notice and the record is gone.
 /// Why:
 ///  This is the observed state of 2026-12-29:
-///  the branch tracked `main`,
-///  so the service skipped its push,
+///  the service had skipped the branch's push,
 ///  and the commit became reachable from `origin/main` through the merge;
 ///  the notice must not say a commit exists only on this computer when a remote has it.
 #[test]
@@ -469,6 +468,12 @@ fn a_skipped_push_record_of_a_commit_origin_main_has_is_not_shown_on_the_next_co
             linked.to_str().expect("UTF-8"),
             "origin/main",
         ],
+    );
+    // The setting under which the automatic push sends no branch, so the skip is recorded.
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["config", "push.default", "nothing"],
     );
     let own: PathBuf = linked_git_dir(&setup, linked.as_path());
     setup.service.serve(&setup.fixture, own.as_path());

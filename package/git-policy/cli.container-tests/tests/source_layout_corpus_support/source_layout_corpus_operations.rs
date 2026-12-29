@@ -240,10 +240,6 @@ pub(super) fn outcome_of(
             let library: &str = child["library"].as_str().expect("library is a string");
             return repair_outcome(dir, library);
         }
-        "repairLiveLibraryTests" => {
-            let library: &str = child["library"].as_str().expect("library is a string");
-            return repair_outcome(repository, library);
-        }
         "placingsOfFilesNamed" => {
             let names: Vec<String> = strings_of(&child["names"]);
             return match placings_of_files_named(repository, &names) {

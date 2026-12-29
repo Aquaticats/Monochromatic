@@ -448,6 +448,7 @@ fn word_records_at(
     // if (parsed && remote.onARemoteTrackingReference(parsed.commit) === 'there') { unlink(path); return []; }
     // ```
     if let Some(read) = &parsed
+        && read.kind.says_the_commit_may_be_on_no_remote()
         && remote.on_a_remote_tracking_reference(read.commit) == OnTheRemote::There
     {
         let _removed = std::fs::remove_file(path);
