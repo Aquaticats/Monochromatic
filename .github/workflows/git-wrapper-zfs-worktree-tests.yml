@@ -344,6 +344,9 @@ jobs:
           nproc || true
           df -h / || true
           cat /etc/os-release
+          echo "user=$(id -un) uid=$(id -u)"
+          sudo --non-interactive -- bash -ec '
+          set -eu
           root=/var/lib/zfs-restart-probe-root
           rm --recursive --force "$root"
           mkdir --parents "$root/etc" "$root/var" "$root/run" "$root/tmp" "$root/root" "$root/opt" "$root/home" "$root/proc" "$root/sys" "$root/dev" "$root/usr"
@@ -366,4 +369,4 @@ jobs:
           podman exec restart-probe systemctl list-units --type=service --no-pager | head -5
           podman stop restart-probe
           podman rm --force restart-probe
-          podman rmi --force localhost/none 2>/dev/null || true
+          '
