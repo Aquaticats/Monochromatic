@@ -4740,6 +4740,229 @@ fn a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
     return repo;
 }
 
+/// The twelve lines of `one.txt` as the open merge leaves them,
+/// with one further line of the person's own.
+fn lines_of_one_with_person_edit() -> String {
+    let mut text: String = String::new();
+    for line in 1..=12 {
+        if line == 2 {
+            text.push_str("one.txt line 2 other\n");
+        } else if line == 3 {
+            text.push_str("one.txt line 3 person\n");
+        } else {
+            text.push_str(format!("one.txt line {line}\n").as_str());
+        }
+    }
+    return text;
+}
+
+/// The one line of the person's own further edit of `staged.txt`.
+const PERSON_EDIT_LINE: &str = "one.txt line 3 person\n";
+
+/// What:
+///  Save the second merge beside the open merge and end that open merge as the arm names.
+/// Why:
+///  Both endings of the open merge are the same save followed by one command,
+///  and one helper keeps each arm's setup and its assertions readable.
+fn save_the_second_merge_and_end_the_open_merge(
+    fixture: &Fixture,
+    repo: &Path,
+    recorded: bool,
+    concluded: bool,
+) -> String {
+    let mut command: Command =
+        wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
+    let saved: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(
+        saved.code,
+        Some(0),
+        "recorded={recorded}, concluded={concluded}: the merge is saved beside the open one: {said}"
+    );
+    assert!(
+        said.contains("has not concluded, so this merge is saved on refs/cli-git/kept/"),
+        "recorded={recorded}, concluded={concluded}: the line names the saved merge: {said}"
+    );
+    if concluded {
+        std::fs::write(repo.join("conflict.txt"), b"resolved\n")
+            .expect("the conclusion's resolution");
+        git(fixture, repo, &["add", "--", "conflict.txt"]);
+        git(fixture, repo, &["commit", "--quiet", "--no-edit"]);
+    } else {
+        let aborted: Observed = run_direct(fixture, repo, &["merge", "--abort"]);
+        assert_eq!(
+            aborted.code,
+            Some(0),
+            "recorded={recorded}, concluded={concluded}: the open merge is aborted: {}",
+            String::from_utf8_lossy(aborted.stderr.as_slice())
+        );
+    }
+    return side_ref_of(&said);
+}
+
+/// What:
+///  A person's own further edit of the path the open merge staged,
+///  made before the second merge's capture,
+///  survives the open merge's conclusion or abort,
+///  and a staged edit is carried back by the saved merge when the open merge is aborted.
+/// Why:
+///  The capture drops only what equals what the open merge left;
+///  a layer the person changed on top of it is theirs and must not be dropped.
+#[test]
+fn a_persons_further_edit_before_the_capture_survives_the_open_merges_end() {
+    for recorded in [false, true] {
+        for staged_edit in [false, true] {
+            for concluded in [false, true] {
+                // Real Git refuses to abort a merge over an unstaged edit on a path the merge changed.
+                if !concluded && !staged_edit {
+                    continue;
+                }
+                let label: String =
+                    format!("merge-open-edit-before-{recorded}-{staged_edit}-{concluded}");
+                let fixture: Fixture = fixture(label.as_str());
+                let repo: PathBuf =
+                    a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
+                        &fixture, recorded,
+                    );
+                std::fs::write(repo.join("staged.txt"), lines_of_one_with_person_edit())
+                    .expect("the person's edit");
+                if staged_edit {
+                    git(&fixture, repo.as_path(), &["add", "--", "staged.txt"]);
+                }
+                let _side: String = save_the_second_merge_and_end_the_open_merge(
+                    &fixture,
+                    repo.as_path(),
+                    recorded,
+                    concluded,
+                );
+                let looked: Observed =
+                    run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+                let told: String = String::from_utf8_lossy(looked.stderr.as_slice()).into_owned();
+                assert_eq!(
+                    looked.code,
+                    Some(0),
+                    "recorded={recorded}, staged={staged_edit}, concluded={concluded}: the next command settles the saved merge: {told}"
+                );
+                let content: String =
+                    std::fs::read_to_string(repo.join("staged.txt")).expect("the person's file");
+                assert!(
+                    content.contains(PERSON_EDIT_LINE),
+                    "recorded={recorded}, staged={staged_edit}, concluded={concluded}: the person's edit survives: {content} {told}"
+                );
+                assert!(!repo.join(".git/MERGE_HEAD").exists());
+                let status: String = porcelain(&fixture, repo.as_path());
+                if concluded && staged_edit {
+                    assert!(
+                        !status.contains("staged.txt"),
+                        "recorded={recorded}, staged={staged_edit}, concluded={concluded}: the staged edit is in the merged branch: {status} {told}"
+                    );
+                }
+                if !concluded && staged_edit {
+                    assert!(
+                        status.contains("M  staged.txt"),
+                        "recorded={recorded}, staged={staged_edit}, concluded={concluded}: the saved merge carries the staged edit back: {status} {told}"
+                    );
+                }
+                assert_eq!(
+                    std::fs::read_to_string(repo.join("person.txt")).expect("the person file"),
+                    "person edit\n",
+                    "recorded={recorded}, staged={staged_edit}, concluded={concluded}: the person's other edit survives: {told}"
+                );
+                git(
+                    &fixture,
+                    repo.as_path(),
+                    &["fsck", "--strict", "--no-dangling"],
+                );
+                remove_settled(&fixture);
+            }
+        }
+    }
+}
+
+/// What:
+///  A person's own further edit of `staged.txt`,
+///  staged or unstaged,
+///  made after the open merge is concluded or aborted and before the next command lands the saved merge,
+///  survives in every ending,
+///  and the saved merge is kept on its side reference instead of writing over it.
+/// Why:
+///  The capture no longer holds the path the open merge left,
+///  so a later edit stands as bytes newer than the capture;
+///  recovery keeps them and names the saved merge rather than replacing them.
+#[test]
+fn a_persons_further_edit_after_the_open_merge_ends_survives_every_ending() {
+    for recorded in [false, true] {
+        for concluded in [false, true] {
+            for staged_edit in [false, true] {
+                let label: String =
+                    format!("merge-open-edit-after-{recorded}-{concluded}-{staged_edit}");
+                let fixture: Fixture = fixture(label.as_str());
+                let repo: PathBuf =
+                    a_checkout_where_the_open_merge_stages_a_path_the_second_merge_changes(
+                        &fixture, recorded,
+                    );
+                let _side: String = save_the_second_merge_and_end_the_open_merge(
+                    &fixture,
+                    repo.as_path(),
+                    recorded,
+                    concluded,
+                );
+                std::fs::write(repo.join("staged.txt"), lines_of_one_with_person_edit())
+                    .expect("the person's edit");
+                if staged_edit {
+                    git(&fixture, repo.as_path(), &["add", "--", "staged.txt"]);
+                }
+                let looked: Observed =
+                    run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+                let told: String = String::from_utf8_lossy(looked.stderr.as_slice()).into_owned();
+                assert_eq!(
+                    looked.code,
+                    Some(0),
+                    "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the next command keeps the person's edit: {told}"
+                );
+                let content: String =
+                    std::fs::read_to_string(repo.join("staged.txt")).expect("the person's file");
+                assert!(
+                    content.contains(PERSON_EDIT_LINE),
+                    "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the person's edit survives: {content} {told}"
+                );
+                let status: String = porcelain(&fixture, repo.as_path());
+                if staged_edit {
+                    assert!(
+                        status.contains("M  staged.txt"),
+                        "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the staged edit stays staged: {status} {told}"
+                    );
+                } else {
+                    assert!(
+                        status.contains(" M staged.txt"),
+                        "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the unstaged edit stays unstaged: {status} {told}"
+                    );
+                }
+                assert!(
+                    !kept_refs(&fixture, repo.as_path()).is_empty(),
+                    "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the saved merge stays on its side reference: {told}"
+                );
+                assert_eq!(
+                    records_in(
+                        repo.join(".git/monochromatic-git-policy-cli-merges")
+                            .as_path()
+                    ),
+                    Vec::<PathBuf>::new(),
+                    "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the record settles: {told}"
+                );
+                assert!(!repo.join(".git/MERGE_HEAD").exists());
+                git(
+                    &fixture,
+                    repo.as_path(),
+                    &["fsck", "--strict", "--no-dangling"],
+                );
+                remove_settled(&fixture);
+            }
+        }
+    }
+}
+
 /// What:
 ///  A second merge beside an open merge whose index holds an unmerged path and a staged path the second merge changes
 ///  is saved and landed by the next command after the first merge is concluded or after it is aborted,
@@ -4821,6 +5044,22 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
                 "feature text\n",
                 "recorded={recorded}, concluded={concluded}: the feature is in the checkout: {told}"
             );
+            assert_eq!(
+                std::fs::read_to_string(repo.join("staged.txt")).expect("the staged file"),
+                lines_of_one_at(11, "feature"),
+                "recorded={recorded}, concluded={concluded}: the aborted merge's bytes do not come back: {told}"
+            );
+            let status: String = porcelain(&fixture, repo.as_path());
+            assert!(
+                !status.contains("staged.txt"),
+                "recorded={recorded}, concluded={concluded}: nothing is staged at staged.txt: {status} {told}"
+            );
+            for line in status.lines() {
+                assert!(
+                    line.starts_with(' '),
+                    "recorded={recorded}, concluded={concluded}: nothing is staged that the person did not stage: {status} {told}"
+                );
+            }
             assert_eq!(
                 std::fs::read_to_string(repo.join("person.txt")).expect("the person file"),
                 "person edit\n",
