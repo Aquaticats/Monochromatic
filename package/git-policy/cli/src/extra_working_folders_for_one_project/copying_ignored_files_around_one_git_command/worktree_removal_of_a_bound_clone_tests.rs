@@ -11,6 +11,9 @@ use super::*;
 use super::super::worktree_removal_checking_under_the_claim::the_refusals_under_the_claim;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use std::cell::Cell;
+use std::rc::Rc;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
