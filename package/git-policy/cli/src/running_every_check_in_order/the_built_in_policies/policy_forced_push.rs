@@ -83,10 +83,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 };
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::{
-    from_global_options,
-    without_repository_selection,
-};
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     common_directory,
@@ -237,9 +234,8 @@ where
         },
     };
     let starting: &Path = start_directory.unwrap_or(cwd.as_path());
-    let mut repository_prefix: Vec<OsString> =
-        without_repository_selection(original_prefix.as_slice());
-    repository_prefix.extend(from_global_options(starting, original_prefix.as_slice()));
+    let repository_prefix: Vec<OsString> =
+        after_the_directory_changes(starting, original_prefix.as_slice());
     context.global_prefix = repository_prefix.clone();
     if intent == PushIntent::BareNeedsConfigurationCheck {
         let Some(snapshot) = read_config_snapshot(&context, cwd.as_path()) else {

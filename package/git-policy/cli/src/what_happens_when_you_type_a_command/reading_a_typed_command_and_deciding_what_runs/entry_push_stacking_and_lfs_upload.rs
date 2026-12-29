@@ -61,10 +61,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::{
-    from_global_options,
-    without_repository_selection,
-};
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
     resolve_forwarded_command,
@@ -362,8 +359,7 @@ pub(crate) fn stack_if_push(
             .path()
             .map(|directory| return effective_directory(directory, global_prefix));
         let starting: &Path = start.path().unwrap_or(Path::new("."));
-        let mut repository_prefix: Vec<OsString> = without_repository_selection(global_prefix);
-        repository_prefix.extend(from_global_options(starting, global_prefix));
+        let repository_prefix: Vec<OsString> = after_the_directory_changes(starting, global_prefix);
         return Action::ForwardPush {
             forward: Box::new(PushForward {
                 real_git,

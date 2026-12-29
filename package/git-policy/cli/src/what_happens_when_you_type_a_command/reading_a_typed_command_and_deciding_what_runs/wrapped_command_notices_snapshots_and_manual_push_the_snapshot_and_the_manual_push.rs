@@ -33,10 +33,7 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 /// Import the directory the typed options end in.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
 /// Import the repository selection of a global prefix.
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::{
-    from_global_options,
-    without_repository_selection,
-};
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 /// Import the cause and the failure a manual push's discovery answers with.
 use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 use crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_each_update_of_one_typed_push::manual_push_lifecycle::{
@@ -298,12 +295,8 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
         },
     };
     let starting: &Path = checks.start_directory.path().unwrap_or(cwd.as_path());
-    let mut repository_prefix: Vec<OsString> =
-        without_repository_selection(context.global_prefix.as_slice());
-    repository_prefix.extend(from_global_options(
-        starting,
-        context.global_prefix.as_slice(),
-    ));
+    let repository_prefix: Vec<OsString> =
+        after_the_directory_changes(starting, context.global_prefix.as_slice());
     let git = PushGit {
         real_git: context.real_git,
         cwd,
