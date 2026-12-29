@@ -3160,7 +3160,7 @@ fn complete_the_typed_removal_under_the_claim(
 ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>{
     return std::thread::scope(|scope| {
         let (started_tx, started_rx) = std::sync::mpsc::channel();
-        let removal = scope.spawn(|| {
+        let removal = scope.spawn(move || {
             let cleanliness = ACleanlinessOfTheSlotFile;
             let request = a_typed_request(fixture, &cleanliness, force);
             let binding = the_fixture_binding(fixture);
