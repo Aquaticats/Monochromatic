@@ -11122,6 +11122,16 @@ of which the two that rewrite link layouts in place are the service's work whene
   its members,
   its `build_directory` and its `target_directory`;
   the same command in the source's counterpart workspace names the source's build directory.
+  When that command fails in the worktree,
+  the source's counterpart workspace is asked the same question once,
+  with the source and copy roots replaced by one placeholder in the failure words:
+  when it fails there with those same words,
+  the package is passed over with no notice,
+  and one line that only the verbose switch shows names the package and the reason,
+  so an add whose copy broke nothing does not tell the person to run a command that cannot help.
+  When Cargo reads the source's counterpart workspace and not the worktree's,
+  the notice stays,
+  and its `cargo clean --offline --package` command names the real members of that source workspace.
   When Cargo keeps the build directory outside the worktree and the worktree has none,
   the source's is cloned
   (`FICLONE` per file,

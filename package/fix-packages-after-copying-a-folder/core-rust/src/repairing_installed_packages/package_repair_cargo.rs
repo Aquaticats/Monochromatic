@@ -66,7 +66,14 @@ use crate::repairing_installed_packages::package_repair_cargo_concurrent::{
 /// which the caller's manifest directories lead to.
 use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
     Workspace,
+    WorkspaceReadFailure,
     distinct_workspaces,
+};
+/// Import what a package's failed metadata read asks of the source checkout,
+/// and the finding or journal line that answers it.
+use crate::repairing_installed_packages::package_repair_cargo_source_failure::{
+    FailedCopyRead,
+    finding_of_a_failed_copy_read_awaiting,
 };
 /// Import what the commit service is asked to fill,
 /// which the library the split gives the repair owns.
@@ -226,8 +233,15 @@ pub async fn repair_cargo_awaiting(
         program: cargo,
         limits: request.environment.limits(),
     };
+    // Real paths: Cargo names the workspace by its real path,
+    // and the worktree may be reached through a link.
+    let destination_root: PathBuf = match &real_destination {
+        Ok(real) => real.clone(),
+        // A worktree whose real path cannot be read is used as the caller named it.
+        Err(_cannot_be_resolved) => request.destination.to_path_buf(),
+    };
     let listed: Arc<[PathBuf]> = Arc::from(directories);
-    let mut read: Vec<Result<Workspace, String>> = Vec::new();
+    let mut read: Vec<Result<Workspace, WorkspaceReadFailure>> = Vec::new();
     for outcome in map_concurrent_awaiting(
         Arc::clone(&listed),
         workers,
@@ -249,7 +263,10 @@ pub async fn repair_cargo_awaiting(
         // A panic in the read and a failed read are both a failed read.
         read.push(match outcome {
             Ok(inner) => inner,
-            Err(reason) => Err(reason),
+            Err(reason) => Err(WorkspaceReadFailure {
+                reported: reason,
+                cargo_failure: None,
+            }),
         });
     }
     let mut findings: Vec<Finding> = Vec::new();
@@ -258,23 +275,23 @@ pub async fn repair_cargo_awaiting(
         // A panic in the read and a failed read are both a failed read.
         match outcome {
             Ok(workspace) => found.push(workspace),
-            Err(reason) => findings.push(Finding {
-                tool: Tool::Cargo,
-                outcome: Outcome::Failed {
-                    reason,
-                    run_instead: manual_command(directory.as_path(), &[String::from("<member>")]),
-                },
-                note: None,
-            }),
+            Err(failure) => {
+                let reported_finding: Option<Finding> =
+                    finding_of_a_failed_copy_read_awaiting(FailedCopyRead {
+                        tool: &tool,
+                        failure,
+                        directory: directory.as_path(),
+                        destination: request.destination,
+                        source: request.source,
+                    })
+                    .await;
+                if let Some(finding) = reported_finding {
+                    findings.push(finding);
+                }
+            }
         }
     }
     let workspaces: Arc<[Workspace]> = Arc::from(distinct_workspaces(found));
-    // Real paths: Cargo names the workspace by its real path, and the worktree may be reached through a link.
-    let destination_root: PathBuf = match &real_destination {
-        Ok(real) => real.clone(),
-        // A worktree whose real path cannot be read is used as the caller named it.
-        Err(_cannot_be_resolved) => request.destination.to_path_buf(),
-    };
     let repairer: RepairWorkspaceJob = RepairWorkspaceJob {
         tool,
         destination_root,
@@ -392,3 +409,8 @@ pub fn repair_cargo(
         }
     };
 }
+
+/// Report controls stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_cargo_tests.rs"]
+mod tests;

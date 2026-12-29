@@ -94,6 +94,29 @@ pub struct Workspace {
 }
 
 /// What:
+///  Why a `cargo metadata` read of one workspace could not answer.
+/// Why:
+///   The repair tells a package whose cargo metadata ran and failed apart from one whose read timed out or wrote
+///   unreadable output,
+///   because only the first asks whether the source checkout fails the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorkspaceReadFailure = { reported: string; cargoFailure?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkspaceReadFailure {
+    /// The words the repair reports for this failed read,
+    /// which name the directory and the run's end.
+    pub reported: String,
+    /// Cargo's own failure words when `cargo metadata` ended with a failure status,
+    /// or nothing for a timeout,
+    /// a ceiling,
+    /// a refused start or output that could not be read.
+    pub cargo_failure: Option<String>,
+}
+
+/// What:
 ///  Read the workspace out of `cargo metadata --no-deps --format-version 1` output.
 /// Why:
 ///   Only these four facts are used,
@@ -179,6 +202,29 @@ pub async fn read_workspace_awaiting(
     directory: &Path,
     limit: ToolLimits,
 ) -> Result<Workspace, String> {
+    return match read_workspace_failure_awaiting(cargo, directory, limit).await {
+        Ok(workspace) => Ok(workspace),
+        Err(failure) => Err(failure.reported),
+    };
+}
+
+/// What:
+///  `cargo metadata` in a directory,
+///  with the tool awaited on the runtime,
+///  and the failure kept apart so the repair sees whether cargo itself failed.
+/// Why:
+///   Only a cargo run that ended with a failure is asked the same question in the source checkout;
+///   a timeout or unreadable output has no source words to compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readWorkspaceFailureAwaiting(cargo: string, directory: string, limit: ToolLimits): Promise<{ ok: true; workspace: Workspace } | { ok: false; failure: WorkspaceReadFailure }>;
+/// ```
+pub async fn read_workspace_failure_awaiting(
+    cargo: &Path,
+    directory: &Path,
+    limit: ToolLimits,
+) -> Result<Workspace, WorkspaceReadFailure> {
     let arguments: Vec<OsString> = [
         "metadata",
         "--locked",
@@ -238,28 +284,43 @@ pub fn read_workspace(
 fn workspace_of_the_run(
     run: ToolRun,
     directory: &Path,
-) -> Result<Workspace, String> {
+) -> Result<Workspace, WorkspaceReadFailure> {
     return match run.end {
-        ToolEnd::Succeeded if !run.notes.is_empty() => Err(format!(
-            "cargo metadata in {} wrote output that could not be taken whole ({}), so it was not read",
-            directory.display(),
-            run.notes.join("; ")
-        )),
+        ToolEnd::Succeeded if !run.notes.is_empty() => Err(WorkspaceReadFailure {
+            reported: format!(
+                "cargo metadata in {} wrote output that could not be taken whole ({}), so it was not read",
+                directory.display(),
+                run.notes.join("; ")
+            ),
+            cargo_failure: None,
+        }),
         ToolEnd::Succeeded => {
-            parse_metadata(String::from_utf8_lossy(run.stdout.as_slice()).as_ref())
+            match parse_metadata(String::from_utf8_lossy(run.stdout.as_slice()).as_ref()) {
+                Ok(workspace) => Ok(workspace),
+                Err(reason) => Err(WorkspaceReadFailure {
+                    reported: reason,
+                    cargo_failure: None,
+                }),
+            }
         }
-        ToolEnd::Failed(reason) => Err(format!(
-            "cargo metadata in {} failed: {reason}",
-            directory.display()
-        )),
-        ToolEnd::TimedOut => Err(format!(
-            "cargo metadata in {} showed no sign of work for the quiet window and was stopped",
-            directory.display()
-        )),
-        ToolEnd::CeilingReached(ceiling) => Err(format!(
-            "cargo metadata in {} ran for {} seconds, the longest the wrapper lets one repair tool run, and was stopped with its whole process group",
-            directory.display(),
-            ceiling.as_secs()
-        )),
+        ToolEnd::Failed(reason) => Err(WorkspaceReadFailure {
+            reported: format!("cargo metadata in {} failed: {reason}", directory.display()),
+            cargo_failure: Some(reason),
+        }),
+        ToolEnd::TimedOut => Err(WorkspaceReadFailure {
+            reported: format!(
+                "cargo metadata in {} showed no sign of work for the quiet window and was stopped",
+                directory.display()
+            ),
+            cargo_failure: None,
+        }),
+        ToolEnd::CeilingReached(ceiling) => Err(WorkspaceReadFailure {
+            reported: format!(
+                "cargo metadata in {} ran for {} seconds, the longest the wrapper lets one repair tool run, and was stopped with its whole process group",
+                directory.display(),
+                ceiling.as_secs()
+            ),
+            cargo_failure: None,
+        }),
     };
 }
