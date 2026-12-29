@@ -97,13 +97,12 @@ pub(crate) fn move_the_branch(
             )
         };
         let _described = crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::detail(described);
-        let moved: Result<GitOutput, FailureCode> = run_words(
+        match run_words(
             &the.git,
             the.repository,
             moving.as_slice(),
             Some(transaction),
-        );
-        match moved {
+        ) {
             Ok(output) => output,
             // Git never started, so the branch did not move and nothing of this batch lands: what the batch took is given
             //  back, so no record of a landing that did not happen outlives it. A step ended at a ceiling keeps the commit
