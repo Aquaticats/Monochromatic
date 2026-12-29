@@ -3,6 +3,7 @@
 //!  caches,
 //! optionally the records of earlier runs,
 //! the stage container of another command,
+//! the folder a removal renamed aside for the service,
 //! and every directory that is another checkout.
 //! Why:
 //!  A worktree added from the main checkout should work at once,
@@ -32,6 +33,14 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     is_separator_byte,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+// What:     `is_a_leaving_name` recognizes the folder a removal renamed aside for the service.
+// Why:      A copy that took that ignored folder would carry files waiting for deletion into a new worktree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isALeavingName } from '../leaving_folder_name';
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 use std::path::{
     Path,
     PathBuf,
@@ -376,6 +385,15 @@ impl Prune {
         //  another worktree's ignored state, made while its own copy runs, and nothing names it in the new worktree.
         if names_a_private_stage(relative_path) {
             return true;
+        }
+        // A folder a removal renamed aside waits for the commit service to delete it, so no copy may carry it or its content
+        //  into another worktree whatever leave-out rule the copy uses.
+        for component in relative_path.split(is_separator_byte) {
+            if let Ok(name) = std::str::from_utf8(component)
+                && is_a_leaving_name(Path::new(name))
+            {
+                return true;
+            }
         }
         // A trash a wrapper command made and recorded is no state of the source either: what it holds is another add's left-out
         //  directory, and a copy that carried it would put a trash nothing names inside the new worktree. A directory below the

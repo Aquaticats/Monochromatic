@@ -80,6 +80,19 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     PLAIN_WORKTREE_DELETE_REFERENCE,
     plain_folder_identity_digest,
 };
+// What:     `work_directory`, `state_directory` and `FAILED` name the failed record of one plain folder's deletion.
+// Why:      A failed record stands for the next command's failed-work notice, which tells the person once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { workDirectory } from '../work_item_record';
+// import { stateDirectory, FAILED } from '../workItemStateDirectories';
+// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    state_directory,
+};
 use std::collections::HashSet;
 use std::fs::File;
 use std::path::{
@@ -255,6 +268,21 @@ pub(super) fn queue_the_delete_of_one_standing_leaving(
         return;
     }
     let plain: bool = leaving.item.branch_ref == PLAIN_WORKTREE_DELETE_REFERENCE;
+    if plain {
+        let failed_record: PathBuf =
+            state_directory(work_directory(common_dir).as_path(), FAILED).join(leaving.item.id());
+        if failed_record.is_file() {
+            debug(
+                TAG,
+                format!(
+                    "the failed record of {} stands for the next command's failed-work notice, so nothing here is queued",
+                    target.display()
+                )
+                .as_str(),
+            );
+            return;
+        }
+    }
     if leaving.tries >= MAX_TRIES {
         if plain {
             answer.said.push(format!(

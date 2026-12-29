@@ -150,7 +150,7 @@ fn a_clean_plain_worktree_for_a_killed_removal(name: &str) -> (Fixture, PathBuf,
 
 /// A kill at every file entry of a clean plain removal leaves a record the next unforced removal finishes,
 /// and an edit between the tries keeps the worktree.
-/// The fixture has no runtime directory,
+/// The fixture has no runtime directory and no home,
 /// so the hand-over cannot wake the service,
 /// puts the folder back and leaves the command to delete it entry by entry.
 #[test]
@@ -162,6 +162,7 @@ fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
             crate::support::wrapped(&fixture)
                 .current_dir(&repo)
                 .env_remove("XDG_RUNTIME_DIR")
+                .env_remove("HOME")
                 .env(DIES_AT_ENTRY, killed_at)
                 .args(["worktree", "remove", "../linked"]),
             b"",
@@ -203,6 +204,7 @@ fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
         crate::support::wrapped(&fixture)
             .current_dir(&repo)
             .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("HOME")
             .env(DIES_AT_ENTRY, "nested-file.txt")
             .args(["worktree", "remove", "../linked"]),
         b"",

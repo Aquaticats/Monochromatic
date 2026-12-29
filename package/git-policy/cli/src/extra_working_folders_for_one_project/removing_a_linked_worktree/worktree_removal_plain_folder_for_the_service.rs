@@ -211,10 +211,10 @@ fn delete_the_plain_folder_on_the_pool(state: PlainDeletion) -> Verdict {
         Some(actual),
     ) {
         Ok(Removal::Removed | Removal::Absent) => Verdict::Done,
-        Err(reason) => Verdict::Retry(format!(
-            "the folder {} cannot be removed ({reason})",
-            state.path.display()
-        )),
+        // What: the refusal names the entry and the operating system's own reason.
+        // Why:  a folder of another account or an immutable file stays refused on every try,
+        //       and the next command tells the person what stood in the way and the command that removes it by hand.
+        Err(reason) => Verdict::Failed(reason),
     };
 }
 
