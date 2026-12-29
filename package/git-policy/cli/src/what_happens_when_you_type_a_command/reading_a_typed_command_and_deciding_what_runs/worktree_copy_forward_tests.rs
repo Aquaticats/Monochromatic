@@ -167,7 +167,7 @@ fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out()
         destination.to_str().expect("utf8"),
     ]);
     let mut stderr: Vec<u8> = Vec::new();
-    super::worktree_copy_forward_settled_run::say_what_a_plain_add_copies(
+    crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_settled_run::say_what_a_plain_add_copies(
         &invocation,
         args.as_slice(),
         &mut stderr,
