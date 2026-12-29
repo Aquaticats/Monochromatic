@@ -488,6 +488,7 @@ pub(crate) fn hand_over_plain_removal(
 /// ```ts
 /// const hiddenPathOf = (parentPath, identity) => join(parentPath, deletingName(plainFolderId(identity)));
 /// ```
+#[cfg(test)]
 pub(crate) fn hidden_path_of(
     parent_path: &Path,
     identity: &ObjectId,

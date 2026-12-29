@@ -106,15 +106,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
     Phase,
     reach_transaction_phase,
 };
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsString;
 use std::fs::File;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///     The `ioprio_set(2)` selector that names the calling thread.
