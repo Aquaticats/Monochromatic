@@ -543,40 +543,7 @@ pub(crate) fn forget_kept(
     if record.worktree != worktree {
         return;
     }
-    remove_kept_record_file(path.as_path());
-}
-
-/// What:
-///  Drop the record of one worktree only while the file still holds the record that was read.
-/// Why:
-///  A sweep reads the records before a candidate pass writes new ones,
-///  and deleting by name would remove a newer statement another sweep or this one wrote for the same worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// forgetKeptIfItIsTheRecord(commonDir, recordRead); // rm only when the file still equals recordRead
-/// ```
-pub(crate) fn forget_kept_if_it_is_the_record(
-    common_dir: &Path,
-    record_read: &RememberedKept,
-) {
-    let path: PathBuf =
-        kept_retry_directory(common_dir).join(record_name(record_read.worktree.as_path()));
-    let Ok(text) = read_plain_text(path.as_path()) else {
-        return;
-    };
-    let Ok(standing) = decode(path.as_path(), text.as_str()) else {
-        return;
-    };
-    if standing != *record_read {
-        return;
-    }
-    remove_kept_record_file(path.as_path());
-}
-
-/// Remove the record file at a name already proven to hold one of this program's records.
-fn remove_kept_record_file(path: &Path) {
-    match std::fs::remove_file(path) {
+    match std::fs::remove_file(path.as_path()) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => {

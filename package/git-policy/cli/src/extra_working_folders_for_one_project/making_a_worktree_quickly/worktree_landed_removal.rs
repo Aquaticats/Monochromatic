@@ -153,8 +153,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepProgress;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::TellTheServiceOnce;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::retry_progress;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept;
@@ -317,10 +317,10 @@ pub(super) fn sweep_selected(
         let destination: String = on_main_branch
             .unwrap_or(sweep_destination.as_str())
             .to_owned();
-        // A candidate whose tip's maker cannot be told stays with that reason recorded,
-        // and later sweeps never retry it into a removal.
+        // Every candidate this pass answers for is marked examined,
+        // so the retry pass never examines it again.
+        examined_this_sweep.insert(one.worktree.clone());
         if let Some(reason) = kept_reasons.get(branch.as_str()).copied() {
-            examined_this_sweep.insert(one.worktree.clone());
             keep_candidate_for_a_tip(
                 TipKeptCandidate {
                     place,
@@ -351,10 +351,7 @@ pub(super) fn sweep_selected(
             },
             &mut sweep,
         ) {
-            Ok(true) => {
-                examined_this_sweep.insert(one.worktree.clone());
-                continue;
-            }
+            Ok(true) => continue,
             Ok(false) => {}
             Err(reason) => {
                 sweep.failed = Some(reason);
@@ -377,6 +374,7 @@ pub(super) fn sweep_selected(
                 tip,
             )
         {
+            examined_this_sweep.remove(one.worktree.as_path());
             continue;
         }
         if let Some(id) = sweep_id
@@ -388,7 +386,6 @@ pub(super) fn sweep_selected(
         control.before_worktree(one.worktree.as_path());
         // A branch whose tip moved after the merge landed it has work that began after that merge,
         // so the worktree stays with that reason: the service runs later than the merge and the person may have returned to it.
-        examined_this_sweep.insert(one.worktree.clone());
         let current: Option<String> =
             tip_of_branch(place.context, place.common_dir, branch.as_str());
         if current.as_deref() != Some(tip) {
@@ -453,7 +450,6 @@ pub(super) fn sweep_selected(
             OutcomeOfOne {
                 branch: branch.as_str(),
                 examined,
-                read_record: None,
             },
             &mut sweep,
         );
@@ -463,11 +459,7 @@ pub(super) fn sweep_selected(
     }
     // A worktree an earlier sweep kept is examined again by this later sweep,
     // with every guard the sweep uses now, and only after its original identity and landed tip still hold.
-    let progress: LandedSweepProgress<'_> = LandedSweepProgress {
-        control,
-        already_looked: &already_looked,
-        sweep_id,
-    };
+    let progress = retry_progress(control, &already_looked, sweep_id);
     retry_remembered(
         place,
         &told,

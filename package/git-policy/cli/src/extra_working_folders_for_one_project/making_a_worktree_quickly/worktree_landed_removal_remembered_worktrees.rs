@@ -19,11 +19,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     RememberedKept,
     landing_still_stands,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept_if_it_is_the_record;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_forgetting::forget_kept_if_it_is_the_record;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_examined_outcome::{
     OutcomeOfOne,
-    record_examined,
+    record_examined_after_retry,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_kept_record::keep_remembered_for_a_tip;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
@@ -328,14 +328,14 @@ pub(super) fn retry_remembered(
             &LinuxOperations,
             Some(remembered),
         );
-        record_examined(
+        record_examined_after_retry(
             place,
             one,
             OutcomeOfOne {
                 branch: remembered.branch.as_str(),
                 examined,
-                read_record: Some(remembered),
             },
+            remembered,
             sweep,
         );
     }

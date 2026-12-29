@@ -193,6 +193,23 @@ pub(crate) struct LandedSweepProgress<'a> {
     pub(crate) sweep_id: Option<&'a str>,
 }
 
+/// What:
+///  Build the stop request and progress one retry pass carries.
+/// Why:
+///  The fields stay together in one value while the sweep's caller does not list them one by one.
+///
+pub(crate) fn retry_progress<'a>(
+    control: &'a LandedSweepControl,
+    already_looked: &'a std::collections::HashSet<PathBuf>,
+    sweep_id: Option<&'a str>,
+) -> LandedSweepProgress<'a> {
+    LandedSweepProgress {
+        control,
+        already_looked,
+        sweep_id,
+    }
+}
+
 /// A worktree this sweep removed.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RemovedWorktree {

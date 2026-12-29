@@ -70,5 +70,11 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_landed_kept_retry_tip_reason",
     "why": "It writes and reads the optional tip-kept reason field of a kept-worktree retry record."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_landed_kept_retry_forgetting.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_landed_kept_retry_forgetting",
+    "why": "It forgets one kept-worktree retry record only while the file still holds the record a sweep read."
   }
 }
