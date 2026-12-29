@@ -29,7 +29,7 @@ import {
   type AddSuitePartLog,
 } from './the-add-suite-split-across-guests.ts';
 import {
-  resultNameOf,
+  resultNamesOfLog,
 } from './the-add-suite-result-rows.ts';
 import type {
   Options,
@@ -268,15 +268,7 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
   for (const part of parts) {
     if (part.text === undefined)
       continue;
-    for (const line of part.text
-      .split('\n',)) {
-      /**
-       The test a result row names, read from its marker because the row’s own words carry it.
-       */
-      const name = resultNameOf(line,);
-      if (name !== '')
-        ranNames.push(name,);
-    }
+    ranNames.push(...resultNamesOfLog(part.text,),);
   }
   /**
    Mismatches between rows and archive, thrown because a silent gap would read as a pass.

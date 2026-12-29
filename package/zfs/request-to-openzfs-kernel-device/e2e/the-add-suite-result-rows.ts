@@ -1,5 +1,7 @@
 // Reading result and START rows from one guest log and judging a test row.
 
+import { isSummaryLine, } from './the-add-suite-summary-lines.ts';
+
 //region Reading result rows
 
 /**
@@ -196,3 +198,49 @@ export function logHasPass({
 }
 
 //endregion Reading result rows
+
+//region Reading every result row of a log
+
+/**
+ Extract every test name that produced a result row in one nextest log.
+
+ @param text - one nextest log
+
+ @returns each test name a result row named, in log order
+
+ @example
+ ```ts
+ resultNamesOfLog('        PASS [   1.000s] (  1/1) pkg::native_binary zfs_add_guest::a');
+ ```
+ */
+export function resultNamesOfLog(text: string,): readonly string[] {
+  /**
+   Every test name a result row named, in log order.
+   */
+  const names: string[] = [];
+  /**
+   Whether the reader is between a summary line and the next run's start, where nextest repeats its failure rows.
+   */
+  let repeatingSummaryRows = false;
+  for (const line of text.split('\n',)) {
+    if (repeatingSummaryRows) {
+      if (!line.trimStart()
+        .startsWith('Starting ',))
+        continue;
+      repeatingSummaryRows = false;
+    }
+    if (isSummaryLine(line,)) {
+      repeatingSummaryRows = true;
+      continue;
+    }
+    /**
+     The test this result row names, empty for any other line.
+     */
+    const name = resultNameOf(line,);
+    if (name !== '')
+      names.push(name,);
+  }
+  return names;
+}
+
+//endregion Reading every result row of a log
