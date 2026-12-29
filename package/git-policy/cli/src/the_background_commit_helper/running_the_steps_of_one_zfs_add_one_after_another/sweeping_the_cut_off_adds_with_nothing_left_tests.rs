@@ -360,6 +360,56 @@ fn temporary_kept_lists_go_with_the_sweep_and_stay_while_a_writer_claims_its_slo
     remove(root.as_path());
 }
 
+/// A pool stand-in in front of which a second service sweeps the same repository,
+/// once,
+/// while the first one is asked about its first slot.
+struct PoolBesideASecondService {
+    common: PathBuf,
+    second: std::cell::RefCell<Option<Vec<String>>>,
+}
+
+impl PoolLook for PoolBesideASecondService {
+    fn object_is_absent(
+        &self,
+        _name: &str,
+    ) -> Result<bool, String> {
+        return Ok(true);
+    }
+
+    fn pool_is_readable(&self) -> Result<(), String> {
+        if self.second.borrow().is_none() {
+            let lines: Vec<String> =
+                sweep_cut_off_adds_with_nothing_left(self.common.as_path(), &empty_pool());
+            self.second.replace(Some(lines));
+        }
+        return Ok(());
+    }
+}
+
+/// A record that another service removed after this one listed it is not reported a second time.
+#[test]
+fn a_record_another_service_removed_since_the_listing_is_reported_once() {
+    let root: PathBuf = fixture("sweep-cut-off-gone-since-listed");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    plant_record(home.as_path(), "first-slot", ".capture");
+    plant_record(home.as_path(), "second-slot", ".capture");
+    let pool: PoolBesideASecondService = PoolBesideASecondService {
+        common: common.clone(),
+        second: std::cell::RefCell::new(None),
+    };
+    let own: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &pool);
+    let other: Vec<String> = pool
+        .second
+        .into_inner()
+        .expect("the second service swept in between");
+    assert_eq!(other.len(), 1, "{other:?}");
+    assert!(other[0].contains("second-slot"), "{other:?}");
+    assert_eq!(own.len(), 1, "{own:?} {other:?}");
+    assert!(own[0].contains("first-slot"), "{own:?}");
+    remove(root.as_path());
+}
+
 /// Two services sweeping the same repository at once both finish and the record goes once.
 #[test]
 fn two_services_at_once_both_finish_and_the_record_goes_once() {
