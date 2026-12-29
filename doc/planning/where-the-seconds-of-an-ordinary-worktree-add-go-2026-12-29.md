@@ -76,11 +76,11 @@ if a build started at once cannot reuse copied build state in the default target
 A step that can run beside another is the conversion fence's source read beside the fill,
 which keeps the answer and the kill states unchanged.
 
-The owner's reading of `add_fill.rs:271` onward is right:
+The coordinating session's reading of `add_fill.rs:271` onward is right:
 `the_restore_still_runs` asks only whether the private index or the copied `.git` still stands,
 never whether the source's HEAD tree equals the requested tree or whether the files hold it.
 All three logs print `Preparing worktree (detached HEAD 31f9d6ec542)`,
-the owner reports that commit as the main folder's own HEAD,
+the coordinating session reports that commit as the main folder's own HEAD,
 and the source line names two uncommitted paths,
 the first an untracked folder;
 the restore ran anyway.
@@ -470,7 +470,7 @@ matching the item from first `packageRepair` to final `packageRepair`.
 
 ### The restore when the clone already holds the requested tree
 
-The owner's reading is right.
+The coordinating session's reading is right.
 `the_restore_still_runs` (`add_fill_restore.rs:67` to `:77`) returns false only after the exchange,
 after the worktree's own index already stands,
 or when the exchange was prepared.
@@ -618,7 +618,7 @@ the wrapper stops on the first one and takes the dirty-source path
 which the dirty path runs for its changed paths,
 settles a racily clean entry by content as Git does
 (`worktree_clean_content.rs:350` to `:352`);
-the owner's read of that output in these adds is two untracked entries and no tracked change,
+the coordinating session's read of that output in these adds is two untracked entries and no tracked change,
 and the wrapper still sets `dirty` because it counts the untracked entries as changes.
 
 What it costs to read the content of exactly those files:
@@ -1114,10 +1114,10 @@ or at `origin/main` when the main folder's HEAD is that commit,
 meets (a) whenever the requested commit's tree equals the main HEAD tree;
 all three logged adds requested `31f9d6ec542`,
 the commit the branch started from,
-which the owner reports as the main folder's HEAD,
+which the coordinating session reports as the main folder's HEAD,
 and the source line names two uncommitted paths with an untracked folder first,
 so all three meet (a) and the tracked-file part of (b) once the racy file is content-checked,
-as the owner read Git's status to list no tracked change;
+as the coordinating session read Git's status to list no tracked change;
 (b) fails when the main folder has any tracked change against its HEAD,
 and (a) fails for an add at another commit or branch whose tree differs,
 which is every ordinary add of another commit.
@@ -1332,6 +1332,26 @@ but the person can already have read or built from the wrong bytes.
 What it gives up:
 the correctness of the tracked tree at the answer,
 and the guarantee that the slot at `phase=filled` is Git's own checkout of the commit.
+
+## What a merge leaves to read, measured at 2026-12-29T11:24:57-05:00
+
+The coordinating session measured this in the main folder by reading only.
+
+- The last 60 moves of the main folder brought a median of 6 files and 397,736 bytes each,
+  and the largest brought 163 files and 53,031,258 bytes.
+  Only files of the last move can be as new as the index,
+  and only until a `git status` writes the index afresh.
+- At that moment none of the 60,432 tracked files was as new as the index,
+  because a `git status` had written it at 11:16:31.
+- The three worktrees standing then had all been added at the main folder's own tree.
+  Three are too few to give a share.
+
+So condition (b) of Candidate 1 costs reading what the last move wrote,
+not a read of the whole tree.
+The session chose the smaller form of Candidate 1 to build next:
+the reset and the checks of tracked files are skipped,
+while `git clean --force -d` and the listing of untracked files stay as they are.
+No owner decision stands behind that choice.
 
 ## Ranking
 
