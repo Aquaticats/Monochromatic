@@ -166,6 +166,13 @@ pub fn try_verdict_of(
             }
         }
     }
+    if let Some(problem) = report
+        .asked_for_btrfs
+        .as_ref()
+        .and_then(|asked| return asked.problem())
+    {
+        problems.push(problem);
+    }
     let mut reds_beyond: Vec<String> = Vec::new();
     let mut list_reds: Vec<RedEntry> = Vec::new();
     for red in &report.reds {

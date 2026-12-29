@@ -10665,7 +10665,6 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
   The rented gate's suite container bind-mounts the Btrfs folder the machine preparation mounted at
   `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
-  and sets `CLI_GIT_REAL_BTRFS_ROOT` to the same folder
   (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
   so the btrfs and real-subvolume controls run on a real btrfs filesystem there;
   where a machine has no btrfs folder its gate verdict names the count of controls that did not run and is not green
@@ -11336,6 +11335,18 @@ with optional words filtering their names as the package's push check runs them;
 beside the wrapper's tests,
 Clippy,
 the type checks and the sidecar checks.
+
+`tests` and `whole` run every selected control once on an ordinary folder.
+A control that needs Btrfs fails there at once and says so,
+and exactly those controls run again on a Btrfs folder of the machine,
+made by the same `btrfs_lines_of` preparation the other rented actions run.
+The call says how many ran there,
+and it is not green when that number differs from the number that asked.
+A try in which no control asks for Btrfs makes no folder.
+Where no such folder can be made,
+the call names each control that was left out and says why,
+`end:` says not green,
+and the call exits 1 because a control that did not run is not counted as passed.
 
 The call prints no cloud project,
 address or account number.

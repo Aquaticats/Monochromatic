@@ -212,6 +212,24 @@ fn print_reds(
     }
 }
 
+/// Print what became of the controls that asked for a btrfs folder,
+/// each by name when the machine could make none.
+fn print_what_asked_for_btrfs(report: &LogReport) {
+    let Some(asked) = report.asked_for_btrfs.as_ref() else {
+        return;
+    };
+    if asked.left_out_because.is_some() {
+        for control in &asked.asked {
+            println!(
+                "  left out for want of Btrfs: {}",
+                mask_line(control.as_str())
+            );
+        }
+        return;
+    }
+    println!("ran on Btrfs: {}", asked.ran_again.unwrap_or(0));
+}
+
 /// Run one try call and answer its exit status.
 ///
 /// In TS you'd write (pseudocode):
@@ -250,6 +268,7 @@ pub fn run_try(
     let entries: Vec<RedEntry> = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE)?;
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     print_reds(&report, entries.as_slice(), &verdict);
+    print_what_asked_for_btrfs(&report);
     println!("whole log: {log_path}");
     println!("end: {}", if verdict.ok { "green" } else { "not green" });
     if verdict.ok {

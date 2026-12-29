@@ -561,6 +561,14 @@ pub mod remote_try_mask;
 #[path = "remote_try_guest_script.rs"]
 pub mod remote_try_guest_script;
 
+/// The shell lines of a try's test steps that run btrfs controls on its btrfs folder.
+#[path = "remote_try_guest_script_btrfs.rs"]
+pub mod remote_try_guest_script_btrfs;
+
+/// What became of the controls whose first run in a try asked for a btrfs folder.
+#[path = "remote_try_controls_that_asked_for_btrfs.rs"]
+pub mod remote_try_controls_that_asked_for_btrfs;
+
 /// One whole try call over the real launcher,
 /// runner and Git.
 #[path = "remote_try_run.rs"]

@@ -3,6 +3,14 @@
 //! the tests nextest ran,
 //! each failed test and its whole panic message.
 
+/// Import the record of the controls that asked for Btrfs,
+/// the reader of the guest's line about them and the taking back of their first failure.
+use crate::remote_try_controls_that_asked_for_btrfs::{
+    AskedForBtrfs,
+    btrfs_line_of,
+    take_the_reds_that_asked,
+};
+
 /// One line of a guest log that records a step and its status.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,6 +58,9 @@ pub struct LogReport {
     /// How many tests the cli.container-tests run reported,
     /// when its summary named a count.
     pub container_tests_run: Option<u64>,
+    /// The controls whose first run asked for a btrfs folder and what became of them,
+    /// when there were any.
+    pub asked_for_btrfs: Option<AskedForBtrfs>,
 }
 
 /// Remove terminal colour escapes from one log line.
@@ -253,6 +264,12 @@ pub fn log_report_of(text: &str) -> LogReport {
         if line.starts_with("```") {
             continue;
         }
+        if let Some(mut ending) = btrfs_line_of(line) {
+            ending.asked = take_the_reds_that_asked(&mut report.reds, &mut report.messages);
+            report.asked_for_btrfs = Some(ending);
+            current_message = None;
+            continue;
+        }
         if let Some(record) = step_record_of(line) {
             let is_end: bool = record.name == "END";
             if record.name == "TESTS" {
@@ -267,13 +284,17 @@ pub fn log_report_of(text: &str) -> LogReport {
         }
         if line.trim_start().starts_with("Summary [") {
             report.summary = line.trim().to_owned();
-            let is_container_tests: bool = current_tests_detail
-                .as_deref()
-                .is_some_and(|detail| return detail.ends_with("cli.container-tests"));
-            if is_container_tests {
-                report.container_tests_run = tests_run_of(report.summary.as_str());
-            } else {
-                report.tests_run = tests_run_of(report.summary.as_str());
+            let detail: &str = current_tests_detail.as_deref().unwrap_or_default();
+            let run: Option<u64> = tests_run_of(report.summary.as_str());
+            if detail.ends_with("cli.container-tests") {
+                report.container_tests_run = run;
+            } else if !detail.ends_with("cli.fuzz") {
+                // What: the summary after the guest's line about Btrfs is the second run's.
+                // Why:  its count is compared with the controls that asked, and the first run's stays the whole one.
+                match report.asked_for_btrfs.as_mut() {
+                    Some(asked) => asked.ran_again = run,
+                    None => report.tests_run = run,
+                }
             }
             current_message = None;
             continue;

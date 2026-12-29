@@ -64,8 +64,6 @@ const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";
 const GATE_CONTAINER_NAME_PREFIX: &str = "gpc-gate";
 /// Environment variable moving the Rust test fixture root.
 const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
-/// Environment variable telling the real-subvolume controls where the btrfs root is.
-const GATE_REAL_BTRFS_ROOT_VARIABLE: &str = "CLI_GIT_REAL_BTRFS_ROOT";
 
 /// Read the image tag from an optional environment value.
 pub fn gate_image_tag_of(environment_value: Option<&str>) -> String {
@@ -122,30 +120,19 @@ pub fn fixture_root_arguments() -> Vec<String> {
     // const variableArgument = `${GATE_FIXTURE_ROOT_VARIABLE}=${root}`;
     // ```
     let variable_argument: String = format!("{GATE_FIXTURE_ROOT_VARIABLE}={root}");
-    // What: `real_btrfs_root_argument` is the environment assignment naming the btrfs root the real-subvolume controls use.
-    // Why:
-    //  the controls skip unless this separate variable says the fixture root is on a real btrfs filesystem.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const realBtrfsRootArgument = `${GATE_REAL_BTRFS_ROOT_VARIABLE}=${root}`;
-    // ```
-    let real_btrfs_root_argument: String = format!("{GATE_REAL_BTRFS_ROOT_VARIABLE}={root}");
     // What: `vec![...]` builds the ordered option list.
     // Why:
     //  podman reads options in argument order before the image name.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return ['--volume', mountArgument, '--env', variableArgument, '--env', realBtrfsRootArgument];
+    // return ['--volume', mountArgument, '--env', variableArgument];
     // ```
     return vec![
         "--volume".to_string(),
         mount_argument,
         "--env".to_string(),
         variable_argument,
-        "--env".to_string(),
-        real_btrfs_root_argument,
     ];
 }
 
