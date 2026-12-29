@@ -14,11 +14,20 @@ use super::support_observation_bound::{
     line_bound_of,
     wait_under_bound,
 };
+/// The fixture's wrapped Git command builder,
+/// which gives the command a hermetic environment and the wrapper first on `PATH`.
+use crate::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
+/// The observed ending of a bounded command,
+/// and the bounded observer that gives it a time bound and captures both streams.
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -1107,4 +1116,231 @@ fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
         "the merge is published: {stderr}"
     );
     remove(&fixture);
+}
+
+/// How one control names the repository its typed push works in.
+enum RepositoryNaming {
+    /// From the repository's own top level.
+    Inside,
+    /// From the fixture folder with one absolute `-C <repository>` option.
+    DashCAbsolute,
+    /// From the fixture folder with one relative `-C repo` option.
+    DashCRelative,
+    /// From the fixture folder with two relative `-C` options,
+    /// `-C . -C repo`.
+    TwoDashCOptions,
+    /// From the fixture folder with `--git-dir <git-dir>` and `--work-tree <repository>`.
+    GitDirAndWorkTreeOptions,
+    /// From the fixture folder with `GIT_DIR` and `GIT_WORK_TREE` in the environment.
+    GitDirAndWorkTreeEnvironment,
+}
+
+/// Run `git push origin HEAD:main` for one race fixture in the way `naming` names the repository,
+/// and answer its status and raw standard error.
+fn run_typed_push_after_a_moved_remote(
+    fixture: &Fixture,
+    race: &Race,
+    naming: &RepositoryNaming,
+) -> (Option<i32>, String) {
+    let mut command: std::process::Command = wrapped(fixture);
+    let repo_text: String = race.repo.to_str().expect("utf-8 repository path").to_owned();
+    let git_dir_text: String = race
+        .repo
+        .join(".git")
+        .to_str()
+        .expect("utf-8 Git directory path")
+        .to_owned();
+    let mut arguments: Vec<String> = Vec::new();
+    match naming {
+        RepositoryNaming::Inside => {
+            command.current_dir(race.repo.as_path());
+            arguments.push(String::from("push"));
+        }
+        RepositoryNaming::DashCAbsolute => {
+            command.current_dir(fixture.root.as_path());
+            arguments.push(String::from("-C"));
+            arguments.push(repo_text.clone());
+            arguments.push(String::from("push"));
+        }
+        RepositoryNaming::DashCRelative => {
+            command.current_dir(fixture.root.as_path());
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("repo"));
+            arguments.push(String::from("push"));
+        }
+        RepositoryNaming::TwoDashCOptions => {
+            command.current_dir(fixture.root.as_path());
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("."));
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("repo"));
+            arguments.push(String::from("push"));
+        }
+        RepositoryNaming::GitDirAndWorkTreeOptions => {
+            command.current_dir(fixture.root.as_path());
+            arguments.push(String::from("--git-dir"));
+            arguments.push(git_dir_text);
+            arguments.push(String::from("--work-tree"));
+            arguments.push(repo_text);
+            arguments.push(String::from("push"));
+        }
+        RepositoryNaming::GitDirAndWorkTreeEnvironment => {
+            command.current_dir(fixture.root.as_path());
+            command.env("GIT_DIR", git_dir_text.as_str());
+            command.env("GIT_WORK_TREE", repo_text.as_str());
+            arguments.push(String::from("push"));
+        }
+    }
+    arguments.push(String::from("origin"));
+    arguments.push(String::from("HEAD:main"));
+    command.args(arguments.as_slice());
+    let observed: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    return (observed.code, said);
+}
+
+/// Assert that `code` and `said` report the merge `race` should have published,
+/// and that the pushed tip and the rival tip are both in the published merge.
+/// Answers the published merge object name.
+fn assert_a_moved_remote_push_published_its_merge(
+    fixture: &Fixture,
+    race: &Race,
+    landed: &str,
+    rival_tip: &str,
+    code: Option<i32>,
+    said: &str,
+) -> String {
+    assert_eq!(code, Some(0), "{said}");
+    assert!(
+        said.contains("[rejected]"),
+        "Git's own report is unchanged: {said}"
+    );
+    assert!(
+        said.contains("monochromatic-git-policy-cli: push: origin/main had new commits"),
+        "{said}"
+    );
+    let published: String = oid(fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(fixture, race, landed, published.as_str()),
+        "the merge holds the pushed tip: {said}"
+    );
+    assert!(
+        reachable(fixture, race, rival_tip, published.as_str()),
+        "the merge holds the tip the remote moved to: {said}"
+    );
+    let lines: Vec<String> = record_lines(race);
+    assert_eq!(hook_runs(race), 1, "{lines:?}");
+    assert!(
+        stacked_push_ran(race),
+        "the merge went through a stacked push: {lines:?}"
+    );
+    assert!(
+        lines.contains(&format!("pushed={published}")),
+        "the origin's hook saw the merge: {lines:?}"
+    );
+    return published;
+}
+
+/// What `said` prints with the fixture root replaced by `<fixture>` and `published` by `<merge>`.
+/// Why:
+///  Two independent fixture folders hold different paths and make different merge commits,
+///  while the same repository and remote print every other word the same.
+fn report_apart_from_paths_and_the_merge_object(
+    fixture: &Fixture,
+    published: &str,
+    said: &str,
+) -> String {
+    let root_text: &str = fixture.root.to_str().expect("utf-8 fixture root");
+    return said.replace(root_text, "<fixture>").replace(published, "<merge>");
+}
+
+/// Run one push from outside with `naming`,
+/// and assert the report and the merged origin match a push from inside.
+fn assert_the_outside_push_matches_the_inside_push(
+    name: &str,
+    naming: RepositoryNaming,
+) {
+    let inside: Fixture = fixture(format!("{name}-inside").as_str());
+    let inside_race: Race = race(&inside, 0);
+    let inside_landed: String = oid(&inside, inside_race.repo.as_path(), "HEAD");
+    let inside_rival: String = oid(&inside, inside_race.rival.as_path(), "HEAD");
+    let (inside_code, inside_said): (Option<i32>, String) =
+        run_typed_push_after_a_moved_remote(&inside, &inside_race, &RepositoryNaming::Inside);
+    let inside_published: String = assert_a_moved_remote_push_published_its_merge(
+        &inside,
+        &inside_race,
+        inside_landed.as_str(),
+        inside_rival.as_str(),
+        inside_code,
+        inside_said.as_str(),
+    );
+    let outside: Fixture = fixture(format!("{name}-outside").as_str());
+    let outside_race: Race = race(&outside, 0);
+    let outside_landed: String = oid(&outside, outside_race.repo.as_path(), "HEAD");
+    let outside_rival: String = oid(&outside, outside_race.rival.as_path(), "HEAD");
+    let (outside_code, outside_said): (Option<i32>, String) =
+        run_typed_push_after_a_moved_remote(&outside, &outside_race, &naming);
+    let outside_published: String = assert_a_moved_remote_push_published_its_merge(
+        &outside,
+        &outside_race,
+        outside_landed.as_str(),
+        outside_rival.as_str(),
+        outside_code,
+        outside_said.as_str(),
+    );
+    assert_eq!(
+        report_apart_from_paths_and_the_merge_object(&outside, &outside_published, &outside_said),
+        report_apart_from_paths_and_the_merge_object(&inside, &inside_published, &inside_said),
+        "the output a person sees from outside matches the output from inside apart from paths"
+    );
+    remove(&inside);
+    remove(&outside);
+}
+
+/// A typed push with `-C <absolute repository>` from outside the repository
+/// publishes the same merge as one typed inside it.
+#[test]
+fn a_typed_push_with_dash_c_from_outside_after_a_moved_remote_publishes_the_same_merge_as_inside() {
+    assert_the_outside_push_matches_the_inside_push(
+        "typed-push-dash-c-outside",
+        RepositoryNaming::DashCAbsolute,
+    );
+}
+
+/// A typed push with a relative `-C` from outside the repository publishes the merge after the remote moved.
+#[test]
+fn a_typed_push_with_a_relative_dash_c_from_outside_after_a_moved_remote_publishes_the_merge() {
+    assert_the_outside_push_matches_the_inside_push(
+        "typed-push-relative-dash-c-outside",
+        RepositoryNaming::DashCRelative,
+    );
+}
+
+/// A typed push with two relative `-C` options from outside the repository publishes the merge after the remote moved.
+#[test]
+fn a_typed_push_with_two_dash_c_options_from_outside_after_a_moved_remote_publishes_the_merge() {
+    assert_the_outside_push_matches_the_inside_push(
+        "typed-push-two-dash-c-outside",
+        RepositoryNaming::TwoDashCOptions,
+    );
+}
+
+/// A typed push with `--git-dir` and `--work-tree` from outside the repository
+/// publishes the merge after the remote moved.
+#[test]
+fn a_typed_push_with_git_dir_and_work_tree_from_outside_after_a_moved_remote_publishes_the_merge() {
+    assert_the_outside_push_matches_the_inside_push(
+        "typed-push-git-dir-work-tree-outside",
+        RepositoryNaming::GitDirAndWorkTreeOptions,
+    );
+}
+
+/// A typed push with `GIT_DIR` and `GIT_WORK_TREE` in the environment from outside the repository
+/// publishes the merge after the remote moved.
+#[test]
+fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_after_a_moved_remote_publishes_the_merge() {
+    assert_the_outside_push_matches_the_inside_push(
+        "typed-push-git-dir-work-tree-env-outside",
+        RepositoryNaming::GitDirAndWorkTreeEnvironment,
+    );
 }
