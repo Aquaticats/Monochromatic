@@ -963,7 +963,7 @@ fn package_repair_cargo_look_asks_cargo_once_before_the_answer_for_many_workspac
             .lock()
             .expect("the look calls")
             .as_slice(),
-        &[directories.clone()],
+        std::slice::from_ref(&directories),
         "the whole group is handed to the service"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
@@ -1034,7 +1034,7 @@ fn package_repair_cargo_look_a_second_configuration_deeper_in_the_tree_makes_a_g
             .lock()
             .expect("the look calls")
             .as_slice(),
-        &[directories.clone()],
+        std::slice::from_ref(&directories),
         "both groups are handed to the service in one look"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
