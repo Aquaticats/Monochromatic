@@ -86,10 +86,7 @@ export function checkSweepLog(): readonly string[] {
  ```
  */
 function shellQuote(text: string,): string {
-  return `'${text.replaceAll(
-    '\'',
-    `'\\''`,
-  )}'`;
+  return `'${text.replaceAll('\'', `'\\''`,)}'`;
 }
 
 //endregion Requiring evidence from the tests that apply to this invocation

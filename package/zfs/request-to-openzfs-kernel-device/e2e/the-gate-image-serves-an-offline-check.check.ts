@@ -41,14 +41,8 @@ const THE_CLAIM_IT_BREAKS = 'the gate image no longer serves an offline check';
  The shared container limits and the two argument builders of `package/mutation-test/cli-cargo-mutants`, loaded at run time because this
  package's TypeScript project holds only its own files, as `build-gate-image.ts` loads them.
  */
-const {
-  defaultContainerLimits,
-  runLimitArguments
-} = await import(
-  new URL(
-    '../../../mutation-test/cli-cargo-mutants/src/container-limits.ts',
-    import.meta.url,
-  ).href,
+const { defaultContainerLimits, runLimitArguments } = await import(
+  new URL('../../../mutation-test/cli-cargo-mutants/src/container-limits.ts', import.meta.url,).href,
 ) as {
   readonly defaultContainerLimits: {
     readonly memory: string;
@@ -91,28 +85,17 @@ const THE_CONTAINER_RUNTIME_DIRECTORY = '/runtime';
 /**
  This package's own directory.
  */
-const PACKAGE = join(
-  import.meta.dirname,
-  '..',
-);
+const PACKAGE = join(import.meta.dirname, '..',);
 
 /**
  The repository root, three directories above this package, which holds the rule, the query file and the data lock.
  */
-const REPOSITORY = join(
-  PACKAGE,
-  '..',
-  '..',
-  '..',
-);
+const REPOSITORY = join(PACKAGE, '..', '..', '..',);
 
 /**
  The repository's linter config, whose `browserslist` rule this check resolves rather than a copy of it.
  */
-const REPOSITORY_CONFIG = join(
-  REPOSITORY,
-  'file-enforcer.config.jsonc',
-);
+const REPOSITORY_CONFIG = join(REPOSITORY, 'file-enforcer.config.jsonc',);
 
 /**
  The query file the rule resolves.
@@ -183,35 +166,21 @@ function hold({
  ```
  */
 function theBrowserslistRuleIn(configText: string,): string {
-  /**
-   The words that give one rule object of this kind, which the config writes once.
-   */
+  /** The words that give one rule object of this kind, which the config writes once. */
   const marker = '"kind": "browserslist"';
-  /**
-   Where that marker is, or -1 when the config holds none.
-   */
+  /** Where that marker is, or -1 when the config holds none. */
   const at = configText.indexOf(marker,);
-  if ((at === (-1)) || (configText.indexOf(
-    marker,
-    at + 1,
-  ) !== (-1))) {
+  if ((at === -1) || (configText.indexOf(marker, at + 1,) !== -1)) {
     throw new Error(
-      `the repository's linter config holds ${at === (-1) ? 'no' : 'more than one'} rule marked \`${marker}\`, so this `
-        + `check cannot name the one rule it resolves; read ${REPOSITORY_CONFIG}`,
+      `the repository's linter config holds ${at === -1 ? 'no' : 'more than one'} rule marked \`${marker}\`, so this `
+      + `check cannot name the one rule it resolves; read ${REPOSITORY_CONFIG}`,
     );
   }
-  /**
-   The rule object's own opening brace, which is the nearest one before its kind.
-   */
-  const opens = configText.lastIndexOf(
-    '{',
-    at,
-  );
-  if (opens === (-1))
+  /** The rule object's own opening brace, which is the nearest one before its kind. */
+  const opens = configText.lastIndexOf('{', at,);
+  if (opens === -1)
     throw new Error(`the rule marked \`${marker}\` at ${REPOSITORY_CONFIG} has no opening brace before it`);
-  /**
-   The depth of braces open at the cursor, which starts at the rule's own opening brace.
-   */
+  /** The depth of braces open at the cursor, which starts at the rule's own opening brace. */
   let depth = 0;
   for (let cursor = opens; cursor < configText.length; cursor += 1) {
     if (configText[cursor] === '{') {
@@ -220,10 +189,7 @@ function theBrowserslistRuleIn(configText: string,): string {
     else if (configText[cursor] === '}') {
       depth -= 1;
       if (depth === 0)
-        return configText.slice(
-          opens,
-          cursor + 1,
-        );
+        return configText.slice(opens, cursor + 1,);
     }
   }
   throw new Error(`the rule marked \`${marker}\` at ${REPOSITORY_CONFIG} never closes its object`);
@@ -233,17 +199,11 @@ function theBrowserslistRuleIn(configText: string,): string {
  One tarball the data lock pins, as the reader stores it in its cache.
  */
 type PinnedTarball = {
-  /**
-   The package's npm name, such as `caniuse-lite`.
-   */
+  /** The package's npm name, such as `caniuse-lite`. */
   readonly name: string;
-  /**
-   The version the lock pins.
-   */
+  /** The version the lock pins. */
   readonly version: string;
-  /**
-   The file name the reader gives the verified tarball in its cache.
-   */
+  /** The file name the reader gives the verified tarball in its cache. */
   readonly cachedAs: string;
 };
 
@@ -266,36 +226,22 @@ type PinnedTarball = {
  ```
  */
 function pinnedTarballsIn(lockText: string,): readonly PinnedTarball[] {
-  /**
-   The lock as the reader parses it.
-   */
+  /** The lock as the reader parses it. */
   const lock = JSON.parse(lockText,) as Record<string, unknown>;
-  /**
-   The lock's keys that pin no tarball: its format version and the Firefox ESR value.
-   */
-  const notPackages = [
-    'lockVersion',
-    'firefoxEsr',
-  ];
+  /** The lock's keys that pin no tarball: its format version and the Firefox ESR value. */
+  const notPackages = ['lockVersion', 'firefoxEsr',];
   const pinned: PinnedTarball[] = [];
   for (const [name, entry,] of Object.entries(lock,)) {
     if (notPackages.includes(name,))
       continue;
-    const {
-      version,
-      integrity,
-    } = entry as {
-      readonly version: string;
-      readonly integrity: string
-    };
+    const { version, integrity, } = entry as { readonly version: string; readonly integrity: string };
     pinned.push({
       name,
       version,
       cachedAs: `${Buffer.from(
         integrity.replace(/^sha512-/, '',),
         'base64',
-      )
-        .toString('hex',)}.tgz`,
+      ).toString('hex',)}.tgz`,
     },);
   }
   return pinned;
@@ -309,13 +255,9 @@ function pinnedTarballsIn(lockText: string,): readonly PinnedTarball[] {
  What one container answered.
  */
 type ContainerAnswer = {
-  /**
-   Whether its command exited 0.
-   */
+  /** Whether its command exited 0. */
   readonly exited: boolean;
-  /**
-   Its two streams joined, which is where a refusal's own sentence is read.
-   */
+  /** Its two streams joined, which is where a refusal's own sentence is read. */
   readonly said: string;
 };
 
@@ -340,15 +282,9 @@ function theAccountContainerEnvironment(): Record<string, string> {
     if (value !== undefined)
       environment[name] = value;
   }
-  environment.HOME = userInfo()
-    .homedir;
-  environment.XDG_RUNTIME_DIR = `/run/user/${String(userInfo()
-    .uid,)}`;
-  for (const redirected of [
-    'XDG_CONFIG_HOME',
-    'XDG_DATA_HOME',
-    'XDG_STATE_HOME',
-  ])
+  environment.HOME = userInfo().homedir;
+  environment.XDG_RUNTIME_DIR = `/run/user/${String(userInfo().uid,)}`;
+  for (const redirected of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME',])
     delete environment[redirected];
   return environment;
 }
@@ -377,35 +313,22 @@ function podman({ words, }: { readonly words: readonly string[] },): ContainerAn
   );
   if (result.error)
     throw result.error;
-  return {
-    exited: result.status === 0,
-    said: `${result.stdout ?? ''}${result.stderr ?? ''}`,
-  };
+  return { exited: result.status === 0, said: `${result.stdout ?? ''}${result.stderr ?? ''}`, };
 }
 
 /**
  One command inside the gate image, with no network, no privilege and the arm's tree at `/work`.
  */
 type InTheImage = {
-  /**
-   The container's own command line.
-   */
+  /** The container's own command line. */
   readonly words: readonly string[];
-  /**
-   The image to start.
-   */
+  /** The image to start. */
   readonly image: string;
-  /**
-   The arm's tree, mounted at `/work`.
-   */
+  /** The arm's tree, mounted at `/work`. */
   readonly tree: string;
-  /**
-   Whether the tree is mounted read-only.
-   */
+  /** Whether the tree is mounted read-only. */
   readonly readOnly: boolean;
-  /**
-   The `HOME` the command is given, or nothing for the image's own.
-   */
+  /** The `HOME` the command is given, or nothing for the image's own. */
   readonly home?: string | undefined;
 };
 
@@ -434,16 +357,10 @@ function inTheImage({
       '--rm',
       '--init',
       '--network=none',
-      ...runLimitArguments({
-        limits: defaultContainerLimits,
-        withPidsLimit: true,
-      },),
+      ...runLimitArguments({ limits: defaultContainerLimits, withPidsLimit: true, },),
       '--env',
       `XDG_RUNTIME_DIR=${THE_CONTAINER_RUNTIME_DIRECTORY}`,
-      ...(home === undefined ? [] : [
-        '--env',
-        `HOME=${home}`,
-      ]),
+      ...(home === undefined ? [] : ['--env', `HOME=${home}`,]),
       '--volume',
       `${tree}:/work${readOnly ? ':ro' : ''}`,
       '--workdir',
@@ -462,14 +379,12 @@ function inTheImage({
  The image this check starts: the reference a run gave with `--image`, else the one `build-gate-image.ts` builds.
  */
 function theImage(args: readonly string[],): string {
-  /**
-   Where `--image` is, or -1 when the run gave none.
-   */
+  /** Where `--image` is, or -1 when the run gave none. */
   const at = args.indexOf('--image',);
-  if (at === (-1))
+  if (at === -1)
     return GATE_IMAGE_TAG;
   const given = args[at + 1];
-  if ((given === undefined) || (given === ''))
+  if (given === undefined || given === '')
     throw new Error('--image needs an image reference');
   return given;
 }
@@ -483,18 +398,12 @@ const folders = await useTheHomeACheckWritesUnder({ name: 'the-gate-image-serves
 /**
  The text of the one rule the repository's config states, which both arms resolve.
  */
-const THE_RULE = theBrowserslistRuleIn(readFileSync(
-  REPOSITORY_CONFIG,
-  'utf8',
-),);
+const THE_RULE = theBrowserslistRuleIn(readFileSync(REPOSITORY_CONFIG, 'utf8',),);
 
 /**
  Every tarball the data lock pins, as the reader's cache names it.
  */
-const PINNED = pinnedTarballsIn(readFileSync(
-  join(REPOSITORY, DATA_LOCK,),
-  'utf8',
-),);
+const PINNED = pinnedTarballsIn(readFileSync(join(REPOSITORY, DATA_LOCK,), 'utf8',),);
 
 /**
  Make one arm's tree: the rule's own text as a config of its own, and the two files that rule reads.
@@ -509,42 +418,23 @@ const PINNED = pinnedTarballsIn(readFileSync(
  ```
  */
 function armTree({ arm, }: { readonly arm: string },): string {
-  /**
-   This arm's tree.
-   */
-  const tree = join(
-    folders.folder,
-    'work',
-    arm,
-  );
-  mkdirSync(
-    tree,
-    { recursive: true, mode: 0o700, },
-  );
+  /** This arm's tree. */
+  const tree = join(folders.folder, 'work', arm,);
+  mkdirSync(tree, { recursive: true, mode: 0o700, },);
   writeFileSync(
-    join(
-      tree,
-      'file-enforcer.config.jsonc',
-    ),
+    join(tree, 'file-enforcer.config.jsonc',),
     `{\n  "rules": [\n    ${THE_RULE}\n  ]\n}\n`,
     { mode: 0o600, },
   );
-  for (const file of [
-    QUERY_FILE,
-    DATA_LOCK,
-  ])
-    cpSync(
-      join(REPOSITORY, file,),
-      join(tree, file,),
-    );
+  for (const file of [QUERY_FILE, DATA_LOCK,])
+    cpSync(join(REPOSITORY, file,), join(tree, file,),);
   return tree;
 }
 
 /**
  The gate image this run is about.
  */
-const image = theImage(process.argv
-  .slice(2,),);
+const image = theImage(process.argv.slice(2,),);
 
 //endregion The image and the fixture
 
@@ -553,15 +443,11 @@ const image = theImage(process.argv
 /**
  The answer `podman image exists` gave for the image this run is about, which the first claim reads and a failure quotes.
  */
-const THE_IMAGE_IS_HERE = podman({ words: [
-  'image',
-  'exists',
-  image,
-], },);
+const THE_IMAGE_IS_HERE = podman({ words: ['image', 'exists', image,], },);
 
 hold({
-  claim: `the gate image ${image} is on this host, so this check has a subject to start${
-     THE_IMAGE_IS_HERE.exited ? '' : `; podman said: ${THE_IMAGE_IS_HERE.said.trim()}`}`,
+  claim: `the gate image ${image} is on this host, so this check has a subject to start`
+    + (THE_IMAGE_IS_HERE.exited ? '' : `; podman said: ${THE_IMAGE_IS_HERE.said.trim()}`),
   holds: THE_IMAGE_IS_HERE.exited,
 },);
 
@@ -569,21 +455,12 @@ hold({
 
 //region The arm that is the image as it stands
 
-/**
- The tree the first arm resolves and writes in.
- */
+/** The tree the first arm resolves and writes in. */
 const AS_THE_IMAGE_STANDS = armTree({ arm: 'as-the-image-stands', },);
 
-/**
- What the first arm's `file-enforcer write` answered.
- */
+/** What the first arm's `file-enforcer write` answered. */
 const written = inTheImage({
-  words: [
-    'file-enforcer',
-    '--config',
-    '/work/file-enforcer.config.jsonc',
-    'write',
-  ],
+  words: ['file-enforcer', '--config', '/work/file-enforcer.config.jsonc', 'write',],
   image,
   tree: AS_THE_IMAGE_STANDS,
   readOnly: false,
@@ -599,10 +476,7 @@ hold({
  */
 const THE_OUTPUT = ((): string => {
   try {
-    return readFileSync(
-      join(AS_THE_IMAGE_STANDS, '.browserslistrc.resolved.local.json',),
-      'utf8',
-    );
+    return readFileSync(join(AS_THE_IMAGE_STANDS, '.browserslistrc.resolved.local.json',), 'utf8',);
   }
   catch {
     return '';
@@ -614,16 +488,9 @@ hold({
   holds: THE_OUTPUT.length > 0,
 },);
 
-/**
- What the first arm's `file-enforcer check` answered over the output that arm just wrote.
- */
+/** What the first arm's `file-enforcer check` answered over the output that arm just wrote. */
 const checked = inTheImage({
-  words: [
-    'file-enforcer',
-    '--config',
-    '/work/file-enforcer.config.jsonc',
-    'check',
-  ],
+  words: ['file-enforcer', '--config', '/work/file-enforcer.config.jsonc', 'check',],
   image,
   tree: AS_THE_IMAGE_STANDS,
   readOnly: false,
@@ -631,20 +498,12 @@ const checked = inTheImage({
 
 hold({
   claim: 'the image\'s offline `file-enforcer check` is clean, so the image serves the check',
-  holds: checked.exited
-    && checked.said
-      .includes('check-clean',),
+  holds: checked.exited && checked.said.includes('check-clean',),
 },);
 
-/**
- What the cache the image was built with holds, listed in the same image with no network.
- */
+/** What the cache the image was built with holds, listed in the same image with no network. */
 const listed = inTheImage({
-  words: [
-    'sh',
-    '-c',
-    'ls /root/.cache/browserslist',
-  ],
+  words: ['sh', '-c', 'ls /root/.cache/browserslist',],
   image,
   tree: AS_THE_IMAGE_STANDS,
   readOnly: true,
@@ -653,8 +512,7 @@ const listed = inTheImage({
 for (const tarball of PINNED) {
   hold({
     claim: `root's cache holds ${tarball.name} ${tarball.version} under the digest the lock pins`,
-    holds: listed.said
-      .includes(tarball.cachedAs,),
+    holds: listed.said.includes(tarball.cachedAs,),
   },);
 }
 
@@ -662,9 +520,7 @@ for (const tarball of PINNED) {
 
 //region The arm with the data absent
 
-/**
- The tree the second arm resolves in, which holds no output of the first arm's.
- */
+/** The tree the second arm resolves in, which holds no output of the first arm's. */
 const WITH_THE_DATA_ABSENT = armTree({ arm: 'with-the-data-absent', },);
 
 /**
@@ -676,16 +532,9 @@ home with no cache in it, not one with a file this check wrote.
  */
 const AN_EMPTY_HOME = '/an-empty-home';
 
-/**
- What the second arm's `file-enforcer write` answered.
- */
+/** What the second arm's `file-enforcer write` answered. */
 const refused = inTheImage({
-  words: [
-    'file-enforcer',
-    '--config',
-    '/work/file-enforcer.config.jsonc',
-    'write',
-  ],
+  words: ['file-enforcer', '--config', '/work/file-enforcer.config.jsonc', 'write',],
   image,
   tree: WITH_THE_DATA_ABSENT,
   readOnly: false,
@@ -699,8 +548,7 @@ hold({
 
 hold({
   claim: 'that failure is the cache\'s own: `browserslist-fetch-failed`, naming a tarball the lock pins',
-  holds: refused.said
-    .includes('browserslist-fetch-failed',)
+  holds: refused.said.includes('browserslist-fetch-failed',)
     && PINNED.some(function isNamed(tarball: PinnedTarball,): boolean {
       return refused.said.includes(`${tarball.name}-${tarball.version}.tgz`,);
     },),

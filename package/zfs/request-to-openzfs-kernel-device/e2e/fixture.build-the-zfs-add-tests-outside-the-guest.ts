@@ -145,7 +145,6 @@ export type ZfsAddTestsBuildFile = {
  Every file pushed into a guest for the prebuilt add tests.
 
  @param buildDirectory - host folder the `zfs-add-build` step wrote
- *
  @param guestFolder - guest folder that holds the installed build
 
  @returns each local path, its shared upload name and its installed guest path
@@ -164,10 +163,7 @@ export function zfsAddTestsBuildFiles({
 }): readonly ZfsAddTestsBuildFile[] {
   return [
     {
-      localPath: join(
-        buildDirectory,
-        ZFS_ADD_TESTS_ARCHIVE_NAME,
-      ),
+      localPath: join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,),
       sharedName: ZFS_ADD_TESTS_ARCHIVE_NAME,
       guestPath: `${guestFolder}/${ZFS_ADD_TESTS_ARCHIVE_NAME}`,
     },
@@ -274,10 +270,7 @@ export function sha256OfFile(path: string,): string {
       );
       if (taken === 0)
         break;
-      hash.update(block.subarray(
-        0,
-        taken,
-      ),);
+      hash.update(block.subarray(0, taken,),);
     }
   }
   finally {
@@ -303,17 +296,11 @@ export function requireCompleteZfsAddTestsBuild(buildDirectory: string,): void {
   /**
    The archive must hold bytes, because nextest refuses an empty archive and a build that wrote nothing must be named.
    */
-  const archiveBytes = statSync(join(
-    buildDirectory,
-    ZFS_ADD_TESTS_ARCHIVE_NAME,
-  ),)
+  const archiveBytes = statSync(join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,),)
     .size;
   if (archiveBytes === 0)
     throw new Error(
-      `the add tests archive '${join(
-        buildDirectory,
-        ZFS_ADD_TESTS_ARCHIVE_NAME,
-      )}' is empty: run the 'zfs-add-build' step again with --add-tests-build-dir '${buildDirectory}'`,
+      `the add tests archive '${join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,)}' is empty: run the 'zfs-add-build' step again with --add-tests-build-dir '${buildDirectory}'`,
     );
 }
 
@@ -346,11 +333,8 @@ export function zfsAddTestsBuildContainerScript(): string {
  The `podman run` arguments that build the wrapper and its add tests in the Ubuntu 24.04 container.
 
  @param buildDirectory - host build folder mounted writable at `/add-tests-build`
- *
  @param repositoryRoot - repository checkout mounted read-only at `/source`
- *
  @param rustSysroot - host Rust toolchain mounted read-only at `/opt/rust-toolchain`
- *
  @param image - the container image whose glibc floor the binary links against
 
  @returns the arguments after `podman`
@@ -411,9 +395,7 @@ export function zfsAddTestsGuestInstalledDigestScript(): string {
  digest, and publish the marker last.
 
  @param pushedFolder - the folder inside the guest that holds the files the backend pushed
- *
  @param digest - the host archive's SHA-256 hex digest
- *
  @param guestFolder - guest folder that holds the installed build
 
  @returns the shell lines for the guest script

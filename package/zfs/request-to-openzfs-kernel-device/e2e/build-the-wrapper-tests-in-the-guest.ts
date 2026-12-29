@@ -40,10 +40,7 @@ const WRAPPER_GUEST_COMMAND = '//package/git-policy/cli:e2e.mount-git-worktree-c
 /**
  The root of this checkout. A command `pants run` starts finds its folder from here and from nowhere else.
  */
-const REPOSITORY_ROOT = resolve(
-  import.meta.dirname,
-  '../../../..',
-);
+const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..',);
 
 /**
  The call of the wrapper's own guest command that pushes this checkout and compiles one of its suites in the guest.
@@ -80,8 +77,7 @@ export function wrapperTestsBuild({
       // The command runs in the wrapper's own folder, so a relative log folder would name another place there.
       '--log-dir',
       resolve(chosen.logDir,),
-      ...chosen.backend
-        .mvmArgumentWords,
+      ...chosen.backend.mvmArgumentWords,
     ],
     log: `wrapper-${suite}-build-command.log`,
     timeoutMs: WRAPPER_BUILD_TIMEOUT_MS,
@@ -115,8 +111,7 @@ export function refuseAnotherRepositoryForTheWrapperTests({
   readonly step: string;
   readonly wrapperRepository: string;
 },): void {
-  if ((!step.startsWith('zfs-add',)) && (!step.startsWith('zfs-batch',))
-    && (!step.startsWith('zfs-sweep',)))
+  if ((!step.startsWith('zfs-add',)) && (!step.startsWith('zfs-batch',)) && (!step.startsWith('zfs-sweep',)))
     return;
   if (resolve(wrapperRepository,) === REPOSITORY_ROOT)
     return;

@@ -56,13 +56,10 @@ const FAILED_COMMAND_TAIL_LINES = 10;
 function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly string[] {
   let written = '';
   try {
-    written = readFileSync(
-      logPath,
-      'utf8',
-    );
+    written = readFileSync(logPath, 'utf8',);
   }
   catch (caught) {
-    if ((caught instanceof Error) && ('code' in caught) && (caught.code === 'ENOENT'))
+    if (caught instanceof Error && 'code' in caught && caught.code === 'ENOENT')
       return [];
     throw caught;
   }
@@ -87,11 +84,7 @@ function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly s
 
  @returns the headline, its last lines and the log name
  */
-function failedHostCommand({
-  headline,
-  logPath,
-  log,
-}: {
+function failedHostCommand({ headline, logPath, log, }: {
   readonly headline: string;
   readonly logPath: string;
   readonly log: string;
@@ -243,18 +236,10 @@ export function host({
     },
   );
   if ((result.error) || (result.status !== 0)) {
-    const logPath = join(
-      options.logDir,
-      log,
-    );
-    const headline = result.error
-      ?.message
+    const logPath = join(options.logDir, log,);
+    const headline = result.error?.message
       ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({
-      headline,
-      logPath,
-      log,
-    },);
+    throw failedHostCommand({ headline, logPath, log, },);
   }
 }
 
@@ -342,14 +327,9 @@ export function hostCapture({
     { mode: LOG_FILE_MODE, },
   );
   if ((result.error) || (result.status !== 0)) {
-    const headline = result.error
-      ?.message
+    const headline = result.error?.message
       ?? `${command} ${args.join(' ',)} exited ${result.status}`;
-    throw failedHostCommand({
-      headline,
-      logPath,
-      log,
-    },);
+    throw failedHostCommand({ headline, logPath, log, },);
   }
   return result.stdout;
 }

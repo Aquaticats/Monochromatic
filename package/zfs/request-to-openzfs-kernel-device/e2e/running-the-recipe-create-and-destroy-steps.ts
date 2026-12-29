@@ -65,8 +65,7 @@ function recipeProgramOptionWords(options: Options,): readonly string[] {
   const { vmNeeds, } = options;
   return [
     '--backend',
-    options.backend
-      .kind,
+    options.backend.kind,
     '--name',
     options.name,
     '--log-dir',
