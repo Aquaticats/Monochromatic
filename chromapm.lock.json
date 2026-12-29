@@ -392,7 +392,7 @@
     },
     "watchexec": {
       "request": "github:watchexec/watchexec@latest",
-      "version": "2.9.1",
+      "version": "2.10.0",
       "route": "bin-sourced",
       "bins": [
         "watchexec"
@@ -401,24 +401,24 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-unknown-linux-gnu.tar.xz",
-          "sha256": "5b1dd5a5b0c64712ef5116edf7d88fbbd1bb0ae9caf28f234f0fddfb5a62bf78"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.10.0/watchexec-2.10.0-aarch64-unknown-linux-gnu.tar.xz",
+          "sha256": "3d58ded3387bbb4e3a2b2527f8bf77b07a2b49e63195048085ad7b59ba8010ee"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-unknown-linux-musl.tar.xz",
-          "sha256": "c03f68f2e810ffb5fe775779d3fd9f984955872c72cee983b5fe4c8ab2015420"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.10.0/watchexec-2.10.0-aarch64-unknown-linux-musl.tar.xz",
+          "sha256": "ccf74e143802bb4a173d2c2a0b47e8ea1acea6759639c7f76c0fd0424099b0f7"
         },
         "linux-x64": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-gnu.tar.xz",
-          "sha256": "ce659e463db82ac6b21bf848c6c9009980f1d13547e66ad52739384d221b81c2"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.10.0/watchexec-2.10.0-x86_64-unknown-linux-gnu.tar.xz",
+          "sha256": "a7d2603f52c09da6ab3acc915e5b4e6cb1da645cb09ef4d7c128025966888ed7"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-musl.tar.xz",
-          "sha256": "6f453d071770f175eae3114a43003b7d339831a72c14cfc35c05a149f07655c3"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.10.0/watchexec-2.10.0-x86_64-unknown-linux-musl.tar.xz",
+          "sha256": "95e205632a14ba97ed60b5de5079c1ff7234d902c5da8e9e64455d08b7490764"
         },
         "macos-arm64": {
-          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-apple-darwin.tar.xz",
-          "sha256": "9aeb8297f52d7abb2f65fcd202fe7ea69de59fd1fe9f66352ba38d5dc93e5eb5"
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.10.0/watchexec-2.10.0-aarch64-apple-darwin.tar.xz",
+          "sha256": "c04a738dea9c9e622a894063a57dcf2a244af74fc4be783d447385902e5751b3"
         }
       }
     },
@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-28",
+      "version": "nightly-2026-12-29",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-28",
+      "packageId": "nightly-2026-12-29",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-28"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-29"
       },
       "options": {
         "rustComponents": [
@@ -1124,7 +1124,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.9",
+      "version": "1.12.11",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1135,24 +1135,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "44b1be2f4dc0ba2292e145246328dab234632c2863f4ac06ab36c394656bd74b"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.11/tombi-cli-1.12.11-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "2fa68baebde8f731a87d0e897cb8fc305945674855adb41275a6f42c190ef639"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "44b1be2f4dc0ba2292e145246328dab234632c2863f4ac06ab36c394656bd74b"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.11/tombi-cli-1.12.11-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "2fa68baebde8f731a87d0e897cb8fc305945674855adb41275a6f42c190ef639"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "5d79cca42574e36a856a8d84b927bdc62ecabbddc4264c2b1e0a905ae0d4023a"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.11/tombi-cli-1.12.11-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "526c5f97d356a40d0d242b9c8c967065918f8a9d62a2a88285ca68052a51a2a3"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "5d79cca42574e36a856a8d84b927bdc62ecabbddc4264c2b1e0a905ae0d4023a"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.11/tombi-cli-1.12.11-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "526c5f97d356a40d0d242b9c8c967065918f8a9d62a2a88285ca68052a51a2a3"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.9/tombi-cli-1.12.9-aarch64-apple-darwin.tar.gz",
-          "sha256": "1dfba3ac36907f63e501713c2c7bbacd632c55ef3d29c7ab8e12801141b57bf3"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.11/tombi-cli-1.12.11-aarch64-apple-darwin.tar.gz",
+          "sha256": "c18679afac44e373d49ba75b9d1cff0878f4b615866809ca9441a4314d59b654"
         }
       }
     },
@@ -1456,7 +1456,7 @@
     },
     "opentofu": {
       "request": "github:opentofu/opentofu@latest",
-      "version": "1.13.13",
+      "version": "1.13.14",
       "route": "bin-sourced",
       "bins": [
         "tofu"
@@ -1465,16 +1465,16 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_arm64.tar.gz",
-          "sha256": "379df860e3b0961bb78d25762a6ef2b670a461cf40df4da9684221b4d9625a8e"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.14/tofu_1.13.14_linux_arm64.tar.gz",
+          "sha256": "e266cf6a58b8e03c4ea49c1a8e56b764864f95ce2235cfbd56bf67478bf112fa"
         },
         "linux-x64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.tar.gz",
-          "sha256": "a3abfbe70027d0fe860b3c47d8fb4cdc7c306a74cc7ffaf1761cd7a99234088f"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.14/tofu_1.13.14_linux_amd64.tar.gz",
+          "sha256": "6edc1135bf241ebed97821e0e818fdc0ce4e374e1650af6591002811b3a8b09c"
         },
         "macos-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_darwin_arm64.tar.gz",
-          "sha256": "adc367bc4250e6654d937750c45c9d07eab312ada42dabbb9c5d52faaa0e1268"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.14/tofu_1.13.14_darwin_arm64.tar.gz",
+          "sha256": "69c4cf501e9baf654238978d96f5fef4d08c9be5e012d22a7c259f3928114047"
         }
       }
     },
@@ -1810,5 +1810,5 @@
       }
     }
   },
-  "digest": "sha256:1d91878b32900912d7d5d30adfb81a69dfdb7b9c94a27873361f87cd704004a5"
+  "digest": "sha256:4d9a60ab50071bf519234a0136cb64827c5e86d834c5faea3d655407d112dd2a"
 }
