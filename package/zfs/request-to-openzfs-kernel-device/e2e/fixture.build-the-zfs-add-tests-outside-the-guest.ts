@@ -315,11 +315,7 @@ export async function cargoNextestOnPath(path: string = '',): Promise<string> {
       return candidate;
     }
     catch (caught: unknown) {
-      if (((typeof caught) === 'object') && (caught !== null)
-        && ('code' in caught)
-        && (caught.code === 'ENOENT'))
-        return NO_CANDIDATE;
-      throw caught;
+      return NO_CANDIDATE;
     }
   },),);
   /**
@@ -389,11 +385,7 @@ export async function requireCompleteZfsAddTestsBuild(buildDirectory: string,): 
       return true;
     }
     catch (caught: unknown) {
-      if (((typeof caught) === 'object') && (caught !== null)
-        && ('code' in caught)
-        && (caught.code === 'ENOENT'))
-        return false;
-      throw caught;
+      return false;
     }
   },),);
   for (const [index, file,] of files.entries()) {

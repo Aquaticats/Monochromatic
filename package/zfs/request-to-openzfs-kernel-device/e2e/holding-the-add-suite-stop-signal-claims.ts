@@ -94,6 +94,20 @@ export async function holdTheAddSuiteStopSignalClaims({
           === 0)
         && (answer.endedBy === signal),
     },);
+    hold({
+      claim: `${signal} ends the process by ${signal} only after every destroy has ended`,
+      holds: (answer.endedBy === signal)
+        && (answer.destroyFinished
+          .length
+          === 2),
+    },);
+    hold({
+      claim: `${signal}: a main flow whose command the stop killed creates no machine`,
+      holds: !answer.calls
+        .some(function isCreate(call: string,): boolean {
+          return call.includes('create',) && call.includes('after-stop',);
+        },),
+    },);
   }
 }
 

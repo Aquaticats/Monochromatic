@@ -18,6 +18,7 @@ import {
   ZFS_ADD_TESTS_NEXTEST_NAME,
   ZFS_ADD_TESTS_WORKSPACE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import { hostCapture, } from './host-commands.ts';
 import { runTheGuestRecipe, } from './running-the-create-step.ts';
 import {
   BUILD_DIRECTORY,
@@ -35,6 +36,11 @@ import { hold, } from './the-claims-a-check-holds.ts';
  The execute bits of a file mode, any of which makes the runner executable.
  */
 const EXECUTABLE_MODE_BITS = 0o111;
+
+/**
+ Milliseconds the grandchild-pipe probe allows before it counts as ended at its bound.
+ */
+const GRANDCHILD_PROBE_ALLOWED_MS = 1_000;
 
 /**
  How many hexadecimal digits a SHA-256 digest holds.
@@ -228,6 +234,35 @@ export async function holdTheBuildStepClaims(): Promise<void> {
     holds: buildRun.calls
       .length
       === 0,
+  },);
+  /**
+   When the grandchild-pipe probe began, in milliseconds since the epoch.
+   */
+  const probeStarted = Date.now();
+  /**
+   What the captured command threw.
+   */
+  const probe = { error: '', };
+  try {
+    await hostCapture({
+      options: { logDir: WORK, },
+      command: 'sh',
+      args: [
+        '-c',
+        'sleep 2 &',
+      ],
+      log: 'grandchild-pipe.log',
+      timeoutMs: 100,
+    },);
+  }
+  catch (caught: unknown) {
+    probe.error = String(caught,);
+  }
+  hold({
+    claim: 'a child that leaves a sleeping grandchild on its pipe ends at the bound',
+    holds: probe.error
+      .includes('spawn sh ETIMEDOUT',)
+      && ((Date.now() - probeStarted) < GRANDCHILD_PROBE_ALLOWED_MS),
   },);
 }
 

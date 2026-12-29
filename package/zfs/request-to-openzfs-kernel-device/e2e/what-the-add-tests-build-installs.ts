@@ -25,6 +25,9 @@ import type {
 } from './the-command-a-guest-is-sent.ts';
 import { RECORD_TIMEOUT_MS, } from './the-guest-and-openzfs-paths.ts';
 import { host, } from './host-commands.ts';
+import {
+  oneAfterAnother,
+} from './one-after-another.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The add tests build a guest holds
@@ -133,8 +136,9 @@ export async function installZfsAddTestsBuild({
     .trim();
   if (installed === digest)
     return;
-  await Promise.all(zfsAddTestsBuildFiles({ buildDirectory, },)
-    .map(function pushOne(file: {
+  await oneAfterAnother({
+    items: zfsAddTestsBuildFiles({ buildDirectory, },),
+    run: function pushOne(file: {
       readonly localPath: string;
       readonly sharedName: string;
     },): Promise<void> {
@@ -157,7 +161,8 @@ export async function installZfsAddTestsBuild({
           )}.log`,
         timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
       },);
-    },),);
+    },
+  },);
   await guest({
     options,
     script: zfsAddTestsGuestInstallLines({

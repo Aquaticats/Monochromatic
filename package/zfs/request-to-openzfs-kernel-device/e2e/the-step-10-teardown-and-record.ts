@@ -18,6 +18,9 @@ import {
 import type { GuestRunner, } from './the-command-a-guest-is-sent.ts';
 import { host, } from './host-commands.ts';
 import {
+  oneAfterAnother,
+} from './one-after-another.ts';
+import {
   STEP10_CHECKOUT_PATH,
   step10OpenZfsOf,
 } from './the-step-10-arm-paths.ts';
@@ -248,8 +251,9 @@ export async function step10Record({
       'utf8',
     ),
   },);
-  await Promise.all(named.present
-    .map(function pullOne(name: string,): Promise<void> {
+  await oneAfterAnother({
+    items: named.present,
+    run: function pullOne(name: string,): Promise<void> {
       return host({
         options,
         command: 'mvm',
@@ -266,7 +270,8 @@ export async function step10Record({
         ],
         log: `step10-host-pull-${name}.log`,
       },);
-    },),);
+    },
+  },);
   for (const name of named.missing)
     console.log(`zfs add record: no ${name}.log on guest '${options.name}', not pulled`,);
 }

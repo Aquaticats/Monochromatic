@@ -19,6 +19,9 @@ import {
 import type { GuestRunner, } from './the-command-a-guest-is-sent.ts';
 import { caughtWhile, } from './the-failure-a-step-keeps.ts';
 import { host, } from './host-commands.ts';
+import {
+  oneAfterAnother,
+} from './one-after-another.ts';
 import { STEP4_OPENZFS, } from './the-step-4-arm-a-guest-runs.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
@@ -255,30 +258,33 @@ export async function step16Record({
     log: 'step16-guest-share-logs.log',
     timeout: RECORD_TIMEOUT_MS
   });
-  await Promise.all([
-    'step16-wrapper-build',
-    'step16-teardown',
-    'step16-versions',
-    'step16-suite',
-  ].map(function pullOne(name: string,): Promise<void> {
-    return host({
-      options,
-      command: 'mvm',
-      args: [
-        ...options.backend
-          .mvmArgumentWords,
-        'pull',
-        options.name,
-        `${options.backend
-          .pushedFolder}/${name}.log`,
-        join(
-          options.logDir,
-          `${name}.log`
-        )
-      ],
-      log: `step16-host-pull-${name}.log`,
-    });
-  },),);
+  await oneAfterAnother({
+    items: [
+      'step16-wrapper-build',
+      'step16-teardown',
+      'step16-versions',
+      'step16-suite',
+    ],
+    run: function pullOne(name: string,): Promise<void> {
+      return host({
+        options,
+        command: 'mvm',
+        args: [
+          ...options.backend
+            .mvmArgumentWords,
+          'pull',
+          options.name,
+          `${options.backend
+            .pushedFolder}/${name}.log`,
+          join(
+            options.logDir,
+            `${name}.log`
+          )
+        ],
+        log: `step16-host-pull-${name}.log`,
+      });
+    },
+  },);
 }
 
 /**

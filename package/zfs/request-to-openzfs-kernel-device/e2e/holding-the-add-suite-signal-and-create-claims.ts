@@ -212,7 +212,10 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    What the signal suite's close event carried.
    */
   const signalClosed = await signalSuite.closed;
-  await signalSuite.said;
+  /**
+   What the signalled suite wrote to standard error.
+   */
+  const signalSaid = await signalSuite.said;
   /**
    Every entry left in the checkout root after the signal.
    */
@@ -232,8 +235,19 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       'add-tests-build',
     ),
   );
+  /**
+   Whether every fetched file reached the build folder and left the checkout, ending the suite by SIGTERM.
+   */
+  const signalClaimHolds = fetchedBeforeSignal
+    && (signalLeftFetchedFiles.length === 0)
+    && PULLED_ADD_TESTS_FILE_NAMES.every(function movedOne(name: string,): boolean {
+      return signalBuildEntries.includes(name,);
+    },)
+    && (signalClosed[1] === 'SIGTERM');
   hold({
-    claim: 'a signal moves every fetched archive file out of the checkout into the build folder',
+    claim: signalClaimHolds
+      ? 'a signal moves every fetched archive file out of the checkout into the build folder'
+      : `a signal moves every fetched archive file out of the checkout into the build folder: fetched=${String(fetchedBeforeSignal,)}, left=${JSON.stringify(signalLeftFetchedFiles,)}, build=${JSON.stringify(signalBuildEntries,)}, closed=${JSON.stringify(signalClosed,)}, said=${JSON.stringify(signalSaid,)}`,
     holds: fetchedBeforeSignal
       && (signalLeftFetchedFiles.length === 0)
       && PULLED_ADD_TESTS_FILE_NAMES.every(function movedOne(name: string,): boolean {

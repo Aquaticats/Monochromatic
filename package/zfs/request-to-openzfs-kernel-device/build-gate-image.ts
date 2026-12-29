@@ -21,6 +21,9 @@ import { join, } from 'node:path';
 
 import { GATE_IMAGE_TAG, } from './gate-image-tag.ts';
 import {
+  oneAfterAnother,
+} from './e2e/one-after-another.ts';
+import {
   run,
 } from './the-gate-builds-child-programs.ts';
 import {
@@ -268,12 +271,15 @@ await mkdir(
     mode: 0o700,
   },
 );
-await Promise.all(LOCKED_TOOLS.map(function fetchOne(row: string,): Promise<void> {
-  return fetchBinary({
-    context,
-    row,
-  },);
-},),);
+await oneAfterAnother({
+  items: LOCKED_TOOLS,
+  run: function fetchOne(row: string,): Promise<void> {
+    return fetchBinary({
+      context,
+      row,
+    },);
+  },
+},);
 await copyCrates({ context, },);
 await run({
   command: 'cp',

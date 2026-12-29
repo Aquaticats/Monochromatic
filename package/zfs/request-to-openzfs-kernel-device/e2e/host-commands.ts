@@ -12,17 +12,24 @@
 
 import {
   spawn,
-  type ChildProcess,
 } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   open,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import type { Readable, } from 'node:stream';
 
+import {
+  failedHostCommand,
+  NO_EXIT_STATUS,
+  waitForChildEnd,
+  type ChildEnd,
+} from './the-host-commands-runners.ts';
+import {
+  aSuiteStopHasBegun,
+  waitPastTheSuiteStop,
+} from './the-suites-stop-gate.ts';
 import {
   trackChildProgram,
 } from './tracked-child-programs.ts';
@@ -46,100 +53,6 @@ export const HOST_COMMAND_TIMEOUT_MS = 120_000;
  The mode every log of this recipe is written with, so another account on this host reads none of it.
  */
 const LOG_FILE_MODE = 0o600;
-
-/**
- How many trailing non-empty lines a failed host command repeats in its refusal.
- */
-const FAILED_COMMAND_TAIL_LINES = 10;
-
-/**
- Read one log file's whole text, treating a missing file as no text.
-
- @param logPath - the log file the command wrote
-
- @returns the log's text, or an empty string when no such file exists
-
- @throws Error for any read failure other than a missing file
-
- @example
- ```ts
- const written = readTheLog({ logPath: '/logs/mvm-list.log' });
- ```
- */
-async function readTheLog({ logPath, }: { readonly logPath: string },): Promise<string> {
-  try {
-    return await readFile(
-      logPath,
-      'utf8',
-    );
-  }
-  catch (caught) {
-    if ((Error.isError(caught,)) && ('code' in caught)
-      && (caught.code === 'ENOENT'))
-      return '';
-    throw caught;
-  }
-}
-
-/**
- The last non-empty trimmed lines of one command's log.
-
- @param logPath - the log file the command wrote
-
- @returns the tail, or no lines when the log cannot be read
-
- @example
- ```ts
- const tail = lastLinesOfLog({ logPath: '/logs/mvm-list.log' });
- ```
- */
-async function lastLinesOfLog({ logPath, }: { readonly logPath: string },): Promise<readonly string[]> {
-  /**
-   The log's whole text, empty when the file is not there.
-   */
-  const written = await readTheLog({ logPath, },);
-  return written.split('\n',)
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },)
-    .slice(-FAILED_COMMAND_TAIL_LINES,);
-}
-
-/**
- The refusal sentence for one failed host command, with the log tail it wrote.
-
- @param headline - the command and status sentence
-
- @param logPath - the log file the command wrote
-
- @param log - the log file's name in the run's log folder
-
- @returns the headline, its last lines and the log name
- */
-async function failedHostCommand({
-  headline,
-  logPath,
-  log,
-}: {
-  readonly headline: string;
-  readonly logPath: string;
-  readonly log: string;
-},): Promise<Error> {
-  /**
-   The last non-empty lines the failed command wrote.
-   */
-  const tail = await lastLinesOfLog({ logPath, },);
-  /**
-   The log tail sentence the refusal adds, empty when the log holds no text.
-   */
-  const detail = (tail.length === 0)
-    ? ''
-    : `, and the last lines it wrote are:\n${tail.join('\n',)}`;
-  return new Error(`${headline}${detail}; see ${log}`,);
-}
 
 //endregion Constants
 
@@ -180,129 +93,11 @@ export type HostCommand = {
    The folder the program is started in, or `undefined` for this process's own.
    */
   readonly workingFolder?: string;
+  /**
+   Whether this command belongs to the suite stop itself, which alone runs once the stop has begun.
+   */
+  readonly duringStop?: boolean;
 };
-
-/**
- Sentinel saying a child ended on a signal or never started, so no exit status exists.
- */
-const NO_EXIT_STATUS: unique symbol = Symbol('child ended without an exit status',);
-
-/**
- What one bounded child ended with: its status when it exited, its timeout mark and any error its start gave.
- */
-type ChildEnd = {
-  /**
-   The exit status the close event carried, or {@link NO_EXIT_STATUS} when a signal ended the child or it never started.
-   */
-  readonly status: number | typeof NO_EXIT_STATUS;
-  /**
-   Whether this call's own bound killed the child.
-   */
-  readonly timedOut: boolean;
-  /**
-   The error the child's start or close gave, empty when it ended without one.
-   */
-  readonly failure: string;
-};
-
-/**
- Wait for one child process, killing it when its bound runs out.
-
- @param child - the started child process
-
- @param boundMs - milliseconds the child may run before this call kills it
-
- @returns the status, timeout mark and failure message of the ended child
-
- @example
- ```ts
- await waitForChildEnd({ child, boundMs: HOST_COMMAND_TIMEOUT_MS });
- ```
- */
-async function waitForChildEnd({
-  child,
-  boundMs,
-}: {
-  readonly child: ChildProcess;
-  readonly boundMs: number;
-},): Promise<ChildEnd> {
-  /**
-   The bound state, held in one object so the function root carries no `let`.
-   */
-  const state = { timedOut: false, };
-  /**
-   The timer that holds the child's bound.
-   */
-  const timer = setTimeout(
-    function killPastBound(): void {
-      state.timedOut = true;
-      child.kill();
-    },
-    boundMs,
-  );
-  /**
-   The timer that kills the child at its bound, cleared when the child ends first.
-   */
-  using bound = {
-    [Symbol.dispose](): void {
-      clearTimeout(timer,);
-    },
-  };
-  try {
-    /**
-     What the child's own `close` event carried.
-     */
-    const closed = await once(
-      child,
-      'close',
-    );
-    return {
-      status: ((typeof closed[0]) === 'number') ? closed[0] : NO_EXIT_STATUS,
-      timedOut: state.timedOut,
-      failure: '',
-    };
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,)) {
-      return {
-        status: NO_EXIT_STATUS,
-        timedOut: state.timedOut,
-        failure: error.message,
-      };
-    }
-    return {
-      status: NO_EXIT_STATUS,
-      timedOut: state.timedOut,
-      failure: String(error,),
-    };
-  }
-}
-
-/**
- Read one child stream's bytes as UTF-8 text.
-
- @param stream - the child's output stream
-
- @returns the whole stream text
-
- @example
- ```ts
- await textOfStream(child.stdout);
- ```
- */
-async function textOfStream(stream: Readable,): Promise<string> {
-  /**
-   Text chunks the stream gave, joined when it ends.
-   */
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk,)
-      ? chunk
-      : Buffer.from(String(chunk,),),);
-  }
-  return Buffer.concat(chunks,)
-    .toString('utf8',);
-}
 
 /**
  Run one host command whose whole output goes to its own log.
@@ -332,7 +127,10 @@ export async function host({
   timeoutMs,
   environment,
   workingFolder,
+  duringStop = false,
 }: HostCommand,): Promise<void> {
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
    The log file this command wrote under the run's log folder.
    */
@@ -348,6 +146,8 @@ export async function host({
     'w',
     LOG_FILE_MODE,
   );
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
    The bound this command runs under, its caller's or the shipped default.
    */
@@ -376,6 +176,8 @@ export async function host({
     child,
     boundMs,
   },);
+  if ((!duringStop) && aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   if ((ended.failure !== '') || ended.timedOut
     || (ended.status !== 0)) {
     /**
@@ -456,6 +258,8 @@ export async function hostCapture({
   timeoutMs,
   environment,
 }: HostCapture,): Promise<string> {
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
    The bound this command runs under, its caller's or the shipped default.
    */
@@ -487,16 +291,148 @@ export async function hostCapture({
   if ((stdoutStream === null) || (stderrStream === null))
     throw new Error('a captured host command was started without its two output streams',);
   /**
-   The command's two streams and the end of the child process.
+   The captured standard output so far.
    */
-  const [stdout, stderr, ended,] = await Promise.all([
-    textOfStream(stdoutStream,),
-    textOfStream(stderrStream,),
-    waitForChildEnd({
-      child,
-      boundMs,
-    },),
-  ],);
+  const stdout = { text: '', };
+  /**
+   The captured standard error so far.
+   */
+  const stderr = { text: '', };
+  stdoutStream.setEncoding('utf8',);
+  stderrStream.setEncoding('utf8',);
+  stdoutStream.on(
+    'data',
+    function stdoutChunk(chunk: string,): void {
+      stdout.text += chunk;
+    },
+  );
+  stderrStream.on(
+    'data',
+    function stderrChunk(chunk: string,): void {
+      stderr.text += chunk;
+    },
+  );
+  /**
+   The bound state, held in one object so the function root carries no `let`.
+   */
+  const bound = {
+    passed: false,
+    signal: new AbortController(),
+  };
+  /**
+   The timer that holds this command's bound.
+   */
+  const timer = setTimeout(
+    function killPastBound(): void {
+      bound.passed = true;
+      child.kill();
+      bound.signal
+        .abort();
+    },
+    boundMs,
+  );
+  /**
+   The timer that holds this command's bound, cleared when the command ends first.
+   */
+  using armed = {
+    [Symbol.dispose](): void {
+      clearTimeout(timer,);
+    },
+  };
+  /**
+   Wait for the captured child's exit and both streams, or for the bound to pass.
+
+   @returns the status, timeout mark and failure message of the ended child
+
+   @example
+   ```ts
+   await captureEnd();
+   ```
+   */
+  async function captureEnd(): Promise<ChildEnd> {
+    try {
+      /**
+       The child's exit with its streams ended, or the bound passing.
+       */
+      const closed = await Promise.race([
+        (async function streamsEnded(): Promise<readonly unknown[]> {
+          /**
+           The two stream-end events, listened for before the child can exit and end them too soon.
+           */
+          const bothStreamsEnded = Promise.all([
+            once(
+              stdoutStream,
+              'end',
+            ),
+            once(
+              stderrStream,
+              'end',
+            ),
+          ],);
+          /**
+           What the child's own exit event carried.
+           */
+          const exit: readonly unknown[] = await once(
+            child,
+            'exit',
+          );
+          await bothStreamsEnded;
+          return exit;
+        })(),
+        (async function boundPassed(): Promise<readonly unknown[]> {
+          await once(
+            bound.signal
+              .signal,
+            'abort',
+          );
+          throw new Error('the command bound passed',);
+        })(),
+      ],);
+      if (bound.passed) {
+        return {
+          status: NO_EXIT_STATUS,
+          timedOut: true,
+          failure: '',
+        };
+      }
+      return {
+        status: ((typeof closed[0]) === 'number') ? closed[0] : NO_EXIT_STATUS,
+        timedOut: false,
+        failure: '',
+      };
+    }
+    catch (error: unknown) {
+      if (bound.passed) {
+        return {
+          status: NO_EXIT_STATUS,
+          timedOut: true,
+          failure: '',
+        };
+      }
+      if (Error.isError(error,)) {
+        return {
+          status: NO_EXIT_STATUS,
+          timedOut: false,
+          failure: error.message,
+        };
+      }
+      return {
+        status: NO_EXIT_STATUS,
+        timedOut: false,
+        failure: String(error,),
+      };
+    }
+  }
+  /**
+   What the command ended with.
+   */
+  const ended = await captureEnd();
+  if (bound.passed) {
+    stdoutStream.destroy();
+    stderrStream.destroy();
+  }
+  if (aSuiteStopHasBegun())
+    await waitPastTheSuiteStop();
   /**
    The log file this command wrote under the run's log folder.
    */
@@ -506,7 +442,7 @@ export async function hostCapture({
   );
   await writeFile(
     logPath,
-    `${stdout}${stderr}`,
+    `${stdout.text}${stderr.text}`,
     { mode: LOG_FILE_MODE, },
   );
   if ((ended.failure !== '') || ended.timedOut
@@ -525,7 +461,7 @@ export async function hostCapture({
       log,
     },);
   }
-  return stdout;
+  return stdout.text;
 }
 
 //endregion Running one command

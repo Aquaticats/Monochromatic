@@ -9,6 +9,8 @@
 // Why once: a second destroy ask would need a state a listing alone does not prove, and a machine a provider is still
 //        building can refuse a delete it would take a minute later.
 
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import type { GuestBackend, } from './guest-backend.ts';
 import {
   host,
@@ -477,17 +479,10 @@ async function readTheListingUntilGone({
       seconds: Math.ceil((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
     };
   }
-  Atomics.wait(
-    new Int32Array(
-      new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT,),
-    ),
-    0,
-    0,
-    Math.min(
-      bounds.pollMs,
-      remaining,
-    ),
-  );
+  await delay(Math.min(
+    bounds.pollMs,
+    remaining,
+  ),);
   return await readTheListingUntilGone({
     logDir,
     backend,

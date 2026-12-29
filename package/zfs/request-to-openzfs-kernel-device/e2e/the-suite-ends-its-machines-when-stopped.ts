@@ -12,6 +12,9 @@ import type {
   GuestBackendKind,
 } from './guest-backend.ts';
 import {
+  beginTheSuiteStop,
+} from './the-suites-stop-gate.ts';
+import {
   killTrackedChildren,
 } from './tracked-child-programs.ts';
 
@@ -207,6 +210,7 @@ async function endOneMachine({
         machine.name,
       ],
       log: `stop-destroy-${String(logNumber,)}.log`,
+      duringStop: true,
     },);
   }
   catch (error: unknown) {
@@ -250,6 +254,7 @@ export function keepTheSuiteEndingItsMachines({
       return;
     }
     stopping.started = true;
+    beginTheSuiteStop();
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
     await runSuiteExitActions();

@@ -74,10 +74,12 @@ import {
 } from './reading-the-add-suite-archive-and-ending-its-machines.ts';
 import {
   keepTheSuiteEndingItsMachines,
-  killTrackedChildren,
   SUITE_OWNER_PID_ENV,
   suiteMachines,
 } from './the-suite-ends-its-machines-when-stopped.ts';
+import {
+  killChildrenThatEndWithTheArchive,
+} from './tracked-child-programs.ts';
 import {
   runThisMachineAddSuiteShare,
 } from './the-add-suite-on-this-machine.ts';
@@ -175,7 +177,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     archiveState.outcome = outcome;
     if (!outcome.ok) {
       archiveAbort.abort(outcome.errorText,);
-      killTrackedChildren();
+      killChildrenThatEndWithTheArchive();
     }
     if (outcome.mayStillStandMachine !== undefined)
       console.error(`zfs add suite: ${standingMachineWordsOf([outcome.mayStillStandMachine,],)}`,);

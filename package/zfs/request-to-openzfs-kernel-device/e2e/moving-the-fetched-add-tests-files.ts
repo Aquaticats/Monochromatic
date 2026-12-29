@@ -105,6 +105,7 @@ export async function moveFetchedAddTestsFiles({
       },),
     ],
     log: MOVE_FETCHED_FILES_LOG,
+    duringStop: true,
   },);
 }
 
