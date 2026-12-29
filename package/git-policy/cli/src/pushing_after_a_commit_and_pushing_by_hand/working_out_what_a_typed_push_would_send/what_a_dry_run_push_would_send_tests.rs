@@ -174,6 +174,7 @@ fn a_new_branch_is_one_update_with_no_remote_object() {
     assert_eq!(
         updates,
         vec![PushUpdate {
+            local_ref: String::from("refs/heads/feature"),
             local_oid: Some(tip.clone()),
             remote_oid: None,
             remote_name: "origin".to_owned(),
@@ -219,6 +220,7 @@ fn a_deletion_has_no_local_object() {
     assert_eq!(
         updates,
         vec![PushUpdate {
+            local_ref: String::new(),
             local_oid: None,
             remote_oid: Some(base),
             remote_name: "origin".to_owned(),

@@ -200,6 +200,100 @@ async fn tree_of(
 }
 
 /// What:
+///  Why `branch_ref` is not at the pushed commit `local`,
+///  or `None` when it is.
+/// Why:
+///   A branch that does not exist and one that never stood at the pushed commit
+///  are different from one that stood there and moved;
+///  only the last moved after the commit landed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function branchNotAtPushedCommitAwaiting(git, branchRef, local): Promise<string | undefined>;
+/// ```
+///
+/// # Errors
+/// A query of Git failed in a way the caller reports.
+pub(crate) async fn branch_not_at_pushed_commit_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+    local: &str,
+) -> Result<Option<String>, SingleFlightError> {
+    let asked: String = format!("{branch_ref}^{{commit}}");
+    let tip = run_query_awaiting(
+        git,
+        &argv(&["rev-parse", "--verify", "--quiet", asked.as_str()]),
+    )
+    .await?;
+    if tip.code != Some(0) {
+        let named = run_query_awaiting(
+            git,
+            &argv(&["rev-parse", "--verify", "--quiet", branch_ref]),
+        )
+        .await?;
+        if named.code != Some(0) {
+            return Ok(Some(String::from("the branch does not exist")));
+        }
+        return Ok(Some(String::from("the branch does not name a commit")));
+    }
+    let tip_text: String = String::from_utf8_lossy(&tip.stdout).trim().to_owned();
+    if tip_text == local {
+        return Ok(None);
+    }
+    let ancestor = run_query_awaiting(
+        git,
+        &argv(&["merge-base", "--is-ancestor", local, tip_text.as_str()]),
+    )
+    .await?;
+    if ancestor.code == Some(0) {
+        return Ok(Some(String::from(
+            "the branch moved after the commit landed",
+        )));
+    }
+    let reflog =
+        run_query_awaiting(git, &argv(&["reflog", "show", "--format=%H", branch_ref])).await?;
+    if reflog.code == Some(0)
+        && String::from_utf8_lossy(&reflog.stdout)
+            .lines()
+            .any(|line| return line.trim() == local)
+    {
+        return Ok(Some(String::from(
+            "the branch moved after the commit landed",
+        )));
+    }
+    return Ok(Some(String::from(
+        "the branch never stood at the pushed commit",
+    )));
+}
+
+/// What:
+///  The reason line for an `update-ref` Git refused,
+///  naming a locked reference or a branch that moved meanwhile as what they are.
+/// Why:
+///   Git reports both a held lock and a compare-and-swap mismatch as `cannot lock ref`;
+///  only a mismatch means the branch moved,
+///  and only a lock means the reference is locked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function updateRefRefusalOf(stderr): string;
+/// ```
+pub(crate) fn update_ref_refusal_of(stderr: &[u8]) -> String {
+    let detail = String::from_utf8_lossy(stderr);
+    let first = detail.lines().next().unwrap_or_default().trim();
+    if detail.contains("is at ") && detail.contains(" but expected ") {
+        return String::from("the branch moved after the commit landed");
+    }
+    if detail.contains("cannot lock ref")
+        || detail.contains("Unable to create")
+        || detail.contains(".lock")
+    {
+        return format!("the reference is locked, so Git refused the fast-forward: {first}");
+    }
+    return format!("Git refused the fast-forward: {first}");
+}
+
+/// What:
 ///  Bring this worktree's index and files to the merge,
 /// then move the branch this command checked,
 /// and only that branch.
@@ -331,7 +425,7 @@ pub(crate) fn move_the_named_branch<'a>(
         )
         .await?;
         if moved.code != Some(0) {
-            return Ok(Err(refusal_of(&moved.stderr)));
+            return Ok(Err(update_ref_refusal_of(&moved.stderr)));
         }
         record_streams(
             &["update-ref", branch_ref, merge_oid, local],

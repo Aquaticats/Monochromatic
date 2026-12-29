@@ -13,6 +13,10 @@
 //! - `worktree_registration_record.rs`:
 //!   the bounded record reader and the creation evidence an add leaves beside the registration.
 //!
+//! - `the_worktree_a_registration_names.rs`:
+//!   the worktree one registration's `gitdir` names,
+//!   and the registration that names one place.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reading_where_a_worktree_and_its_registration_point/index.ts: one `export * from './file'` per module below.
@@ -24,3 +28,7 @@ pub mod worktree_add_binding_registration_path;
 
 /// The bytes a registration can prove and the reason an unreadable record was refused.
 pub(crate) mod worktree_registration_record;
+
+/// The worktree one registration names,
+/// and the registration that names one place.
+pub(crate) mod the_worktree_a_registration_names;
