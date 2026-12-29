@@ -1850,6 +1850,27 @@ after the exception,
 because the exception is not meant for it:
 "the part fails sooner" would otherwise excuse every such run.
 
+#### Pre-response checklist: why a precaution names a failure nothing else catches (HLD)
+
+On 2026-12-28 a session almost landed a version whose checks were red.
+It then ran all push checks at GitHub for its branch before each landing,
+and waited for them,
+although the push to `main` starts the same checks again.
+`HLD` allowed that:
+it asked only for a recorded failure,
+and the session had one.
+It did not ask whether something else catches that failure anyway,
+and it did not count an extra check as a precaution.
+The owner ended the extra run
+([decision](../decision/a-change-goes-to-main-without-a-whole-github-run-first.md)).
+
+A rule of its own about landing was proposed first.
+The owner called it "way too specific",
+and agreed to extend `HLD`,
+which covers every check or wait a session makes up.
+The owner also said that this will not be enough,
+so what else is needed is still open.
+
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 
 On 2026-12-19 the coordinating session briefed an agent on issue 1658,

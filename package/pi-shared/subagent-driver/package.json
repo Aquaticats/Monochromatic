@@ -569,6 +569,7 @@
         "session": true,
         "manual": true,
         "binaries": [
+          "git",
           "gh"
         ],
         "env": [
