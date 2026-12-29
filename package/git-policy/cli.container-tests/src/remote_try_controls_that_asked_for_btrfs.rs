@@ -39,6 +39,7 @@ pub struct AskedForBtrfs {
     pub left_out_because: Option<String>,
 }
 
+/// The judgement a try's verdict asks these controls for.
 impl AskedForBtrfs {
     /// What keeps a try with these controls from being green.
     ///
