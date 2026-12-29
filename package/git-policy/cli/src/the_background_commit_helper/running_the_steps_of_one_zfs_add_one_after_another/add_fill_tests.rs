@@ -33,6 +33,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
     Capture,
     CaptureInput,
+    CapturedIndex,
     capture_the_source,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::publish_marker;
@@ -312,6 +313,132 @@ fn a_clones_leave_out_marks_its_trash_kept() {
         None
     );
     assert_eq!(name.len(), 40);
+    remove(root.as_path());
+}
+
+/// What:
+///  A ZFS add's leave-out moves an earlier add's trash the source carried into this add's trash,
+///  as the snapshot add does.
+/// Why:
+///   The ZFS route sets its clone root aside through the same leave-out;
+/// a trash the source carried and its manifest proves is moved into the clone's trash,
+/// counted as inherited so the service empties it while the clone's own entries stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantProvedTrash(source); plantProvedTrash(clone); const manifest = leaveOutTheClone(input); expect(!existsSync(join(clone, TRASH_PARENT, old))).toBe(true); expect(manifest.inherited).toBeGreaterThan(0);
+/// ```
+#[test]
+fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
+    let root: PathBuf = fixture("fill-inherited-trash");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join(".git/info/exclude"), b".claude/\n")
+        .expect("the trash place is ignored");
+    std::fs::write(repo.join("plain.txt"), b"plain\n").expect("the tracked file");
+    git(repo.as_path(), &["add", "--", "plain.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=plain"]);
+    let head: String = String::from_utf8_lossy(
+        git(repo.as_path(), &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
+    let common_dir: PathBuf = repo.join(".git");
+    let earlier: String = "ab".repeat(20);
+    let clone: PathBuf = root.join("slot");
+    let source_trash: PathBuf = repo.join(TRASH_PARENT).join(earlier.as_str());
+    let clone_trash: PathBuf = clone.join(TRASH_PARENT).join(earlier.as_str());
+    for trash in [source_trash.as_path(), clone_trash.as_path()] {
+        std::fs::create_dir_all(trash.join("d0")).expect("the earlier trash entry");
+        std::fs::write(trash.join("d0/payload"), b"left out\n").expect("the entry's file");
+    }
+    let parent: std::fs::File =
+        std::fs::File::open(clone.join(TRASH_PARENT)).expect("the trash parent");
+    let trash_identity: ObjectId =
+        identity_at(&parent, OsStr::new(earlier.as_str())).expect("the earlier trash's identity");
+    let manifest: TrashManifest = TrashManifest {
+        name: earlier.clone(),
+        trash: trash_identity,
+        entries: Vec::new(),
+        kept: false,
+        copied_git: None,
+        inherited: 0,
+        written_indices: Box::default(),
+    };
+    worktree_trash_own_manifest::write(clone.as_path(), &manifest)
+        .expect("the earlier trash says what it is");
+    let index_bytes: Vec<u8> = std::fs::read(common_dir.join("index")).expect("the index");
+    let repo_config =
+        read_config_snapshot(&git_context(), repo.as_path()).expect("the configuration");
+    let source: SnapshotSource = SnapshotSource {
+        root: repo.clone(),
+        git_dir: common_dir.clone(),
+        common_dir: common_dir.clone(),
+        clean: CleanSource {
+            head_commit: head.clone(),
+            head_tree: Vec::new(),
+            tracked: 1,
+            index_seconds: 0,
+            hash_length: 20,
+            attribute_blobs: Vec::new(),
+            index_bytes,
+        },
+        nested: Vec::new(),
+        config: repo_config,
+        trash_ignored: true,
+        dirty: None,
+    };
+    let plan = plan_to(clone.clone());
+    let nonce: RequestNonce =
+        RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("the nonce");
+    let capture: Capture = Capture {
+        nonce: nonce.clone(),
+        repository: Vec::new(),
+        source: Vec::new(),
+        checkout_guid: DatasetGuid::parse("1").expect("the guid"),
+        index: CapturedIndex {
+            size: 0,
+            mtime: (0, 0),
+            digest: [0; 32],
+        },
+        head: String::new(),
+        source_head: String::new(),
+        entries: Vec::new(),
+        digests: Vec::new(),
+    };
+    let context = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = FillInput {
+        source: &source,
+        plan: &plan,
+        slot: "slot",
+        clone_root: clone.as_path(),
+        inherited_from: &[],
+        common_dir: common_dir.as_path(),
+        capture: &capture,
+        hash_length: 20,
+        pointer: b"",
+        nonce: &nonce,
+        home: root.as_path(),
+        admin_path: root.as_path(),
+        context: &context,
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: true,
+        stops: &stops,
+    };
+    let finished: Option<TrashManifest> =
+        leave_out_the_clone(&input).expect("the ZFS leave-out runs");
+    assert!(
+        !clone.join(TRASH_PARENT).join(&earlier).exists(),
+        "the earlier trash is not carried in the clone as itself"
+    );
+    let manifest: TrashManifest = finished.expect("the leave-out made a trash");
+    assert!(
+        manifest.inherited > 0,
+        "what the earlier trash held was moved into this clone's trash, counted as inherited"
+    );
     remove(root.as_path());
 }
 
