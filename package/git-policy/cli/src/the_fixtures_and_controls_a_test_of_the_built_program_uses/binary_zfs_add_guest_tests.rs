@@ -3729,12 +3729,41 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     fixture.clear_the_slot(name);
 }
 
+/// What:
+///  The short names of the snapshots that stand on the checkout dataset now.
+/// Why:
+///  Every arm of one share uses the same checkout,
+///  and the commit service destroys what an earlier arm left there while a later arm runs,
+///  so a count taken at one moment says nothing about another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = (await zfs('list', '-t', 'snapshot', checkout)).lines.map((line) => line.split('@').at(-1));
+/// ```
+fn checkout_snapshot_names(fixture: &Fixture) -> Vec<String> {
+    let snapshots: Output = fixture.zfs(&[
+        "list",
+        "-H",
+        "-o",
+        "name",
+        "-t",
+        "snapshot",
+        fixture.checkout().as_str(),
+    ]);
+    return String::from_utf8_lossy(snapshots.stdout.as_slice())
+        .lines()
+        .map(|line| return line.rsplit('@').next().unwrap_or("").to_string())
+        .filter(|name| return !name.is_empty())
+        .collect();
+}
+
 #[test]
 fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     if !guest() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let stood_before: Vec<String> = checkout_snapshot_names(&fixture);
     let output: Output = fixture.run_add("whole");
     assert!(
         output.status.success(),
@@ -3827,20 +3856,7 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
             git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::InventoryKind::Origin,
         )
         .expect("the origin inventory reads");
-    let snapshots: Output = fixture.zfs(&[
-        "list",
-        "-H",
-        "-o",
-        "name",
-        "-t",
-        "snapshot",
-        fixture.checkout().as_str(),
-    ]);
-    let listed_names: Vec<String> = String::from_utf8_lossy(snapshots.stdout.as_slice())
-        .lines()
-        .map(|line| return line.rsplit('@').next().unwrap_or("").to_string())
-        .filter(|name| return !name.is_empty())
-        .collect();
+    let listed_names: Vec<String> = checkout_snapshot_names(&fixture);
     let recorded: Vec<String> = origin
         .entries
         .iter()
@@ -3850,13 +3866,14 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
         })
         .map(|entry| return entry.name.clone())
         .collect();
-    assert_eq!(
-        recorded.len(),
-        listed_names.len(),
-        "the inventory counts the checkout's snapshots"
-    );
     for name in &listed_names {
         assert!(recorded.contains(name), "the inventory records {name}");
+    }
+    for name in &recorded {
+        assert!(
+            listed_names.contains(name) || stood_before.contains(name),
+            "the inventory names {name}, which stood neither before the add nor after it: before {stood_before:?}, after {listed_names:?}"
+        );
     }
     assert_eq!(
         origin.bounds,
