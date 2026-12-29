@@ -344,3 +344,26 @@ jobs:
           nproc || true
           df -h / || true
           cat /etc/os-release
+          root=/var/lib/zfs-restart-probe-root
+          rm --recursive --force "$root"
+          mkdir --parents "$root/etc" "$root/var" "$root/run" "$root/tmp" "$root/root" "$root/opt" "$root/home" "$root/proc" "$root/sys" "$root/dev" "$root/usr"
+          ln --symbolic usr/lib "$root/lib"
+          ln --symbolic usr/bin "$root/bin"
+          ln --symbolic usr/sbin "$root/sbin"
+          ln --symbolic usr/lib64 "$root/lib64"
+          cp --archive /etc/. "$root/etc/"
+          rm --force "$root/etc/machine-id"
+          : > "$root/etc/machine-id"
+          rm --recursive --force "$root/etc/systemd/system" "$root/etc/systemd/user"
+          mkdir --parents "$root/etc/systemd/system"
+          echo guest-a > "$root/etc/hostname"
+          podman rm --force restart-probe 2>/dev/null || true
+          podman run --detach --name restart-probe --rootfs --privileged --systemd=always --hostname guest-a --volume /usr:/usr:ro --volume /sys:/sys:ro "$root" /usr/lib/systemd/systemd --system
+          for i in $(seq 1 45); do state=$(podman exec restart-probe systemctl is-system-running 2>/dev/null || true); echo "state=$state"; case "$state" in running|degraded) break ;; esac; sleep 1; done
+          podman exec restart-probe systemctl --version | head -1
+          podman exec restart-probe cat /proc/sys/kernel/random/boot_id
+          podman exec restart-probe ls /sys/module 2>&1 | head -3
+          podman exec restart-probe systemctl list-units --type=service --no-pager | head -5
+          podman stop restart-probe
+          podman rm --force restart-probe
+          podman rmi --force localhost/none 2>/dev/null || true
