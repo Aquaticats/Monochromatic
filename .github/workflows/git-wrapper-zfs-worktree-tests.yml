@@ -345,7 +345,7 @@ jobs:
         run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-restart-guest-test --backend this-machine --name zfs-add-suite --log-dir "${{ runner.temp }}/restart-logs" --wrapper-repository "$GITHUB_WORKSPACE"
 
       - name: Save the built OpenZFS module and userspace
-        if: ${{ steps.module-cache-restore.outputs.cache-hit != 'true' && steps.restart.outcome == 'success' }}
+        if: ${{ always() && steps.module-cache-restore.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
@@ -353,7 +353,7 @@ jobs:
           key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
 
       - name: Save the built test and release programs
-        if: ${{ steps.cargo-restore.outputs.cache-hit != 'true' && steps.restart.outcome == 'success' }}
+        if: ${{ always() && steps.cargo-restore.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:

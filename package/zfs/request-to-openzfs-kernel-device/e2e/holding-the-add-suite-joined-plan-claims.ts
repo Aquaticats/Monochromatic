@@ -15,9 +15,10 @@ import {
 } from './the-claims-a-check-holds.ts';
 
 /**
- How many cache key lines the workflow holds: the module restore and save and one share restore and save.
+ How many module cache key lines the workflow holds: the module job's restore and save, one share's restore and
+ save, and the restart job's restore and save.
  */
-const EXPECTED_CACHE_KEY_LINES = 4;
+const EXPECTED_CACHE_KEY_LINES = 6;
 
 /**
  Whether the ordinary manual plan keeps only the add family and the joined plan gives each joined module its own share.
@@ -158,7 +159,8 @@ function workflowSectionBetween({
 }
 
 /**
- Whether the workflow has one module cache key in every restore and save, and a quiet save step in each share.
+ Whether the workflow has one module cache key in every restore and save, one cargo cache key in the restart job's
+ restore and save, and a quiet save step in each share.
 
  @returns whether the workflow holds the cache shape the shares need
  */
@@ -208,14 +210,39 @@ async function workflowCacheShape(): Promise<boolean> {
     && sharesText.includes("steps.module-cache-restore.outputs.cache-hit != 'true'")
     && sharesText.includes("steps.share.outcome == 'success'");
   /**
-   The first key line, used to check every key names the module cache version.
+   The module cache key lines, one for the module job, one for a share's restore and one for its save, and the
+   restart job's restore and save.
    */
-  const [firstKey,] = keyLines;
-  if (keyLines.length !== EXPECTED_CACHE_KEY_LINES)
+  const moduleKeys = keyLines.filter(function moduleKey(line: string,): boolean {
+    return line.startsWith('zfs-module-',);
+  },);
+  /**
+   The restart job's cargo cache key lines, one for its restore and one for its save.
+   */
+  const cargoKeys = keyLines.filter(function cargoKey(line: string,): boolean {
+    return line.startsWith('zfs-restart-cargo-',);
+  },);
+  /**
+   Every key line that names neither cache.
+   */
+  const otherKeys = keyLines.filter(function otherKey(line: string,): boolean {
+    return (!line.startsWith('zfs-module-',)) && (!line.startsWith('zfs-restart-cargo-',));
+  },);
+  /**
+   The first module key line, used to check every module key names the module cache version.
+   */
+  const [firstKey,] = moduleKeys;
+  if (moduleKeys.length !== EXPECTED_CACHE_KEY_LINES)
     return false;
-  if (new Set(keyLines,).size !== 1)
+  if (new Set(moduleKeys,).size !== 1)
     return false;
   if ((firstKey === undefined) || (!firstKey.startsWith('zfs-module-',)))
+    return false;
+  if (cargoKeys.length !== 2)
+    return false;
+  if (new Set(cargoKeys,).size !== 1)
+    return false;
+  if (otherKeys.length > 0)
     return false;
   return hasShareSave;
 }
@@ -267,7 +294,7 @@ export async function holdTheJoinedPlanClaims(): Promise<void> {
         .includes('the cache holds no built module for any kernel',),
   },);
   hold({
-    claim: 'the workflow uses the same module cache key in every restore and save and a share saves its own miss quietly',
+    claim: 'the workflow uses the same module cache key in every module restore and save, one cargo cache key in the restart restore and save, and a share saves its own miss quietly',
     holds: await workflowCacheShape(),
   },);
 }

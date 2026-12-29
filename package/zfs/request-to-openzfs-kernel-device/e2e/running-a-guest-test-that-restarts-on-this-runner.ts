@@ -95,7 +95,7 @@ async function buildAndInstallPrograms(options: Options,): Promise<void> {
         'set -eu',
         'cargo build --locked --bins',
         'cargo test --lib --locked --features test-only-switches --no-run',
-        String.raw`binary=$(find target/debug/deps -maxdepth 1 -type f -executable -name 'git_policy_cli-*' -printf '%T@ %p\n' | sort --numeric-sort | tail --lines=1 | cut --delimiter=' ' --fields=2-)`,
+        String.raw`binary=$(find target/debug -type f -executable -name 'git_policy_cli-*' -printf '%T@ %p\n' | sort --numeric-sort | tail --lines=1 | cut --delimiter=' ' --fields=2-)`,
         'test -x "$binary"',
         `install --mode=0755 "$binary" ${GUEST_ROOTFS}/tmp/lib-test-binary`,
         `install --mode=0755 target/debug/monochromatic-git-policy-cli ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
