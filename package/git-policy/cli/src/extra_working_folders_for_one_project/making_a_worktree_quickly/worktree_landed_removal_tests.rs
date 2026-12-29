@@ -8412,7 +8412,9 @@ fn a_kept_worktree_kept_again_for_a_builder_keeps_its_record_and_doctor_line() {
     let gate_line: &str = doctor
         .lines()
         .find(|line| return line.contains(gate_word.as_str()))
-        .unwrap_or_else(|| panic!("doctor still lists the worktree: {doctor}"));
+        .unwrap_or_else(|| {
+            panic!("doctor still lists the worktree: {doctor}; the sweep said {logged:?}, the notices {words:?}")
+        });
     assert!(
         gate_line.contains("refs/heads/child") && gate_line.contains("still built on"),
         "doctor lists the builder reason: {gate_line}"
