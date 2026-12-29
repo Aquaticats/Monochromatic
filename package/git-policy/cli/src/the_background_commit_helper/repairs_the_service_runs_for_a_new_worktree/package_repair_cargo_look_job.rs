@@ -58,10 +58,9 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 };
 /// Import the steps the repair measures.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-/// Import the program's own part of a repair and its two answers this look uses.
+/// Import the program's own part of a repair and the relink answer this look does not use.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::{
     TheProgramsOwnPartOfARepair,
-    WhatTheCargoLookCameTo,
     WhatTheCommitServiceAnswered,
 };
 /// Import the pinned future type and pointer the trait methods answer with.
@@ -261,7 +260,8 @@ pub(super) async fn look_awaiting_with(
         CommonDirectoryAskedAtMostOnce::of(Box::new(move || {
             let directory: PathBuf = git_dir.clone();
             return Box::pin(async move {
-                return Ok(directory);
+                let answer: Result<PathBuf, String> = Ok(directory);
+                return answer;
             });
         }));
     let steps: StepTimesMeasured = StepTimesMeasured::default();
