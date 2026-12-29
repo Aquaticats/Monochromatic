@@ -392,20 +392,23 @@ function evaluatedGroup({
 }
 
 /**
- Repository file a whitespace-separated word of a workflow script names.
+ Whether a whitespace-separated word of a workflow script names a file of the repository.
 
  @param token - one word of a script line
 
- @returns the repository-relative path when the word names a file of the repository
+ @returns true when the word names a file of the repository
  */
-function repositoryFileNamedBy(token: string): string | undefined {
+function namesAFileOfTheRepository(token: string): boolean {
   /**
-   The word without quotes or a leading `./`.
+   The word without quotes.
    */
-  const candidate = token.replace(/^['"]|['"]$/g, '')
-    .replace(/^\.\//, '');
+  const word = unquoted(token);
+  /**
+   The word without a leading `./`.
+   */
+  const candidate = word.startsWith('./') ? word.slice(2) : word;
   if ((candidate === '') || candidate.startsWith('-') || candidate.startsWith('/') || candidate.includes('$'))
-    return undefined;
+    return false;
   /**
    The path under the repository root.
    */
@@ -413,8 +416,8 @@ function repositoryFileNamedBy(token: string): string | undefined {
     root,
     candidate
   );
-  return (existsSync(path) && statSync(path)
-    .isFile()) ? candidate : undefined;
+  return existsSync(path) && statSync(path)
+    .isFile();
 }
 
 /**
@@ -450,13 +453,17 @@ function jobsRunningRepositoryFileBeforeCheckout({ lines }: { readonly lines: re
       const words = runScripts(step)
         .flat()
         .flatMap(function split(line) {
-          return line.split(/\s+/);
+          return line.trim()
+            .split(' ')
+            .filter(function nonBlank(word) {
+              return word !== '';
+            });
         });
       /**
        Whether the step runs a file of the repository itself or through a local action.
        */
       const runsRepositoryFile = words.some(function namesFile(word) {
-        return repositoryFileNamedBy(word) !== undefined;
+        return namesAFileOfTheRepository(word);
       }) || step.some(function isLocalAction(line) {
         return line.trim()
           .startsWith('uses: ./');
