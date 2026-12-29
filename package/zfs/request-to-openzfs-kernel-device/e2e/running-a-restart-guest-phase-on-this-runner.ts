@@ -16,6 +16,9 @@ import {
   guest,
 } from './running-a-command-on-the-guest.ts';
 import {
+  printRestartGuestDiagnostics,
+} from './collecting-the-restart-guest-diagnostics.ts';
+import {
   breakProviderLines,
   GUEST_CONTAINER,
   inContainerCommand,
@@ -151,6 +154,10 @@ export async function runStep({
     console.log(text.split('\n',)
       .slice(-FAILED_LOG_TAIL_LINES,)
       .join('\n',),);
+    await printRestartGuestDiagnostics({
+      options,
+      log,
+    },);
     throw error;
   }
 }
