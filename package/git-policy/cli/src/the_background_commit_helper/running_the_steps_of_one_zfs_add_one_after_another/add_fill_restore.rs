@@ -44,9 +44,17 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use super::add_proof_clean_removes_record::publish_clean_removes;
 use super::add_proof_origin_restore_records::publish_restore_changes;
-use super::add_fill_conversion_write::write_the_conversion_paths;
+use super::add_fill_conversion_write::{
+    read_the_conversion_fence,
+    write_the_conversion_paths,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked;
 use super::add_fill_post_restore_check::check_the_written_paths;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::path::Path;
 
 /// Tag used for diagnostics from this module.
@@ -77,6 +85,82 @@ pub(super) fn the_restore_still_runs(
 }
 
 /// What:
+///  Read the conversion fence of the source and the Git a restore works with.
+/// Why:
+///  `run_beside_caller` hands its thread one state,
+///  and the read takes two.
+fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<Fence, String> {
+    return read_the_conversion_fence(source, context);
+}
+
+/// What:
+///  The restore itself:
+///  list what the clean removes,
+///  set aside what a writer left,
+///  and reset the clone to the commit;
+///  it answers what was kept.
+/// Why:
+///  It is the caller's half of `run_beside_caller`,
+///  so it takes its state in one value.
+///
+/// # Errors
+/// The clean,
+/// the reset or its own proof refused.
+fn restore_and_name_what_was_kept(
+    (input, target, fresh_proof, carried): (&FillInput<'_>, &Target, bool, Option<TrashManifest>)
+) -> Result<Option<TrashManifest>, String> {
+    // What: what the clean is about to remove is asked and written down before the clean runs.
+    //  `?` returns at once when Git or the record refuses, with the clone as it was.
+    // Why:  An add cut off anywhere after the clean can then be shown untouched: `git status` names no empty folder,
+    //  and the clean removes one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
+    // ```
+    input.stops.hold("restore")?;
+    let removes: Vec<Vec<u8>> = end_step_with(
+        begin_step("zfsCleanList"),
+        listed_untracked(input.context, target, input.clone_root),
+    )?;
+    if fresh_proof {
+        publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
+    }
+    let conversion: ConversionEnvironment = for_context(input.context);
+    let mut runner: RouteGit<'_> = RouteGit {
+        real_git: input.real_git,
+        overlay: input.overlay,
+    };
+    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
+        input.context,
+        target,
+        input.clone_root,
+    )?;
+    let with_kept: Option<TrashManifest> = end_step_with(
+        begin_step("zfsRestore"),
+        super::add_fill_keep_the_writers_files::set_aside_who_wrote(
+            input,
+            carried,
+            &removes,
+            &carried_ignored,
+        ),
+    )?;
+    end_step_with(
+        begin_step("zfsRestore"),
+        restore_dirty_carrying(
+            input.source,
+            target,
+            input.clone_root,
+            &mut runner,
+            input.context,
+            &conversion,
+            Some(carried_ignored.as_slice()),
+        ),
+    )?;
+    return Ok(with_kept);
+}
+
+/// What:
 ///  Reset the clone to the commit the caller asked for,
 ///  through the btrfs rung's own restore against the private index,
 ///  write the paths a conversion rule reaches through Git,
@@ -95,6 +179,10 @@ pub(super) fn the_restore_still_runs(
 ///  so the paths a conversion rule reaches are written through Git after it,
 ///  and the check that follows refuses a path another session wrote there,
 ///  while these steps ran.
+///  The conversion fence is read on a thread beside the restore,
+///  because the reads need only the source and the Git context and write nothing;
+///  a refusal of the restore answers first once the scope has waited for the read,
+///  and a refusal of the read answers after a restore that succeeded.
 ///
 /// # Errors
 /// The restore refused:
@@ -104,8 +192,8 @@ pub(super) fn the_restore_still_runs(
 pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
-    carried: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>,
-) -> Result<Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest>, String>{
+    carried: Option<TrashManifest>,
+) -> Result<Option<TrashManifest>, String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
         index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
@@ -114,51 +202,22 @@ pub(super) fn restore_the_clone(
         differs: false,
         line: String::new(),
     };
-    // What: what the clean is about to remove is asked and written down before the clean runs.
-    //  `?` returns at once when Git or the record refuses, with the clone as it was.
-    // Why:  An add cut off anywhere after the clean can then be shown untouched: `git status` names no empty folder,
-    //  and the clean removes one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
-    // ```
-    input.stops.hold("restore").map_err(|reason| {
-        return reason;
-    })?;
-    let removes: Vec<Vec<u8>> = end_step_with(
-        begin_step("zfsCleanList"),
-        listed_untracked(input.context, &target, input.clone_root),
-    )?;
-    if fresh_proof {
-        publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
-    }
-    let conversion: ConversionEnvironment = for_context(input.context);
-    let mut runner: RouteGit<'_> = RouteGit {
-        real_git: input.real_git,
-        overlay: input.overlay,
-    };
-    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
-        input.context,
-        &target,
-        input.clone_root,
-    )?;
-    let with_kept: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest> = end_step_with(
-        begin_step("zfsRestore"),
-        super::add_fill_keep_the_writers_files::set_aside_who_wrote(input, carried, &removes, &carried_ignored),
-    )?;
-    end_step_with(
-        begin_step("zfsRestore"),
-        restore_dirty_carrying(
-            input.source,
-            &target,
-            input.clone_root,
-            &mut runner,
-            input.context,
-            &conversion,
-            Some(carried_ignored.as_slice()),
+    // The thread cannot be refused into silence: `run_beside_caller` reads here, before the restore, where it cannot start.
+    let (read, restored): (
+        std::thread::Result<Result<Fence, String>>,
+        Result<Option<TrashManifest>, String>,
+    ) = run_beside_caller(
+        ((input.source, input.context), read_the_fence),
+        (
+            (input, &target, fresh_proof, carried),
+            restore_and_name_what_was_kept,
         ),
-    )?;
+    );
+    let with_kept: Option<TrashManifest> = restored?;
+    let fence: Fence = match read {
+        Ok(answer) => answer?,
+        Err(payload) => std::panic::resume_unwind(payload),
+    };
     let written: usize = end_step_with(
         begin_step("zfsConversions"),
         write_the_conversion_paths(
@@ -166,6 +225,7 @@ pub(super) fn restore_the_clone(
             input.context,
             (input.admin_path, input.clone_root),
             (input.hash_length, input.capture.index.mtime),
+            fence,
         ),
     )?;
     let checked: usize = end_step_with(
@@ -193,3 +253,8 @@ pub(super) fn restore_the_clone(
     );
     return Ok(with_kept);
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_fill_restore_tests.rs"]
+mod tests;
