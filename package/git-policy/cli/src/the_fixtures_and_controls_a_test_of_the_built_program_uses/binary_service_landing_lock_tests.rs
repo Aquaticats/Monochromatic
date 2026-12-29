@@ -373,7 +373,22 @@ fn a_commit_waits_for_a_foreign_editor_commit_whose_whole_index_lock_names_no_pi
         !repo.join(".git/index~pid.lock").exists(),
         "core.lockfilePid is off, so no PID file names the holder"
     );
-    let whole: Vec<u8> = std::fs::read(&lock).expect("the held lock is readable");
+    // Git opens `index.lock` before it writes the index into it, so a look at the moment the name exists can see an empty or
+    //  partial file on a loaded host. Wait, bounded, for the whole index the test is about.
+    let began: Instant = Instant::now();
+    let whole: Vec<u8> = loop {
+        let held: Vec<u8> = std::fs::read(&lock).expect("the held lock is readable");
+        if held.len() > 12 && held.starts_with(b"DIRC") {
+            break held;
+        }
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the foreign commit's lock never held the whole index within {PATIENCE:?} ({} bytes: {:?})",
+            held.len(),
+            held[..held.len().min(12)].to_vec()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    };
     assert!(whole.len() > 12, "the lock holds the whole index");
     assert_eq!(&whole[..4], b"DIRC", "the lock starts as an index");
     std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
