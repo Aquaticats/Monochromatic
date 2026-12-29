@@ -32,46 +32,64 @@ Entries that left this file are kept whole:
 
 ## May version 152 of the Git program be released and installed
 
-Its changes are on `main` since 2026-12-29 11:43,
-and its checks are green:
-the run of `main` (52566594613),
-the full ZFS run (52559499964),
-and the whole test set with the Btrfs tests on a rented machine,
-whose one red test,
-a list of names in a test,
-is mended on `main`.
+Ready since 2026-12-29 13:48:
+its changes are on `main`,
+and the run of `main` that tests them is green
+([52587153938](https://github.com/Aquaticats/Monochromatic/actions/runs/52587153938)).
 
 What it brings:
 
+- Removing a worktree answers sooner.
+  The folder is renamed,
+  and the files are deleted afterwards in the background,
+  so the disk space is free a little later.
+  In 19 removals in turns on a rented machine,
+  1,000 files each,
+  the new version took 0.06 to 0.08 seconds and version 151 took 0.07 to 0.10.
+  Where every single deletion takes a millisecond longer,
+  it was 0.2 to 0.6 seconds against 1.3.
+- Making a worktree leaves out a step that has nothing to do
+  when the main folder already stands at the wanted commit.
+  The gain is estimated at about half a second of six;
+  it gets measured after the installation.
+- Removing a worktree works right after it was made,
+  and while the program's own cleanup is removing it.
 - A branch that follows another name is backed up under its own name.
 - No false alarm any more that a commit is only on this computer.
 - A new worktree carries no trash of an earlier one along,
   and prints no lines about steps that need nothing.
-- Removing a worktree works right after it was made,
-  and while the program's own cleanup is removing it.
-- Removing a worktree that is no ZFS clone answers after one rename;
-  the files are deleted afterwards in the background,
-  so the disk space is free a little later.
+
+What is not known yet:
+two tests of the background work were red once each on 2026-12-29,
+in runs of thousands of tests at once,
+and green in every other run of that day.
+Two agents look for the cause.
+Neither test concerns a change of this version,
+and version 151 holds the same code.
+
+The full ZFS run was last green for the new worktree part (52571962059);
+the release starts another one by itself and does not wait for it.
 
 Choices:
 
-- Release and install.
+- Release and install now.
   For it:
-  removals and backups work as decided,
-  and the reports stop alarming for nothing.
+  removals,
+  backups and reports get better at once,
+  and nothing gets worse that is known.
   Against it:
-  one more alpha,
-  and the part that runs as root follows only with a touch of the security key.
-- Wait for the next change,
-  a shorter way to make a new worktree.
+  if the agents find a fault in the background work,
+  its mend needs one more version.
+- Wait for the answer about the two tests.
   For it:
-  one release less.
+  perhaps one release less.
   Against it:
-  the mends of this one wait for a change that is not finished.
+  nobody knows how long the search takes,
+  and the installed version has the same open point.
 
 Ranking:
-release and install > wait,
-because everything in it is checked and nothing in it needs the next change.
+release and install now > wait,
+because waiting does not make the installed version any safer.
 
 ## May the part of the Git program that runs as root be updated
 
