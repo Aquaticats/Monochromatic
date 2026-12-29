@@ -82,5 +82,11 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_own_service_work",
     "why": "It decides whether the processes working in a worktree are only the wrapper's own commit service's, waits a bounded moment for that work, and names what the service was doing when a removal still refuses."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_own_service_identity",
+    "why": "It names the wrapper's own commit service for a worktree, tells its processes from a foreign program without matching program names, and reads which of its queued jobs is at work there."
   }
 }

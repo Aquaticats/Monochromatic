@@ -482,6 +482,7 @@ fn a_removal_with_only_a_foreign_program_keeps_todays_answer() {
         &["worktree", "add", "--quiet", "-b", "one", "../one"],
     );
     let one: PathBuf = fixture.root.join("one");
+    let listed: PathBuf = std::fs::canonicalize(one.as_path()).unwrap_or_else(|_| one.clone());
     let mut foreign: Child = start_foreign(one.as_path());
     let foreign_pid: u32 = foreign.id();
     let removed: Observed = run_in_runtime(
@@ -500,7 +501,7 @@ fn a_removal_with_only_a_foreign_program_keeps_todays_answer() {
         said.contains(
             format!(
                 "monochromatic-git-policy-cli: refusing to remove the worktree {}: process {foreign_pid} is working in it; `ps --pid {foreign_pid} --format lstart=,args=` shows its program and when it started to a person, so the removal would delete the folder that program is working in and the program would fail the moment it opened a file. Nothing was removed. Stop that program, or run the command from a folder outside the worktree, and run it again; a removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does.",
-                one.display()
+                listed.display()
             )
             .as_str()
         ),

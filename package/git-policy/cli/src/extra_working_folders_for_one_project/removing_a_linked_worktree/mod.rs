@@ -166,6 +166,10 @@
 //!   and what each ending needs of the caller.
 //! - `worktree_remove_process_report.rs`:
 //!   the words of a removal refused because a process is working in the worktree.
+//! - `worktree_removal_own_service_identity.rs`:
+//!   the wrapper's own commit service in a worktree,
+//!   its processes,
+//!   and which of its queued jobs is at work there.
 //! - `worktree_removal_own_service_work.rs`:
 //!   the bounded wait for the wrapper's own commit service at work in the worktree,
 //!   and the words a refusal adds when that work outlasts it.
@@ -636,6 +640,11 @@ pub(crate) mod worktree_removal_an_untold_registration_a_pointer_below_names;
 /// The three reports a removal can end with.
 /// The words of a removal refused because a process is working in the worktree.
 pub(crate) mod worktree_remove_process_report;
+
+/// The wrapper's own commit service in a worktree,
+/// its processes,
+/// and which of its queued jobs is at work there.
+pub(crate) mod worktree_removal_own_service_identity;
 
 /// The look,
 /// the bounded wait,

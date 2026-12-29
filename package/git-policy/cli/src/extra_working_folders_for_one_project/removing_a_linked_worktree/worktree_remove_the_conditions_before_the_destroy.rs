@@ -58,16 +58,24 @@ use crate::converting_the_main_checkout::worktree_convert_inspection::converting
 // import { recordedStageOf } from './worktree_convert_leftover_stage_record';
 // ```
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_leftover_stage_record::recorded_stage_of;
-// What:     `use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;` imports the walk of the process table that answers which process
-//           works in a folder by any readable evidence.
+// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::{
+//             WorktreeProcessLook,
+//             own_service_refusal_sentence,
+//             processes_in_the_worktree_for_a_removal,
+//           };` imports the look that tells the wrapper's own service's work from a foreign program,
+//           and the words a refusal adds after waiting for that work.
 // Why:      A process that worked in the worktree loses the folder and every file it holds at
 //           once, and Git's own removal deletes it just the same.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { processWorkingInside } from '../worktree_process_inside';
+// import { processesInTheWorktreeForARemoval } from './worktree_removal_own_service_work';
 // ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::{
+    WorktreeProcessLook,
+    own_service_refusal_sentence,
+    processes_in_the_worktree_for_a_removal,
+};
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;`
 //           imports the reading of the worktrees this repository registers inside the one named.
 // Why:      A destroy takes a nested worktree's tracked edit and its record with the outer one,
@@ -332,8 +340,13 @@ pub(super) fn no_process_of_the_table_works_in_the_worktree(
     // Why:      both this route and Git's own removal delete the tree, so the question is asked
     //           before anything is handed to Git or destroyed.
     if !request.plan.force {
-        match process_working_inside(target, registration.admin.as_path(), proc_root) {
-            Ok(Some(working)) => {
+        match processes_in_the_worktree_for_a_removal(
+            request.common_dir,
+            target,
+            registration.admin.as_path(),
+            proc_root,
+        ) {
+            Ok(WorktreeProcessLook::Foreign(working)) => {
                 // What:     the sentence the person reads, built from the worktree, the reason the
                 //           processes keep it (`working.why_with_every_number()` answers that reason as
                 //           text) and how many they are.
@@ -348,7 +361,20 @@ pub(super) fn no_process_of_the_table_works_in_the_worktree(
                 debug(TAG, report.as_str());
                 return Some(RemoveOutcome::Refused(report));
             }
-            Ok(None) => {}
+            Ok(WorktreeProcessLook::OwnServiceStillThere {
+                working,
+                work,
+            }) => {
+                let mut report: String = a_process_working_in_the_worktree_report(
+                    target,
+                    working.why_with_every_number().as_str(),
+                    working.count(),
+                );
+                report.push_str(own_service_refusal_sentence(work).as_str());
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+            Ok(WorktreeProcessLook::None) => {}
             Err(reason) => {
                 let report: String = format!(
                     "monochromatic-git-policy-cli: refusing to remove the worktree {}: {reason}. Nothing was removed. Run the command again when the process table can be read; a removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does.",

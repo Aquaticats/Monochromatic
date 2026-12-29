@@ -52,7 +52,7 @@ const PAUSE_BETWEEN_TRIES: Duration = match RELEASE_WAIT {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheCommandThatWaits = 'removal' | 'add';
+/// type TheCommandThatWaits = 'removal' | 'add' | 'own-service';
 /// ```
 #[derive(Clone, Copy)]
 enum TheCommandThatWaits {
@@ -62,6 +62,9 @@ enum TheCommandThatWaits {
     /// An add that cannot yet throw away a copy it made,
     /// which finishes the worktree from that copy once the while is over.
     Add,
+    /// A removal waiting for the wrapper's own commit service to finish its work,
+    /// which refuses once the while is over.
+    OwnService,
 }
 
 /// The state of one command's wait.
@@ -72,9 +75,16 @@ pub struct TheWaitForAHolderToLeave {
     span: Duration,
     /// How long one pause between two tries lasts.
     pause: Duration,
+    /// How long after the first block the line saying what is waited for is said.
+    notice_after: Duration,
     /// When the while ends,
     /// and nothing before the first block.
     ends: Cell<Option<Instant>>,
+    /// When the first block was met,
+    /// and nothing before it.
+    began: Cell<Option<Instant>>,
+    /// Whether the line saying what is waited for has been said.
+    announced: Cell<bool>,
 }
 
 impl TheWaitForAHolderToLeave {
@@ -87,7 +97,31 @@ impl TheWaitForAHolderToLeave {
             command: TheCommandThatWaits::Removal,
             span,
             pause,
+            notice_after: Duration::ZERO,
             ends: Cell::new(None),
+            began: Cell::new(None),
+            announced: Cell::new(false),
+        };
+    }
+
+    /// A removal's wait for the wrapper's own service,
+    /// whose line saying what is waited for is said only after `notice_after`.
+    /// Why:
+    ///  A wait that outlasts the usual notice time says what it waits for,
+    ///  and a relink that ends before it costs the person no line.
+    pub(crate) fn for_the_own_service(
+        span: Duration,
+        pause: Duration,
+        notice_after: Duration,
+    ) -> TheWaitForAHolderToLeave {
+        return TheWaitForAHolderToLeave {
+            command: TheCommandThatWaits::OwnService,
+            span,
+            pause,
+            notice_after,
+            ends: Cell::new(None),
+            began: Cell::new(None),
+            announced: Cell::new(false),
         };
     }
 
@@ -161,33 +195,45 @@ impl TheWaitForAHolderToLeave {
             None => {
                 let ends: Instant = now + self.span;
                 self.ends.set(Some(ends));
-                // What: `match` answers the warning's name and sentence for each command, a `switch` that covers all.
-                // Why:  a removal cancels when the while ends and an add does not.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const [code, line] = command === 'removal' ? [...] : [...];
-                // ```
-                let (code, line): (&str, String) = match self.command {
-                    TheCommandThatWaits::Removal => (
-                        "worktreeRemovalWaits",
-                        format!(
-                            "the removal of `{slot}` is blocked, and is trying again for up to {} s before it cancels. Blocked by:\n{blocked_by}",
-                            self.span.as_secs()
-                        ),
-                    ),
-                    TheCommandThatWaits::Add => (
-                        "worktreeAddWaits",
-                        format!(
-                            "the add of `{slot}` cannot yet throw away a copy it made, and is trying again for up to {} s before it finishes the worktree from that copy. Blocked by:\n{blocked_by}",
-                            self.span.as_secs()
-                        ),
-                    ),
-                };
-                warn(code, line.as_str());
+                self.began.set(Some(now));
                 ends
             }
         };
+        let began: Instant = self.began.get().unwrap_or(now);
+        if !self.announced.get() && now >= began + self.notice_after {
+            self.announced.set(true);
+            // What: `match` answers the warning's name and sentence for each command, a `switch` that covers all.
+            // Why:  a removal cancels when the while ends, an add does not, and the own service's removal refuses.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [code, line] = command === 'removal' ? [...] : [...];
+            // ```
+            let (code, line): (&str, String) = match self.command {
+                TheCommandThatWaits::Removal => (
+                    "worktreeRemovalWaits",
+                    format!(
+                        "the removal of `{slot}` is blocked, and is trying again for up to {} s before it cancels. Blocked by:\n{blocked_by}",
+                        self.span.as_secs()
+                    ),
+                ),
+                TheCommandThatWaits::Add => (
+                    "worktreeAddWaits",
+                    format!(
+                        "the add of `{slot}` cannot yet throw away a copy it made, and is trying again for up to {} s before it finishes the worktree from that copy. Blocked by:\n{blocked_by}",
+                        self.span.as_secs()
+                    ),
+                ),
+                TheCommandThatWaits::OwnService => (
+                    "worktreeRemovalWaits",
+                    format!(
+                        "the removal of `{slot}` is still waiting for the wrapper's own commit service, which is {blocked_by}, and looks again every moment for up to {} s; after that it refuses and says the same command can be typed again",
+                        self.span.as_secs()
+                    ),
+                ),
+            };
+            warn(code, line.as_str());
+        }
         if now >= ends {
             return false;
         }
