@@ -227,9 +227,11 @@ pub fn failure_facts(
     let socket_inodes: Vec<String> = unix_lines
         .iter()
         .filter_map(|line| {
-            line.split_whitespace()
-                .last()
-                .map(|inode| format!("socket:[{inode}]"))
+            // `/proc/net/unix` has Inode in the seventh column and the optional Path last, so `.last()` is a name.
+            return line
+                .split_whitespace()
+                .nth(6)
+                .map(|inode| format!("socket:[{inode}]"));
         })
         .collect();
     lines.push(String::from(
@@ -277,4 +279,44 @@ pub fn failure_facts(
         }
     }
     return lines.join("\n");
+}
+
+/// Controls of the facts a killed-service failure prints stay in the test binary.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::linux::net::SocketAddrExt;
+    use std::os::unix::net::{
+        SocketAddr,
+        UnixListener,
+    };
+
+    /// What:
+    ///  A failure's facts name the process that holds the abstract socket.
+    /// Why:
+    ///  The seventh column of `/proc/net/unix` is the inode and the last is the name;
+    /// reading the last column as an inode found no holder.
+    #[test]
+    fn a_process_holding_the_name_is_named_in_failure_facts() {
+        let name: String = format!(
+            "cli-git-service-log-holder-{}-{}",
+            std::process::id(),
+            line!()
+        );
+        let socket: SocketAddr =
+            SocketAddr::from_abstract_name(name.as_bytes()).expect("an abstract name");
+        let _held: UnixListener = UnixListener::bind_addr(&socket).expect("the name is held");
+        let fixture: crate::support_fixture_service::Fixture =
+            crate::support_fixture_directories::fixture("service-log-holder");
+        let facts: String = failure_facts(
+            fixture.root.as_path(),
+            fixture.root.join("repo").as_path(),
+            name.as_str(),
+        );
+        let own: String = format!("pid {}:", std::process::id());
+        assert!(
+            facts.contains(own.as_str()) && facts.contains("holds_abstract_socket=true"),
+            "the holder is named in the facts:\n{facts}"
+        );
+    }
 }
