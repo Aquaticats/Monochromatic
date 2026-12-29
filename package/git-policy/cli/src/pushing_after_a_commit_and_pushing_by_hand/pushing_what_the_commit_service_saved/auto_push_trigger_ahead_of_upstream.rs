@@ -125,8 +125,7 @@ fn last_listed(
 }
 
 /// The tip the remote-tracking reference of the branch's push destination holds,
-/// falling back to the tracked merge ref's tracking reference where that destination's reference does not exist yet,
-/// nothing when the settings name no upstream at all,
+/// nothing when that reference does not exist yet or the settings name no upstream at all,
 /// or the step that found an upstream that is not a single plain one on a remote.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,26 +212,27 @@ fn destination_tip(
             format!("branch.{name}.remote is the repository itself"),
         ));
     }
-    // What:     The destination's own tracking reference, when its settings name one and it resolves.
+    // What:     The destination's own tracking reference, when its settings name a single destination.
     // Why:      A branch following another name is pushed under its own name, and that reference is what says whether a
-    //           commit is already on the destination; a destination reference not created yet falls back to the tracked ref.
+    //           commit is already on the destination; a reference not created yet holds nothing of this branch.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const destinationTracking = destinationOf(branchRef, settings) && trackingRef(listed, destination.remote, destination.mergeRef);
+    // const destination = destinationOf(branchRef, settings);
+    // if (destination) { const of = trackingRef(listed, destination.remote, destination.mergeRef); return of ? refs.resolve(of) : undefined; }
     // ```
     if left_out_for_a_simple_push(watch.branch_ref(), &settings) {
         return Ok(None);
     }
-    if let Some(destination) = destination_of(watch.branch_ref(), &settings)
-        && let Some(of) = tracking_ref(
+    if let Some(destination) = destination_of(watch.branch_ref(), &settings) {
+        let Some(of) = tracking_ref(
             listed.as_slice(),
             destination.remote.as_str(),
             destination.merge_ref.as_str(),
-        )
-        && let Some(tip) = refs.resolve(of.as_str())
-    {
-        return Ok(Some(tip));
+        ) else {
+            return Ok(None);
+        };
+        return Ok(refs.resolve(of.as_str()));
     }
     let Some(tracking) = tracking_ref(listed.as_slice(), remote, merge) else {
         return Err(declined(

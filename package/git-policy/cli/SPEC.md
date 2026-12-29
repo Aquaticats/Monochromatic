@@ -19086,13 +19086,17 @@ upkeep of a commit) when all of these hold:
   an amend,
   a reset);
 - the branch has exactly one `branch.<name>.remote` and one `branch.<name>.merge`,
-  the remote is not `.`,
-  and the fetch refspec maps the branch ref the service pushes it to (under "Destination":
+  and the remote is not `.`;
+- the branch is compared with the tracking ref the fetch refspec maps the branch ref the service pushes it to (under "Destination":
   the merge ref for `upstream` and `tracking`,
   the branch's own name for `simple` and `current`,
-  and the merge ref where no single push destination is named) to a local tracking ref that resolves,
-  falling back to the tracked merge ref's tracking ref where the destination's reference does not exist yet;
-- the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
+  and the merge ref where no single push destination is named);
+- when the service pushes the branch to a single destination and that tracking ref does not exist,
+  nothing of this branch is there yet,
+  so the branch is handed over as one with no upstream;
+- when no single push destination is named and the tracked merge ref's tracking ref does not exist,
+  the branch is declined;
+- otherwise the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
 A merge that was saved or parked for a later command,

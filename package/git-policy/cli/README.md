@@ -815,9 +815,12 @@ run the real Git unchanged.
   a `git cherry-pick`,
   a `git revert` and a `git am`
    that succeeded,
-  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
+  when the branch tip moved forward and the branch is now ahead of the remote-tracking ref of its push destination
+   and not diverged from it,
    and when one of them moved forward a branch with no upstream at all,
    which is then pushed like a landed commit of such a branch.
+  A push destination whose remote-tracking ref does not exist yet has nothing of this branch,
+   so the branch is handed over as one with no upstream.
   A merge saved or parked for later,
    or left by a killed command,
    is handed over by the command that finishes it,
