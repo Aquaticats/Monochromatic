@@ -65,10 +65,12 @@ use std::path::{
 };
 
 /// What:
-///  Take back at a service start every claimed landed sweep of the repositories this service watches.
+///  Take back at a service start every landed sweep of the repositories this service watches
+///  whose holder is gone or whose holder cannot be judged and whose lease ran out.
 /// Why:
 ///   A service killed while it held a landed sweep leaves the item claimed,
-///  and the next service begins it rather than waiting a whole lease.
+///  and the next service begins it rather than waiting a whole lease;
+///  another service still running it keeps its claim.
 ///  Only the landed-sweep kind is taken back here,
 ///  so another instance's claim of other work is untouched.
 pub(crate) fn requeue_landed_sweeps_at_start(watched: &[PathBuf]) {
