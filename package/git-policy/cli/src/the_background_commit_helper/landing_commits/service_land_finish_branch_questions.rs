@@ -239,7 +239,7 @@ pub(crate) fn decision_for(
             return Some(Recovery::Hold);
         }
     }
-    let mut current: String = current_value(git, intent)?;
+    let current: String = current_value(git, intent)?;
     let decided_without_ancestry: bool =
         current.is_empty() || current == intent.old || current == intent.new;
     let ancestor: bool = if decided_without_ancestry {
