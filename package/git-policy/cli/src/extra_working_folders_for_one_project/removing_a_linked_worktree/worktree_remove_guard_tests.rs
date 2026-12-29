@@ -72,8 +72,21 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     record_destroy_with_owner,
     record_destroyed,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
+    TheLiveCleanliness,
+    TheSlotToCheck,
+    TheSlotsCleanliness,
+};
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::cell::RefCell;
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -2924,4 +2937,427 @@ fn an_unreadable_process_table_refuses_and_names_the_force() {
         "the refusal says what takes the folder anyway: {report}"
     );
     remove(root.as_path());
+}
+
+/// Give `path` a modification time two minutes ahead,
+/// so it shares no second with the index and the content proof must read it.
+/// Why:
+///  A file and index in one second can have exact nanosecond fields that skip the content read;
+///  a second ahead keeps the entry racy without the exact-field shortcut.
+fn set_ahead_of_the_index(path: &Path) {
+    let ahead: std::time::SystemTime =
+        std::time::SystemTime::now() + std::time::Duration::from_secs(120);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the tracked file opens")
+        .set_times(
+            std::fs::FileTimes::new()
+                .set_modified(ahead)
+                .set_accessed(ahead),
+        )
+        .expect("the file's time is set ahead");
+}
+
+/// A plain linked worktree `wt` of a fresh repository with one tracked file,
+/// whose entry is as new as the index.
+/// Why:
+///  A worktree added inside one second has every file as new as its index;
+/// the older index time and the file's time ahead write that racy state without the control racing the clock.
+fn racy_plain_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = root.join("wt");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    age(repo.join(".git/worktrees/wt/index").as_path());
+    set_ahead_of_the_index(canonical.join("tracked.txt").as_path());
+    return (root, repo, canonical);
+}
+
+/// What:
+///  The real content proof of a removal whose plain hand-over is recorded instead of woken.
+/// Why:
+///  The quick route is the hand-over after the content proof,
+///  and a control records that the removal reached it without starting a commit service.
+struct ProvingAndHanding {
+    /// Whether the quick hand-over was asked for.
+    handed_aside: RefCell<bool>,
+}
+
+impl RemoveOperations for ProvingAndHanding {
+    fn is_subvolume_root(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return false;
+    }
+
+    fn removal_allowed(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return false;
+    }
+
+    fn check_clean(
+        &self,
+        request: &RemoveRequest<'_>,
+        admin: &Path,
+        common_dir: &Path,
+    ) -> Result<(), String> {
+        return check_clean_for_a_removal(
+            request.context,
+            &TheWorktreeToProve {
+                root: request.plan.target.as_path(),
+                git_dir: admin,
+                common_dir,
+            },
+        )
+        .map_err(|refusal| return refusal.reason);
+    }
+
+    fn check_clean_by_content(
+        &self,
+        request: &RemoveRequest<'_>,
+        admin: &Path,
+        common_dir: &Path,
+        read_limit: Option<u64>,
+    ) -> Result<u64, String> {
+        return check_clean_for_a_removal_by_content_counting(
+            request.context,
+            &TheWorktreeToProve {
+                root: request.plan.target.as_path(),
+                git_dir: admin,
+                common_dir,
+            },
+            read_limit,
+        )
+        .map_err(|refusal| return refusal.reason);
+    }
+
+    fn plain_removal_allowed(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return true;
+    }
+
+    fn hand_over_plain(
+        &self,
+        _context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        _common_dir: &Path,
+        _held: &Held,
+        target: &Path,
+        _registration: &OsStr,
+    ) -> Result<(), String> {
+        self.handed_aside.replace(true);
+        return std::fs::rename(target, target.with_file_name("handed-aside"))
+            .map_err(|error| return error.to_string());
+    }
+
+    fn destroy(
+        &self,
+        _held: &Held,
+    ) -> Result<(), String> {
+        return Err(String::from("this stand-in destroys nothing"));
+    }
+}
+
+/// What:
+///  A clean worktree whose files are as new as its index is proven by content,
+///  and the removal takes the quick hand-over.
+/// Why:
+///  Before this the stat proof's racy refusal sent every fresh worktree to Git,
+///  which deletes every file inside the command instead of letting the service delete the renamed folder.
+#[test]
+fn a_clean_worktree_as_new_as_its_index_is_proven_by_content_and_handed_aside() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_clean_worktree_as_new_as_its_index_is_proven_by_content_and_handed_aside",
+        &[("MONOCHROMATIC_VERBOSE", OsStr::new("true"))],
+        &[],
+        || {
+            let (root, repo, worktree) = racy_plain_worktree("remove-content-quick-way");
+            let common: PathBuf =
+                std::fs::canonicalize(repo.join(".git")).expect("common directory");
+            let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
+            let stand: ProvingAndHanding = ProvingAndHanding {
+                handed_aside: RefCell::new(false),
+            };
+            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let outcome: RemoveOutcome = remove_with(
+                &stand,
+                &RemoveRequest {
+                    context: &git_context(),
+                    plan: &plan,
+                    common_dir: common.as_path(),
+                    last_look: None,
+                    remote_fetch_is_no_reason: false,
+                },
+            );
+            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            assert!(
+                !matches!(
+                    outcome,
+                    RemoveOutcome::LeftToGit
+                        | RemoveOutcome::Refused(_)
+                        | RemoveOutcome::Incomplete(_)
+                ),
+                "the removal was proven clean and handed over: {outcome:?}: {written}"
+            );
+            assert!(
+                *stand.handed_aside.borrow(),
+                "the quick hand-over was taken: {written}"
+            );
+            assert!(
+                !worktree.exists(),
+                "the person's path is gone after the rename aside"
+            );
+            assert!(
+                root.join("handed-aside").is_dir(),
+                "the folder stands under the hand-over's name"
+            );
+            assert!(
+                written.contains("the content of 1 file was read"),
+                "the verbose line says content was read and of how many files: {written}"
+            );
+            assert!(
+                written.contains("proof holds by content"),
+                "the verbose line says the proof holds by content: {written}"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  A same-size edit written in the index's second is compared by content,
+///  kept,
+///  and Git refuses the removal as today.
+/// Why:
+///  The stat fields of a racy entry match the edit,
+///  so only reading the bytes finds it;
+///  a proof that trusted the fields or the write's size would delete the edit.
+#[test]
+fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today",
+        &[("MONOCHROMATIC_VERBOSE", OsStr::new("true"))],
+        &[],
+        || {
+            let (root, repo, worktree) = racy_plain_worktree("remove-content-same-size-edit");
+            let file: PathBuf = worktree.join("tracked.txt");
+            let before: std::fs::Metadata =
+                std::fs::metadata(file.as_path()).expect("the tracked file");
+            let mtime: std::time::SystemTime = before.modified().expect("its mtime");
+            let atime: std::time::SystemTime = before.accessed().expect("its atime");
+            std::fs::write(file.as_path(), b"changed\n").expect("a same-size edit");
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(file.as_path())
+                .expect("the edited file opens")
+                .set_times(
+                    std::fs::FileTimes::new()
+                        .set_modified(mtime)
+                        .set_accessed(atime),
+                )
+                .expect("the edit keeps the recorded modification time");
+            let common: PathBuf =
+                std::fs::canonicalize(repo.join(".git")).expect("common directory");
+            let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
+            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let outcome: RemoveOutcome = remove_with(
+                &LinuxOperations,
+                &RemoveRequest {
+                    context: &git_context(),
+                    plan: &plan,
+                    common_dir: common.as_path(),
+                    last_look: None,
+                    remote_fetch_is_no_reason: false,
+                },
+            );
+            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            assert_eq!(
+                outcome,
+                RemoveOutcome::LeftToGit,
+                "the changed file leaves the removal to Git: {written}"
+            );
+            assert!(
+                written.contains("differs from the committed content"),
+                "the content comparison found the edit: {written}"
+            );
+            assert_eq!(
+                std::fs::read(file.as_path()).expect("the edit is still there"),
+                b"changed\n",
+                "the edit was never deleted"
+            );
+            let refused: std::process::Output = git_output(
+                repo.as_path(),
+                &[
+                    "worktree",
+                    "remove",
+                    worktree.to_str().expect("a UTF-8 path"),
+                ],
+            );
+            assert_eq!(
+                refused.status.code(),
+                Some(128),
+                "Git's own removal refuses the changed worktree: {}",
+                String::from_utf8_lossy(refused.stderr.as_slice())
+            );
+            assert_eq!(
+                std::fs::read(file.as_path()).expect("the edit is still there"),
+                b"changed\n",
+                "Git's refusal keeps the edit"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  Files as new as the index that together pass the bound of an ordinary removal's reading
+///  are still read and proven where a worktree stands in a slot of its own.
+/// Why:
+///  An ordinary removal past the bound goes to Git,
+///  which reads the files itself;
+///  the removal of a slot answers before Git runs,
+///  so a bound there would refuse a clean worktree with nobody left to prove it.
+#[test]
+fn a_slots_proof_reads_past_the_bound_of_an_ordinary_removal() {
+    let root: PathBuf = fixture("remove-content-slot-past-the-bound");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let names: [&str; 2] = ["one.bin", "two.bin"];
+    for name in names {
+        std::fs::File::create(repo.join(name))
+            .expect("a file")
+            .set_len(CONTENT_LIMIT / 2 + 1)
+            .expect("more than half of the bound");
+        git(repo.as_path(), &["add", "--", name]);
+    }
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=two files"],
+    );
+    let worktree: PathBuf = root.join("wt");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let slot: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    let registration: PathBuf = repo.join(".git/worktrees/wt");
+    age(registration.join("index").as_path());
+    for name in names {
+        set_ahead_of_the_index(slot.join(name).as_path());
+    }
+    let common_dir: PathBuf = repo.join(".git");
+    let proved: Result<(), CleanRefusal> = TheLiveCleanliness {
+        context: &git_context(),
+    }
+    .the_slot_is_clean(&TheSlotToCheck {
+        slot: slot.as_path(),
+        registration: registration.as_path(),
+        common_dir: common_dir.as_path(),
+    });
+    assert!(
+        proved.is_ok(),
+        "the clean slot is proven: {}",
+        proved.map_or_else(|refusal| return refusal.reason, |()| return String::new())
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tracked file larger than a removal's content proof reads is left to Git;
+///  nothing of the worktree is removed here.
+/// Why:
+///  The content proof is bounded in the bytes it reads,
+///  and a set past that bound is Git's own removal's work.
+#[test]
+fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_file_past_the_content_proofs_bound_leaves_the_removal_to_git",
+        &[("MONOCHROMATIC_VERBOSE", OsStr::new("true"))],
+        &[],
+        || {
+            let root: PathBuf = fixture("remove-content-bound");
+            let repo: PathBuf = repository(root.as_path(), "repo");
+            let large: PathBuf = repo.join("large.bin");
+            let file: std::fs::File =
+                std::fs::File::create(large.as_path()).expect("the large file");
+            file.set_len(CONTENT_LIMIT + 1)
+                .expect("a file past the bound");
+            drop(file);
+            git(repo.as_path(), &["add", "--", "large.bin"]);
+            git(repo.as_path(), &["commit", "--quiet", "--message=large"]);
+            let worktree: PathBuf = root.join("wt");
+            git(
+                repo.as_path(),
+                &[
+                    "worktree",
+                    "add",
+                    "--quiet",
+                    "-b",
+                    "topic",
+                    worktree.to_str().expect("a UTF-8 fixture path"),
+                ],
+            );
+            let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+            age(repo.join(".git/worktrees/wt/index").as_path());
+            set_ahead_of_the_index(canonical.join("large.bin").as_path());
+            let common: PathBuf =
+                std::fs::canonicalize(repo.join(".git")).expect("common directory");
+            let plan: RemovePlan = plan_named(canonical.as_path(), "../wt");
+            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let outcome: RemoveOutcome = remove_with(
+                &LinuxOperations,
+                &RemoveRequest {
+                    context: &git_context(),
+                    plan: &plan,
+                    common_dir: common.as_path(),
+                    last_look: None,
+                    remote_fetch_is_no_reason: false,
+                },
+            );
+            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            assert_eq!(
+                outcome,
+                RemoveOutcome::LeftToGit,
+                "a file past the bound leaves the removal to Git: {written}"
+            );
+            assert!(
+                written.contains("limit of a removal's content proof"),
+                "the verbose line names the bound the proof stopped at: {written}"
+            );
+            assert!(
+                written.contains("Git decides"),
+                "the verbose line leaves the removal to Git: {written}"
+            );
+            assert!(
+                canonical.join("large.bin").is_file(),
+                "nothing in the worktree was removed"
+            );
+            remove(root.as_path());
+        },
+    );
 }

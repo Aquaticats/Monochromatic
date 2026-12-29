@@ -17,7 +17,10 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
+    write_private_file_unsynced,
+    write_private_file_unsynced_modified,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
@@ -31,6 +34,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 };
 use std::collections::HashSet;
 use std::path::Path;
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// What:
 ///  Whether an enqueue added the item or found it already known.
@@ -234,6 +241,49 @@ pub(crate) fn enqueue_again_when_not_held(
         ));
     };
     return Ok(*answer);
+}
+
+/// What:
+///  Publish one unfinished-add try-again record at its stable id,
+///  or answer `Known` when that pending name is already taken,
+///  with its pause already set when it has one.
+/// Why:
+///  A reader sees the record from the instant its name exists,
+///  so a pause stamped later lets a drain take it before the pause;
+///  the stable id makes two looks that both passed the pending check publish one record,
+///  and a finished or claimed record of the id does not stop the try being queued again.
+///
+/// # Errors
+///
+/// A state directory that cannot be made,
+/// or a pending record that cannot be written for a reason other than its id being there already.
+pub(crate) fn enqueue_unfinished_add_try_again(
+    work_dir: &Path,
+    item: &WorkItem,
+    pause: Option<Duration>,
+) -> Result<Enqueued, String> {
+    for state in [PENDING, CLAIMED, DONE, FAILED] {
+        if let Err(error) = create_private_directory_all(state_directory(work_dir, state).as_path())
+        {
+            return Err(format!("creating the {state} directory failed: {error}"));
+        }
+    }
+    let id: String = item.id();
+    let path = state_directory(work_dir, PENDING).join(id.as_str());
+    let line: String = item.encode();
+    let written: std::io::Result<()> = match pause {
+        Some(duration) => write_private_file_unsynced_modified(
+            path.as_path(),
+            line.as_bytes(),
+            SystemTime::now() + duration,
+        ),
+        None => write_private_file_unsynced(path.as_path(), line.as_bytes()),
+    };
+    return match written {
+        Ok(()) => Ok(Enqueued::Added),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(Enqueued::Known),
+        Err(error) => Err(format!("writing the work item {id} failed: {error}")),
+    };
 }
 
 /// What:

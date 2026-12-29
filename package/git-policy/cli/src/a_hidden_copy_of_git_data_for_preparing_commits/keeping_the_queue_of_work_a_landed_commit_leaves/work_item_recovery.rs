@@ -15,7 +15,10 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::{
+    CLAIM_LEASE,
+    ClaimTime,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_valid_id;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::{
     allowed_tries,
@@ -35,6 +38,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     RECOVERING,
     claim_file_name,
     id_of_entry,
+    parse_claim_name,
     state_directory,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -63,25 +67,32 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     LeaseRanOut,
     forget_the_records_of_ended_claimants,
 };
-/// Import the judgement's answers and the writer of this process's record.
+/// Import the judgement's answers,
+/// the reader of a claim's holder,
+/// and the writer of this process's record.
 /// What:
 ///     `Claimant` lists what can be told about a holder;
-///     `announce_claimant` writes this process down before it takes a push.
+///     `claimant_of` answers from the record the holder wrote;
+///     `announce_claimant` writes this process down before it takes a judged claim.
 /// Why:
 ///     The recovery picks by the answer,
 ///     and is itself a taker of claims.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Claimant, announceClaimant } from './claimant_record_and_its_push_programs';
+/// import { Claimant, claimantOf, announceClaimant } from './claimant_record_and_its_push_programs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+    Claimant,
+    announce_claimant,
+    claimant_of,
+};
 /// Import the kinds of queued work.
 /// What:
 ///     `WorkKind` lists the kinds,
 /// and each has the name its ids start with.
 /// Why:
-///     Only a push is judged by its holder.
+///     The judged kinds and the start's prefix are named from their own kind names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,12 +211,15 @@ pub(crate) fn requeue_expired_reporting_telling(
 }
 
 /// What:
-///  Return every claim of an id starting `prefix` to `pending` at a service start,
+///  Return every claim of an id starting `prefix` whose claimant is proven gone,
+///  or whose claimant is not running and whose lease ran out,
+///  at a service start,
 ///  or to `failed` when its tries run out.
 /// Why:
-///   The main worktree's service is the one instance that drains the common directory's queue,
-///  and a service killed while it held a landed sweep leaves the record claimed;
-///  the next service of that worktree should begin the sweep again rather than wait a whole lease.
+///   Several worktrees' services share one queue,
+///  so a start must leave a sweep another running service holds;
+///  a service killed while it held a landed sweep leaves the record claimed,
+///  and the next service of that worktree begins the sweep at once rather than wait a whole lease.
 ///  Only the named kind is taken back here,
 ///  so another live instance's claim of other work is untouched.
 pub(crate) fn requeue_claims_matching_at_start(
@@ -216,11 +230,26 @@ pub(crate) fn requeue_claims_matching_at_start(
 ) -> usize {
     let mut moved: usize = 0;
     for state in [CLAIMED, RECOVERING] {
-        for (name, _modified) in entries_oldest_first(work_dir, state) {
+        for (name, modified) in entries_oldest_first(work_dir, state) {
             if name.ends_with(TEMPORARY_SUFFIX) {
                 continue;
             }
             if !id_of_entry(name.as_str()).starts_with(prefix) {
+                continue;
+            }
+            let holder: Claimant = match parse_claim_name(name.as_str()) {
+                Some((generation, _stamp)) => claimant_of(work_dir, generation),
+                None => Claimant::Unjudged,
+            };
+            let expired: bool = match holder {
+                Claimant::Gone => true,
+                Claimant::Runs => false,
+                Claimant::PushRuns | Claimant::Unjudged => {
+                    let stamp: ClaimTime = stamp_of_entry(name.as_str(), modified);
+                    now.is_past_the_boot_of(&stamp) || now.elapsed_since(&stamp) > CLAIM_LEASE
+                }
+            };
+            if !expired {
                 continue;
             }
             if recover(work_dir, state, name.as_str(), now, max_tries, &NoNotice).is_some() {
@@ -333,6 +362,7 @@ fn recover(
     // Each take is by a process that may hold the claim for a moment, so it is written down like a claim's taker.
     if id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
         || id.starts_with(format!("{}-", WorkKind::Relink.name()).as_str())
+        || id.starts_with(format!("{}-", WorkKind::LandedSweep.name()).as_str())
     {
         announce_claimant(work_dir);
     }
