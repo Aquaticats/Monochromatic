@@ -1102,6 +1102,11 @@ fn a_reconcile_merge_with_a_closing_word_warns_and_publishes() {
         &s.other,
         &["push", "--quiet", "origin", "HEAD:refs/heads/Fixes#1"],
     );
+    git(&s.local, &["config", "push.default", "upstream"]);
+    git(
+        &s.local,
+        &["config", "branch.main.merge", "refs/heads/Fixes#1"],
+    );
     let landed = commit_local(&s, "b.txt", "local\n");
     let mut push_merge =
         |destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {

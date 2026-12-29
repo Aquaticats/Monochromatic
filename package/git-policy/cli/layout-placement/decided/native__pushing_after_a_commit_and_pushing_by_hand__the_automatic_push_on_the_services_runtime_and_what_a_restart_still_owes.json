@@ -1,4 +1,16 @@
 {
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_run_state.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_reconcile_run_state",
+    "why": "The state of one reconcile run stands in its own file so the run and the refusal of a foreign branch can each read it without using each other."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_another_name_decision.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_reconcile_another_name_decision",
+    "why": "The refusal of a reconcile to a foreign branch of the same name stands apart from the reconcile run so the run stays under the line limit."
+  },
   "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_fast_forward_recorded.rs": {
     "crate": "cli",
     "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
