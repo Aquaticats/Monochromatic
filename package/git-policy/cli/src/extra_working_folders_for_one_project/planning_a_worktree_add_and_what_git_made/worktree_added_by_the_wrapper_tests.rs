@@ -18,8 +18,15 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
     ADDED_RECORD_NAME,
     added_by_the_wrapper,
     record,
+    record_when_started,
+    started_of_the_add,
 };
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
+use std::time::{
+    Duration,
+    UNIX_EPOCH,
+};
 
 /// A repository and one linked worktree of it.
 struct Added {
@@ -426,4 +433,41 @@ fn a_zfs_add_clears_the_slots_swept_mark() {
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_clone(&one.common, &slot_path, &binding).expect("fresh add");
     assert!(!mark.exists(), "the ZFS add cleared the old mark");
+}
+
+/// What:
+///  A new worktree add record carries the add's start,
+///  and a path-only record of the version in use still answers the worktree without a start.
+/// Why:
+///  The sweep judges a copied file against the start when the record holds one,
+///  and judges an old record as the version that wrote it judged.
+#[test]
+fn a_worktree_add_record_carries_its_start_and_reads_an_old_one_without_a_start() {
+    let added: Added = a_repository_with_one_worktree("added-record-start");
+    let admin: PathBuf = only_registration(added.common.as_path());
+    let start = UNIX_EPOCH + Duration::new(1_700_000_000, 123_456_789);
+    record_when_started(added.common.as_path(), added.worktree.as_path(), start)
+        .expect("the record with its start is written");
+    assert!(
+        added_by_the_wrapper(admin.as_path(), added.worktree.as_path()),
+        "the record with its start answers for this worktree"
+    );
+    assert_eq!(
+        started_of_the_add(admin.as_path(), added.worktree.as_path()),
+        Some((1_700_000_000, 123_456_789)),
+        "the record carries the add's start"
+    );
+    let mut old: Vec<u8> = added.worktree.as_os_str().as_bytes().to_vec();
+    old.push(b'\n');
+    std::fs::write(admin.join(ADDED_RECORD_NAME).as_path(), old.as_slice())
+        .expect("the path-only record of the earlier version");
+    assert!(
+        added_by_the_wrapper(admin.as_path(), added.worktree.as_path()),
+        "the path-only record still answers for this worktree"
+    );
+    assert_eq!(
+        started_of_the_add(admin.as_path(), added.worktree.as_path()),
+        None,
+        "a record without a start is judged as the earlier version judged it"
+    );
 }

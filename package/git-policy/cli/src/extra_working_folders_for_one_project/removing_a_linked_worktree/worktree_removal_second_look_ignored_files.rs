@@ -358,10 +358,13 @@ fn the_moment_of_an_ordinary_add(
             // ```ts
             // return inABtrfsSnapshot(worktree) ? AddMoment.btrfsSnapshot(second, nanosecond) : AddMoment.ordinary(second, nanosecond, admin);
             // ```
+            let started: Option<(i64, u32)> = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::started_of_the_add(
+                admin, worktree,
+            );
             if in_a_btrfs_snapshot(worktree) {
-                return Some(AddMoment::btrfs_snapshot(second, nanosecond));
+                return Some(AddMoment::btrfs_snapshot(second, nanosecond).with_started(started));
             }
-            return Some(AddMoment::ordinary(second, nanosecond, admin));
+            return Some(AddMoment::ordinary(second, nanosecond, admin).with_started(started));
         }
         Err(error) => {
             log(format!(

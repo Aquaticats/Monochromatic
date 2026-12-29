@@ -754,8 +754,7 @@ fn a_wrapper_repository(
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
-    std::fs::write(repo.join(".gitignore").as_path(), rules.as_bytes())
-        .expect("the ignore rules");
+    std::fs::write(repo.join(".gitignore").as_path(), rules.as_bytes()).expect("the ignore rules");
     git(&fixture, repo.as_path(), &["add", "--", ".gitignore"]);
     commit_file(&fixture, repo.as_path(), "first.txt");
     return (fixture, repo);
@@ -989,8 +988,7 @@ enum SourceState {
 ///  so it keeps no finished worktree whatever the source does.
 fn land_an_inherited_ignored_file(state: SourceState) {
     let label: String = format!("binary-landed-inherited-{state:?}");
-    let (fixture, repo): (Fixture, PathBuf) =
-        a_wrapper_repository(label.as_str(), "*.local.md\n");
+    let (fixture, repo): (Fixture, PathBuf) = a_wrapper_repository(label.as_str(), "*.local.md\n");
     let source: PathBuf = repo.join(INHERITED_NAME);
     write_an_aged_file(source.as_path(), b"the add's inherited text\n");
     let topic: PathBuf = fixture.root.join(TOPIC);
@@ -1099,8 +1097,7 @@ fn relinked_package_files_keep_no_landed_worktree() {
     .expect("the dependency");
     let launchers: PathBuf = repo.join(".cache/chromapm-launchers");
     std::fs::create_dir_all(launchers.as_path()).expect("the launcher folder");
-    std::fs::write(launchers.join("own").as_path(), b"#!/bin/sh\nexit 0\n")
-        .expect("the launcher");
+    std::fs::write(launchers.join("own").as_path(), b"#!/bin/sh\nexit 0\n").expect("the launcher");
     std::fs::write(
         launchers.join("own.launch").as_path(),
         format!(
@@ -1141,7 +1138,9 @@ fn relinked_package_files_keep_no_landed_worktree() {
         stderr_of(&added)
     );
     assert!(
-        topic.join(".cache/chromapm-launchers/relinked.txt").exists(),
+        topic
+            .join(".cache/chromapm-launchers/relinked.txt")
+            .exists(),
         "the chromapm relink wrote in the worktree: {}",
         stderr_of(&added)
     );

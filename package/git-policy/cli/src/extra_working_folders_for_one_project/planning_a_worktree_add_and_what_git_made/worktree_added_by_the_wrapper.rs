@@ -53,6 +53,10 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeAddedByTheWrapper";
@@ -93,13 +97,94 @@ pub fn record(
     common_dir: &Path,
     worktree: &Path,
 ) -> Result<(), String> {
+    return record_when_started(common_dir, worktree, SystemTime::now());
+}
+
+/// What:
+///  Write the record that this repository's wrapper made the worktree at `worktree`,
+///  with `started` as the moment the add began.
+/// Why:
+///  The sweep compares an ignored file's modification time with the add's start,
+///  so a file written during the add keeps the worktree while a copied source file's older time does not.
+///  The start is stored in the record beside the path,
+///  separated by NUL bytes the path cannot hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordWhenStarted(commonDir, worktree, started); // throws the reason
+/// ```
+pub(crate) fn record_when_started(
+    common_dir: &Path,
+    worktree: &Path,
+    started: SystemTime,
+) -> Result<(), String> {
     let admin: PathBuf =
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
-    let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
-    bytes.push(b'\n');
+    let bytes: Vec<u8> = ordinary_record_bytes(worktree, Some(started));
     write_creation(&admin, &bytes)?;
     clear_the_slots_swept_mark(common_dir, worktree);
     return Ok(());
+}
+
+/// What:
+///  The bytes of an ordinary add's record:
+///  the worktree's path,
+///  and the add's start after two NUL bytes when one is given.
+/// Why:
+///  A path holds no NUL byte,
+///  so a reader tells this record from a version in use's path-only record by the first NUL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = [pathBytes, ...(started ? [0, seconds, 0, nanoseconds] : []), 10];
+/// ```
+fn ordinary_record_bytes(
+    worktree: &Path,
+    started: Option<SystemTime>,
+) -> Vec<u8> {
+    let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
+    if let Some(moment) = started {
+        let since: std::time::Duration = moment.duration_since(UNIX_EPOCH).unwrap_or_default();
+        bytes.push(0);
+        bytes.extend_from_slice(since.as_secs().to_string().as_bytes());
+        bytes.push(0);
+        bytes.extend_from_slice(since.subsec_nanos().to_string().as_bytes());
+    }
+    bytes.push(b'\n');
+    return bytes;
+}
+
+/// Whether a record byte is the NUL separator between a path and its start fields.
+fn a_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// What:
+///  The worktree path and optional start in an ordinary add's record bytes,
+///  or nothing when the record is damaged.
+/// Why:
+///  A path-only record of the version in use has no start and is read as that version read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = ordinaryRecordOf(bytes); // { path, started? } | undefined
+/// ```
+fn ordinary_record_of(bytes: &[u8]) -> Option<(Vec<u8>, Option<(i64, u32)>)> {
+    let body: &[u8] = without_the_terminator(bytes);
+    let Some(at) = body.iter().position(a_nul_byte) else {
+        return Some((body.to_vec(), None));
+    };
+    let path: &[u8] = &body[..at];
+    let rest: &[u8] = &body[at + 1..];
+    let mut fields = rest.split(a_nul_byte);
+    let second_field: &[u8] = fields.next()?;
+    let nanosecond_field: &[u8] = fields.next()?;
+    if fields.next().is_some() {
+        return None;
+    }
+    let second: i64 = std::str::from_utf8(second_field).ok()?.parse().ok()?;
+    let nanosecond: u32 = std::str::from_utf8(nanosecond_field).ok()?.parse().ok()?;
+    return Some((path.to_vec(), Some((second, nanosecond))));
 }
 
 /// Clears the old swept mark after the worktree's record is written,
@@ -146,7 +231,25 @@ pub fn record_or_log(
     common_dir: &Path,
     worktree: &Path,
 ) {
-    let Err(reason) = record(common_dir, worktree) else {
+    return record_or_log_when_started(common_dir, worktree, SystemTime::now());
+}
+
+/// What:
+///  The same record written for `worktree` with `started` as the add's start,
+///  with a failure only logged.
+/// Why:
+///  The wrapper's forwarded add knows when it began and passes that moment here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordOrLogWhenStarted(commonDir, worktree, started) // never throws
+/// ```
+pub(crate) fn record_or_log_when_started(
+    common_dir: &Path,
+    worktree: &Path,
+    started: SystemTime,
+) {
+    let Err(reason) = record_when_started(common_dir, worktree, started) else {
         return;
     };
     crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("this worktree is not recorded as one the wrapper made, so no later command removes it by itself: {reason}").as_str());
@@ -177,10 +280,36 @@ pub fn added_by_the_wrapper(
     admin: &Path,
     worktree: &Path,
 ) -> bool {
-    return match read_creation(admin) {
-        Some(bytes) => without_the_terminator(&bytes) == worktree.as_os_str().as_bytes(),
-        None => false,
+    let Some(bytes) = read_creation(admin) else {
+        return false;
     };
+    let Some((path, _started)) = ordinary_record_of(&bytes) else {
+        return false;
+    };
+    return path.as_slice() == worktree.as_os_str().as_bytes();
+}
+
+/// What:
+///  The moment the ordinary add that wrote the record began,
+///  or nothing for a path-only record of an earlier release or one that names another worktree.
+/// Why:
+///  A file whose modification time is not older than the add's start keeps the worktree,
+///  while a path-only record is judged as the earlier version judged it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = startedOfTheAdd(admin, worktree); // [seconds, nanoseconds] | undefined
+/// ```
+pub(crate) fn started_of_the_add(
+    admin: &Path,
+    worktree: &Path,
+) -> Option<(i64, u32)> {
+    let bytes: Vec<u8> = read_creation(admin)?;
+    let (path, started): (Vec<u8>, Option<(i64, u32)>) = ordinary_record_of(&bytes)?;
+    if path.as_slice() != worktree.as_os_str().as_bytes() {
+        return None;
+    }
+    return started;
 }
 
 /// What:
@@ -273,7 +402,9 @@ pub(crate) fn creation_for_removal(
     worktree: &Path,
 ) -> Option<Creation> {
     let bytes = read_creation(admin)?;
-    if without_the_terminator(&bytes) == worktree.as_os_str().as_bytes() {
+    if let Some((path, _started)) = ordinary_record_of(&bytes)
+        && path.as_slice() == worktree.as_os_str().as_bytes()
+    {
         return Some(Creation::Ordinary);
     }
     #[cfg(target_os = "linux")]

@@ -926,6 +926,88 @@ fn a_btrfs_snapshot_file_born_before_the_registration_folder_is_unchanged() {
     );
 }
 
+/// How long before now a control places the add's start,
+/// after the source file's modification time and before the registration folder's birth.
+const START_AGE: Duration = Duration::from_secs(30);
+
+/// A moment as seconds and nanoseconds since the epoch.
+fn time_parts(moment: SystemTime) -> (i64, u32) {
+    let since: Duration = moment.duration_since(UNIX_EPOCH).expect("after the epoch");
+    return (
+        i64::try_from(since.as_secs()).expect("the seconds fit"),
+        since.subsec_nanos(),
+    );
+}
+
+/// The moment an ordinary add with a start wrote its record in `scene`.
+fn add_moment_with_start(scene: &CopyScene) -> AddMoment {
+    let moment: (i64, u32) = record_written_now(scene.root.as_path());
+    let started: SystemTime = SystemTime::now() - START_AGE;
+    return AddMoment::ordinary(moment.0, moment.1, scene.admin.as_path())
+        .with_started(Some(time_parts(started)));
+}
+
+/// What:
+///  Files copied by the clone request and by the byte path are unchanged with the add's start.
+/// Why:
+///  Both keep the source's older modification time,
+///  so both stand before the start the record carries.
+#[test]
+fn copied_files_with_an_add_start_are_unchanged_on_the_clone_and_byte_paths() {
+    for (label, clone) in [
+        (
+            "unchanged-start-clone",
+            try_clone as fn(&std::fs::File, &std::fs::File) -> bool,
+        ),
+        (
+            "unchanged-start-byte",
+            no_clone as fn(&std::fs::File, &std::fs::File) -> bool,
+        ),
+    ] {
+        let scene: CopyScene = copy_scene(label);
+        let copied: PathBuf = scene.worktree.join("local/draft.secret");
+        copy_file_exclusive_with(scene.source.as_path(), copied.as_path(), clone)
+            .expect("the clone request or byte copy fills the file");
+        let add: AddMoment = add_moment_with_start(&scene);
+        std::thread::sleep(Duration::from_millis(20));
+        write(
+            scene.worktree.join("local/sibling.txt").as_path(),
+            "a later sibling\n",
+        );
+        assert!(
+            unchanged_since(scene.worktree.as_path(), copied.as_path(), add),
+            "{label}: the copied file's source time stands before the add's start"
+        );
+    }
+}
+
+/// What:
+///  A note written during the copy keeps the worktree with the add's start,
+///  even when no folder above it changed after the record.
+/// Why:
+///  Its modification time is not older than the add's start,
+///  unlike a copied source file's older time.
+#[test]
+fn a_note_written_during_the_copy_with_an_add_start_keeps_the_worktree() {
+    let root: PathBuf = fixture("unchanged-note-during-copy-start");
+    let started: SystemTime = SystemTime::now();
+    std::thread::sleep(Duration::from_millis(20));
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration folder");
+    let worktree: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(worktree.join("local").as_path()).expect("the local folder");
+    let note: PathBuf = worktree.join("local/note.secret");
+    write(note.as_path(), "written during the copy\n");
+    std::thread::sleep(Duration::from_millis(20));
+    let moment: (i64, u32) = record_written_now(root.as_path());
+    let add: AddMoment = AddMoment::ordinary(moment.0, moment.1, admin.as_path())
+        .with_started(Some(time_parts(started)));
+    assert!(
+        !unchanged_since(worktree.as_path(), note.as_path(), add),
+        "a note written after the add began keeps the worktree"
+    );
+}
+
 /// One path below the scene's worktree.
 fn worktree_join(
     scene: &Scene,
