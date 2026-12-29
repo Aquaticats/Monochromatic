@@ -47,13 +47,6 @@ const LOG_FILE_MODE = 0o600;
 const FAILED_COMMAND_TAIL_LINES = 10;
 
 /**
- The last non-empty trimmed lines of one command's log.
-
- @param logPath - the log file the command wrote
-
- @returns the tail, or no lines when the log cannot be read
- */
-/**
  Read one log file's whole text, treating a missing file as no text.
 
  @param logPath - the log file the command wrote
