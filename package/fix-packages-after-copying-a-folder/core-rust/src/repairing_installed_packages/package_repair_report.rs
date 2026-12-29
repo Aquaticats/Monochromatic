@@ -261,7 +261,7 @@ fn seconds(millis: u128) -> String {
 /// ```ts
 /// text.split(/\s+/).join(' ');
 /// ```
-fn single_line(text: &str) -> String {
+pub(super) fn single_line(text: &str) -> String {
     return text.split_whitespace().collect::<Vec<&str>>().join(" ");
 }
 

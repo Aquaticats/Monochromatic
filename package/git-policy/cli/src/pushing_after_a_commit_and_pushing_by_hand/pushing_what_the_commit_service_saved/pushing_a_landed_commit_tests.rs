@@ -10,7 +10,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
@@ -520,74 +523,86 @@ fn repo_with_differently_named_upstream(root: &Path) -> (PathBuf, PathBuf, Strin
     return (repo, remote, default);
 }
 
-/// A branch tracking a differently named remote branch is not pushed by Git's own default,
-/// so the wrapper pushes nothing either,
-/// and says which two commands a person may choose between.
+/// A branch tracking a differently named remote branch is pushed under its own name on the remote it tracks,
+/// the branch it tracks stays where it was,
+/// and its upstream settings are left as the person wrote them.
 /// The setting that decides it is `push.default=simple`,
 /// which is Git's default and is written down nowhere in this fixture.
 #[test]
-fn a_branch_whose_upstream_has_another_name_is_not_pushed() {
+fn a_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
     let root = fixture("ap-renamed-upstream");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    let before = remote_refs(&remote);
+    let tracked_before = remote_tip(&remote, default.as_str());
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
-    let before = remote_refs(&remote);
     let (attempted, err) = run(&repo, &landed);
     let result = attempted.expect("auto-push");
-    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
     assert_eq!(result.exit_code, 0, "{err}");
     assert_eq!(
-        err,
-        format!("{}\n", result.shown),
-        "the note reaches the terminal"
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str()),
+        "the branch reached the remote under its own name"
     );
     assert_eq!(
-        remote_refs(&remote),
-        before,
-        "nothing reached the remote, the tracked branch least of all"
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch it tracks did not move"
     );
-    for needle in [
-        "feature",
-        default.as_str(),
-        "push.default",
-        &format!("`git push -- origin HEAD:{default}`"),
-        "`git push -- origin HEAD`",
-    ] {
-        assert!(
-            result.shown.contains(needle),
-            "the note names {needle}: {}",
-            result.shown
-        );
-    }
+    let mut expected_after: BTreeMap<String, String> = before.clone();
+    expected_after.insert(String::from("refs/heads/feature"), landed.clone());
+    assert_eq!(
+        remote_refs(&remote),
+        expected_after,
+        "nothing else at the remote changed"
+    );
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "feature@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(
+        tracked,
+        format!("origin/{default}"),
+        "the upstream is unchanged"
+    );
     remove(&root);
 }
 
-/// The same refusal for the branch the service pushes by name,
+/// The same push for the branch the service pushes by name,
 /// and the branch's own upstream is left where it was.
 #[test]
-fn a_named_branch_whose_upstream_has_another_name_is_not_pushed() {
+fn a_named_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
     let root = fixture("ap-named-renamed-upstream");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    let tracked_before = remote_tip(&remote, default.as_str());
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
-    let before = remote_refs(&remote);
     let (attempted, err) = run_for_branch(&repo, "refs/heads/feature", &landed);
     let result = attempted.expect("push");
-    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
     assert_eq!(result.exit_code, 0, "{err}");
-    assert_eq!(remote_refs(&remote), before, "nothing was pushed");
-    for needle in [
-        "feature",
-        default.as_str(),
-        &format!("`git push -- origin HEAD:{default}`"),
-        "`git push -- origin HEAD`",
-    ] {
-        assert!(
-            result.shown.contains(needle),
-            "the note names {needle}: {}",
-            result.shown
-        );
-    }
+    assert_eq!(
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str()),
+        "the named branch reached the remote under its own name"
+    );
+    assert_eq!(
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch it tracks did not move"
+    );
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
     let tracked = String::from_utf8_lossy(
         &git(&repo, &["rev-parse", "--abbrev-ref", "feature@{upstream}"]).stdout,
     )
@@ -644,57 +659,54 @@ fn a_branch_whose_upstream_has_its_own_name_is_pushed_as_before() {
     remove(&root);
 }
 
-/// The same refusal is what a person gets who writes `push.default=simple` down,
+/// The same push is what a person gets who writes `push.default=simple` down,
 /// so Git's default and the setting written out loud are one answer here and not two.
 /// Why a control of its own:
 ///  a branch that read `simple` written down as `upstream` would keep every control green whose fixture
 ///  leaves the setting out,
 ///  because Git's default is read from the same unset value.
 #[test]
-fn a_differently_named_upstream_under_push_default_simple_is_not_pushed() {
+fn a_differently_named_upstream_under_push_default_simple_is_pushed_under_its_own_name() {
     let root = fixture("ap-renamed-upstream-simple");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
     git(&repo, &["config", "push.default", "simple"]);
     let tracked_before = remote_tip(&remote, default.as_str());
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
-    let before = remote_refs(&remote);
     let (attempted, err) = run(&repo, &landed);
     let result = attempted.expect("auto-push");
-    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
     assert_eq!(
-        remote_refs(&remote),
-        before,
-        "nothing reached the remote, the tracked branch least of all"
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str()),
+        "the branch reached the remote under its own name"
     );
     assert_eq!(
         remote_tip(&remote, default.as_str()),
         tracked_before,
         "the branch the tracked one started from did not move"
     );
-    for needle in [
-        "`push.default` is `simple`",
-        &format!("`git push -- origin HEAD:{default}`"),
-        "`git push -- origin HEAD`",
-    ] {
-        assert!(
-            result.shown.contains(needle),
-            "the note names {needle}: {}",
-            result.shown
-        );
-    }
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "feature@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(
+        tracked,
+        format!("origin/{default}"),
+        "the upstream is unchanged"
+    );
     remove(&root);
 }
 
-/// A branch whose own name is the last segment of the branch it tracks is not pushed either,
-/// because Git compares the two refs whole and not their last segments.
-/// Why a control of its own:
-///  the branch and its upstream differ by more than one path segment here,
-///  and `main` against `release/main` is the shape a comparison of last segments would push,
-///  so an edit that compared those would keep every control green whose fixture differs by one name only.
-#[test]
-fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
-    let root = fixture("ap-upstream-ends-with-the-branch");
+/// A repository whose local `main` tracks `origin/release/main`,
+/// with `release/main` on the remote.
+fn repo_with_main_tracking_release_main(root: &Path) -> (PathBuf, PathBuf) {
     let repo = root.join("repo");
     let remote = root.join("remote.git");
     bare_remote_with_hook(&remote);
@@ -707,7 +719,6 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
         &repo,
         &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
     );
-    // A second branch on the remote whose last segment is the name of the local branch made below.
     git(
         &repo,
         &["push", "--quiet", "origin", "HEAD:refs/heads/release/main"],
@@ -724,21 +735,40 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
             "origin/release/main",
         ],
     );
+    let _deleted = git_output(&repo, &["symbolic-ref", "-d", "refs/remotes/origin/HEAD"]);
+    let absent = git_output(
+        &repo,
+        &["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"],
+    );
+    assert!(!absent.status.success(), "the fixture has no origin/HEAD");
+    return (repo, remote);
+}
+
+/// A branch named `main` that follows `origin/release/main` is left out when `origin/HEAD` is missing,
+/// because `main` then counts as the remote's default branch and the branch does not follow it;
+/// the note says why and names the two commands,
+/// and nothing at the remote changed.
+#[test]
+fn a_branch_named_main_following_another_branch_is_left_out_without_a_remote_head() {
+    let root = fixture("ap-main-follows-release-main");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
     let before = remote_refs(&remote);
     commit_change(&repo, "work on a branch named main\n");
     let landed = head_oid(&repo);
     let (attempted, err) = run(&repo, &landed);
     let result = attempted.expect("auto-push");
     assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
     assert_eq!(
         remote_refs(&remote),
         before,
-        "nothing reached the remote, `release/main` least of all"
+        "nothing at the remote changed"
     );
     for needle in [
         "main",
         "release/main",
-        &String::from("`git push -- origin HEAD:release/main`"),
+        "default branch",
+        "`git push -- origin HEAD:release/main`",
         "`git push -- origin HEAD`",
     ] {
         assert!(
@@ -747,6 +777,106 @@ fn a_branch_tracking_a_branch_whose_name_ends_with_its_own_is_not_pushed() {
             result.shown
         );
     }
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "main@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
+    remove(&root);
+}
+
+/// The same branch is left out when `origin/HEAD` names `main` as the remote's default branch.
+#[test]
+fn a_branch_named_main_following_another_branch_is_left_out_when_origin_head_names_main() {
+    let root = fixture("ap-main-follows-release-main-head-main");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
+    git(
+        &repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    let before = remote_refs(&remote);
+    commit_change(&repo, "work on a branch named main\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing at the remote changed"
+    );
+    for needle in [
+        "main",
+        "release/main",
+        "default branch",
+        "`git push -- origin HEAD:release/main`",
+        "`git push -- origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "main@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
+    remove(&root);
+}
+
+/// When `origin/HEAD` names `trunk`,
+/// `main` is an ordinary branch and is pushed under its own name,
+/// while the branch it tracks stays where it was.
+#[test]
+fn a_branch_named_main_following_another_branch_is_pushed_under_its_own_name_when_origin_head_names_trunk()
+ {
+    let root = fixture("ap-main-follows-release-main-head-trunk");
+    let (repo, remote) = repo_with_main_tracking_release_main(&root);
+    git(
+        &repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/trunk",
+        ],
+    );
+    let tracked_before = remote_tip(&remote, "release/main");
+    commit_change(&repo, "work on a branch named main\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_tip(&remote, "main").as_deref(),
+        Some(landed.as_str()),
+        "the branch reached the remote under its own name"
+    );
+    assert_eq!(
+        remote_tip(&remote, "release/main"),
+        tracked_before,
+        "the branch it tracks did not move"
+    );
+    assert!(
+        !result.shown.contains("was not pushed"),
+        "no notice of a push that was not made: {}",
+        result.shown
+    );
+    let tracked = String::from_utf8_lossy(
+        &git(&repo, &["rev-parse", "--abbrev-ref", "main@{upstream}"]).stdout,
+    )
+    .trim()
+    .to_owned();
+    assert_eq!(tracked, "origin/release/main", "the upstream is unchanged");
     remove(&root);
 }
 
@@ -1781,6 +1911,79 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
 }
 
 /// What:
+///  A push of a branch following another name repairs the remote-tracking reference of the branch it sends to.
+/// Why:
+///  The service pushes a branch tracking `main` to `origin/<branch>`,
+///  and a lock that refuses Git's update of `refs/remotes/origin/<branch>` must be repaired there
+///  while the tracked branch's reference stays alone.
+#[test]
+fn a_push_of_a_branch_following_another_name_repairs_its_own_tracking_reference() {
+    let root = fixture("ap-own-name-tracking-repair");
+    let remote = root.join("remote.git");
+    let repo = root.join("repo");
+    bare_remote_with_hook(&remote);
+    init_repo_with_commit(&repo);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
+    git(&repo, &["checkout", "--quiet", "-b", "feature"]);
+    git(&repo, &["config", "branch.feature.remote", "origin"]);
+    git(
+        &repo,
+        &["config", "branch.feature.merge", "refs/heads/main"],
+    );
+    commit_change(&repo, "feature first\n");
+    let first: String = head_oid(&repo);
+    git(
+        &repo,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    commit_change(&repo, "feature second\n");
+    let tip: String = head_oid(&repo);
+    let lock: PathBuf = repo.join(".git").join("refs/remotes/origin/feature.lock");
+    std::fs::write(lock.as_path(), "").expect("the lock is held");
+    let (attempted, shown) = run(&repo, tip.as_str());
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{shown}");
+    assert!(
+        shown.contains("could not update the tracking reference refs/remotes/origin/feature"),
+        "the push names the reference it could not write: {shown}"
+    );
+    assert_eq!(
+        git_text(&repo, &["rev-parse", "refs/remotes/origin/feature"]),
+        first,
+        "the held lock keeps the reference behind"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let (again, shown_again) = run(&repo, tip.as_str());
+    let result_again = again.expect("auto-push");
+    assert_eq!(
+        result_again.outcome,
+        AutoPushOutcome::Pushed,
+        "{shown_again}"
+    );
+    assert_eq!(
+        git_text(&repo, &["rev-parse", "refs/remotes/origin/feature"]),
+        tip,
+        "the repaired reference names the pushed commit"
+    );
+    let remote_refs_after: BTreeMap<String, String> = remote_refs(&remote);
+    assert_eq!(
+        remote_refs_after
+            .get("refs/heads/feature")
+            .map(String::as_str),
+        Some(tip.as_str()),
+        "the remote's branch holds the pushed commit"
+    );
+    remove(&root);
+}
+
+/// What:
 ///  The reference a push may write by hand is the one its own remote updates.
 /// Why:
 ///   `push.default=current` sends the branch to `branch.<name>.pushRemote`,
@@ -1816,6 +2019,19 @@ fn only_a_push_to_the_branchs_own_tracked_remote_names_a_reference_to_write() {
         ),
         None,
         "the tracked remote is not the one this push wrote"
+    );
+    let sent_to_tracked: Sent = Sent {
+        remote: String::from("origin"),
+        targets: vec![String::from("refs/heads/main")],
+    };
+    assert_eq!(
+        pushed_tracking_ref(
+            Some("refs/remotes/origin/main"),
+            &sent_to_tracked,
+            "refs/heads/feature"
+        ),
+        Some("refs/remotes/origin/main"),
+        "the reference of the target branch this push wrote"
     );
     let matching: Sent = Sent {
         remote: String::from("origin"),

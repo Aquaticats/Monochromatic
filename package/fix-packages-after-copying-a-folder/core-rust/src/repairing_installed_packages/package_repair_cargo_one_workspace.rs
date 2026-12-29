@@ -48,7 +48,8 @@ use crate::repairing_installed_packages::package_repair_cargo_lock_names::{
 use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
     MANIFEST,
     Workspace,
-    read_workspace_awaiting,
+    WorkspaceReadFailure,
+    read_workspace_failure_awaiting,
 };
 use crate::repairing_installed_packages::package_repair_command::run_tool_awaiting;
 /// Import the command one tool run is given,
@@ -362,17 +363,42 @@ fn workspace_failed(
 /// const workspace = await readWorkspaceAwaiting(cargo, directory, limits);
 /// steps.note(name, Date.now() - began);
 /// ```
+pub(super) async fn timed_read_workspace_failure_awaiting(
+    name: &str,
+    tool: &CargoTool,
+    directory: &Path,
+    steps: &StepTimesMeasured,
+) -> Result<Workspace, WorkspaceReadFailure> {
+    let began: Instant = Instant::now();
+    let read: Result<Workspace, WorkspaceReadFailure> =
+        read_workspace_failure_awaiting(tool.program.as_path(), directory, tool.limits).await;
+    steps.note(name, began.elapsed());
+    return read;
+}
+
+/// What:
+///  Read one workspace with `cargo metadata`,
+///  timed as the step `name`,
+///  and answer only the words of a failure.
+/// Why:
+///   A caller that needs no part of Cargo's failure keeps this shorter answer,
+///  and both faces share the one timed run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const workspace = await readWorkspaceAwaiting(cargo, directory, limits);
+/// steps.note(name, Date.now() - began);
+/// ```
 pub(super) async fn timed_read_workspace_awaiting(
     name: &str,
     tool: &CargoTool,
     directory: &Path,
     steps: &StepTimesMeasured,
 ) -> Result<Workspace, String> {
-    let began: Instant = Instant::now();
-    let read: Result<Workspace, String> =
-        read_workspace_awaiting(tool.program.as_path(), directory, tool.limits).await;
-    steps.note(name, began.elapsed());
-    return read;
+    return match timed_read_workspace_failure_awaiting(name, tool, directory, steps).await {
+        Ok(workspace) => Ok(workspace),
+        Err(failure) => Err(failure.reported),
+    };
 }
 
 /// What:

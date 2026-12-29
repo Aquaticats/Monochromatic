@@ -478,5 +478,11 @@
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
     "file": "binary_zfs_boot_unit_guest_command",
     "why": "The boot unit guest arm's bounded children and checks stand beside the arm they serve."
+  },
+  "native/binary/binary_auto_push_of_a_branch_tracking_another_name_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_auto_push_of_a_branch_tracking_another_name_tests",
+    "why": "Controls of the built program that a commit on a branch tracking another name reaches the remote under its own name and reconciles with its own remote branch when that moved."
   }
 }

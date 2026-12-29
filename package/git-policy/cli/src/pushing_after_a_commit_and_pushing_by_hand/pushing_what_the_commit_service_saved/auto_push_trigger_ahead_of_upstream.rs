@@ -1,11 +1,11 @@
 //! What:
 //!  The checks that say whether the branch a command moved is a case the owner chose to hand over:
-//!  the tip of the upstream tracking ref,
+//!  the tip of the remote-tracking reference of the branch's push destination,
 //!  the walk over the commit parents that says one tip is an ancestor of another,
 //!  and the decision itself,
 //!  with the step that declined when it is not that case.
 //! Why:
-//!  Ahead and not diverged is "the upstream tip is an ancestor of the branch tip",
+//!  Ahead and not diverged is "the destination's tip is an ancestor of the branch tip",
 //!  and a branch the command rewrote is a rebase,
 //!  which the owner chose not to push.
 //!  None of it reads a Git process:
@@ -17,8 +17,19 @@
 //! function reaches(database, layout, from: string, target: string, budget: number): boolean | undefined;
 //! ```
 
-/// Import the rule that names the remote a push of a branch goes to.
-use super::auto_push_destination_settings::push_remote_of;
+/// Import the rule that names the remote a push of a branch goes to,
+/// the settings read from the listing,
+/// and the destination those settings name.
+use super::auto_push_destination_by_push_default::{
+    destination_of,
+    left_out_for_the_remote_default_branch,
+};
+use super::auto_push_destination_settings::{
+    PushSettings,
+    is_the_address_of_origin,
+    push_remote_of,
+    push_settings_from_listed,
+};
 /// Import the watched branch and the decline the checks answer with.
 use super::auto_push_trigger_watched_branch::{
     Declined,
@@ -45,7 +56,11 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// Import the rule that turns a configured remote and merge into a tracking ref,
 /// and the refs themselves.
 use crate::running_the_real_git_program::answering_questions_without_starting_git::reference_and_configuration_answers::tracking_ref;
-use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs;
+use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
+    Lookup,
+    RefValue,
+    Refs,
+};
 /// Import the reader of a commit object's parents,
 /// which is what the walk follows.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
@@ -109,20 +124,16 @@ fn last_listed(
     return found;
 }
 
-/// Whether one entry of the listing is the address of the remote `origin`.
-fn is_the_address_of_origin(item: &ListedEntry) -> bool {
-    return item.entry.key == "remote.origin.url";
-}
-
-/// The tip the upstream tracking ref of the branch holds,
+/// The tip the remote-tracking reference of the branch's push destination holds,
+/// falling back to the tracked merge ref's tracking reference where that destination's reference does not exist yet,
 /// nothing when the settings name no upstream at all,
 /// or the step that found an upstream that is not a single plain one on a remote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function upstreamTip(watch: TipWatch, refs: Refs): string | undefined | Declined;
+/// function destinationTip(watch: TipWatch, refs: Refs): string | undefined | Declined;
 /// ```
-fn upstream_tip(
+fn destination_tip(
     watch: &TipWatch,
     refs: &Refs,
 ) -> Result<Option<String>, Declined> {
@@ -149,6 +160,8 @@ fn upstream_tip(
     };
     let remotes: Vec<String> = branch_values(listed.as_slice(), name, "remote");
     let merges: Vec<String> = branch_values(listed.as_slice(), name, "merge");
+    let mut settings: PushSettings = push_settings_from_listed(listed.as_slice(), name);
+    settings.remote_default_branch = remote_default_branch_of(refs, settings.push_remote.as_str());
     // What:     No `merge` value, or no `remote` value, is a branch whose settings name no upstream.
     // Why:      The same reading the service's push plan makes (`names_an_upstream`): Git needs both.
     //
@@ -200,6 +213,27 @@ fn upstream_tip(
             format!("branch.{name}.remote is the repository itself"),
         ));
     }
+    // What:     The destination's own tracking reference, when its settings name one and it resolves.
+    // Why:      A branch following another name is pushed under its own name, and that reference is what says whether a
+    //           commit is already on the destination; a destination reference not created yet falls back to the tracked ref.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const destinationTracking = destinationOf(branchRef, settings) && trackingRef(listed, destination.remote, destination.mergeRef);
+    // ```
+    if left_out_for_the_remote_default_branch(watch.branch_ref(), &settings) {
+        return Ok(None);
+    }
+    if let Some(destination) = destination_of(watch.branch_ref(), &settings)
+        && let Some(of) = tracking_ref(
+            listed.as_slice(),
+            destination.remote.as_str(),
+            destination.merge_ref.as_str(),
+        )
+        && let Some(tip) = refs.resolve(of.as_str())
+    {
+        return Ok(Some(tip));
+    }
     let Some(tracking) = tracking_ref(listed.as_slice(), remote, merge) else {
         return Err(declined(
             "upstream-no-tracking-ref",
@@ -210,6 +244,30 @@ fn upstream_tip(
         return Err(declined("upstream-tracking-ref-missing", tracking));
     };
     return Ok(Some(tip));
+}
+
+/// What:
+///  The short name of the remote's default branch from the repository's own `refs/remotes/<remote>/HEAD`,
+///  or nothing when that ref is missing or names none.
+/// Why:
+///   The push rules leave out a branch named the remote's default branch that follows another branch,
+///  and the trigger reads the same answer from the files without starting Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remoteDefaultBranch = (refs, remote) => refs.lookup(`refs/remotes/${remote}/HEAD`)?.target?.match(new RegExp(`^refs/remotes/${remote}/(.+)$`))?.[1];
+/// ```
+fn remote_default_branch_of(
+    refs: &Refs,
+    remote: &str,
+) -> Option<String> {
+    let name: String = format!("refs/remotes/{remote}/HEAD");
+    let Lookup::Found(RefValue::Symbolic(target)) = refs.lookup(name.as_str()) else {
+        return None;
+    };
+    let prefix: String = format!("refs/remotes/{remote}/");
+    let short: &str = target.strip_prefix(prefix.as_str())?;
+    return (!short.is_empty()).then_some(short.to_owned());
 }
 
 /// What:
@@ -267,8 +325,8 @@ pub fn reaches(
 /// Why:
 ///   The branch must be the same one,
 /// its tip must have moved forward from the old tip (a rewritten branch is a rebase),
-///  and the new tip must be ahead of its upstream and not diverged:
-/// the upstream tip is an ancestor of it and not it.
+///  and the new tip must be ahead of its push destination and not diverged:
+/// the destination's tracking tip is an ancestor of it and not it.
 ///   The answer is the tip and the word the trigger's record names for why,
 /// `ahead-of-upstream` or `no-upstream`.
 ///   A branch whose settings name no upstream is handed over once the tip moved forward,
@@ -321,11 +379,11 @@ pub(crate) fn the_moved_tip_or_why(
         watch.layout().common_dir.as_path(),
         watch.layout().object_format.hex_length(),
     );
-    let upstream: Option<String> = upstream_tip(watch, &refs)?;
-    if upstream.as_deref() == Some(after.as_str()) {
+    let destination: Option<String> = destination_tip(watch, &refs)?;
+    if destination.as_deref() == Some(after.as_str()) {
         return Err(declined(
             "upstream-equals-tip",
-            format!("{after} is already the upstream tip"),
+            format!("{after} is already the push destination's tip"),
         ));
     }
     let Some(database) =
@@ -357,7 +415,7 @@ pub(crate) fn the_moved_tip_or_why(
             ),
         ));
     }
-    let Some(tracked) = upstream else {
+    let Some(tracked) = destination else {
         return Ok((after, "no-upstream"));
     };
     let Some(ahead) = reaches(
@@ -369,13 +427,13 @@ pub(crate) fn the_moved_tip_or_why(
     ) else {
         return Err(declined(
             "walk-undecided-ahead",
-            format!("from {after} to the upstream tip {tracked}"),
+            format!("from {after} to the destination tip {tracked}"),
         ));
     };
     if !ahead {
         return Err(declined(
             "not-ahead",
-            format!("the upstream tip {tracked} is not an ancestor of {after}: diverged"),
+            format!("the destination tip {tracked} is not an ancestor of {after}: diverged"),
         ));
     }
     return Ok((after, "ahead-of-upstream"));

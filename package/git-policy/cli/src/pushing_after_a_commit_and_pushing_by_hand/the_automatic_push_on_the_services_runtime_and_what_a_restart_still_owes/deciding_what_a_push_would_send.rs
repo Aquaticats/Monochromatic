@@ -32,6 +32,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     named_by_settings_awaiting,
     no_remote_note,
 };
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_by_push_default::tracking_ref_of_push;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::NamedPush;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
     names_a_remote,
@@ -58,7 +59,7 @@ use std::io::Write;
 /// Why:
 ///   The plan reads one listing of the configuration and asks Git nothing else,
 /// and every start is refused from inside the runtime.
-///   Both the upstream the branch's pushes update and the destination come from that one reading,
+///   Both the upstream the branch's pushes follow and the destination come from that one reading,
 /// because `git rev-parse <branch>@{upstream}` answers nothing once the remote-tracking ref is gone
 ///  and the branch's `branch.<name>.remote` and `branch.<name>.merge` still name it,
 /// and because a branch whose settings name a `pushRemote` or a `remote.pushDefault` is sent there
@@ -86,6 +87,14 @@ pub(crate) async fn plan_named_push_awaiting(
     // const upstream = upstreamOf(settings);
     // ```
     let upstream: Option<String> = upstream_of(&settings);
+    // What:     The remote-tracking reference of the branch the service pushes to, which is where publication is asked.
+    // Why:      A branch following another name is pushed under its own name, and its tracked upstream is not that branch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const destinationTrackingRef = trackingRefOfPush(branchRef, settings);
+    // ```
+    let destination_tracking_ref: Option<String> = tracking_ref_of_push(branch_ref, &settings);
     if !names_a_remote(settings.push_remote.as_str()) {
         // What:     A branch that names no remote and whose repository holds no `origin`, and one tracked on a local branch.
         // Why:      Git's own last fallback is the remote `origin`, and neither state has one to push to.
@@ -133,6 +142,7 @@ pub(crate) async fn plan_named_push_awaiting(
         branch_ref: branch_ref.to_owned(),
         set_upstream: upstream.is_none(),
         upstream,
+        destination_tracking_ref,
         sent: Sent {
             remote,
             targets,
@@ -219,14 +229,17 @@ async fn branch_names_the_pin_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PushReady = { pushedRef: string; upstream?: string; sent: Sent; stop: WhereThePushStops; pinned: string; refspec: Refspec };
+/// type PushReady = { pushedRef: string; upstream?: string; destinationTrackingRef?: string; sent: Sent; stop: WhereThePushStops; pinned: string; refspec: Refspec };
 /// ```
 pub(crate) struct PushReady {
     /// The branch the push is of.
     pub(crate) pushed_ref: String,
-    /// The remote-tracking reference the branch's pushes update,
+    /// The remote-tracking reference the branch's pushes follow,
     /// and nothing when it has no upstream.
     pub(crate) upstream: Option<String>,
+    /// The remote-tracking reference of the push destination,
+    /// and nothing when the branch has no upstream.
+    pub(crate) destination_tracking_ref: Option<String>,
     /// Where the push goes.
     pub(crate) sent: Sent,
     /// What holds the push back,
@@ -275,22 +288,34 @@ pub(crate) async fn prepare_push_awaiting(
     err: &mut (dyn Write + Send),
 ) -> Result<Prepared, SingleFlightError> {
     let planned: Planned = plan_named_push_awaiting(git, branch_ref, err).await?;
-    let (pushed_ref, upstream, sent, set_upstream): (String, Option<String>, Sent, bool) =
-        match planned {
-            Planned::Skip(result) => return Ok(Prepared::Nothing(result)),
-            Planned::Push {
-                branch_ref: planned_ref,
-                upstream,
-                sent,
-                set_upstream,
-            } => (planned_ref, upstream, sent, set_upstream),
-        };
+    let (pushed_ref, upstream, destination_tracking_ref, sent, set_upstream): (
+        String,
+        Option<String>,
+        Option<String>,
+        Sent,
+        bool,
+    ) = match planned {
+        Planned::Skip(result) => return Ok(Prepared::Nothing(result)),
+        Planned::Push {
+            branch_ref: planned_ref,
+            upstream,
+            destination_tracking_ref,
+            sent,
+            set_upstream,
+        } => (
+            planned_ref,
+            upstream,
+            destination_tracking_ref,
+            sent,
+            set_upstream,
+        ),
+    };
     // A post-commit verdict on the branch's way out decides whether this push may send the branch's tip or only the base below it,
     //  and so does a commit whose own checks still run.
     let stop: WhereThePushStops = where_the_push_stops_awaiting(
         git,
         pushed_ref.as_str(),
-        upstream.as_deref(),
+        destination_tracking_ref.as_deref(),
         blocked,
         undecided,
     )
@@ -356,6 +381,7 @@ pub(crate) async fn prepare_push_awaiting(
     return Ok(Prepared::Send(PushReady {
         pushed_ref,
         upstream,
+        destination_tracking_ref,
         sent,
         stop,
         pinned,

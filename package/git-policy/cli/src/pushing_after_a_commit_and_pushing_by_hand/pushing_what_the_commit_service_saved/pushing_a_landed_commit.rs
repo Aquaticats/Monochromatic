@@ -192,6 +192,9 @@ pub(crate) enum Planned {
         /// The remote-tracking reference the branch's pushes update,
         /// and nothing when it has no upstream.
         upstream: Option<String>,
+        /// The remote-tracking reference of the push destination,
+        /// and nothing when the branch has no upstream.
+        destination_tracking_ref: Option<String>,
         /// Where the push goes.
         sent: Sent,
         /// Whether this push sets the branch's upstream,
@@ -421,31 +424,32 @@ pub(crate) fn held_back_result(
 ///  The remote-tracking reference a push of this shape updates,
 ///  or nothing when no single reference is its.
 /// Why:
-///   The reference is written by hand only where the push sends the branch to its own name on the remote the branch tracks,
-/// because that is the one case in which Git updates the branch's upstream ref:
+///   The reference is the remote-tracking reference of the branch ref the push updates on its remote;
 /// a push that matches the branches itself,
-/// a push to another destination,
-/// and a push whose remote is not the branch's tracked remote
-///  (`branch.<name>.pushRemote` and `push.default=current`) all leave that reference to Git,
-/// and writing it there would name a commit the other remote never received.
+/// a push to a tag,
+/// a push to several refs and a branch with no destination reference all write none by hand.
+/// A branch following another branch of a different name still pushes to a ref of its own name,
+///  and updates that ref's remote-tracking reference,
+///  so the reference is computed from the target ref and never from the branch's upstream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ref = (upstream, sent, branchRef) => [sent.remote + '/' + short, 'refs/remotes/' + sent.remote + '/' + short].includes(upstream) && sent.targets.length === 1 && sent.targets[0] === branchRef ? upstream : undefined;
+/// const ref = (destination, sent, branchRef) => { branchName(branchRef); const target = sent.targets.length === 1 ? sent.targets[0] : undefined; const short = target?.startsWith('refs/heads/') ? target.slice(11) : undefined; return short && [sent.remote + '/' + short, 'refs/remotes/' + sent.remote + '/' + short].includes(destination) ? destination : undefined; };
 /// ```
 pub(crate) fn pushed_tracking_ref<'a>(
-    upstream: Option<&'a str>,
+    destination_tracking_ref: Option<&'a str>,
     sent: &Sent,
     branch_ref: &str,
 ) -> Option<&'a str> {
-    let of: &'a str = upstream?;
+    let of: &'a str = destination_tracking_ref?;
+    let _branch: &str = branch_ref.strip_prefix("refs/heads/")?;
     let target: &String = sent.targets.first()?;
-    if sent.targets.len() != 1 || target.as_str() != branch_ref {
+    if sent.targets.len() != 1 {
         return None;
     }
-    let short: &str = branch_ref.strip_prefix("refs/heads/")?;
-    // The push plan asks Git for the upstream and keeps the name Git answers with, which is the abbreviated `origin/main`; the
-    //  full form is accepted as well, because a reader that spells it out names the same reference.
+    let short: &str = target.strip_prefix("refs/heads/")?;
+    // The push plan asks for the destination and keeps the name the settings give it, which is the abbreviated
+    //  `origin/main`; the full form is accepted as well, because a reader that spells it out names the same reference.
     let full: String = format!("refs/remotes/{}/{short}", sent.remote);
     let abbreviated: String = format!("{}/{short}", sent.remote);
     return (of == full || of == abbreviated).then_some(of);

@@ -11152,6 +11152,16 @@ of which the two that rewrite link layouts in place are the service's work whene
   its members,
   its `build_directory` and its `target_directory`;
   the same command in the source's counterpart workspace names the source's build directory.
+  When that command fails in the worktree,
+  the source's counterpart workspace is asked the same question once,
+  with the source and copy roots replaced by one placeholder in the failure words:
+  when it fails there with those same words,
+  the package is passed over with no notice,
+  and one line that only the verbose switch shows names the package and the reason,
+  so an add whose copy broke nothing does not tell the person to run a command that cannot help.
+  When Cargo reads the source's counterpart workspace and not the worktree's,
+  the notice stays,
+  and its `cargo clean --offline --package` command names the real members of that source workspace.
   When Cargo keeps the build directory outside the worktree and the worktree has none,
   the source's is cloned
   (`FICLONE` per file,
@@ -14233,12 +14243,12 @@ because the worktree may switch branches at any instant.
 It is the only pusher of the repositories it serves and runs one push per branch at a time,
 so the push takes no lock.
 
-A push that delivered can leave the branch's remote-tracking reference behind.
+A push that delivered can leave the remote-tracking reference of its destination behind.
 While another Git holds that reference's lock,
 Git delivers the push,
 prints `cannot lock ref '...'`,
 and exits `0`,
-so the service would record a push as made while every later question about the branch's remote is answered from a reference that names an older commit (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_tracking_ref_repair.rs`).
+so the service would record a push as made while every later question about the branch's destination is answered from a reference that names an older commit (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_tracking_ref_repair.rs`).
 The push repeats itself while that refusal is in its output,
 and the repeat writes the reference as a side effect of finding nothing to deliver:
 `PUSH_LOCK_RETRIES` is 3 and `PUSH_LOCK_PAUSE` is 250 ms.
@@ -14315,8 +14325,10 @@ the refspec's source is the merge base of the blocked commits' first parents,
 never the branch's tip.
 Which verdicts are on the branch's way out is asked of the repository and never remembered:
 a verdict's commit must be an ancestor of the branch,
-and must not be an ancestor of the branch's upstream tracking ref,
+and must not be an ancestor of the remote-tracking reference of the branch's push destination,
 because Git already holding it in the branch's remote means no push of this branch publishes it.
+A commit another branch's remote-tracking reference holds is still unpublished on this branch's destination,
+so the destination's reference alone is asked.
 A verdict on another branch decides nothing,
 and one whose commit this repository no longer holds decides nothing either,
 since no push can publish an object it does not have.
@@ -14365,7 +14377,7 @@ which no refspec of this push can prevent.
 A first push that gives a branch its upstream names the branch for the same reason,
 so a commit that lands between the question above and Git's own resolution of the branch is published by it;
 Git sets an upstream from no refspec that names a commit.
-The upstream tracking ref can lag the remote,
+The destination's remote-tracking reference can lag the remote,
 so a verdict already on the remote but not yet fetched still holds the branch back;
 that costs a push that could have run and publishes nothing it should not.
 
@@ -18917,7 +18929,11 @@ upkeep of a commit) when all of these hold:
   a reset);
 - the branch has exactly one `branch.<name>.remote` and one `branch.<name>.merge`,
   the remote is not `.`,
-  and the fetch refspec maps the merge ref to a local tracking ref that resolves;
+  and the fetch refspec maps the branch ref the service pushes it to (under "Destination":
+  the merge ref for `upstream` and `tracking`,
+  the branch's own name for `simple` and `current`,
+  and the merge ref where no single push destination is named) to a local tracking ref that resolves,
+  falling back to the tracked merge ref's tracking ref where the destination's reference does not exist yet;
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
@@ -19113,11 +19129,13 @@ and the upstream a push follows comes from that one read.
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
   while the settings still name the upstream,
-  so a branch whose ref is gone goes where a plain `git push` of it goes
+  so a branch whose ref is gone goes where the settings send it,
+  as a plain `git push` of it does,
+  except for a differently named upstream under `simple` noted below,
   and is never sent to a remote its person did not name.
   Measured with Git 2.56.1:
   a tracked branch of the same name is created on the tracked remote,
-  one of another name under `simple` or the setting left unset is refused,
+  Git refuses one of another name under `simple` or the setting left unset,
   the same branch in a triangle goes to its own name on the push remote,
   `upstream` recreates the tracked branch,
   and a `merge` value that is not a full ref name is refused.
@@ -19164,16 +19182,30 @@ and the upstream a push follows comes from that one read.
   because that is where the person tracked the branch.
   `simple` on the tracked remote,
   and the setting left unset,
-  use that value only when it names the branch's own ref;
-  a differently named one is a skip,
-  as it is for Git (`die_push_simple` in `builtin/push.c`),
-  and the note names the branch,
-  the branch it tracks and the remote it tracks it on,
-  the setting that refused it,
-  and the two commands Git names,
-  `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`,
-  with the setting that makes either choice permanent,
-  `upstream` for the first and `current` for the second.
+  use `refs/heads/<name>` as well,
+  even when the one `branch.<name>.merge` value names a branch of another name;
+  the branch goes to its own name on the push remote,
+  never to the branch it tracks,
+  and the service passes no `--set-upstream`,
+  so `branch.<name>.remote` and `branch.<name>.merge` stay as the person wrote them.
+  That is the owner's answer of 2026-12-29
+  ([doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md](../../../doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md),
+  "Push under its own name"):
+  a branch made from `origin/main` is backed up under its own name,
+  while Git itself refuses that branch under `simple` (`die_push_simple` in `builtin/push.c`),
+  and a push typed by hand keeps Git's answer.
+  When the remote's branch of the branch's own name moved on meanwhile,
+  the reconcile merges that branch into it the same as for a branch that tracks it.
+  Under `simple` and the setting left unset,
+  a branch that bears the name of the remote's default branch and follows another branch of that remote is a skip,
+  with a note that says why and names the branch it tracks,
+  the remote and the two commands:
+  the automatic push never sends a branch to the remote's default branch unless the branch follows it.
+  The default branch is read from `refs/remotes/<remote>/HEAD`,
+  or `main` and `master` count when that ref is missing,
+  and no question is put to the remote.
+  A branch with no upstream at all keeps the own-name push,
+  also when its name is `main`.
   A skip sends nothing and takes no branch's tip anywhere,
   so the service records a push that was not made,
   settles the item as done and plans no retry,
@@ -19905,7 +19937,10 @@ and the upstream a push follows comes from that one read.
   Before a record is shown,
   the command asks Git once whether any remote-tracking reference of this repository contains its commit;
   one that does makes the commit safe,
-  so the record ends without a word,
+  so the record ends without a word;
+  asking any reference is right here because only the safety of the commit counts,
+  while a held or blocked push asks the remote-tracking reference of the branch's destination,
+  because another branch holding the commit does not publish that branch,
   while none that does or a question that cannot be answered leaves the record shown as above.
   Only a record whose words say that the commit may be on no remote ends this way:
   the report of a push that succeeded and the record of an address with no repository are shown wherever the commit stands.
@@ -24577,7 +24612,13 @@ as it takes none of the other notices.
 A held record is settled when Git proves its commit reached the remote.
 The question is put to the local repository alone,
 because a command asks no remote:
-`<branch>@{upstream}` names the ref the branch's pushes update,
+the remote-tracking reference of the branch's push destination (the branch the service pushes to,
+as "Destination" decides;
+from one function that the held line,
+the queued line,
+the held-back line,
+the hand-over and the repair all ask)
+names the ref the branch's pushes update,
 and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it
 (`held_push_commit_on_the_remote.rs`).
 A `merge-base` that exits other than `0` or `1`,
@@ -24679,7 +24720,7 @@ there the line is said each time.
 A record the same command released from its hold,
 and said as queued,
 is not named a second time.
-A record whose commit Git already holds in the branch's upstream ref is not named:
+A record whose commit Git already holds in the remote-tracking reference of the branch's push destination is not named:
 the same proof that settles a held record settles it into `done`,
 where the queue keeps a push that was made,
 because the person's own `git push` may have made it after the record was left
