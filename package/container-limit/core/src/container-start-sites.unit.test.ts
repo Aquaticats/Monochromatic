@@ -304,7 +304,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/test-harness/core-matrix/src/container.ts',
     'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
     'package/upstream-fork/deepmerge-ts.fuzz/src/campaign-container.ts',
-    'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-offline-check-rule.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
     // The `podman run` arguments of the ZFS add tests build, which spell their memory, CPU and process bounds.
     'package/zfs/request-to-openzfs-kernel-device/e2e/fixture.build-the-zfs-add-tests-outside-the-guest.ts',
