@@ -7053,6 +7053,23 @@ and every step reads the state a kill at the step before it leaves:
   times and a link as they are,
   and the add prints one line at the move naming the path and where its bytes are;
   the restore then writes the commit's version there.
+  For an untracked path the source already held,
+  the clone's entry is compared with the entry at the same path in the origin snapshot where that is mounted,
+  and in the checkout it was taken of,
+  whose files are the same objects until somebody changes them:
+  an entry neither holds,
+  or whose kind,
+  inode,
+  size,
+  change time,
+  modification time or execute bit differs,
+  was written during the add and is set aside;
+  an unchanged one stays for `git clean --force -d`,
+  and an ignored path stays as before.
+  What neither can be asked for counts as written.
+  Every entry below an inherited untracked path is examined once in the clone and at most once in each of the two,
+  with no file content read,
+  and the walk keeps at most the directory chain's bound of folders open.
   The untracked list is taken once before that step and serves the clean too;
   a file made between that list and `git clean` is a window of milliseconds and gets no second look.
 - The clone is then restored,
