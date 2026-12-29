@@ -16,5 +16,17 @@
     "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
     "file": "waiting_for_the_install_mark_before_a_fast_forward",
     "why": "The wait for an installation that is putting files in place stands beside the fast-forward that holds the mark while it moves the checkout."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_pushed_branch_advance.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_reconcile_pushed_branch_advance",
+    "why": "It moves the pushed branch wherever it is checked out or by its ref alone, and refuses a branch another worktree is rebasing or bisecting."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_branch_report.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "auto_push_reconcile_branch_report",
+    "why": "It writes the words of the move of the pushed branch after the published merge, every ending in one place."
   }
 }

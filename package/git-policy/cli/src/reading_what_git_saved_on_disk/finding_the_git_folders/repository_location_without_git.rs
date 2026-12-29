@@ -74,6 +74,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_la
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOCATION_READ_CEILING;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -271,8 +273,13 @@ pub fn read_layout(
     {
         return None;
     }
-    let start: PathBuf = start_directory(global_prefix)?;
-    return walk_up(start.as_path(), &scope_of(variables.as_slice()), true);
+    let prefix: Vec<OsString> = global_prefix.to_vec();
+    let scope: ScopeEnvironment = scope_of(variables.as_slice());
+    return within(move || {
+        let start: PathBuf = start_directory(prefix.as_slice())?;
+        return walk_up(start.as_path(), &scope, true);
+    })
+    .flatten();
 }
 
 /// What:
@@ -293,7 +300,13 @@ pub fn read_layout_with(
     if !environment_is_plain(variables) || !environment_is_accepted(variables) {
         return None;
     }
-    return walk_up(std::fs::canonicalize(start).ok()?.as_path(), scope, true);
+    let owned_start: PathBuf = start.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope.clone();
+    return within(move || {
+        let real: PathBuf = std::fs::canonicalize(owned_start).ok()?;
+        return walk_up(real.as_path(), &owned_scope, true);
+    })
+    .flatten();
 }
 
 /// What:
@@ -357,11 +370,13 @@ pub fn read_layout_after_success(
     if !environment_is_plain(variables.as_slice()) {
         return None;
     }
-    return walk_up(
-        std::fs::canonicalize(directory).ok()?.as_path(),
-        &scope_of(variables.as_slice()),
-        false,
-    );
+    let owned_directory: PathBuf = directory.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope_of(variables.as_slice());
+    return within(move || {
+        let real: PathBuf = std::fs::canonicalize(owned_directory).ok()?;
+        return walk_up(real.as_path(), &owned_scope, false);
+    })
+    .flatten();
 }
 
 /// What:
@@ -383,7 +398,13 @@ pub fn read_layout_after_success_with(
     if !environment_is_plain(variables) {
         return None;
     }
-    return walk_up(std::fs::canonicalize(start).ok()?.as_path(), scope, false);
+    let owned_start: PathBuf = start.to_path_buf();
+    let owned_scope: ScopeEnvironment = scope.clone();
+    return within(move || {
+        let real: PathBuf = std::fs::canonicalize(owned_start).ok()?;
+        return walk_up(real.as_path(), &owned_scope, false);
+    })
+    .flatten();
 }
 
 /// What:
@@ -413,8 +434,13 @@ pub fn read_layout_after_success_for(
     if !environment_is_plain(variables.as_slice()) {
         return None;
     }
-    let start: PathBuf = start_directory(global_prefix)?;
-    return walk_up(start.as_path(), &scope_of(variables.as_slice()), false);
+    let prefix: Vec<OsString> = global_prefix.to_vec();
+    let scope: ScopeEnvironment = scope_of(variables.as_slice());
+    return within(move || {
+        let start: PathBuf = start_directory(prefix.as_slice())?;
+        return walk_up(start.as_path(), &scope, false);
+    })
+    .flatten();
 }
 
 /// What:
@@ -439,6 +465,27 @@ pub(crate) fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
     );
 }
 
+/// What:
+///  Run `job` on a thread of its own and wait for it no longer than `LOCATION_READ_CEILING`.
+/// Why:
+///  Every file system call of the location read waits in the kernel on a mount that stopped answering,
+///  and the owner's rule is "nothing should ever wait forever or indefinitely";
+///  a read that gives no answer,
+///  or a system that refuses the thread,
+///  answers `None`,
+///  which the callers already treat as "ask Git".
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = workWithin(LOCATION_READ_CEILING, job);
+/// ```
+pub(crate) fn within<Value, Job>(job: Job) -> Option<Value>
+where
+    Value: Send + 'static,
+    Job: FnOnce() -> Value + Send + 'static,
+{
+    return work_within(LOCATION_READ_CEILING, job);
+}
+
 /// Walk from `start` to the root looking for the first `.git`,
 /// as Git does,
 /// and build the layout there.
@@ -461,45 +508,6 @@ pub(crate) fn walk_up(
         }
         directory = parent;
     }
-}
-
-/// What:
-///  The absolute path `git rev-parse --path-format=absolute --git-path <name>` prints for the names this reader knows
-///  in a repository whose worktree owns its Git directory.
-/// Why:
-///   A linked worktree splits names between its own directory and the common one by a table in Git;
-///  those answers stay with Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gitPath = (layout, name) => layout.gitDir === layout.commonDir && KNOWN.has(name) ? join(layout.gitDir, name) : undefined;
-/// ```
-pub fn git_path(
-    layout: &RepoLayout,
-    name: &str,
-) -> Option<PathBuf> {
-    const KNOWN: &[&str] = &[
-        "index",
-        "objects",
-        "HEAD",
-        "MERGE_HEAD",
-        "CHERRY_PICK_HEAD",
-        "REVERT_HEAD",
-        "cli-git-transactions",
-        "packed-refs",
-        "config",
-    ];
-    if layout.git_dir != layout.common_dir || !KNOWN.contains(&name) {
-        return None;
-    }
-    let path: PathBuf = layout.git_dir.join(name);
-    // With `--path-format=absolute` Git prints the target of a link, so a linked name is left to Git.
-    if let Ok(metadata) = std::fs::symlink_metadata(path.as_path())
-        && metadata.file_type().is_symlink()
-    {
-        return None;
-    }
-    return Some(path);
 }
 
 #[cfg(test)]

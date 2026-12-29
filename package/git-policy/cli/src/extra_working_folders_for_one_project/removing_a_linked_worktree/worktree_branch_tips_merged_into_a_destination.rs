@@ -137,17 +137,42 @@ pub(crate) fn branches_that_contain(
 }
 
 /// What:
+///  The last kept-worktree notice one worktree had,
+///  and whether a command already claimed it to show a person.
+/// Why:
+///  A kept worktree is named once for one reason,
+///  and the state lives in the worktree's own retry record so it goes when the record goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeptNoticeRecord = { branch: string; reason: string; meaning: string; printed: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct KeptNoticeRecord {
+    /// The branch the notice named.
+    pub(crate) branch: String,
+    /// The full reason the notice printed,
+    /// for doctor.
+    pub(crate) reason: String,
+    /// The reason with its changing parts left out.
+    pub(crate) meaning: String,
+    /// Whether a command already claimed the notice to show it.
+    pub(crate) printed: bool,
+}
+
+/// What:
 ///  One landed worktree a sweep kept,
 ///  with the facts a later sweep revalidates before it examines the worktree again.
 /// Why:
 ///  The path names the worktree a person expects,
 ///  the identity tells the same directories from a replacement added at that path,
 ///  the branch and landed tip say whether somebody began to work there again,
-///  and the source root is the worktree the ignored files were compared with.
+///  the source root is the worktree the ignored files were compared with,
+///  and the notice is the last kept-worktree line this worktree had.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RememberedKept = { worktree: string; registration: string; identity: string; branch: string; tip: string; sourceRoot?: string };
+/// type RememberedKept = { worktree: string; registration: string; identity: string; branch: string; tip: string; sourceRoot?: string; notice?: KeptNoticeRecord };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct RememberedKept {
@@ -173,6 +198,9 @@ pub(crate) struct RememberedKept {
     /// The worktree the ignored files were compared with,
     /// or nothing for a repository whose merge ran in a bare directory.
     pub(crate) source_root: Option<PathBuf>,
+    /// The last kept-worktree notice of this worktree,
+    /// or nothing for a record written before this release kept it.
+    pub(crate) notice: Option<KeptNoticeRecord>,
 }
 
 /// What:

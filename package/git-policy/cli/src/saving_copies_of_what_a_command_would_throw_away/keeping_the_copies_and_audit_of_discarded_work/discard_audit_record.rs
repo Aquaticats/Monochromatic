@@ -133,8 +133,9 @@ pub enum AuditOutcome {
     /// and a repository an earlier release ran still holds the lines:
     ///  `discard_audit_pins.rs` keeps a generation whose copy is still on disk.
     SavedConflict,
-    /// The command would have deleted a nested Git repository,
-    ///  and the wrapper moved it whole beside the audit log first.
+    /// An earlier release moved a nested Git repository a clean would have deleted beside the audit log
+    ///  and wrote this word.
+    /// No command writes it now.
     SavedNestedRepository,
 
     /// The form is recorded and was never refused:

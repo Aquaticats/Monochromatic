@@ -4253,6 +4253,7 @@ fn a_queued_landing_is_compared_with_the_checkout_of_its_branch_and_not_the_writ
         tip: String::from("1111111111111111111111111111111111111111"),
         landed_commit: None,
         source_root: Some(written.clone()),
+        notice: None,
     };
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
         registration.as_path(),

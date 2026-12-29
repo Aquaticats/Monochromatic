@@ -8,7 +8,7 @@
 //!  The owner's answer is "Record it,
 //!  retry later (Recommended)":
 //!  each later sweep tries it again with the same checks,
-//!  and a worktree it keeps again is named again.
+//!  and a worktree it keeps again for the same reason is not named again.
 //!  The record is scoped to one repository's common Git directory,
 //!  and it carries the worktree path,
 //!  the registration path,
@@ -184,7 +184,10 @@ use std::path::{
 };
 
 /// Keep the branch and the saved evidence together for all removal paths.
-use super::worktree_branch_tips_merged_into_a_destination::RememberedKept;
+use super::worktree_branch_tips_merged_into_a_destination::{
+    KeptNoticeRecord,
+    RememberedKept,
+};
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "landedKeptRetry";
@@ -238,7 +241,7 @@ pub(super) fn record_name(worktree: &Path) -> String {
 /// ```ts
 /// const text = JSON.stringify({ v: 1, ...record }) + '\n';
 /// ```
-fn encode(record: &RememberedKept) -> String {
+pub(super) fn encode(record: &RememberedKept) -> String {
     let mut fields: Map<String, Value> = Map::new();
     fields.insert(String::from("v"), Value::from(VERSION));
     path_bytes::write_field(&mut fields, "worktree", record.worktree.as_path());
@@ -258,6 +261,21 @@ fn encode(record: &RememberedKept) -> String {
     }
     if let Some(source) = record.source_root.as_ref() {
         path_bytes::write_field(&mut fields, "sourceRoot", source.as_path());
+    }
+    if let Some(notice) = record.notice.as_ref() {
+        fields.insert(
+            String::from("noticeBranch"),
+            Value::from(notice.branch.as_str()),
+        );
+        fields.insert(
+            String::from("noticeReason"),
+            Value::from(notice.reason.as_str()),
+        );
+        fields.insert(
+            String::from("noticeMeaning"),
+            Value::from(notice.meaning.as_str()),
+        );
+        fields.insert(String::from("noticePrinted"), Value::Bool(notice.printed));
     }
     return format!(
         "{}\n",
@@ -350,6 +368,22 @@ pub(super) fn decode(
             "the kept-worktree retry record has an empty identity, branch, destination or tip",
         ));
     }
+    let notice: Option<KeptNoticeRecord> = match value.get("noticeReason") {
+        Some(_) => Some(KeptNoticeRecord {
+            branch: text_field(&value, "noticeBranch")?,
+            reason: text_field(&value, "noticeReason")?,
+            meaning: text_field(&value, "noticeMeaning")?,
+            printed: match value.get("noticePrinted").and_then(Value::as_bool) {
+                Some(flag) => flag,
+                None => {
+                    return Err(String::from(
+                        "the kept-worktree retry record has notice words but no boolean noticePrinted",
+                    ));
+                }
+            },
+        }),
+        None => None,
+    };
     return Ok(RememberedKept {
         worktree,
         registration,
@@ -359,6 +393,7 @@ pub(super) fn decode(
         tip,
         landed_commit,
         source_root,
+        notice,
     });
 }
 
@@ -419,10 +454,18 @@ pub(crate) fn remember_kept(
                     path.display()
                 ));
             }
-            if parsed == *record {
+            let mut keeping: RememberedKept = record.clone();
+            if keeping.notice.is_none()
+                && parsed.identity == keeping.identity
+                && parsed.registration == keeping.registration
+            {
+                keeping.notice = parsed.notice.clone();
+            }
+            if parsed == keeping {
                 return Ok(());
             }
-            return match replace_private_file_unsynced(path.as_path(), text.as_bytes()) {
+            return match replace_private_file_unsynced(path.as_path(), encode(&keeping).as_bytes())
+            {
                 Ok(()) => Ok(()),
                 Err(replace_error) => Err(format!(
                     "the kept-worktree retry record {} cannot be replaced ({replace_error})",

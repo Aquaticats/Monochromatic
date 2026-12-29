@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-28 13:45
+## Current state at 2026-12-28 18:56
 
 - Git wrapper.
   Release `0.6.1-alpha.150` is installed for the account since the morning of 2026-12-28.
@@ -51,6 +51,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   It works on the owner's computer after its next release.
 - On `main` since `0.6.1-alpha.150`,
   for the next release:
+  a typed push of a branch that is not checked out merges by itself,
+  and that branch follows the merge (task 378);
+  a forced clean deletes a nested repository and logs it (task 377);
+  a kept worktree is named once for one reason (task 379);
   a typed push asks again when the remote moved (task 258);
   the relink tools of a new worktree run side by side,
   and the add waits a quarter of a second for a busy commit service in place of two seconds (task 114);
@@ -99,24 +103,33 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-28 13:45.
+The items of the wrapper's releases hold the state of 2026-12-28 18:56.
 
 ### With authors
 
-What several authors finish is joined into one state with one whole run and one ZFS suite.
+What an author finishes is read,
+has its quick checks and its own tests green,
+and goes to `main` without a whole GitHub run first
+([decision][no-whole-run-first]);
+the run of `main` is the whole test.
+A change of ZFS code gets one run of the ZFS suite before.
 
-- Service tests that fail with two tests for each processor
-  (task 363;
-  `package/git-policy/cli/doc/where-the-tests-spend-their-time.md`,
+- A commit helper that takes over from a killed one waits for the Git its predecessor started,
+  and does not call a landed commit "moved"
+  (task 363,
+  branch `test/git-policy-cli-a-stand-in-takes-the-service-a-command-started`).
+  Afterwards ten whole rounds with 32 tests at once decide whether GitHub runs that many
+  (`package/git-policy/cli/doc/where-the-tests-spend-their-time.md`,
   "More tests at once").
-- A forced clean deletes a nested repository and logs it
-  (issue 6383,
-  branch `fix/git-policy-cli-a-forced-clean-deletes-a-nested-repository-and-logs-it`).
-- A typed push of a branch that is not checked out merges by itself
-  (issue 6426,
-  branch `fix/git-policy-cli-a-push-of-a-branch-not-checked-out-merges-by-itself`).
-- A kept worktree is named once for one reason
-  (branch `fix/git-policy-cli-a-kept-worktree-is-named-once-for-one-reason`).
+- A landed worktree whose tip another branch took over is removed,
+  and a fresh one that was only updated from `origin/main` stays
+  (task 382,
+  branch `fix/git-policy-cli-a-branch-that-made-its-tip-is-swept-after-a-fast-forward`).
+- Five more groups of ZFS guest tests start from the workflow
+  (task 362,
+  branch `test/zfs-request-to-openzfs-kernel-device-five-more-test-modules-start-from-the-workflow`).
+  Six are left;
+  four of them need a restart of the machine.
 
 ### For the owner, asked when the owner is there
 
@@ -343,3 +356,4 @@ Each is the owner's and stays in force until the owner changes it.
 [silent-journal]: ../troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md
 [dirty-main]: ../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md
+[no-whole-run-first]: ../decision/a-change-goes-to-main-without-a-whole-github-run-first.md

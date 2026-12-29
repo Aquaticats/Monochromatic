@@ -35,6 +35,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
     fast_forward_recorded,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove;
+#[cfg(test)]
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the probe's Git runner and its awaited queries.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
@@ -47,9 +48,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::waiting_for_the_install_mark_before_a_fast_forward::take_the_mark_awaiting_wait;
 use std::time::Duration;
 /// Import the borrowed and owned path types the record is written in.
-use std::path::{
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  Whether the status read after a fast-forward differs from the one read before it.
@@ -134,6 +133,7 @@ pub(crate) fn advance_local_branch(
 /// ```ts
 /// const moved = await advanceLocalBranchOnTheRuntime({ git, branchRef, local, mergeOid });
 /// ```
+#[cfg(test)]
 pub(crate) async fn advance_local_branch_awaiting(
     git: &PushGit,
     branch_ref: &str,
@@ -154,6 +154,7 @@ pub(crate) async fn advance_local_branch_awaiting(
 
 /// `advance_local_branch` with the step that does the move given,
 /// so a control can play a `git switch` in the window between the checks and it.
+#[cfg(test)]
 pub(crate) async fn advance_local_branch_moving(
     git: &PushGit,
     branch_ref: &str,

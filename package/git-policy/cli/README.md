@@ -839,11 +839,20 @@ run the real Git unchanged.
   the worktree and untracked files are not read
    or changed,
   so another session's uncommitted files cannot block the push.
-  Afterwards the local branch follows the published merge by a fast-forward when nothing can be lost:
-   a worktree with uncommitted work follows too,
-  as long as the move writes none of the files that work touches,
-   and the report says the work was left as it is.
-   Otherwise the branch stays behind and the report names the overlapping files.
+  Afterwards the branch the push sent follows the published merge wherever it is checked out,
+   and no other branch or checkout moves:
+   a branch checked out in this worktree moves with its files,
+   a branch checked out in another linked worktree moves there with that worktree's files under its own uncommitted-work rules,
+   and a branch no worktree has checked out moves by its ref alone against the pushed tip.
+   A worktree with uncommitted work follows as long as the move writes none of the files that work touches,
+   and the report says the work was left as it is;
+   otherwise the branch stays behind and the report names the overlapping files and the command that updates it.
+  A branch a worktree is rebasing or bisecting is not moved,
+   because that worktree lists it as detached and the operation would find a tip it does not expect at its end;
+   the report names the worktree and what it is doing.
+   A conflict on a branch checked out nowhere or elsewhere publishes nothing,
+   moves no branch or worktree,
+   and names the merge and the way forward.
   A conflict that the word-level second merge pass cannot resolve in every file is reported with the conflicting paths
    and publishes nothing;
   when it resolves every conflicted file,
@@ -2568,7 +2577,16 @@ what the service removed and what it left:
 a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
 and a kept one from `monochromatic-git-policy-cli/kept-worktree-notices` with its reason,
 while Git's own sentence for a refusal stands in the service's journal.
+A kept worktree is named once for one reason:
+a later landing that keeps it for the same reason writes no new notice,
+comparing the reason's meaning without process numbers,
+their count and order,
+or ignored-file order,
+while a new reason,
+another branch or a worktree made again is named again,
+and `doctor` lists every kept worktree that still stands with its reason each time.
 A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
+which also remembers its last kept notice so that state goes with the worktree,
 and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;
 an ordinary Git command never tries it again.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md` gives the sweep record,
@@ -5930,8 +5948,12 @@ The rule is:
   `git clean --no-enforce-worktree -fd`,
   which deletes the untracked files and keeps the ignored ones.
   `git clean -nx` and `git clean -nX` are the dry runs that list what each would delete.
-- A clean in a linked worktree at two forces keeps each nested Git repository it would delete,
-  moving it whole beside the audit log and naming it before Git runs.
+- A clean in a linked worktree at two forces deletes each nested Git repository it would delete,
+  as real Git does,
+  keeps no saved copy,
+  names each repository in one plain line on standard error before Git runs,
+  and logs the command,
+  each repository's path and the tips of its branches in its audit line.
   Git prints the names it deletes from the directory the clean runs in,
   so a clean typed in `sub` prints `Would remove ./inner`
   (measured with Git 2.56.1);
@@ -6400,9 +6422,11 @@ because nothing is copied.
 
 The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
-and a saved copy is the only remaining content of what the command that saved it deleted.
-When a new copy has been made and synced,
-the wrapper removes the saves older than 30 days,
+and a saved copy is the only remaining content of what the command that set it aside deleted,
+such as a dead index lock.
+The commit service's after-commit upkeep runs the pass,
+reading the limits from the configuration of the repository it serves,
+and removes the saves older than 30 days,
 then,
 while the folder is over 1 GiB,
 the oldest saves first.
@@ -6873,7 +6897,8 @@ and keeps one whose branch moved after the merge,
 in which somebody began to work again,
 or that fails any other condition of the sweep.
 What it removed or left is named on the person's next command,
-and a kept worktree is tried again by a later sweep once its blocker is gone.
+and a kept worktree is tried again by a later sweep once its blocker is gone,
+without being named again for the same reason.
 When no service can be reached the merge prints one line and returns,
 and the worktrees stay until a later command wakes a service.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`

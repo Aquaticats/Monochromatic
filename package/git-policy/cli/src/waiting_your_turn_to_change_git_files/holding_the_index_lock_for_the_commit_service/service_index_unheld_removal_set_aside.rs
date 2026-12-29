@@ -20,7 +20,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file
 /// Why:
 ///  The existing sweep removes those directories by age and size limits,
 ///  and a fresh directory never overwrites another set-aside file.
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::conflict_sides::fresh_saved_directory;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::fresh_saved_directory::fresh_saved_directory;
 /// What:
 ///  The Unix accessors of a file's device,
 ///  inode,

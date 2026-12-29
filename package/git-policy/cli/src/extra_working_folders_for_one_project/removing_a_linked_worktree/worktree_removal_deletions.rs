@@ -352,7 +352,7 @@ fn visit_the_entries_a_removal_takes(
         }
         visited = true;
         let branch_lines: Vec<String> =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_nested_repository::nested_repository_lines(
+            crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::worktree_removal_nested_repository::nested_repository_lines(
                 context,
                 target,
                 at,

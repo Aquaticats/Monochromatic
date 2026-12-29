@@ -23,7 +23,19 @@ use crate::the_background_commit_helper::landing_commits::maintenance_run::{
     run_auto_maintenance_with_awaiting,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::{
+    log,
+    warn,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune::prune;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
+    TheAnswerOfAJobAwaited,
+    run_a_job_awaited_no_longer_than,
+};
 
 /// The common Git directory of a worktree's own Git directory.
 fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
@@ -97,6 +109,86 @@ pub(super) fn maintenance_while_shallow(
 static SAID_THE_SHALLOW_SKIP: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// What:
+///  The limits of the folder of saved copies,
+///  from the settings file of the worktree the commit was made in,
+///  else from the one of the main checkout,
+///  else the defaults.
+/// Why:
+///  The worktree of a commit is often gone when its upkeep runs,
+///  and a repository that keeps its copies for longer says so in the main checkout too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function limitsOfTheSavedCopies(worktree: string, common: string): Limits; // throws when a settings file cannot be read
+/// ```
+///
+/// # Errors
+/// A settings file is there and cannot be read.
+fn limits_of_the_saved_copies(
+    worktree: &std::path::Path,
+    common: &std::path::Path,
+) -> Result<Limits, String> {
+    let main_checkout: Option<&std::path::Path> = common
+        .file_name()
+        .filter(|name| return *name == ".git")
+        .and(common.parent());
+    for root in [Some(worktree), main_checkout].into_iter().flatten() {
+        match load_repository_config(root) {
+            Ok(loaded) if loaded.source.is_some() => return Ok(loaded.config.discarded),
+            Ok(_no_settings_file) => {}
+            Err(error) => {
+                return Err(format!(
+                    "the settings of {} could not be read ({error})",
+                    root.display()
+                ));
+            }
+        }
+    }
+    return Ok(Limits::default());
+}
+
+/// What:
+///  Applies the age and size limits to the folder of saved copies of one repository.
+/// Why:
+///  A landing sets dead index locks aside there,
+///  and no command a person waits for runs the pass.
+///  Settings that cannot be read stop the pass until a later commit:
+///  the defaults could remove what those settings keep.
+///  The log gets a line only when a copy went or could not go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pruneTheSavedCopies([worktree, common]: [string, string]): void;
+/// ```
+fn prune_the_saved_copies((worktree, common): (std::path::PathBuf, std::path::PathBuf)) {
+    let limits: Limits = match limits_of_the_saved_copies(worktree.as_path(), common.as_path()) {
+        Ok(found) => found,
+        Err(reason) => {
+            warn(format!("no saved copy was removed: {reason}").as_str());
+            return;
+        }
+    };
+    let elapsed: std::time::Duration = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let now_ms: i64 = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
+    let outcome = prune(common.as_path(), now_ms, limits, None);
+    if !outcome.removed.is_empty() {
+        log(format!("saved copies: {} removed", outcome.removed.len()).as_str());
+    }
+    if let Some(first) = outcome.problems.first() {
+        warn(
+            format!(
+                "saved copies: {} problems, the first: {}",
+                outcome.problems.len(),
+                first.message().trim_end()
+            )
+            .as_str(),
+        );
+    }
+}
+
 pub(crate) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
@@ -152,6 +244,22 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
+        // A job of the blocking pool, because a folder of many copies takes long to remove and a mount can stop answering.
+        match run_a_job_awaited_no_longer_than(
+            AFTER_COMMIT_STATE_CEILING,
+            (item.repository.clone(), common.clone()),
+            prune_the_saved_copies,
+        )
+        .await
+        {
+            TheAnswerOfAJobAwaited::Ran(()) => {}
+            TheAnswerOfAJobAwaited::NotRun => {
+                warn("no saved copy was removed: no place of the blocking pool came in time");
+            }
+            TheAnswerOfAJobAwaited::NoAnswer => {
+                warn("the pass over the saved copies goes on beside the upkeep");
+            }
+        }
         for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
             common.as_path(),
         ) {

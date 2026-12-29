@@ -55,9 +55,6 @@
 //! - `worktree_removal_clears_the_ahead_pool.rs`:
 //!   the snapshots this program made ahead of an add,
 //!   taken out of a worktree's administrative directory before that worktree is removed.
-//! - `worktree_removal_nested_repository.rs`:
-//!   the branches a nested repository holds,
-//!   named in that same log before the removal that takes the repository deletes their objects.
 //! - `worktree_removal_deletions_for_service_work.rs`:
 //!   the deletion-record fingerprint tied to one service work item,
 //!   so only a retry of that work skips unchanged entries.
@@ -140,11 +137,18 @@
 //! - `worktree_remove_hand_over_begun_record.rs`:
 //!   the record that says a removal of one worktree began,
 //!   so a command killed inside it is finished by the next one.
-//! - `worktree_remove_hand_over_kept_worktree_notice.rs`:
-//!   the words a person reads for a worktree a removal kept.
+//! - `worktree_branch_tips_merged_into_a_destination.rs`:
+//!   the current destination and exact tip for each queued landing.
+//! - `worktree_landed_kept_retry.rs`:
+//!   the durable record of a landed worktree a sweep kept,
+//!   which a later landed sweep examines again with the current guards.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.
+//! - `worktree_remove_hand_over_kept_notice_meaning.rs`:
+//!   what a kept reason means without its changing parts.
+//! - `worktree_remove_hand_over_kept_worktree_notice.rs`:
+//!   the words a person reads for a worktree a removal kept.
 //! - `worktree_remove_hand_over_service_git_and_pool.rs`:
 //!   the Git a service's own removal starts,
 //!   and the pool of the worktree it removes.
@@ -218,13 +222,8 @@
 //! - `worktree_branch_which_was_made_from_which.rs`:
 //!   whether a branch a merge brought in was brought to its own base,
 //!   or whether the branch that moved only took its base's newer state.
-//! - `worktree_branch_tips_merged_into_a_destination.rs`:
-//!   the current destination and exact tip for each queued landing.
 //! - `worktree_branch_others_still_build_on.rs`:
 //!   whether another branch still builds on a branch whose work landed.
-//! - `worktree_landed_kept_retry.rs`:
-//!   the durable record of a landed worktree a sweep kept,
-//!   which a later landed sweep examines again with the current guards.
 //! - `worktree_landed_kept_retry_queued_landing.rs`:
 //!   the landing record the commit service reads for a removal it was handed.
 //! - `worktree_remove_hand_over_finished_removal.rs`:
@@ -556,6 +555,9 @@ pub mod worktree_remove_hand_over_around_a_foreign_volume;
 
 pub mod worktree_remove_hand_over_begun_record;
 
+/// What a kept reason means without its changing parts.
+pub mod worktree_remove_hand_over_kept_notice_meaning;
+
 pub mod worktree_remove_hand_over_kept_worktree_notice;
 
 /// The warning a removal prints when the service that reads its record was not told.
@@ -682,10 +684,6 @@ pub mod worktree_removal_clears_the_pool;
 /// The snapshots this program made ahead of an add,
 /// taken out of a worktree's administrative directory before that worktree is removed.
 pub mod worktree_removal_clears_the_ahead_pool;
-
-/// The branches a nested repository holds,
-/// named in that same log before the removal that takes the repository deletes their objects.
-pub mod worktree_removal_nested_repository;
 
 /// The deletion-record fingerprint tied to one service work item,
 /// so only a retry of that work skips unchanged entries.

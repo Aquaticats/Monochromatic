@@ -73,15 +73,15 @@
 //!   age,
 //!   size,
 //!   audit and doctor report.
-//! - `conflict_sides.rs`:
-//!   the folder a saved copy goes into,
-//!   the record of a saved path and the pass that bounds it.
-//! - `discarded_nested_repository.rs`:
-//!   the move of the nested Git repositories a clean would delete beside the audit log.
+//! - `fresh_saved_directory.rs`:
+//!   the fresh private directory one invocation sets aside a file in beside the audit log.
 //! - `discarded_report.rs`:
 //!   what the folder of saved copies holds,
 //!   and the text the doctor prints for it,
 //!   read without moving anything.
+//! - `worktree_removal_nested_repository.rs`:
+//!   the branches a nested repository holds,
+//!   named in that same log before a removal that takes the repository deletes their objects.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -93,12 +93,8 @@ pub mod branch_delete_audit;
 /// The `checkout` and `restore` command lines that take one side of a conflicted file.
 pub mod command_conflict_side;
 
-/// The folder a saved copy goes into,
-/// the record of a saved path and the pass that bounds it.
-pub mod conflict_sides;
-
-/// The move of the nested Git repositories a clean would delete beside the audit log.
-pub mod discarded_nested_repository;
+/// The fresh private directory one invocation sets aside a file in beside the audit log.
+pub mod fresh_saved_directory;
 
 /// The linked-worktree policy's reading of a `checkout` or `restore` that would replace a conflicted file,
 ///  and the refusal that names every file it would replace.
@@ -186,3 +182,7 @@ pub mod conflict_markers;
 /// The stash and conflict stages Git's apply of an autostash left in the commit's scratch repository,
 /// carried back.
 pub mod autostash_carry;
+
+/// The branches a nested repository holds,
+/// named in that same log before a removal that takes the repository deletes their objects.
+pub mod worktree_removal_nested_repository;

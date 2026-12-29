@@ -33,8 +33,6 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit::{record_audit, record_audit_with_facts};
 /// The named facts a record of an exemption carries.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_facts::AuditFact;
-/// The limits of the folder of saved copies.
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
 ///  for the linked-worktree rule.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
@@ -125,7 +123,6 @@ pub(crate) fn check_linked_worktree(
     facts: &mut dyn RepositoryFacts,
     forwarded: &GuardedForwarded,
     allowed_worktree_dirs: &[ToolCacheDirectory],
-    discarded_limits: Limits,
     notices: &mut Vec<String>,
     outside_watch: &mut Option<Vec<StandingOutsideEntry>>,
     start: Option<&Path>,
@@ -219,7 +216,6 @@ pub(crate) fn check_linked_worktree(
                         region,
                         seen,
                         dirty: Some(false),
-                        discarded_limits,
                         notices,
                     });
                 }
@@ -305,7 +301,6 @@ pub(crate) fn check_linked_worktree(
             region,
             seen,
             dirty: None,
-            discarded_limits,
             notices,
         });
     };
@@ -396,7 +391,6 @@ pub(crate) fn check_linked_worktree(
                 region,
                 seen,
                 dirty: Some(false),
-                discarded_limits,
                 notices,
             });
         }
