@@ -10366,8 +10366,13 @@ and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
-A linked or bare source copies everything it ignores except its nested registered worktrees,
-and except what a copy may not read,
+A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
+it leaves out caches,
+run records,
+another checkout,
+the Cargo build folders the commit service fills later,
+its nested registered worktrees,
+and what a copy may not read,
 which is the same for every source:
 an entry on another file system (see "What a copy leaves out because it stands on another file system").
 An ignored file or directory that the user cannot read,

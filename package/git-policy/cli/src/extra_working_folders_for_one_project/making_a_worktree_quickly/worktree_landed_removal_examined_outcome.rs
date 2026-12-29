@@ -17,7 +17,9 @@
 //! ```
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_forgetting::forget_kept_if_it_is_the_record;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::Examined;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::HandedOverWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
@@ -27,6 +29,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::RemovedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnfinishedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnprovenWorktree;
+use std::path::Path;
 
 /// What:
 ///  What one examined worktree came to,
@@ -64,13 +67,44 @@ pub(super) fn record_examined(
     outcome: OutcomeOfOne<'_>,
     sweep: &mut LandedSweep,
 ) {
+    record_examined_with_read_record(place, one, outcome, None, sweep);
+}
+
+/// What:
+///  Put what one retried worktree came to into the sweep's answer,
+///  forgetting only the record that retry read.
+/// Why:
+///  A candidate pass may have written a newer record for the same worktree since the retry read its own.
+///
+pub(super) fn record_examined_after_retry(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    outcome: OutcomeOfOne<'_>,
+    record_read: &RememberedKept,
+    sweep: &mut LandedSweep,
+) {
+    record_examined_with_read_record(place, one, outcome, Some(record_read), sweep);
+}
+
+/// What:
+///  Put one examination into the sweep's answer and forget its retry record by identity.
+/// Why:
+///  Both the candidate pass and the retry pass share every outcome branch and differ only in which record is dropped.
+///
+fn record_examined_with_read_record(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    outcome: OutcomeOfOne<'_>,
+    read_record: Option<&RememberedKept>,
+    sweep: &mut LandedSweep,
+) {
     let OutcomeOfOne {
         branch,
         examined,
     } = outcome;
     match examined {
         Examined::Removed => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget_after_examination(place, one.worktree.as_path(), read_record);
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed.push(RemovedWorktree {
@@ -79,7 +113,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::RemovedAround(left) => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget_after_examination(place, one.worktree.as_path(), read_record);
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed_around.push(RemovedAroundWorktree {
@@ -89,7 +123,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::EmptiedAround => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget_after_examination(place, one.worktree.as_path(), read_record);
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.removed_emptied.push(RemovedWorktree {
@@ -98,7 +132,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::Unfinished(report) => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget_after_examination(place, one.worktree.as_path(), read_record);
             crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_file_memory::ComparisonMemory::service()
                 .forget_worktree(one.worktree.as_path());
             sweep.unfinished.push(UnfinishedWorktree {
@@ -129,7 +163,7 @@ pub(super) fn record_examined(
             });
         }
         Examined::Unproven => {
-            forget_kept(place.common_dir, one.worktree.as_path());
+            forget_after_examination(place, one.worktree.as_path(), read_record);
             sweep.unproven.push(UnprovenWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
@@ -137,4 +171,22 @@ pub(super) fn record_examined(
         }
         Examined::Held => sweep.held += 1,
     }
+}
+
+/// What:
+///  Forget the record one examination makes stale.
+/// Why:
+///  A retry deletes only the record it read;
+///  a fresh candidate deletes any record at the worktree's name.
+///
+fn forget_after_examination(
+    place: &LandedPlace<'_>,
+    worktree: &Path,
+    read_record: Option<&RememberedKept>,
+) {
+    if let Some(record) = read_record {
+        forget_kept_if_it_is_the_record(place.common_dir, record);
+        return;
+    }
+    forget_kept(place.common_dir, worktree);
 }
