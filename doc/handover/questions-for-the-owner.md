@@ -33,9 +33,9 @@ Entries that left this file are kept whole:
 ## May version 152 of the Git program be released and installed
 
 Its changes are on `main`,
-and the run of `main` that tests them is green since 2026-12-29 15:16
-([52601471948](https://github.com/Aquaticats/Monochromatic/actions/runs/52601471948)).
-A reading of the whole version then found faults that came with it.
+and the run of `main` that tests everything listed under "What it brings" is green since 2026-12-29 16:20
+([52612964797](https://github.com/Aquaticats/Monochromatic/actions/runs/52612964797)).
+A reading of the whole version then found faults.
 They get mended first;
 a yes given now is used once the mends are on `main` and its run is green.
 
@@ -65,8 +65,19 @@ What it brings:
   and work that was put off is not lost when it is looked at too early.
   Version 151 has both faults.
 
-What gets mended first:
+What gets mended before the release:
 
+- After a restart of the computer at the wrong moment,
+  the folder of a removed ordinary worktree stayed on the disk.
+  The mend is on `main` since 2026-12-29 16:17.
+- When a branch follows another remote than `origin`,
+  the backup went to that remote,
+  though the answer of 2026-12-29 names only `origin`.
+  The mend is on `main` since 2026-12-29 16:12.
+- When `origin` already holds a branch of the same name that the local branch never had,
+  the backup merges it into the local branch by itself.
+- When a backup fails and another branch at the remote already holds the commit,
+  nothing says that it failed.
 - A typed removal of a worktree can wait up to 50 seconds for another removal of the same worktree,
   and does not look again afterwards.
   A file written in that time would be deleted with the worktree.
@@ -74,23 +85,18 @@ What gets mended first:
   and then removes the worktree that command has just restored.
 - An older version that still runs beside the new one cannot read who is removing a worktree,
   and advises deleting that note by hand.
-- After a restart of the computer at the wrong moment,
-  the folder of a removed ordinary worktree stays on the disk.
-- When `origin` already holds a branch of the same name that the local branch never had,
-  the backup merges it into the local branch by itself.
-- When a branch follows another remote than `origin`,
-  the backup goes to that remote,
-  though the answer of 2026-12-29 names only `origin`.
+- Removing a worktree on ZFS deletes a commit that no branch names,
+  without a word.
 
-All of them were read in the source;
-none has been met in use,
-because the installed version 151 does not have these parts.
+The last one was seen in a trial with the installed version 151,
+which has it too.
+The others were read in the source,
+and none of them has been met in use.
 
-What is not known:
-why one test of the cleanup was red once on 2026-12-29.
-In that run a finished worktree stayed in place,
-and nothing was lost.
-An agent looks for the cause.
+One test of the cleanup was red once on 2026-12-29.
+Its log and the source explain it:
+a background service that started took the cleanup away from the one that was running it,
+which is one of the two faults of version 151 that this version mends.
 
 Choices:
 
@@ -98,20 +104,20 @@ Choices:
   For it:
   removals,
   backups and the background work get better,
-  and the listed faults never reach this computer.
+  and three known faults of version 151 end.
   Against it:
-  if the agent finds a fault behind the red test,
-  its mend needs one more version.
-- Wait for the answer about the red test as well.
+  parts that are new on this computer can hold faults nobody has read or tested.
+- Stay at version 151 for now.
   For it:
-  perhaps one release less.
+  nothing changes on this computer.
   Against it:
-  nobody knows how long the search takes,
-  and version 151 keeps its two known faults meanwhile.
+  the known faults of version 151 stay,
+  the one that deletes a commit among them.
 
 Ranking:
-release after these mends > wait,
-because waiting does not make the installed version any safer.
+release after these mends > stay,
+because version 151 can lose work in a way that is known,
+and the new version ends that.
 
 ## May the part of the Git program that runs as root be updated
 
