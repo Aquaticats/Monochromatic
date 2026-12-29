@@ -173,6 +173,22 @@ pub fn undecided_commits(
     }
     return commits;
 }
+
+/// What:
+///  The fault point at which a control holds a push between its two reads of the worktree's gate records.
+/// Why:
+///  The point names the worktree's own work directory,
+///  so a control of this process holds only its own push,
+///  and the push holds no thread while it waits (`service_fault_hooks_test_support.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const betweenGateReadsPoint = (workDir: string) => `between-the-gate-record-reads-of-${workDir}`;
+/// ```
+#[cfg(test)]
+pub(crate) fn between_gate_reads_point(work_dir: &Path) -> String {
+    return format!("between-the-gate-record-reads-of-{}", work_dir.display());
+}
 /// What:
 ///  Says durably that the gate of this commit kept it local,
 /// with the words of the verdict,

@@ -1155,3 +1155,38 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unreadable_process_sen
         "the message stays one line: {sentences:?}"
     );
 }
+
+/// What:
+///  A line about a batch whose branch-moving Git child still runs says what is known:
+///  a Git process that moves the branch still runs,
+///  and the batch is decided at the next landing.
+/// Why:
+///  The branch decision answers `Recovery::Hold` with `Handled::Held` when the child outlives its wait,
+///  and nobody looked at a reference lock there.
+///  The line must not claim the branch has not moved while that child can move it,
+///  nor name a lock this command never read.
+#[test]
+fn a_held_batch_line_names_the_running_git_child_and_the_next_landing() {
+    let batch = crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::SettledBatch {
+        journal: PathBuf::from("/state/cli-git/service/instance/3.open"),
+        report: crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::RecoveryReport {
+            seq: 3,
+            repository: PathBuf::from("/repo"),
+            decision: crate::the_background_commit_helper::landing_commits::service_journal::Recovery::Hold,
+            handled: crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::Handled::Held,
+        },
+    };
+    let line: String = line_of(&batch);
+    assert!(
+        line.contains("a Git process that moves the branch still runs, and the batch is decided at the next landing"),
+        "the line says what is known and what happens next: {line}"
+    );
+    assert!(
+        !line.contains("reference lock"),
+        "the line claims no lock nobody looked at: {line}"
+    );
+    assert!(
+        !line.contains("branch has not moved"),
+        "the line does not claim the branch stood still: {line}"
+    );
+}

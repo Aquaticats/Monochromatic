@@ -163,6 +163,11 @@ pub(super) fn push_awaiting<'a>(
                 ));
             }
         };
+        // A control holds the push here, between its reads of the gate records, so a gate can refuse in that window.
+        #[cfg(test)]
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
+        );
         // A commit whose own gate still runs is not decided either, and a push of the branch sends every commit up to the tip: the
         //  record is what keeps the tip where the gate has not answered yet (`work_item_holding.rs`).
         let branch: String = String::from(newest.branch_ref.as_str());

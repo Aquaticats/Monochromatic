@@ -1362,19 +1362,24 @@ fn a_command_line_longer_than_the_bytes_read_counts_as_may_be_running() {
 }
 
 /// What:
-///  A batch an earlier service's journal kept behind a reference lock is reported as held,
-///  and never as dropped.
+///  A batch whose branch-moving Git child still runs is reported as held,
+///  and never as dropped,
+///  with the words saying what is known and what happens next.
 /// Why:
-///  `settle_a_recorded_hold` answers `Recovery::Hold` with `Handled::Held` when the lock still stands,
-///  and the line says so in its own words.
-///  A decision word of `drop` beside them tells the person two things at once,
+///  The branch decision answers `Recovery::Hold` with `Handled::Held` when a Git process that moves the branch
+///  outlives its wait,
+///  and a held record that still stands answers the same;
+///  nobody looked at a reference lock there,
+///  and that child can be moving the branch at that moment,
+///  so the line says a Git process that moves the branch still runs and the batch is decided at the next landing.
+///  A decision word of `drop` beside the report tells the person two things at once,
 ///  one of them false:
 ///  nothing was dropped,
-///  and a commit is waiting for a lock to go
+///  and the batch is waiting to be decided again
 ///  (a Kimi K3.1 Pro review of this branch,
 ///  its finding that earlier-service adoption reports a held batch as `decision=drop`).
 #[test]
-fn a_batch_the_earlier_service_kept_behind_a_lock_is_reported_as_held() {
+fn a_held_batch_of_a_running_git_child_is_reported_as_held() {
     let (world, state) = world_with_earlier_journal("adopt-hold", "state");
     let reports: Vec<RecoveryReport> = vec![RecoveryReport {
         seq: 3,
@@ -1412,8 +1417,16 @@ fn a_batch_the_earlier_service_kept_behind_a_lock_is_reported_as_held() {
         "nothing was dropped: {line}"
     );
     assert!(
-        line.contains("held behind a reference lock"),
-        "the line says what stands in the way: {line}"
+        line.contains("a Git process that moves the branch still runs, and the batch is decided at the next landing"),
+        "the line says what is known and what happens next: {line}"
+    );
+    assert!(
+        !line.contains("reference lock"),
+        "the line claims no lock nobody looked at: {line}"
+    );
+    assert!(
+        !line.contains("branch has not moved"),
+        "the line does not claim the branch stood still: {line}"
     );
     remove(world.root.as_path());
 }
