@@ -39,14 +39,28 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     task: '//package/git-policy/cli:e2e.zfs-step-21-arms',
   },
   {
-    modules: [
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_guest_tests',
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_reboot_guest_tests',
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_immutable_guest_tests',
-      'zfs_shutdown_stop_line_guest',
-    ],
+    modules: ['the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_guest_tests',],
     driver: 'check_guest_checkout_boot',
     task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
+    need: 'needs no restart: a systemd manager reading the fixture mount unit, but the module is a library unit test the native_binary archive does not compile; joining it needs its module compiled into the runner tests and a pool with the checkout mounted before the manager reads the plan',
+  },
+  {
+    modules: ['the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_reboot_guest_tests',],
+    driver: 'check_guest_checkout_boot',
+    task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
+    need: 'started from the workflow by the restart job on the runner: a systemd container on the same kernel and OpenZFS module, the layout of the step 19 pool inside it, and a container stop and start with a fresh systemd and a pool export and import between the phases',
+  },
+  {
+    modules: ['the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_immutable_guest_tests',],
+    driver: 'check_guest_checkout_boot',
+    task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
+    need: 'needs no restart: only a ZFS dataset reporting the immutable attribute, a real mount over the entry and the chattr calls, but the module is a library unit test the native_binary archive does not compile; joining it needs its module compiled into the binary archive and a prepared fixture pool',
+  },
+  {
+    modules: ['zfs_shutdown_stop_line_guest',],
+    driver: 'check_guest_checkout_boot',
+    task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
+    need: 'needs a second boot identifier and a persistent journal listing a previous boot the scene ran in, which a container on the runner kernel cannot give because the kernel boot id stays the same; it is left on a virtual machine that boots its own kernel with OpenZFS built for it',
   },
   {
     modules: [

@@ -52,18 +52,19 @@ import type {
 const BUILD_TIMEOUT_MS = 1_500_000;
 
 /**
- The providers a failing boot breaks in order.
- */
-const FAILING_PROVIDERS: readonly string[] = [
-  'import',
-  'key',
-  'checkout-mount',
-];
-
-/**
  The first restart number a failing boot takes.
  */
 const FIRST_FAILING_BOOT_INDEX = 3;
+
+/**
+ The second restart number a failing boot takes.
+ */
+const SECOND_FAILING_BOOT_INDEX = FIRST_FAILING_BOOT_INDEX + 1;
+
+/**
+ The third restart number a failing boot takes.
+ */
+const THIRD_FAILING_BOOT_INDEX = SECOND_FAILING_BOOT_INDEX + 1;
 
 /**
  Build the test and release programs on this runner and install them where the container reads them.
@@ -214,13 +215,21 @@ export async function runRestartGuestTestOnThisRunner(options: Options,): Promis
       },),),
       timeout: CONTAINER_STEP_TIMEOUT_MS,
     },);
-    for (const [position, provider,] of FAILING_PROVIDERS.entries()) {
-      await failingBoot({
-        options,
-        provider,
-        index: FIRST_FAILING_BOOT_INDEX + position,
-      },);
-    }
+    await failingBoot({
+      options,
+      provider: 'import',
+      index: FIRST_FAILING_BOOT_INDEX,
+    },);
+    await failingBoot({
+      options,
+      provider: 'key',
+      index: SECOND_FAILING_BOOT_INDEX,
+    },);
+    await failingBoot({
+      options,
+      provider: 'checkout-mount',
+      index: THIRD_FAILING_BOOT_INDEX,
+    },);
     await runStep({
       options,
       log: 'restart-phase-remove.log',

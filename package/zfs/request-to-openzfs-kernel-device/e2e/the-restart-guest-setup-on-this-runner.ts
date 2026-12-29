@@ -18,10 +18,11 @@ import {
 /**
  The full library test name of the boot arm that orders a real boot in a guest.
  */
-export const RESTART_GUEST_TEST: string =
-  'the_programs_a_machine_start_runs_and_the_dataset_it_reads'
-  + '::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests'
-    + '::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest';
+export const RESTART_GUEST_TEST: string = [
+  'the_programs_a_machine_start_runs_and_the_dataset_it_reads',
+  '::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests',
+  '::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest',
+].join('',);
 
 /**
  The podman container the guest's systemd boots in.
@@ -136,6 +137,13 @@ export const OPEN_ZFS_LIBRARY: string = `${OPENZFS_PREFIX}/lib`;
 
 /**
  The script that builds the container's exploded rootfs from this runner's own Ubuntu userspace.
+
+ @returns the shell script text
+
+ @example
+ ```ts
+ rootfsScript();
+ ```
  */
 export function rootfsScript(): string {
   return [
@@ -170,6 +178,13 @@ export function rootfsScript(): string {
 
 /**
  The podman arguments that start the container with its own systemd and this fixture mounted in it.
+
+ @returns the argument words
+
+ @example
+ ```ts
+ containerRunArguments();
+ ```
  */
 export function containerRunArguments(): readonly string[] {
   return [
@@ -207,6 +222,11 @@ export function containerRunArguments(): readonly string[] {
  @param label - the line prefix the wait prints
 
  @returns the shell script text
+
+ @example
+ ```ts
+ waitForBootScript('boot-1');
+ ```
  */
 export function waitForBootScript(label: string): string {
   return [
@@ -227,6 +247,13 @@ export function waitForBootScript(label: string): string {
 
 /**
  The layout script run inside the container before the boot arm's install phase.
+
+ @returns the shell script text
+
+ @example
+ ```ts
+ layoutScript();
+ ```
  */
 export function layoutScript(): string {
   return [
@@ -294,6 +321,13 @@ export function layoutScript(): string {
 
 /**
  The script that records the checkout through the installed release binary, inside the container.
+
+ @returns the shell script text
+
+ @example
+ ```ts
+ recordCheckoutScript();
+ ```
  */
 export function recordCheckoutScript(): string {
   return [
@@ -317,6 +351,11 @@ export function recordCheckoutScript(): string {
  @param slot - the clone's slot when one stands, absent otherwise
 
  @returns the shell export lines
+
+ @example
+ ```ts
+ bootEnvironmentLines({ phase: 'install' });
+ ```
  */
 export function bootEnvironmentLines({
   phase,
@@ -363,6 +402,11 @@ export function bootEnvironmentLines({
  @param slot - the clone's slot when one stands
 
  @returns the shell script the container runs
+
+ @example
+ ```ts
+ phaseScript({ phase: 'install' });
+ ```
  */
 export function phaseScript({
   phase,
@@ -392,6 +436,11 @@ export function phaseScript({
  @param script - the phase script
 
  @returns the podman command text
+
+ @example
+ ```ts
+ inContainerCommand('true');
+ ```
  */
 export function inContainerCommand(script: string): string {
   return `podman exec ${GUEST_CONTAINER} sh -ec ${shellQuote(script)}`;
@@ -403,6 +452,11 @@ export function inContainerCommand(script: string): string {
  @param provider - `import`, `key` or `checkout-mount`
 
  @returns the shell lines run inside the container
+
+ @example
+ ```ts
+ breakProviderLines('import');
+ ```
  */
 export function breakProviderLines(provider: string): readonly string[] {
   if (provider === 'import') {
@@ -435,6 +489,11 @@ export function breakProviderLines(provider: string): readonly string[] {
  @param provider - `import`, `key` or `checkout-mount`
 
  @returns the shell lines run inside the container
+
+ @example
+ ```ts
+ restoreProviderLines('import');
+ ```
  */
 export function restoreProviderLines(provider: string): readonly string[] {
   if (provider === 'import') {
@@ -467,6 +526,11 @@ export function restoreProviderLines(provider: string): readonly string[] {
  @param lines - the shell lines
 
  @returns the script text
+
+ @example
+ ```ts
+ withOpenZfs(['true']);
+ ```
  */
 export function withOpenZfs(lines: readonly string[]): string {
   return [

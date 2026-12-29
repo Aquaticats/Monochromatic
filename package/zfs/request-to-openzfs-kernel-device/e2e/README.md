@@ -1237,6 +1237,19 @@ that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `clone_facts_guest_arm_tests`,
 `clone_lines_guest_arm_tests`,
 and no workflow starts any cli.e2e guest driver by itself.
+The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fresh runner
+with the suite-only word `orders_a_real_boot`.
+It builds the library test binary and the release binary on the runner,
+lays out the step 19 pool inside a podman container that boots its own systemd on the runner's kernel,
+and stops and starts that container between the boot arm's phases
+after exporting the pool so each start imports it anew from the pool cache file.
+The container does not change the kernel boot id,
+so the reboot arm's phases run with the same boot id across restarts.
+The driver list records what is left of each of the other three modules on that way:
+`boot_unit_guest_tests` and `underlay_entry_immutable_guest_tests` need no restart
+but stay library unit tests the `native_binary` archive does not compile,
+and `zfs_shutdown_stop_line_guest` needs a second boot identifier and a persistent journal listing a previous boot,
+which a container on the runner kernel cannot give.
 The two doctor arm modules stay in that list because they are library unit tests the `native_binary` archive does not compile;
 joining them needs those modules and their `removal_live_fixtures` fixture compiled into the binary archive.
 The Sanoid,

@@ -50,6 +50,11 @@ const RESULT_MARKERS: readonly string[] = [
 const FAILED_LOG_TAIL_LINES = 60;
 
 /**
+ How many seconds the container's systemd is given to stop.
+ */
+const CONTAINER_STOP_SECONDS = 60;
+
+/**
  Print the test result lines one phase log holds.
 
  @param options - run options naming the log folder
@@ -201,7 +206,7 @@ export async function restartGuest({
    */
   const script = [
     'set -eu',
-    `podman stop --time ${String(60,)} ${GUEST_CONTAINER}`,
+    `podman stop --time ${String(CONTAINER_STOP_SECONDS,)} ${GUEST_CONTAINER}`,
     `LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin zpool export -f ${POOL} || true`,
     `podman start ${GUEST_CONTAINER}`,
     waitForBootScript(label,),
@@ -237,10 +242,14 @@ export async function failingBoot({
   readonly provider: string;
   readonly index: number;
 },): Promise<void> {
+  /**
+   The script that breaks the provider inside the container.
+   */
+  const breakScript = withOpenZfs(breakProviderLines(provider,),);
   await runStep({
     options,
     log: `restart-break-${provider}.log`,
-    script: inContainerCommand(withOpenZfs(breakProviderLines(provider,),),),
+    script: inContainerCommand(breakScript,),
     timeout: CONTAINER_STEP_TIMEOUT_MS,
   },);
   await restartGuest({
@@ -257,10 +266,14 @@ export async function failingBoot({
     },),),
     timeout: CONTAINER_STEP_TIMEOUT_MS,
   },);
+  /**
+   The script that restores the provider inside the container.
+   */
+  const restoreScript = withOpenZfs(restoreProviderLines(provider,),);
   await runStep({
     options,
     log: `restart-restore-${provider}.log`,
-    script: inContainerCommand(withOpenZfs(restoreProviderLines(provider,),),),
+    script: inContainerCommand(restoreScript,),
     timeout: CONTAINER_STEP_TIMEOUT_MS,
   },);
 }
