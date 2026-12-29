@@ -40,6 +40,8 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 };
 /// The mode and object of each titled path in a tree.
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
+/// A run of Git and its finished bytes.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// Maps from the worktree's paths to their mode and object in a tree.
 use std::collections::BTreeMap;
 /// The record of that work in the paths the merge changes.
@@ -209,8 +211,14 @@ pub(crate) fn write_the_rounds_merge(
             ));
         }
     }
-    let carried: Option<Capture> =
-        match capture_for(&session.context, root, session, head.as_str(), overlap, an_open_merge) {
+    let carried: Option<Capture> = match capture_for(
+        &session.context,
+        root,
+        session,
+        head,
+        overlap,
+        an_open_merge,
+    ) {
         Ok(found) => found,
         Err(reason) => {
             debug(TAG, format!("native Git runs this merge: its paths hold work this command cannot carry: {reason}").as_str());
@@ -340,16 +348,16 @@ fn capture_for(
         Some(open) => {
             let result_tree: String = open_merge_result_tree(session, head, open)?;
             let open_result: BTreeMap<Vec<u8>, (String, String)> =
-                tree_entries(context, root, result_tree.as_str(), paths).map_err(
-                    |failure| {
-                        format!(
-                            "the open merge's result could not be read at these paths ({failure:?})"
-                        )
-                    },
-                )?;
+                tree_entries(context, root, result_tree.as_str(), paths).map_err(|failure| {
+                    format!(
+                        "the open merge's result could not be read at these paths ({failure:?})"
+                    )
+                })?;
             let old_head: BTreeMap<Vec<u8>, (String, String)> =
                 tree_entries(context, root, head, paths).map_err(|failure| {
-                    format!("the branch's own entries could not be read at these paths ({failure:?})")
+                    format!(
+                        "the branch's own entries could not be read at these paths ({failure:?})"
+                    )
                 })?;
             match capture_work_beside_open_merge(context, root, paths, &open_result, &old_head)? {
                 Some(found) => found,
@@ -409,7 +417,7 @@ fn open_merge_result_tree(
         ));
     }
     let (tree, _conflicts) =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::conflicts_of_merge_tree(
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree(
             merged.stdout.as_slice(),
         );
     if tree.is_empty() {

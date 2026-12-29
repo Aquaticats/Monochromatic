@@ -154,7 +154,7 @@ pub(crate) fn capture_work_beside_open_merge(
         paths,
         Some((open_result, old_head)),
     )) {
-        Ok(found) => Ok(found),
+        Ok(found) => found,
         Err(refusal) => Err(format!("{refusal}")),
     };
 }
@@ -267,8 +267,7 @@ async fn capture_work_awaiting_with(
                     }
                     None => None,
                 };
-                let index: Option<CapturedIndex> =
-                    index_entry.map(captured_index_of);
+                let index: Option<CapturedIndex> = index_entry.map(captured_index_of);
                 (worktree, index)
             }
             Some((open_result, old_head)) => {
@@ -276,25 +275,17 @@ async fn capture_work_awaiting_with(
                 let worktree_object: Option<(String, String)> = match &worktree_read {
                     Some((bytes, mode, _permissions)) => {
                         let blob: String = if *mode == SYMBOLIC_LINK_MODE {
-                            object_name_unfiltered_awaiting(context, root, bytes.as_slice())
-                                .await?
+                            object_name_unfiltered_awaiting(context, root, bytes.as_slice()).await?
                         } else {
-                            object_name_awaiting(
-                                context,
-                                root,
-                                path.as_slice(),
-                                bytes.as_slice(),
-                            )
-                            .await?
+                            object_name_awaiting(context, root, path.as_slice(), bytes.as_slice())
+                                .await?
                         };
                         Some((String::from(*mode), blob))
                     }
                     None => None,
                 };
                 let worktree_matches_open: bool = match (&worktree_object, open_entry) {
-                    (Some(found), Some(expected)) => {
-                        found.0 == expected.0 && found.1 == expected.1
-                    }
+                    (Some(found), Some(expected)) => found.0 == expected.0 && found.1 == expected.1,
                     (None, None) => true,
                     _ => false,
                 };
@@ -310,11 +301,13 @@ async fn capture_work_awaiting_with(
                 }
                 let old_entry: Option<&TreeEntry> = old_head.get(path.as_slice());
                 let worktree: Option<CapturedFile> = if worktree_matches_open {
-                    old_entry.map(|entry| return CapturedFile {
-                        mode: entry.0.clone(),
-                        raw: entry.1.clone(),
-                        blob: entry.1.clone(),
-                        permissions: None,
+                    old_entry.map(|entry| {
+                        return CapturedFile {
+                            mode: entry.0.clone(),
+                            raw: entry.1.clone(),
+                            blob: entry.1.clone(),
+                            permissions: None,
+                        };
                     })
                 } else {
                     match worktree_read {
@@ -350,9 +343,11 @@ async fn capture_work_awaiting_with(
                     }
                 };
                 let index: Option<CapturedIndex> = if index_matches_open {
-                    old_entry.map(|entry| return CapturedIndex {
-                        mode: entry.0.clone(),
-                        oid: entry.1.clone(),
+                    old_entry.map(|entry| {
+                        return CapturedIndex {
+                            mode: entry.0.clone(),
+                            oid: entry.1.clone(),
+                        };
                     })
                 } else {
                     index_entry.map(captured_index_of)

@@ -226,8 +226,8 @@ async fn object_with_awaiting(
 /// type Entry = { mode: string; oid: string; path: Uint8Array };
 /// ```
 pub(crate) struct Entry {
-    mode: String,
-    oid: String,
+    pub(crate) mode: String,
+    pub(crate) oid: String,
     path: Vec<u8>,
 }
 

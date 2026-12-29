@@ -4770,8 +4770,7 @@ fn save_the_second_merge_and_end_the_open_merge(
     recorded: bool,
     concluded: bool,
 ) -> String {
-    let mut command: Command =
-        wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
     command.env(OPEN_MERGE_CEILING_VARIABLE, OPEN_MERGE_CEILING_MILLIS);
     let saved: Observed = observe(&mut command, b"");
     let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
