@@ -149,9 +149,16 @@ function machinesNamed({
  ```
  */
 export async function beamDestroy({
+  allowAbsent = false,
   by,
   word,
-}: DestroyTarget,): Promise<void> {
+}: DestroyTarget & {
+  /**
+   Whether a name Beam's listing no longer names and this host keeps no folder
+   for counts as ended instead of a refusal.
+   */
+  readonly allowAbsent?: boolean;
+},): Promise<void> {
   if (by === 'id') {
     throw new Error(
       `the Beam backend looks no machine up by an identifier: mvm ends a Beam machine by the name this tool gave it, and only the OVHcloud backend reads an identifier, so --by id ends nothing here. Name the machine instead, as mvm --backend beam destroy <name>, and list the names with mvm --backend beam list.`,
@@ -243,7 +250,9 @@ export async function beamDestroy({
     name: word,
     rl,
   },);
-  if ((found.length === 0) && (!hadFolder)) {
+  if ((found.length === 0)
+    && (!hadFolder)
+    && (!allowAbsent)) {
     throw new Error(
       `no mvm-managed Beam machine named ${word}, and this host keeps no folder for it either: ${machineFolder({
         name: word,
