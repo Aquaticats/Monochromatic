@@ -879,7 +879,7 @@ fn a_try_record_that_could_not_run_is_published_with_its_pause() {
     );
     let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handler: UpkeepStartingLooks = handler_counting(&maintenances);
-    let pause: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    let named_pause: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
     let pending_after: usize = pending_records(common.as_path());
     drop(release_published);
     wait_until_within("the held look to end", &|| {
@@ -891,7 +891,7 @@ fn a_try_record_that_could_not_run_is_published_with_its_pause() {
         pending_after, 1,
         "the drain left the record pending instead of taking it before its pause"
     );
-    let pause: Duration = pause.expect("the drain names the end of the pause");
+    let pause: Duration = named_pause.expect("the drain names the end of the pause");
     assert!(
         pause > Duration::ZERO,
         "the pause is still ahead: {pause:?}"
