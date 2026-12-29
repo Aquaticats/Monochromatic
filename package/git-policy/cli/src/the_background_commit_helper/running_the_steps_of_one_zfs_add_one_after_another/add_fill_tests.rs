@@ -363,6 +363,8 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
     let person: bool = scenario.to_string_lossy() == SCENARIO_PERSON;
     let root: PathBuf = fixture("add-fill-repeated-add");
     let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join(".git/info/exclude"), b".claude/\n")
+        .expect("the trash place is ignored");
     let plain: &[u8] = b"plain\n";
     std::fs::write(repo.join("plain.txt"), plain).expect("the tracked file");
     git(repo.as_path(), &["add", "--", "plain.txt"]);
