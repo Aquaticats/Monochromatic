@@ -233,17 +233,17 @@ pub(crate) fn branches_of_the_nested_repository(
     if !inside.exists() {
         return None;
     }
-    // What:     `OsString::from("--git-dir=")` followed by the pointer's bytes builds one raw-byte argument.
+    // What:     `OsString::from("--git-dir=")` followed by the whole path's bytes builds one raw-byte argument.
     // Why:      `--git-dir=<path>` is one argument of the request, and Git's own spelling of that
     //           option is the only way to name another repository's Git directory;
     //           a path that is not UTF-8 keeps its bytes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gitDirectory = Buffer.concat([Buffer.from('--git-dir='), pointer]);
+    // const gitDirectory = Buffer.concat([Buffer.from('--git-dir='), target, pointer]);
     // ```
     let mut git_directory: OsString = OsString::from("--git-dir=");
-    git_directory.push(OsStr::from_bytes(pointer.as_slice()));
+    git_directory.push(inside.as_os_str());
     let mut arguments: Vec<OsString> = Vec::with_capacity(REF_WORDS.len() + 1);
     arguments.push(git_directory);
     for word in REF_WORDS {
