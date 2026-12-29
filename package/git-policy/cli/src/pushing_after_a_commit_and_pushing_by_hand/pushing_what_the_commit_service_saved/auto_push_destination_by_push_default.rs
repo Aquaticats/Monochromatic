@@ -77,18 +77,68 @@ enum ByMode {
 ///   The two differ in one rule that decides whether the branch goes to the tracked branch or to its own name:
 /// `simple` pushes to the branch it tracks only when that branch bears the branch's own name
 ///  (`die_push_simple` in Git's `builtin/push.c`),
-///  and pushes a differently named upstream under the branch's own name instead,
+///  pushes a differently named upstream under the branch's own name otherwise,
+///  and leaves a branch named the remote's default branch out unless the branch follows it,
 ///  while `upstream` pushes wherever the branch tracks.
 #[derive(Clone, Copy)]
 enum ToUpstream<'a> {
     /// `simple`,
     /// and the value Git uses where nothing is set:
-    /// a differently named upstream goes to the branch's own name on the push remote.
+    /// a differently named upstream goes to the branch's own name on the push remote,
+    /// except for a branch named the remote's default branch.
     Simple,
     /// `upstream` or its deprecated synonym `tracking`,
     /// as the person wrote it:
     /// a differently named upstream is the destination.
     Named(&'a str),
+}
+
+///  The words that say which setting refused the branch,
+/// for a person who has to choose between the two commands.
+/// Why:
+///   `simple` reaches the same rule whether it is written down or is Git's default,
+/// and the person reads which of the two it is.
+fn simple_setting_words(mode: &str) -> &'static str {
+    return match mode.is_empty() {
+        true => "`push.default` is unset, so Git uses `simple`",
+        false => "`push.default` is `simple`",
+    };
+}
+
+///  Whether the branch's own name is the remote's default branch.
+/// Why:
+///   The automatic push never sends a branch to the remote's default branch unless the branch follows it;
+/// the default branch is read from `refs/remotes/<remote>/HEAD`,
+/// and when that is missing the names `main` and `master` count as it.
+fn is_the_remote_default_branch(settings: &PushSettings) -> bool {
+    return match settings.remote_default_branch.as_deref() {
+        Some(default) => settings.branch == default,
+        None => settings.branch == "main" || settings.branch == "master",
+    };
+}
+
+///  The skip of a branch named the remote's default branch that follows another branch,
+/// under `simple` or the setting left unset.
+/// Why:
+///   Sending it to its own name would publish on the remote's default branch,
+/// and reconciling it would merge that branch into the branch the person pointed elsewhere;
+/// the note says why and names both commands a person can choose between.
+fn default_branch_note(
+    settings: &PushSettings,
+    merge: &str,
+) -> String {
+    let tracked: &str = merge.strip_prefix("refs/heads/").unwrap_or(merge);
+    let remote: &str = settings.push_remote.as_str();
+    return format!(
+        "it tracks `{tracked}` on `{remote}`, and {}; its own name `{}` is that remote's default branch, and the automatic push never sends a branch to the remote's default branch unless the branch follows it. Push it to the branch it tracks \
+with `git push {operand_remote} HEAD:{quoted_tracked}`, or to a branch of its own name on that remote with `git push {operand_remote} HEAD`. Setting `push.default` to \
+`upstream` makes the first choice permanent and to `current` the second; `git help config` describes both.",
+        simple_setting_words(settings.mode.as_str()),
+        settings.branch,
+        operand_remote =
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(remote.as_bytes()),
+        quoted_tracked = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(tracked.as_bytes()),
+    );
 }
 
 ///  The push of a branch whose settings name no upstream at all,
@@ -192,7 +242,16 @@ fn upstream_target<'a>(
     }
     return match to_upstream {
         ToUpstream::Named(_) => ByMode::Target(merge.clone()),
-        ToUpstream::Simple => ByMode::Target(format!("refs/heads/{branch}")),
+        ToUpstream::Simple => {
+            let own: String = format!("refs/heads/{branch}");
+            if merge.as_str() != own.as_str() && is_the_remote_default_branch(settings) {
+                return ByMode::Refused(skip(
+                    branch,
+                    &default_branch_note(settings, merge.as_str()),
+                ));
+            }
+            ByMode::Target(own)
+        }
     };
 }
 
@@ -202,7 +261,8 @@ fn upstream_target<'a>(
 ///   `current` and a push remote other than the tracked one (a triangular `simple`) use the branch's own name.
 ///  `upstream` on the tracked remote uses the upstream branch,
 ///  and `simple` on the tracked remote sends the branch to its own name,
-///  whether the upstream bears that name or another.
+///  whether the upstream bears that name or another,
+///  except that a branch named the remote's default branch is skipped when it follows another branch.
 ///  Git stops when the branch has none or several (`get_upstream_ref` in `builtin/push.c`);
 ///  `simple` never sends the branch to a differently named upstream and sets no upstream.
 ///   `nothing` and a triangular `upstream` name no single ref;
