@@ -20036,14 +20036,19 @@ and the upstream a push follows comes from that one read.
   a hook that prints the wrapper's own delivery sentence is shown as what Git said and changes no framing
   (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/record_of_a_failed_backup_push.rs`).
   Before a record is shown,
-  the command asks Git once whether any remote-tracking reference of this repository contains its commit;
-  one that does makes the commit safe,
-  so the record ends without a word;
-  asking any reference is right here because only the safety of the commit counts,
-  while a held or blocked push asks the remote-tracking reference of the branch's destination,
-  because another branch holding the commit does not publish that branch,
-  while none that does or a question that cannot be answered leaves the record shown as above.
-  Only a record whose words say that the commit may be on no remote ends this way:
+  the command asks Git once where its commit stands among the remote-tracking references:
+  when the reference of the branch's own push destination contains the commit,
+  the branch is published there and the record ends without a word;
+  when only another remote-tracking reference contains the commit,
+  the record is shown once and says that the branch was not pushed where it was going,
+  that the commit itself is on the named remote branch so no work is at risk,
+  and the one command that publishes the branch;
+  when the branch no longer exists here or its worktree went with its work landed,
+  the record ends without a word because nothing is left to publish;
+  none that does or a question that cannot be answered leaves the record shown as above.
+  A held or blocked push asks the remote-tracking reference of the branch's destination,
+  because another branch holding the commit does not publish that branch.
+  Only a record whose words say that the commit may be on no remote ends any of this way:
   the report of a push that succeeded and the record of an address with no repository are shown wherever the commit stands.
   A command that finds no record asks no question.
   The notice claims no delivery at all,

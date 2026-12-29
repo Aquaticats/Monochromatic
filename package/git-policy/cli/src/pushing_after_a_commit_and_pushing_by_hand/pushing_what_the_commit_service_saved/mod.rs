@@ -165,6 +165,10 @@
 //!   the text of a failed push,
 //!   of a push the service did not make,
 //!   and of one lost with its worktree.
+//! - `notice_of_a_failed_push_on_another_remote_branch.rs`:
+//!   what a failed push record becomes when a remote-tracking reference holds its commit:
+//!   silent on its own destination or a branch gone with its worktree's work landed,
+//!   and a notice naming the other remote branch otherwise.
 //! - `push_tracking_ref_repair.rs`:
 //!   the remote-tracking reference a successful push delivered,
 //!   brought up to date when Git could not write it.
@@ -351,6 +355,9 @@ pub mod blocked_commit_questions;
 /// Whether a command's output is read by a program,
 /// so that no failure notice is shown to it.
 pub mod push_failure_notice_machine_output;
+
+/// What a failed push record becomes when a remote-tracking reference holds its commit.
+mod notice_of_a_failed_push_on_another_remote_branch;
 
 /// The record of a failed backup push and the rule for when a wrapper command shows it.
 pub mod record_of_a_failed_backup_push;

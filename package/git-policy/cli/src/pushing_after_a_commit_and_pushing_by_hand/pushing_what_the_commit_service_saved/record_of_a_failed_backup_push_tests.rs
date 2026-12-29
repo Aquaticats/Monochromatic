@@ -1770,7 +1770,12 @@ fn topic_repository(
     git(&repo, &["commit", "--quiet", "--message=topic"]);
     git(
         &repo,
-        &["branch", "--quiet", "--set-upstream-to=origin/main", "topic"],
+        &[
+            "branch",
+            "--quiet",
+            "--set-upstream-to=origin/main",
+            "topic",
+        ],
     );
     let commit: String = git_text(&repo, &["rev-parse", "HEAD"]);
     if reached_origin_main {
@@ -1848,7 +1853,14 @@ fn release_repository_of(
     );
     git(
         &repo,
-        &["switch", "--quiet", "--create", "release", "--track", "origin/main"],
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "release",
+            "--track",
+            "origin/main",
+        ],
     );
     let commit: String = if main_carries_the_commit {
         git(&repo, &["switch", "--quiet", "main"]);
@@ -2298,8 +2310,7 @@ fn a_failed_push_record_of_a_worktree_whose_work_landed_is_not_shown_and_is_gone
     remove(world.root.as_path());
 }
 
-/// A failed push record whose own destination holds the commit
-/// is gone without a word,
+/// A failed push record whose own destination holds the commit is gone without a word,
 /// as it was before.
 #[test]
 fn a_failed_push_whose_own_destination_holds_the_commit_is_not_shown_and_is_gone() {
@@ -2330,8 +2341,7 @@ fn a_failed_push_whose_own_destination_holds_the_commit_is_not_shown_and_is_gone
     remove(world.root.as_path());
 }
 
-/// A failed push record whose commit no remote-tracking reference holds
-/// is shown once with the words it had before,
+/// A failed push record whose commit no remote-tracking reference holds is shown once with the words it had before,
 /// which say the commit exists only on this computer.
 #[test]
 fn a_failed_push_whose_commit_no_reference_holds_is_shown_as_before() {

@@ -69,6 +69,36 @@ pub enum OnTheRemote {
     Unknown,
 }
 
+/// What Git's remote-tracking references say about a commit and a branch.
+/// Why:
+///   A commit on the branch's own destination publishes the branch;
+///   only another remote-tracking reference holding it leaves the branch unpublished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommitOnRemotes = { kind: 'on-its-destination' } | { kind: 'on-another-remote-branch'; destination?: string; remoteBranch: string } | { kind: 'on-no-remote-branch' } | { kind: 'unknown' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CommitOnRemotes {
+    /// The remote-tracking reference of the branch's own push destination contains the commit.
+    OnItsDestination,
+    /// Another remote-tracking reference contains the commit,
+    /// with the branch's own destination when one is known and the other reference's short name.
+    OnAnotherRemoteBranch {
+        /// The branch's own destination,
+        /// as `<remote>/<branch>`.
+        destination: Option<String>,
+        /// The other remote-tracking reference holding the commit,
+        /// as `<remote>/<branch>`.
+        remote_branch: String,
+    },
+    /// No remote-tracking reference of this repository contains the commit.
+    OnNoRemoteBranch,
+    /// There is no branch to ask about,
+    /// or a question could not be put.
+    Unknown,
+}
+
 /// What:
 ///  The question a command puts to the repository about a held commit.
 /// Why:
@@ -88,23 +118,41 @@ pub trait RemoteRecord {
     ) -> OnTheRemote;
 
     /// What:
-    ///  Whether any remote-tracking reference of this repository contains the commit.
+    ///  Where Git's remote-tracking references hold the commit,
+    ///  and whether the branch's own destination holds it.
     /// Why:
-    ///   A failure record is about one commit,
-    /// and the branch it names may have been deleted or may track another branch,
-    /// so a remote-tracking reference of any name can show the commit is safe;
+    ///   A failure record is about one commit whose branch may have been deleted or may track another branch,
+    /// so the branch's own destination and every other remote-tracking reference are told apart;
     /// a caller that cannot ask leaves the question unknown,
     /// and the record is shown as before.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// onARemoteTrackingReference(commit: string): OnTheRemote { return 'unknown'; }
+    /// standingOfCommit(reference: string, commit: string): CommitOnRemotes { return { kind: 'unknown' }; }
     /// ```
-    fn on_a_remote_tracking_reference(
+    fn standing_of_commit(
         &self,
+        _reference: &str,
         _commit: &str,
-    ) -> OnTheRemote {
-        return OnTheRemote::Unknown;
+    ) -> CommitOnRemotes {
+        return CommitOnRemotes::Unknown;
+    }
+
+    /// What:
+    ///  Whether the branch `reference` still exists in this repository.
+    /// Why:
+    ///   A branch deleted after its work landed has nothing left to publish,
+    /// and a caller that cannot tell leaves the answer unknown.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// localBranchExists(reference: string): boolean | undefined { return undefined; }
+    /// ```
+    fn local_branch_exists(
+        &self,
+        _reference: &str,
+    ) -> Option<bool> {
+        return None;
     }
 }
 
@@ -252,10 +300,15 @@ impl RemoteRecord for GitRemoteRecord<'_> {
         return contains(self, destination.as_str(), commit);
     }
 
-    fn on_a_remote_tracking_reference(
+    fn standing_of_commit(
         &self,
+        reference: &str,
         commit: &str,
-    ) -> OnTheRemote {
+    ) -> CommitOnRemotes {
+        let Some(short) = reference.strip_prefix("refs/heads/") else {
+            return CommitOnRemotes::Unknown;
+        };
+        let destination: Option<String> = push_tracking_ref(self, short);
         // What: The refs under `refs/remotes` whose tip contains `commit`.
         // Why:  Git's own reachability answer over every remote-tracking reference,
         //       so another branch's ref or a deleted branch's leftover ref can answer it.
@@ -275,25 +328,62 @@ impl RemoteRecord for GitRemoteRecord<'_> {
             ],
         );
         let Ok(output) = run_git(self.context, &request) else {
-            return OnTheRemote::Unknown;
+            return CommitOnRemotes::Unknown;
         };
         if output.code != Some(0) {
-            return OnTheRemote::Unknown;
+            return CommitOnRemotes::Unknown;
         }
-        // What: `true` when Git listed at least one remote-tracking ref holding the commit.
-        // Why:  A query that succeeded with no lines proved no remote-tracking ref has the commit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const listed = stdout.split('\n').some((line) => line.trim() !== '');
-        // ```
-        let listed: bool = String::from_utf8_lossy(output.stdout.as_slice())
-            .lines()
-            .any(line_has_text);
-        if listed {
-            return OnTheRemote::There;
+        let mut listed: Vec<String> = Vec::new();
+        for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
+            if line_has_text(line) {
+                listed.push(line.to_owned());
+            }
         }
-        return OnTheRemote::NotThere;
+        if let Some(destination) = destination.as_deref() {
+            let full: String = format!("refs/remotes/{destination}");
+            for refname in &listed {
+                if refname == &full {
+                    return CommitOnRemotes::OnItsDestination;
+                }
+            }
+        }
+        let mut another: Option<&String> = None;
+        for refname in &listed {
+            if !refname.ends_with("/HEAD") {
+                another = Some(refname);
+                break;
+            }
+        }
+        let Some(another) = another else {
+            return CommitOnRemotes::OnNoRemoteBranch;
+        };
+        let remote_branch: String = another
+            .strip_prefix("refs/remotes/")
+            .unwrap_or(another.as_str())
+            .to_owned();
+        return CommitOnRemotes::OnAnotherRemoteBranch {
+            destination,
+            remote_branch,
+        };
+    }
+
+    fn local_branch_exists(
+        &self,
+        reference: &str,
+    ) -> Option<bool> {
+        if !reference.starts_with("refs/heads/") {
+            return None;
+        }
+        let request: GitRequest =
+            GitRequest::new(self.cwd, &["show-ref", "--verify", "--quiet", reference]);
+        let Ok(output) = run_git(self.context, &request) else {
+            return None;
+        };
+        return match output.code {
+            Some(0) => Some(true),
+            Some(1) => Some(false),
+            _ => None,
+        };
     }
 }
 
