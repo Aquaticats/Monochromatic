@@ -264,7 +264,7 @@ fn queue_one_leaving(
         Ok(found) => found,
         Err(reason) => {
             answer.said.push(format!(
-                "{SAID} the record of a worktree removal's renamed subvolume {record:?} cannot be used ({reason}), so whatever stands where it named it was left exactly as it is; `btrfs subvolume delete <that directory>` removes it by hand."
+                "{SAID} the record {record:?} of a worktree removal cannot be used ({reason}), so whatever stands where it named it was left exactly as it is; remove it by hand if it is yours."
             ));
             forget_the_leaving(common_dir, id);
             return;
