@@ -933,18 +933,18 @@ await describe({
             /**
              Each file the catalog tests read outside their package, alone.
              */
-            for (const path of [
+            await Promise.all([
               'file-enforcer.config.jsonc',
               'package/chromapm/cli/Cargo.toml',
               'rust-catalog.toml',
-            ]) {
+            ].map(async function selectsCatalogTest(path: string,) {
               /**
                What a change of that file alone selects.
                */
               const selection = await checkoutSelectionOf({ paths: [path,], });
               expect(selection.all,).toBe(false,);
               expect(selection.packages,).toContain('package/dependency-catalog/core-native',);
-            }
+            },),);
           },
         },),
         it({
