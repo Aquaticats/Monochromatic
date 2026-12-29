@@ -309,12 +309,13 @@ fn prune_snapshot_with(
         count: 0,
         worktree_folders: worktree_folder_paths,
     };
-    // A trash an earlier add left is not this add's, and nothing would ever empty it once the snapshot became a worktree: the
-    //  disposal is handed only this add's manifest. Its directories go into this add's trash, so the emptying that runs before
-    //  this command returns covers them and no snapshot carries a trash folder forward.
+    // A trash an earlier add left that its own manifest proves is not this add's, and nothing would ever empty it once the
+    //  snapshot became a worktree: the disposal is handed only this add's manifest. It goes into this add's trash, so the
+    //  emptying that runs before this command returns covers it and no snapshot carries a proved trash forward; a trash
+    //  nothing proves stays as it is.
     let mut taken_over: usize = 0;
     let mut inherited_into_trash: usize = 0;
-    for inherited in inherited_trash_entries(stage, &aside)? {
+    for inherited in inherited_trash_entries(stage, source.root.as_path(), &aside)? {
         if tracked.contains(inherited.as_os_str().as_bytes()) {
             continue;
         }

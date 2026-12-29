@@ -7444,7 +7444,9 @@ whose Pi starts its turn and then ends itself by `SIGKILL`,
 and `drive-pi-subagent.unit.test.ts` reads the summary it leaves.
 
 `empty-answer` is that same turn with a last assistant message that held no words,
-or that ends in a tool call written out as text:
+or that ends in a tool call written out as text,
+except that a run whose call was cut is not ended by the empty message the abort settles Pi on:
+it waits for the report the cut asked for.
 a model that answers with no text,
 as a turn cut by the provider leaves it,
 has said nothing about its task,
@@ -8609,7 +8611,10 @@ which names each cut call and what it ran,
 at most `REPORT_RESERVE_CUT_ROUNDS` (two) times and never after an assistant message that said words came after a cut.
 The feed notes `call_cut`,
 `call_cut_abort` and `report_after_cut`.
-A run that says nothing after the cut ends on its wall clock;
+A run whose call was cut cannot end `idle` or `empty-answer` before the report it was asked for arrives:
+the abort settles Pi with an empty assistant message,
+and a look after that settle is not the run's answer while the report is still owed.
+A run that says nothing after the report was asked for ends on its wall clock;
 one whose report arrives settles idle.
 
 When the turn cap is reached,

@@ -2165,13 +2165,17 @@ nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
 before the stage is made private and its stubs removed,
 the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
-A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried:
+A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
+when its own manifest proves the wrapper made it:
 the walk skips the trash parent so that this add's own trash is not moved into itself,
-so every other directory the parent holds is moved into this add's trash first,
-whichever add made it,
+so every other directory the parent holds whose own manifest matches its identity is moved into this add's trash first,
 and the emptying that runs before this command returns covers it.
-Without that,
-a kill before its emptying left a trash that the next snapshot carried into a new worktree,
+A manifest an earlier release wrote still proves its trash.
+A trash directory that cannot show such a manifest stays where it is,
+and so does a kept trash only this add's stage holds,
+such as the kept trash of this add's earlier run or a second trash of this add.
+Without the move,
+a proved trash a kill left before its emptying would be carried into a new worktree,
 where nothing would ever dispose of it because the record names only the add that ran,
 and a target commit that stops ignoring the path makes another command's stage container stageable there.
 A directory the index tracks under that parent is never moved.
@@ -2508,8 +2512,8 @@ A work item of kind `trash` that an earlier release wrote is emptied by the same
 (`empty_trash`),
 with the same checks and the same identities,
 so a repository that ran one keeps its promise,
-and a trash an earlier add left in the source is still moved into this add's trash and covered by its record,
-whichever add made it.
+and a trash an earlier add left in the source that its own manifest proves is still moved into this add's trash and covered by its record;
+a trash that cannot prove it stays as it is.
 A copy of the ignored state leaves the trash parent out of the source as well,
 so no copied worktree carries another command's trash either.
 The race with other processes is a risk the person accepts by using the command:

@@ -54,6 +54,9 @@ function idleLongEnough(watch: WatchRequest,): boolean {
  A failure stays until a reply succeeds, so a prompt Pi only handled leaves the run ending on that failure rather than making it
  look like a run that finished its task with nothing to say. A run the driver sent back to work it left is up until the reply to
  that message settles: the message went a moment ago, and the silence before it is not the silence of a run with nothing left.
+ A run whose call the report reserve cut is up until an assistant message that said words comes after the cut: the abort settles
+ Pi with an empty assistant message, and a look after that settle is not the run's answer while the report the cut asked for is
+ still owed, so the run ends on its wall clock if it stays silent instead of `idle` or `empty-answer`.
 
  @param watch - watch request
 
@@ -79,6 +82,8 @@ export function mayEndIdle({
   const failure = watch.record
     .unrecoveredModelError();
   return (!failure.failed) && idleLongEnough(watch,)
+    && (!watch.record
+      .reportAfterCallCutOwed())
     && answeredItsWake({
       ...(wokenAtSettle === undefined ? {} : { wokenAtSettle, }),
       settledNow: watch.record
