@@ -1715,10 +1715,11 @@ fn one_upstream_remote(name: &str) -> ForkWithUpstream {
         ],
     );
     let landed: String = head_of(repo.as_path());
+    let no_origin: PathBuf = root.join("no-origin");
     return ForkWithUpstream {
         root,
         repo,
-        origin: root.join("no-origin"),
+        origin: no_origin,
         upstream,
         landed,
     };
