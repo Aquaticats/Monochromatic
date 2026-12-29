@@ -255,7 +255,7 @@ fn a_claim_purpose_note_is_an_entry_the_sweep_knows() {
         !listed
             .notes
             .iter()
-            .any(|note| note.contains("unrecognized entry")),
+            .any(|note| return note.contains("unrecognized entry")),
         "{:?}",
         listed.notes
     );
