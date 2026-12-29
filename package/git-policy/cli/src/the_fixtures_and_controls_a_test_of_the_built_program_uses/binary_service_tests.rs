@@ -174,13 +174,14 @@ fn a_process_that_holds_an_address_for_a_control() {
     if mode == HOLDER_MODE_SILENT {
         println!("READY");
         let _shown = std::io::stdout().flush();
-        let _held: std::process::ExitStatus = Command::new("/bin/sleep")
+        let mut wait_command: Command = Command::new("/bin/sleep");
+        wait_command
             .arg("1.2")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("the silent holder waits");
+            .stderr(Stdio::null());
+        let waiting: Child = spawn_owned(&mut wait_command).expect("the silent holder waits");
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(waiting, PATIENCE);
         return;
     }
     // Keep the listening descriptor across the child's exec, so the child holds the address after this process is killed.
@@ -197,16 +198,17 @@ fn a_process_that_holds_an_address_for_a_control() {
             "the listening descriptor stays open across exec"
         );
     }
-    let mut sleeper: Child = Command::new("/bin/sleep")
+    let mut sleep_command: Command = Command::new("/bin/sleep");
+    sleep_command
         .arg("0.4")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("the child that holds the listening descriptor");
+        .stderr(Stdio::null());
+    let sleeper: Child =
+        spawn_owned(&mut sleep_command).expect("the child that holds the listening descriptor");
     println!("READY {}", sleeper.id());
     let _shown = std::io::stdout().flush();
-    let _waited: std::process::ExitStatus = sleeper.wait().expect("the child ends");
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(sleeper, PATIENCE);
     drop(listener);
 }
 
