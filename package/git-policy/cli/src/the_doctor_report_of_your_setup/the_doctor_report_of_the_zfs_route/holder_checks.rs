@@ -156,8 +156,8 @@ pub fn check_holders(facts: &HolderFacts) -> CheckOutcome {
             facts.incomplete_read_report()
         ));
     }
-    return unknown(format!(
-        "the holder check was broken on purpose for the red run: `{clone}`"
+    return pass(format!(
+        "no namespace holds `{clone}`, and the scan completed every read"
     ));
 }
 

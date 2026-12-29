@@ -568,8 +568,7 @@ pub(crate) mod route_test_facts_clone;
 #[cfg(test)]
 pub(crate) mod route_test_facts_boot_and_sanoid;
 
-/// The gatherer's controls,
-/// and the guest arm that reads six clones of one repository.
+/// The gatherer's controls.
 #[cfg(test)]
 #[path = "clone_facts_gathering_tests.rs"]
 mod clone_facts_gathering_tests;
