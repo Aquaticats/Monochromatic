@@ -16,6 +16,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
   describe,
@@ -23,6 +24,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -80,6 +82,26 @@ const LONG_LOG_BYTES = 9 * 1_048_576;
  The header every written list starts with.
  */
 const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
+
+/**
+ How many characters of a run's commit the shared list keeps.
+ */
+const LIST_COMMIT_CHARACTERS = 11;
+
+/**
+ The status the waiter ends with when the local repository does not know the asked commit.
+ */
+const UNKNOWN_COMMIT_STATUS = 4;
+
+/**
+ The git author variables a test commit runs with.
+ */
+const TEST_GIT_AUTHOR_ENVIRONMENT: Readonly<Record<string, string>> = {
+  GIT_AUTHOR_NAME: 'fixture',
+  GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+  GIT_COMMITTER_NAME: 'fixture',
+  GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+};
 
 /**
  The stand-in `gh`: it serves the jobs answer and job logs a test plans, and logs every call's words.
@@ -215,18 +237,18 @@ async function setPlan({
 }
 
 /**
- Runs the waiter command and answers its status and streams.
+ Runs the waiter command with the words a test gives it and answers its status and streams.
 
  @param fixture - the fixture whose folders and stand-in come from
- @param runId - the run to wait for
+ @param words - the command's own words
  @returns its status and both streams
  */
-async function runWaiter({
+async function runWaiterWithWords({
   fixture,
-  runId,
+  words,
 }: {
   readonly fixture: Fixture;
-  readonly runId: number;
+  readonly words: readonly string[];
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -235,11 +257,7 @@ async function runWaiter({
   try {
     const done = await execFileAsync(process.execPath, [
       WAIT_COMMAND,
-      `--run=${String(runId,)}`,
-      `--file=${fixture.list}`,
-      '--deadline-seconds=5',
-      '--period-seconds=0.02',
-      '--seconds-between-asks=1',
+      ...words,
     ], {
       cwd: fixture.path,
       env: {
@@ -269,6 +287,184 @@ async function runWaiter({
       stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
     };
   }
+}
+
+/**
+ Runs the waiter command for one run number and answers its status and streams.
+
+ @param fixture - the fixture whose folders and stand-in come from
+ @param runId - the run to wait for
+ @returns its status and both streams
+ */
+async function runWaiter({
+  fixture,
+  runId,
+}: {
+  readonly fixture: Fixture;
+  readonly runId: number;
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  return await runWaiterWithWords({
+    fixture,
+    words: [
+      `--run=${String(runId,)}`,
+      `--file=${fixture.list}`,
+      '--deadline-seconds=5',
+      '--period-seconds=0.02',
+      '--seconds-between-asks=1',
+    ],
+  },);
+}
+
+/**
+ Forms one shared-list line for a run of a test.
+
+ @param fields - the run's fields
+ @returns the list line
+
+ @example
+ ```ts
+ const line = listLineOf({ id: 100, commit: 'abcdef1234567890', status: 'completed', conclusion: 'success', });
+ ```
+ */
+function listLineOf({
+  id,
+  commit,
+  status = 'completed',
+  conclusion = 'success',
+  workflow = 'push-checks',
+  branch = 'main',
+  event = 'push',
+}: {
+  readonly id: number;
+  readonly commit: string;
+  readonly status?: string;
+  readonly conclusion?: string;
+  readonly workflow?: string;
+  readonly branch?: string;
+  readonly event?: string;
+},): string {
+  return `${String(id,)} ${status} ${conclusion} | ${workflow} | ${branch} | ${commit.slice(0, LIST_COMMIT_CHARACTERS,)} | ${event} | 2026-12-28T00:00:00Z | 2026-12-28T00:01:00Z`;
+}
+
+/**
+ Asks the standing Git a question in the fixture's throwaway repository.
+
+ @param fixture - the fixture holding the repository
+ @param words - git's own words
+ @returns what git printed, trimmed
+ */
+async function gitInFixture({
+  fixture,
+  words,
+}: {
+  readonly fixture: Fixture;
+  readonly words: readonly string[];
+},): Promise<string> {
+  const answered = await fixtureGit({
+    words,
+    folder: fixture.path,
+    environment: {
+      ...TEST_GIT_AUTHOR_ENVIRONMENT,
+      HOME: fixture.home,
+    },
+  },);
+  if (answered.status !== 0) {
+    throw new Error(`git ${words.join(' ',)} answered status ${String(answered.status,)}: ${answered.stderr}`,);
+  }
+  return answered.stdout.trim();
+}
+
+/**
+ Makes the fixture folder a throwaway Git repository with one main branch and no commits yet.
+
+ @param fixture - the fixture to make a repository of
+ */
+async function initRepository({ fixture, }: { readonly fixture: Fixture },): Promise<void> {
+  await gitInFixture({
+    fixture,
+    words: ['init', '--quiet', '--initial-branch=main',],
+  },);
+}
+
+/**
+ Writes a file and commits it in the fixture's repository.
+
+ @param fixture - the fixture holding the repository
+ @param path - the file's path from the repository root
+ @param text - the file's content
+ @returns the new commit's full hash
+ */
+async function commitFile({
+  fixture,
+  path,
+  text,
+}: {
+  readonly fixture: Fixture;
+  readonly path: string;
+  readonly text: string;
+},): Promise<string> {
+  await writeFile(join(fixture.path, path,), text,);
+  await gitInFixture({ fixture, words: ['add', '--', path,], },);
+  await gitInFixture({
+    fixture,
+    words: ['commit', '--quiet', `--message=${text}`, '--', path,],
+  },);
+  return await gitInFixture({ fixture, words: ['rev-parse', 'HEAD',], },);
+}
+
+/**
+ Makes an unrelated root commit on an orphan branch of the fixture's repository, then returns to main.
+
+ @param fixture - the fixture holding the repository
+ @param path - a file path no commit of main uses
+ @returns the unrelated commit's full hash
+ */
+async function unrelatedCommit({
+  fixture,
+  path,
+}: {
+  readonly fixture: Fixture;
+  readonly path: string;
+},): Promise<string> {
+  await gitInFixture({ fixture, words: ['switch', '--quiet', '--orphan', 'unrelated',], },);
+  const commit = await commitFile({
+    fixture,
+    path,
+    text: 'unrelated\n',
+  },);
+  await gitInFixture({ fixture, words: ['switch', '--quiet', 'main',], },);
+  return commit;
+}
+
+/**
+ Builds the words of a commit wait of the fixture's list.
+
+ @param fixture - the fixture holding the list
+ @param commit - the commit the wait asks for
+ @param extra - further words, such as a deadline or workflow
+ @returns the command's words
+ */
+function commitWaitWords({
+  fixture,
+  commit,
+  extra = [],
+}: {
+  readonly fixture: Fixture;
+  readonly commit: string;
+  readonly extra?: readonly string[];
+},): readonly string[] {
+  return [
+    `--commit=${commit}`,
+    `--file=${fixture.list}`,
+    '--deadline-seconds=5',
+    '--period-seconds=0.02',
+    '--seconds-between-asks=1',
+    ...extra,
+  ];
 }
 
 /**
@@ -487,6 +683,366 @@ await describe({
             expect(ran.status,).toBe(0,);
             expect(ran.stdout,).toBe(`${successLine}\n`,);
             expect(await readFile(fixture.ghLog, 'utf8',),).toBe('',);
+          },
+        },),
+        it({
+          name: 'says how to wait for the commit when a run ended cancelled as a push run of a branch',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const cancelledLine = listLineOf({
+              id: 100,
+              commit: 'abcdef1234567890',
+              conclusion: 'cancelled',
+            },);
+            await writeList({ fixture, lines: [cancelledLine,], },);
+            await setPlan({
+              fixture,
+              plan: {
+                jobs: { json: { jobs: [], }, },
+              },
+            },);
+            const ran = await runWaiter({ fixture, runId: 100, },);
+            expect(ran.status,).toBe(1,);
+            const lines = ran.stdout.split('\n',);
+            expect(lines[0],).toBe(cancelledLine,);
+            expect(lines[1],).toContain('--commit=abcdef12345',);
+            expect(lines[1],).toContain('--branch=main',);
+            expect(lines[1],).toContain('--workflow=push-checks',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'wait-for-a-github-run --commit',
+      children: [
+        it({
+          name: 'waits for the run of the very commit and ends 0 with its line',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const later = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'two\n',
+            },);
+            const line = listLineOf({ id: 100, commit, },);
+            const laterCancelled = listLineOf({
+              id: 200,
+              commit: later,
+              conclusion: 'cancelled',
+            },);
+            await writeList({ fixture, lines: [laterCancelled, line,], },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${line}\n`,);
+            expect(ran.stderr,).toBe('',);
+          },
+        },),
+        it({
+          name: 'passes over a replaced run and waits for the next run that contains the commit',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'two\n',
+            },);
+            const covering = await gitInFixture({ fixture, words: ['rev-parse', 'HEAD',], },);
+            const cancelledLine = listLineOf({
+              id: 100,
+              commit,
+              conclusion: 'cancelled',
+            },);
+            const coveringLine = listLineOf({ id: 200, commit: covering, },);
+            await writeList({ fixture, lines: [coveringLine, cancelledLine,], },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${coveringLine}\n`,);
+            expect(ran.stderr,).toContain('run 100 was replaced by run 200',);
+          },
+        },),
+        it({
+          name: 'passes over two replaced runs in a row and names each replacement',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const first = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const second = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'two\n',
+            },);
+            const third = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'three\n',
+            },);
+            const firstLine = listLineOf({
+              id: 100,
+              commit: first,
+              conclusion: 'cancelled',
+            },);
+            const secondLine = listLineOf({
+              id: 200,
+              commit: second,
+              conclusion: 'cancelled',
+            },);
+            const thirdLine = listLineOf({ id: 300, commit: third, },);
+            await writeList({
+              fixture,
+              lines: [
+                thirdLine,
+                secondLine,
+                firstLine,
+              ],
+            },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit: first, },),
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${thirdLine}\n`,);
+            expect(ran.stderr,).toContain('run 100 was replaced by run 200',);
+            expect(ran.stderr,).toContain('run 200 was replaced by run 300',);
+          },
+        },),
+        it({
+          name: 'waits when no covering run is listed yet, then takes the one listed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            await writeList({ fixture, lines: [], },);
+            const waiting = runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            await wait(100,);
+            await writeList({
+              fixture,
+              lines: [listLineOf({ id: 100, commit, },),],
+            },);
+            const ran = await waiting;
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${listLineOf({ id: 100, commit, })}\n`,);
+          },
+        },),
+        it({
+          name: 'passes over runs of another branch or workflow, and follows the workflow and branch options',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const otherBranch = listLineOf({
+              id: 300,
+              commit,
+              branch: 'other',
+            },);
+            const otherWorkflow = listLineOf({
+              id: 301,
+              commit,
+              workflow: 'other-workflow',
+            },);
+            const mainLine = listLineOf({ id: 200, commit, },);
+            const customLine = listLineOf({
+              id: 400,
+              commit,
+              workflow: 'custom-workflow',
+              branch: 'custom-branch',
+            },);
+            await writeList({
+              fixture,
+              lines: [
+                customLine,
+                otherBranch,
+                otherWorkflow,
+                mainLine,
+              ],
+            },);
+            const defaultRun = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(defaultRun.status,).toBe(0,);
+            expect(defaultRun.stdout,).toBe(`${mainLine}\n`,);
+            const customRun = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({
+                fixture,
+                commit,
+                extra: ['--workflow=custom-workflow', '--branch=custom-branch',],
+              },),
+            },);
+            expect(customRun.status,).toBe(0,);
+            expect(customRun.stdout,).toBe(`${customLine}\n`,);
+          },
+        },),
+        it({
+          name: 'does not take a later run whose commit does not contain the asked one',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const other = await unrelatedCommit({ fixture, path: 'other.txt', },);
+            const coveringLine = listLineOf({ id: 100, commit, },);
+            const otherLine = listLineOf({ id: 200, commit: other, },);
+            await writeList({ fixture, lines: [otherLine, coveringLine,], },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${coveringLine}\n`,);
+          },
+        },),
+        it({
+          name: 'names the red checks of a red covering run and ends 1',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'two\n',
+            },);
+            const covering = await gitInFixture({ fixture, words: ['rev-parse', 'HEAD',], },);
+            const cancelledLine = listLineOf({
+              id: 100,
+              commit,
+              conclusion: 'cancelled',
+            },);
+            const redLine = listLineOf({
+              id: 200,
+              commit: covering,
+              conclusion: 'failure',
+            },);
+            await writeList({ fixture, lines: [redLine, cancelledLine,], },);
+            await servePushChecksRedRun({ fixture, },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit, },),
+            },);
+            expect(ran.status,).toBe(1,);
+            const lines = ran.stdout.split('\n',);
+            expect(lines[0],).toBe(redLine,);
+            expect(ran.stdout,).toContain(`red check package-tests (job ${String(PACKAGE_TESTS_JOB,)}):`,);
+            expect(ran.stderr,).toContain('run 100 was replaced by run 200',);
+          },
+        },),
+        it({
+          name: 'ends 3 at the deadline and names the last cancelled run when no later run covers the commit',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            const commit = await commitFile({
+              fixture,
+              path: 'one.txt',
+              text: 'one\n',
+            },);
+            const cancelledLine = listLineOf({
+              id: 100,
+              commit,
+              conclusion: 'cancelled',
+            },);
+            await writeList({ fixture, lines: [cancelledLine,], },);
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: [
+                `--commit=${commit}`,
+                `--file=${fixture.list}`,
+                '--deadline-seconds=0.15',
+                '--period-seconds=0.03',
+                '--seconds-between-asks=1',
+              ],
+            },);
+            expect(ran.status,).toBe(3,);
+            expect(ran.stderr,).toContain('the deadline passed',);
+            expect(ran.stderr,).toContain('the last cancelled run was 100',);
+          },
+        },),
+        it({
+          name: 'says plainly when the local repository does not know the commit',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await initRepository({ fixture, },);
+            await writeList({ fixture, lines: [], },);
+            const unknown = 'deadbeefdead';
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: commitWaitWords({ fixture, commit: unknown, },),
+            },);
+            expect(ran.status,).toBe(UNKNOWN_COMMIT_STATUS,);
+            expect(ran.stderr,).toContain(`the local repository does not know commit "${unknown}" yet`,);
+          },
+        },),
+        it({
+          name: 'refuses both --run and --commit given together',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: [
+                '--run=100',
+                '--commit=abcdef123456',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+              ],
+            },);
+            expect(ran.status,).not.toBe(0,);
+            expect(ran.stderr,).toContain('--run and --commit cannot be given together',);
+          },
+        },),
+        it({
+          name: 'refuses neither --run nor --commit given',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            const ran = await runWaiterWithWords({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+              ],
+            },);
+            expect(ran.status,).not.toBe(0,);
+            expect(ran.stderr,).toContain('one of --run or --commit is required',);
           },
         },),
       ],

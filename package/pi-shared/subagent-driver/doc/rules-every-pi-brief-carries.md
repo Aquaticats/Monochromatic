@@ -389,11 +389,14 @@ owner quotes and incidents behind these rules:
   some tracked pages hold one twenty-million-character line.
   Use `rg`,
   or `git grep --fixed-strings` when reading a revision.
-- Wait for a run on GitHub with
-  `node package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts --run=<id> --deadline-seconds=<n>`,
+- Wait for the run of a push to `main` that covers a commit with
+  `node package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts --commit=<hash> --deadline-seconds=<n>`,
   started in the main checkout:
-  it reads the one list a single program keeps for everybody and asks GitHub nothing.
-  It ends `0` when the run succeeded and `1` when it did not.
+  it passes over a run a newer push replaced before any job started,
+  and waits for the next run whose commit contains the asked one.
+  Wait for a run whose number is known with the same command and `--run=<id>` instead.
+  Both read the one list a single program keeps for everybody and ask GitHub nothing.
+  They end `0` when the run succeeded and `1` when it did not.
   Never `gh run watch`,
   and never a loop that asks GitHub:
   every session and agent shares the account's calls of an hour.

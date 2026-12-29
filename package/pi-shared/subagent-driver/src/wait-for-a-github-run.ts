@@ -4,11 +4,15 @@
  `keep-the-list-of-github-runs` writes, then prints the run's line and ends with the run's outcome. See `README.md` for the
  options.
 
- It asks GitHub nothing while a run goes or after it succeeded. When a run ended with a conclusion other than success, its
- end asks GitHub for the run's jobs and the job logs, and prints every red check by name with its job's number and the first
- lines that say what is red. When the list's first line is older than some asks in a row should take, nobody is renewing the
- list, so this command ends with its own status and says since when nobody has written it and how to start the writer. That is
- the failure the scratch writer's disappearance left on 2026-12-26: a loop reading a list that stands still never ends.
+ It takes either `--run=<id>` for a run whose number is known or `--commit=<hash>` for the push run of a branch whose commit
+ is, or contains, the asked commit. A newer push replaces a waiting push run before any job starts, so `--commit` passes over
+ those cancelled runs and waits for the next covering run. It asks GitHub nothing while a run goes or after it succeeded.
+
+ When a run ended with a conclusion other than success, its end asks GitHub for the run's jobs and the job logs, and prints
+ every red check by name with its job's number and the first lines that say what is red. When the list's first line is older
+ than some asks in a row should take, nobody is renewing the list, so this command ends with its own status and says since when
+ nobody has written it and how to start the writer. That is the failure the scratch writer's disappearance left on
+ 2026-12-26: a loop reading a list that stands still never ends.
 
  @module
  */
@@ -21,40 +25,30 @@ import {
   env,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
+import {
+  commitWaitStateOf,
+  coveringRunsOfList,
+  resolvedCommitHashOf,
+} from './covering-runs-of-a-commit-wait.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
-  DEFAULT_SECONDS_BETWEEN_ASKS,
-  GITHUB_RUNS_WRITER_UNIT_NAME,
   NO_GITHUB_RUNS_LIST,
   STALE_ASKS_IN_A_ROW,
-  type GithubRunsWriterStartCommand,
-  defaultGithubRunsListFile,
+  githubRunFieldsOfLine,
   githubRunStateOfLine,
-  githubRunsWriterStartCommandOf,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
 } from './github-runs-list.ts';
 import { failureReportOfRun, } from './github-run-failure-report.ts';
-import { optionIn, } from './option-in.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
-  type RequiredOption,
-  requiredPositiveNumber,
-  requiredSeconds,
-  requiredText,
-} from './required-option-values.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
+  startGithubRunsWriterIfNeeded,
+  writerStartStateOf,
+} from './github-runs-writer-start.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
-
-/**
- The command's own name, which its usage line starts with.
- */
-const COMMAND = 'wait-for-a-github-run';
-
-/**
- The command's command line, for the error message.
- */
-const USAGE = `${COMMAND} --run=<id> --deadline-seconds=<n> [--file=<file>] [--period-seconds=<n>] [--seconds-between-asks=<n>]`;
+import {
+  USAGE,
+  waitOptionsOfWords,
+} from './wait-for-a-github-run-options.ts';
 
 /**
  The status this command ends with when the run completed with success.
@@ -77,70 +71,29 @@ export const WAIT_RUN_STALE_LIST_STATUS: number = 2;
 export const WAIT_RUN_DEADLINE_STATUS: number = 3;
 
 /**
- Seconds between two looks at the list when the caller names another none.
+ The status this command ends with when the local repository does not know the commit it was asked to wait for.
  */
-const DEFAULT_PERIOD_SECONDS: number = 5;
+export const WAIT_RUN_UNKNOWN_COMMIT_STATUS: number = 4;
 
 /**
- The absence of a line for the run in the list yet.
+ The absence of a chosen run line yet.
  */
-const NO_RUN_LINE: unique symbol = Symbol('the shared GitHub runs list holds no line for this run yet');
+const NO_CHOSEN_RUN: unique symbol = Symbol('the shared GitHub runs list holds no chosen run line yet');
 
 /**
- A command line this command cannot use.
+ One run line chosen from the shared list, with its run number.
  */
-export class WaitGithubRunOptionsError extends Error {
+type ChosenRun = {
   /**
-   The name printed with the message.
+   The run's number.
    */
-  override readonly name = 'WaitGithubRunOptionsError';
-}
+  readonly id: number;
 
-/**
- Builds the error this command answers a refused option with.
-
- @param message - what is wrong with the command line
-
- @returns the error the command exits with
-
- @example
- ```ts
- throw waitGithubRunOptionsErrorOf('--run needs a value',);
- ```
- */
-function waitGithubRunOptionsErrorOf(message: string,): Error {
-  return new WaitGithubRunOptionsError(message,);
-}
-
-/**
- Describes one option for the shared readers that refuse it.
-
- @param value - the option's value as the parser read it
-
- @param name - the option's name without its leading dashes
-
- @returns what a reader of an option needs to refuse it
-
- @example
- ```ts
- const option = optionOf({ value: '123', name: 'run', });
- ```
- */
-function optionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-},): RequiredOption {
-  return {
-    value,
-    name,
-    usage: USAGE,
-    errorOf: waitGithubRunOptionsErrorOf,
-  };
-}
-
+  /**
+   The run's line from the shared list.
+   */
+  readonly line: string;
+};
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
 // or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
 // only place it can land.
@@ -156,107 +109,35 @@ if (usageWasAsked({
  */
 const words = argv.slice(2,);
 
-parseCommandLine({
-  commandLine: words,
-  options: {
-    run: { type: 'string', },
-    file: { type: 'string', },
-    'deadline-seconds': { type: 'string', },
-    'period-seconds': { type: 'string', },
-    'seconds-between-asks': { type: 'string', },
-  },
-  usage: USAGE,
-  errorOf: waitGithubRunOptionsErrorOf,
-},);
+/**
+ What this command line asks the wait to do.
+ */
+const waitOptions = waitOptionsOfWords({ words, },);
 
 /**
- The run option as the caller wrote it.
+ The run-number or commit wait to perform.
  */
-const runGiven = optionIn({
-  commandLine: words,
-  option: '--run=',
-},);
-
-/**
- The run's number.
- */
-const runId = requiredPositiveNumber(optionOf({
-  value: runGiven,
-  name: 'run',
-},),);
-if (!Number.isInteger(runId,)) {
-  throw new WaitGithubRunOptionsError(`--run must be a whole run number; it was "${runGiven}".\nUsage: ${USAGE}`,);
-}
-
-/**
- The file option as the caller wrote it.
- */
-const fileGiven = optionIn({
-  commandLine: words,
-  option: '--file=',
-},);
+const { request, } = waitOptions;
 
 /**
  The shared list's file.
  */
-const file = (fileGiven === '')
-  ? defaultGithubRunsListFile()
-  : requiredText(optionOf({
-    value: fileGiven,
-    name: 'file',
-  },),);
-
-/**
- The deadline-seconds option as the caller wrote it.
- */
-const deadlineGiven = optionIn({
-  commandLine: words,
-  option: '--deadline-seconds=',
-},);
+const { file, } = waitOptions;
 
 /**
  How long this wait may take, in seconds.
  */
-const deadlineSeconds = requiredSeconds(optionOf({
-  value: deadlineGiven,
-  name: 'deadline-seconds',
-},),);
-
-/**
- The period-seconds option as the caller wrote it.
- */
-const periodGiven = optionIn({
-  commandLine: words,
-  option: '--period-seconds=',
-},);
+const { deadlineSeconds, } = waitOptions;
 
 /**
  How long to wait between two looks, in seconds.
  */
-const periodSeconds = (periodGiven === '')
-  ? DEFAULT_PERIOD_SECONDS
-  : requiredSeconds(optionOf({
-    value: periodGiven,
-    name: 'period-seconds',
-  },),);
-
-/**
- The seconds-between-asks option as the caller wrote it.
- */
-const secondsBetweenAsksGiven = optionIn({
-  commandLine: words,
-  option: '--seconds-between-asks=',
-},);
+const { periodSeconds, } = waitOptions;
 
 /**
  Seconds between two asks of GitHub, which sets how old a list may be before nobody is renewing it.
  */
-const secondsBetweenAsks = (secondsBetweenAsksGiven === '')
-  ? DEFAULT_SECONDS_BETWEEN_ASKS
-  : requiredSeconds(optionOf({
-    value: secondsBetweenAsksGiven,
-    name: 'seconds-between-asks',
-  },),);
+const { secondsBetweenAsks, } = waitOptions;
 
 /**
  How old the list's first line may be before this command says nobody is renewing the list.
@@ -269,86 +150,6 @@ const staleAfterMilliseconds = STALE_ASKS_IN_A_ROW
  When this wait must be over, as milliseconds since the epoch.
  */
 const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
-
-/**
- The writer-start state one wait keeps, so it tries the unit once and gives a started writer its grace.
- */
-type WriterStartState = {
-  /**
-   Whether this wait has already asked systemd-run for the writer.
-   */
-  asked: boolean;
-
-  /**
-   The time until which an old list is not counted as stale again, in milliseconds since the epoch.
-   */
-  graceUntil: number;
-
-  /**
-   The command, built once on the first ask.
-   */
-  command?: GithubRunsWriterStartCommand;
-
-  /**
-   The command on one line, empty until the first ask built it.
-   */
-  commandLine: string;
-};
-
-/**
- The unit states systemd reports for a writer that stands already, so a refused start of the unit name is another wait's start.
- */
-const STANDING_UNIT_STATES: ReadonlySet<string> = new Set([
-  'active',
-  'activating',
-],);
-
-/**
- Asks this account's manager whether the writer's unit stands already.
-
- @param unit - the writer unit's name without its type suffix
-
- @param timeoutMilliseconds - how long the question may take, bounded by what the wait has left
-
- @returns whether systemctl answered active or activating
-
- @example
- ```ts
- const stands = await writerUnitStands({ unit: 'keep-the-list-of-github-runs', timeoutMilliseconds: 1000 });
- ```
- */
-async function writerUnitStands({
-  unit,
-  timeoutMilliseconds,
-}: {
-  readonly unit: string;
-  readonly timeoutMilliseconds: number;
-},): Promise<boolean> {
-  /**
-   What systemctl answered about the unit's state.
-   */
-  const asked = await runCommandWithChildProcess({
-    command: 'systemctl',
-    words: [
-      '--user',
-      'is-active',
-      `${unit}.service`,
-    ],
-    timeoutMilliseconds,
-  },);
-  /**
-   The state word systemctl printed, which it prints for every state whether or not it exits zero.
-   */
-  const firstLine = asked.stdout
-    .trim()
-    .split('\n',)
-    .at(0);
-  /**
-   The state word systemctl printed, or empty text when it printed none.
-   */
-  const state = firstLine?.trim() ?? '';
-  return STANDING_UNIT_STATES.has(state,);
-}
 
 /**
  Looks at the shared list until the run is over, the list goes stale or the deadline passes.
@@ -366,13 +167,24 @@ async function writerUnitStands({
  */
 async function waitForRun(): Promise<number> {
   /**
+   The full hash of the asked commit when this wait follows a commit.
+   */
+  const askedCommitHash = (request.mode === 'commit')
+    ? await resolvedCommitHashOf({ commit: request.commit, },)
+    : '';
+  if ((request.mode === 'commit') && (askedCommitHash === '')) {
+    process.stderr
+      .write(`the local repository does not know commit "${request.commit}" yet: git rev-parse --verify ${request.commit}^{commit} did not answer a commit\n`,);
+    return WAIT_RUN_UNKNOWN_COMMIT_STATUS;
+  }
+  /**
    The writer this wait may start once and the grace it grants.
    */
-  const writer: WriterStartState = {
-    asked: false,
-    graceUntil: 0,
-    commandLine: '',
-  };
+  const writer = writerStartStateOf();
+  /**
+   The covering run caches and last cancelled run this wait carries between its looks.
+   */
+  const commitWaitState = commitWaitStateOf();
   /* oxlint-disable eslint/no-await-in-loop -- one look, a wait, then the next look: the wait is what keeps this command from
      spinning on the file, and a promise per look would read it in a tight loop. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -385,9 +197,9 @@ async function waitForRun(): Promise<number> {
      */
     const now = Date.now();
     /**
-     The run's line when the list holds it, or NO_RUN_LINE before anyone wrote it.
+     The run line this look chose, or NO_CHOSEN_RUN before it chose one.
      */
-    let runLine: string | typeof NO_RUN_LINE = NO_RUN_LINE;
+    let chosenRun: ChosenRun | typeof NO_CHOSEN_RUN = NO_CHOSEN_RUN;
     /**
      The reason a stale list prints, empty while the list is fresh or absent.
      */
@@ -410,27 +222,67 @@ async function waitForRun(): Promise<number> {
           staleReason = `the list ${file} has stopped being renewed: nobody has written it since ${list.askedAtText} (${String(ageSeconds,)} s ago, older than ${String(STALE_ASKS_IN_A_ROW,)} asks of ${String(secondsBetweenAsks,)} s)`;
         }
       }
-      /**
-       The run's line as the list holds it, when it holds one.
-       */
-      const foundLine = list.runs
-        .get(runId,);
-      if (foundLine !== undefined) {
-        runLine = foundLine;
+      if (request.mode === 'run') {
+        /**
+         The run's line as the list holds it, when it holds one.
+         */
+        const foundLine = list.runs
+          .get(request.runId,);
+        if (foundLine !== undefined) {
+          chosenRun = {
+            id: request.runId,
+            line: foundLine,
+          };
+        }
       }
-      if (runLine !== NO_RUN_LINE) {
+      else {
+        /**
+         What this look found among the runs covering the asked commit.
+         */
+        const look = await coveringRunsOfList({
+          list,
+          askedHash: askedCommitHash,
+          commitText: request.commit,
+          workflow: request.workflow,
+          branch: request.branch,
+          state: commitWaitState,
+        },);
+        for (const notice of look.notices) process.stderr
+          .write(`${notice}\n`,);
+        /**
+         The first covering run that is not cancelled, when this look found one.
+         */
+        const { chosen, } = look;
+        if (chosen !== undefined) {
+          chosenRun = {
+            id: chosen.id,
+            line: chosen.line,
+          };
+        }
+      }
+      if (chosenRun !== NO_CHOSEN_RUN) {
         /**
          The run's own status and conclusion.
          */
-        const state = githubRunStateOfLine({ line: runLine, },);
+        const state = githubRunStateOfLine({ line: chosenRun.line, },);
         if (state.status === 'completed') {
           process.stdout
-            .write(`${runLine}\n`,);
+            .write(`${chosenRun.line}\n`,);
           if (state.conclusion === 'success') return WAIT_RUN_SUCCEEDED_STATUS;
+          if ((request.mode === 'run') && (state.conclusion === 'cancelled')) {
+            /**
+             The cancelled run's fields as its line holds them.
+             */
+            const fields = githubRunFieldsOfLine({ line: chosenRun.line, },);
+            if ((fields.event === 'push') && (fields.branch !== '')) {
+              process.stdout
+                .write(`run ${String(fields.id,)} was cancelled as a push run of branch ${fields.branch}; wait for its commit instead with --commit=${fields.commit} --workflow=${fields.workflow} --branch=${fields.branch}\n`,);
+            }
+          }
           /**
            What failed in the red run, and what GitHub did not answer.
            */
-          const report = await failureReportOfRun({ runId, },);
+          const report = await failureReportOfRun({ runId: chosenRun.id, },);
           for (const line of report.lines) process.stdout
             .write(`${line}\n`,);
           for (const problem of report.problems) process.stderr
@@ -444,79 +296,19 @@ async function waitForRun(): Promise<number> {
      */
     const stale = staleReason !== '';
     /**
-     Whether the list is missing or stale, which is when the writer is asked for.
+     Whether a refused writer start ends this wait stale now.
      */
-    const writerNeeded = (shown === NO_GITHUB_RUNS_LIST) || stale;
-    if (writerNeeded && (!writer.asked)) {
-      writer.asked = true;
-      writer.command ??= await githubRunsWriterStartCommandOf({
-        file,
-        home: env.HOME ?? homedir(),
-      },);
-      /**
-       The built command, its program, its words and its line.
-       */
-      const {
-        command: program,
-        words: commandWords,
-        text: commandLine,
-      } = writer.command;
-      writer.commandLine = commandLine;
-      /**
-       What is left before the deadline for the start itself, because the deadline counts on during it.
-       */
-      const leftForStart = deadline - Date.now();
-      /**
-       What systemd-run answered.
-       */
-      const started = await runCommandWithChildProcess({
-        command: program,
-        words: commandWords,
-        timeoutMilliseconds: (leftForStart > 0) ? leftForStart : 1,
-      },);
-      /**
-       What systemd-run printed, both streams together.
-       */
-      const said = `${started.stderr}${started.stdout}`.trim();
-      /**
-       Whether a refused start found the writer unit already standing, which systemd-run's words cannot say because they
-       change with the release and the language.
-       */
-      const writerStands = (started.status !== 0)
-        && await writerUnitStands({
-          unit: GITHUB_RUNS_WRITER_UNIT_NAME,
-          timeoutMilliseconds: Math.max(
-            1,
-            deadline - Date.now(),
-          ),
-        },);
-      if ((started.status === 0) || writerStands) {
-        writer.graceUntil = Date.now() + staleAfterMilliseconds;
-        /**
-         Why the writer was started, as the line names it.
-         */
-        const why = stale ? staleReason : `the list ${file} is absent`;
-        process.stderr
-          .write(`${why}; started it with ${commandLine}\n`,);
-      }
-      else {
-        /**
-         What systemd-run said, or why it never answered.
-         */
-        const refusal = (said !== '')
-          ? said
-          : (started.problem ?? `systemd-run exited with status ${String(started.status,)}`);
-        /**
-         Why the writer was asked for, as the refusal line names it.
-         */
-        const why = stale ? staleReason : `the list ${file} is absent`;
-        process.stderr
-          .write(`${why}; could not start ${GITHUB_RUNS_WRITER_UNIT_NAME} with ${commandLine}: ${refusal}\n`,);
-        if (stale && (Date.now() < deadline)) {
-          return WAIT_RUN_STALE_LIST_STATUS;
-        }
-      }
-    }
+    const writerStart = await startGithubRunsWriterIfNeeded({
+      writer,
+      file,
+      listAbsent: shown === NO_GITHUB_RUNS_LIST,
+      stale,
+      staleReason,
+      deadline,
+      staleAfterMilliseconds,
+      home: env.HOME ?? homedir(),
+    },);
+    if (writerStart.refusedStale) return WAIT_RUN_STALE_LIST_STATUS;
     /**
      When this look is over, after a start that may have spent some of the wait.
      */
@@ -526,8 +318,34 @@ async function waitForRun(): Promise<number> {
      */
     const left = deadline - afterStart;
     if (left <= 0) {
-      process.stderr
-        .write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(runId,)} is not over: ${(runLine === NO_RUN_LINE) ? `the list ${file} holds no line for it` : runLine}\n`,);
+      if (request.mode === 'run') {
+        /**
+         The run line when the list holds it, or why it holds none.
+         */
+        const detail = (chosenRun === NO_CHOSEN_RUN)
+          ? `the list ${file} holds no line for it`
+          : chosenRun.line;
+        process.stderr
+          .write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(request.runId,)} is not over: ${detail}\n`,);
+      }
+      else if (chosenRun !== NO_CHOSEN_RUN) {
+        process.stderr
+          .write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(chosenRun.id,)} covering commit ${request.commit} is not over: ${chosenRun.line}\n`,);
+      }
+      else {
+        /**
+         The last cancelled covering run, when one was seen.
+         */
+        const cancelled = commitWaitState.lastCancelled;
+        if (cancelled !== undefined) {
+          process.stderr
+            .write(`the deadline passed after ${String(deadlineSeconds,)} s and no run of ${request.workflow} on ${request.branch} covering commit ${request.commit} is over: the last cancelled run was ${String(cancelled.id,)}: ${cancelled.line}\n`,);
+        }
+        else {
+          process.stderr
+            .write(`the deadline passed after ${String(deadlineSeconds,)} s and the list ${file} holds no run of ${request.workflow} on ${request.branch} covering commit ${request.commit}\n`,);
+        }
+      }
       return WAIT_RUN_DEADLINE_STATUS;
     }
     if (stale && (afterStart >= writer.graceUntil)) {

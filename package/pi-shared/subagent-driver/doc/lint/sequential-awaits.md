@@ -113,6 +113,14 @@ and the tests use one per wait inside a polling loop.
   A promise per look would let a waiter ask again at once without the pause that lets a holder release,
   and the next ticket number depends on the last one having been taken.
 
+- The covering runs of a commit wait
+  (`src/covering-runs-of-a-commit-wait.ts`):
+  one git question about a listed run commit,
+  then the next.
+  A look with many listed runs would otherwise start a git process for every run at once,
+  and each answer is cached for the rest of the wait,
+  so the order is only to bound the processes one look starts.
+
 - The walk of an entry a removal could not take
   (`src/giving-back-the-owner-bits-of-a-refused-folder.ts`):
   one folder is read,
