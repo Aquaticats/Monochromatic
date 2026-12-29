@@ -45,7 +45,10 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the thread sleep helper.
 /// What:
@@ -1138,11 +1141,14 @@ fn a_result_that_arrives_during_a_repaint_still_shows() {
     let armed: PathBuf = scratch.root().join("armed");
     let drawing: PathBuf = scratch.root().join("drawing");
     let go_on: PathBuf = scratch.root().join("go-on");
+    // `signal_file` is written by a fish signal handler when the worker asks fish to draw.
+    let signal_file: PathBuf = scratch.root().join("signal-written");
     session.send_line(&format!(
-        "functions --copy fish_prompt drawn_by_the_hook; function fish_prompt; drawn_by_the_hook; if test -e {armed}; command rm {armed}; echo > {drawing}; while not test -e {go_on}; command sleep 0.01; end; end; end",
+        "functions --copy fish_prompt drawn_by_the_hook; function fish_prompt; drawn_by_the_hook; if test -e {armed}; command rm {armed}; echo > {drawing}; while not test -e {go_on}; command sleep 0.01; end; end; end; function test_signal_written --on-signal SIGUSR1; echo > {signal_file}; end",
         armed = armed.display(),
         drawing = drawing.display(),
-        go_on = go_on.display()
+        go_on = go_on.display(),
+        signal_file = signal_file.display()
     ));
     // That line was a command, so its prompt has a worker and slow segments of its own.
     std::fs::remove_file(&first_started).ok();
@@ -1155,8 +1161,20 @@ fn a_result_that_arrives_during_a_repaint_still_shows() {
     scratch.write_file(&first_trigger, "go");
     session.wait_for_file("fish is drawing the first result", &drawing, WAIT_LIMIT);
     scratch.write_file(&second_trigger, "go");
-    // The second result is written and its signal sent well within this pause, while fish still draws.
-    session.collect_for(Duration::from_millis(500));
+    // Wait for the worker to write the second result file while fish still draws.
+    session.wait_for_screen(
+        "the second result's result file while fish draws",
+        Duration::from_secs(30),
+        |_screen| return second_result_file_is_written(scratch.runtime()),
+    );
+    // Clear the signal marker; the worker asks fish again after its retry pause while fish still draws.
+    std::fs::remove_file(&signal_file).ok();
+    // Wait for the worker's signal for the second result while fish still draws.
+    session.wait_for_screen(
+        "the worker's signal for the second result while fish draws",
+        Duration::from_secs(30),
+        |_screen| return signal_file.exists(),
+    );
     scratch.write_file(&go_on, "");
     // No key is pressed from here on.
     let after: ScreenSnapshot =
@@ -1174,4 +1192,53 @@ fn a_result_that_arrives_during_a_repaint_still_shows() {
         after.rows[segment_row]
     );
     let _output: Vec<u8> = session.finish();
+}
+
+/// What:
+/// Says whether the current prompt's results folder holds a finished result file whose text is `SEG-SECOND`.
+/// Why:
+/// The test releases fish only after the worker has written the second slow result while fish still draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function secondResultFileIsWritten(runtime: string): boolean {
+///   for (const folder of readdirSync(runtime)) {
+///     const dir = join(runtime, folder);
+///     if (!statSync(dir).isDirectory()) continue;
+///     for (const name of readdirSync(dir)) {
+///       if (!name.endsWith('.result')) continue;
+///       if (readFileSync(join(dir, name), 'utf8') === 'SEG-SECOND') return true;
+///     }
+///   }
+///   return false;
+/// }
+/// ```
+fn second_result_file_is_written(runtime: &Path) -> bool {
+    // `fs::read_dir(runtime)` lists the entries under the fixture runtime folder.
+    let Ok(folders) = fs::read_dir(runtime) else {
+        return false;
+    };
+    for folder in folders.flatten() {
+        // `fs::read_dir(folder.path())` lists each candidate results folder's files.
+        let Ok(entries) = fs::read_dir(folder.path()) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            // `path` is the candidate result file's path.
+            let path: PathBuf = entry.path();
+            // A temporary file lacks `.result`; only a finished result has the suffix.
+            if path
+                .extension()
+                .and_then(|extension| return extension.to_str())
+                != Some("result")
+            {
+                continue;
+            }
+            // `fs::read_to_string` reads the result whole; a match names the second result.
+            if fs::read_to_string(&path).is_ok_and(|text| return text == "SEG-SECOND") {
+                return true;
+            }
+        }
+    }
+    return false;
 }

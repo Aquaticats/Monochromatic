@@ -594,7 +594,15 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
     wait_until("planted start delay slept", Duration::from_secs(10), || {
         return slept_file.exists();
     });
-    // Collect the terminal bytes written during the planted sleep, including any early paint.
+    // Wait until the previous command's output has reached the terminal bytes;
+    // a slow computer may take longer than a fixed pause to deliver it.
+    pwsh.wait_for_bytes_after(
+        "the previous command's output before the next prompt",
+        mark,
+        b"PREVIOUS-COMMAND-OUTPUT",
+        Duration::from_secs(30),
+    );
+    // Collect the terminal bytes written during any remaining planted sleep, including any early paint.
     pwsh.collect_for(Duration::from_millis(100));
     // `before_prompt_end` is where the bytes written before the next prompt stop.
     let before_prompt_end: usize = pwsh.collected().len();
