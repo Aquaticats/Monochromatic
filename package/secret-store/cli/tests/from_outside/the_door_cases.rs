@@ -637,7 +637,7 @@ fn check_the_door_waits_at_its_bound(
             b"CONNECT partial",
         ));
     }
-    std::thread::sleep(Duration::from_millis(200));
+    // The kernel hands connections to the door in the order they were made, and every holder's stands by now.
     let (mut fifth, fifth_response) = start_a_client(
         bounded.pid,
         folder,
@@ -647,6 +647,7 @@ fn check_the_door_waits_at_its_bound(
         "tunnel",
         b"ping\n",
     );
+    // A door without a bound answers within this pause. A slow computer can only hide that, never turn the test red.
     std::thread::sleep(Duration::from_millis(200));
     let waited: bool = !fifth_response.exists();
     if waited {

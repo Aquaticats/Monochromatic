@@ -739,9 +739,12 @@ pub fn run_a_client(
 }
 
 /// What:
-/// Starts a client that sends a request and holds its connection open.
+/// Starts a client that sends a request and holds its connection open,
+/// and returns once that connection stands.
 /// Why:
-/// A bad request must not stop another connection to the door.
+/// A bad request must not stop another connection to the door,
+/// and a test that fills every place of the door must know that each one is taken
+/// before it asks for one more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -754,8 +757,9 @@ pub fn start_a_holding_client(
     port: u16,
     request: &[u8],
 ) -> Child {
-    let (child, _response_file) =
+    let (child, connected_file) =
         start_a_client(container_pid, folder, name, port, request, "hold", b"");
+    wait_for_a_file(&connected_file, 5);
     return child;
 }
 

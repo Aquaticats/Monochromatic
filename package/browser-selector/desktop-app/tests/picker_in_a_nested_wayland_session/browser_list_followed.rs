@@ -168,7 +168,7 @@ fn one_reading_for_a_burst(
 ) {
     let before = reads_again(server);
     let ignored_before = ignored_changes(server);
-    change();
+    server.change_while_stopped(change);
     wait_for_a_reading_or_an_ignored_change(server, before, ignored_before);
     assert_eq!(
         reads_again(server),

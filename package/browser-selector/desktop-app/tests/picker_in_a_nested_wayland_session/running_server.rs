@@ -251,6 +251,64 @@ pub const SERVER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selec
 const ANSWER_LIMIT: Duration = Duration::from_secs(60);
 
 /// What:
+///     A process that stands still until this value is dropped.
+/// Why:
+///     A test that fails while the process stands still must let it go on,
+///     or its cleanup would wait for a process that cannot end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StoppedProcess implements Disposable { [Symbol.dispose]() { process.kill(this.number, 'SIGCONT'); } }
+/// ```
+struct StoppedProcess {
+    /// The number of the process.
+    number: libc::pid_t,
+}
+
+impl StoppedProcess {
+    /// Stops the process and returns once each of its threads stands still.
+    fn stop(number: libc::pid_t) -> StoppedProcess {
+        // SAFETY: `kill` only sends a signal to the server this test started.
+        let sent = unsafe { libc::kill(number, libc::SIGSTOP) };
+        assert_eq!(sent, 0, "stop the server {number}");
+        let stopped = StoppedProcess {
+            number,
+        };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !stopped.every_thread_stands_still() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the server {number} did not stop"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        return stopped;
+    }
+
+    /// Whether the kernel shows each thread of the process as stopped.
+    fn every_thread_stands_still(&self) -> bool {
+        return std::fs::read_dir(format!("/proc/{}/task", self.number))
+            .expect("list the server's threads")
+            .all(|entry| {
+                let status = entry
+                    .expect("read one thread's entry")
+                    .path()
+                    .join("status");
+                // A thread that ended meanwhile has no file left and runs no more.
+                return std::fs::read_to_string(status)
+                    .map_or(true, |text| return text.contains("\nState:\tT"));
+            });
+    }
+}
+
+impl Drop for StoppedProcess {
+    fn drop(&mut self) {
+        // SAFETY: `kill` only sends a signal to the server this test started.
+        let _sent = unsafe { libc::kill(self.number, libc::SIGCONT) };
+    }
+}
+
+/// What:
 ///     One server in its compositor,
 ///     with the folders of its test.
 ///     The fields are dropped in the order they are written,
@@ -697,6 +755,33 @@ impl RunningServer {
     pub fn server_log(&self) -> String {
         let path = self.folder.path.join("program.log");
         return std::fs::read_to_string(path).unwrap_or_default();
+    }
+
+    /// What:
+    ///     Runs `change` while the server stands still,
+    ///     and lets the server go on afterwards.
+    /// Why:
+    ///     The server takes changes with half a second between them as separate bursts,
+    ///     and a slow disk can put that long between two writes of one burst.
+    ///     A server that stood still finds all of them waiting at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeWhileStopped(change: () => void): void // process.kill(server, 'SIGSTOP'); change(); process.kill(server, 'SIGCONT')
+    /// ```
+    pub fn change_while_stopped(
+        &self,
+        change: impl FnOnce(),
+    ) {
+        let record = format!("{}/runtime-folder.process", self.folder.path.display());
+        let number: libc::pid_t = std::fs::read_to_string(record)
+            .expect("read the process number")
+            .trim()
+            .parse()
+            .expect("the process number is a number");
+        let stopped = StoppedProcess::stop(number);
+        change();
+        drop(stopped);
     }
 
     pub fn open_files_and_threads(&self) -> (usize, usize) {
