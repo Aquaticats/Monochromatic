@@ -32,6 +32,11 @@ export type LastStretchInARecord = {
   readonly noteTurnCapCallsCut: (calls: readonly CutCall[],) => void;
   readonly observeMessageEnd: (event: PiRecord,) => void;
   readonly reportAfterCallCut: () => boolean;
+  /**
+   Whether the report reserve cut calls and no assistant message that said words has come after the cut, so the report the cut
+   asked for is still owed.
+   */
+  readonly reportAfterCallCutOwed: () => boolean;
   readonly reportAfterTurnCap: () => boolean;
   readonly summaryFields: () => {
     readonly lastStretch?: LastStretch;
@@ -119,6 +124,9 @@ export function startLastStretchInARecord(): LastStretchInARecord {
     },
     reportAfterCallCut: function reportAfterCallCut(): boolean {
       return state.reportedAfterCut;
+    },
+    reportAfterCallCutOwed: function reportAfterCallCutOwed(): boolean {
+      return state.awaitingReportAfterCut;
     },
     reportAfterTurnCap: function reportAfterTurnCap(): boolean {
       return state.reportedAfterTurnCap;
