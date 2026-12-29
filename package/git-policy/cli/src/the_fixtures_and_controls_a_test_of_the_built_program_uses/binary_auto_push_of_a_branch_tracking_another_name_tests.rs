@@ -399,15 +399,13 @@ fn commit_and_push_branch(
     git(
         &world.fixture,
         other,
-        &[
-            "commit",
-            "--quiet",
-            "--message=branch work",
-            "--",
-            file,
-        ],
+        &["commit", "--quiet", "--message=branch work", "--", file],
     );
-    git(&world.fixture, other, &["push", "--quiet", "origin", branch]);
+    git(
+        &world.fixture,
+        other,
+        &["push", "--quiet", "origin", branch],
+    );
     return oid(&world.fixture, other, "HEAD");
 }
 
@@ -455,7 +453,12 @@ fn assert_foreign_branch_was_not_reconciled(
     assert_clean_worktree(&world.fixture, linked, "the worktree stayed clean");
     let remote_branch: String = format!("refs/heads/{branch}");
     assert_eq!(
-        ref_tip(&world.fixture, world.remote.as_path(), remote_branch.as_str()).as_deref(),
+        ref_tip(
+            &world.fixture,
+            world.remote.as_path(),
+            remote_branch.as_str()
+        )
+        .as_deref(),
         Some(remote_tip),
         "the remote's branch of the same name kept its other commits"
     );
@@ -494,13 +497,8 @@ fn a_foreign_branch_of_the_same_name_with_a_common_ancestor_is_not_merged() {
     let world: World = world("auto-push-foreign-common-ancestor");
     let branch: &str = "feature";
     let other: PathBuf = clone_other(&world, "other");
-    let other_tip: String = commit_and_push_branch(
-        &world,
-        other.as_path(),
-        branch,
-        "other.txt",
-        "other work\n",
-    );
+    let other_tip: String =
+        commit_and_push_branch(&world, other.as_path(), branch, "other.txt", "other work\n");
     let linked: PathBuf = linked_worktree_tracking_origin_main(&world.fixture, &world.repo, branch);
     let commit: String = commit_through_service(
         &world.fixture,
@@ -650,13 +648,8 @@ fn a_foreign_branch_of_the_same_name_is_not_merged_under_push_default_current() 
     let world: World = world("auto-push-foreign-current");
     let branch: &str = "feature";
     let other: PathBuf = clone_other(&world, "other");
-    let other_tip: String = commit_and_push_branch(
-        &world,
-        other.as_path(),
-        branch,
-        "other.txt",
-        "other work\n",
-    );
+    let other_tip: String =
+        commit_and_push_branch(&world, other.as_path(), branch, "other.txt", "other work\n");
     let linked: PathBuf = linked_worktree_tracking_origin_main(&world.fixture, &world.repo, branch);
     git(
         &world.fixture,
@@ -771,21 +764,32 @@ fn a_branchs_own_earlier_push_built_on_by_another_computer(
         remote_branch.as_str(),
     )
     .expect("the remote's branch exists after the push");
-    assert_ne!(
-        published, second,
-        "the remote's branch moved past the commit the branch pushed"
-    );
+    assert_eq!(published, second, "the branch followed the published merge");
     assert_ne!(
         published, other_tip,
         "the remote's branch moved past the commit the other computer pushed"
     );
-    for ancestor in [other_tip.as_str(), second.as_str()] {
-        git(
-            &world.fixture,
-            world.remote.as_path(),
-            &["merge-base", "--is-ancestor", ancestor, published.as_str()],
-        );
-    }
+    let parents_output = git(
+        &world.fixture,
+        world.remote.as_path(),
+        &["rev-list", "--parents", "-n", "1", published.as_str()],
+    );
+    let parents: Vec<&str> = String::from_utf8_lossy(&parents_output.stdout)
+        .split_whitespace()
+        .collect();
+    assert_eq!(
+        parents.len(),
+        3,
+        "the published commit is a merge of two parents: {parents:?}"
+    );
+    assert_eq!(
+        parents[0], published,
+        "the published commit is the merge itself"
+    );
+    assert!(
+        parents[1..].contains(&other_tip.as_str()),
+        "the merge keeps the commit the other computer pushed: {parents:?}"
+    );
     let local_branch: String = format!("refs/heads/{branch}");
     assert_eq!(
         oid(&world.fixture, &world.repo, local_branch.as_str()),
@@ -797,7 +801,11 @@ fn a_branchs_own_earlier_push_built_on_by_another_computer(
         published,
         "the worktree followed the published merge"
     );
-    assert_clean_worktree(&world.fixture, linked.as_path(), "the worktree followed the merge");
+    assert_clean_worktree(
+        &world.fixture,
+        linked.as_path(),
+        "the worktree followed the merge",
+    );
     assert_backed_up_under_its_own_name(&world, linked.as_path(), branch, published.as_str());
     remove_settled(&world.fixture);
 }
@@ -805,10 +813,7 @@ fn a_branchs_own_earlier_push_built_on_by_another_computer(
 /// A branch whose own earlier push another computer built on is reconciled without a fetch.
 #[test]
 fn a_branchs_own_earlier_push_built_on_by_another_computer_is_reconciled() {
-    a_branchs_own_earlier_push_built_on_by_another_computer(
-        "auto-push-own-earlier-push",
-        false,
-    );
+    a_branchs_own_earlier_push_built_on_by_another_computer("auto-push-own-earlier-push", false);
 }
 
 /// A branch whose own earlier push another computer built on is reconciled after a fetch moved the tracking reference.
