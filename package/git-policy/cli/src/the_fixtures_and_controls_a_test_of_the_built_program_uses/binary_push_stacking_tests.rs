@@ -1078,7 +1078,7 @@ fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
         "#!/bin/sh\n\
          while read old_oid new_oid ref_name; do :; done\n\
          if [ \"${{CLI_GIT_STACKED_PUSH-}}\" = 1 ]; then\n\
-         env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR /usr/bin/git -C '{}' update-ref -d refs/heads/feat/topic\n\
+         env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -C '{}' update-ref -d refs/heads/feat/topic\n\
          fi\n\
          exit 0\n",
         race.repo.display()
