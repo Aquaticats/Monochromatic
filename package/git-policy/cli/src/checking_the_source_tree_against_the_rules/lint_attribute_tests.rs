@@ -67,6 +67,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
+        "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_restore.rs",
+        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
+    ),
+    (
         "the_background_commit_helper/landing_commits/service_land_finish_branch_questions.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),

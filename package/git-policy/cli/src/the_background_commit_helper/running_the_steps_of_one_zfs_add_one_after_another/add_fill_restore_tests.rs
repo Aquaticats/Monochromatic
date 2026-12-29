@@ -539,12 +539,16 @@ fn a_read_that_fails_refuses_as_today() {
     let refusal: String = refusal.expect_err("the early read refuses the add");
     assert_eq!(
         refusal, today,
-        "the failed early read gives the same refusal as the serial fence"
+        "the failed early read gives the same refusal as the serial fence: {said}"
+    );
+    assert!(
+        said.contains("read-tree --reset -u"),
+        "the restore ran its reset before the read refusal returned: {said}"
     );
     assert_eq!(
         std::fs::read(f.slot.join("plain.txt")).expect("the restored plain file"),
         b"new\n",
-        "the restore wrote the target commit before the read refusal returned"
+        "the restore wrote the target commit before the read refusal returned: {said}"
     );
     assert_eq!(
         std::fs::read(f.slot.join("added.txt")).expect("the added file"),
