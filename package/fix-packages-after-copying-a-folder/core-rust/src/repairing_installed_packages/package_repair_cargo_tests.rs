@@ -1,14 +1,14 @@
 //! What:
 //!  The Cargo repair's controls of a package Cargo cannot read:
-//! a package broken in the source checkout and in the copy is passed over with one journal line,
+//! a package broken in the source checkout and in the copy is passed over with one diagnostic line,
 //! a package broken only in the copy is reported with a command naming a real member,
 //!  and one repair of an add handles both in the same run.
 //! Why:
 //!  A copied folder that still holds a Cargo.toml whose manifest Cargo cannot read in the source either was
 //! never made worse by the copy,
 //!  so an add that printed a step for it gave advice that could not help and buried the real failures.
-//! The controls read the findings through the repair's own renderer and the journal line through a subscriber,
-//!  so both the person's stream and the journal are held to that rule.
+//! The controls read the findings through the repair's own renderer and the diagnostic line through a subscriber,
+//!  so both the person's stream and that line are held to that rule.
 
 /// Import the Cargo repair's awaited face,
 /// which one call of an add runs.
@@ -69,10 +69,6 @@ use tracing::{
     Metadata,
     Subscriber,
 };
-
-/// The service journal's route word,
-/// which makes an event an entry of that journal.
-const SERVICE_LOG_ROUTE: &str = "service-log";
 
 /// A quiet window longer than any fake cargo run in these controls takes.
 const A_WINDOW_NO_FAKE_CARGO_REACHES: Duration = Duration::from_secs(60);
@@ -459,20 +455,21 @@ fn metadata_runs_in(
         .count();
 }
 
-/// The journal route of an event,
-/// or the empty text for a diagnostic line.
-fn routed_events(events: &[ASaidEvent]) -> Vec<&ASaidEvent> {
+/// The lines that say a package was passed over.
+fn passed_over_lines(events: &[ASaidEvent]) -> Vec<&ASaidEvent> {
     return events
         .iter()
-        .filter(|event: &&ASaidEvent| return !event.route.is_empty())
+        .filter(|event: &&ASaidEvent| {
+            return event.message.contains("passed over the Cargo package");
+        })
         .collect();
 }
 
 /// A package broken in the source checkout and in the copy prints no notice,
 /// asks the source once,
-/// and writes one journal line naming the package and its reason.
+/// and writes one diagnostic line naming the package and its reason.
 #[test]
-fn a_package_broken_in_the_source_and_in_the_copy_is_passed_over_with_one_journal_line() {
+fn a_package_broken_in_the_source_and_in_the_copy_is_passed_over_with_one_diagnostic_line() {
     let scene: Scene = cargo_repair_scene("cargo-repair-broken-both", &["broken-in-both"]);
     let package: PathBuf = scene.destination.join("broken-in-both");
     let source_package: PathBuf = scene.source.join("broken-in-both");
@@ -485,34 +482,36 @@ fn a_package_broken_in_the_source_and_in_the_copy_is_passed_over_with_one_journa
         "a package broken in the source and in the copy is passed over, so it has no finding: {findings:?}\n{printed}\n{calls}"
     );
     assert_eq!(printed, "", "the person reads no notice for it: {printed}");
-    let routed: Vec<&ASaidEvent> = routed_events(events.as_slice());
+    let passed_over: Vec<&ASaidEvent> = passed_over_lines(events.as_slice());
     assert_eq!(
-        routed.len(),
+        passed_over.len(),
         1,
-        "one journal line is written for the passed-over package: {events:?}\n{calls}"
+        "one diagnostic line is written for the passed-over package: {events:?}\n{calls}"
     );
     assert_eq!(
-        routed[0].level,
-        Level::ERROR,
-        "the journal line is an error entry: {:?}",
-        routed[0]
+        passed_over[0].level,
+        Level::DEBUG,
+        "the diagnostic line is shown by the verbose switch alone: {:?}",
+        passed_over[0]
     );
     assert_eq!(
-        routed[0].tag, TAG,
-        "the journal line carries the repair's tag: {:?}",
-        routed[0]
+        passed_over[0].tag, TAG,
+        "the diagnostic line carries the repair's tag: {:?}",
+        passed_over[0]
     );
     assert_eq!(
-        routed[0].route, SERVICE_LOG_ROUTE,
-        "the journal line carries the service log's route: {:?}",
-        routed[0]
+        passed_over[0].route, "",
+        "the diagnostic line states no route, because an add prints a line of the service log's route to the person: {:?}",
+        passed_over[0]
     );
     assert!(
-        routed[0].message.contains(package.to_str().expect("utf8"))
-            && routed[0].message.contains("failed to read")
-            && routed[0].message.lines().count() == 1,
-        "the journal line names the package and the reason on one line: {:?}",
-        routed[0]
+        passed_over[0]
+            .message
+            .contains(package.to_str().expect("utf8"))
+            && passed_over[0].message.contains("failed to read")
+            && passed_over[0].message.lines().count() == 1,
+        "the diagnostic line names the package and the reason on one line: {:?}",
+        passed_over[0]
     );
     assert_eq!(
         metadata_runs_in(calls.as_str(), package.as_path()),
@@ -555,11 +554,11 @@ fn a_package_broken_only_in_the_copy_keeps_its_notice_with_a_real_member() {
         !printed.contains("<member>"),
         "the advice holds no placeholder a person cannot paste: {printed}"
     );
-    let routed: Vec<&ASaidEvent> = routed_events(events.as_slice());
+    let passed_over: Vec<&ASaidEvent> = passed_over_lines(events.as_slice());
     assert_eq!(
-        routed.len(),
+        passed_over.len(),
         0,
-        "a package that is reported writes no passed-over journal line: {events:?}"
+        "a package that is reported writes no passed-over diagnostic line: {events:?}"
     );
     assert_eq!(
         metadata_runs_in(calls.as_str(), package.as_path()),
@@ -575,7 +574,7 @@ fn a_package_broken_only_in_the_copy_keeps_its_notice_with_a_real_member() {
 }
 
 /// One add with both kinds of broken package reports only the copy-broken one,
-/// passes the other over with one journal line,
+/// passes the other over with one diagnostic line,
 /// and asks no source question for a healthy package whose copy metadata succeeded.
 #[test]
 fn one_add_reports_the_copy_broken_package_and_passes_the_source_broken_one_over() {
@@ -608,18 +607,18 @@ fn one_add_reports_the_copy_broken_package_and_passes_the_source_broken_one_over
         !printed.contains("<member>") && !printed.contains("broken-in-both"),
         "the source-broken package appears in no notice: {printed}"
     );
-    let routed: Vec<&ASaidEvent> = routed_events(events.as_slice());
+    let passed_over: Vec<&ASaidEvent> = passed_over_lines(events.as_slice());
     assert_eq!(
-        routed.len(),
+        passed_over.len(),
         1,
-        "one journal line is written for the one passed-over package: {events:?}\n{calls}"
+        "one diagnostic line is written for the one passed-over package: {events:?}\n{calls}"
     );
     assert!(
-        routed[0]
+        passed_over[0]
             .message
             .contains(copy_broken_both.to_str().expect("utf8")),
-        "the journal line names the passed-over package: {:?}",
-        routed[0]
+        "the diagnostic line names the passed-over package: {:?}",
+        passed_over[0]
     );
     assert_eq!(
         metadata_runs_in(calls.as_str(), copy_broken_both.as_path()),

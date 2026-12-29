@@ -11127,7 +11127,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   with the source and copy roots replaced by one placeholder in the failure words:
   when it fails there with those same words,
   the package is passed over with no notice,
-  and one line in the add's or service's journal names the package and the reason,
+  and one line that only the verbose switch shows names the package and the reason,
   so an add whose copy broke nothing does not tell the person to run a command that cannot help.
   When Cargo reads the source's counterpart workspace and not the worktree's,
   the notice stays,

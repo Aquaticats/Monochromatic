@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const finding = await failedCopyRead({ tool, failure, directory, destination, source });
-//! // undefined when the package is passed over after one journal line.
+//! // undefined when the package is passed over after one diagnostic line.
 //! ```
 
 /// Import the command a person runs in place of a failed clean.
@@ -33,7 +33,7 @@ use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
     read_workspace_failure_awaiting,
 };
 /// Import the finding a failed read reports,
-/// and the one-line spelling of its reason for the journal.
+/// and the one-line spelling of its reason for the diagnostic line.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
     Outcome,
@@ -45,10 +45,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The service log's route word,
-/// which makes this line an entry of the service's or the add's journal rather than a notice to the person.
-const SERVICE_LOG_ROUTE: &str = "service-log";
 
 /// The placeholder existing notices carry when no workspace members are known to name a real one.
 const PLACEHOLDER_MEMBER: &str = "<member>";
@@ -82,7 +78,7 @@ pub(super) struct FailedCopyRead<'a> {
 ///  or nothing when the source checkout fails the same way and the package is passed over.
 /// Why:
 ///  A package broken in the source too was not broken by the copy,
-///  so it gets one journal line instead of a notice,
+///  so it gets one line that only the verbose switch shows instead of a notice,
 ///  while a package Cargo reads in the source keeps its notice with a command naming the source's members.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,18 +153,14 @@ pub(super) async fn finding_of_a_failed_copy_read_awaiting(
             if same_words {
                 let words: String = single_line(
                     format!(
-                        "monochromatic-git-policy-cli: the worktree {} passed over the Cargo package at {} because cargo metadata fails the same way in the source checkout: {}",
+                        "the worktree {} passed over the Cargo package at {} because cargo metadata fails the same way in the source checkout: {}",
                         destination.display(),
                         directory.display(),
                         copy_failure.as_str()
                     )
                     .as_str(),
                 );
-                tracing::error!(
-                    tag = TAG,
-                    message = words.as_str(),
-                    route = SERVICE_LOG_ROUTE
-                );
+                tracing::debug!(tag = TAG, message = words.as_str());
                 return None;
             }
             return Some(failed(reported, placeholder));
