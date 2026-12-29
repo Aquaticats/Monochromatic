@@ -298,10 +298,9 @@ fn the_proof<const BY_CONTENT: bool>(
         }
         // A worktree whose HEAD names no commit is in one of two states, and each is judged by what it leaves readable.
         Err(refusal) => match why_no_commit_is_named(places) {
-            NoCommitNamed::Unborn => match the_proof_where_head_is_unborn(context, places) {
-                Ok(()) => Ok(0),
-                Err(refusal) => Err(refusal),
-            },
+            NoCommitNamed::Unborn => {
+                the_proof_where_head_is_unborn(context, places).map(|()| return 0)
+            }
             NoCommitNamed::InReftableTables => {
                 the_proof_where_the_store_is_reftable(context, places, &environment, read_limit)
             }
@@ -309,15 +308,13 @@ fn the_proof<const BY_CONTENT: bool>(
             // that index was written is proven clean when every file matches the tree of HEAD and no
             // non-ignored extra file stands beside them.
             NoCommitNamed::NothingElseExplainsIt if the_index_is_absent(places.git_dir)? => {
-                match worktree_without_index_is_clean(
+                worktree_without_index_is_clean(
                     context,
                     places.root,
                     places.git_dir,
                     places.common_dir,
-                ) {
-                    Ok(()) => Ok(0),
-                    Err(refusal) => Err(refusal),
-                }
+                )
+                .map(|()| return 0)
             }
             // A commit is named and could not be read: this is the state `main` refused, and it still refuses.
             NoCommitNamed::NothingElseExplainsIt => Err(refusal),
