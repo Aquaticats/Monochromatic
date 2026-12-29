@@ -51,7 +51,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // ```ts
 // import { isALeavingName } from './worktree_removal_takes_its_pending_deletions';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 // What:     `identity_of` reads an opened folder's identity;
 //           `open_root` and `open_directory_at` open the parent and the hidden name without following a link.
 // Why:      A plain leaving is proven by the identity digest of the folder standing there.

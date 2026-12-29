@@ -6527,8 +6527,8 @@
         "identity_checks"
       ],
       "idle_io_priority": [
-        "cli",
-        "making_a_worktree_quickly",
+        "linux-file-and-disk-calls",
+        "file_operations_that_never_follow_a_link",
         "idle_io_priority"
       ],
       "incomplete_reads": [

@@ -28,11 +28,10 @@ use crate::support_fixture_service::Fixture;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { observe, observeWithoutWaitingForTheAfterCommitWork, type Observed } from './observation';
+/// import { observeWithoutWaitingForTheAfterCommitWork, type Observed } from './observation';
 /// ```
 use crate::support_observation::{
     Observed,
-    observe,
     observe_without_waiting_for_the_after_commit_work,
 };
 /// The wait for the commit service's queued work.

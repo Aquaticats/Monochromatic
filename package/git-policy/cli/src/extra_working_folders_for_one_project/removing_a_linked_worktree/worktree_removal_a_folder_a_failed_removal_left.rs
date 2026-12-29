@@ -503,7 +503,7 @@ pub(crate) fn the_folders_a_failed_removal_left(
             _ => continue,
         }
         let reason: String = if plain_leaving {
-            if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name(
+            if !crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name(
                 target.as_path(),
             ) {
                 continue;

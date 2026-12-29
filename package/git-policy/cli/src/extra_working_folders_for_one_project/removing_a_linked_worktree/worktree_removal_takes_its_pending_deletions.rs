@@ -64,9 +64,9 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { isALeavingName } from './leaving_folder_name';
+/// import { isALeavingName } from './leaving_folder_name';
 /// ```
-pub(crate) use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 use std::fs::File;
 use std::path::Path;
 

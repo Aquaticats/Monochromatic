@@ -62,7 +62,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 // ```ts
 // import { isALeavingName } from './worktree_removal_takes_its_pending_deletions';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 // What:     `plain_folder_identity_digest` derives the forty-digit digest from an identity.
 // Why:      The record stores only that digest and the service recomputes it from the folder it opened.
 //

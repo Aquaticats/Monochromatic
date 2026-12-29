@@ -80,7 +80,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     leaving_records,
     read_the_leaving,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_subvolume_delete::recorded_subvolume;
 use crate::extra_working_folders_for_one_project::naming_a_copy_made_ahead_and_asking_the_service_for_one::worktree_snapshot_ahead_asks::DELETE_REFERENCE;
 use std::collections::HashSet;
