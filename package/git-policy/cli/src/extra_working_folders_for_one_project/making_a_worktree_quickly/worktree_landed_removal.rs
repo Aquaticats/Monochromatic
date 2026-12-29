@@ -138,14 +138,16 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     registered_worktrees,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::{
-    a_branch_builds_on_tip,
-    finished_branches,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::finished_branches;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
-    kept_for_a_builder,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_kept_record::{
+    BuilderKeptCandidate,
+    TipKeptCandidate,
+    keep_candidate_for_a_builder,
+    keep_candidate_for_a_tip,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
@@ -253,8 +255,12 @@ pub(super) fn sweep_selected(
         place,
     };
     let mut tips: HashMap<&str, &str> = HashMap::new();
+    let mut kept_reasons: HashMap<&str, &str> = HashMap::new();
     for candidate in candidates {
         tips.insert(candidate.reference.as_str(), candidate.tip.as_str());
+        if let Some(reason) = candidate.kept_reason.as_deref() {
+            kept_reasons.insert(candidate.reference.as_str(), reason);
+        }
     }
     let sweep_destination: String = sweep.landed_branch.clone();
     // What: `match` takes the reading or its failure; a failure ends the sweep with its words.
@@ -311,40 +317,41 @@ pub(super) fn sweep_selected(
         let destination: String = on_main_branch
             .unwrap_or(sweep_destination.as_str())
             .to_owned();
-        // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
-        match a_branch_builds_on_tip(
-            place.context,
-            place.cwd,
-            lineage,
-            branch.as_str(),
-            tip,
-            sweep.landed_branch.as_str(),
-            &finished,
-            landing_commit,
-        ) {
-            Ok(Some(builder)) => {
-                if destination != sweep_destination {
-                    sweep
-                        .landed_earlier_on
-                        .insert(one.worktree.clone(), destination.clone());
-                }
-                let why: String = kept_for_a_builder(
+        // A candidate whose tip's maker cannot be told stays with that reason recorded,
+        // and later sweeps never retry it into a removal.
+        if let Some(reason) = kept_reasons.get(branch.as_str()).copied() {
+            keep_candidate_for_a_tip(
+                TipKeptCandidate {
                     place,
                     one,
-                    branch.as_str(),
-                    tip,
-                    destination.as_str(),
-                    landing_commit,
-                    builder.as_str(),
-                );
-                sweep.kept.push(KeptWorktree {
-                    worktree: one.worktree.clone(),
                     branch,
-                    why,
-                });
-                continue;
-            }
-            Ok(None) => {}
+                    tip,
+                    destination: destination.as_str(),
+                    landing_commit,
+                    reason,
+                    sweep_destination: sweep_destination.as_str(),
+                },
+                &mut sweep,
+            );
+            continue;
+        }
+        // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
+        match keep_candidate_for_a_builder(
+            BuilderKeptCandidate {
+                place,
+                one,
+                branch: branch.clone(),
+                tip,
+                destination: destination.as_str(),
+                landing_commit,
+                lineage,
+                finished: &finished,
+                sweep_destination: sweep_destination.as_str(),
+            },
+            &mut sweep,
+        ) {
+            Ok(true) => continue,
+            Ok(false) => {}
             Err(reason) => {
                 sweep.failed = Some(reason);
                 return sweep;
@@ -426,6 +433,7 @@ pub(super) fn sweep_selected(
             landed_commit: landing_commit.map(str::to_owned),
             source_root: checkout,
             notice: None,
+            tip_kept_reason: None,
         };
         let examined: Examined = examine_and_remove(
             place,

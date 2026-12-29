@@ -25,6 +25,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     OutcomeOfOne,
     record_examined,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_kept_record::keep_remembered_for_a_tip;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::{
     a_branch_builds_on_tip,
@@ -224,6 +225,9 @@ pub(super) fn retry_remembered(
                 branch: remembered.branch.clone(),
                 why,
             });
+            continue;
+        }
+        if keep_remembered_for_a_tip(one, remembered, sweep) {
             continue;
         }
         match landing_still_stands(place.context, place.common_dir, remembered) {

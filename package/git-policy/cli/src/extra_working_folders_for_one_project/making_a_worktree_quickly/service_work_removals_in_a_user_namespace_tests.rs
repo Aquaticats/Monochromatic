@@ -179,6 +179,7 @@ fn a_merged_worktree(name: &str) -> Merged {
             candidates: vec![LandedCandidate {
                 reference: String::from("refs/heads/feature"),
                 tip,
+                kept_reason: None,
             }],
             registered_before: before.admins(),
         },
