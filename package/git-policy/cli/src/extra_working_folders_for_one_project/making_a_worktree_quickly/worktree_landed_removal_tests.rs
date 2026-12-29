@@ -7894,6 +7894,17 @@ fn a_tie_keeps_both_worktrees_across_a_later_landing_with_one_notice_and_one_doc
         feature.exists() && task.exists(),
         "both tied worktrees stay at the next landing"
     );
+    let kept_after = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
+        common.as_path(),
+    );
+    for worktree in [&feature, &task] {
+        assert!(
+            kept_after.iter().any(|record| {
+                return record.worktree == *worktree && record.tip_kept_reason.is_some();
+            }),
+            "the later landing never retries a tied worktree into a removal: {kept_after:?}"
+        );
+    }
     let later_notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
         common.as_path(),
     );
