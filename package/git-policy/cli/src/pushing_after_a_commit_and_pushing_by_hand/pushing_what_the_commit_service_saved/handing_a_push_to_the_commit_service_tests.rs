@@ -164,7 +164,8 @@ fn a_branch_following_another_name_is_asked_about_the_branch_it_pushes_to() {
 ///  and nothing of this branch is on the remote branch it is pushed to;
 ///  comparing it with the moved followed branch would call the branch diverged and leave the commit local.
 #[test]
-fn auto_push_hands_over_a_followed_branch_whose_own_name_tracking_ref_is_missing_after_main_moved() {
+fn auto_push_hands_over_a_followed_branch_whose_own_name_tracking_ref_is_missing_after_main_moved()
+{
     let (root, repo) = repository("atr-destination-own-name-missing");
     git(
         &repo,
@@ -191,12 +192,7 @@ fn auto_push_hands_over_a_followed_branch_whose_own_name_tracking_ref_is_missing
     git(&repo, &["switch", "--quiet", "main"]);
     git(
         &repo,
-        &[
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "--message=main moved",
-        ],
+        &["commit", "--quiet", "--allow-empty", "--message=main moved"],
     );
     let main_moved: String = oid(&repo, "HEAD");
     git(

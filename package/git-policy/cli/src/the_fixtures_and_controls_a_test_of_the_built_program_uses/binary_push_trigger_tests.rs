@@ -304,16 +304,13 @@ fn followed_branch(
     );
 }
 
-/// Run `command` on a new `feature` branch that tracks `origin/main`,
-/// with `origin/main` moved on first when `move_main` is true,
+/// Run `command` on the checked out `feature` branch,
 /// wait for the service,
 /// and return the tip of `feature` afterwards.
-fn command_on_followed_branch(
+fn run_command_and_tip(
     world: &World,
     command: &str,
-    move_main: bool,
 ) -> String {
-    followed_branch(world, move_main);
     let patch: PathBuf = world.fixture.root.join("feature.patch");
     let observed: Observed = match command {
         "cherry-pick" => run(world, &["cherry-pick", "topic"]),
@@ -335,6 +332,18 @@ fn command_on_followed_branch(
     assert_eq!(observed.code, Some(0), "{command}: {text}");
     settle_service_work(world.repo.as_path());
     return tip(world, world.repo.as_path(), "refs/heads/feature");
+}
+
+/// Run `command` on a new `feature` branch that tracks `origin/main`,
+/// with `origin/main` moved on first when `move_main` is true,
+/// and return the tip of `feature` afterwards.
+fn command_on_followed_branch(
+    world: &World,
+    command: &str,
+    move_main: bool,
+) -> String {
+    followed_branch(world, move_main);
+    return run_command_and_tip(world, command);
 }
 
 /// Run `command` on a new followed branch and assert the remote's own-name branch received its commit,
@@ -667,7 +676,7 @@ fn a_followed_branch_whose_own_name_branch_is_an_ancestor_is_pushed() {
         &world.repo,
         &["update-ref", "refs/remotes/origin/feature", base.as_str()],
     );
-    let local: String = command_on_followed_branch(&world, "merge", false);
+    let local: String = run_command_and_tip(&world, "merge");
     assert_eq!(
         ref_tip_in(&world.fixture, world.remote.as_path(), "refs/heads/feature").as_deref(),
         Some(local.as_str()),
