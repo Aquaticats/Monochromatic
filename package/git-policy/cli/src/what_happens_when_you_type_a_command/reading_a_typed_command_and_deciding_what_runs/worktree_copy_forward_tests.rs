@@ -96,6 +96,94 @@ fn the_copy_applies_by_repository_shape() {
     );
 }
 
+/// A plain add from a linked worktree says what it copies,
+/// that builds are included,
+/// and that caches,
+/// run records and other checkouts are left out.
+/// Why:
+///  The copy from a linked worktree applies the same leave-out rule as the main checkout's copy,
+///  so a sentence that says the new worktree is given everything its source ignores is false.
+#[cfg(unix)]
+#[test]
+fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out() {
+    let root: PathBuf = fixture("forward-plain-linked-sentence");
+    let (main, common) = source(root.as_path());
+    let linked: PathBuf = root.join("linked");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "linked",
+            linked.to_str().expect("utf8"),
+        ],
+    );
+    let canonical_linked: PathBuf = std::fs::canonicalize(linked).expect("canonical linked");
+    std::fs::write(
+        canonical_linked.join(".gitignore"),
+        b"build/\nnode_modules/\n.gradle/\nother/\n",
+    )
+    .expect("gitignore");
+    for (path, bytes) in [
+        ("build/program", b"binary".as_slice()),
+        ("node_modules/pkg/index.js", b"module".as_slice()),
+        (".gradle/cache", b"cache".as_slice()),
+        ("other/.git", b"gitdir: elsewhere\n".as_slice()),
+    ] {
+        let at: PathBuf = canonical_linked.join(path);
+        std::fs::create_dir_all(at.parent().expect("a folder")).expect("folders");
+        std::fs::write(at, bytes).expect("an ignored entry");
+    }
+    use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::Invocation;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+    let destination: PathBuf = root.join("next");
+    let invocation: Invocation = Invocation {
+        identity: WorktreeIdentity::LinkedWorktree {
+            common_dir: common.clone(),
+            git_dir: common.join("worktrees/linked"),
+            worktree_root: canonical_linked.clone(),
+        },
+        effective_cwd: canonical_linked.clone(),
+        creates: true,
+        destination: Some(destination.clone()),
+        opted_out: false,
+        short_circuit: false,
+        context: git_context(),
+        add_plan: None,
+        quiet: false,
+        #[cfg(target_os = "linux")]
+        repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
+    };
+    let args: Vec<OsString> = arguments(&[
+        "-C",
+        canonical_linked.to_str().expect("utf8"),
+        "worktree",
+        "add",
+        "--no-checkout",
+        "-b",
+        "next",
+        destination.to_str().expect("utf8"),
+    ]);
+    let mut stderr: Vec<u8> = Vec::new();
+    crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_settled_run::say_what_a_plain_add_copies(
+        &invocation,
+        args.as_slice(),
+        &mut stderr,
+    );
+    let said: String = String::from_utf8(stderr).expect("utf8");
+    assert!(
+        said.contains("builds included; caches, run records and other checkouts are left out"),
+        "the line names what is copied and what is left out: {said}"
+    );
+    assert!(
+        !said.contains("because a new worktree is given what its source ignores"),
+        "a new worktree is not given everything its source ignores: {said}"
+    );
+    remove(root.as_path());
+}
+
 /// Without a copy the run is plain Git:
 /// its exit status passes through,
 /// and an unstartable Git is an engine failure.

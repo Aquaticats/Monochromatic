@@ -115,6 +115,7 @@ fn update(
     prior: Option<&str>,
 ) -> PushUpdate {
     return PushUpdate {
+        local_ref: String::from("refs/heads/main"),
         local_oid: local.map(str::to_owned),
         remote_oid: prior.map(str::to_owned),
         remote_name: "origin".to_owned(),

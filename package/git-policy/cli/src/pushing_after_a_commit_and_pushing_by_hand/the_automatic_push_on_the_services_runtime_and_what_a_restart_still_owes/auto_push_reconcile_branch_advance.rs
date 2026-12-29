@@ -34,7 +34,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
     absolute_git_dir_of,
     fast_forward_recorded,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::BranchMove;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::{
+    BranchMove,
+    branch_not_at_pushed_commit_awaiting,
+};
 #[cfg(test)]
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the probe's Git runner and its awaited queries.
@@ -207,11 +210,8 @@ pub(crate) async fn advance_local_branch_moving_waiting_at_most(
             "this worktree has another branch checked out",
         )));
     }
-    let head = run_query_awaiting(git, &argv(&["rev-parse", "--verify", "HEAD^{commit}"])).await?;
-    if String::from_utf8_lossy(&head.stdout).trim() != local {
-        return Ok(Err(String::from(
-            "the branch moved after the commit landed",
-        )));
+    if let Some(reason) = branch_not_at_pushed_commit_awaiting(git, branch_ref, local).await? {
+        return Ok(Err(reason));
     }
     let status_arguments = argv(&[
         "--no-optional-locks",

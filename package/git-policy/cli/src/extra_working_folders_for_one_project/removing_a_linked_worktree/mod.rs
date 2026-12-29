@@ -144,6 +144,8 @@
 //! - `worktree_landed_kept_retry.rs`:
 //!   the durable record of a landed worktree a sweep kept,
 //!   which a later landed sweep examines again with the current guards.
+//! - `worktree_landed_kept_retry_forgetting.rs`:
+//!   forgetting one kept-worktree retry record only while it is the record a sweep read.
 //! - `worktree_remove_hand_over_records_beside_the_registration.rs`:
 //!   the records a removal writes beside a worktree's registration,
 //!   which say which worktree a record was written for.
@@ -809,6 +811,9 @@ pub(crate) mod worktree_landed_kept_retry_tip_reason;
 
 /// Queued landing checks and records kept for subsequent removal sweeps.
 pub(crate) mod worktree_landed_kept_retry;
+
+/// Forgetting one kept-worktree retry record only while it is the record a sweep read.
+pub(crate) mod worktree_landed_kept_retry_forgetting;
 
 /// The finish of one service removal once its path proved the worktree gone.
 pub(crate) mod worktree_remove_hand_over_finished_removal;

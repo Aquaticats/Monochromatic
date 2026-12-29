@@ -15,7 +15,6 @@
 //! const restored = sameAsCommit(parent, name, meta, path, files, format);
 //! ```
 
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
     entry_metadata_at,
@@ -39,7 +38,7 @@ use std::path::Path;
 /// One entry of the commit the add checks out.
 /// Why:
 ///  A path that equals this entry was written by the restore and is nobody's work.
-pub(super) struct CommitFile {
+struct CommitFile {
     /// The mode the tree records.
     mode: u32,
     /// The blob the tree records.
@@ -116,21 +115,69 @@ fn blob_name_of_file(
     return Ok(hasher.finish());
 }
 
-/// Every file of the commit the add checks out,
+/// What:
+///  The commit the add checks out,
+///  whose files are read at the first question and never when nobody asks.
+/// Why:
+///  An ordinary add finds no path that differs,
+///  and a commit names every tracked file of the repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheCommitCheckedOut { #files; files() { return this.#files ??= read(commonDir, head, format); } }
+/// ```
+pub(super) struct TheCommitCheckedOut<'a> {
+    /// The repository's common Git directory.
+    common_dir: &'a Path,
+    /// The commit the new worktree's `HEAD` names.
+    head: &'a str,
+    /// The hash the repository names its objects by.
+    format: ObjectFormat,
+    /// The files of the commit by repository path,
+    /// once somebody asked.
+    files: std::cell::OnceCell<HashMap<Vec<u8>, CommitFile>>,
+}
+
+impl<'a> TheCommitCheckedOut<'a> {
+    /// The commit `head` of the repository at `common_dir`,
+    /// not read yet.
+    pub(super) fn of(
+        common_dir: &'a Path,
+        head: &'a str,
+        format: ObjectFormat,
+    ) -> TheCommitCheckedOut<'a> {
+        return TheCommitCheckedOut {
+            common_dir,
+            head,
+            format,
+            files: std::cell::OnceCell::new(),
+        };
+    }
+
+    /// The commit's files by repository path,
+    /// read once.
+    fn files(&self) -> &HashMap<Vec<u8>, CommitFile> {
+        return self
+            .files
+            .get_or_init(|| return commit_files_of(self.common_dir, self.head, self.format));
+    }
+}
+
+/// Every file of the commit `head`,
 /// by repository path.
 /// Why:
 ///  A path whose bytes equal this file is the restore's own write and not a person's work.
-pub(super) fn commit_files_of(
-    input: &FillInput<'_>,
+fn commit_files_of(
+    common_dir: &Path,
+    head: &str,
     format: ObjectFormat,
 ) -> HashMap<Vec<u8>, CommitFile> {
     let mut files: HashMap<Vec<u8>, CommitFile> = HashMap::new();
-    let Some(database) =
-        ObjectDatabase::open_of_the_repository_alone(input.common_dir, None, format)
+    let Some(database) = ObjectDatabase::open_of_the_repository_alone(common_dir, None, format)
     else {
         return files;
     };
-    let Some(commit_id) = from_hex(input.capture.head.trim().as_bytes(), format) else {
+    let Some(commit_id) = from_hex(head.trim().as_bytes(), format) else {
         return files;
     };
     let Some(commit) = database.read(commit_id.as_slice()) else {
@@ -163,10 +210,9 @@ pub(super) fn same_as_commit(
     name: &OsStr,
     meta: &std::fs::Metadata,
     path: &[u8],
-    files: &HashMap<Vec<u8>, CommitFile>,
-    format: ObjectFormat,
+    commit: &TheCommitCheckedOut<'_>,
 ) -> bool {
-    let Some(committed) = files.get(path) else {
+    let Some(committed) = commit.files().get(path) else {
         return false;
     };
     if meta.file_type().is_symlink() {
@@ -176,7 +222,7 @@ pub(super) fn same_as_commit(
         let Ok(target) = read_link_at(parent, name) else {
             return false;
         };
-        return blob_name(target.as_os_str().as_bytes(), format) == committed.id;
+        return blob_name(target.as_os_str().as_bytes(), commit.format) == committed.id;
     }
     if !meta.file_type().is_file() || committed.mode & 0o170_000 != 0o100_000 {
         return false;
@@ -187,7 +233,7 @@ pub(super) fn same_as_commit(
     let Ok(file) = open_file_at(parent, name) else {
         return false;
     };
-    let Ok(id) = blob_name_of_file(file, meta.len(), format) else {
+    let Ok(id) = blob_name_of_file(file, meta.len(), commit.format) else {
         return false;
     };
     return id == committed.id;
@@ -199,10 +245,9 @@ pub(super) fn same_as_commit(
 pub(super) fn same_as_commit_at(
     root: &std::fs::File,
     path: &[u8],
-    files: &HashMap<Vec<u8>, CommitFile>,
-    format: ObjectFormat,
+    commit: &TheCommitCheckedOut<'_>,
 ) -> bool {
-    if !files.contains_key(path) {
+    if !commit.files().contains_key(path) {
         return false;
     }
     let Ok(names) = plain_components(Path::new(OsStr::from_bytes(path))) else {
@@ -220,5 +265,5 @@ pub(super) fn same_as_commit_at(
     let Ok(meta) = entry_metadata_at(parent, name.as_os_str()) else {
         return false;
     };
-    return same_as_commit(parent, name.as_os_str(), &meta, path, files, format);
+    return same_as_commit(parent, name.as_os_str(), &meta, path, commit);
 }
