@@ -228,6 +228,27 @@ fn untracked_folders_without_an_attributes_file_start_no_listing() {
     remove(root.as_path());
 }
 
+/// A repository whose untracked cache still lists `kept/.gitattributeX`
+/// after that file was renamed to `kept/.gitattributes`,
+/// with the tracked folder's time put back so Git does not notice the rename.
+fn a_repository_with_a_stale_untracked_cache(root: &Path) -> PathBuf {
+    let repo: PathBuf = a_repository(root);
+    git(repo.as_path(), &["config", "core.untrackedCache", "true"]);
+    git(repo.as_path(), &["config", "core.trustctime", "false"]);
+    let before_rename: &str = "kept/.gitattributeX";
+    untracked(repo.as_path(), before_rename);
+    // An hour in the past: Git does not trust a folder time that is as new as its index.
+    let held: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3_600);
+    let folder: std::fs::File = std::fs::File::open(repo.join("kept")).expect("the folder opens");
+    folder.set_modified(held).expect("the folder's time");
+    git(repo.as_path(), &["status", "--porcelain"]);
+    std::fs::rename(repo.join(before_rename), repo.join("kept/.gitattributes"))
+        .expect("the rename");
+    folder.set_modified(held).expect("the folder's time again");
+    return repo;
+}
+
 /// What:
 ///  The status leaves the repository's own untracked cache setting in charge
 ///  and writes no index:
@@ -255,20 +276,7 @@ fn untracked_folders_without_an_attributes_file_start_no_listing() {
 fn the_repositorys_untracked_cache_setting_decides_what_the_status_lists_and_the_index_is_not_written()
  {
     let root: PathBuf = fixture("changed-paths-stale-cache");
-    let repo: PathBuf = a_repository(root.as_path());
-    git(repo.as_path(), &["config", "core.untrackedCache", "true"]);
-    git(repo.as_path(), &["config", "core.trustctime", "false"]);
-    let before_rename: &str = "kept/.gitattributeX";
-    untracked(repo.as_path(), before_rename);
-    // An hour in the past: Git does not trust a folder time that is as new as its index.
-    let held: std::time::SystemTime =
-        std::time::SystemTime::now() - std::time::Duration::from_secs(3_600);
-    let folder: std::fs::File = std::fs::File::open(repo.join("kept")).expect("the folder opens");
-    folder.set_modified(held).expect("the folder's time");
-    git(repo.as_path(), &["status", "--porcelain"]);
-    std::fs::rename(repo.join(before_rename), repo.join("kept/.gitattributes"))
-        .expect("the rename");
-    folder.set_modified(held).expect("the folder's time again");
+    let repo: PathBuf = a_repository_with_a_stale_untracked_cache(root.as_path());
     let cached: Vec<u8> = git_output(
         repo.as_path(),
         &["--no-optional-locks", "status", "--porcelain=v1", "-z"],
@@ -302,6 +310,40 @@ fn the_repositorys_untracked_cache_setting_decides_what_the_status_lists_and_the
         std::fs::read(repo.join(".git/index")).expect("the index"),
         index,
         "a status without the cache still writes no index"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A fixture Git's status does not read the person's global ignore file,
+///  so a stale cache the fixture made stays stale when the program's status reads it.
+/// Why:
+///  The test process inherits a HOME whose `~/.config/git/ignore` a production Git start reads,
+///  while the fixture's cache is made without one;
+///  that file changes the excludes hash and makes Git read the whole tree,
+///  so the status sees the renamed file on a computer that has such a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(changedPaths(contextWithPersonHome, repo).attributesChanged).toBe(false);
+/// ```
+#[test]
+fn the_persons_global_ignore_does_not_invalidate_the_fixtures_untracked_cache() {
+    let root: PathBuf = fixture("changed-paths-global-ignore");
+    let repo: PathBuf = a_repository_with_a_stale_untracked_cache(root.as_path());
+    let person_home: PathBuf = root.join("person-home");
+    let config: PathBuf = person_home.join(".config/git");
+    std::fs::create_dir_all(config.as_path()).expect("the person's configuration folder");
+    std::fs::write(config.join("ignore"), b"*.unused\n").expect("the person's global ignore");
+    let mut context = git_context();
+    context
+        .overlay
+        .push((OsString::from("HOME"), person_home.into_os_string()));
+    let changed: ChangedPaths =
+        changed_paths(&context, repo.as_path()).expect("the status answers");
+    assert!(
+        !changed.attributes_changed,
+        "the fixture's cache is trusted: {changed:?}"
     );
     remove(root.as_path());
 }
