@@ -188,3 +188,116 @@ fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
     // Let the listener go, as its own scope ends.
     drop(taken);
 }
+
+/// The bound a control gives the retry loop,
+/// short enough that the control spins for a moment only.
+const BOUND_FOR_THE_CONTROL: Duration = Duration::from_millis(30);
+
+/// One abstract name of a control's own in this process.
+fn control_name(label: &str) -> String {
+    return format!("cli-git-bind-test-{}-{label}", std::process::id());
+}
+
+/// What:
+///  A listening socket whose process is alive is left alone at once.
+/// Why:
+///  Two starts together must leave one serving and the other refused as today;
+///  a retry only belongs to an address whose listener process is dead.
+#[test]
+fn a_living_services_address_is_left_alone_at_once() {
+    let address: Bind = Bind::Abstract(control_name("living"));
+    let _held: UnixListener = bind(&address).expect("the living service's listener");
+    let refused: std::io::Error = bind_within(
+        &address,
+        BOUND_FOR_THE_CONTROL,
+        &mut |_pause| panic!("a living service's address must not be retried"),
+        &mut address_held_by_a_living_process,
+    )
+    .expect_err("a second bind leaves a living service's address alone");
+    assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
+}
+
+/// What:
+///  A start whose leftover holder never lets the address go ends at the bound with the bind's own refusal.
+/// Why:
+///  The wait must end rather than hold a start for ever;
+///  this control reaches that end with the holder said to be dead on every look.
+#[test]
+fn a_leftover_holder_that_never_lets_go_reaches_the_bound() {
+    let address: Bind = Bind::Abstract(control_name("bound"));
+    let _held: UnixListener = bind(&address).expect("the leftover holder's listener");
+    let began: std::time::Instant = std::time::Instant::now();
+    let mut pauses: Vec<Duration> = Vec::new();
+    let refused: std::io::Error = bind_within(
+        &address,
+        BOUND_FOR_THE_CONTROL,
+        &mut |pause| pauses.push(pause),
+        &mut |_address| Some(false),
+    )
+    .expect_err("the bound ends the retry loop");
+    assert_eq!(refused.kind(), std::io::ErrorKind::AddrInUse);
+    assert!(!pauses.is_empty(), "the start tried the address again");
+    assert!(
+        began.elapsed() >= BOUND_FOR_THE_CONTROL,
+        "the start waited until its bound"
+    );
+}
+
+/// What:
+///  Two starts together leave one serving and the other refused at once;
+///  neither pauses.
+/// Why:
+///  This is the ordinary two-commands race the new retry must not turn into two waiting starts.
+#[test]
+fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
+    let address: Bind = Bind::Abstract(control_name("together"));
+    let barrier: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let pauses: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let mut threads: Vec<std::thread::JoinHandle<std::io::Result<UnixListener>>> = Vec::new();
+    for _ in 0..2 {
+        let start_name: String = match &address {
+            Bind::Abstract(name) => name.clone(),
+            _ => unreachable!("the control's address is a name"),
+        };
+        let gate: std::sync::Arc<std::sync::Barrier> = barrier.clone();
+        let counter: std::sync::Arc<std::sync::atomic::AtomicUsize> = pauses.clone();
+        threads.push(std::thread::spawn(move || {
+            let start_address: Bind = Bind::Abstract(start_name);
+            let _held: std::sync::BarrierWaitResult = gate.wait();
+            return bind_within(
+                &start_address,
+                BOUND_FOR_THE_CONTROL,
+                &mut |_pause| {
+                    let _ = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    return ();
+                },
+                &mut address_held_by_a_living_process,
+            );
+        }));
+    }
+    let mut served: usize = 0;
+    let mut refused: usize = 0;
+    let mut listeners: Vec<UnixListener> = Vec::new();
+    for thread in threads {
+        match thread.join().expect("the start thread") {
+            Ok(listener) => {
+                served += 1;
+                listeners.push(listener);
+            }
+            Err(error) => {
+                assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse);
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(served, 1, "one start serves");
+    assert_eq!(refused, 1, "the other start is refused");
+    assert_eq!(
+        pauses.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "the refused start leaves the living service alone at once"
+    );
+    drop(listeners);
+}
