@@ -14,7 +14,7 @@
 //! ```
 
 use super::a_bound_slots_removal_sentences::written_trash_files_sentence;
-use super::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use super::worktree_removal_of_a_bound_clone_proof::with_set_aside_line;
 use super::worktree_removal_of_a_bound_clone_types::{
     BoundSlotRemovalAnswer,

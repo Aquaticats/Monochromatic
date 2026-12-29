@@ -44,7 +44,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     find_created_worktree,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::{
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::{
     source_is_still_being_filled,
     source_still_being_filled_notice,
 };

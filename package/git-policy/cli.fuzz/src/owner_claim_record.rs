@@ -23,7 +23,6 @@ use super::owners::Cursor;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder under test and the record it returns.
 use git_policy_cli::converting_the_main_checkout::single_owner_claim_record::{
-    ClaimPurpose,
     ClaimRecord,
     decode,
 };
@@ -45,11 +44,6 @@ const FORCED_ACT_LINE: &str = "act=forced-act";
 /// The prefix of the line that says when a forced removal's child took the claim over.
 /// Restated here for the same reason as the act line beside it.
 const SINCE_PREFIX: &str = "since=";
-
-/// The prefix of the line a removal's claim writes to name its purpose.
-/// Restated here instead of read from the subject,
-/// so one spelling drifting from the other fails the controls.
-const PURPOSE_PREFIX: &str = "purpose=";
 
 /// Lines a generated claim may carry after the last field it reads.
 /// The forced act's two lines are not among them:
@@ -140,17 +134,11 @@ fn owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
     } else {
         Some(field_text(cursor, true))
     };
-    let purpose: ClaimPurpose = match cursor.byte() % 3 {
-        0 => ClaimPurpose::AnythingElse,
-        1 => ClaimPurpose::Removal,
-        _ => ClaimPurpose::ServiceRemoval,
-    };
     return ClaimRecord::Owned {
         pid,
         birth,
         namespace,
         forced_act_since,
-        purpose,
     };
 }
 
@@ -190,25 +178,12 @@ fn claim_text(
             birth,
             namespace,
             forced_act_since,
-            purpose,
         } => {
             // The three owner lines every claim of this grammar carries.
             let mut text: String = format!(
                 "{header}\npid={pid}\nbirth={birth}\nnamespace={}\n",
                 namespace_text(namespace.as_deref())
             );
-            // What: the purpose line a removal writes, and nothing for anything else.
-            // Why:  the decoder reads the purpose before the act pair, and a claim of another work keeps the older text.
-            let purpose_word: Option<&str> = match purpose {
-                ClaimPurpose::AnythingElse => None,
-                ClaimPurpose::Removal => Some("removal"),
-                ClaimPurpose::ServiceRemoval => Some("service-removal"),
-            };
-            if let Some(word) = purpose_word {
-                text.push_str(PURPOSE_PREFIX);
-                text.push_str(word);
-                text.push('\n');
-            }
             // What: the two lines a forced removal's child writes after them, and nothing for an
             //       owner that is a command's own removal.
             // Why:  the decoder reads the act and its moment as a pair, so a claim that carried
@@ -259,7 +234,6 @@ fn forced_owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
         pid,
         birth,
         namespace,
-        purpose,
         ..
     } = owner
     else {
@@ -270,7 +244,6 @@ fn forced_owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
         birth,
         namespace,
         forced_act_since: Some(field_text(cursor, true)),
-        purpose,
     };
 }
 
@@ -448,7 +421,6 @@ pub fn check_claim_text(text: &str) {
             birth,
             namespace,
             forced_act_since,
-            purpose: _,
         } => {
             assert!(*pid >= 1, "{record:?}");
             assert!(!birth.is_empty(), "{record:?}");

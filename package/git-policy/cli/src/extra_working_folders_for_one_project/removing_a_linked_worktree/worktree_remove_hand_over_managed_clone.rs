@@ -37,13 +37,15 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// import type { Landed } from './worktree_removal_the_checkout_a_landed_commit_is_compared_in';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_a_landed_commit_is_compared_in::Landed;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
-    a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence,
-    the_removals_cancelling,
-};
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_self_cancelling_answer::TheSelfCancellingAnswer;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
     TheLiveCleanliness, TheSlotToCheck, TheSlotsCleanliness,
 };
+
+/// The one answer,
+/// made once so a removal's stop points share the value.
+static THE_ANSWER: TheSelfCancellingAnswer = TheSelfCancellingAnswer;
 
 /// What:
 ///  The owned facts one managed clone removal checks before it asks for the removal.
@@ -244,7 +246,7 @@ pub(super) fn remove_the_queued_clone(
     let answer = remove_after_check(
         common,
         &slot,
-        the_removals_cancelling(),
+        &THE_ANSWER,
         RemovalForce::none(),
         &TheForcedArmThisBuildHas,
         check.as_ref(),

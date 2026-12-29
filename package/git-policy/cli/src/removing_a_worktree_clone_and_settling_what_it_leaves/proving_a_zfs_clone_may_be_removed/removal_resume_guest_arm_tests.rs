@@ -338,6 +338,7 @@ fn the_removal_resume_guest_arms() {
             holders: None,
             forced_arm: None,
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         });
     assert_eq!(
         the_bookmark_refusal_of(no_force, "a removal with no force"),
@@ -377,6 +378,7 @@ fn the_removal_resume_guest_arms() {
             holders: None,
             forced_arm: Some(&TheArmThatEndsNothing),
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         });
     assert_eq!(
         the_bookmark_refusal_of(one_force, "a removal with one force"),
@@ -408,6 +410,7 @@ fn the_removal_resume_guest_arms() {
             holders: None,
             forced_arm: Some(&TheArmThatEndsNothing),
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         });
     let adopted = match two_forces {
         Ok(TheStart::Present {

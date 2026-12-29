@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 #[cfg(test)]
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_record::read_claim;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::unfilled_records_exist;
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_reading::unfilled_records_exist;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
@@ -567,7 +567,7 @@ fn an_unfilled_record_that_cannot_be_written_keeps_the_claim_that_names_the_work
     // A directory at the record's own name makes the write fail the way a full or closed filesystem does:
     //  a rename publishes nothing onto a directory.
     let record: PathBuf =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::unfilled_path_of(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::unfilled_path_of(
             claim_path.as_path(),
         );
     std::fs::create_dir(record.as_path()).expect("a record name a write cannot take");
@@ -617,7 +617,7 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
         .expect("named");
     let add = owed_add_of(claim_path.as_path(), container.as_path()).expect("the add's own state");
     let record: PathBuf =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::unfilled_path_of(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::unfilled_path_of(
             claim_path.as_path(),
         );
     let notice: Option<String> = settle_unfilled(

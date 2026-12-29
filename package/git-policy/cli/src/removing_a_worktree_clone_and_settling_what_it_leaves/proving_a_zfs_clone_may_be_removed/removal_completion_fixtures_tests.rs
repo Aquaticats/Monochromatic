@@ -930,6 +930,7 @@ pub fn complete_with_the_cleanup_and_arm(
         now: moment,
         force,
         forced_arm: arm,
+        after_a_wait: None,
     };
     return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal(
         &input,
@@ -968,6 +969,7 @@ pub fn complete_in_a_claim_holder_wait(
         head: the.head,
         holders: the.holders,
         compare_clone_cleanup: &NoCompareCloneCleanup,
+        after_a_wait: None,
         settle: the.settle,
         cancelling: the.cancelling,
         budget: the.budget,

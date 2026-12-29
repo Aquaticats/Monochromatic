@@ -52,7 +52,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     claim_names,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_record::read_claim;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_where_it_stands::StandingRecord;
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_where_it_stands::StandingRecord;
 use std::path::{
     Path,
     PathBuf,
@@ -212,7 +212,7 @@ pub fn source_is_still_being_filled_around(
     // record's owner is alive, and the source was left unfilled only when every one of their owners is dead.
     // What: every record of this source that still stands. Why: the answer below is taken over all of them.
     let records: Vec<StandingRecord> =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_where_it_stands::standing_records_of(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_where_it_stands::standing_records_of(
             common_dir,
             source_root,
         )?;

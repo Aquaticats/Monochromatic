@@ -101,6 +101,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     take_the_claim_over_a_try_to_settle,
     take_the_removals_claim,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_removal_claim::{
+    HeldClaim,
+    LiveTheRemovalClaim,
+    TheRemovalClaim,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
@@ -123,7 +129,10 @@ use std::cell::{
 };
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::rc::Rc;
 use std::time::{
     Duration,
@@ -133,6 +142,33 @@ use std::time::{
 /// The slot every control removes,
 /// which the fixture files its records under.
 const THE_SLOT: &str = "fix-flaky-test";
+
+/// The first line of the note that names what a claim is for.
+const PURPOSE_NOTE_HEADER: &str = "monochromatic-git-policy-cli owner-claim-purpose v1";
+
+/// The note beside a claim that names what the claim is for,
+/// carrying its claim file's name and the suffix `.purpose`.
+fn the_purpose_note_path(claim_path: &Path) -> PathBuf {
+    let mut name: OsString = claim_path.as_os_str().to_os_string();
+    name.push(".purpose");
+    return PathBuf::from(name);
+}
+
+/// Write a note beside `claim_path` that names one owner and one purpose.
+fn write_a_note_naming(
+    claim_path: &Path,
+    pid: i64,
+    birth: &str,
+    namespace: &str,
+    purpose: &str,
+) -> PathBuf {
+    let note_path: PathBuf = the_purpose_note_path(claim_path);
+    let text: String = format!(
+        "{PURPOSE_NOTE_HEADER}\npid={pid}\nbirth={birth}\nnamespace={namespace}\npurpose={purpose}\n"
+    );
+    std::fs::write(note_path.as_path(), text).expect("the purpose note");
+    return note_path;
+}
 
 /// The claim file one generation of the slot's claim is filed under.
 fn the_claim_file(
@@ -654,6 +690,7 @@ fn the_claim_is_taken_before_the_first_read_so_a_refused_removal_leaves_it_relea
         force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a slot with no binding refuses");
@@ -857,20 +894,27 @@ fn complete_over_a_healthy_fixture(
     return complete_in_a_claim_holder_wait(&the, wait);
 }
 
-/// Write the slot's first claim naming `purpose`,
+/// Write the slot's first claim naming `purpose` in the note beside it,
 /// owned by this live process.
 fn write_a_claim_naming_purpose(
     fixture: &RemovalFixture,
     purpose: &str,
 ) -> PathBuf {
     let path: PathBuf = the_claim_file(fixture, 1);
+    let pid: i64 = i64::from(std::process::id());
     let birth: String = current_birth_identity().expect("this process's birth identity");
     let namespace: String = current_pid_namespace().unwrap_or_else(|| return String::from("-"));
     let text: String = format!(
-        "monochromatic-git-policy-cli owner-claim v1\npid={}\nbirth={birth}\nnamespace={namespace}\npurpose={purpose}\n",
-        std::process::id()
+        "monochromatic-git-policy-cli owner-claim v1\npid={pid}\nbirth={birth}\nnamespace={namespace}\n"
     );
-    std::fs::write(path.as_path(), text).expect("a claim file naming its purpose");
+    std::fs::write(path.as_path(), text).expect("a claim file in the released versions' text");
+    let _note: PathBuf = write_a_note_naming(
+        path.as_path(),
+        pid,
+        birth.as_str(),
+        namespace.as_str(),
+        purpose,
+    );
     return path;
 }
 
@@ -913,6 +957,16 @@ fn a_removal_that_waits_for_another_removal_takes_the_slot_when_the_worktree_sta
     let fixture: RemovalFixture = a_fixture("removal-waits-other-removal-lives");
     let held: RemovalClaim = take_the_removals_claim(fixture.common(), THE_SLOT)
         .expect("the other removal holds the claim");
+    let claim_text: String = std::fs::read_to_string(the_claim_file(&fixture, 1).as_path())
+        .expect("the claim file reads");
+    assert!(
+        !claim_text.contains("purpose="),
+        "the claim file keeps the released versions' text without a purpose line: {claim_text:?}"
+    );
+    assert!(
+        the_purpose_note_path(the_claim_file(&fixture, 1).as_path()).exists(),
+        "the claim's purpose stands in a note beside it"
+    );
     let holder: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(100));
         drop(held);
@@ -962,8 +1016,8 @@ fn a_removal_that_waits_for_a_removal_forever_refuses_at_the_bound_and_names_the
         "{message}"
     );
     assert!(
-        message.contains("a held slot is refused rather than queued"),
-        "{message}"
+        !message.contains("refused rather than queued"),
+        "a removal that waited must not say the slot is refused rather than queued: {message}"
     );
     assert!(
         message.contains("waited 300 ms"),
@@ -996,5 +1050,219 @@ fn a_removal_meeting_an_adds_claim_refuses_at_once() {
         message.contains("another command holds the claim on the slot"),
         "{message}"
     );
+    assert!(
+        message.contains("a held slot is refused rather than queued"),
+        "{message}"
+    );
     assert!(!message.contains("waited"), "{message}");
+}
+
+/// What:
+///  A cancel holds the slot's claim,
+///  and a typed removal refuses at once rather than waiting behind it.
+/// Why:
+///  A cancel is not a removal,
+///  so nothing waits behind it.
+#[test]
+fn a_typed_removal_refuses_at_once_behind_the_cancels_claim() {
+    let fixture: RemovalFixture = a_fixture("removal-meets-a-cancels-claim");
+    let cancel: LiveTheRemovalClaim<'_> = LiveTheRemovalClaim {
+        common_dir: fixture.common(),
+    };
+    let held: HeldClaim = cancel.take(THE_SLOT).expect("the cancel holds the claim");
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_millis(300))));
+    drop(held);
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("a cancel's claim refuses the removal");
+    match &stop {
+        RemovalStop::TheSlotIsClaimed {
+            waited,
+            ..
+        } => assert!(
+            waited.is_none(),
+            "a typed removal refuses at once rather than waiting: {waited:?}"
+        ),
+        other => panic!("the claim refusal is the one that stops the removal, not {other:?}"),
+    }
+    let message: String = stop.message();
+    assert!(!message.contains("waited"), "{message}");
+}
+
+/// A note of an earlier owner is not believed as the present owner's purpose.
+#[test]
+fn a_note_of_an_earlier_owner_is_not_believed() {
+    let fixture: RemovalFixture = a_fixture("removal-note-earlier-owner");
+    let held: RemovalClaim =
+        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the removal holds the claim");
+    let claim_path: PathBuf = the_claim_file(&fixture, 1);
+    let _note: PathBuf = write_a_note_naming(
+        claim_path.as_path(),
+        unused_pid_for_tests(),
+        "linux:not-a-birth",
+        "-",
+        "removal",
+    );
+    let result =
+        complete_over_a_healthy_fixture(&fixture, Some(a_short_wait(Duration::from_millis(300))));
+    drop(held);
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("an earlier owner's note is not believed");
+    match &stop {
+        RemovalStop::TheSlotIsClaimed {
+            waited,
+            ..
+        } => assert!(
+            waited.is_none(),
+            "the unknown purpose refuses at once: {waited:?}"
+        ),
+        other => panic!("the claim refusal is the one that stops the removal, not {other:?}"),
+    }
+    let message: String = stop.message();
+    assert!(!message.contains("waited"), "{message}");
+}
+
+/// What:
+///  The released decoder's reading of a claim file,
+///  copied from release 0.6.1-alpha.151
+///  (the same decoder in 0.6.1-alpha.149, .150 and .151),
+///  so a line this release adds to a claim file cannot break older releases unseen.
+/// Why:
+///  Services of older releases run beside this one,
+///  and a claim line they do not know makes them tell a person to remove a live claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReleasedClaim = { kind: 'released' } | { kind: 'owned'; pid: number; birth: string; namespace?: string; forcedActSince?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum ReleasedClaimRecord {
+    Released,
+    Owned {
+        pid: i64,
+        birth: String,
+        namespace: Option<String>,
+        forced_act_since: Option<String>,
+    },
+}
+
+/// The header release 0.6.1-alpha.151's decoder accepts.
+const RELEASED_CLAIM_HEADER: &str = "monochromatic-git-policy-cli owner-claim v1";
+
+/// The forced act line release 0.6.1-alpha.151's decoder accepts.
+const RELEASED_FORCED_ACT_LINE: &str = "act=forced-act";
+
+/// The since prefix release 0.6.1-alpha.151's decoder accepts.
+const RELEASED_SINCE_PREFIX: &str = "since=";
+
+/// What:
+///  The decoder of release 0.6.1-alpha.151's claim file,
+///  copied word for word.
+/// Why:
+///  The control must pass through the released decoder itself,
+///  not through this release's decoder,
+///  so every line this release writes is judged as an older command reads it.
+fn released_decode(text: &str) -> Option<ReleasedClaimRecord> {
+    let mut lines = text.lines();
+    let earlier_header: String =
+        RELEASED_CLAIM_HEADER.replacen(DATA_FOLDER.current, DATA_FOLDER.earlier, 1);
+    let first: &str = lines.next()?;
+    if first != RELEASED_CLAIM_HEADER && first != earlier_header {
+        return None;
+    }
+    let second: &str = lines.next()?;
+    if second == "released" {
+        return Some(ReleasedClaimRecord::Released);
+    }
+    let pid: i64 = second.strip_prefix("pid=")?.parse().ok()?;
+    if pid <= 0 {
+        return None;
+    }
+    let birth: String = lines.next()?.strip_prefix("birth=")?.to_string();
+    let namespace: String = lines.next()?.strip_prefix("namespace=")?.to_string();
+    if birth.is_empty() {
+        return None;
+    }
+    let forced_act_since: Option<String> = match lines.next() {
+        None => None,
+        Some(RELEASED_FORCED_ACT_LINE) => {
+            let since: &str = lines.next()?.strip_prefix(RELEASED_SINCE_PREFIX)?;
+            if since.is_empty() {
+                return None;
+            }
+            Some(String::from(since))
+        }
+        Some(_other) => return None,
+    };
+    return Some(ReleasedClaimRecord::Owned {
+        pid,
+        birth,
+        namespace: if namespace == "-" {
+            None
+        } else {
+            Some(namespace)
+        },
+        forced_act_since,
+    });
+}
+
+/// A copy of `text` whose owner lines name a dead process.
+fn a_dead_owners_copy_of_claim(
+    text: &str,
+    dead_pid: i64,
+    dead_birth: &str,
+) -> String {
+    let mut copy: String = String::new();
+    for line in text.lines() {
+        if line.starts_with("pid=") {
+            copy.push_str(format!("pid={dead_pid}\n").as_str());
+        } else if line.starts_with("birth=") {
+            copy.push_str(format!("birth={dead_birth}\n").as_str());
+        } else {
+            copy.push_str(line);
+            copy.push('\n');
+        }
+    }
+    return copy;
+}
+
+/// What:
+///  The released decoder reads a removal's claim,
+///  both a live owner's and a dead owner's.
+/// Why:
+///  An older release beside this one must not meet a line it refuses.
+#[test]
+fn the_released_decoder_reads_a_removals_claim_live_and_dead() {
+    let fixture: RemovalFixture = a_fixture("released-decoder-removal-claim");
+    let held: RemovalClaim =
+        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the removal holds the claim");
+    let live_text: String = std::fs::read_to_string(the_claim_file(&fixture, 1).as_path())
+        .expect("the claim file reads");
+    let dead_pid: i64 = unused_pid_for_tests();
+    let dead_birth: &str = "linux:not-a-birth";
+    let dead_text: String = a_dead_owners_copy_of_claim(live_text.as_str(), dead_pid, dead_birth);
+    let live: Option<ReleasedClaimRecord> = released_decode(live_text.as_str());
+    let dead: Option<ReleasedClaimRecord> = released_decode(dead_text.as_str());
+    drop(held);
+    remove(fixture.common().parent().expect("the fixture root"));
+    assert!(
+        matches!(
+            live,
+            Some(ReleasedClaimRecord::Owned {
+                pid,
+                ..
+            }) if pid == i64::from(std::process::id())
+        ),
+        "the released decoder reads a live removal's claim {live_text:?}"
+    );
+    assert!(
+        matches!(
+            dead,
+            Some(ReleasedClaimRecord::Owned {
+                pid,
+                ..
+            }) if pid == dead_pid
+        ),
+        "the released decoder reads a dead removal's claim {dead_text:?}"
+    );
 }

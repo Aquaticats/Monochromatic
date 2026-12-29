@@ -107,4 +107,7 @@ pub struct TheStartingRemoval<'a> {
     /// The cleanup of the comparison clone an interrupted proof left behind,
     /// called after the read-only proof and before the first unmount or destroy.
     pub(crate) compare_clone_cleanup: &'a dyn CompareCloneCleanup,
+    /// The check made after a wait for the claim or for a holder at the unmount,
+    /// and nothing for a removal that makes no check.
+    pub(crate) after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
 }

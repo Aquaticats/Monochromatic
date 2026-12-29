@@ -114,14 +114,14 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 // import type { Taken } from './worktree_removal_keeps_git_work';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_keeps_git_work::Taken;
-// What:     `use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;` imports the answer an ordinary add's unfinished copy gives.
+// What:     `use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::UnfinishedCopy;` imports the answer an ordinary add's unfinished copy gives.
 // Why:      The branch is read only to tell a copy that is still running from one that was cut off.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { UnfinishedCopy } from './worktree_copy_source_still_being_filled';
 // ```
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::UnfinishedCopy;
 // What:     `use std::os::unix::fs::MetadataExt;` imports the reading of a file's times from its own metadata.
 // Why:      The index file's modification time is what tells the walk whether an entry's stat data can be believed.
 //
@@ -502,7 +502,7 @@ fn add_still_at_work(
     }
     let source_root: std::path::PathBuf =
         std::fs::canonicalize(worktree).unwrap_or(worktree.to_path_buf());
-    let unfinished = match crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+    let unfinished = match crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::source_is_still_being_filled(
         common_dir,
         source_root.as_path(),
     ) {
