@@ -1872,6 +1872,31 @@ fn a_skipped_push_record_whose_commit_reached_origin_main_is_not_shown_and_is_go
     remove(world.root.as_path());
 }
 
+/// The report of a push that succeeded is shown although `refs/remotes/origin/main` has its commit.
+/// Why a control of its own:
+///  the commit of such a push is on the remote every time,
+///  so a rule that ended every record whose commit a remote has would never show one of these reports.
+#[test]
+fn a_report_of_a_push_that_succeeded_is_shown_although_origin_main_has_its_commit() {
+    let world: TopicRepository = topic_repository("notice-report-reached-origin-main", true);
+    let said: &str = "the branch was left where it is, beside the merge that was pushed";
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_reports::record_push_report(
+        world.git_dir.as_path(),
+        "refs/heads/topic",
+        world.commit.as_str(),
+        said,
+    )
+    .expect("recorded");
+    let shown: Vec<String> =
+        notices_asked_of_repository(world.git_dir.as_path(), world.repo.as_path());
+    assert_eq!(shown.len(), 1, "the report is shown once: {shown:?}");
+    assert!(
+        shown[0].contains(said),
+        "in the service's own words: {shown:?}"
+    );
+    remove(world.root.as_path());
+}
+
 /// The same skipped record is still shown while no remote-tracking reference has the commit.
 #[test]
 fn a_skipped_push_record_whose_commit_no_remote_tracking_reference_has_is_shown() {

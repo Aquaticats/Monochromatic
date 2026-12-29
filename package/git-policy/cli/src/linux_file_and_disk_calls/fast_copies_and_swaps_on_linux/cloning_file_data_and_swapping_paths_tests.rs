@@ -53,9 +53,12 @@ fn an_exchange_path_with_a_nul_byte_is_refused() {
     assert_eq!(error.errno, libc::EINVAL);
 }
 
-/// A clone either succeeds with equal content (a reflink filesystem) or fails with a typed feature-missing error and
-///  leaves the destination empty;
+/// A clone either succeeds with equal content (a reflink filesystem) or fails with a typed error and leaves the
+///  destination empty;
 /// it never panics and never half-copies.
+/// The error is a missing feature,
+/// or `EAGAIN` from ZFS where `zfs_bclone_wait_dirty` is 0 and the source was written a moment ago
+/// (`doc/troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md`).
 #[test]
 fn a_clone_succeeds_or_reports_a_missing_feature() {
     let root: PathBuf = fixture("fs-clone-any");
@@ -72,7 +75,10 @@ fn a_clone_succeeds_or_reports_a_missing_feature() {
             b"clone me"
         ),
         Err(error) => {
-            assert!(error.means_feature_missing(), "{error}");
+            assert!(
+                error.means_feature_missing() || error.errno == libc::EAGAIN,
+                "{error}"
+            );
             assert_eq!(error.operation, "FICLONE");
             assert_eq!(std::fs::read(root.join("dest")).expect("read dest"), b"");
         }
