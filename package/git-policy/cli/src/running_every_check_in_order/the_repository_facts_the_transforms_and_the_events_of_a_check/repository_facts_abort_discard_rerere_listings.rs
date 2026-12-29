@@ -116,9 +116,7 @@ fn mode_changed_paths(answer: &[u8]) -> Option<Vec<Vec<u8>>> {
             continue;
         }
         let path: &[u8] = fields.next()?;
-        let Some(rest) = header.strip_prefix(b":") else {
-            return None;
-        };
+        let rest: &[u8] = header.strip_prefix(b":")?;
         let words: Vec<&[u8]> = rest.split(is_space_byte).collect();
         if words.len() < 5 || path.is_empty() {
             return None;
