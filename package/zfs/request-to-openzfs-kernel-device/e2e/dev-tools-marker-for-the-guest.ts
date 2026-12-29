@@ -146,6 +146,9 @@ export function devToolsLinkToolchainLines({
   readonly toolchain: string;
   readonly root?: string;
 },): readonly string[] {
+  /**
+   Folder holding the image's executables for the requested toolchain.
+   */
   const toolchainBin = `${root}/rustup/toolchains/${toolchain}-x86_64-unknown-linux-gnu/bin`;
   return [
     `mkdir --parents ${accountHome}/.cargo/bin`,

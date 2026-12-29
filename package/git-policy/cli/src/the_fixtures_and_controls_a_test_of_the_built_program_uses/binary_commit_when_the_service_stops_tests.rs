@@ -36,6 +36,7 @@ use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
+use crate::support_fixture_service_log::service_log_once_it_says;
 use crate::support_fixture_service_start::{
     service_runtime,
     start_fixture_service,
@@ -1302,7 +1303,7 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
         git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
     );
     assert!(queued.is_empty(), "nothing was queued: {queued:?}");
-    let log: String = std::fs::read_to_string(fixture.root.join("service.log")).unwrap_or_default();
+    let log: String = service_log_once_it_says(fixture.root.as_path(), "framing newline", PATIENCE);
     assert!(
         log.contains("framing newline"),
         "the service says in its log that it refused the line: {log}"
