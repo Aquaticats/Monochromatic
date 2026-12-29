@@ -848,6 +848,12 @@ mod worktree_removal_git_work;
 #[path = "binary_worktree_removal_own_service_wait_tests.rs"]
 mod worktree_removal_own_service_wait;
 
+/// A typed `git worktree remove` beside the commit service's copy of many package folders pauses
+/// the copy between folders,
+/// and a refused or killed removal leaves every folder to be filled.
+#[path = "binary_worktree_removal_copy_pause_tests.rs"]
+mod worktree_removal_copy_pause;
+
 /// A folder without the write bit does not stop a removal,
 /// typed or made by the commit service.
 #[path = "binary_read_only_folder_removal_tests.rs"]

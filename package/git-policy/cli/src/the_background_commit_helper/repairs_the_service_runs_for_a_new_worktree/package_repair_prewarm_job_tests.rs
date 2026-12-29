@@ -2317,6 +2317,55 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 }
 
 /// What:
+///  A copy a removal keeps paused gives up at its bound,
+///  and one whose removal lets go is told to go on.
+/// Why:
+///  A removal a person stopped keeps its hold for as long as it stands,
+///  so a pause without a bound would keep the filling and its worktree's turn for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removal = lockExclusively(record); expect(await waitWhilePaused(record, bound)).toBe(false); expect(elapsed).toBeGreaterThanOrEqual(bound); removal.close(); expect(await waitWhilePaused(record, bound)).toBe(true);
+/// ```
+#[test]
+fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go() {
+    let folder: PathBuf = fixture("prewarm-pause-bound");
+    let record: PathBuf = folder.join("claimed-record");
+    std::fs::write(record.as_path(), b"a claimed record").expect("the record is written");
+    let removal: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("the removal opens the record");
+    removal.lock().expect("the removal holds the record");
+    let copy: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("the copy opens the record");
+    // Four looks of the pause: long enough that the wait itself is seen, short enough for a unit test.
+    let bound: Duration = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::COPY_PAUSED_LOOK_PAUSE.saturating_mul(4);
+    let began: std::time::Instant = std::time::Instant::now();
+    let while_held: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::wait_while_a_removal_pauses_the_copy(Some(&copy), bound),
+    )
+    .expect("the wait answers");
+    let waited: Duration = began.elapsed();
+    assert!(
+        !while_held,
+        "a hold that stands past the bound ends the wait"
+    );
+    assert!(
+        waited >= bound,
+        "the copy waited the whole bound of {bound:?}: {waited:?}"
+    );
+    drop(removal);
+    let once_let_go: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        super::wait_while_a_removal_pauses_the_copy(Some(&copy), Duration::ZERO),
+    )
+    .expect("the wait answers");
+    assert!(
+        once_let_go,
+        "a hold that is gone lets the copy go on at once"
+    );
+    remove(folder.as_path());
+}
+
+/// What:
 ///  A prewarm whose worktree still stands fills it:
 ///  the copy of the source's build directory is published under the worktree's build directory name.
 /// Why:

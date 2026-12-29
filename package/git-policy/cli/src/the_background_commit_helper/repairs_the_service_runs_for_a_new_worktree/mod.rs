@@ -18,6 +18,8 @@
 //! - `package_repair_relink_job_worktree_proof.rs`:
 //!   What a delayed relink proves about the worktree its record names,
 //!   before it starts that record's.
+//! - `package_repair_prewarm_job_pause_for_a_removal.rs`:
+//!   The pause a filling makes between two folders while a removal of its worktree waits.
 //! - `package_repair_prewarm_job.rs`:
 //!   Fill the Cargo build directories a new worktree's record asks for,
 //!   inside the commit service,
@@ -63,6 +65,11 @@ pub(crate) mod package_repair_cargo_hand_over;
 /// and whether the worktree is still one this repository registers.
 #[cfg(target_os = "linux")]
 pub mod package_repair_prewarm_job;
+
+/// The pause a filling makes between two folders while a removal of its worktree waits,
+/// and the bound at which it goes back to the queue.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_prewarm_job_pause_for_a_removal;
 
 /// The record one worktree's relink is queued as,
 /// and the tools it asks for by name.

@@ -4127,9 +4127,19 @@ with the same force:
   the removal waits a bounded time for them to leave,
   looks again at short intervals,
   and goes on when none is left;
-  the bound is `OWN_SERVICE_RELINK_WAIT` (15 s,
+  while it waits,
+  it holds exclusively the queue record of that worktree's Cargo build-folder copy
+  (`CopyPause` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`),
+  which the filling reads before every package folder
+  (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_pause_for_a_removal.rs`),
+  so the copy starts no further folder and holds no file open in the worktree;
+  the hold is a kernel lock that goes with the removal's process,
+  so a refused or killed removal leaves the copy to go on where it paused,
+  and a worktree already gone leaves the filling to settle as skipped.
+  The bound is `OWN_SERVICE_RELINK_WAIT` (15 s,
   sized from relinks of 1,666,
-  1,681 and 2,777 ms on 2026-12-29),
+  1,681 and 2,777 ms on 2026-12-29
+  and one package folder's copy of 124,431 entries in 2,276 ms on a rented btrfs machine on 2026-12-29),
   and a wait past `WAITING_NOTICE_AFTER` says what it waits for.
   When the wait ends with the service still there,
   today's refusal comes with one sentence more:
@@ -5836,6 +5846,16 @@ makes any directory there and again before every workspace it fills
 (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
 and it settles as skipped when that directory is no worktree of this repository any more,
 so a worktree a removal took between the queue and the drain does not get its folder put back.
+Before every workspace the filling also checks the kernel lock a removal of the worktree holds on its claimed record,
+and while it is held the filling waits without starting the next package folder or holding a file open in the worktree,
+so a removal waiting for the wrapper's own service finds no process of the copy and goes on;
+the lock goes with the removal's process,
+so a refused or killed removal leaves the copy to go on where it paused,
+and a hold that outlasts `COPY_PAUSE_LONGEST`,
+as that of a removal a person stopped does,
+gives the filling back to the queue for a later round
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`,
+`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`).
 The filling also holds its worktree's turn while it runs,
 and the service's removal items and landed sweeps take the same turn,
 so the filling and a service removal of one worktree do not overlap.
@@ -25491,6 +25511,9 @@ and a sweep removes the worktree before a filling proves its registration,
 so no folder of a removed worktree is made anew,
 no filling marker or open file keeps a landed worktree,
 and no filling fails on a folder a removal took.
+A removal that waits beside the filling holds the worktree's prewarm record exclusively,
+and the filling waits on that hold before every package folder,
+so the copy starts no further folder and holds no file open there while the removal waits.
 The clone of its build directories asks through the gate that keeps a place free of slow work
 (`run_a_slow_job_or_in_turn` in `blocking_jobs_within_the_budget.rs`),
 as the trash's removals and the snapshot ahead do,
