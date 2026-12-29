@@ -30,7 +30,9 @@ use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
+    run_direct,
     run_wrapped,
+    stderr_of,
 };
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -398,6 +400,167 @@ fn a_reconcile_that_moved_the_branch_beside_uncommitted_work_says_so() {
     assert!(
         text.contains("your uncommitted changes were left as they are"),
         "the report says the work was left as it is: {text}"
+    );
+    remove_settled(&setup.fixture);
+}
+
+
+/// The commit `name` names in `repo`.
+fn oid_in(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+) -> String {
+    return String::from_utf8_lossy(&git(fixture, repo, &["rev-parse", name]).stdout)
+        .trim()
+        .to_owned();
+}
+
+/// The text `spec` shows in `repo`.
+fn show_in(
+    fixture: &Fixture,
+    repo: &Path,
+    spec: &str,
+) -> String {
+    return String::from_utf8_lossy(&git(fixture, repo, &["show", spec]).stdout)
+        .trim()
+        .to_owned();
+}
+
+/// An automatic push that lost a race beside a registered worktree whose folder is gone
+/// publishes its merge and moves the branch.
+#[test]
+fn an_automatic_push_reconcile_succeeds_beside_a_deleted_registered_worktree() {
+    let setup = setup("auto-push-deleted-registered-worktree");
+    let linked: PathBuf = setup.fixture.root.join("deleted-worktree");
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "other",
+            linked.to_str().expect("utf-8"),
+            "HEAD",
+        ],
+    );
+    std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
+    advance_the_remote(&setup, "b.txt", "remote side\n");
+    let commit: String = commit_through(&setup, "local side\n");
+    wait_until_settled(&setup);
+    let remote_tip: String = oid_in(&setup.fixture, setup.remote.as_path(), "refs/heads/main");
+    let head: String = oid_in(&setup.fixture, setup.repo.as_path(), "HEAD");
+    assert_ne!(head, commit, "the branch followed the published merge");
+    assert_eq!(head, remote_tip, "the branch is the published merge");
+    assert_eq!(show_in(&setup.fixture, setup.remote.as_path(), "main:b.txt"), "remote side");
+    assert_eq!(show_in(&setup.fixture, setup.remote.as_path(), "main:a.txt"), "local side");
+    remove_settled(&setup.fixture);
+}
+
+/// An automatic push that lost a race while a registered worktree whose folder is gone is rebasing the branch
+/// publishes its merge and reports why the branch did not follow.
+#[test]
+fn an_automatic_push_reconcile_names_a_missing_worktree_rebasing_the_branch() {
+    let setup = setup("auto-push-missing-rebasing-worktree");
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["switch", "--quiet", "--create", "feat"],
+    );
+    std::fs::write(setup.repo.join("feature.txt"), "feature\n").expect("feature.txt");
+    git(&setup.fixture, setup.repo.as_path(), &["add", "--", "feature.txt"]);
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["commit", "--quiet", "--message=feature", "--", "feature.txt"],
+    );
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "feat"],
+    );
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["switch", "--quiet", "main"],
+    );
+    let linked: PathBuf = setup.fixture.root.join("deleted-rebasing-worktree");
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("utf-8"),
+            "feat",
+        ],
+    );
+    std::fs::write(setup.repo.join("feature.txt"), "main side\n").expect("feature.txt");
+    git(&setup.fixture, setup.repo.as_path(), &["add", "--", "feature.txt"]);
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["commit", "--quiet", "--message=main conflict", "--", "feature.txt"],
+    );
+    let stopped = run_direct(
+        &setup.fixture,
+        linked.as_path(),
+        &["rebase", "main"],
+    );
+    assert_ne!(stopped.code, Some(0), "the rebase stops on the conflict");
+    std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
+    let rival: PathBuf = setup.fixture.root.join("rival");
+    git(
+        &setup.fixture,
+        setup.fixture.root.as_path(),
+        &[
+            "clone",
+            "--quiet",
+            setup.remote.to_str().expect("utf-8"),
+            "rival",
+        ],
+    );
+    git(&setup.fixture, rival.as_path(), &["switch", "--quiet", "feat"]);
+    std::fs::write(rival.join("rival.txt"), "rival side\n").expect("rival.txt");
+    git(&setup.fixture, rival.as_path(), &["add", "--", "rival.txt"]);
+    git(
+        &setup.fixture,
+        rival.as_path(),
+        &["commit", "--quiet", "--message=rival", "--", "rival.txt"],
+    );
+    git(
+        &setup.fixture,
+        rival.as_path(),
+        &["push", "--quiet", "origin", "feat"],
+    );
+    git(
+        &setup.fixture,
+        setup.repo.as_path(),
+        &["switch", "--quiet", "feat"],
+    );
+    let local: String = commit_through(&setup, "local side\n");
+    wait_until_settled(&setup);
+    let published: String = oid_in(&setup.fixture, setup.remote.as_path(), "refs/heads/feat");
+    assert_ne!(published, local, "the merge is published");
+    assert_eq!(
+        oid_in(&setup.fixture, setup.repo.as_path(), "refs/heads/feat"),
+        local,
+        "the branch stays for the rebase"
+    );
+    assert_eq!(show_in(&setup.fixture, setup.remote.as_path(), "feat:rival.txt"), "rival side");
+    assert_eq!(show_in(&setup.fixture, setup.remote.as_path(), "feat:a.txt"), "local side");
+    let shown: Observed = run_wrapped(&setup.fixture, setup.repo.as_path(), &["status", "--short"]);
+    let text: String = stderr_of(&shown);
+    assert!(
+        text.contains("is rebasing feat"),
+        "the report names the rebase: {text}"
+    );
+    assert!(
+        text.contains("the merge is published"),
+        "the report says the merge is published: {text}"
     );
     remove_settled(&setup.fixture);
 }
