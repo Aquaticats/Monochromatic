@@ -3512,7 +3512,6 @@ fn nothing_written_during_the_wait_is_removed_as_now() {
     let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-nothing-written");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::none());
-    let binding = the_fixture_binding(&fixture);
     let holder = hold_the_slots_claim_until_released(fixture.common());
     let done = complete_the_typed_removal_under_the_claim(
         &fixture,
@@ -3539,7 +3538,6 @@ fn with_force_a_file_written_during_the_wait_does_not_keep_the_worktree() {
     let fixture: RemovalFixture = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::a_fixture("under-claim-force");
     let cleanliness = ACleanlinessOfTheSlotFile;
     let request = a_typed_request(&fixture, &cleanliness, RemovalForce::of_count(1));
-    let binding = the_fixture_binding(&fixture);
     let holder = hold_the_slots_claim_until_released(fixture.common());
     let written: PathBuf = fixture.slot_path.join("tracked.txt");
     std::fs::write(written.as_path(), b"written during the wait")
