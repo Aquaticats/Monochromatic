@@ -151,6 +151,11 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
 export const REMOVAL_LINEAGE_ARM_MODULE_NAME: string = 'removal_lineage_arms';
 
 /**
+ The share log folder and artifact name the removal-lineage library arms share carries.
+ */
+export const REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER: string = `suite-share-${REMOVAL_LINEAGE_ARM_MODULE_NAME}`;
+
+/**
  The full nextest names of the removal-lineage library arms, which run in the library test binary.
  */
 export const REMOVAL_LINEAGE_ARM_TEST_NAMES: readonly string[] = [
