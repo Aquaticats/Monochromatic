@@ -33,9 +33,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::stored_commit_fields;
 use crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::{
+    concludes_a_merge_or_why_it_stays,
     is_ancestor,
     parents_of,
     raw_commit,
+    why_a_signed_commit_stays,
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
@@ -264,32 +266,20 @@ pub fn onto(
                 because: format!("the commit {prepared} cannot be read"),
             };
         };
-        let is_amend: bool = old_parents.as_ref() == Some(&parents);
-        let is_merge_conclusion: bool = parents.len() == 2
-            && !is_amend
-            && old_is_a_commit
-            && parents.first().map(String::as_str) == Some(held.old.as_str())
-            && base == held.old;
-        match parents.len() {
-            1 => {}
-            0 if !old_is_a_commit || is_amend => {}
-            0 => {
+        let is_merge_conclusion: bool = match concludes_a_merge_or_why_it_stays(
+            held,
+            prepared.as_str(),
+            &parents,
+            old_parents.as_deref(),
+            base.as_str(),
+        ) {
+            Ok(concludes) => concludes,
+            Err(because) => {
                 return Replay::Cannot {
-                    because: format!(
-                        "the commit {prepared} has no parent, so the branch it was made on was created while the lock stood"
-                    ),
+                    because,
                 };
             }
-            _ if is_amend => {}
-            _ if is_merge_conclusion => {}
-            many => {
-                return Replay::Cannot {
-                    because: format!(
-                        "the commit {prepared} has {many} parents, and a commit that concludes a merge cannot be carried onto another head"
-                    ),
-                };
-            }
-        }
+        };
         let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
         let named_paths: &[Vec<u8>] = held.named_paths.get(position).map_or(&[], Vec::as_slice);
         let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), named_paths, &mut member_paths, capture, message_folder.path()) {
@@ -327,9 +317,7 @@ pub fn onto(
         };
         if fields.is_signed() {
             return Replay::Cannot {
-                because: format!(
-                    "the commit {prepared} is signed, and a commit made again would have to be signed again by a program that may ask for a key"
-                ),
+                because: why_a_signed_commit_stays(prepared.as_str()),
             };
         }
         // A merge conclusion keeps the branch it merged as its further parent.

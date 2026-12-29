@@ -135,15 +135,15 @@ pub(crate) fn cannot_be_carried(
         let Some(parents) = parents_of(git, held.repository.as_path(), prepared.as_str()) else {
             return true;
         };
-        let is_amend: bool = old_parents.as_ref() == Some(&parents);
-        let is_merge_conclusion: bool = parents.len() == 2
-            && !is_amend
-            && old_is_a_commit
-            && parents.first().map(String::as_str) == Some(held.old.as_str());
-        if parents.len() > 1 && !is_amend && !is_merge_conclusion {
-            return true;
-        }
-        if parents.is_empty() && old_is_a_commit && !is_amend {
+        if concludes_a_merge_or_why_it_stays(
+            held,
+            prepared.as_str(),
+            &parents,
+            old_parents.as_deref(),
+            held.old.as_str(),
+        )
+        .is_err()
+        {
             return true;
         }
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
@@ -156,6 +156,61 @@ pub(crate) fn cannot_be_carried(
         }
     }
     return false;
+}
+
+/// What:
+///  Whether the replay carries `prepared` as the conclusion of a merge,
+///  or as a commit with one parent line,
+///  or why its parents keep it where it is.
+/// Why:
+///  The replay decides it under the index lock and the look before the lock decides it without one,
+///  so both read the rule here and cannot come to different answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// concludesAMergeOrWhyItStays(held, prepared, parents, oldParents, base) // boolean, throws the reason
+/// ```
+pub(crate) fn concludes_a_merge_or_why_it_stays(
+    held: &Held,
+    prepared: &str,
+    parents: &[String],
+    old_parents: Option<&[String]>,
+    base: &str,
+) -> Result<bool, String> {
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let is_amend: bool = old_parents == Some(parents);
+    let is_merge_conclusion: bool = parents.len() == 2
+        && !is_amend
+        && old_is_a_commit
+        && parents.first().map(String::as_str) == Some(held.old.as_str())
+        && base == held.old.as_str();
+    return match parents.len() {
+        1 => Ok(false),
+        0 if !old_is_a_commit || is_amend => Ok(false),
+        0 => Err(format!(
+            "the commit {prepared} has no parent, so the branch it was made on was created while the lock stood"
+        )),
+        _ if is_amend => Ok(false),
+        _ if is_merge_conclusion => Ok(true),
+        many => Err(format!(
+            "the commit {prepared} has {many} parents, and a commit that concludes a merge cannot be carried onto another head"
+        )),
+    };
+}
+
+/// What:
+///  Why a signed commit stays kept.
+/// Why:
+///  The replay and the look before the index lock give the person the same sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyASignedCommitStays = (prepared) => `the commit ${prepared} is signed, ...`;
+/// ```
+pub(crate) fn why_a_signed_commit_stays(prepared: &str) -> String {
+    return format!(
+        "the commit {prepared} is signed, and a commit made again would have to be signed again by a program that may ask for a key"
+    );
 }
 
 /// What:
@@ -189,27 +244,14 @@ pub(crate) fn refusal_before_a_carry(
         let Some(parents) = parents_of(git, held.repository.as_path(), prepared.as_str()) else {
             return Some(format!("the commit {prepared} cannot be read"));
         };
-        let is_amend: bool = old_parents.as_ref() == Some(&parents);
-        let is_merge_conclusion: bool = parents.len() == 2
-            && !is_amend
-            && old_is_a_commit
-            && parents.first().map(String::as_str) == Some(held.old.as_str())
-            && base == held.old.as_str();
-        match parents.len() {
-            1 => {}
-            0 if !old_is_a_commit || is_amend => {}
-            0 => {
-                return Some(format!(
-                    "the commit {prepared} has no parent, so the branch it was made on was created while the lock stood"
-                ));
-            }
-            _ if is_amend => {}
-            _ if is_merge_conclusion => {}
-            many => {
-                return Some(format!(
-                    "the commit {prepared} has {many} parents, and a commit that concludes a merge cannot be carried onto another head"
-                ));
-            }
+        if let Err(because) = concludes_a_merge_or_why_it_stays(
+            held,
+            prepared,
+            &parents,
+            old_parents.as_deref(),
+            base,
+        ) {
+            return Some(because);
         }
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
             return Some(format!("the commit {prepared} cannot be read"));
@@ -218,9 +260,7 @@ pub(crate) fn refusal_before_a_carry(
             return Some(format!("the commit {prepared} cannot be read as a commit"));
         };
         if fields.is_signed() {
-            return Some(format!(
-                "the commit {prepared} is signed, and a commit made again would have to be signed again by a program that may ask for a key"
-            ));
+            return Some(why_a_signed_commit_stays(prepared));
         }
         // This commit would be written, so only the lock holder may decide it.
         return None;
