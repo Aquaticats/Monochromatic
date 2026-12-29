@@ -853,8 +853,7 @@ fn a_try_record_that_could_not_run_is_published_with_its_pause() {
     let (arrived, let_go, _left) = hold_the_look(start_point.as_str());
     let (release_start, _released_start): (ReleaseTheHold, Arc<AtomicBool>) =
         ReleaseTheHold::keeping(let_go);
-    let published_point: String =
-        after_a_try_record_is_published_point(common.as_path(), "topic");
+    let published_point: String = after_a_try_record_is_published_point(common.as_path(), "topic");
     let (published_reached, published_let_go) = hold_the_point(published_point.as_str());
     let (release_published, _released_published): (ReleaseTheHold, Arc<AtomicBool>) =
         ReleaseTheHold::keeping(published_let_go);
@@ -893,7 +892,10 @@ fn a_try_record_that_could_not_run_is_published_with_its_pause() {
         "the drain left the record pending instead of taking it before its pause"
     );
     let pause: Duration = pause.expect("the drain names the end of the pause");
-    assert!(pause > Duration::ZERO, "the pause is still ahead: {pause:?}");
+    assert!(
+        pause > Duration::ZERO,
+        "the pause is still ahead: {pause:?}"
+    );
     assert!(
         pause <= crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
         "the first pause is bounded by FIRST_PAUSE: {pause:?}"
