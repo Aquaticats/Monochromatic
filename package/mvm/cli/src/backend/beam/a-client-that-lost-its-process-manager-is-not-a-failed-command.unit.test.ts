@@ -268,6 +268,48 @@ await describe({
           },
         },),
         it({
+          name: 'ends 121 and says Beam took the spot machine back when its record says preempted',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             What the CLI set up for the run.
+             */
+            const {
+              state,
+              work,
+            } = await prepareRunCommitCase({
+              sandbox,
+              scenario: {
+                clientEndsWithGoneWords: {
+                  machineAfter: {
+                    stopReason: 'preempted',
+                    status: 'stopped',
+                  },
+                  whenCommandIncludes: RUN_COMMIT_MARKER,
+                },
+              },
+            },);
+            /**
+             The run's answer.
+             */
+            const result = await runCommit({
+              command: RUN_COMMIT_MARKER,
+              sandbox,
+              state,
+              work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+            expect(result.stderr,).toContain('mvm: the spot machine mvm-',);
+            expect(result.stderr,).toContain('on beam was taken back by Beam',);
+            /**
+             World after the run: no template was saved from the gone machine.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(Object.keys(world.machines,),).toEqual([],);
+            expect(Object.keys(world.templates ?? {},),).toEqual([],);
+          },
+        },),
+        it({
           name: 'ends 123 with the lost-connection sentence and saves no template when the machine still runs',
           fn: async () => {
             await using sandbox = await createSandbox({},);

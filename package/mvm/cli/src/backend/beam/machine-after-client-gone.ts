@@ -49,6 +49,12 @@ const STILL_RUNS_STATUSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The `stop_reason` of a spot machine Beam took back, as its listing with ended
+ machines holds it for the machines of 2026-12-28.
+ */
+const BEAM_PREEMPTED_REASON = 'preempted';
+
+/**
  Sentinel saying Beam gave no reason for the machine's end.
  */
 const NO_GONE_REASON: unique symbol = Symbol('NO_GONE_REASON: Beam gave no reason for the machine end',);
@@ -115,6 +121,8 @@ function beamMachineGoneReason(machine: BeamMachine,): RunCommitMachineGoneReaso
   const reason = reasonText.trim();
   if (reason === '')
     return NO_GONE_REASON;
+  if (reason === BEAM_PREEMPTED_REASON)
+    return { kind: 'spot-taken-back', };
   return {
     kind: 'because',
     words: `Beam reported ${maskBeamText(reason,)}`,

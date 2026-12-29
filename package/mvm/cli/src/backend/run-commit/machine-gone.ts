@@ -45,6 +45,15 @@ export type RunCommitMachineGoneReason =
     };
 
 /**
+ The names of the providers that take a spot machine back, by the provider word
+ a run names.
+ */
+const SPOT_PROVIDER_NAMES: Readonly<Record<string, string>> = {
+  aws: 'Amazon',
+  beam: 'Beam',
+};
+
+/**
  The line printed on standard error when a run gives up because its machine is
  gone.
 
@@ -75,7 +84,7 @@ export function runCommitMachineGoneSentence({
    */
   const tail = 'so the run cannot read the command\'s output or exit status any more; the command is lost with the machine';
   if (reason?.kind === 'spot-taken-back') {
-    return `mvm: the spot machine ${fullName} on ${provider} was taken back by Amazon, ${tail}`;
+    return `mvm: the spot machine ${fullName} on ${provider} was taken back by ${SPOT_PROVIDER_NAMES[provider] ?? provider}, ${tail}`;
   }
   if (reason?.kind === 'because') {
     return `mvm: the machine ${fullName} on ${provider} is gone because ${reason.words}, ${tail}`;

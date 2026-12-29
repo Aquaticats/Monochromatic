@@ -245,13 +245,13 @@ export function machineOfRecord({
     ? value.template
     : (((typeof spec.template) === 'string') ? spec.template : '');
   /**
-   Why Beam says the machine is in its state, from the record's error or
-   preemption reason field when it carries one.
+   Why Beam says the machine is in its state: `stop_reason` is `preempted` for a
+   spot machine Beam took back, `crash_reason` and `error` hold a sentence.
    */
   const reason = [
+    value.stop_reason,
+    value.crash_reason,
     value.error,
-    value.preemption_reason,
-    value.terminating_reason,
   ]
     .find(function nonEmptyText(candidate,): candidate is string {
       return ((typeof candidate) === 'string') && (candidate.trim() !== '');

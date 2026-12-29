@@ -5,9 +5,8 @@ source of the installed `beam-client` 0.2.245.
 A long `mvm --backend beam run-commit` run met the words three times in half an hour,
 each time some minutes after the first whole round of a long test run on a 16-vCPU,
 32-GiB spot machine.
-What is known about the three deaths is only what the first run's log kept;
-the other two logs were overwritten.
-This page does not name a cause for them.
+Beam took all three machines back:
+its own records of them say `stop_reason: preempted`.
 
 ## Symptom
 
@@ -162,14 +161,16 @@ or listed in `stopping`,
 no longer runs the command.
 A machine listed as `running` or `starting` still stands.
 
-Nothing in the source,
-the Beam documentation or the saved log shows which of these happened in the three 2026-12-28 runs.
-The saved log shows the client's failure lines after the command output,
-followed by mvm saving a template and successfully destroying the machine.
-It does not show whether the machine was preempted,
-whether its process manager stopped answering,
-or whether only the client's connection failed.
-No cause is claimed here for those three deaths.
+Beam keeps the records of ended machines,
+and they tell the three states apart afterwards.
+`beam --no-input vm list --all --json`,
+asked on 2026-12-28 at 20:43 local time,
+holds `stop_reason: preempted` and `last_exit_code: 562` for each of the three machines.
+The machine that was stopped by hand for the real run holds no `stop_reason` and `last_exit_code: 560`.
+The same list names 50 spot machines with `stop_reason: preempted`:
+half of them lived five minutes or less when Beam took them back,
+the longest 65 minutes.
+On 2026-12-28 (UTC) it was 10 of the 653 spot machines made that day.
 
 ## What mvm does now
 
@@ -181,8 +182,9 @@ on standard error and asks Beam once with `beam vm list` whether the machine sti
 - When Beam's listing no longer names the machine,
   or names it in a state other than `running` or `starting`,
   the run ends with status 121 and `runCommitMachineGoneSentence` naming the machine and provider.
-  When the machine record carries a reason in `error` or `preemption_reason`,
-  the sentence includes that reason with provider identifiers masked.
+  A record with `stop_reason: preempted` makes the sentence say that Beam took the spot machine back;
+  another reason in `stop_reason`,
+  `crash_reason` or `error` stands in the sentence with provider identifiers masked.
   No template is saved from a gone machine and no result file is pulled.
 - When the listing still names the machine as `running` or `starting`,
   the run ends with status 123 and `connectionBrokeWhileRunningSentence`,
@@ -263,9 +265,9 @@ and `mvm --backend beam list --prefix beam-gone` answered `no VM begins this rou
 - Reading the words anywhere in standard error.
   A command can print the same words itself;
   only text after the guest script's end marker belongs to the client.
-- Assuming a spot machine is always reclaimed when this happens.
-  The saved log does not show that,
-  and the listing can show the machine still running.
+- Assuming a spot machine was taken back whenever these lines come.
+  A machine stopped by hand ends the client with the same two lines;
+  only the machine's record tells them apart.
 
 ## Upstream filing decision
 

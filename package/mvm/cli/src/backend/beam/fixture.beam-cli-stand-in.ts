@@ -303,6 +303,7 @@ type StandInWorld = {
       readonly remove?: boolean;
       readonly status?: string;
       readonly error?: string;
+      readonly stopReason?: string;
     };
   };
   /**
@@ -1719,6 +1720,10 @@ async function vmExec({
      Reason the scenario leaves on the machine record.
      */
     const errorAfter = machineAfter?.error;
+    /**
+     Stop reason the scenario leaves on the machine record.
+     */
+    const stopReasonAfter = machineAfter?.stopReason;
     if (machineAfter !== undefined) {
       await editWorld(function changeMachineAfterClientGone(current,) {
         /**
@@ -1740,6 +1745,7 @@ async function vmExec({
             ...held,
             ...((statusAfter === undefined) ? {} : { status: statusAfter, }),
             ...((errorAfter === undefined) ? {} : { error: errorAfter, }),
+            ...((stopReasonAfter === undefined) ? {} : { stop_reason: stopReasonAfter, }),
           };
         }
         return {

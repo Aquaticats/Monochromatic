@@ -226,6 +226,7 @@ export type BeamWorld = {
       readonly remove?: boolean;
       readonly status?: string;
       readonly error?: string;
+      readonly stopReason?: string;
     };
   };
   /**
