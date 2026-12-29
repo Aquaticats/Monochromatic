@@ -44,6 +44,12 @@ and nobody waits for one.
   and the short rule checks of the package.
 - The run that a push to `main` starts by itself is the whole test.
   The session that landed the change watches it.
+- A newer push can replace the waiting run of a commit before any job starts,
+  so the session waits for the run covering its commit with
+  `node package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts --commit=<hash> --deadline-seconds=<n>`.
+- A commit wait passes over a cancelled covering run and names the run that replaced it,
+  waits while no covering run is listed yet,
+  and ends at its deadline naming the last cancelled run when no later run covers the commit.
 - When that run is red over the change,
   the session mends it at once and lands the mend the same way.
 - A release keeps its own tests before anything is published
