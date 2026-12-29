@@ -127,6 +127,14 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'clone_lines_guest_arm_tests',
     sourceFile: 'binary_zfs_clone_lines_guest_tests.rs',
   },
+  {
+    name: 'underlay_entry_immutable_guest_tests',
+    sourceFile: 'binary_zfs_underlay_entry_immutable_guest_tests.rs',
+  },
+  {
+    name: 'boot_unit_guest_tests',
+    sourceFile: 'binary_zfs_boot_unit_guest_tests.rs',
+  },
 ] as const;
 
 /**

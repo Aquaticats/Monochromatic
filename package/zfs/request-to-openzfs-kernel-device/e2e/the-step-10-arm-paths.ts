@@ -17,6 +17,14 @@ import {
   OPENZFS_PREFIX,
   STEP10_OPENZFS_PREBUILT,
 } from './the-guest-and-openzfs-paths.ts';
+import {
+  STEP19_CHECKOUT_PATH,
+  STEP19_KEY_UNIT,
+  STEP19_NESTED_DATASET,
+  STEP19_NESTED_MOUNTPOINT,
+  STEP19_NESTED_SLUG,
+  STEP19_UNDERLAY_ENTRY_FOLDER,
+} from './the-step-19-joined-module-paths.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The step 10 arm's own paths
@@ -233,6 +241,13 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_SWEEP_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SWEEP_POOL=${OTHER_GUEST_POOL}`,
     `CLI_GIT_ZFS_SWEEP_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_STEP19_CHECKOUT=${STEP19_CHECKOUT_PATH}`,
+    `CLI_GIT_ZFS_STEP19_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_STEP19_KEY_UNIT=${STEP19_KEY_UNIT}`,
+    `CLI_GIT_ZFS_STEP19_NESTED=${STEP19_NESTED_DATASET}`,
+    `CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT=${STEP19_NESTED_MOUNTPOINT}`,
+    `CLI_GIT_ZFS_STEP19_NESTED_SLUG=${STEP19_NESTED_SLUG}`,
+    `CLI_GIT_ZFS_STEP19_UNDERLAY=${STEP19_UNDERLAY_ENTRY_FOLDER}`,
     `CLI_GIT_ZFS_SWEEP_CHECKOUT=${OTHER_GUEST_SWEEP_CHECKOUT}`,
     `CLI_GIT_ZFS_UNMOUNT_GUEST=${hostname}`,
   ];
@@ -277,6 +292,18 @@ const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> 
   ],
   zfs_sanoid_coverage_guest: [
     'CLI_GIT_ZFS_SANOID_GUEST',
+  ],
+  underlay_entry_immutable_guest_tests: [
+    'CLI_GIT_ZFS_STEP19_GUEST',
+    'CLI_GIT_ZFS_STEP19_UNDERLAY',
+  ],
+  boot_unit_guest_tests: [
+    'CLI_GIT_ZFS_STEP19_GUEST',
+    'CLI_GIT_ZFS_STEP19_CHECKOUT',
+    'CLI_GIT_ZFS_STEP19_NESTED',
+    'CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT',
+    'CLI_GIT_ZFS_STEP19_NESTED_SLUG',
+    'CLI_GIT_ZFS_STEP19_KEY_UNIT',
   ],
   clone_facts_guest_arm_tests: [
     'CLI_GIT_ZFS_CLONE_FACTS_GUEST',
