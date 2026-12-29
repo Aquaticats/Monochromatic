@@ -1084,27 +1084,29 @@ fn a_typed_push_reconcile_head_main_conflict_from_a_detached_head_names_the_pres
     remove(&fixture);
 }
 
-/// When the destination branch does not exist locally,
-/// the report says that rather than that it moved.
+/// When the pushed branch has been deleted locally by the time the merge is published,
+/// the report says it does not exist rather than that it moved.
 #[test]
 fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
     let fixture = fixture("stack-branch-does-not-exist-locally");
-    let race = race(&fixture, 0);
-    git(
-        &fixture,
-        race.repo.as_path(),
-        &["switch", "--quiet", "--create", "feature"],
+    let race = a_branch_that_is_not_checked_out(&fixture, 0);
+    let hook: PathBuf = race.origin.join("hooks").join("pre-receive");
+    let script = format!(
+        "#!/bin/sh\n\
+         while read old_oid new_oid ref_name; do :; done\n\
+         if [ \"${{CLI_GIT_STACKED_PUSH-}}\" = 1 ]; then\n\
+         env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR /usr/bin/git -C '{}' update-ref -d refs/heads/feat/topic\n\
+         fi\n\
+         exit 0\n",
+        race.repo.display()
     );
-    commit(&fixture, race.repo.as_path(), "local.txt", "local side\n");
-    git(
-        &fixture,
-        race.repo.as_path(),
-        &["branch", "--quiet", "--delete", "--force", "main"],
-    );
+    std::fs::write(&hook, script).expect("hook source");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
     let observed = run_wrapped(
         &fixture,
         race.repo.as_path(),
-        &["push", "origin", "HEAD:main"],
+        &["push", "origin", "feat/topic"],
     );
     let stderr = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
@@ -1112,15 +1114,19 @@ fn a_typed_push_reconcile_names_a_branch_that_does_not_exist_locally() {
         stderr.contains("the branch does not exist"),
         "{stderr}"
     );
+    assert!(
+        stderr.contains("the merge is published"),
+        "{stderr}"
+    );
     let missing = run_direct(
         &fixture,
         race.repo.as_path(),
-        &["rev-parse", "--verify", "--quiet", "refs/heads/main"],
+        &["rev-parse", "--verify", "--quiet", "refs/heads/feat/topic"],
     );
-    assert_ne!(missing.code, Some(0), "no local main branch appears");
-    assert_eq!(
-        oid(&fixture, race.origin.as_path(), "refs/heads/main"),
-        oid(&fixture, race.repo.as_path(), "HEAD"),
+    assert_ne!(missing.code, Some(0), "no local feat/topic branch appears");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
         "the merge is published: {stderr}"
     );
     remove(&fixture);

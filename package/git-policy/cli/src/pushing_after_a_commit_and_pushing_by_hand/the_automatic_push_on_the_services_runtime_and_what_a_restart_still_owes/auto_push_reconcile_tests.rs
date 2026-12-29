@@ -1693,6 +1693,31 @@ fn a_branch_that_moved_after_the_landing_is_not_fast_forwarded() {
     remove(&s.root);
 }
 
+/// A branch that does not exist locally is named as missing.
+#[test]
+fn a_branch_that_does_not_exist_locally_is_named_as_missing() {
+    let s = scenario("ar-ref-missing");
+    advance_remote(&s, "a.txt", "remote\n");
+    let target = fetched_remote_tip(&s);
+    let landed = commit_local(&s, "b.txt", "local\n");
+    let result = await_it(
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_pushed_branch_advance::advance_pushed_branch_awaiting(
+            &push_git(&s.local),
+            Some("refs/heads/missing"),
+            &landed,
+            &target,
+            crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
+        ),
+    )
+    .expect("git");
+    let reason = match result {
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_pushed_branch_advance::Advanced::Not { reason } => reason,
+        _ => panic!("a missing branch is not moved"),
+    };
+    assert_eq!(reason, "the branch does not exist");
+    remove(&s.root);
+}
+
 /// A branch whose ref Git cannot lock is named as locked.
 #[test]
 fn a_locked_branch_reference_is_named_as_locked() {
@@ -1733,10 +1758,10 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
     let s = scenario("ar-branch-after-error");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let shim = s.root.join("git-without-worktree-listing");
+    let shim = s.root.join("git-removed-after-publish");
     std::fs::write(
         &shim,
-        "#!/bin/sh\nfor arg in \"$@\"; do if [ \"$arg\" = worktree ]; then echo 'worktree list refused' >&2; exit 128; fi; done\nexec /usr/bin/git \"$@\"\n",
+        "#!/bin/sh\nexec /usr/bin/git \"$@\"\n",
     )
     .expect("shim");
     #[cfg(unix)]
@@ -1744,6 +1769,7 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).expect("shim mode");
     }
+    let shim_for_removal = shim.clone();
     let mut git_for = push_git(&s.local);
     git_for.real_git = shim;
     let plan = Reconcile {
@@ -1764,6 +1790,7 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
     let mut push_merge = |destination: &Destination, merge_oid: &str| -> Result<PushAttempt, SingleFlightError> {
         let spec = format!("{merge_oid}:{}", destination.merge_ref);
         git(&s.local, &["push", "--quiet", "origin", &spec]);
+        std::fs::remove_file(&shim_for_removal).expect("the Git program is gone after the publish");
         return Ok(PushAttempt {
             exit_code: 0,
             signal: None,
@@ -1787,12 +1814,11 @@ fn an_error_behind_a_published_merge_names_the_branch_after_it() {
     );
     assert!(attempt.output.contains("was published"), "{}", attempt.output);
     assert!(
-        attempt.output.contains("worktree list refused"),
+        attempt.output.contains("could not be started"),
         "{}",
         attempt.output
     );
     assert_eq!(text_of(&s.local, &["rev-parse", "HEAD"]), landed);
-    let _ = std::fs::remove_file(&shim);
     remove(&s.root);
 }
 
