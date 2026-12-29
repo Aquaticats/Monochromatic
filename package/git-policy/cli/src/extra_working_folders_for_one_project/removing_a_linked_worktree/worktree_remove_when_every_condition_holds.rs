@@ -211,14 +211,6 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
-    // What: the hold that pauses the service's copy of this worktree between its package folders.
-    // Why:  the removal keeps it until it returns, so the copy starts no further folder and holds no file open there,
-    //       and the kernel drops it when the removal process ends.
-    let _copy_pause: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause =
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(
-            request.common_dir,
-            target,
-        );
     if !request.plan.force
         && let Some(outcome) =
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_resume::resume_a_recorded_plain_removal(request)

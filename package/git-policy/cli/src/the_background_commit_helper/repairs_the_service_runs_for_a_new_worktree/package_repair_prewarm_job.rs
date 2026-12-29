@@ -123,6 +123,18 @@ const PROGRAM: &str = "cargo";
 ///  so this pause wakes it at the same pace and costs no folder while the removal waits.
 const COPY_PAUSED_LOOK_PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
 
+/// How long one filling stays paused before it goes back to the queue.
+///  Why a bound:
+///  a removal a person stopped (`Ctrl+Z`) keeps its hold for as long as it stands,
+///  and nothing in this program waits without an end.
+///  Why this long:
+///  a removal may use its whole `OWN_SERVICE_RELINK_WAIT` before it begins,
+///  and the longest removal measured on 2026-12-29 took 9,841 ms,
+///  so four of those waits leave a removal at work three of them for its own steps.
+const COPY_PAUSE_LONGEST: std::time::Duration =
+    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OWN_SERVICE_RELINK_WAIT
+        .saturating_mul(4);
+
 /// What:
 ///  The claimed record of this filling,
 ///  opened once before its folders begin,
@@ -143,20 +155,29 @@ fn the_claim_holding_the_filling(item: &WorkItem) -> Option<std::fs::File> {
 ///  is refused or dies,
 ///  so the copy starts no further folder and holds no file open in the worktree while the removal looks,
 ///  and goes on where it paused when the kernel drops that hold.
-async fn wait_while_a_removal_pauses_the_copy(claim: Option<&std::fs::File>) {
+///  The answer is `false` when the hold outlasted `longest`,
+///  so the caller gives the filling back to the queue instead of waiting on.
+async fn wait_while_a_removal_pauses_the_copy(
+    claim: Option<&std::fs::File>,
+    longest: std::time::Duration,
+) -> bool {
     let Some(file) = claim else {
-        return;
+        return true;
     };
+    let began: std::time::Instant = std::time::Instant::now();
     loop {
         match file.try_lock_shared() {
             Ok(()) => {
                 let _released = file.unlock();
-                return;
+                return true;
             }
             Err(std::fs::TryLockError::WouldBlock) => {
+                if began.elapsed() >= longest {
+                    return false;
+                }
                 tokio::time::sleep(COPY_PAUSED_LOOK_PAUSE).await;
             }
-            Err(std::fs::TryLockError::Error(_)) => return,
+            Err(std::fs::TryLockError::Error(_)) => return true,
         }
     }
 }
@@ -358,7 +379,15 @@ pub(crate) async fn prewarm_awaiting_with(
     let mut source_stale: bool = false;
     let claim: Option<std::fs::File> = the_claim_holding_the_filling(item);
     for entry in &entries {
-        wait_while_a_removal_pauses_the_copy(claim.as_ref()).await;
+        // What: a filling whose worktree a removal still holds after the bound keeps its record pending for a later round.
+        // Why:  the folders filled so far are kept by that round, and this one gives the worktree's turn back.
+        if !wait_while_a_removal_pauses_the_copy(claim.as_ref(), COPY_PAUSE_LONGEST).await {
+            return Verdict::Retry(format!(
+                "a removal of {} still holds this filling's record after {} s, so a later round fills the rest",
+                item.repository.display(),
+                COPY_PAUSE_LONGEST.as_secs()
+            ));
+        }
         // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
         //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
         //  left exactly as it is, and the folder that removal freed is not put back.

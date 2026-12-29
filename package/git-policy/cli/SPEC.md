@@ -5846,7 +5846,10 @@ Before every workspace the filling also checks the kernel lock a removal of the 
 and while it is held the filling waits without starting the next package folder or holding a file open in the worktree,
 so a removal waiting for the wrapper's own service finds no process of the copy and goes on;
 the lock goes with the removal's process,
-so a refused or killed removal leaves the copy to go on where it paused
+so a refused or killed removal leaves the copy to go on where it paused,
+and a hold that outlasts `COPY_PAUSE_LONGEST`,
+as that of a removal a person stopped does,
+gives the filling back to the queue for a later round
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`,
 `src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`).
 The filling also holds its worktree's turn while it runs,
