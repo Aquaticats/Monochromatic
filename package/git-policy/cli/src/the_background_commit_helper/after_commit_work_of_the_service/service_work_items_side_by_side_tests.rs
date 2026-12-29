@@ -627,7 +627,7 @@ fn plant_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
 }
 
@@ -1060,7 +1060,7 @@ fn plant_a_big_trash_item(
             kept: false,
             copied_git: None,
             inherited: 0,
-            written: Some(0),
+            written_indices: Vec::new(),
         };
     let item: WorkItem = WorkItem {
         kind: WorkKind::Trash,

@@ -5,12 +5,13 @@
 //!  so Git's list of ignored entries names the whole `.claude/` directory
 //!  and the landed sweep would call the worktree clean and delete the only copy of those files.
 //!  A manifest entry the manifest counts as inherited is old trash the add took from its source,
-//!  while every other entry is a writer's file or an entry of a manifest from before the count existed,
-//!  so both shapes must keep the worktree and only the writer's entry is named.
+//!  while the entries its written list names are a writer's files,
+//!  and a manifest from before that record holds nobody's file,
+//!  so only the writer's entries keep the worktree and are named.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! plantTrash(worktree, ['d0', 'd1', 'd2'], 'w1');
+//! plantTrash(worktree, ['d0', 'd1', 'd2'], 'w2');
 //! const alone = ignoredEntriesAloneHere(git, worktree, admin, main, noSnapshot);
 //! expect(alone.shown).toEqual([`.claude/cli-git-trash/${name}/d2`]);
 //! ```
@@ -160,7 +161,7 @@ fn a_writer_file_in_a_kept_trash_is_named_and_its_leave_outs_are_not() {
         .expect("the fixture root")
         .to_path_buf();
     let name: String = "ab".repeat(20);
-    let trash: PathBuf = plant_kept_trash(ignored.worktree.as_path(), name.as_str(), ";w1");
+    let trash: PathBuf = plant_kept_trash(ignored.worktree.as_path(), name.as_str(), ";w2");
     let alone: AloneHere = ignored_entries_alone_here(
         &git_context(),
         ignored.worktree.as_path(),
@@ -215,6 +216,7 @@ fn plant_trash_with_written_entries(
     written: &[usize],
 ) -> PathBuf {
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(name);
+    std::fs::create_dir_all(trash.as_path()).expect("the trash folder");
     let mut entries: Vec<ObjectId> = Vec::new();
     for index in 0..3 {
         let entry: PathBuf = trash.join(entry_name(index));

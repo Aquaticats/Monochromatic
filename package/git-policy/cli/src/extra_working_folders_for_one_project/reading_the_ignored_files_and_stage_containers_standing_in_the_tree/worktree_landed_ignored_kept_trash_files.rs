@@ -7,8 +7,13 @@
 //!  and the landed sweep would call the worktree clean and delete the only copy of those files.
 //!  Each trash's own manifest says which of its entries are old trash the add took from its source
 //!  (`inherited`),
-//!  which trailing entries a writer made (`written`),
-//!  and a manifest from before the writer count existed keeps every entry past its inherited prefix.
+//!  and which entries a writer made,
+//!  by their indices (`writtenIndices`);
+//!  a manifest from before that record holds nobody's file because no release before it set a writer's file aside.
+//!  A trash folder whose manifest is missing,
+//!  unreadable or damaged proves nothing and names no entry,
+//!  so the sweep treats it as it did before the record existed;
+//!  the unaccounted-trash notice already names that folder to the person.
 //!  Reading only the manifest costs one small file per trash,
 //!  and one failed lookup when the worktree has no trash parent.
 //!
@@ -79,41 +84,32 @@ use std::path::{
 const SHOWN_WRITTEN_NAMES: usize = 3;
 
 /// What:
-///  The indices of the manifest's entries that may be a writer's file.
+///  The indices of the manifest's entries that a writer made.
 /// Why:
-///   A manifest that records `written` names its last `written` entries,
-///  while one from before that count cannot tell a writer's entry from the add's own,
-///  so every entry past `inherited` is kept and the worktree errs toward keeping the file.
+///  A manifest that records its written entries names them by index,
+///  so a leave-out moved behind a writer's file does not shift which entries are named.
+///  A manifest from before this record decodes to an empty list and keeps nobody's file,
+///  because release 0.6.1-alpha.150 never set a writer's file aside (`git grep 'while the worktree was still being made' monochromatic-git-policy-cli-v0.6.1-alpha.150` finds nothing),
+///  so every entry its manifest lists is the add's own leave-out or old trash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const start = manifest.written === undefined ? manifest.inherited : manifest.entries.length - manifest.written;
-/// return Array.from({ length: manifest.entries.length - start }, (_, i) => start + i);
+/// return manifest.writtenIndices;
 /// ```
 fn written_entry_indices(manifest: &TrashManifest) -> Vec<usize> {
-    let count: usize = manifest.entries.len();
-    // What: `min` clamps the recorded inherited count to the entries the manifest actually lists.
-    // Why:  a damaged manifest must not read past its entries.
-    let inherited: usize = manifest.inherited.min(count);
-    let start: usize = match manifest.written {
-        Some(written) => {
-            // What: the trailing entries the count names, clamped to the entries past `inherited`.
-            // Why:  a manifest cannot make a writer entry out of one the source carried as inherited trash.
-            let kept: usize = written.min(count.saturating_sub(inherited));
-            count.saturating_sub(kept)
-        }
-        None => inherited,
-    };
-    return (start..count).collect();
+    return manifest.written_indices.clone();
 }
 
 /// What:
 ///  The entries under `worktree`'s trash parent that stand there now,
 ///  are not counted as inherited,
-///  and are a writer's file or an entry of a manifest from before the writer count.
+///  and are named by the manifest as a writer's entries.
 /// Why:
 ///   A removed entry is no work left in the worktree,
 ///  so an entry the person already took away is not named and does not keep it.
+///  A trash folder whose manifest is missing,
+///  unreadable or damaged proves nothing and is skipped,
+///  as before the written record existed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

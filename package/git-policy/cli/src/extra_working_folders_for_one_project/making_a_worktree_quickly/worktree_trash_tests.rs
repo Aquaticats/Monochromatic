@@ -178,7 +178,7 @@ fn plant_trash(
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
 }
 
@@ -719,7 +719,7 @@ fn the_handler_empties_only_the_trash_it_is_told_about() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         empty_trash(&item_of(worktree.as_path(), git_dir.as_path(), &absent)),
@@ -1385,7 +1385,7 @@ fn a_second_trash_is_told_apart_by_the_manifests_when_the_leave_out_reopens() {
             birth: None,
         }),
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(
         stage.as_path(),

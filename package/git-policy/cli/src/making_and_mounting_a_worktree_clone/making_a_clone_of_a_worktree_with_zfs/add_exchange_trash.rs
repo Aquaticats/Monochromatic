@@ -95,7 +95,7 @@ pub(crate) fn make_a_trash(
         kept: true,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     });
 }
 

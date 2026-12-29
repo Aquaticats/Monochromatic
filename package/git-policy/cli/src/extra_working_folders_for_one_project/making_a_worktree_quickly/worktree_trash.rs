@@ -366,6 +366,14 @@ fn prune_snapshot_with(
                     Some(was) => {
                         finished.kept = was.kept;
                         finished.copied_git = was.copied_git;
+                        // What: the written entry indices go on with the entries they name.
+                        // Why:  the repeated add appends behind the entries it reopened, so each recorded index still names its writer's file.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // finished.writtenIndices = was.writtenIndices;
+                        // ```
+                        finished.written_indices = was.written_indices.clone();
                         finished.inherited = if was.inherited == was.entries.len() {
                             was.inherited.saturating_add(inherited_into_trash)
                         } else {

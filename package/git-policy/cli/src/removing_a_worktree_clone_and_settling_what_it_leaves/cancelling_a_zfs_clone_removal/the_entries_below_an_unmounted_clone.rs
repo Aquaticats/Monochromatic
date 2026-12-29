@@ -223,7 +223,7 @@ pub(crate) fn set_aside_entries_below_unmounted_clone(
         kept: true,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     if let Err(said) = worktree_trash_own_manifest::write(checkout, &manifest) {
         let _removed = std::fs::remove_dir(kept.as_path());

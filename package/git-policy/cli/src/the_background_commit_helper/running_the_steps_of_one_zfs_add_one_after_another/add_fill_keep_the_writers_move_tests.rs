@@ -36,7 +36,7 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves_t
         kept: true,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     let Ok(mut chain) = DirectoryChain::new(&opened) else {
         panic!("the clone root is walked");
@@ -69,8 +69,8 @@ fn a_path_gone_between_the_list_and_the_move_is_passed_over_and_the_next_moves_t
     let manifest_text: String =
         std::fs::read_to_string(trash_path.join(".manifest")).expect("the trash's manifest");
     assert!(
-        manifest_text.split(';').any(|part| return part == "w1"),
-        "the manifest marks the moved path as a writer's: {manifest_text}"
+        manifest_text.split(';').any(|part| return part == "w0"),
+        "the manifest names the moved path's entry as a writer's: {manifest_text}"
     );
     remove(root.as_path());
 }

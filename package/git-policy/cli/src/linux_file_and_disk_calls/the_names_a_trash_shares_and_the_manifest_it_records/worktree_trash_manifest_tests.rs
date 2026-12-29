@@ -32,7 +32,7 @@ fn a_manifest_round_trips_through_its_text() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -51,7 +51,7 @@ fn a_manifest_without_entries_round_trips() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -167,7 +167,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         kept: true,
         copied_git: Some(identity(14)),
         inherited: 1,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         TrashManifest::decode(name.as_str(), manifest.encode().as_str()),
@@ -183,7 +183,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
             kept: false,
             copied_git: None,
             inherited: 0,
-            written: None,
+            written_indices: Vec::new(),
         })
     );
     let doubled: String = format!(
@@ -222,7 +222,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: true,
         copied_git: Some(identity(24)),
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert!(
         kept.removal_targets().is_empty(),
@@ -235,7 +235,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: false,
         copied_git: Some(identity(24)),
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         emptied.removal_targets(),
@@ -252,7 +252,7 @@ fn the_removal_targets_follow_whether_the_trash_is_kept() {
         kept: true,
         copied_git: Some(identity(24)),
         inherited: 1,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert_eq!(
         inherited.removal_targets(),

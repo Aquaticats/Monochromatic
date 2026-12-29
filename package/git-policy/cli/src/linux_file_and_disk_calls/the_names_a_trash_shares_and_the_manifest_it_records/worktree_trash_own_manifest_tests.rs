@@ -77,7 +77,7 @@ fn planted(
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
 }
 
@@ -164,7 +164,7 @@ fn a_manifest_that_is_not_the_trashs_own_proves_nothing() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     write(root.as_path(), &forged).expect("the file is written");
     assert_eq!(
@@ -319,7 +319,7 @@ fn a_root_without_that_trash_answers_nothing() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     assert!(
         write(root.as_path(), &manifest).is_err(),

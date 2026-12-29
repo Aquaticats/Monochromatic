@@ -608,7 +608,7 @@ fn a_manifest_naming_another_trash_keeps_its_file_and_the_trash() {
         kept: false,
         copied_git: None,
         inherited: 0,
-        written: Some(0),
+        written_indices: Vec::new(),
     };
     let file: PathBuf = worktree
         .join(TRASH_PARENT)
