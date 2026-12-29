@@ -221,7 +221,21 @@ pub(crate) fn queue_a_try_again(
         tries,
         transport: false,
     };
+    #[cfg(test)]
+    {
+        // What: the point a control holds before this try's record is written.
+        // Why: a second look can then write its record first and show whether two pending records stand.
+        let held_point: String = before_a_try_record_is_written_point(common_dir, slot);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+    }
     let _enqueued: Result<Enqueued, String> = enqueue(work.as_path(), &item);
+    #[cfg(test)]
+    {
+        // What: the point a control holds after the record is published and before its pause is stamped.
+        // Why: a drain that reads the record here takes a pause meant to wait as already due.
+        let held_point: String = after_a_try_record_is_published_point(common_dir, slot);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+    }
     if error {
         let pause = crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before(
             tries,
@@ -233,6 +247,28 @@ pub(crate) fn queue_a_try_again(
                 file.set_modified(std::time::SystemTime::now() + pause);
         }
     }
+}
+
+/// The fault point a control holds before an unfinished-add try record is written.
+/// Why:
+///  Two looks that both pass the pending check are held here to show whether the second record is refused.
+#[cfg(test)]
+pub(crate) fn before_a_try_record_is_written_point(
+    common_dir: &Path,
+    slot: &str,
+) -> String {
+    return format!("before-a-try-record-is-written:{}:{slot}", common_dir.display());
+}
+
+/// The fault point a control holds after an unfinished-add try record is published and before its pause is set.
+/// Why:
+///  A drain that looks here sees the record's pause as not yet written.
+#[cfg(test)]
+pub(crate) fn after_a_try_record_is_published_point(
+    common_dir: &Path,
+    slot: &str,
+) -> String {
+    return format!("after-a-try-record-is-published:{}:{slot}", common_dir.display());
 }
 
 /// What:
