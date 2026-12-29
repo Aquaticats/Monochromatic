@@ -326,6 +326,13 @@ fn verify_the_unit_files(plan: &[InstalledUnitFile]) {
             // and the offline verifier reads files alone, so its one line names
             // the unit the running manager does resolve.
             for line in answer.said.lines().filter(|line| return !line.is_empty()) {
+                // A newer systemd on a GitHub runner warns about removed options in vendor units it reads;
+                // only lines about this plan's own failure belong to the offline limit of the pair.
+                if line.contains(": Support for option ")
+                    && line.contains(" has been removed and it is ignored")
+                {
+                    continue;
+                }
                 assert!(
                     line.contains(mount_unit.as_str()),
                     "`systemd-analyze verify {text}` said `{line}`, which names no missing mount unit of the pair"

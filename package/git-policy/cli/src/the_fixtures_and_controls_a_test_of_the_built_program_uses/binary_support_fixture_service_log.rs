@@ -14,8 +14,12 @@
 //! the thread then ends,
 //! and `kept_stderr_pipe` answers a channel that says so.
 //! A read that decides anything waits for that event first
-//! (`end_the_pressure` does);
-//! a line in the log is never what a control's verdict rests on.
+//! (`end_the_pressure` does),
+//! or,
+//! while the service goes on,
+//! for the words it decides on
+//! (`service_log_once_it_says`);
+//! a single read of the log is never what a control's verdict rests on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -126,4 +130,37 @@ pub fn service_log(root: &Path) -> String {
         kept.len(),
         String::from_utf8_lossy(kept.as_slice())
     );
+}
+
+/// How long a look at the log rests before the next one.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// What:
+///  The service log under `root` once it holds `words`,
+///  or what it holds when `patience` is over.
+/// Why:
+///  The copy of the service's words runs on a thread of its own,
+///  so a control that reads the file once,
+///  right after an answer of the service,
+///  can read it before that thread has written the line it looks for:
+///  with two tests for each processor such a control was red once at GitHub.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const log = await serviceLogOnceItSays(root, 'framing newline', PATIENCE); expect(log).toContain('framing newline');
+/// ```
+pub fn service_log_once_it_says(
+    root: &Path,
+    words: &str,
+    patience: std::time::Duration,
+) -> String {
+    let path: std::path::PathBuf = root.join(SERVICE_LOG_FILE);
+    let began: std::time::Instant = std::time::Instant::now();
+    loop {
+        let said: String = std::fs::read_to_string(path.as_path()).unwrap_or_default();
+        if said.contains(words) || began.elapsed() >= patience {
+            return said;
+        }
+        std::thread::sleep(LOOK_EVERY);
+    }
 }

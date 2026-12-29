@@ -3413,6 +3413,12 @@ which are the one test `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
 `pants --no-pantsd run //package/git-policy/cli:e2e.zfs-step-21-arms` runs this driver in a throwaway guest,
 and a round that needs these arms runs that task rather than the file by hand.
+The `zfs_step_21_guest` module is also selected by the joined add suite,
+so `.github/workflows/git-wrapper-zfs-worktree-tests.yml` runs it on its own fresh runner with
+`suite-only=zfs_step_21_guest` or `suite-only=joined-modules`;
+that share prepares Node and pnpm,
+the Rust toolchain and the `zfsstep21` pool itself,
+and this driver stays as the manual route for the whole lifecycle.
 
 The arms add worktrees on the step 19 design's layout,
 which the guest makes rather than finds because the owner's migration has not run,

@@ -36,14 +36,79 @@ import { join, } from 'node:path';
  The shared lowest disk weight of `package/container-limit/core`, loaded at run time because this package's TypeScript
  project holds only its own files (its `rootDir` is the package directory), as `build-gate-image.ts` loads its bounds.
  */
-const { diskWeightArguments, } = await import(
+type DiskWeightModule = {
+  readonly diskWeightArguments: () => readonly string[];
+};
+
+/**
+ Whether a value is a plain record, so its named fields can be read without a type assertion.
+
+ @param value - the loaded value to inspect
+
+ @returns whether the value holds named fields
+
+ @example
+ ```ts
+ isRecord(value); // true
+ ```
+ */
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ The loaded disk weight module checked against its expected shape.
+
+ @param value - what the dynamic import answered
+
+ @returns the checked module
+
+ @throws Error when the module exports no diskWeightArguments function
+
+ @example
+ ```ts
+ const module = diskWeightModuleOf(loaded);
+ ```
+ */
+function diskWeightModuleOf(value: unknown,): DiskWeightModule {
+  if ((!isRecord(value,)) || ((typeof value.diskWeightArguments) !== 'function'))
+    throw new Error('the container limit module exports no diskWeightArguments',);
+  /**
+   The builder function read out of the loaded module.
+   */
+  const loaded = value.diskWeightArguments;
+  return {
+    diskWeightArguments: function diskWeightWords(): readonly string[] {
+      /**
+       What the builder answered, checked as a word list before use.
+       */
+      const words: unknown = Reflect.apply(
+        loaded,
+        undefined,
+        [],
+      );
+      if (!Array.isArray(words,))
+        throw new Error('diskWeightArguments answered no word list',);
+      return words.filter(function isWord(word: unknown,): word is string {
+        return (typeof word) === 'string';
+      },);
+    },
+  };
+}
+
+/**
+ What the dynamic import of the container limit module answered.
+ */
+const loadedDiskWeights: unknown = await import(
   new URL(
     '../../../container-limit/core/src/index.ts',
     import.meta.url,
   ).href,
-) as {
-  readonly diskWeightArguments: () => readonly string[];
-};
+);
+/**
+ The shared disk weight argument builder of `package/container-limit/core`.
+ */
+const { diskWeightArguments, } = diskWeightModuleOf(loadedDiskWeights,);
 
 //region Where the build and the guest copies live
 
@@ -145,6 +210,7 @@ export type ZfsAddTestsBuildFile = {
  Every file pushed into a guest for the prebuilt add tests.
 
  @param buildDirectory - host folder the `zfs-add-build` step wrote
+ 
  @param guestFolder - guest folder that holds the installed build
 
  @returns each local path, its shared upload name and its installed guest path
@@ -163,7 +229,10 @@ export function zfsAddTestsBuildFiles({
 }): readonly ZfsAddTestsBuildFile[] {
   return [
     {
-      localPath: join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,),
+      localPath: join(
+        buildDirectory,
+        ZFS_ADD_TESTS_ARCHIVE_NAME,
+      ),
       sharedName: ZFS_ADD_TESTS_ARCHIVE_NAME,
       guestPath: `${guestFolder}/${ZFS_ADD_TESTS_ARCHIVE_NAME}`,
     },
@@ -205,12 +274,17 @@ export function zfsAddTestsBuildFiles({
  @returns the first executable's path
 
  @throws Error naming the missing executable when no directory on the path holds it
+ 
+ @example
+ ```ts
+ cargoNextestOnPath();
+ ```
  */
-export function cargoNextestOnPath(path: string | undefined,): string {
+export function cargoNextestOnPath(path: string = '',): string {
   /**
    Every directory the path names, skipping empty entries.
    */
-  const directories = (path ?? '')
+  const directories = path
     .split(':',)
     .filter(function nonEmpty(directory: string,): boolean {
       return directory.length > 0;
@@ -239,6 +313,11 @@ export function cargoNextestOnPath(path: string | undefined,): string {
  @returns its lowercase hexadecimal SHA-256 digest
 
  @throws Error when the file cannot be opened or read
+ 
+ @example
+ ```ts
+ sha256OfFile();
+ ```
  */
 export function sha256OfFile(path: string,): string {
   /**
@@ -270,7 +349,10 @@ export function sha256OfFile(path: string,): string {
       );
       if (taken === 0)
         break;
-      hash.update(block.subarray(0, taken,),);
+      hash.update(block.subarray(
+        0,
+        taken,
+      ),);
     }
   }
   finally {
@@ -285,6 +367,11 @@ export function sha256OfFile(path: string,): string {
  @param buildDirectory - host folder the `zfs-add-build` step wrote
 
  @throws Error naming the first missing file and the step that writes it
+ 
+ @example
+ ```ts
+ requireCompleteZfsAddTestsBuild();
+ ```
  */
 export function requireCompleteZfsAddTestsBuild(buildDirectory: string,): void {
   for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
@@ -296,11 +383,17 @@ export function requireCompleteZfsAddTestsBuild(buildDirectory: string,): void {
   /**
    The archive must hold bytes, because nextest refuses an empty archive and a build that wrote nothing must be named.
    */
-  const archiveBytes = statSync(join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,),)
+  const archiveBytes = statSync(join(
+    buildDirectory,
+    ZFS_ADD_TESTS_ARCHIVE_NAME,
+  ),)
     .size;
   if (archiveBytes === 0)
     throw new Error(
-      `the add tests archive '${join(buildDirectory, ZFS_ADD_TESTS_ARCHIVE_NAME,)}' is empty: run the 'zfs-add-build' step again with --add-tests-build-dir '${buildDirectory}'`,
+      `the add tests archive '${join(
+        buildDirectory,
+        ZFS_ADD_TESTS_ARCHIVE_NAME,
+      )}' is empty: run the 'zfs-add-build' step again with --add-tests-build-dir '${buildDirectory}'`,
     );
 }
 
@@ -316,6 +409,11 @@ export function requireCompleteZfsAddTestsBuild(buildDirectory: string,): void {
  The archive holds the `native_binary` test binary and the wrapper binary it starts through `NEXTEST_BIN_EXE_`.
 
  @returns the script text passed to the container's `sh -ec`
+ 
+ @example
+ ```ts
+ zfsAddTestsBuildContainerScript();
+ ```
  */
 export function zfsAddTestsBuildContainerScript(): string {
   return [
@@ -333,11 +431,19 @@ export function zfsAddTestsBuildContainerScript(): string {
  The `podman run` arguments that build the wrapper and its add tests in the Ubuntu 24.04 container.
 
  @param buildDirectory - host build folder mounted writable at `/add-tests-build`
+ 
  @param repositoryRoot - repository checkout mounted read-only at `/source`
+ 
  @param rustSysroot - host Rust toolchain mounted read-only at `/opt/rust-toolchain`
+ 
  @param image - the container image whose glibc floor the binary links against
 
  @returns the arguments after `podman`
+ 
+ @example
+ ```ts
+ zfsAddTestsBuildContainerArguments();
+ ```
  */
 export function zfsAddTestsBuildContainerArguments({
   buildDirectory,
@@ -385,6 +491,11 @@ export function zfsAddTestsBuildContainerArguments({
  The caller compares the trimmed answer with the host archive's SHA-256 digest; an empty answer sends the install.
 
  @returns the script for the guest command
+ 
+ @example
+ ```ts
+ zfsAddTestsGuestInstalledDigestScript();
+ ```
  */
 export function zfsAddTestsGuestInstalledDigestScript(): string {
   return `if test -f ${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_DIGEST_NAME}; then cat ${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_DIGEST_NAME}; fi`;
@@ -395,10 +506,17 @@ export function zfsAddTestsGuestInstalledDigestScript(): string {
  digest, and publish the marker last.
 
  @param pushedFolder - the folder inside the guest that holds the files the backend pushed
+ 
  @param digest - the host archive's SHA-256 hex digest
+ 
  @param guestFolder - guest folder that holds the installed build
 
  @returns the shell lines for the guest script
+ 
+ @example
+ ```ts
+ zfsAddTestsGuestInstallLines();
+ ```
  */
 export function zfsAddTestsGuestInstallLines({
   pushedFolder,

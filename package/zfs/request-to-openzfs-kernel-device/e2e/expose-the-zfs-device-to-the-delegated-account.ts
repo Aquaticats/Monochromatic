@@ -26,7 +26,7 @@ export type UbuntuGuestZfsDeviceOptions = {
 /**
  The shell lines that check the ZFS device exists and give it the mode the OpenZFS udev rule gives it.
 
- @param options - the device path, defaulting to {@link GUEST_ZFS_DEVICE_PATH}
+ @param devicePath - the device path, defaulting to {@link GUEST_ZFS_DEVICE_PATH}
 
  @returns shell lines for the guest script after the modules are loaded
 

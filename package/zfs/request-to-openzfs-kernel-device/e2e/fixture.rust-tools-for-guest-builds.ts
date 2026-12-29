@@ -97,7 +97,11 @@ export function guestRustInstallScript({
     ...devToolsMarkerLines({ root: devToolsRoot, }),
     `if dev_tools_has rust ${RUST_TOOLCHAIN}; then`,
     '  dev_tools_record_used rust',
-    ...devToolsLinkToolchainLines({ accountHome: rootDirectory, root: devToolsRoot, toolchain: RUST_TOOLCHAIN, },),
+    ...devToolsLinkToolchainLines({
+      accountHome: rootDirectory,
+      root: devToolsRoot,
+      toolchain: RUST_TOOLCHAIN,
+    },),
     `  ln --force --symbolic ${devToolsRoot}/rustup-cargo/bin/rustup ${rootDirectory}/.cargo/bin/rustup`,
     'else',
     `  if test ! -x ${rootDirectory}/.cargo/bin/cargo; then`,
@@ -138,7 +142,9 @@ export function guestRustInstallScript({
  Shell lines one guest account runs to link its Cargo bin folder to the image's
  shared Rust toolchain and cargo-nextest without writing into the image.
 
- @param options - the account home and the image folder
+ @param accountHome - the account home whose Cargo bin folder links the tools
+
+ @param devToolsRoot - folder the image keeps its shared tools in
 
  @returns POSIX shell lines, leaving `account_rustup_home` set
 
@@ -158,7 +164,11 @@ export function guestRustAccountEnvironmentLines({
     ...devToolsMarkerLines({ root: devToolsRoot, }),
     `if dev_tools_has rust ${RUST_TOOLCHAIN}; then`,
     '  dev_tools_record_used rust',
-    ...devToolsLinkToolchainLines({ accountHome, root: devToolsRoot, toolchain: RUST_TOOLCHAIN, },),
+    ...devToolsLinkToolchainLines({
+      accountHome,
+      root: devToolsRoot,
+      toolchain: RUST_TOOLCHAIN,
+    },),
     `  mkdir --parents ${accountHome}/.cargo/bin`,
     `  ln --force --symbolic ${devToolsRoot}/rustup-cargo/bin/rustup ${accountHome}/.cargo/bin/rustup`,
     'fi',

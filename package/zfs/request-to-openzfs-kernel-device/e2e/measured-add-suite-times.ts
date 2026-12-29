@@ -205,6 +205,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'zfs_removal_refusal_guest': 2.013,
   'zfs_removal_slot_unmount_guest': 20.514,
   'zfs_sanoid_coverage_guest': 11.388,
+  'the_step_21_guest_arms': 13.12,
   'zfs_unmount_guest': 1.665,
   'zfs_unmount_guest_handle_child': 0.005,
   'zfs_unmount_guest_handle_round_trip': 0.027,

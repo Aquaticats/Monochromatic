@@ -6,14 +6,15 @@
  */
 
 import {
-  chmodSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+  chmod,
+  mkdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { createHash, } from 'node:crypto';
-import { spawnSync, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { join, } from 'node:path';
 
 import type {
@@ -28,29 +29,57 @@ import {
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
 
-/** The kernel release the stand-in `uname` answers with, which is Beam's image release. */
+/**
+ The kernel release the stand-in `uname` answers with, which is Beam's image release.
+ */
 export const KERNEL_RELEASE = '6.18.64';
 
-/** The bytes the stand-in `curl` writes for a kernel tarball. */
+/**
+ The bytes the stand-in `curl` writes for a kernel tarball.
+ */
 export const KERNEL_TARBALL_BYTES = 'kernel-tarball-bytes-for-the-check';
 
-/** The bytes the stand-in `curl` writes for an OpenZFS tarball. */
+/**
+ The bytes the stand-in `curl` writes for an OpenZFS tarball.
+ */
 export const OPENZFS_TARBALL_BYTES = 'openzfs-tarball-bytes-for-the-check';
 
-/** The sha256 of the stand-in kernel tarball's bytes. */
+/**
+ The sha256 of the stand-in kernel tarball's bytes.
+ */
 export const KERNEL_TARBALL_SHA256: string = createHash('sha256',)
   .update(KERNEL_TARBALL_BYTES,)
   .digest('hex',);
 
-/** The sha256 of the stand-in OpenZFS tarball's bytes. */
+/**
+ The sha256 of the stand-in OpenZFS tarball's bytes.
+ */
 export const OPENZFS_TARBALL_SHA256: string = createHash('sha256',)
   .update(OPENZFS_TARBALL_BYTES,)
   .digest('hex',);
 
-/** The check's own home and folders. */
+/**
+ The check's own home and folders.
+ */
 export const folders: TheHomeACheckWritesUnder = await useTheHomeACheckWritesUnder({ name: 'prepare-the-ubuntu-guest', },);
 
-/** What one scenario hands its two preparation phases and its stand-in programs. */
+/**
+ The scenario every case starts from before it changes the state it tests.
+ */
+export const BASE_SCENARIO: Scenario = {
+  name: 'base',
+  headersAvailable: false,
+  writesKernelTarball: true,
+  kernelDigestLine: true,
+  btfFile: false,
+  btfModeAlreadySynthetic: false,
+  readOnlyModules: false,
+  openZfsDigest: OPENZFS_TARBALL_SHA256,
+};
+
+/**
+ What one scenario hands its two preparation phases and its stand-in programs.
+ */
 export type Scenario = {
   readonly name: string;
   readonly headersAvailable: boolean;
@@ -67,7 +96,9 @@ export type Scenario = {
   readonly acceptAnyChecksum?: boolean;
 };
 
-/** The paths one scenario's trees and stand-ins live under. */
+/**
+ The paths one scenario's trees and stand-ins live under.
+ */
 export type ScenarioTrees = {
   readonly work: string;
   readonly root: string;
@@ -89,10 +120,35 @@ export type ScenarioTrees = {
  Remove a previous run's folder, making its read-only directories writable first.
 
  @param path - the folder to remove
+
+ @example
+ ```ts
+ await clearFolder('/a/check/folder');
+ ```
  */
-function clearFolder(path: string,): void {
-  spawnSync('chmod', ['--recursive', 'u+rwX', path,],);
-  rmSync(path, { recursive: true, force: true, },);
+async function clearFolder(path: string,): Promise<void> {
+  /**
+   The chmod child that restores write permission across the old tree.
+   */
+  const child = spawn(
+    'chmod',
+    [
+      '--recursive',
+      'u+rwX',
+      path,
+    ],
+  );
+  await once(
+    child,
+    'close',
+  );
+  await rm(
+    path,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
 }
 
 /**
@@ -101,29 +157,155 @@ function clearFolder(path: string,): void {
  @param scenario - what the trees hold
 
  @returns the paths the phase lines and the stand-in programs read
+
+ @example
+ ```ts
+ const trees = await makeTrees(scenario);
+ ```
  */
-export function makeTrees(scenario: Scenario,): ScenarioTrees {
-  const work = join(folders.folder, scenario.name,);
-  clearFolder(work,);
-  const root = join(work, 'root',);
-  const sys = join(work, 'sys',);
-  const proc = join(work, 'proc',);
-  const boot = join(work, 'boot',);
-  const modules = join(work, 'lib', 'modules',);
-  const sourceDirectory = join(work, 'usr', 'src', 'linux-zfs-headers',);
-  const openZfsSource = join(root, 'zfs-2.4.4',);
-  const openZfsPrefix = join(work, 'opt', 'openzfs-2.4.4',);
-  const devToolsRoot = join(work, 'opt', 'mvm-dev-tools',);
-  const fixtureRoot = join(work, 'fixture',);
-  const calls = join(work, 'calls.log',);
-  const kernelTemplate = join(work, 'kernel-tree-template',);
-  const openZfsTemplate = join(work, 'openzfs-tree-template',);
-  for (const directory of [root, sys, proc, boot, modules, join(work, 'usr', 'src',), openZfsPrefix, devToolsRoot, kernelTemplate, openZfsTemplate,])
-    mkdirSync(directory, { recursive: true, },);
-  mkdirSync(join(modules, KERNEL_RELEASE,), { recursive: true, },);
-  writeFileSync(calls, '',);
-  writeFileSync(
-    join(proc, 'config.gz',),
+export async function makeTrees(scenario: Scenario,): Promise<ScenarioTrees> {
+  /**
+   The folder this scenario's own trees live in.
+   */
+  const work = join(
+    folders.folder,
+    scenario.name,
+  );
+  await clearFolder(work,);
+  /**
+   The scenario's guest root directory.
+   */
+  const root = join(
+    work,
+    'root',
+  );
+  /**
+   The stand-in sysfs tree read by the phases.
+   */
+  const sys = join(
+    work,
+    'sys',
+  );
+  /**
+   The stand-in procfs tree read by the phases.
+   */
+  const proc = join(
+    work,
+    'proc',
+  );
+  /**
+   The stand-in boot tree read by the phases.
+   */
+  const boot = join(
+    work,
+    'boot',
+  );
+  /**
+   The stand-in kernel modules tree.
+   */
+  const modules = join(
+    work,
+    'lib',
+    'modules',
+  );
+  /**
+   Where the extracted kernel source tree stands.
+   */
+  const sourceDirectory = join(
+    work,
+    'usr',
+    'src',
+    'linux-zfs-headers',
+  );
+  /**
+   Where the OpenZFS tarball extracts its source tree.
+   */
+  const openZfsSource = join(
+    root,
+    'zfs-2.4.4',
+  );
+  /**
+   Where OpenZFS installs its userspace and modules.
+   */
+  const openZfsPrefix = join(
+    work,
+    'opt',
+    'openzfs-2.4.4',
+  );
+  /**
+   The image's dev-tools folder stood in for by this scenario.
+   */
+  const devToolsRoot = join(
+    work,
+    'opt',
+    'mvm-dev-tools',
+  );
+  /**
+   The fixture root the install phase creates for later arms.
+   */
+  const fixtureRoot = join(
+    work,
+    'fixture',
+  );
+  /**
+   The log the stand-in programs append their calls to.
+   */
+  const calls = join(
+    work,
+    'calls.log',
+  );
+  /**
+   The fake kernel source template the stand-in `tar` copies.
+   */
+  const kernelTemplate = join(
+    work,
+    'kernel-tree-template',
+  );
+  /**
+   The fake OpenZFS source template the stand-in `tar` copies.
+   */
+  const openZfsTemplate = join(
+    work,
+    'openzfs-tree-template',
+  );
+  await Promise.all([
+    root,
+    sys,
+    proc,
+    boot,
+    modules,
+    join(
+      work,
+      'usr',
+      'src',
+    ),
+    openZfsPrefix,
+    devToolsRoot,
+    kernelTemplate,
+    openZfsTemplate,
+  ]
+    .map(async function makeDirectory(directory: string,): Promise<void> {
+      await mkdir(
+        directory,
+        { recursive: true, },
+      );
+    },),);
+  await mkdir(
+    join(
+      modules,
+      KERNEL_RELEASE,
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    calls,
+    '',
+  );
+  await writeFile(
+    join(
+      proc,
+      'config.gz',
+    ),
     [
       'CONFIG_MODULES=y',
       'CONFIG_DEBUG_INFO_NONE=y',
@@ -133,34 +315,141 @@ export function makeTrees(scenario: Scenario,): ScenarioTrees {
       '',
     ].join('\n',),
   );
-  writeFileSync(join(modules, KERNEL_RELEASE, 'modules.alias',), 'alias metadata\n',);
-  mkdirSync(join(sys, 'kernel', 'btf',), { recursive: true, },);
+  await writeFile(
+    join(
+      modules,
+      KERNEL_RELEASE,
+      'modules.alias',
+    ),
+    'alias metadata\n',
+  );
+  await mkdir(
+    join(
+      sys,
+      'kernel',
+      'btf',
+    ),
+    { recursive: true, },
+  );
   if (scenario.btfFile)
-    writeFileSync(join(sys, 'kernel', 'btf', 'vmlinux',), 'REAL-VMLINUX-BTF', { encoding: 'utf8', flag: 'w', },);
+    await writeFile(
+      join(
+        sys,
+        'kernel',
+        'btf',
+        'vmlinux',
+      ),
+      'REAL-VMLINUX-BTF',
+      {
+        encoding: 'utf8',
+        flag: 'w',
+      },
+    );
   if (scenario.btfModeAlreadySynthetic)
-    writeFileSync(join(root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
+    await writeFile(
+      join(
+        root,
+        'zfs-kernel-btf-mode',
+      ),
+      'synthetic\n',
+    );
   if (scenario.headersAvailable)
-    mkdirSync(join(modules, KERNEL_RELEASE, 'build',), { recursive: true, },);
+    await mkdir(
+      join(
+        modules,
+        KERNEL_RELEASE,
+        'build',
+      ),
+      { recursive: true, },
+    );
   if (scenario.readOnlyModules)
-    chmodSync(join(modules, KERNEL_RELEASE,), 0o555,);
+    await chmod(
+      join(
+        modules,
+        KERNEL_RELEASE,
+      ),
+      0o555,
+    );
 
-  mkdirSync(join(kernelTemplate, 'scripts',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'fs',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'block',), { recursive: true, },);
-  mkdirSync(join(kernelTemplate, 'include', 'generated',), { recursive: true, },);
-  writeFileSync(join(kernelTemplate, 'block', 'bdev.c',), 'int lookup_bdev(void) { return 0; }\n',);
-  writeFileSync(join(kernelTemplate, 'include', 'generated', 'autoconf.h',), '',);
-  writeFileSync(
-    join(kernelTemplate, 'scripts', 'config',),
+  await mkdir(
+    join(
+      kernelTemplate,
+      'scripts',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      kernelTemplate,
+      'fs',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      kernelTemplate,
+      'block',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      kernelTemplate,
+      'include',
+      'generated',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      kernelTemplate,
+      'block',
+      'bdev.c',
+    ),
+    'int lookup_bdev(void) { return 0; }\n',
+  );
+  await writeFile(
+    join(
+      kernelTemplate,
+      'include',
+      'generated',
+      'autoconf.h',
+    ),
+    '',
+  );
+  await writeFile(
+    join(
+      kernelTemplate,
+      'scripts',
+      'config',
+    ),
     `#!/bin/sh\nprintf 'scripts/config %s\\n' "$*" >> '${calls}'\n`,
     { mode: 0o755, },
   );
-  writeFileSync(
-    join(openZfsTemplate, 'configure',),
+  await writeFile(
+    join(
+      openZfsTemplate,
+      'configure',
+    ),
     `#!/bin/sh\nprintf 'configure %s\\n' "$*" >> '${calls}'\n`,
     { mode: 0o755, },
   );
-  return { work, root, sys, proc, boot, modules, sourceDirectory, openZfsSource, openZfsPrefix, fixtureRoot, calls, kernelTemplate, openZfsTemplate, devToolsRoot, };
+  return {
+    work,
+    root,
+    sys,
+    proc,
+    boot,
+    modules,
+    sourceDirectory,
+    openZfsSource,
+    openZfsPrefix,
+    fixtureRoot,
+    calls,
+    kernelTemplate,
+    openZfsTemplate,
+    devToolsRoot,
+  };
 }
 
 /**
@@ -171,16 +460,35 @@ export function makeTrees(scenario: Scenario,): ScenarioTrees {
  @param scenario - the scenario's settings
 
  @returns the options the install phase takes
+
+ @example
+ ```ts
+ const options = installOptions({ trees, scenario });
+ ```
  */
-export function installOptions(trees: ScenarioTrees, scenario: Scenario,): UbuntuGuestInstallOptions {
+export function installOptions(
+  {
+    trees,
+    scenario,
+  }: {
+    readonly trees: ScenarioTrees;
+    readonly scenario: Scenario;
+  },
+): UbuntuGuestInstallOptions {
   return {
     packages: UBUNTU_GUEST_PACKAGES,
     openZfsTarballUrl: 'https://example.invalid/zfs-2.4.4.tar.gz',
     openZfsTarballSha256: scenario.openZfsDigest,
-    openZfsTarballPath: join(trees.root, 'zfs-2.4.4.tar.gz',),
+    openZfsTarballPath: join(
+      trees.root,
+      'zfs-2.4.4.tar.gz',
+    ),
     expectedKernelRelease: KERNEL_RELEASE,
     fixtureRoot: trees.fixtureRoot,
-    prepareLog: join(trees.root, 'zfs-prepare.log',),
+    prepareLog: join(
+      trees.root,
+      'zfs-prepare.log',
+    ),
     rootDirectory: trees.root,
     modulesDirectory: trees.modules,
     sysDirectory: trees.sys,
@@ -196,6 +504,11 @@ export function installOptions(trees: ScenarioTrees, scenario: Scenario,): Ubunt
  @param trees - the scenario's trees
 
  @returns the options the build phase takes
+
+ @example
+ ```ts
+ const options = buildOptions(trees);
+ ```
  */
 export function buildOptions(trees: ScenarioTrees,): UbuntuGuestBuildOptions {
   return {
@@ -210,7 +523,10 @@ export function buildOptions(trees: ScenarioTrees,): UbuntuGuestBuildOptions {
     kernelSourceSite: 'https://example.invalid/kernel',
     kernelDownloadRetries: 2,
     kernelDownloadTimeoutSeconds: 300,
-    buildLog: join(trees.root, 'zfs-build.log',),
+    buildLog: join(
+      trees.root,
+      'zfs-build.log',
+    ),
   };
 }
 
@@ -220,6 +536,11 @@ export function buildOptions(trees: ScenarioTrees,): UbuntuGuestBuildOptions {
  @param trees - the scenario's trees
 
  @returns the options the BTF phase takes
+
+ @example
+ ```ts
+ const options = btfOptions(trees);
+ ```
  */
 export function btfOptions(trees: ScenarioTrees,): {
   readonly rootDirectory: string;
@@ -231,7 +552,10 @@ export function btfOptions(trees: ScenarioTrees,): {
     rootDirectory: trees.root,
     sysDirectory: trees.sys,
     modulesDirectory: trees.modules,
-    buildLog: join(trees.root, 'zfs-build.log',),
+    buildLog: join(
+      trees.root,
+      'zfs-build.log',
+    ),
   };
 }
 
@@ -241,7 +565,15 @@ export function btfOptions(trees: ScenarioTrees,): {
  @param path - the file to read
 
  @returns its text
+
+ @example
+ ```ts
+ const text = await readText('/a/check/calls.log');
+ ```
  */
-export function readText(path: string,): string {
-  return readFileSync(path, 'utf8',);
+export async function readText(path: string,): Promise<string> {
+  return await readFile(
+    path,
+    'utf8',
+  );
 }

@@ -20,23 +20,35 @@
 //        that needs a rebuilt module loaded starts with nothing loaded, which is how
 //        the two gate arms work: they destroy every pool and reboot first.
 
-/** The words a step prints when the loaded module is the one this recipe built. */
+/**
+ The words a step prints when the loaded module is the one this recipe built.
+ */
 export const ALREADY_RUNNING_WORDS = 'the guest already runs the module this recipe built';
 
-/** The words a step prints when no module of either kind is loaded. */
+/**
+ The words a step prints when no module of either kind is loaded.
+ */
 export const NOTHING_LOADED_WORDS = 'no zfs or spl module is loaded';
 
-/** The words a step prints when it replaces a module this recipe did not build. */
+/**
+ The words a step prints when it replaces a module this recipe did not build.
+ */
 export const OTHER_MODULE_WORDS = 'the guest runs another module';
 
-/** The words a step prints when it will not insert the module this recipe built. */
+/**
+ The words a step prints when it will not insert the module this recipe built.
+ */
 export const REFUSAL_WORDS = 'refusing to insert the module this recipe built';
 
-/** The words a step prints once the guest runs the module this recipe built. */
+/**
+ The words a step prints once the guest runs the module this recipe built.
+ */
 export const NOW_RUNNING_WORDS = 'the guest now runs the module this recipe built';
 
-/** One step's shell lines, and where they read the trees they ask. */
-export interface LoadTheBuiltModuleStep {
+/**
+ One step's shell lines, and where they read the trees they ask.
+ */
+export type LoadTheBuiltModuleStep = {
   /**
    The step's own name, which every line it prints starts with, so a guest log with
    four steps in it says which one spoke.
@@ -60,7 +72,7 @@ export interface LoadTheBuiltModuleStep {
    A literal path, never text from outside this recipe; a guest step takes the default.
    */
   readonly modulesDirectory?: string;
-}
+};
 
 /**
  The shell lines that leave the guest running the module this recipe built, or refuse.
@@ -215,8 +227,8 @@ export function loadTheBuiltModuleStep({
     '        while read -r module_step_line; do',
     '          case "$module_step_line" in',
     '            *" - zfs "*)',
-    '              module_step_dataset=${module_step_line#* - zfs }',
-    '              module_step_dataset=${module_step_dataset%% *}',
+    `              module_step_dataset=\${module_step_line#* - zfs }`,
+    `              module_step_dataset=\${module_step_dataset%% *}`,
     '              module_step_mounts="$module_step_mounts $module_step_dataset"',
     '              ;;',
     '          esac',
@@ -225,8 +237,8 @@ export function loadTheBuiltModuleStep({
     '      module_step_pools=',
     '      if test -d "$module_step_proc/spl/kstat/zfs"; then',
     '        for module_step_entry in "$module_step_proc"/spl/kstat/zfs/*/; do',
-    '          module_step_pool=${module_step_entry%/}',
-    '          module_step_pool=${module_step_pool##*/}',
+    `          module_step_pool=\${module_step_entry%/}`,
+    `          module_step_pool=\${module_step_pool##*/}`,
     '          if test -d "$module_step_proc/spl/kstat/zfs/$module_step_pool"; then module_step_pools="$module_step_pools $module_step_pool"; fi',
     '        done',
     '      fi',
