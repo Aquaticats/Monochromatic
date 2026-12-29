@@ -231,6 +231,10 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SLOT_STATE_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SWEEP_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_STEP21_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_STEP21_POOL=zfsstep21`,
+    `CLI_GIT_ZFS_STEP21_SBIN=${sbin}`,
+    `CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout`,
     `CLI_GIT_ZFS_SWEEP_POOL=${OTHER_GUEST_POOL}`,
     `CLI_GIT_ZFS_SWEEP_SBIN=${sbin}`,
     `CLI_GIT_ZFS_SWEEP_CHECKOUT=${OTHER_GUEST_SWEEP_CHECKOUT}`,
@@ -346,6 +350,12 @@ const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> 
     'CLI_GIT_ZFS_SWEEP_POOL',
     'CLI_GIT_ZFS_SWEEP_SBIN',
     'CLI_GIT_ZFS_SWEEP_CHECKOUT',
+  ],
+  zfs_step_21_guest: [
+    'CLI_GIT_ZFS_STEP21_GUEST',
+    'CLI_GIT_ZFS_STEP21_POOL',
+    'CLI_GIT_ZFS_STEP21_SBIN',
+    'CLI_GIT_ZFS_STEP21_ROOT',
   ],
   zfs_sweep_guest: [
     'CLI_GIT_ZFS_SWEEP_GUEST',

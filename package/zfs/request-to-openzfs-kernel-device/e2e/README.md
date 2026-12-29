@@ -1201,7 +1201,8 @@ an ordinary manual run keeps the add family only.
 Each joined module gets one fresh runner share of its own,
 prepared the way its cli.e2e driver prepares its guest;
 the Sanoid,
-lost-event and mount-protocol modules are prepared by the workflow's own preparation in `preparing-a-joined-module-on-this-machine.ts`,
+lost-event,
+mount-protocol and step 21 modules are prepared by the workflow's own preparation in `preparing-a-joined-module-on-this-machine.ts`,
 and a joined module that fails because of the program is named in `NOT_YET_JOINED_GUEST_MODULES` with what a person meets.
 The archive list,
 the plan,
@@ -1219,7 +1220,6 @@ as is an `UNRUN` line outside the reboot and power-cut arms the suite names as n
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `zfs_step_22_measurement`,
-`zfs_step_21_guest`,
 `boot_unit_guest_tests`,
 `boot_unit_reboot_guest_tests`,
 `underlay_entry_immutable_guest_tests`,
@@ -1229,8 +1229,10 @@ The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_
 their sources and the `removal_live_fixtures` fixture are compiled into the `native_binary` archive,
 and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_*` on the runner.
 The Sanoid module installs both Sanoid releases,
-and the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
-on the fresh runner before their share runs.
+the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
+and the step 21 module installs Node and pnpm,
+the Rust toolchain,
+and its file-backed `zfsstep21` pool on the fresh runner before its share runs.
 
 #### The whole add suite from one command across several guests
 
