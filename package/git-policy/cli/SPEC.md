@@ -11217,6 +11217,11 @@ of which the two that rewrite link layouts in place are the service's work whene
   from the directory itself up to the root of the file system.
   Only whether such a file exists is asked,
   never what it says.
+  When the command's environment sets `CARGO_TARGET_DIR`,
+  `CARGO_BUILD_TARGET_DIR`,
+  `CARGO_BUILD_BUILD_DIR` or `CARGO_HOME`,
+  every group is settled before the answer,
+  because the service's look runs with its own environment and could find another build directory.
   A workspace whose path leaves the worktree through a link,
   whose configuration look fails,
   or that lies under a worktree with a `Cargo.toml` above it,
@@ -11232,6 +11237,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   decides their plans,
   moves or cleans what a plan needs,
   and fills the build directories the plans chose in the same job.
+  Before the service repairs a workspace,
+  its build directory must be provably outside the worktree by the same check the add uses;
+  a workspace whose directory is not provably outside is left alone,
+  and one line in the service's journal names the workspace and that directory.
   If the answer names a build directory inside the worktree,
   or has a `..` component,
   or Cargo refuses,

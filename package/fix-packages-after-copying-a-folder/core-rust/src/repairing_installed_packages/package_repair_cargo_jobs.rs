@@ -192,6 +192,36 @@ impl ItemLabel<PathBuf> for ProbeLabel {
 }
 
 /// What:
+///  The workspaces whose build directory lies provably outside the worktree,
+///  and those whose directory could not be proved outside.
+/// Why:
+///  The service's look runs with its own environment and must leave alone any workspace whose answer could lie inside.
+pub(super) fn split_workspaces_by_build_directory_outside(
+    workspaces: Vec<Workspace>,
+    worktree_root: &Path,
+    canonical_worktree: Option<&Path>,
+) -> (Vec<Workspace>, Vec<Workspace>) {
+    let mut outside: Vec<Workspace> = Vec::new();
+    let mut not_outside: Vec<Workspace> = Vec::new();
+    for workspace in workspaces {
+        let provably_outside: bool = match canonical_worktree {
+            Some(canonical) => build_directory_is_outside(
+                workspace.build_directory.as_path(),
+                worktree_root,
+                canonical,
+            ),
+            None => false,
+        };
+        if provably_outside {
+            outside.push(workspace);
+        } else {
+            not_outside.push(workspace);
+        }
+    }
+    return (outside, not_outside);
+}
+
+/// What:
 ///  Split the manifest directories into those settled before the answer and those whose whole group goes to the service.
 /// Why:
 ///  One metadata question per group of shared Cargo configuration decides the group's placement;
@@ -217,6 +247,7 @@ pub(super) async fn split_by_the_cargo_look_awaiting(
     };
     if !is_rooted_without_parent(request.destination)
         || has_manifest_above_worktree(canonical_worktree)
+        || request.environment.cargo_build_environment_is_set
     {
         return CargoLookSplit {
             settled: directories.to_vec(),

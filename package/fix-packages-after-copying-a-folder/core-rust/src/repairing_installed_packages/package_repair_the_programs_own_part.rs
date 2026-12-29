@@ -337,6 +337,27 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
     }
 
     /// What:
+    ///  Whether this caller's Cargo look repairs only workspaces whose build directory is provably outside the worktree.
+    /// Why:
+    ///  The service's look runs with its own environment and may find a directory inside a worktree the add returned;
+    ///  the add's own repair settles inside workspaces,
+    ///  so only the program's look asks for this check.
+    fn cargo_look_keeps_only_outside_workspaces(&self) -> bool {
+        return false;
+    }
+
+    /// What:
+    ///  Note a workspace left alone because its build directory is not provably outside the worktree.
+    /// Why:
+    ///  The service's journal must name the workspace and the directory it skipped.
+    fn a_cargo_workspace_was_left_alone(
+        &self,
+        _workspace: &Path,
+        _build_directory: &Path,
+    ) {
+    }
+
+    /// What:
     ///  Wait before one workspace's Cargo work starts,
     ///  when the caller needs a removal to keep the service from that folder.
     /// Why:

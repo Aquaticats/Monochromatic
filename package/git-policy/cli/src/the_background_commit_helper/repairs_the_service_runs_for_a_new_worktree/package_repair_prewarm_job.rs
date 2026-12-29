@@ -117,11 +117,29 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 ///   startDirectory: cwdOrError(),
 /// });
 /// ```
+/// The Cargo environment variables whose presence can move the build directory or Cargo home.
+///  Why these four:
+///  the three directory variables and `CARGO_HOME` each change which configuration or directory Cargo reads,
+///  and the service's own environment may differ from the command's.
+const CARGO_BUILD_ENVIRONMENT_VARIABLES: [&str; 4] = [
+    "CARGO_TARGET_DIR",
+    "CARGO_BUILD_TARGET_DIR",
+    "CARGO_BUILD_BUILD_DIR",
+    "CARGO_HOME",
+];
+
 pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
     let available: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
     let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory =
         crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::read_from_the_process();
+    let mut cargo_build_environment_is_set: bool = false;
+    for name in CARGO_BUILD_ENVIRONMENT_VARIABLES {
+        if std::env::var_os(name).is_some() {
+            cargo_build_environment_is_set = true;
+            break;
+        }
+    }
     return RepairEnvironment {
         search_path: std::env::var_os(PATH_VARIABLE),
         quiet_window: TOOL_QUIET_WINDOW,
@@ -131,7 +149,7 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
         start_ceiling: REPAIR_TOOL_START_CEILING,
         notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
         workers: workers_for(available),
-        cargo_build_environment_is_set: false,
+        cargo_build_environment_is_set,
         start_directory: start.into_outcome(),
     };
 }

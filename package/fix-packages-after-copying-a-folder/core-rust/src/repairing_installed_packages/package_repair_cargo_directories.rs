@@ -55,6 +55,7 @@ use crate::repairing_installed_packages::package_repair_cargo_jobs::{
     ReadWorkspaceJob,
     RepairWorkspaceJob,
     look_for_the_program,
+    split_workspaces_by_build_directory_outside,
 };
 /// Import the program the person's environment resolves.
 use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::PROGRAM;
@@ -258,7 +259,27 @@ pub async fn repair_cargo_directories_awaiting(
             }
         }
     }
-    let workspaces: Arc<[Workspace]> = Arc::from(distinct_workspaces(found));
+    let all_workspaces: Vec<Workspace> = distinct_workspaces(found);
+    let (usable, left_alone): (Vec<Workspace>, Vec<Workspace>) =
+        if the_program.cargo_look_keeps_only_outside_workspaces() {
+            split_workspaces_by_build_directory_outside(
+                all_workspaces,
+                request.destination,
+                match &real_destination {
+                    Ok(real) => Some(real.as_path()),
+                    Err(_) => None,
+                },
+            )
+        } else {
+            (all_workspaces, Vec::new())
+        };
+    for workspace in &left_alone {
+        the_program.a_cargo_workspace_was_left_alone(
+            workspace.root.as_path(),
+            workspace.build_directory.as_path(),
+        );
+    }
+    let workspaces: Arc<[Workspace]> = Arc::from(usable);
     let repairer: RepairWorkspaceJob = RepairWorkspaceJob {
         tool,
         destination_root,

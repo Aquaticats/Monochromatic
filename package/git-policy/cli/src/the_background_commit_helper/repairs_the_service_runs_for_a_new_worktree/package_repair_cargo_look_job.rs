@@ -182,6 +182,32 @@ impl TheProgramsOwnPartOfARepair for TheLookServedByThisProgram {
     }
 
     /// What:
+    ///  The service look takes only workspaces whose build directory is provably outside the worktree.
+    /// Why:
+    ///  The add promised that only outside build directories are handed over;
+    ///  the service has its own environment and checks the directory itself.
+    fn cargo_look_keeps_only_outside_workspaces(&self) -> bool {
+        return true;
+    }
+
+    /// What:
+    ///  Write the journal line naming a workspace left alone and its build directory.
+    /// Why:
+    ///  The person reads what the service skipped and where that directory lay.
+    fn a_cargo_workspace_was_left_alone(
+        &self,
+        workspace: &Path,
+        build_directory: &Path,
+    ) {
+        log(format!(
+            "the Cargo look left the workspace {} alone: its build directory {} is not provably outside the worktree",
+            workspace.display(),
+            build_directory.display()
+        )
+        .as_str());
+    }
+
+    /// What:
     ///  Wait while a removal holds this look record before the next workspace's Cargo work.
     /// Why:
     ///   The removal's exclusive hold is on the claimed record;
