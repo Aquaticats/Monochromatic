@@ -1374,6 +1374,25 @@ mvm says once for the whole phase on standard error that the machine did not ans
 the start question and the question of which ended sending holds the claim are asked again after each wait,
 the latter while another sending still runs.
 A command whose output stays below the ceiling takes the same path with no extra exec;
+when Beam's own client ends with `! Unable to cancel process …` and
+`✗ sandbox process manager address unavailable` on standard error,
+`run-commit`,
+`exec` and `run` ask Beam once with `beam vm list` whether the machine still runs.
+A machine the listing no longer names,
+or names in any state other than `running` or `starting`,
+ends the run with status 121 and the gone sentence,
+with Beam's reason when its record carries one,
+and saves no template and pulls no result;
+a machine still listed as `running` or `starting` ends with status 123
+and says the connection broke off while its machine still runs,
+and saves no template either.
+A command that prints those words itself keeps its own status 1,
+because the client's lines are read only after the guest script's end marker,
+which mvm removes before forwarding.
+[What the client's process manager lines stand for][beam-client-gone] records the source,
+Beam's spot-machine documentation and one real run.
+
+[beam-client-gone]: ../../../doc/troubleshooting/beam-process-manager-gone-during-a-run-commit.md
 `mvm --backend beam shell` is refused because it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,
 which this workstation's AppArmor profile refuses).

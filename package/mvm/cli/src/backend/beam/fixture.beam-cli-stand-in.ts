@@ -43,7 +43,7 @@ import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
-import { BEAM_STREAM_END_MARKER, } from './beam-client-end.ts';
+import { BEAM_STREAM_END_MARKER, } from '../../../dist/final/node/index.mjs';
 
 //region State
 
@@ -1696,23 +1696,30 @@ async function vmExec({
    The scripted client-gone scenario, when its command matches.
    */
   const clientGone = world.clientEndsWithGoneWords;
+  /**
+   Command words as one line, for matching the scenario.
+   */
+  const commandText = command.join(' ',);
   if ((clientGone !== undefined)
     && ((clientGone.whenCommandIncludes === undefined)
-      || command.join(' ',)
-        .includes(clientGone.whenCommandIncludes,))) {
+      || commandText.includes(clientGone.whenCommandIncludes,))) {
+    /**
+     The machine change the scenario makes after the client failure.
+     */
+    const { machineAfter, } = clientGone;
     /**
      Whether the scenario removes the machine from Beam's listing.
      */
-    const removes = clientGone.machineAfter?.remove === true;
+    const removes = machineAfter?.remove === true;
     /**
      Status the scenario leaves the machine with.
      */
-    const statusAfter = clientGone.machineAfter?.status;
+    const statusAfter = machineAfter?.status;
     /**
      Reason the scenario leaves on the machine record.
      */
-    const errorAfter = clientGone.machineAfter?.error;
-    if (clientGone.machineAfter !== undefined) {
+    const errorAfter = machineAfter?.error;
+    if (machineAfter !== undefined) {
       await editWorld(function changeMachineAfterClientGone(current,) {
         /**
          Machine record the scenario changes, when the world holds it.

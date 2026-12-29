@@ -250,7 +250,9 @@ export async function beamDestroy({
     name: word,
     rl,
   },);
-  if ((found.length === 0) && (!hadFolder) && (!allowAbsent)) {
+  if ((found.length === 0)
+    && (!hadFolder)
+    && (!allowAbsent)) {
     throw new Error(
       `no mvm-managed Beam machine named ${word}, and this host keeps no folder for it either: ${machineFolder({
         name: word,

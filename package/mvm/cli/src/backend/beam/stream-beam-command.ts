@@ -143,12 +143,18 @@ export async function streamBeamCommand({
    */
   const exitCode = await watch.result;
   /**
-   The client's own lines after the guest command's end marker, or the whole
-   std stream tail when the guest script never printed its marker.
+   Streamed state of the winning sending.
    */
-  const clientText = watch.streams.sawCommandEndMarker
-    ? watch.streams.stderrAfterCommandEnd
-    : watch.streams.stderrTail;
+  const {
+    sawCommandEndMarker,
+    stderrAfterCommandEnd,
+    stderrTail,
+  } = watch.streams;
+  /**
+   The client's own lines after the guest command's end marker, or the whole
+   stream tail when the guest script never printed its marker.
+   */
+  const clientText = sawCommandEndMarker ? stderrAfterCommandEnd : stderrTail;
   if ((signal?.aborted !== true) && beamClientEndsWithGoneWords(clientText,)) {
     /**
      What asking Beam once about the machine came to.

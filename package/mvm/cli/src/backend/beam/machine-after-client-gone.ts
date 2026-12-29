@@ -10,7 +10,12 @@
  @module
  */
 
+import {
+  caughtValueText,
+} from '@monochromatic-dev/caught-value-core/ts';
+
 import type { ExecResult, } from '../../exec.ts';
+import { VM_PREFIX, } from '../../config.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   type RunCommitMachineGoneReason,
@@ -24,11 +29,8 @@ import {
 import {
   listBeamMachines,
 } from './machine-presence.ts';
-import {
-  type BeamMachine,
-} from './records.ts';
+import type { BeamMachine, } from './records.ts';
 import { maskBeamText, } from './runner.ts';
-import { VM_PREFIX, } from '../../config.ts';
 
 //region Constants
 
@@ -46,9 +48,14 @@ const STILL_RUNS_STATUSES: ReadonlySet<string> = new Set([
   'starting',
 ]);
 
+/**
+ Sentinel saying Beam gave no reason for the machine's end.
+ */
+const NO_GONE_REASON: unique symbol = Symbol('NO_GONE_REASON: Beam gave no reason for the machine end',);
+
 //endregion Constants
 
-//region Answers
+//region Shapes
 
 /**
  What asking Beam about a machine after the client's gone words came to.
@@ -69,28 +76,70 @@ export type BeamMachineAfterClientGone = {
 };
 
 /**
+ One read of Beam's listing: the machines it holds, or why it failed.
+ */
+type ClientGoneListing =
+  | {
+    readonly detail: string;
+    readonly kind: 'failed';
+  }
+    | {
+      readonly kind: 'listed';
+      readonly machines: readonly BeamMachine[];
+    };
+
+//endregion Shapes
+
+//region Reading
+
+/**
  Turns Beam's reason on a machine record into the gone sentence's reason.
 
  @param machine - machine record Beam listed
 
- @returns the reason, or undefined when Beam gave none
+ @returns the reason, or {@link NO_GONE_REASON} when Beam gave none
 
  @example
  ```ts
  const reason = beamMachineGoneReason({ fullName: 'mvm-dev', memoryGiB: 8, reason: 'preempted', status: 'stopped', vcpus: 4 });
  ```
  */
-function beamMachineGoneReason(machine: BeamMachine,): RunCommitMachineGoneReason | undefined {
+function beamMachineGoneReason(machine: BeamMachine,): RunCommitMachineGoneReason | typeof NO_GONE_REASON {
+  /**
+   Reason text Beam gave.
+   */
+  const reasonText = machine.reason ?? '';
   /**
    Reason text Beam gave, trimmed.
    */
-  const reason = machine.reason?.trim() ?? '';
+  const reason = reasonText.trim();
   if (reason === '')
-    return undefined;
+    return NO_GONE_REASON;
   return {
     kind: 'because',
     words: `Beam reported ${maskBeamText(reason,)}`,
   };
+}
+
+/**
+ Reads Beam's machine listing, turning a failure into an answer rather than a
+ throw.
+
+ @returns the machines Beam lists, or why the listing failed
+ */
+async function readMachinesForClientGone(): Promise<ClientGoneListing> {
+  try {
+    return {
+      kind: 'listed',
+      machines: await listBeamMachines(),
+    };
+  }
+  catch (error: unknown) {
+    return {
+      detail: caughtValueText(error,),
+      kind: 'failed',
+    };
+  }
 }
 
 /**
@@ -112,13 +161,10 @@ export async function resolveBeamMachineAfterClientGone({
   readonly fullName: string;
 },): Promise<BeamMachineAfterClientGone> {
   /**
-   Machines Beam listed, or the reason the listing could not be read.
+   What reading Beam's listing answered.
    */
-  let machines: readonly BeamMachine[];
-  try {
-    machines = await listBeamMachines();
-  }
-  catch {
+  const listing = await readMachinesForClientGone();
+  if (listing.kind === 'failed') {
     return {
       code: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
       machineGone: false,
@@ -128,9 +174,10 @@ export async function resolveBeamMachineAfterClientGone({
   /**
    The machine this run asked about, when Beam still lists it.
    */
-  const machine = machines.find(function sameName(candidate,) {
-    return candidate.fullName === fullName;
-  },);
+  const machine = listing.machines
+    .find(function sameName(candidate,) {
+      return candidate.fullName === fullName;
+    },);
   if ((machine !== undefined) && STILL_RUNS_STATUSES.has(machine.status,)) {
     return {
       code: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
@@ -139,18 +186,28 @@ export async function resolveBeamMachineAfterClientGone({
     };
   }
   /**
-   Reason Beam gave for the machine's state, when it gave one.
+   Reason Beam gave for the machine's state, or the absent sentinel.
    */
   const reason = (machine === undefined)
-    ? undefined
+    ? NO_GONE_REASON
     : beamMachineGoneReason(machine,);
+  if ((typeof reason) === 'symbol') {
+    return {
+      code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+      machineGone: true,
+      sentence: runCommitMachineGoneSentence({
+        fullName,
+        provider: 'beam',
+      },),
+    };
+  }
   return {
     code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
     machineGone: true,
     sentence: runCommitMachineGoneSentence({
       fullName,
       provider: 'beam',
-      ...((reason === undefined) ? {} : { reason, }),
+      reason,
     },),
   };
 }
@@ -186,4 +243,4 @@ export async function beamClientGoneResult({
   };
 }
 
-//endregion Answers
+//endregion Reading

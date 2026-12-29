@@ -149,7 +149,7 @@ async function prepareRunCommitCase({
   scenario,
 }: {
   readonly sandbox: Sandbox;
-  readonly scenario: Parameters<typeof prepareBeamWorld>[0]['scenario'];
+  readonly scenario: NonNullable<Parameters<typeof prepareBeamWorld>[0]['scenario']>;
 },): Promise<{
   readonly state: string;
   readonly work: string;

@@ -38,6 +38,11 @@ export const BEAM_STREAM_END_MARKER: string = '__MVM_BEAM_STREAM_END_5c2f0a__';
  */
 const BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE = '✗ sandbox process manager address unavailable';
 
+/**
+ Words in a three-word `sh -c <script>` invocation.
+ */
+const SHELL_SCRIPT_WORD_COUNT = 3;
+
 //endregion Constants
 
 //region Wrapping
@@ -57,12 +62,17 @@ const BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE = '✗ sandbox process manager addr
  */
 export function beamScriptWithEndMarker({ script, }: { readonly script: string; },): string {
   /**
-   Heredoc delimiter that the random suffix keeps out of the guest script.
+   Random suffix that keeps the delimiter out of the guest script.
    */
-  const delimiter = `MVM_BEAM_SCRIPT_${randomUUID().replaceAll(
+  const suffix = randomUUID()
+    .replaceAll(
     '-',
     '',
-  )}`;
+    );
+  /**
+   Heredoc delimiter that the random suffix keeps out of the guest script.
+   */
+  const delimiter = `MVM_BEAM_SCRIPT_${suffix}`;
   return [
     `mvm_beam_script=$(cat <<'${delimiter}'`,
     script,
@@ -75,6 +85,39 @@ export function beamScriptWithEndMarker({ script, }: { readonly script: string; 
   ].join(
     '\n',
   );
+}
+
+/**
+ Adds the end marker wrapper to a guest shell script when the words are a
+ three-word `sh -c <script>` invocation.
+
+ @param words - phase words the port built
+
+ @returns words whose guest script prints the end marker after it exits
+
+ @example
+ ```ts
+ const words = withBeamStreamEndMarker({ words: ['sh', '-c', 'true'] });
+ ```
+ */
+export function withBeamStreamEndMarker({ words, }: { readonly words: readonly string[]; },): readonly string[] {
+  /**
+   Shell word, option and script of the invocation.
+   */
+  const [shell, option, script] = words;
+  if (words.length !== SHELL_SCRIPT_WORD_COUNT)
+    return words;
+  if ((shell === undefined)
+    || (option !== '-c')
+    || (script === undefined))
+    return words;
+  if (!((shell === 'sh') || shell.endsWith('/sh',)))
+    return words;
+  return [
+    shell,
+    '-c',
+    beamScriptWithEndMarker({ script, }),
+  ];
 }
 
 //endregion Wrapping
@@ -96,21 +139,26 @@ export function beamScriptWithEndMarker({ script, }: { readonly script: string; 
  */
 export function beamClientEndsWithGoneWords(text: string,): boolean {
   /**
-   Lines of the text with carriage returns removed.
+   Text with carriage returns removed.
    */
-  const lines = text.replaceAll(
+  const withoutCarriageReturns = text.replaceAll(
     '\r',
     '',
-  )
+  );
+  /**
+   Lines of the text.
+   */
+  const lines = withoutCarriageReturns
     .trimEnd()
-    .split(
-      '\n',
-    );
+    .split('\n',);
+  /**
+   Last line of the text, when there is one.
+   */
+  const last = lines.at(-1,);
   /**
    Last non-empty line of the text.
    */
-  const lastLine = lines.at(-1,)
-    ?.trim() ?? '';
+  const lastLine = (last === undefined) ? '' : last.trim();
   return lastLine === BEAM_CLIENT_PROCESS_MANAGER_ERROR_LINE;
 }
 

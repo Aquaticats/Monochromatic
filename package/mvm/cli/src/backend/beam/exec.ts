@@ -154,6 +154,19 @@ export async function beamExec({
 }
 
 /**
+ Destroys an ephemeral Beam machine, treating a machine Beam's listing no longer
+ names as already ended.
+
+ @param word - machine name without mvm's prefix
+ */
+async function destroyEphemeralBeamMachine({ word, }: { readonly word: string; },): Promise<void> {
+  await beamDestroy({
+    allowAbsent: true,
+    word,
+  },);
+}
+
+/**
  Opens an interactive shell inside a Beam machine, attached to this process's
  own terminal streams.
 
@@ -203,12 +216,7 @@ export function beamRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcom
     ops: {
       clone: beamClone,
       create: beamCreate,
-      destroy: async function destroyEphemeralBeamMachine({ word, },): Promise<void> {
-        await beamDestroy({
-          allowAbsent: true,
-          word,
-        },);
-      },
+      destroy: destroyEphemeralBeamMachine,
       exec: beamExec,
       kind: 'beam',
     },

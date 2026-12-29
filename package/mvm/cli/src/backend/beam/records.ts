@@ -248,7 +248,11 @@ export function machineOfRecord({
    Why Beam says the machine is in its state, from the record's error or
    preemption reason field when it carries one.
    */
-  const reason = [value.error, value.preemption_reason, value.terminating_reason]
+  const reason = [
+    value.error,
+    value.preemption_reason,
+    value.terminating_reason,
+  ]
     .find(function nonEmptyText(candidate,): candidate is string {
       return ((typeof candidate) === 'string') && (candidate.trim() !== '');
     },);
