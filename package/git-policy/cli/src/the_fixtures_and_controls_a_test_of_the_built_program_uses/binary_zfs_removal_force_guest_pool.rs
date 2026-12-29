@@ -191,6 +191,12 @@ impl Arm {
         // whose answer only the handler can give. Its debug lines are printed only where the verbose switch is on, so
         // the sweeper is given it: an arm that reports a receipt's outcome word alone cannot say which reader refused.
         let log: String = the_sweeper_log(self.pool.as_str());
+        // The loop's shell starts the handler only when it can open the log: without the folder every round failed
+        // unseen, and each removal waited in vain for its receipt.
+        std::fs::create_dir_all(SWEEPER_LOG_FOLDER)
+            .unwrap_or_else(|error| panic!("{SWEEPER_LOG_FOLDER} is made: {error}"));
+        std::fs::File::create(log.as_str())
+            .unwrap_or_else(|error| panic!("the sweeper's log {log} opens: {error}"));
         let words: Vec<String> = super::support_installed_name::handler_words(binary.as_path());
         let mut command: Command = Command::new("sh");
         command
@@ -312,8 +318,14 @@ impl Arm {
     }
 }
 
+/// The folder the sweeper logs stand in:
+/// the shared folder of a guest that has one,
+/// and an ordinary folder this file makes on a machine without it,
+/// such as a GitHub runner.
+const SWEEPER_LOG_FOLDER: &str = "/mnt/shared";
+
 /// The file one arm's sweeper writes the handler's own lines into,
 /// which the guest's shared folder keeps beside the arm's log.
 pub(super) fn the_sweeper_log(pool: &str) -> String {
-    return format!("/mnt/shared/sweeps-{pool}.log");
+    return format!("{SWEEPER_LOG_FOLDER}/sweeps-{pool}.log");
 }
