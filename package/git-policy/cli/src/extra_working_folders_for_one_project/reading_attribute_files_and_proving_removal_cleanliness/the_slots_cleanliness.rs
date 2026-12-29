@@ -137,6 +137,8 @@ impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
                 git_dir: places.registration,
                 common_dir: places.common_dir,
             },
+            // This route answers before Git runs, so nobody would prove what a bound left unread.
+            None,
         ) {
             Ok(_files_read) => Ok(()),
             Err(refusal) => Err(refusal),

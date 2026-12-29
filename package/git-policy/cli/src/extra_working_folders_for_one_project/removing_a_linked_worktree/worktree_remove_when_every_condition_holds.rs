@@ -272,7 +272,7 @@ pub fn remove_with(
     if !request.plan.force
         && !continuation.resuming
         && !cut_off
-        && let Err(_stat_reason) =
+        && let Err(by_fields) =
             operations.check_clean(request, registration.admin.as_path(), request.common_dir)
     {
         if foreign.is_empty()
@@ -292,16 +292,21 @@ pub fn remove_with(
         // Git itself finds unchanged. Git settles such an entry by comparing it with the commit, and so does this program's own
         // proof that reads the files: the state is proven the same way this repository proves a conversion's tree, and no
         // worktree is removed on a cleanliness that was never proven.
+        // Only where Git can take the removal over is the reading bounded: a refusal beside a volume has nobody to pass it to.
+        let read_limit: Option<u64> = foreign.is_empty().then_some(
+            crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::REMOVAL_CONTENT_READ_LIMIT,
+        );
         match operations.check_clean_by_content(
             request,
             registration.admin.as_path(),
             request.common_dir,
+            read_limit,
         ) {
             Ok(files_read) => {
                 let noun: &str = if files_read == 1 { "file" } else { "files" };
                 debug(
                     TAG,
-                    format!("the stat fields of {} proved nothing; the content of {files_read} {noun} was read and equals the index; the proof holds by content", target.display()).as_str(),
+                    format!("the stat fields of {} proved nothing ({by_fields}); the content of {files_read} {noun} was read and equals the index; the proof holds by content", target.display()).as_str(),
                 );
             }
             Err(by_content) => {

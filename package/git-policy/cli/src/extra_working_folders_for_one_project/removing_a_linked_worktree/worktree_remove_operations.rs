@@ -177,6 +177,7 @@ pub trait RemoveOperations {
     /// The proof of the same state that settles by reading a file whatever its stat data cannot vouch for,
     /// answering how many tracked files it read,
     /// or the reason it is not proven;
+    /// the reading stops at `read_limit` bytes where one is given;
     /// a stand-in proves nothing by content,
     /// so a state it refuses stays refused.
     fn check_clean_by_content(
@@ -184,6 +185,7 @@ pub trait RemoveOperations {
         _request: &RemoveRequest<'_>,
         _admin: &Path,
         _common_dir: &Path,
+        _read_limit: Option<u64>,
     ) -> Result<u64, String> {
         return Err(String::from(
             "this stand-in proves no file by content, so the state stays unproven",
@@ -315,6 +317,7 @@ impl RemoveOperations for LinuxOperations {
         request: &RemoveRequest<'_>,
         admin: &Path,
         common_dir: &Path,
+        read_limit: Option<u64>,
     ) -> Result<u64, String> {
         return match check_clean_for_a_removal_by_content_counting(
             request.context,
@@ -323,6 +326,7 @@ impl RemoveOperations for LinuxOperations {
                 git_dir: admin,
                 common_dir,
             },
+            read_limit,
         ) {
             Ok(files_read) => Ok(files_read),
             Err(refusal) => Err(refusal.reason),

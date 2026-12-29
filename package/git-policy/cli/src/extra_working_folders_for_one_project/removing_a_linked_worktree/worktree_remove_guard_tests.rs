@@ -74,7 +74,13 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
+    TheLiveCleanliness,
+    TheSlotToCheck,
+    TheSlotsCleanliness,
+};
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::cell::RefCell;
 use std::ffi::{
@@ -3026,6 +3032,7 @@ impl RemoveOperations for ProvingAndHanding {
         request: &RemoveRequest<'_>,
         admin: &Path,
         common_dir: &Path,
+        read_limit: Option<u64>,
     ) -> Result<u64, String> {
         return check_clean_for_a_removal_by_content_counting(
             request.context,
@@ -3034,6 +3041,7 @@ impl RemoveOperations for ProvingAndHanding {
                 git_dir: admin,
                 common_dir,
             },
+            read_limit,
         )
         .map_err(|refusal| refusal.reason);
     }
@@ -3217,6 +3225,65 @@ fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
             remove(root.as_path());
         },
     );
+}
+
+/// What:
+///  Files as new as the index that together pass the bound of an ordinary removal's reading
+///  are still read and proven where a worktree stands in a slot of its own.
+/// Why:
+///  An ordinary removal past the bound goes to Git,
+///  which reads the files itself;
+///  the removal of a slot answers before Git runs,
+///  so a bound there would refuse a clean worktree with nobody left to prove it.
+#[test]
+fn a_slots_proof_reads_past_the_bound_of_an_ordinary_removal() {
+    let root: PathBuf = fixture("remove-content-slot-past-the-bound");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let names: [&str; 2] = ["one.bin", "two.bin"];
+    for name in names {
+        std::fs::File::create(repo.join(name))
+            .expect("a file")
+            .set_len(CONTENT_LIMIT / 2 + 1)
+            .expect("more than half of the bound");
+        git(repo.as_path(), &["add", "--", name]);
+    }
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=two files"],
+    );
+    let worktree: PathBuf = root.join("wt");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    let slot: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    let registration: PathBuf = repo.join(".git/worktrees/wt");
+    age(registration.join("index").as_path());
+    for name in names {
+        set_ahead_of_the_index(slot.join(name).as_path());
+    }
+    let common_dir: PathBuf = repo.join(".git");
+    let proved: Result<(), CleanRefusal> = TheLiveCleanliness {
+        context: &git_context(),
+    }
+    .the_slot_is_clean(&TheSlotToCheck {
+        slot: slot.as_path(),
+        registration: registration.as_path(),
+        common_dir: common_dir.as_path(),
+    });
+    assert!(
+        proved.is_ok(),
+        "the clean slot is proven: {}",
+        proved.map_or_else(|refusal| return refusal.reason, |()| return String::new())
+    );
+    remove(root.as_path());
 }
 
 /// What:

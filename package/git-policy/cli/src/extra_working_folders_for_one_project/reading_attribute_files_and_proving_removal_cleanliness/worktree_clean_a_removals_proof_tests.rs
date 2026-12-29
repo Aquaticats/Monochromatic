@@ -170,7 +170,7 @@ fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<u64, CleanRe
     };
     return (
         check_clean_for_a_removal(&git_context(), &places),
-        check_clean_for_a_removal_by_content_counting(&git_context(), &places),
+        check_clean_for_a_removal_by_content_counting(&git_context(), &places, None),
     );
 }
 

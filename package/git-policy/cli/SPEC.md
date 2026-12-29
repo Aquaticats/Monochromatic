@@ -5608,9 +5608,14 @@ The check shares the tick calculation with ZFS source capture.
 A missing resolution leaves the comparison to the content reader.
 Copies and restores keep their existing timestamp checks.
 
-The content proof hashes the files whose stat fields prove nothing before it reads any of them:
-their total size is read from the index's stat walk,
-and a total above `CONTENT_LIMIT` (32 MiB) refuses that proof so the removal is left to Git.
+Before the content proof of an ordinary worktree's removal reads anything,
+it adds up the sizes of the files whose stat fields prove nothing;
+a total above `CONTENT_LIMIT` (32 MiB) refuses that proof,
+and the removal is left to Git.
+Beside a volume,
+and for a worktree in a slot of its own,
+the proof reads without that bound,
+because the removal answers before Git could and a refusal there would be the last word.
 Measured on 2026-12-29 on a fixture of 20 tracked files of 1 MiB each whose index was older,
 Git's own removal through the wrapper mapped 41,943,040 bytes in all
 (20,971,520 for the audit's status and 20,971,520 for Git's own status),
@@ -5637,7 +5642,7 @@ That face reads through the four states of the passage "Which states a removal p
 as the slot's own proof does,
 because it is the same proof
 (`src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/worktree_clean_a_removals_proof.rs`),
-and the slot proof shares its bound and file count.
+and the slot proof reads through it without the bound.
 
 A removal that found such a volume proves what every removal proves before it deletes anything:
 the worktree is registered,

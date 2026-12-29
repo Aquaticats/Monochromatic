@@ -138,8 +138,11 @@ use std::path::{
     PathBuf,
 };
 
-/// The most bytes of tracked files one removal's content proof reads in all;
-/// a larger set whose stat fields prove nothing leaves the removal to Git.
+/// The most bytes of tracked files the content proof of an ordinary worktree's removal reads in all;
+/// a larger set whose stat fields prove nothing leaves that removal to Git.
+/// A removal Git cannot take over (a slot's own,
+/// and one beside a foreign volume) reads without this bound,
+/// because its refusal would stop a clean worktree's removal for good.
 /// Why:
 ///  Measured on 2026-12-29 on a fixture of 20 tracked files of 1 MiB each whose index was older:
 ///  Git's own removal through this wrapper mapped 41,943,040 bytes in all:
@@ -150,7 +153,7 @@ use std::path::{
 ///  where 32 MiB of SHA-1 costs 10 to 20 ms on this host,
 ///  so the quick route reads at most that one pass,
 ///  and a larger set goes to Git's own removal.
-const REMOVAL_CONTENT_READ_LIMIT: u64 = CONTENT_LIMIT;
+pub(crate) const REMOVAL_CONTENT_READ_LIMIT: u64 = CONTENT_LIMIT;
 
 /// What:
 ///  The three places one removal's proof reads.
@@ -194,7 +197,7 @@ pub(crate) fn check_clean_for_a_removal(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
 ) -> Result<(), CleanRefusal> {
-    the_proof::<false>(context, places)?;
+    the_proof::<false>(context, places, None)?;
     return Ok(());
 }
 
@@ -206,8 +209,9 @@ pub(crate) fn check_clean_for_a_removal(
 ///  A worktree added a moment ago holds files whose whole-second times are the index's,
 ///  and by Git's own racy rule that proves nothing either way;
 ///  Git settles such an entry by comparing the file with its entry's blob,
-///  and so does this face,
-///  whose one bounded walk every removal caller and slot proof shares.
+///  and so does this face.
+///  `read_limit` stops the reading at that many bytes,
+///  and only a caller that can hand the removal to Git gives one.
 ///
 /// # Errors
 /// The first state the proof found,
@@ -216,8 +220,9 @@ pub(crate) fn check_clean_for_a_removal(
 pub(crate) fn check_clean_for_a_removal_by_content_counting(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
+    read_limit: Option<u64>,
 ) -> Result<u64, CleanRefusal> {
-    return the_proof::<true>(context, places);
+    return the_proof::<true>(context, places, read_limit);
 }
 
 /// What:
@@ -272,6 +277,7 @@ pub(crate) fn the_registration_holds_a_submodule_repository(git_dir: &Path) -> b
 fn the_proof<const BY_CONTENT: bool>(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
+    read_limit: Option<u64>,
 ) -> Result<u64, CleanRefusal> {
     if the_registration_holds_a_submodule_repository(places.git_dir) {
         return Err(CleanRefusal::new(
@@ -287,7 +293,9 @@ fn the_proof<const BY_CONTENT: bool>(
     }
     let environment: ConversionEnvironment = for_context(context);
     let proved: Result<u64, CleanRefusal> = match read_state(places.git_dir, places.common_dir) {
-        Ok(state) => the_tracked_proof::<BY_CONTENT>(context, places, &environment, &state),
+        Ok(state) => {
+            the_tracked_proof::<BY_CONTENT>(context, places, &environment, (&state, read_limit))
+        }
         // A worktree whose HEAD names no commit is in one of two states, and each is judged by what it leaves readable.
         Err(refusal) => match why_no_commit_is_named(places) {
             NoCommitNamed::Unborn => match the_proof_where_head_is_unborn(context, places) {
@@ -295,7 +303,7 @@ fn the_proof<const BY_CONTENT: bool>(
                 Err(refusal) => Err(refusal),
             },
             NoCommitNamed::InReftableTables => {
-                the_proof_where_the_store_is_reftable(context, places, &environment)
+                the_proof_where_the_store_is_reftable(context, places, &environment, read_limit)
             }
             // An absent index leaves the files of the commit to judge: a worktree whose add was cut off before
             // that index was written is proven clean when every file matches the tree of HEAD and no
@@ -339,7 +347,7 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
     environment: &ConversionEnvironment,
-    state: &State,
+    (state, read_limit): (&State, Option<u64>),
 ) -> Result<u64, CleanRefusal> {
     let files_read: u64 = match BY_CONTENT {
         false => {
@@ -359,7 +367,7 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
             state,
             Some(environment),
             Some(state.index_nanos),
-            Some(REMOVAL_CONTENT_READ_LIMIT),
+            read_limit,
         )?,
     };
     the_untracked_file_is_absent((context, places.root))?;
@@ -526,6 +534,7 @@ fn the_proof_where_the_store_is_reftable(
     context: &GitContext,
     places: &TheWorktreeToProve<'_>,
     environment: &ConversionEnvironment,
+    read_limit: Option<u64>,
 ) -> Result<u64, CleanRefusal> {
     if the_object_names_are_moved(places.common_dir) {
         // `why_no_object_database` names the file that applies: `shallow`, grafts or replaced objects.
@@ -556,7 +565,7 @@ fn the_proof_where_the_store_is_reftable(
         index.stats.as_slice(),
         index.entries.as_slice(),
         (index.index_seconds, Some(index.index_nanos)),
-        Some(REMOVAL_CONTENT_READ_LIMIT),
+        read_limit,
     )?;
     the_untracked_file_is_absent((context, places.root))?;
     the_index_equals_the_tree_of_head(context, places.root)?;
