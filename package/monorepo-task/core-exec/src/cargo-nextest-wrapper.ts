@@ -65,11 +65,11 @@ const CONFIGURATION_OWNER = 'ci-push-checks';
 
  Measured for `package/git-policy/cli` on 2026-12-28 on machines with 16 processors at commit e2e1eabce40: 254.2 and
  247.5 s with two for each processor against 345.6, 343.1 and 341.3 s with nextest's one, and the same tests red.
- The two tests that were red now and then at that number are mended; ten whole rounds at it on commit ce686b3311c were red
- only in the tests every bare machine is red in.
+ It ran at two for three hours that evening and four tests were red now and then; it is at nextest's one until ten
+ whole runs at two are green: `package/git-policy/cli/doc/where-the-tests-spend-their-time.md`, "More tests at once".
  */
 const TESTS_FOR_EACH_PROCESSOR: Readonly<Record<string, number>> = {
-  'package/git-policy/cli': 2,
+  'package/git-policy/cli': 1,
 };
 
 /**

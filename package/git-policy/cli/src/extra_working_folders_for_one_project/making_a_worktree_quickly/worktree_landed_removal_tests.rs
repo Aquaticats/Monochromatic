@@ -8020,14 +8020,19 @@ fn a_taker_stays_when_the_makers_branch_is_deleted_before_another_landing() {
         "the taker is passed over in silence at the landing: {first:?}"
     );
     assert!(task.exists(), "the taker's worktree stands");
-    git(
-        main.as_path(),
-        &[
-            "worktree",
-            "remove",
-            maker.to_str().expect("a UTF-8 fixture path"),
-        ],
-    );
+    // The landing removes a finished worktree on the spot where it can,
+    // and hands it over where Git must do it (`remove_here_or_hand_over`).
+    // Both are right, and this control only needs the maker gone.
+    if maker.exists() {
+        git(
+            main.as_path(),
+            &[
+                "worktree",
+                "remove",
+                maker.to_str().expect("a UTF-8 fixture path"),
+            ],
+        );
+    }
     git(main.as_path(), &["branch", "--delete", "--force", "maker"]);
     let other: PathBuf = root.join("other");
     git(
