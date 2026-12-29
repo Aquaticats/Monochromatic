@@ -333,13 +333,12 @@ fn check_authority_certificate(
     key: &KeyPair,
 ) -> Result<(), CertificateProblem> {
     let certificate_der: CertificateDer<'static> =
-        CertificateDer::from_pem_slice(certificate.as_bytes()).map_err(|_| {
-            return CertificateProblem::Making(rcgen::Error::CouldNotParseCertificate);
-        })?;
+        CertificateDer::from_pem_slice(certificate.as_bytes())
+            .map_err(unreadable_certificate)?;
     let mut roots: RootCertStore = RootCertStore::empty();
-    roots.add(certificate_der).map_err(|_| {
-        return CertificateProblem::Making(rcgen::Error::CouldNotParseCertificate);
-    })?;
+    roots
+        .add(certificate_der)
+        .map_err(unreadable_certificate)?;
     let Some(anchor) = roots.roots.first() else {
         return Err(CertificateProblem::Making(
             rcgen::Error::CouldNotParseCertificate,
@@ -352,6 +351,19 @@ fn check_authority_certificate(
         return Err(CertificateProblem::Foreign);
     }
     return Ok(());
+}
+
+/// What:
+/// Turns a failure to read a certificate into the problem of an unreadable certificate.
+/// Why:
+/// Both certificate readers report the same sentence to a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unreadableCertificate(_cause: unknown): CertificateProblem
+/// ```
+fn unreadable_certificate<Cause>(_cause: Cause) -> CertificateProblem {
+    return CertificateProblem::Making(rcgen::Error::CouldNotParseCertificate);
 }
 
 /// What:
