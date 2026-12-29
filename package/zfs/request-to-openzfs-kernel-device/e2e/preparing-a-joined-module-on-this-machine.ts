@@ -23,6 +23,9 @@ import {
   prepareStep21OnThisMachine,
 } from './preparing-the-step-21-guest-module-on-this-machine.ts';
 import {
+  prepareStep22OnThisMachine,
+} from './preparing-the-step-22-measurement-on-this-machine.ts';
+import {
   STEP7_CLONE,
   STEP7_CLONE_SNAPSHOT,
   STEP7_FIXTURE_ROOT,
@@ -103,6 +106,10 @@ export async function prepareJoinedModuleOnThisMachine({
   }
   if (module === 'zfs_step_21_guest') {
     await prepareStep21OnThisMachine(options,);
+    return;
+  }
+  if (module === 'zfs_step_22_measurement') {
+    await prepareStep22OnThisMachine(options,);
     return;
   }
   if (!JOINED_MODULES_NEEDING_FIXTURE_POOL.includes(module,))

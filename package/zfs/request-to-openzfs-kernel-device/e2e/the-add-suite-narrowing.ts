@@ -3,6 +3,7 @@
 import {
   ADD_FAMILY_MODULE_NAMES,
   ADD_SUITE_MODULES,
+  isMeasurementOnlyTestName,
 } from './the-add-suite-selected-modules.ts';
 
 //region Narrowing the test list
@@ -39,9 +40,10 @@ export function narrowAddSuiteTests({
    */
   const selected = (only === 'joined-modules')
     ? allNames.filter(function joined(name: string,): boolean {
-      return !ADD_FAMILY_MODULE_NAMES.some(function addFamily(module: string,): boolean {
+      return (!ADD_FAMILY_MODULE_NAMES.some(function addFamily(module: string,): boolean {
         return name.startsWith(`${module}::`,);
-      },);
+      },))
+        && (!isMeasurementOnlyTestName(name,));
     },)
     : allNames.filter(function named(name: string,): boolean {
       return name.includes(only,);

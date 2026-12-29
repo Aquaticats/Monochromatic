@@ -1,8 +1,8 @@
-# Step 22's guest half, measured on 2026-11-25 and 2026-11-27
+# Step 22's guest half, measured on 2026-11-25, 2026-11-27 and 2026-12-29
 
 Non-final draft by an agent,
 unapproved.
-It records two rounds' guest measurements with their controls and spread,
+It records three rounds' guest measurements with their controls and spread,
 and the values each would support.
 Only the owner declares a value settled,
 and no shipped constant changed in the round that wrote this.
@@ -539,6 +539,205 @@ So 114,756 bytes of input asks for 229,512 bytes of reply,
 which is far below the 128 MiB ceiling.
 A per-name answer is one int32 per name,
 which 2,048 names fit in easily.
+
+## The 2026-12-29 GitHub runner round
+
+A third round ran on 2026-12-29 in `.github/workflows/git-wrapper-zfs-worktree-tests.yml`,
+run `52461782331` at commit `6d5f7e4c09e`,
+dispatched with `suite-only=zfs_step_22_measurement`.
+It ran on one fresh GitHub-hosted `ubuntu-latest` runner,
+kernel `7.0.0-1021-aws`,
+OpenZFS `2.4.4-1` built from the recipe's tarball and loaded from the module cache,
+and one file-backed two-gibibyte pool image named `zfsstep22`.
+The test passed in 171.719 seconds.
+The workload was the wrapper's own `package/git-policy/cli/src` tree at that commit,
+5,533 files and 77,823,968 bytes,
+larger than November's 3,327 files and 43,729,083 bytes.
+The machine and the workload differ from November's guest,
+so this round is compared by ratios and not by absolute times.
+
+### The add against ordinary Git
+
+Five interleaved pairs on the fixture's workload,
+in milliseconds.
+
+Ordinary Git's `git worktree add`:
+
+- round 0 was 674,
+- round 1 was 527,
+- round 2 was 524,
+- round 3 was 529,
+- round 4 was 525.
+
+The clone add:
+
+- round 0 was 661,
+- round 1 was 494,
+- round 2 was 551,
+- round 3 was 489,
+- round 4 was 550.
+
+The medians are 527 milliseconds for ordinary Git and 550 for the clone add.
+The median of the five paired ratios is 98.1 per cent,
+and the pairs range from 92.4 to 105.2 per cent.
+The ratio of the two medians is 104.4 per cent.
+The four warm control rounds span 5 milliseconds
+and the four warm clone rounds span 62 milliseconds,
+and the paired range crosses 100 per cent,
+so this round calls neither arm faster or slower within its own spread.
+November's median paired ratio was 133 per cent with a range of 107 to 153,
+so this runner's ratio is lower than November's and outside this round's spread;
+the absolute times are not compared because the machine and workload differ.
+
+Round 1 took the direct mount and reached `registered` at 121,
+`snapshotted` at 167,
+`cloned` at 194,
+`mounted` at 252 and `filled` at 494.
+Round 3 also took the direct mount and reached `slot` at 121,
+`registered` at 144,
+`cloned` at 189,
+`mounted` at 247 and `filled` at 488.
+Round 2 took the built sweep and reached `slot` at 121,
+`registered` at 145,
+`cloned` at 191,
+`mounted` at 310 and `filled` at 551.
+Round 4 took the built sweep and reached `slot` at 121,
+`registered` at 145,
+`cloned` at 190,
+`mounted` at 309 and `filled` at 550.
+Round 0's record missed `claimed`,
+`slot` and `snapshotted` as in November,
+and reached `registered` at 141,
+`cloned` at 301,
+`mounted` at 419 and `filled` at 661 with the built sweep.
+The disposal median was 83 milliseconds on 5,791 files and 26,230,804 bytes.
+
+### The waits
+
+The kernel's own mount call took 10 milliseconds in both direct rounds,
+and the built sweep attached the add's clone in 90 milliseconds in all three of its rounds.
+The add's own wait from `cloned` to `mounted` was 58 and 58 milliseconds with the kernel mount,
+and 118,
+119 and 119 milliseconds with the sweep.
+
+Unmounting by path with no holder took 10 milliseconds in all five rounds.
+The same unmount with a working directory inside the mount was refused in 10 milliseconds in all five rounds.
+A cooperating holder left after its signal in 11,
+10,
+10,
+10 and 10 milliseconds,
+median 10.
+The holder that ignored the polite signal was alive after it and left 10 milliseconds after the kill.
+A transient unit left its cgroup 10,
+10,
+10,
+11 and 10 milliseconds after its manager was asked to stop it,
+median 10.
+
+### The sweep
+
+One sweep over clones of the checkout's snapshot that all ask for their mount:
+
+- one clone took 90 milliseconds,
+- sixteen clones took 191 milliseconds and all sixteen attached,
+- sixty-four clones took 523 milliseconds and all sixty-four attached.
+
+A request written with no caller waiting and no trigger fired stood unmounted through the watched window of
+5,000 milliseconds,
+and the next sweep attached it in 91 milliseconds.
+
+Past 64 clones,
+the five sweeps over the same 64 clones took 533,
+453,
+453,
+463 and 453 milliseconds,
+median 453,
+a spread of 1.18 times.
+The three rounds' counts,
+in milliseconds:
+
+- round 0,
+  ascending:
+  16 was 171,
+  64 was 473,
+  128 was 1017,
+  256 was 2356,
+  512 was 6465;
+- round 1,
+  descending:
+  512 was 5901,
+  256 was 2196,
+  128 was 956,
+  64 was 463,
+  16 was 171;
+- round 2,
+  ascending:
+  16 was 171,
+  64 was 473,
+  128 was 976,
+  256 was 2204,
+  512 was 5899.
+
+Each count's ratio to the 64-clone sweep of its own round,
+over the three rounds:
+16 was 0.36 to 0.37 times,
+128 was 2.06 to 2.15,
+256 was 4.66 to 4.98,
+and 512 was 12.47 to 13.67.
+The medians are 171,
+473,
+976,
+2204 and 5901 milliseconds for 16,
+64,
+128,
+256 and 512 clones,
+which is 7.9,
+9.6 and 14.4 milliseconds per clone across the three doublings and 12.1 from 64 to 512.
+Round 0's first 512-clone sweep is 6465 milliseconds against 5901 and 5899 in the warm rounds,
+a ratio of 1.10 that is inside this round's own spread of 1.18,
+so November's first-pass 512-clone exception does not stand out on this runner.
+
+### Pinned output and the request budget
+
+In the pinned-output case,
+`usedbysnapshots` after the overwrite was 67,183,616 bytes for incompressible output
+and 558,080 bytes for one repeated byte,
+a difference of about 120 times.
+The incompressible clone's own `used` was 67,225,600 bytes,
+its removal freed 67,234,816 bytes of the pool and none of the checkout's pinned output,
+and the snapshot's expiry freed 67,238,912 bytes of the checkout and 67,245,056 of the pool.
+The repeated-byte control's removal,
+expiry and live-copy removal freed 626,176,
+627,712 and 546,816 bytes of the pool.
+
+One `ZFS_IOC_DESTROY_SNAPS` request carried every name of one dataset's snapshots,
+and no `defer` member:
+
+- 64 names were 3,652 bytes of encoded input,
+  accepted in 51 milliseconds with none left;
+- 512 names were 28,740 bytes,
+  accepted in 1,032 milliseconds with none left;
+- 2,048 names were 114,756 bytes,
+  accepted in 9,986 milliseconds with none left.
+
+The encoded size per name is again about 56 bytes.
+
+### The shipped limits that cite this page
+
+- `THE_REMOVALS_REQUEST_BUDGET_BYTES` of 65,536 bytes still stands:
+  the 512-name request was 28,740 bytes,
+  the 2,048-name request was 114,756 bytes and accepted,
+  and the budget remains 2.3 times the 512-name request and under the largest accepted one.
+- `TERMINATION_WAIT` of 2,000 milliseconds still stands:
+  the cooperating holder left in 10 milliseconds,
+  and a stubborn one was still alive after the polite signal until killed 10 milliseconds after that signal.
+- `HEARTBEAT_PERIOD` of 1,000 milliseconds with `GIVE_UP_HEARTBEATS` of 4 still covers a 64-clone sweep,
+  which took 463 to 473 milliseconds in the warm rounds and 533 at the slowest spread reading,
+  and this round's 256-clone sweeps of 2196 to 2356 milliseconds now fit inside the 4,000-millisecond window,
+  while the 512-clone sweeps of 5899 to 6465 milliseconds still outlast it.
+- `STOP_WAIT` of 2,000 milliseconds still stands:
+  the transient unit left its cgroup in 10 to 11 milliseconds,
+  median 10.
 
 ## The values this measurement would support
 

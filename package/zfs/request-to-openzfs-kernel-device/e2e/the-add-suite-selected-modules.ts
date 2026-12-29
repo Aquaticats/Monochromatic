@@ -139,7 +139,36 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'boot_unit_guest_tests',
     sourceFile: 'binary_zfs_boot_unit_guest_tests.rs',
   },
+  {
+    name: 'zfs_step_22_measurement',
+    sourceFile: 'binary_zfs_step_22_measurement_guest_tests.rs',
+  },
 ] as const;
+
+/**
+ The guest modules selected only when a suite-only word names them, never by the ordinary or joined plan.
+ */
+export const MEASUREMENT_ONLY_MODULE_NAMES: readonly string[] = [
+  'zfs_step_22_measurement',
+];
+
+/**
+ Whether a full nextest name belongs to a measurement-only module.
+
+ @param name - a full nextest test name
+
+ @returns whether the name belongs to a measurement-only module
+
+ @example
+ ```ts
+ isMeasurementOnlyTestName('zfs_step_22_measurement::the_step_22_guest_measurements');
+ ```
+ */
+export function isMeasurementOnlyTestName(name: string,): boolean {
+  return MEASUREMENT_ONLY_MODULE_NAMES.some(function namesModule(module: string,): boolean {
+    return name.startsWith(`${module}::`,);
+  },);
+}
 
 /**
  The guest modules whose join waits on a program fault, with what a person meets.
