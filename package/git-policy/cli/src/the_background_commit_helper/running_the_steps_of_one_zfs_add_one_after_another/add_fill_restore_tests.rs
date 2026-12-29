@@ -1,0 +1,566 @@
+//! Controls for the fill's restore with the conversion fence read beside it:
+//! both Git reads are asked while the restore is held open,
+//! a refusing restore leaves no read child and says its own words,
+//! and a failing read refuses as the serial fence does after the restore finished.
+//! Why:
+//!  The restore holds the clone's tree and the empty .git until the exchange;
+//!  a read left running beside a refused restore or after the answer is the defect these controls hold out.
+//!  A real Git and a fixture repository are needed and no ZFS is,
+//!  so these controls run on any filesystem.
+
+use super::*;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_attributes::fence_the_attributes_however_many_convert;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
+    commit_all,
+    main_identity,
+    plan_to,
+    tracked,
+};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
+    Capture,
+    CaptureInput,
+    capture_the_source,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::{
+    index_for_the_fill,
+    write_the_private_index,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::io::Write;
+use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// The longest a control waits for the state its subject must reach.
+/// Why:
+///  The reads and the reset answer in milliseconds,
+///  and the bound ends a red control instead of holding the run.
+const CONTROL_WAIT: Duration = Duration::from_secs(10);
+/// How long a control waits between two looks at its subject's state.
+/// Why:
+///  A short look keeps the control about the order of the events.
+const CONTROL_POLL: Duration = Duration::from_millis(5);
+
+/// What:
+///  One clone of a clean main checkout at a commit whose target commit differs.
+/// Why:
+///  The restore must run its reset on this clone,
+///  and the fence read needs a conversion rule to ask both Git reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ACloneTwoCommitsApart = { source; plan; capture; nonce; slot; commonDir; adminPath; home; pointer };
+/// ```
+struct ACloneTwoCommitsApart {
+    /// The fixture folder the control removes at its end.
+    root: PathBuf,
+    /// The clean source the preflight proved at the source commit.
+    source: SnapshotSource,
+    /// The add's plan for the slot.
+    plan: AddPlan,
+    /// The frozen capture of the source clone.
+    capture: Capture,
+    /// The add's nonce.
+    nonce: RequestNonce,
+    /// The candidate worktree's slot path.
+    slot: PathBuf,
+    /// The repository's common Git directory.
+    common_dir: PathBuf,
+    /// The new worktree's administrative directory.
+    admin_path: PathBuf,
+    /// The wrapper's record home.
+    home: PathBuf,
+    /// The bytes Git wrote into the slot's pointer before the fill replaced it.
+    pointer: Vec<u8>,
+}
+
+/// What:
+///  Build a clean source at one commit and a clone whose target commit differs.
+/// Why:
+///  The restore has work to do only when the target tree differs from the snapshot's source tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const f = aCloneTwoCommitsApart(root);
+/// ```
+fn a_clone_two_commits_apart(root: &Path) -> ACloneTwoCommitsApart {
+    let repo: PathBuf = repository(root, "repo");
+    std::fs::write(repo.join(".git/info/exclude"), b".claude/\n")
+        .expect("the trash place is ignored");
+    tracked(
+        repo.as_path(),
+        ".gitattributes",
+        b"notes.txt text eol=crlf\n",
+    );
+    tracked(repo.as_path(), "plain.txt", b"old\n");
+    tracked(repo.as_path(), "notes.txt", b"one\ntwo\n");
+    commit_all(repo.as_path(), "first");
+    let source_head: String = text_of(
+        git(repo.as_path(), &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    );
+    let source: SnapshotSource =
+        source_or_dirty(&git_context(), &main_identity(repo.as_path())).expect("a clean source");
+    let common_dir: PathBuf = repo.join(".git");
+    let index_bytes: Vec<u8> = std::fs::read(common_dir.join("index")).expect("the source index");
+    let index_meta: std::fs::Metadata =
+        std::fs::metadata(common_dir.join("index")).expect("the index metadata");
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "-c", "target-branch"],
+    );
+    tracked(repo.as_path(), "plain.txt", b"new\n");
+    tracked(repo.as_path(), "added.txt", b"added\n");
+    commit_all(repo.as_path(), "second");
+    let target_head: String = text_of(
+        git(repo.as_path(), &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    let slot: PathBuf = root.join("topic");
+    let slot_text: &str = slot.to_str().expect("a text slot path");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "topic",
+            slot_text,
+            target_head.as_str(),
+        ],
+    );
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the saved pointer");
+    std::fs::remove_file(slot.join(".git")).expect("the pointer goes from the copied slot");
+    std::fs::create_dir_all(slot.join(".git")).expect("the copied administration directory");
+    std::fs::write(slot.join(".git").join("index"), index_bytes.as_slice())
+        .expect("the copied index");
+    for name in [".gitattributes", "plain.txt", "notes.txt"] {
+        std::fs::copy(repo.join(name), slot.join(name)).expect("a copied source file");
+    }
+    let nonce: RequestNonce =
+        RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("the nonce");
+    let capture_input: CaptureInput<'_> = CaptureInput {
+        source_root: slot.as_path(),
+        repository: common_dir.as_path(),
+        index_bytes: index_bytes.as_slice(),
+        index_mtime: (index_meta.mtime(), index_meta.mtime_nsec() as u32),
+        hash_length: 20,
+        nonce: &nonce,
+        head: target_head.clone(),
+        source_head: source_head.clone(),
+        checkout_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid::parse("1").expect("the guid"),
+    };
+    let capture: Capture = capture_the_source(&capture_input).expect("the capture");
+    let admin_path: PathBuf = common_dir.join("worktrees").join("topic");
+    let admin: std::fs::File = open_root(admin_path.as_path()).expect("the registration opens");
+    let seed: Vec<u8> = index_bytes.clone();
+    let private: Vec<u8> = index_for_the_fill(seed.as_slice(), 20).expect("the private index");
+    write_the_private_index(&admin, private.as_slice()).expect("the private index is written");
+    let home: PathBuf = root.join("records");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let plan: AddPlan = plan_to(slot.clone());
+    return ACloneTwoCommitsApart {
+        root: root.to_path_buf(),
+        source,
+        plan,
+        capture,
+        nonce,
+        slot,
+        common_dir,
+        admin_path,
+        home,
+        pointer,
+    };
+}
+
+/// The text of one Git answer with its trailing newline removed.
+/// Why:
+///  The fixture names commits from Git's printed lines.
+fn text_of(stdout: &[u8]) -> String {
+    return String::from_utf8_lossy(stdout).trim().to_string();
+}
+
+/// What:
+///  Write one executable Git stand-in script and answer its path.
+/// Why:
+///  The restore and the fence read run real Git by path,
+///  so a script there logs or refuses one command without changing its answer.
+fn a_git_script(
+    root: &Path,
+    name: &str,
+    text: &str,
+) -> PathBuf {
+    let script: PathBuf = root.join(name);
+    std::fs::write(script.as_path(), text).expect("the script is written");
+    std::fs::set_permissions(script.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the script is executable");
+    return script;
+}
+
+/// What:
+///  A context that runs `script` in place of the real Git.
+/// Why:
+///  Both the restore's questions and the fence read take their real Git from the context.
+fn a_context_running(script: &Path) -> GitContext {
+    let mut context: GitContext = git_context();
+    context.real_git = script.to_path_buf();
+    return context;
+}
+
+/// What:
+///  The fill input one control hands the restore.
+/// Why:
+///  Every control reads the same clone and capture,
+///  differing only in the script its Git calls run and the hold it arms.
+fn input_of<'a>(
+    f: &'a ACloneTwoCommitsApart,
+    context: &'a GitContext,
+    script: &'a Path,
+    stops: &'a Stops,
+) -> FillInput<'a> {
+    return FillInput {
+        source: &f.source,
+        plan: &f.plan,
+        slot: "topic",
+        clone_root: f.slot.as_path(),
+        inherited_from: &[],
+        common_dir: f.common_dir.as_path(),
+        capture: &f.capture,
+        hash_length: 20,
+        pointer: f.pointer.as_slice(),
+        nonce: &f.nonce,
+        home: f.home.as_path(),
+        admin_path: f.admin_path.as_path(),
+        context,
+        real_git: script,
+        overlay: context.overlay.as_slice(),
+        quiet: true,
+        stops,
+    };
+}
+
+/// What:
+///  Wait for `condition` under a deadline.
+/// Why:
+///  A control waits for the state its subject must reach and fails at the bound,
+///  never without an end.
+fn wait_until(condition: impl Fn() -> bool) -> bool {
+    let began: Instant = Instant::now();
+    loop {
+        if condition() {
+            return true;
+        }
+        if began.elapsed() >= CONTROL_WAIT {
+            return false;
+        }
+        std::thread::sleep(CONTROL_POLL);
+    }
+}
+
+/// What:
+///  The position of the first log line holding `needle`.
+/// Why:
+///  A control compares positions in the log to prove one Git call came before another.
+fn line_position(
+    log: &str,
+    needle: &str,
+) -> Option<usize> {
+    return log.lines().position(|line| return line.contains(needle));
+}
+
+/// What:
+///  Append one line of the control's own to the log.
+/// Why:
+///  The line marks when the control released the restore,
+///  so the log orders the reads against that release.
+fn append_line(
+    path: &Path,
+    line: &str,
+) {
+    let mut file: std::fs::File = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .expect("the log opens for the control's line");
+    file.write_all(format!("{line}\n").as_bytes())
+        .expect("the control's line is written");
+}
+
+/// What:
+///  Let the read child that waits on `fifo` end.
+/// Why:
+///  The child is held on the pipe until the control has seen the restore refuse,
+///  and the write end is opened without blocking so a failed read child cannot hold the control.
+fn release_the_fifo(fifo: &Path) {
+    let began: Instant = Instant::now();
+    loop {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(fifo)
+        {
+            Ok(mut writer) => {
+                writer
+                    .write_all(b"release\n")
+                    .expect("the read child's pipe takes the release");
+                return;
+            }
+            Err(error)
+                if error.raw_os_error() == Some(libc::ENXIO) && began.elapsed() < CONTROL_WAIT =>
+            {
+                std::thread::sleep(CONTROL_POLL);
+            }
+            Err(error) => panic!("the read child's pipe cannot be released: {error}"),
+        }
+    }
+}
+
+/// What:
+///  The process id in `path`,
+///  when the whole id is there.
+/// Why:
+///  The stand-in writes its id through a rename,
+///  so a reader never takes a partial file for an id.
+fn a_process_id_in(path: &Path) -> Option<i32> {
+    let text: String = std::fs::read_to_string(path).ok()?;
+    return text.trim().parse().ok();
+}
+
+/// What:
+///  Whether the process `pid` still exists.
+/// Why:
+///  A child that ended is a fact the kernel answers without a signal reaching anyone.
+fn process_is_alive(pid: i32) -> bool {
+    return unsafe { libc::kill(pid, 0) } == 0;
+}
+
+/// Both fence reads are asked while the restore is held open.
+/// Why:
+///  The restore waits at its hold hook until the control releases it,
+///  and the control asserts both Git reads were logged before that release.
+#[test]
+fn both_reads_are_asked_while_the_restore_is_held_open() {
+    let root: PathBuf = fixture("fill-restore-order");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let log: PathBuf = root.join("git-calls.log");
+    let release: PathBuf = root.join("restore-release");
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-logging-calls",
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::holding("restore", release.as_path());
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let (asked, restored, said) = std::thread::scope(|scope| {
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let asked: bool = wait_until(|| {
+            let said: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
+            return line_position(said.as_str(), "check-attr").is_some()
+                && line_position(said.as_str(), "ls-tree").is_some();
+        });
+        append_line(log.as_path(), "restore-released");
+        std::fs::write(release.as_path(), b"release\n").expect("the release");
+        let restored = restore.join().expect("the restore's thread ends");
+        let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
+        return (asked, restored, said);
+    });
+    let _with_kept = restored.expect("the restore completes");
+    assert!(
+        asked,
+        "both reads are asked while the restore is held open: {said}"
+    );
+    let attributes_at: Option<usize> = line_position(said.as_str(), "check-attr");
+    let sizes_at: Option<usize> = line_position(said.as_str(), "ls-tree");
+    let released_at: Option<usize> = line_position(said.as_str(), "restore-released");
+    assert!(attributes_at.is_some(), "check-attr was asked: {said}");
+    assert!(sizes_at.is_some(), "ls-tree was asked: {said}");
+    assert!(
+        released_at.is_some(),
+        "the control recorded its release: {said}"
+    );
+    assert!(
+        attributes_at < released_at && sizes_at < released_at,
+        "both reads are asked before the restore is released: {said}"
+    );
+    remove(f.root.as_path());
+}
+
+/// A restore that refuses ends after the read child it started and keeps its own words.
+/// Why:
+///  A child left running after a refused restore is the defect the scope closes;
+///  the stand-in holds the read child on a pipe until the restore has written its refusal marker,
+///  and the control releases it only then and reads the refusal.
+#[test]
+fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
+    let root: PathBuf = fixture("fill-restore-refusal-child");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let pid_file: PathBuf = root.join("read-child.pid");
+    let fifo: PathBuf = root.join("read-child.fifo");
+    make_fifo(fifo.as_path(), 0o600).expect("the read child's pipe");
+    let failed: PathBuf = root.join("restore-failed");
+    let release: PathBuf = root.join("restore-release");
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-holding-read-then-refusing-restore",
+        format!(
+            "#!/bin/sh\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"check-attr\" ]; then\n    printf '%s' \"$$\" > '{pid}.tmp'\n    mv '{pid}.tmp' '{pid}'\n    cat '{fifo}' > /dev/null\n    exit 3\n  fi\ndone\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"read-tree\" ]; then\n    printf '%s\\n' refused > '{failed}'\n    exit 3\n  fi\ndone\nexec {REAL_GIT} \"$@\"\n",
+            pid = pid_file.display(),
+            fifo = fifo.display(),
+            failed = failed.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::holding("restore", release.as_path());
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let (read_started, restore_refused, child_alive, refusal) = std::thread::scope(|scope| {
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let read_started: bool = wait_until(|| return pid_file.exists());
+        let mut restore_refused: bool = false;
+        let mut child_alive: bool = false;
+        if read_started {
+            std::fs::write(release.as_path(), b"release\n").expect("the release");
+            restore_refused = wait_until(|| return failed.exists());
+            child_alive = a_process_id_in(pid_file.as_path()).is_some_and(process_is_alive);
+            release_the_fifo(fifo.as_path());
+        } else {
+            std::fs::write(release.as_path(), b"release\n").expect("the release");
+            if wait_until(|| return pid_file.exists()) {
+                release_the_fifo(fifo.as_path());
+            }
+        }
+        let refusal = restore.join().expect("the restore's thread ends");
+        return (read_started, restore_refused, child_alive, refusal);
+    });
+    assert!(
+        read_started,
+        "the read child starts while the restore is held open"
+    );
+    assert!(
+        restore_refused,
+        "the restore writes its refusal while the read child waits"
+    );
+    assert!(
+        child_alive,
+        "the read child still runs when the restore refuses"
+    );
+    let refusal: String = refusal.expect_err("the restore refuses its reset");
+    assert!(
+        refusal.contains("`git read-tree --reset -u` ended with"),
+        "{refusal}"
+    );
+    let pid: i32 = a_process_id_in(pid_file.as_path()).expect("the read child's pid");
+    assert!(
+        !process_is_alive(pid),
+        "the refused restore ended and waited for the read child {pid}"
+    );
+    remove(f.root.as_path());
+}
+
+/// A read that fails refuses with the sentence the serial fence gives after the restore finished.
+/// Why:
+///  A failure moved earlier must not change the refusal or leave the restore half done,
+///  and the log proves the failing read was asked while the restore still waited.
+#[test]
+fn a_read_that_fails_refuses_as_today() {
+    let root: PathBuf = fixture("fill-restore-read-failure");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let log: PathBuf = root.join("git-calls.log");
+    let asked: PathBuf = root.join("read-asked");
+    let release: PathBuf = root.join("restore-release");
+    let serial_script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-refusing-check-attr-serial",
+        "#!/bin/sh\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"check-attr\" ]; then\n    printf '%s\\n' \"read refused\" >&2\n    exit 3\n  fi\ndone\nexec {REAL_GIT} \"$@\"\n",
+    );
+    let serial_context: GitContext = a_context_running(serial_script.as_path());
+    let today: String = match fence_the_attributes_however_many_convert(&f.source, &serial_context)
+    {
+        Ok(_) => panic!("the serial fence accepts the failed attributes read"),
+        Err(reason) => reason,
+    };
+    let script: PathBuf = a_git_script(
+        root.as_path(),
+        "git-refusing-check-attr",
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"check-attr\" ]; then\n    printf '%s\\n' asked >> '{asked}'\n    printf '%s\\n' \"read refused\" >&2\n    exit 3\n  fi\ndone\nexec {REAL_GIT} \"$@\"\n",
+            log = log.display(),
+            asked = asked.display()
+        )
+        .as_str(),
+    );
+    let context: GitContext = a_context_running(script.as_path());
+    let stops: Stops = Stops::holding("restore", release.as_path());
+    let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
+    let (asked_while_held, refusal, said) = std::thread::scope(|scope| {
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let asked_while_held: bool = wait_until(|| return asked.exists());
+        append_line(log.as_path(), "restore-released");
+        std::fs::write(release.as_path(), b"release\n").expect("the release");
+        let refusal = restore.join().expect("the restore's thread ends");
+        let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
+        return (asked_while_held, refusal, said);
+    });
+    assert!(
+        asked_while_held,
+        "the failing read was asked while the restore was held open: {said}"
+    );
+    let refusal: String = refusal.expect_err("the early read refuses the add");
+    assert_eq!(
+        refusal, today,
+        "the failed early read gives the same refusal as the serial fence"
+    );
+    assert_eq!(
+        std::fs::read(f.slot.join("plain.txt")).expect("the restored plain file"),
+        b"new\n",
+        "the restore wrote the target commit before the read refusal returned"
+    );
+    assert_eq!(
+        std::fs::read(f.slot.join("added.txt")).expect("the added file"),
+        b"added\n",
+        "the restore wrote the added file before the read refusal returned"
+    );
+    let asked_at: Option<usize> = line_position(said.as_str(), "check-attr");
+    let released_at: Option<usize> = line_position(said.as_str(), "restore-released");
+    assert!(asked_at.is_some(), "check-attr was asked: {said}");
+    assert!(
+        released_at.is_some(),
+        "the control recorded its release: {said}"
+    );
+    assert!(
+        asked_at < released_at,
+        "the failing read was asked before the restore was released: {said}"
+    );
+    remove(f.root.as_path());
+}

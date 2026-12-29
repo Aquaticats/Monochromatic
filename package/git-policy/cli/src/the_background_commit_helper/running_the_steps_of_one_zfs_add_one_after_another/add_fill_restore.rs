@@ -123,9 +123,10 @@ pub(super) fn restore_the_clone(
     // ```ts
     // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
     // ```
-    input.stops.hold("restore").map_err(|reason| {
-        return reason;
-    })?;
+    input
+        .stops
+        .hold("restore")
+        .map_err(std::convert::identity)?;
     let removes: Vec<Vec<u8>> = end_step_with(
         begin_step("zfsCleanList"),
         listed_untracked(input.context, &target, input.clone_root),
@@ -193,3 +194,8 @@ pub(super) fn restore_the_clone(
     );
     return Ok(with_kept);
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_fill_restore_tests.rs"]
+mod tests;
