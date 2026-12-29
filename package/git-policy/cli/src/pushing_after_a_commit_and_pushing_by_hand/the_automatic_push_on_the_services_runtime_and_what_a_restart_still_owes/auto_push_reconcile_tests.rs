@@ -3340,7 +3340,10 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
     let Err(reason) = result else {
         panic!("the move lost the race, so it is not reported as done")
     };
-    assert!(reason.contains("Git refused the fast-forward"), "{reason}");
+    assert_eq!(
+        reason, "the branch moved after the commit landed",
+        "Git named the commit the branch is at now, so the reason is that it moved"
+    );
     let winner = text_of(&s.local, &["rev-parse", "HEAD"]);
     assert_eq!(
         text_of(&s.local, &["log", "-1", "--format=%s", "HEAD"]),
@@ -3913,7 +3916,10 @@ crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_
     let Err(reason) = result else {
         panic!("the move lost the race, so it is not reported as done")
     };
-    assert!(reason.contains("Git refused the fast-forward"), "{reason}");
+    assert_eq!(
+        reason, "the branch moved after the commit landed",
+        "Git named the commit the branch is at now, so the reason is that it moved"
+    );
     assert_eq!(
         text_of(&s.local, &["rev-parse", "HEAD"]),
         text_of(&s.local, &["rev-parse", "refs/heads/main"])
