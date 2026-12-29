@@ -354,6 +354,7 @@ export async function reportLastChecksForCrate({
     run: boundedRun,
     sleep: sleepFor,
     print,
+    retryNoAnswer: false,
   });
   try {
     /**

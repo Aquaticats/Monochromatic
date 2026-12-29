@@ -71,6 +71,8 @@
 //!   the person's switches,
 //!   what the process offers,
 //!   and the request that holds both.
+//! - `package_repair_cargo_look_request.rs`:
+//!   the request a prewarm record carries when its work is a Cargo look before any filling.
 //! - `package_repair_tree_clone_open_files.rs`:
 //!   the share of the process open-file limit every tree clone holds together.
 //! - `package_repair_tree_clone_entries_and_places.rs`:
@@ -145,10 +147,18 @@
 //! - `package_repair_cargo_jobs.rs`:
 //!   the answers package repair cargo jobs holds.
 //! - `package_repair_cargo_source_failure.rs`:
-//!   what the Cargo repair asks the source checkout when a copied package's metadata fails,
-//!   and the notice or journal line it answers.
+//!   what the Cargo repair does with a copied package's failed metadata read:
+//!   pass it over from the file system's answer for the source manifest,
+//!   ask the source checkout once when that cannot be told,
+//!   and answer the notice or journal line.
+//! - `package_repair_cargo_look_split.rs`:
+//!   which manifest directories are settled before the answer and which configuration groups go to the service.
+//! - `package_repair_cargo_directories.rs`:
+//!   repairs or plans the workspaces in one list of manifest directories.
 //! - `package_repair_cargo.rs`:
 //!   the Cargo repair of a new worktree:
+//!   group the manifest directories by their ancestor Cargo configuration files,
+//!   ask Cargo about one workspace of each group,
 //!   clone external build state,
 //!   then clean the worktree's own crates.
 //! - `package_repair_pnpm.rs`:
@@ -266,6 +276,10 @@ pub mod package_repair_report;
 /// and the request that holds both.
 pub mod package_repair_request;
 
+/// The request a prewarm record carries when its work is a Cargo look before any filling.
+#[cfg(target_os = "linux")]
+pub mod package_repair_cargo_look_request;
+
 /// The share of the process open-file limit every tree clone holds together.
 pub mod package_repair_tree_clone_open_files;
 
@@ -367,12 +381,24 @@ pub mod package_repair_prewarm_job_filling;
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_one_workspace;
 
+/// The jobs of one workspace's metadata read and repair.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_jobs;
+
 /// What the Cargo repair does with a package's failed metadata read:
-/// ask the source checkout once,
-/// pass the package over when it fails the same way there,
+/// pass it over when the file system answers that the source manifest refuses the same way,
+/// ask the source checkout once when that cannot be told,
 /// and keep the notice with a real member when the source reads it.
 #[cfg(target_os = "linux")]
 pub(super) mod package_repair_cargo_source_failure;
+
+/// Which manifest directories are settled before the answer and which configuration groups go to the service.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_cargo_look_split;
+
+/// The repair or plan of the workspaces in one list of manifest directories.
+#[cfg(target_os = "linux")]
+pub mod package_repair_cargo_directories;
 
 /// The Cargo repair of a new worktree:
 /// clone external build state,

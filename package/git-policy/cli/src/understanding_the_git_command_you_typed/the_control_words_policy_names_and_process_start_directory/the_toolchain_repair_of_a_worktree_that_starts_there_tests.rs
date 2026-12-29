@@ -133,6 +133,7 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(root.to_path_buf()),
     };
     return (root, destination, bin, environment);

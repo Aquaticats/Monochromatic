@@ -154,6 +154,83 @@ fn a_branch_following_another_name_is_asked_about_the_branch_it_pushes_to() {
     remove(&root);
 }
 
+/// What:
+///  A branch following another name on a remote that is not `origin`,
+///  with no push remote chosen by the person,
+///  is handed over as one with no destination,
+///  so the service answers with the same skip note the push gives.
+/// Why:
+///  The trigger hands over a branch with no push destination instead of comparing it with the followed ref,
+///  which would either decline a commit the service should explain or ask about a remote the push never updates.
+#[test]
+fn auto_push_hands_over_a_branch_following_another_name_on_an_unchosen_remote_as_no_upstream() {
+    let root = fixture("atr-followed-elsewhere");
+    let origin = root.join("origin.git");
+    let upstream = root.join("upstream.git");
+    git(
+        &root,
+        &[
+            "init",
+            "--bare",
+            "--quiet",
+            "--initial-branch=main",
+            "origin.git",
+        ],
+    );
+    git(
+        &root,
+        &[
+            "init",
+            "--bare",
+            "--quiet",
+            "--initial-branch=main",
+            "upstream.git",
+        ],
+    );
+    let repo = root.join("repo");
+    git(&root, &["init", "--quiet", "--initial-branch=main", "repo"]);
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=seed"],
+    );
+    git(
+        &repo,
+        &["remote", "add", "origin", origin.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &[
+            "remote",
+            "add",
+            "upstream",
+            upstream.to_str().expect("utf-8"),
+        ],
+    );
+    git(&repo, &["push", "--quiet", "upstream", "main:main"]);
+    git(&repo, &["fetch", "--quiet", "upstream"]);
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "my-fix",
+            "--track",
+            "upstream/main",
+        ],
+    );
+    let watched: TipWatch = watch(&repo);
+    git(
+        &repo,
+        &["commit", "--quiet", "--allow-empty", "--message=work"],
+    );
+    let tip: String = oid(&repo, "HEAD");
+    let (handed, why) = tip_to_push_or_why(&watched).expect("the branch is handed over");
+    assert_eq!(handed, tip);
+    assert_eq!(why, "no-upstream");
+    remove(&root);
+}
+
 /// The walk answers like `git merge-base --is-ancestor` for ancestors,
 /// non-ancestors and the commit itself.
 #[test]

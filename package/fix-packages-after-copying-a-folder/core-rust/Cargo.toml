@@ -57,6 +57,9 @@ tokio = { workspace = true, features = ["rt", "time", "sync", "macros", "net", "
 # The lock, report and job records a repair writes and the state a prewarm job stages are JSON, read and written with
 # the crate the program uses for the same bytes.
 serde_json = { workspace = true }
+# The manifest of a copied package and its source counterpart are parsed to compare their path dependencies
+# without starting a second Cargo.
+toml = { workspace = true }
 # The one output a library's lines reach: a library names no file of the program that prints its log lines, so it says
 # them through `tracing` and the program installs the output that builds and masks them
 # (`package/git-policy/cli/src/foundation/diagnostic_log.rs`; the owner's answer of 2026-11-07 on how a library writes
@@ -96,4 +99,5 @@ libc = ">=0.2.192"
 rustix = ">=1.1.7"
 serde_json = ">=1.0.157"
 tokio = ">=1.55.0"
+toml = ">=1.2.3"
 tracing = ">=0.1.45"

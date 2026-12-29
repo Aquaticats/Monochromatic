@@ -49,6 +49,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     CommittedMerge,
     commit_merge_awaiting,
 };
+/// The refusal of a reconcile when the destination is a foreign branch of the same name.
+use super::auto_push_reconcile_another_name_decision::another_name_refusal;
 /// What one run integrates,
 /// how it ended,
 /// and the words it prints.
@@ -71,57 +73,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 };
 /// The phrase a conflicted merge is reported with.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::CONFLICT_PHRASE;
-
-/// What:
-///  One reconcile run,
-///  from its first attempt to the merge push it waits for.
-/// Why:
-///   A step carries its state by value,
-///   so the run keeps every fact its next step reads:
-///   the Git context,
-///   the plan,
-///   the attempt that was rejected,
-///   the attempt now in flight,
-///   the text of the last push,
-///   the remote tip a refusal was kept against,
-///   and the merge a handed-up push is publishing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Reconciling {
-///   constructor(git, plan, rejected) {}
-///   async step(): Promise<ReconcileStep> {}
-///   async answer(pushed: PushAttempt): Promise<ReconcileStep> {}
-/// }
-/// ```
-pub(crate) struct Reconciling {
-    /// The coordinator's Git,
-    /// which every query and every merge below starts.
-    pub(crate) git: PushGit,
-    /// What the run integrates and how it words itself.
-    pub(crate) plan: Reconcile,
-    /// The awaited settle a fast-forward of the branch hands to the merge folder,
-    /// which the caller that runs this push supplies.
-    pub(crate) settle_failed_merge_on_a_task:
-        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask,
-    /// The push that was rejected,
-    /// which stands as it was when the run does not reconcile.
-    rejected: PushAttempt,
-    /// The attempt now in flight,
-    /// counting from one.
-    attempt: u32,
-    /// The text of the last push,
-    /// which the words of a stop repeat.
-    previous: String,
-    /// The remote tip a merge was refused against,
-    /// with the refusal it got:
-    /// a remote that still shows that tip did not move,
-    /// so the refusal was a rule and not a race.
-    refused_against: Option<(String, PushAttempt)>,
-    /// The merge a handed-up push publishes,
-    /// once the run reached it.
-    waiting: Option<WaitingForTheMergePush>,
-}
+/// The state the run carries from one step to the next.
+use super::auto_push_reconcile_run_state::Reconciling;
 
 impl Reconciling {
     /// What:
@@ -178,6 +131,9 @@ impl Reconciling {
         let failed_prefix: &str = wording.failed_prefix.as_str();
         let short: &str = wording.short.as_str();
         let merged_into: &str = wording.merged_into.as_str();
+        if let Some(refused) = another_name_refusal(self, &wording, local.as_str()).await? {
+            return Ok(ReconcileStep::Done(Ok(Integrated::Finished(refused))));
+        }
         let remote_tip: String = match (fetch_remote_tip_awaiting(&self.git, &destination)).await? {
             Ok(tip) => tip,
             Err(failed) => {

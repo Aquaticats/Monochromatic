@@ -248,3 +248,72 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
     unreadableEntries: entries.length - readable.length
   });
 }
+
+
+/**
+ Pick the newest run out of GitHub's listing of a workflow's manually started runs.
+
+ @param listing - JSON text of the workflow's run listing
+
+ @returns the newest listed run, or a miss when the listing holds none or cannot be read
+
+ @example
+ ```ts
+ newestDispatchedRun('{"workflow_runs":[{"id":1,"head_sha":"a","created_at":"2026-11-01T10:00:00Z"}]}');
+ ```
+ */
+export function newestDispatchedRun(listing: string): Lookup<DispatchedRun> {
+  return newestFreshDispatchedRun({
+    listing,
+    knownRunIds: new Set<string>(),
+  });
+}
+
+/**
+ Pick the newest run out of GitHub's listing of a workflow's manually started runs that an earlier listing did not
+ hold.
+
+ @param listing - JSON text of the workflow's run listing
+
+ @param knownRunIds - runs an earlier listing held, which are not returned as newest
+
+ @returns the newest fresh listed run, or a miss when the listing holds none or cannot be read
+
+ @example
+ ```ts
+ newestFreshDispatchedRun({ listing: '{"workflow_runs":[]}', knownRunIds: new Set(['1']) });
+ ```
+ */
+export function newestFreshDispatchedRun({
+  listing,
+  knownRunIds,
+}: {
+  readonly listing: string;
+  readonly knownRunIds: ReadonlySet<string>;
+}): Lookup<DispatchedRun> {
+  /**
+   The runs the listing holds, oldest first.
+   */
+  const parsed = parseDispatchedRuns(listing);
+  if (!parsed.found)
+    return parsed;
+  /**
+   The runs listed, oldest first.
+   */
+  const { runs } = parsed.value;
+  /**
+   The listed runs that the earlier listing did not hold.
+   */
+  const fresh = runs.filter(function isFresh(run) {
+    return !knownRunIds.has(run.runId);
+  });
+  /**
+   The newest fresh run, when one is there.
+   */
+  const newest = fresh.at(-1);
+  if (newest !== undefined)
+    return foundValue(newest);
+  return missingValue(knownRunIds.size === 0
+    ? 'The listing holds no run.'
+    : 'The listing holds no run that the earlier listing did not hold.');
+}

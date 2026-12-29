@@ -113,12 +113,32 @@ fn queued(
     name: &str,
     said: impl Fn(u32) -> Verdict + Send + Sync + 'static,
 ) -> Queued {
+    return queued_with_item(name, said, |common: &Path, parent: &Path| {
+        return removal_item(common, parent, 53);
+    });
+}
+
+/// What:
+///  One queued record built by `item_of`,
+///  its fixture and its answering handler.
+/// Why:
+///  A control about a plain folder's words needs a plain folder's record rather than the subvolume id `queued` builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const queuedWithItem = (name, said, itemOf) => { const root = fixture(name); ... enqueue(itemOf(common, parent)); ... };
+/// ```
+fn queued_with_item(
+    name: &str,
+    said: impl Fn(u32) -> Verdict + Send + Sync + 'static,
+    item_of: impl FnOnce(&Path, &Path) -> WorkItem,
+) -> Queued {
     let root: PathBuf = fixture(name);
     let common: PathBuf = root.join("common");
     let parent_path: PathBuf = root.join("parent");
     std::fs::create_dir(common.as_path()).expect("common");
     std::fs::create_dir(parent_path.as_path()).expect("parent");
-    let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), 53);
+    let item: WorkItem = item_of(common.as_path(), parent_path.as_path());
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
     return Queued {
@@ -341,6 +361,69 @@ fn the_other_verdicts_keep_the_state_they_had() {
             settled_in(queued.work.as_path(), queued.id.as_str()),
             state,
             "{verdict:?} is settled in {state}"
+        );
+        remove(queued.root.as_path());
+    }
+}
+
+/// What:
+///  The service log calls a plain folder's delete a folder and a subvolume's delete a subvolume.
+/// Why:
+///  A plain folder is not a subvolume,
+///  and the journal line for its skipped or failed delete must say what was left or refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = capture(() => settle(plainFolderItem, Failed('x')))[0].message;
+/// expect(line).toContain('the folder'); expect(line).not.toContain('the subvolume');
+/// ```
+#[test]
+fn the_service_log_calls_a_plain_folders_delete_a_folder() {
+    let cases: [(Verdict, &str); 2] = [
+        (
+            Verdict::Failed(String::from("the folder could not be removed")),
+            "could not be deleted",
+        ),
+        (
+            Verdict::Skipped(String::from("the folder is already gone")),
+            "was left as it is",
+        ),
+    ];
+    for (index, (verdict, expected)) in cases.into_iter().enumerate() {
+        let answered: Verdict = verdict.clone();
+        let queued: Queued = queued_with_item(
+            format!("settling-plain-folder-log-{index}").as_str(),
+            move |_attempt: u32| {
+                return answered.clone();
+            },
+            |common: &Path, parent: &Path| {
+                return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::plain_folder_item(
+                    common,
+                    parent,
+                    &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+                        device: 1,
+                        inode: 2,
+                        birth: Some((1, 2)),
+                    },
+                )
+                .expect("a plain folder item");
+            },
+        );
+        let entries: Vec<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured> =
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+                drained(&queued);
+            });
+        let parent_text: String = queued.root.join("parent").display().to_string();
+        let line: &str = entries
+            .iter()
+            .find(|entry| return entry.message.contains(parent_text.as_str()))
+            .map(|entry| return entry.message.as_str())
+            .expect("the service logs a line about the folder");
+        assert!(line.contains("the folder "), "it calls it a folder: {line}");
+        assert!(line.contains(expected), "it says {expected}: {line}");
+        assert!(
+            !line.contains("the subvolume"),
+            "it does not call a plain folder a subvolume: {line}"
         );
         remove(queued.root.as_path());
     }

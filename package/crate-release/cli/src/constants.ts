@@ -321,6 +321,37 @@ export const releaseArchiveMissingAnnotationSuffix = ', so the release is not ma
 
 //endregion Jobs GitHub had no machine for
 
+//region Reads from GitHub that got no answer
+
+/**
+ Seconds before a GitHub read that got no answer (no HTTP status line) is asked again: the first pause of a schedule
+ that doubles until the total bound is reached.
+
+ Measured on 2026-12-02, GitHub's hosts stopped answering from this workstation for about nine minutes
+ (`doc/troubleshooting/github-hosts-do-not-answer-for-nine-minutes-while-other-sites-do.md`), so the bound below covers
+ that outage while keeping one look from waiting without end.
+ */
+export const githubReadRetryFirstPauseSeconds = 5;
+
+/**
+ Longest total pause, in seconds, of asking a GitHub read again when it got no answer; with the first pause above the
+ pauses double and stop before this total.
+ */
+export const githubReadRetryBoundSeconds = 900;
+
+/**
+ Seconds before the listing of a release run that a lost dispatch may have started is read again when the listing
+ holds no run yet: the first pause of a schedule that doubles within the bound below.
+ */
+export const dispatchedRunLookupFirstPauseSeconds = 2;
+
+/**
+ Longest total pause, in seconds, while looking for a run that a lost dispatch may have started.
+ */
+export const dispatchedRunLookupBoundSeconds = 60;
+
+//endregion Reads from GitHub that got no answer
+
 //region Publish check defaults
 
 /**

@@ -7,6 +7,7 @@ import {
 import { readFile } from 'node:fs/promises';
 
 import {
+  failureExitCode,
   jobsNotDecidingRelease,
   mergeJobName,
 } from './constants.ts';
@@ -421,6 +422,34 @@ await describe({
         expect(cancelCalls(result.calls)).toHaveLength(1);
         expect(result.printed.join('\n')).toContain('could not cancel cargo-publish.yml run 600 of c');
         expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'says the cancel is unknown when its answer is lost, not that the new run waits as before',
+      fn: async () => {
+        const result = await record({
+          listAnswer: answer(listing([listedRun({ id: 600, branch: 'release/c-0.9.0' })])),
+          cancelAnswer: answer('', 1, 'Post "https://api.github.com/repos/o/r/actions/runs/600/cancel": dial tcp 140.82.121.4:443: i/o timeout'),
+        });
+        const text = result.printed.join('\n');
+        expect(result.status).toBe(0);
+        expect(cancelCalls(result.calls)).toHaveLength(1);
+        expect(text).toContain('unknown');
+        expect(text).not.toContain('the new run waits in the queue as before');
+        expect(dispatched(result.calls)).toBe(true);
+      },
+    }),
+    it({
+      name: 'says the publish run is unknown when the dispatch answer is lost, not that it was not started',
+      fn: async () => {
+        const result = await record({
+          dispatchAnswer: answer('', 1, 'Post "https://api.github.com/repos/o/r/actions/workflows/cargo-publish.yml/dispatches": dial tcp 140.82.121.4:443: i/o timeout'),
+        });
+        const text = result.printed.join('\n');
+        expect(result.status).toBe(failureExitCode);
+        expect(dispatched(result.calls)).toBe(true);
+        expect(text).toContain('unknown');
+        expect(text).not.toContain('cargo-publish.yml was not started');
       },
     }),
     it({

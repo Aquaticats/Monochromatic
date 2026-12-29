@@ -1211,7 +1211,22 @@ whose files under `.github/workflows` differ from those of the default branch
 A branch a broken release left is deleted and made anew,
 after the version was found unreleased and no publish run on it was found unfinished.
 When `gh` prints no run address,
-the closing line says so and shows `gh run list --workflow=crate-release.yml --limit=1`.
+the command reads the newest run of the release workflow on the dispatched branch that the listing read before the dispatch did not hold,
+says which run it found,
+and shows the `crate-release-await` command that goes on waiting;
+if none appears within the named bound it says that the run address is unknown,
+never names an older run,
+and shows both the listing command and the wait command.
+If the listing read before the dispatch got no answer,
+it says afterwards that the run cannot be told and shows the listing command instead of naming one.
+When `gh` gives no answer to the dispatch,
+the command never sends the dispatch again:
+it says that whether the release workflow started is unknown,
+reads the newest run it may have started on the dispatched branch that the earlier listing did not hold,
+names that run or says that none new appeared within the named bound,
+and shows the command that goes on waiting.
+A dispatch whose answer names the run does no listing after it.
+A refusal from `gh` still ends at once with `FAILED` and is not repeated.
 
 ### The dispatch gate of a crate
 
@@ -1602,7 +1617,24 @@ So:
   and made again.
   This takes no look from the wait's bounds and is no failure of the release.
   `gh api rate_limit` is not asked:
-  on 2026-12-25 it showed a number unlike the one in the refusals.
+  on 2026-12-25 it showed a number unlike the one in the refusals;
+- a read that got no HTTP answer,
+  such as a timeout or a dropped connection,
+  is asked again after a pause that doubles,
+  within the named total bound,
+  and a failed answer with an HTTP status or a refusal is not asked again.
+  When the bound ends without an answer the wait says the run's state is unknown and prints the `crate-release-await` command that goes on waiting;
+- only a read,
+  a `gh api` call with no `--method=` argument,
+  is asked again after a lost answer.
+  A write that changes something,
+  such as a POST,
+  a DELETE or a PATCH,
+  whose answer was lost is sent once,
+  and its failed answer goes back to the caller as it is,
+  because GitHub may have done the work.
+  The callers that start or cancel runs and make or move branches then say that whether the work happened is unknown,
+  never that nothing happened.
 
 ### Wait options
 

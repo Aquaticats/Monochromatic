@@ -30,7 +30,19 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 /// Import the writer that keeps a retryable failure's words in the claimed record.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::name_the_last_failure_in_claim;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
+/// Import the claimed record and the work item it holds.
+/// Why:
+///  Settlement reads the item's reference,
+///  and the journal names what kind of folder the delete record is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Claimed, WorkItem } from './work_item_record';
+/// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    Claimed,
+    WorkItem,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
@@ -39,6 +51,33 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that
 use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+/// Import the reference that marks a plain folder's delete record.
+/// Why:
+///  A plain folder's delete shares the subvolume delete kind,
+///  and its journal line calls it a folder rather than a subvolume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PLAIN_WORKTREE_DELETE_REFERENCE } from './worktree_removal_plain_folder_hand_over';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::PLAIN_WORKTREE_DELETE_REFERENCE;
+
+/// What:
+///  The word the service log uses for what one delete record names a folder or a subvolume.
+/// Why:
+///  A plain folder's delete shares the subvolume delete kind,
+///  so its record's reference decides the word a person reads in the journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whatTheDeleteIs = (item) => item.branchRef === PLAIN_WORKTREE_DELETE_REFERENCE ? 'folder' : 'subvolume';
+/// ```
+fn what_the_delete_is(item: &WorkItem) -> &'static str {
+    if item.branch_ref == PLAIN_WORKTREE_DELETE_REFERENCE {
+        return "folder";
+    }
+    return "subvolume";
+}
 
 /// What:
 ///  What the queue does when a retryable item's claim expires.
@@ -189,7 +228,8 @@ pub(crate) async fn settle_with_the_words(
                 )
                 .as_str()),
                 "subvolume delete" => log(format!(
-                    "the subvolume {} was left as it is: {reason}",
+                    "the {} {} was left as it is: {reason}",
+                    what_the_delete_is(&item.item),
                     item.item.parent
                 )
                 .as_str()),
@@ -311,7 +351,8 @@ fn say_it_failed(
         ),
         "subvolume delete" => warn(
             format!(
-                "the subvolume {} could not be deleted: {reason}",
+                "the {} {} could not be deleted: {reason}",
+                what_the_delete_is(&item.item),
                 item.item.parent
             )
             .as_str(),

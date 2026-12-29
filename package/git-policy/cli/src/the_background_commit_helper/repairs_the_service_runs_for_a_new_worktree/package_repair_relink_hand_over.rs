@@ -70,6 +70,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::{
     TakingBackTheRecord,
     TheProgramsOwnPartOfARepair,
+    WhatTheCargoLookCameTo,
     WhatTheCommitServiceAnswered,
 };
 /// Import the type a wait has before it is polled,
@@ -386,6 +387,32 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
         return Box::pin(async move {
             return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_hand_over::hand_the_filling_over(
                 request, entries, common_dir, steps,
+            )
+            .await;
+        });
+    }
+
+    /// What:
+    ///  Hand the look at the workspaces whose build directories lie outside the new worktree to the commit service.
+    /// Why:
+    ///  The record and its wake are the program's work,
+    ///  while whether the add must look itself is the library's answer to act on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handTheCargoLookOver(request, manifestDirectories, steps) { return handTheLookOver(request, manifestDirectories, steps); }
+    /// ```
+    fn hand_the_cargo_look_over<'a>(
+        &'a self,
+        request: &'a RepairRequest<'_>,
+        manifest_directories: &'a [PathBuf],
+        steps: &'a StepTimesMeasured,
+    ) -> Pin<Box<dyn Future<Output = WhatTheCargoLookCameTo> + Send + 'a>> {
+        return Box::pin(async move {
+            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_hand_over::hand_the_look_over(
+                request,
+                manifest_directories,
+                steps,
             )
             .await;
         });
