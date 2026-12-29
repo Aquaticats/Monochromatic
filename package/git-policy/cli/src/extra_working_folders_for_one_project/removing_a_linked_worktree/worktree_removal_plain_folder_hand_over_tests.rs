@@ -202,6 +202,8 @@ fn a_plain_hand_over_renames_writes_the_records_and_the_service_deletes_the_fold
         "the service deletes the renamed folder"
     );
     assert!(!hidden.exists(), "the hidden folder is gone");
+    record_a_leaving_with_owner(held.common.as_path(), &item, Some("1:ended"))
+        .expect("the record of a command that has ended");
     let again = queue_the_leavings_a_record_no_longer_names(held.common.as_path());
     assert!(!again.queued, "nothing is queued for a folder that is gone");
     assert!(
