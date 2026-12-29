@@ -1375,3 +1375,240 @@ fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_after
         RepositoryNaming::GitDirAndWorkTreeEnvironment,
     );
 }
+
+/// Run a typed push of `race`'s repository with `remote` as its remote operand,
+/// from inside the repository or with `-C repo` from the fixture folder.
+fn run_relative_remote_push(
+    fixture: &Fixture,
+    race: &Race,
+    inside: bool,
+    remote: &str,
+) -> (Option<i32>, String) {
+    let mut command: std::process::Command = wrapped(fixture);
+    let mut arguments: Vec<String> = Vec::new();
+    if inside {
+        command.current_dir(race.repo.as_path());
+    } else {
+        command.current_dir(fixture.root.as_path());
+        arguments.push(String::from("-C"));
+        arguments.push(String::from("repo"));
+    }
+    arguments.push(String::from("push"));
+    arguments.push(remote.to_owned());
+    arguments.push(String::from("HEAD:main"));
+    command.args(arguments.as_slice());
+    let observed: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    return (observed.code, said);
+}
+
+/// Assert that a repository pushed with a relative remote after the remote moved
+/// publishes the same merge from outside with `-C` as from inside.
+fn assert_a_relative_remote_push_matches_inside(
+    name: &str,
+    configured: bool,
+) {
+    let remote: &str = if configured {
+        "origin"
+    } else {
+        "../origin.git"
+    };
+    let inside: Fixture = fixture(format!("{name}-inside").as_str());
+    let inside_race: Race = race(&inside, 0);
+    if configured {
+        git(
+            &inside,
+            inside_race.repo.as_path(),
+            &["remote", "set-url", "origin", "../origin.git"],
+        );
+    }
+    let inside_landed: String = oid(&inside, inside_race.repo.as_path(), "HEAD");
+    let inside_rival: String = oid(&inside, inside_race.rival.as_path(), "HEAD");
+    let (inside_code, inside_said): (Option<i32>, String) =
+        run_relative_remote_push(&inside, &inside_race, true, remote);
+    let _inside_published: String = assert_a_moved_remote_push_published_its_merge(
+        &inside,
+        &inside_race,
+        inside_landed.as_str(),
+        inside_rival.as_str(),
+        inside_code,
+        inside_said.as_str(),
+    );
+    let outside: Fixture = fixture(format!("{name}-outside").as_str());
+    let outside_race: Race = race(&outside, 0);
+    if configured {
+        git(
+            &outside,
+            outside_race.repo.as_path(),
+            &["remote", "set-url", "origin", "../origin.git"],
+        );
+    }
+    let outside_landed: String = oid(&outside, outside_race.repo.as_path(), "HEAD");
+    let outside_rival: String = oid(&outside, outside_race.rival.as_path(), "HEAD");
+    let (outside_code, outside_said): (Option<i32>, String) =
+        run_relative_remote_push(&outside, &outside_race, false, remote);
+    let _outside_published: String = assert_a_moved_remote_push_published_its_merge(
+        &outside,
+        &outside_race,
+        outside_landed.as_str(),
+        outside_rival.as_str(),
+        outside_code,
+        outside_said.as_str(),
+    );
+    assert_eq!(
+        report_apart_from_paths_and_object_names(&outside, &outside_said),
+        report_apart_from_paths_and_object_names(&inside, &inside_said),
+        "the report from outside matches the report from inside apart from paths"
+    );
+    remove(&inside);
+    remove(&outside);
+}
+
+/// A typed relative remote with `-C repo` from outside publishes the same merge as from inside.
+#[test]
+fn a_typed_relative_remote_with_dash_c_from_outside_after_a_moved_remote_matches_inside() {
+    assert_a_relative_remote_push_matches_inside("typed-relative-remote-dash-c", false);
+}
+
+/// A configured relative remote with `-C repo` from outside publishes the same merge as from inside.
+#[test]
+fn a_configured_relative_remote_with_dash_c_from_outside_after_a_moved_remote_matches_inside() {
+    assert_a_relative_remote_push_matches_inside("configured-relative-remote-dash-c", true);
+}
+
+/// A stand-in real Git in the fixture that leaves the wrapper's hooks-off options out,
+/// so a real `pre-push` hook of the fixture can write what its pushes see.
+fn real_git_that_runs_hooks(fixture: &Fixture) -> PathBuf {
+    let folder: PathBuf = fixture.root.join("real-git-with-hooks");
+    std::fs::create_dir_all(folder.as_path()).expect("real Git folder");
+    let shim: PathBuf = folder.join("git");
+    let script: String = format!(
+        "#!/bin/bash\n\
+         args=()\n\
+         while [ $# -gt 0 ]; do\n\
+           if [ \"$1\" = \"-c\" ] && {{ [[ \"$2\" == core.hooksPath=* ]] || [[ \"$2\" == hook.* ]]; }}; then\n\
+             shift 2\n\
+           else\n\
+             args+=(\"$1\"); shift\n\
+           fi\n\
+         done\n\
+         exec {} \"${{args[@]}}\"\n",
+        crate::support_program_names_and_time_bound::REAL_GIT
+    );
+    std::fs::write(shim.as_path(), script).expect("real Git shim");
+    std::fs::set_permissions(shim.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("shim mode");
+    std::os::unix::fs::symlink("/bin/sh", folder.join("sh")).expect("sh link");
+    return folder;
+}
+
+/// Install a `pre-push` hook in `repo` that writes its folder and whether the two repository
+/// variables are set,
+/// and answer the file it writes to.
+fn install_recording_pre_push_hook(
+    fixture: &Fixture,
+    repo: &Path,
+) -> PathBuf {
+    let hooks: PathBuf = repo.join(".git").join("hooks");
+    std::fs::create_dir_all(hooks.as_path()).expect("hooks folder");
+    let hook: PathBuf = hooks.join("pre-push");
+    let record: PathBuf = fixture.root.join("pre-push-record");
+    let source: String = format!(
+        "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$PWD\" \"${{GIT_DIR-unset}}\" \"${{GIT_WORK_TREE-unset}}\" >> '{}'\n",
+        record.display()
+    );
+    std::fs::write(hook.as_path(), source).expect("hook source");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("hook mode");
+    return record;
+}
+
+/// Run the race push with the fixture's hook-seeing real Git and answer its status and report.
+fn run_race_push_through_hook_seeing_git(
+    fixture: &Fixture,
+    race: &Race,
+    inside: bool,
+    real_git_folder: &Path,
+    record: &Path,
+) -> (Option<i32>, String) {
+    let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(real_git_folder.as_os_str());
+    let mut command: std::process::Command = crate::support::bounded_for(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+        crate::support_program_names_and_time_bound::TIME_BOUND_SECONDS,
+    );
+    command.env("HOOK_RECORD", record.as_os_str());
+    let mut arguments: Vec<String> = Vec::new();
+    if inside {
+        command.current_dir(race.repo.as_path());
+    } else {
+        command.current_dir(fixture.root.as_path());
+        arguments.push(String::from("-C"));
+        arguments.push(String::from("repo"));
+    }
+    arguments.push(String::from("push"));
+    arguments.push(String::from("origin"));
+    arguments.push(String::from("HEAD:main"));
+    command.args(arguments.as_slice());
+    let observed: Observed = observe(&mut command, b"");
+    let said: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    return (observed.code, said);
+}
+
+/// The hook's lines with the fixture root replaced by `<fixture>`.
+fn hook_lines_of(fixture: &Fixture, record: &Path) -> Vec<String> {
+    let root: String = fixture.root.to_str().expect("utf-8 fixture root").to_owned();
+    return std::fs::read_to_string(record)
+        .unwrap_or_default()
+        .lines()
+        .map(|line| return line.replace(root.as_str(), "<fixture>"))
+        .collect();
+}
+
+/// The first push and the repeat through `-C repo` from outside run a `pre-push` hook
+/// with the folder and repository variables a push from inside gets.
+#[test]
+fn a_pre_push_hook_of_a_push_from_outside_with_dash_c_sees_what_the_push_from_inside_sees() {
+    let inside: Fixture = fixture("hook-dash-c-inside");
+    let inside_race: Race = race(&inside, 0);
+    let inside_folder: PathBuf = real_git_that_runs_hooks(&inside);
+    let inside_record: PathBuf = install_recording_pre_push_hook(&inside, inside_race.repo.as_path());
+    let (inside_code, inside_said): (Option<i32>, String) =
+        run_race_push_through_hook_seeing_git(
+            &inside,
+            &inside_race,
+            true,
+            inside_folder.as_path(),
+            inside_record.as_path(),
+        );
+    assert_eq!(inside_code, Some(0), "{inside_said}");
+    let inside_lines: Vec<String> = hook_lines_of(&inside, inside_record.as_path());
+    assert!(
+        inside_lines.len() >= 2,
+        "the first push and the repeat ran the hook: {inside_lines:?}"
+    );
+    let outside: Fixture = fixture("hook-dash-c-outside");
+    let outside_race: Race = race(&outside, 0);
+    let outside_folder: PathBuf = real_git_that_runs_hooks(&outside);
+    let outside_record: PathBuf =
+        install_recording_pre_push_hook(&outside, outside_race.repo.as_path());
+    let (outside_code, outside_said): (Option<i32>, String) =
+        run_race_push_through_hook_seeing_git(
+            &outside,
+            &outside_race,
+            false,
+            outside_folder.as_path(),
+            outside_record.as_path(),
+        );
+    assert_eq!(outside_code, Some(0), "{outside_said}");
+    let outside_lines: Vec<String> = hook_lines_of(&outside, outside_record.as_path());
+    assert_eq!(
+        outside_lines, inside_lines,
+        "the hook of the push from outside sees the same folder and repository variables"
+    );
+    remove(&inside);
+    remove(&outside);
+}
