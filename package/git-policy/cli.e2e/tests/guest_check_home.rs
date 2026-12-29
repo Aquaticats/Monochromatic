@@ -1275,6 +1275,36 @@ fn run_store_writing_create(
 }
 
 /// What:
+///  A named check home keeps the recipe's machine store inside the check home.
+/// Why:
+///  Nothing a check's children make may land in the account home it replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(pathsUnder(checkHomeStore)).toEqual([GUEST_NAME, join(GUEST_NAME, 'shared')]);
+/// expect(pathsUnder(startedStore)).toEqual([]);
+/// ```
+#[test]
+fn a_named_check_home_keeps_the_recipe_store_inside_the_check_home() {
+    let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
+        env!("CARGO_BIN_EXE_check_guest_doctor"),
+        CheckHomeScenario::Named,
+        "store-check-home-doctor-",
+    );
+    let case_root: &Path = scratch.path();
+    assert_eq!(
+        store_paths_under_home(case_root.join("check-home/home").as_path()),
+        expected_store_paths(),
+        "the check home holds the recipe store"
+    );
+    assert_eq!(
+        store_paths_under_home(case_root.join("started-home").as_path()),
+        Vec::<String>::new(),
+        "the home the check started with holds no store"
+    );
+}
+
+/// What:
 ///  Without a named check home the recipe store lands under the started home.
 /// Why:
 ///  The doctor driver keeps the inherited home outside a check.
@@ -1285,27 +1315,19 @@ fn run_store_writing_create(
 /// ```
 #[test]
 fn without_a_named_check_home_the_recipe_store_lands_under_the_started_home() {
-    let drivers: [(&str, &str); 1] = [
-        (
-            "check_guest_doctor",
-            env!("CARGO_BIN_EXE_check_guest_doctor"),
-        ),
-    ];
-    for (driver_name, driver_binary) in drivers {
-        let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
-            driver_binary,
-            CheckHomeScenario::Absent,
-            "store-started-home-",
-        );
-        let case_root: &Path = scratch.path();
-        assert_eq!(
-            store_paths_under_home(case_root.join("started-home").as_path()),
-            expected_store_paths(),
-            "{driver_name} writes the recipe store under the started home"
-        );
-        assert!(
-            !case_root.join("check-home").exists(),
-            "{driver_name} makes no check-home folder without naming one"
-        );
-    }
+    let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
+        env!("CARGO_BIN_EXE_check_guest_doctor"),
+        CheckHomeScenario::Absent,
+        "store-started-home-",
+    );
+    let case_root: &Path = scratch.path();
+    assert_eq!(
+        store_paths_under_home(case_root.join("started-home").as_path()),
+        expected_store_paths(),
+        "the doctor driver writes the recipe store under the started home"
+    );
+    assert!(
+        !case_root.join("check-home").exists(),
+        "the doctor driver makes no check-home folder without naming one"
+    );
 }

@@ -24,14 +24,38 @@ import {
  probe answered `compatible base_bytes=33` for this file beside the module's encoded type information.
  */
 export const EMPTY_BTF_BYTES: readonly number[] = [
-  0x9f, 0xeb, 0x01, 0x00,
-  0x20, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x01, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00,
+  0x9f,
+  0xeb,
+  0x01,
+  0x00,
+  0x20,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
   0x00,
 ];
 
@@ -53,7 +77,8 @@ export const EMPTY_BTF_BYTES: readonly number[] = [
 function octalEscapesOf(bytes: readonly number[],): string {
   return bytes
     .map(function octal(byte: number,): string {
-      return `\\${byte.toString(8,).padStart(3, '0',)}`;
+      return `\\${byte.toString(8,)
+        .padStart(3, '0',)}`;
     },)
     .join('',);
 }
@@ -63,7 +88,7 @@ function octalEscapesOf(bytes: readonly number[],): string {
 
  All paths are literal shell words, passed as fixed guest paths or temp paths of a stand-in check.
  */
-export interface UbuntuGuestBuildOptions {
+export type UbuntuGuestBuildOptions = {
   /**
    Where OpenZFS userspace and modules are installed inside the guest.
    */
@@ -235,7 +260,7 @@ export function ubuntuGuestBuildLines({
  The lines read the `btf_mode` and `KERNEL_RELEASE` shell variables {@link ubuntuGuestBuildLines} leaves set, so the
  caller runs them in the same guest script after that function's lines and after the modules are installed.
  */
-export interface UbuntuGuestBtfOptions {
+export type UbuntuGuestBtfOptions = {
   /**
    Where the empty base and the detached module BTF are written between steps.
    */

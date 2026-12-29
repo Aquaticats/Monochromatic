@@ -35,10 +35,6 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --backend ovh --name my-guest
-# the step 7 fixture and recording steps (the intent property, the receipt and the nudge), in this order, on the same guest:
-pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --backend ovh --name my-guest
-pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --backend ovh --name my-guest
-pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --backend ovh --name my-guest
 # the step 16 snapshot-batch arm, on the same guest:
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --backend ovh --name my-guest
@@ -46,19 +42,12 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --backend ovh --name my-guest
 ```
 
-The three `zfs-protocol-*` steps are the fixture and recording parts of the step 7 arm of
-`doc/planning/cli-git-zfs-worktree-implementation-plan.md`'s
-"Step 7:
-The intent property,
-the receipts and the readiness record".
-`zfs-protocol-pool` makes a 1 GiB encrypted pool and starts a real `zfs-zed` with one test zedlet,
-`zfs-protocol-teardown` destroys the pool and records what it left,
-and `zfs-protocol-record` reads the guest's versions and pulls the logs.
-The workflow's joined share prepares the pool and runs `mount_protocol_arm_tests` itself,
-when
-`.github/workflows/git-wrapper-zfs-worktree-tests.yml` is dispatched with `suite-only=mount_protocol_arm_tests`.
-The run's own log names are `step7-pool.log`,
-`step7-teardown.log` and `step7-versions.log`.
+The step 7 arm of `doc/planning/cli-git-zfs-worktree-implementation-plan.md`
+(the intent property,
+the receipts and the readiness record) has no step here:
+dispatch `.github/workflows/git-wrapper-zfs-worktree-tests.yml` with `suite-only=mount_protocol_arm_tests`,
+and its share makes the encrypted pool,
+starts a real `zfs-zed` with one test zedlet and runs the tests.
 
 - `create` makes the guest with `mvm`,
   on the backend this run names (see "The backend the guest is made on"),

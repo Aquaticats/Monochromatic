@@ -20,23 +20,35 @@
 //        that needs a rebuilt module loaded starts with nothing loaded, which is how
 //        the two gate arms work: they destroy every pool and reboot first.
 
-/** The words a step prints when the loaded module is the one this recipe built. */
+/**
+ The words a step prints when the loaded module is the one this recipe built.
+ */
 export const ALREADY_RUNNING_WORDS = 'the guest already runs the module this recipe built';
 
-/** The words a step prints when no module of either kind is loaded. */
+/**
+ The words a step prints when no module of either kind is loaded.
+ */
 export const NOTHING_LOADED_WORDS = 'no zfs or spl module is loaded';
 
-/** The words a step prints when it replaces a module this recipe did not build. */
+/**
+ The words a step prints when it replaces a module this recipe did not build.
+ */
 export const OTHER_MODULE_WORDS = 'the guest runs another module';
 
-/** The words a step prints when it will not insert the module this recipe built. */
+/**
+ The words a step prints when it will not insert the module this recipe built.
+ */
 export const REFUSAL_WORDS = 'refusing to insert the module this recipe built';
 
-/** The words a step prints once the guest runs the module this recipe built. */
+/**
+ The words a step prints once the guest runs the module this recipe built.
+ */
 export const NOW_RUNNING_WORDS = 'the guest now runs the module this recipe built';
 
-/** One step's shell lines, and where they read the trees they ask. */
-export interface LoadTheBuiltModuleStep {
+/**
+ One step's shell lines, and where they read the trees they ask.
+ */
+export type LoadTheBuiltModuleStep = {
   /**
    The step's own name, which every line it prints starts with, so a guest log with
    four steps in it says which one spoke.

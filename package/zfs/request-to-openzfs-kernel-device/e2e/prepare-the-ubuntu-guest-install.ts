@@ -59,7 +59,7 @@ export const UBUNTU_GUEST_PACKAGES: readonly string[] = [
 
  All directories and files are literal shell words, passed as fixed guest paths or temp paths of a stand-in check.
  */
-export interface UbuntuGuestInstallOptions {
+export type UbuntuGuestInstallOptions = {
   /**
    The packages every Ubuntu guest preparation installs.
    */

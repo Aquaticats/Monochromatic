@@ -49,7 +49,10 @@ import {
  const standIns = standInScripts(trees, scenario);
  ```
  */
-function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Record<string, string>> {
+function standInScripts(
+  trees: ScenarioTrees,
+  scenario: Scenario,
+): Readonly<Record<string, string>> {
   const sumsLine = scenario.kernelDigestLine
     ? `${KERNEL_TARBALL_SHA256}  linux-${KERNEL_RELEASE}.tar.xz`
     : `0000000000000000000000000000000000000000000000000000000000000000  linux-6.17.0.tar.xz`;
@@ -65,7 +68,7 @@ function standInScripts(trees: ScenarioTrees, scenario: Scenario,): Readonly<Rec
     nproc: `printf '4\\n'`,
     systemctl: `printf 'systemctl %s\\n' "$*" >> '${trees.calls}'; exit 0`,
     timeout: `printf 'timeout %s\\n' "$*" >> '${trees.calls}'; exit 0`,
-    'apt-cache': `printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? "printf 'Package: linux-headers-6.18.64\\n'; exit 0" : 'exit 100'}`,
+    'apt-cache': `printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? String.raw`printf 'Package: linux-headers-6.18.64\n'; exit 0` : 'exit 100'}`,
     'apt-get': `printf 'apt-get %s\\n' "$*" >> '${trees.calls}'; case "$*" in *linux-headers-*) if test '${scenario.headersAvailable ? 'yes' : 'no'}' = yes; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/build'; exit 0; fi; exit 100 ;; esac; exit 0`,
     curl: `printf 'curl %s\\n' "$*" >> '${trees.calls}'; out=; prev=; for a in "$@"; do if test "$prev" = --output; then out=$a; fi; prev=$a; done; case "$*" in *rustup-init*) printf '%s\\n' '#!/bin/sh' 'mkdir --parents ${trees.root}/.cargo/bin' 'printf "#!/bin/sh\\nexit 0\\n" > ${trees.root}/.cargo/bin/cargo' 'chmod +x ${trees.root}/.cargo/bin/cargo' > "$out" ;; *cargo-nextest*) printf 'nextest-archive' > "$out" ;; *linux-zfs.tar.xz*) printf '%s' '${scenario.writesKernelTarball ? KERNEL_TARBALL_BYTES : 'other-kernel-bytes'}' > "$out" ;; *sha256sums.asc*) printf '%s\\n' '${sumsLine}' > "$out" ;; *zfs-2.4.4.tar.gz*) printf '%s' '${OPENZFS_TARBALL_BYTES}' > "$out" ;; esac; exit 0`,
     tar: `file=; dir=; prev=; for a in "$@"; do if test "$prev" = --file; then file=$a; fi; if test "$prev" = --directory; then dir=$a; fi; prev=$a; done; printf 'tar %s\\n' "$*" >> '${trees.calls}'; case "$file" in *cargo-nextest*) printf '%s\\n' '#!/bin/sh' 'exit 0' ;; *zfs-2.4.4*) mkdir --parents "$dir/zfs-2.4.4"; cp --archive '${trees.openZfsTemplate}/.' "$dir/zfs-2.4.4/" ;; *linux-zfs.tar.xz*) cp --archive '${trees.kernelTemplate}/.' "$dir/" ;; esac`,
@@ -150,7 +153,11 @@ async function writeStandIns({
 
  @returns the exit status and both output streams
  */
-export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: readonly string[],): Promise<{
+export async function runShell(
+  trees: ScenarioTrees,
+  scenario: Scenario,
+  body: readonly string[],
+): Promise<{
   readonly status: number;
   readonly out: string;
   readonly err: string;
@@ -162,7 +169,10 @@ export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: r
     trees,
     scenario,
   },);
-  const result = spawnSync('sh', ['-ec', body.join('\n',),], {
+  const result = spawnSync(
+    'sh',
+    ['-ec', body.join('\n',),],
+    {
     encoding: 'utf8',
     env: {
       ...process.env,
@@ -184,8 +194,13 @@ export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: r
         .join(delimiter,),
     },
     timeout: 60_000,
-  },);
-  return { status: result.status ?? -1, out: result.stdout, err: result.stderr, };
+  },
+  );
+  return {
+    status: result.status ?? -1,
+    out: result.stdout,
+    err: result.stderr,
+  };
 }
 
 //endregion The stand-ins
