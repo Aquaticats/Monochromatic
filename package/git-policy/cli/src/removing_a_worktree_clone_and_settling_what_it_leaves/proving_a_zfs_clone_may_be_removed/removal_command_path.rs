@@ -54,7 +54,7 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
-pub(crate) use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;

@@ -213,9 +213,10 @@ pub(super) fn remove_the_queued_clone(
     creation: &Creation,
 ) -> Result<(), String> {
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of;
+    use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::{
         proving_a_zfs_clone_may_be_removed::{
-            removal_command_path::{ClaimPurpose, REMOVED_EXIT_CODE, remove_after_check},
+            removal_command_path::{REMOVED_EXIT_CODE, remove_after_check},
             removal_force::RemovalForce,
         },
         removing_a_clone_the_kernel_will_not_release::the_holders_a_force_ends::TheForcedArmThisBuildHas,
