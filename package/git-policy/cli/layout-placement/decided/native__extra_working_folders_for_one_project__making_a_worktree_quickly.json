@@ -58,5 +58,23 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_leave_outs_follow_a_list_route",
     "why": "It follows the newest usable kept leave-out list to this add's snapshot, or answers the walk, apart from the shapes the route reads."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_tip_witness.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_landed_removal_tip_witness",
+    "why": "It answers the held-before question for one witness of a candidate tip, reading its reflog only when the witness holds the tip now."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_tip_origin.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_landed_removal_tip_origin",
+    "why": "It decides, once at the landing, whether a branch made its tip itself, took it from another branch, or cannot be told."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_kept_record.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_landed_removal_kept_record",
+    "why": "It writes the kept-worktree reason and retry record of one landed candidate, including a tip whose maker could not be proven."
   }
 }

@@ -32,6 +32,16 @@
 // Whether the byte separates two fields of a reflog line.
 // The answer is the shared one: `is_space_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use super::worktree_branch_reflog_tip_move::{
+    MergeMove,
+    TipMove,
+    is_line_end,
+    moved_onto_when_in_text,
+};
+use super::worktree_branch_reflog_witness::{
+    WitnessBefore,
+    WitnessReflog,
+};
 
 /// What:
 ///  `read_plain_file` reads a whole plain file under a limit,
@@ -81,6 +91,15 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// `Rc` shares one read reflog's bytes across the questions of one sweep.
+/// Why:
+///  A reflog of megabytes is read once and every question borrows the same bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared Buffer reference.
+/// ```
+use std::rc::Rc;
 /// What:
 ///  `SystemTime` is an instant a file's metadata carries as its modification time.
 /// Why:
@@ -91,33 +110,6 @@ use std::path::{
 /// // Built in: Date, from stat.mtime.
 /// ```
 use std::time::SystemTime;
-
-/// What:
-///  The one move a merge makes in the branch it ran in,
-///  which is no witness that the commit it moved onto came from another branch.
-/// Why:
-///  A fast-forward leaves the branch the merge ran in on the tip the landed branch has,
-///  and Git records that move in its reflog exactly as it records one the person made:
-///  a merge's own move is therefore skipped by the pair of commits it wrote,
-///  while any other move of the same branch,
-///  made before or after it,
-///  still counts.
-///  Measured with Git 2.56 on fixtures on 2026-11-11:
-///  a fast-forward,
-///  a `--no-ff` merge and an octopus merge each write one line in the branch they ran in,
-///  whose old value is the head before the merge and whose new value is the head after it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mergeMove = { from: 'a1b2c3d...', to: 'dfc6c4e...' };
-/// ```
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MergeMove<'a> {
-    /// The commit the branch held before the merge.
-    pub(crate) from: &'a str,
-    /// The commit it holds now.
-    pub(crate) to: &'a str,
-}
 
 /// How many bytes of one branch's reflog this reads.
 /// Why:
@@ -167,8 +159,9 @@ enum ReflogText {
     /// as `read_plain_file_first_line` returned them.
     FirstLine(Vec<u8>),
     /// Every byte of the reflog,
-    /// as `read_plain_file` returned them.
-    Whole(Vec<u8>),
+    /// as `read_plain_file` returned them,
+    /// shared across the questions of one sweep.
+    Whole(Rc<Vec<u8>>),
 }
 
 /// What:
@@ -264,7 +257,7 @@ impl<'a> BranchReflogs<'a> {
             {
                 let oldest: &[u8] = match &knowledge.text {
                     ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
-                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.as_slice().split(is_line_end).next()?,
                 };
                 // What: `to_vec` copies the borrowed line into an owned list of bytes.
                 // Why:  the borrow of the remembered reflog ends before the caller reads the word.
@@ -342,10 +335,80 @@ impl<'a> BranchReflogs<'a> {
         commit: &str,
         merge_move: Option<MergeMove<'_>>,
     ) -> bool {
+        let Some(text) = self.whole_text(reference) else {
+            return false;
+        };
+        return moved_onto_in_text(text.as_slice(), commit, merge_move);
+    }
+
+    /// What:
+    ///  When the reflog of `reference` first records a move onto `commit`.
+    /// Why:
+    ///  The maker of a tip is the branch whose own reflog moved onto it first.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reflogs.movedOntoWhen('refs/heads/main', commit, mergeMove)
+    /// ```
+    pub(crate) fn moved_onto_when(
+        &self,
+        reference: &str,
+        commit: &str,
+        merge_move: Option<MergeMove<'_>>,
+    ) -> TipMove {
+        let Some(text) = self.whole_text(reference) else {
+            return TipMove::NoMove;
+        };
+        return moved_onto_when_in_text(text.as_slice(), commit, merge_move);
+    }
+
+    /// Whether `reference` has a readable reflog.
+    pub(crate) fn has_reflog(
+        &self,
+        reference: &str,
+    ) -> bool {
+        let Some(text) = self.whole_text(reference) else {
+            return false;
+        };
+        return !text.as_slice().is_empty();
+    }
+
+    /// What:
+    ///  What one witness's reflog says about whether it held `commit` before another branch moved onto it.
+    /// Why:
+    ///  The witness question looks at the last line before the branch's move and at any line in the same second
+    ///  that is neither a push nor the landing itself.
+    pub(crate) fn witness_before(
+        &self,
+        reference: &str,
+        second: i64,
+        skip_push: bool,
+        landing_move: Option<MergeMove<'_>>,
+    ) -> WitnessReflog {
+        let Some(text) = self.whole_text(reference) else {
+            return WitnessReflog {
+                before: WitnessBefore::NoReflog,
+                same_second_values: Vec::new(),
+            };
+        };
+        return super::worktree_branch_reflog_witness::witness_before_in_text(
+            text.as_slice(),
+            second,
+            skip_push,
+            landing_move,
+        );
+    }
+
+    /// The whole reflog text of `reference`,
+    /// from memory while its stamp matches.
+    fn whole_text(
+        &self,
+        reference: &str,
+    ) -> Option<Rc<Vec<u8>>> {
         let path: PathBuf = self.path_of(reference);
         let Some(stamp) = stamp_of(path.as_path()) else {
             self.learnt.borrow_mut().remove(reference);
-            return false;
+            return None;
         };
         {
             let learnt = self.learnt.borrow();
@@ -353,22 +416,22 @@ impl<'a> BranchReflogs<'a> {
                 && knowledge.stamp == stamp
                 && let ReflogText::Whole(text) = &knowledge.text
             {
-                return moved_onto_in_text(text.as_slice(), commit, merge_move);
+                return Some(Rc::clone(text));
             }
         }
         self.learnt.borrow_mut().remove(reference);
         let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
-            return false;
+            return None;
         };
-        let answer: bool = moved_onto_in_text(text.as_slice(), commit, merge_move);
+        let shared: Rc<Vec<u8>> = Rc::new(text);
         self.learnt.borrow_mut().insert(
             reference.to_owned(),
             LearntReflog {
                 stamp,
-                text: ReflogText::Whole(text),
+                text: ReflogText::Whole(Rc::clone(&shared)),
             },
         );
-        return answer;
+        return Some(shared);
     }
 }
 
@@ -397,41 +460,6 @@ fn stamp_of(path: &Path) -> Option<FileStamp> {
         size: metadata.len(),
         modified,
     });
-}
-
-/// What:
-///  Whether one reflog field is the name a reference had before it existed,
-///  which is the null object name of the repository's own hash.
-/// Why:
-///  Measured with Git 2.56 on a fixture:
-///  `git worktree add -b task-z` writes `0000...0000 <commit> ... branch: Created from HEAD`,
-///  and no branch ever pointed anywhere before that line.
-///  A reset onto a commit and a commit of its own both record the commit the branch held before them,
-///  so a line whose old value is this name is the one line that says nothing about who made a commit.
-///  Git writes the name with as many zeros as the repository's hash is wide,
-///  and comparing it against the forty zeros of SHA-1 read a branch created in a SHA-256 repository as one
-///  that moved onto the commit it was created at:
-///  the sweep then kept every landed worktree whose tip another branch was just made at,
-///  which is the state the wrapper's own `git worktree add -b` makes on every task
-///  (a cross-vendor review of the landed sweep,
-///  round 208).
-///  Measured with Git 2.56 on a `git init --object-format=sha256` fixture on 2026-11-11:
-///  it writes sixty-four zeros before a branch's first reflog line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isNoCommit('0000000000000000000000000000000000000000000000000000000000000000') // true
-/// ```
-fn is_no_commit(field: &[u8]) -> bool {
-    return !field.is_empty() && field.iter().all(is_zero);
-}
-
-/// Whether the byte is the zero a null object name is made of.
-/// Why:
-///  Named apart from the test that uses it,
-///  because a closure that captures nothing is what this codebase keeps out of its calls.
-fn is_zero(byte: &u8) -> bool {
-    return *byte == b'0';
 }
 
 /// What:
@@ -534,33 +562,6 @@ fn is_created_from(window: &[u8]) -> bool {
     return window == CREATED_FROM;
 }
 
-/// Whether the byte ends a line of a reflog.
-/// Why:
-///  Named apart from the split that uses it,
-///  because a closure that captures nothing is what this codebase keeps out of its calls.
-fn is_line_end(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
-/// The two commits one reflog line moves between,
-/// the one it moved from and the one it moved to,
-/// or nothing when the line holds no such pair.
-/// Why:
-///  Every line begins with those two fields as hexadecimal,
-///  and the rest of it is the person's name and words,
-///  which this reads no part of.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// movedBetween(line) // [old, next] | undefined
-/// ```
-fn moved_between(line: &[u8]) -> Option<(&[u8], &[u8])> {
-    let after_old: usize = line.iter().position(is_space_byte)?;
-    let rest: &[u8] = line.get(after_old + 1..)?;
-    let after_next: usize = rest.iter().position(is_space_byte)?;
-    return Some((line.get(..after_old)?, rest.get(..after_next)?));
-}
-
 /// Whether a branch's own reflog records a move onto `commit` from another commit,
 /// which is a commit some branch already held when this one took it.
 /// Why:
@@ -608,24 +609,7 @@ fn moved_onto_in_text(
     commit: &str,
     merge_move: Option<MergeMove<'_>>,
 ) -> bool {
-    let wanted: &[u8] = commit.as_bytes();
-    for line in text.split(is_line_end) {
-        let Some((old, next)) = moved_between(line) else {
-            continue;
-        };
-        if next != wanted || old == next || is_no_commit(old) {
-            continue;
-        }
-        let the_merges_own_move: bool = match merge_move {
-            Some(skipped) => old == skipped.from.as_bytes() && next == skipped.to.as_bytes(),
-            None => false,
-        };
-        if the_merges_own_move {
-            continue;
-        }
-        return true;
-    }
-    return false;
+    return moved_onto_when_in_text(text, commit, merge_move) != TipMove::NoMove;
 }
 
 /// The controls of this reader stay out of the release executable.

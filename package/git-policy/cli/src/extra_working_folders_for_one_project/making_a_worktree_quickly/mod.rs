@@ -171,6 +171,14 @@
 //!   left,
 //!   finished or handed to the commit service,
 //!   and everything one sweep did.
+//! - `worktree_landed_removal_tip_witness.rs`:
+//!   the held-before question for one witness of a candidate tip.
+//! - `worktree_landed_removal_tip_origin.rs`:
+//!   whether a landed branch made its tip itself,
+//!   took it from another branch,
+//!   or cannot be told.
+//! - `worktree_landed_removal_kept_record.rs`:
+//!   the kept-worktree reason and retry record of one landed candidate.
 //! - `worktree_landed_removal_landed_branches.rs`:
 //!   which branches the merge that just ran landed,
 //!   and which of them hold a commit of their own.
@@ -701,6 +709,17 @@ pub mod worktree_landed_removal_records;
 
 /// The durable record a merge writes for the landed sweep the commit service runs.
 pub mod worktree_landed_sweep_record;
+
+/// The held-before question for one witness of a candidate tip.
+pub(crate) mod worktree_landed_removal_tip_witness;
+
+/// Whether a landed branch made its tip itself,
+/// took it from another branch,
+/// or cannot be told.
+pub(crate) mod worktree_landed_removal_tip_origin;
+
+/// The kept-worktree reason and retry record of one landed candidate.
+pub(crate) mod worktree_landed_removal_kept_record;
 
 /// Which branches the merge that just ran landed,
 /// and which of them hold a commit of their own.

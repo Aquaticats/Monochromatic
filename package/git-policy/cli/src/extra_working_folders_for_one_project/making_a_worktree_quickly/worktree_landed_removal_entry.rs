@@ -34,10 +34,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 ///  Both entry points filter candidates by it.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 /// What:
-///  `candidates_landed_by_merge` names the branches the merge brought in.
+///  `candidates_landed_by_merge_with_reasons` names the branches the merge brought in.
 /// Why:
 ///  The immediate sweep starts from that answer.
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge_with_reasons;
 /// What:
 ///  `sweep_selected` walks the registrations and examines every candidate.
 /// Why:
@@ -72,7 +72,7 @@ pub fn sweep_landed_worktrees(
     // What: one reader remembers each branch's reflog for the whole sweep.
     // Why:  the candidates and the walk of their worktrees ask about the same branches.
     let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
-    let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
+    let landed: Vec<LandedCandidate> = match candidates_landed_by_merge_with_reasons(
         place.context,
         place.cwd,
         place.common_dir,
@@ -85,8 +85,9 @@ pub fn sweep_landed_worktrees(
             let mut landed: Vec<LandedCandidate> = Vec::new();
             for one in found.into_iter() {
                 landed.push(LandedCandidate {
-                    reference: one.reference,
-                    tip: one.tip,
+                    reference: one.landing.reference,
+                    tip: one.landing.tip,
+                    kept_reason: one.kept_reason,
                 });
             }
             landed

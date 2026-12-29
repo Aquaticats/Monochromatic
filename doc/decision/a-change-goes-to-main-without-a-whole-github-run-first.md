@@ -46,6 +46,10 @@ and nobody waits for one.
   `package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts`:
   the linter does not see what that test refuses,
   such as a code span broken across two lines.
+  For a file that names `podman` or `docker`,
+  also one that was split or moved,
+  they include `package/container-limit/core/src/container-start-sites.unit.test.ts`,
+  which lists every place that starts a container.
 - The run that a push to `main` starts by itself is the whole test.
   The session that landed the change watches it.
 - A newer push can replace the waiting run of a commit before any job starts,

@@ -52,5 +52,23 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_second_look_ignored_files",
     "why": "The second look asks it which checkout the ignored files are compared with and whether they keep the worktree, after its cheap reasons have come first."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_reflog_tip_move.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_branch_reflog_tip_move",
+    "why": "It reads when one branch reflog first named a commit and the line fields the reflog readers share."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_reflog_witness.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_branch_reflog_witness",
+    "why": "It parses one witness reflog text for what the witness held before another branch moved onto a tip."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_landed_kept_retry_tip_reason.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_landed_kept_retry_tip_reason",
+    "why": "It writes and reads the optional tip-kept reason field of a kept-worktree retry record."
   }
 }
