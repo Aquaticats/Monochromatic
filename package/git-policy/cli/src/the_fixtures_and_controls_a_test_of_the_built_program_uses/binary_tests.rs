@@ -848,6 +848,14 @@ mod worktree_removal_git_work;
 #[path = "binary_worktree_removal_own_service_wait_tests.rs"]
 mod worktree_removal_own_service_wait;
 
+/// An ordinary worktree removal answers after one rename,
+/// a held service deletes the files later,
+/// an add reuses the path at once,
+/// a kill is finished by the next command,
+/// and the command's unlink calls do not grow with the files.
+#[path = "binary_worktree_removal_plain_hand_over_tests.rs"]
+mod worktree_removal_plain_hand_over;
+
 /// A folder without the write bit does not stop a removal,
 /// typed or made by the commit service.
 #[path = "binary_read_only_folder_removal_tests.rs"]

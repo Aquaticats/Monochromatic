@@ -135,6 +135,12 @@ pub(crate) fn delete_subvolume_of_with(
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
+    // A plain worktree's renamed folder is deleted by the held-parent walk the leftover route uses.
+    if item.branch_ref
+        == crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::PLAIN_WORKTREE_DELETE_REFERENCE
+    {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_for_the_service::delete_the_plain_folder_of(item);
+    }
     // A record written for a renamed subvolume is the kernel's delete of a folder a removal already set aside,
     // so it judges no program.
     if item.branch_ref != WORKTREE_REMOVAL_REFERENCE

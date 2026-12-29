@@ -88,5 +88,17 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_removal_own_service_identity",
     "why": "It names the wrapper's own commit service for a worktree, tells its processes from a foreign program without matching program names, and reads which of its queued jobs is at work there."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_plain_folder_hand_over.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_plain_folder_hand_over",
+    "why": "It renames a clean ordinary worktree's folder aside, writes the durable records that name its hidden path and identity, and wakes the commit service that deletes it later."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_plain_folder_for_the_service.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_plain_folder_for_the_service",
+    "why": "It deletes the renamed plain folder the commit service record names with the held-parent walk at idle I/O priority."
   }
 }

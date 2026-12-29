@@ -321,6 +321,10 @@
 //! - `worktree_remove_last_look.rs`:
 //!   the one step of a removal that asks its caller that question,
 //!   immediately before anything is destroyed.
+//! - `worktree_removal_plain_folder_hand_over.rs`:
+//!   the rename and records that hand an ordinary worktree's folder to the commit service.
+//! - `worktree_removal_plain_folder_for_the_service.rs`:
+//!   the service's deletion of that renamed folder with the held-parent walk.
 //! - `worktree_remove_operations.rs`:
 //!   the operations of one removal that touch the kernel or start Git,
 //!   behind one trait,
@@ -737,6 +741,12 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 pub mod worktree_removal_around_begun;
 
 pub mod worktree_removal_of_a_plain_worktree;
+
+/// The clean ordinary worktree's folder handed to the commit service by one rename and a durable record.
+pub(crate) mod worktree_removal_plain_folder_hand_over;
+
+/// The service's deletion of the renamed ordinary worktree folder with the held-parent walk.
+pub(crate) mod worktree_removal_plain_folder_for_the_service;
 pub mod worktree_removal_of_a_plain_worktree_old;
 pub mod worktree_removal_of_a_plain_worktree_resume;
 /// Whether everything Git reports about a worktree is an entry missing from it,
