@@ -263,6 +263,53 @@ fn a_later_attempt_leaves_the_text_of_the_earlier_one_in_the_log() {
 }
 
 #[test]
+fn a_tests_try_prepares_a_btrfs_folder_and_sets_no_acknowledgement() {
+    let step: TryStep = try_step_of(&[String::from("tests"), String::from("worktree_trash")])
+        .expect("tests step");
+    let script: String = guest_script_of(&step);
+    assert!(script.contains("mkfs.btrfs --quiet"), "{script}");
+    assert!(
+        script.contains("mount --options=loop,user_subvol_rm_allowed"),
+        "{script}"
+    );
+    assert!(
+        !script.contains("CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1"),
+        "{script}"
+    );
+}
+
+#[test]
+fn a_try_whose_btrfs_folder_failed_ends_by_naming_what_was_left_out_and_why() {
+    let step: TryStep = try_step_of(&[String::from("tests"), String::from("worktree_trash")])
+        .expect("tests step");
+    let script: String = guest_script_of(&step);
+    assert!(script.contains("BTRFS LEFT OUT: %s"), "{script}");
+    assert!(script.contains("BTRFS CONTROLS LEFT OUT: %s (%s)"), "{script}");
+    let reported_at: usize = script
+        .find("BTRFS CONTROLS LEFT OUT: %s (%s)")
+        .expect("the left-out summary line");
+    let cleaned_at: usize = script.rfind("clean /tmp/g.log").expect("the test output");
+    assert!(reported_at > cleaned_at, "{script}");
+}
+
+#[test]
+fn a_log_naming_btrfs_controls_left_out_is_counted_and_not_green() {
+    let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nTESTS 0 after 1 s\n     Summary [   1.0s] 5 tests run: 5 passed, 0 skipped\nBTRFS LEFT OUT: btrfs_one\nBTRFS LEFT OUT: btrfs_two\nBTRFS CONTROLS LEFT OUT: 2 (kernel has no btrfs module)\nEND 0\n";
+    let report: LogReport = log_report_of(log);
+    let step: TryStep = TryStep::Tests(vec![String::from("btrfs_")]);
+    let verdict = try_verdict_of(&step, &report, &[]);
+    assert!(!verdict.ok);
+    assert!(
+        verdict.problems.iter().any(|problem| {
+            return problem.contains("2 controls were left out for want of Btrfs")
+                && problem.contains("kernel has no btrfs module");
+        }),
+        "{:?}",
+        verdict.problems
+    );
+}
+
+#[test]
 fn the_whole_script_builds_the_wrapper_and_runs_the_container_tests() {
     let step: TryStep = try_step_of(&[String::from("whole")]).expect("whole step");
     let script: String = guest_script_of(&step);
