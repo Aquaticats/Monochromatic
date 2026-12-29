@@ -3,6 +3,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `idle_io_priority.rs`:
+//!   running one stretch of storage work at the lowest I/O priority Linux offers.
 //! - `file_operations_that_never_follow_a_link.rs`:
 //!   directory-relative file operations that never follow a link:
 //!   the held-handle primitives of the clone rung and of the snapshot's stub removal,
@@ -63,6 +65,10 @@
 //! ```ts
 //! // file_operations_that_never_follow_a_link/index.ts: one `export * from './file'` per module below.
 //! ```
+/// Running one stretch of storage work at the lowest I/O priority Linux offers.
+#[cfg(target_os = "linux")]
+pub mod idle_io_priority;
+
 /// The plain names and the descriptor paths a held-handle call is written with.
 #[cfg(target_os = "linux")]
 pub mod fs_beneath_names;

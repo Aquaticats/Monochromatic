@@ -63,9 +63,9 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LoweredIoPriority } from '../making_a_worktree_quickly/idle_io_priority';
+/// import { LoweredIoPriority } from '../../linux_file_and_disk_calls/file_operations_that_never_follow_a_link/idle_io_priority';
 /// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idle_io_priority::LoweredIoPriority;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority;
 /// What:
 ///  Import the names of the folders the journals are in.
 /// Why:

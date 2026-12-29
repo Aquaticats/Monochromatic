@@ -400,7 +400,10 @@ pub fn reach_service_phase(phase: Phase) -> Result<(), PhaseMarkerError> {
         | Phase::MergeRecoveryInstalled
         | Phase::ZfsSlotRecordBeforeEnd
         | Phase::OriginSnapshotBeforeClaim
-        | Phase::OriginSnapshotBeforeAct => &PREPARED_REACHED,
+        | Phase::OriginSnapshotBeforeAct
+        | Phase::PlainRemovalRecorded
+        | Phase::PlainRemovalRenamed
+        | Phase::PlainRemovalDeleting => &PREPARED_REACHED,
     };
     let number: u64 = counter.fetch_add(1, Ordering::SeqCst) + 1;
     return reach_transaction_phase(phase, Some(number));

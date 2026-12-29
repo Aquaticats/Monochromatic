@@ -220,7 +220,7 @@ fn remove_one(
 ) -> Result<Removal, String> {
     // The reason the removal gives is the person's, word for word: the entry's name is in it already, and a prefix would say it
     //  twice.
-    return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idle_io_priority::with_idle_io_priority(
+    return crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::with_idle_io_priority(
         OneEntryRemoval {
             inside,
             trash,

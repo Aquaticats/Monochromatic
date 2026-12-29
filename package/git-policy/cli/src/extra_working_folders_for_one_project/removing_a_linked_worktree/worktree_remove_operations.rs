@@ -236,6 +236,28 @@ pub trait RemoveOperations {
             "this stand-in hands nothing to the service, so the subvolume is destroyed here",
         ));
     }
+    /// What:
+    ///  Hand a proven plain worktree's folder to the service by one rename and a durable record.
+    /// Why:
+    ///  A stand-in that hands nothing over answers a reason,
+    ///  and the removal then writes today's plain record and deletes the tree here unchanged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handOverPlain(context, commonDir, held, target, registration): void; // throws the reason it did not
+    /// ```
+    fn hand_over_plain(
+        &self,
+        _context: &GitContext,
+        _common_dir: &Path,
+        _held: &Held,
+        _target: &Path,
+        _registration: &OsStr,
+    ) -> Result<(), String> {
+        return Err(String::from(
+            "this stand-in hands no plain folder to the service, so the worktree is removed here",
+        ));
+    }
 }
 
 /// The kernel and Git,
@@ -341,6 +363,27 @@ impl RemoveOperations for LinuxOperations {
         path: &Path,
     ) -> bool {
         return !self.is_subvolume_root(path);
+    }
+
+    fn hand_over_plain(
+        &self,
+        context: &GitContext,
+        common_dir: &Path,
+        held: &Held,
+        target: &Path,
+        registration: &OsStr,
+    ) -> Result<(), String> {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::hand_over_plain_removal(
+            context,
+            common_dir,
+            &held.parent,
+            held.parent_path.as_path(),
+            held.name.as_os_str(),
+            &held.identity,
+            &held.admin_identity,
+            target,
+            registration,
+        );
     }
 
     fn destroy(

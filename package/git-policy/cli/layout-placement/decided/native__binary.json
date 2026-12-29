@@ -484,5 +484,11 @@
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
     "file": "binary_auto_push_of_a_branch_tracking_another_name_tests",
     "why": "Controls of the built program that a commit on a branch tracking another name reaches the remote under its own name and reconciles with its own remote branch when that moved."
+  },
+  "native/binary/binary_worktree_removal_hidden_folder_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_worktree_removal_hidden_folder_tests",
+    "why": "Controls of the built program that a hidden folder a removal left for the service is left out by the add's ignored-state copy, doctor, the landed sweep and git worktree list after an add at the same path."
   }
 }

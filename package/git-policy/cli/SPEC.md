@@ -3979,6 +3979,20 @@ The destroy names the subvolume by its id (`BTRFS_IOC_SNAP_DESTROY_V2` with `BTR
 which an unprivileged user may call under the same mount option),
 and by its name below the held parent directory
 (`BTRFS_IOC_SNAP_DESTROY`) on a kernel without that call.
+A clean unforced ordinary worktree (one that is no subvolume) is handed over the same way without the kernel destroy:
+after the same clean proof and ignored-entry log,
+the removal renames its folder out of the way inside its own parent in one `rename(2)`,
+writes durable records that name the hidden folder and its identity,
+and wakes the commit service,
+which deletes that folder later with the held-parent walk,
+at idle I/O priority and within the budget,
+after proving the folder it opens has the recorded identity
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_plain_folder_hand_over.rs`).
+Where the rename cannot be made in the parent (a mount point,
+another device or a parent that cannot be written),
+or the commit service cannot be woken,
+today's plain removal runs in the command unchanged
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
 Every other case,
 and a refusal by the kernel,
 is Git's own removal,
@@ -5360,7 +5374,12 @@ the registration is read from that directory's `worktrees` folder and must be th
 the worktree's identity beside the registration must match the folder standing at the recorded path,
 and a path that reads as gone is settled done without removing anything.
 
-A clean plain worktree (one that is no subvolume) is removed entry by entry only after a record of the clean judgment at HEAD and index is written under `monochromatic-git-policy-cli/plain-worktree-removals`,
+A clean plain worktree (one that is no subvolume) is renamed aside and handed to the commit service after the clean judgment at HEAD and index and the ignored-entry log,
+so a kill leaves either the whole worktree at its path or durable records the next command finishes,
+and the service deletes the renamed folder later with the held-parent walk after proving its identity and at idle I/O priority
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_plain_folder_hand_over.rs`).
+Where the rename cannot be made or the service cannot be woken,
+it is removed entry by entry only after a record of the clean judgment is written under `monochromatic-git-policy-cli/plain-worktree-removals`,
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).

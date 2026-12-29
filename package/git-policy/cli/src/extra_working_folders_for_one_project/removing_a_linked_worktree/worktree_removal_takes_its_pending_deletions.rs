@@ -56,15 +56,19 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     DELETING_PREFIX,
     leave_a_subvolume_for_the_service,
 };
+/// What:
+///  Whether this program wrote the name `path` has while it left a folder for the service to delete.
+/// Why:
+///  The name parser stands with the program's other names so the ignored-state copy
+///  reads the same shape without depending on this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isALeavingName } from './leaving_folder_name';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 use std::fs::File;
 use std::path::Path;
-
-/// The number of hexadecimal digits the subvolume id in a leaving name takes.
-/// Why:
-///   The name is `cli-git-deleting-` and the id in sixteen hexadecimal digits
-/// (`deleting_name`),
-/// so a name of that shape is one this program made and no other directory is.
-const IDENTIFIER_DIGITS: usize = 16;
 
 /// What:
 ///  What one walk below a worktree's root found once every subvolume this program left for the service is out of
@@ -89,41 +93,6 @@ pub(crate) enum VolumesBelow {
     Foreign(Boundary),
     /// A tree that cannot be read for what stands below it.
     Unreadable(String),
-}
-
-/// What:
-///  Whether this program wrote the name `path` has while it left a subvolume for the service to delete.
-/// Why:
-///   The name is the only thing a walk reads before it decides whether to open an entry,
-/// and a name of the
-///  shape `cli-git-deleting-<16 lowercase hexadecimal digits>` is one nothing but `deleting_name` makes
-///  (`{id:016x}`).
-/// An upper-case digit is no part of that shape,
-/// and a directory somebody named with one is theirs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mine = /^cli-git-deleting-[0-9a-f]{16}$/.test(name);
-/// ```
-pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
-    let Some(found) = path.file_name() else {
-        return false;
-    };
-    let Some(name) = found.to_str() else {
-        return false;
-    };
-    let Some(identifier) = name.strip_prefix(DELETING_PREFIX) else {
-        return false;
-    };
-    if identifier.len() != IDENTIFIER_DIGITS {
-        return false;
-    }
-    for byte in identifier.bytes() {
-        if !(byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 /// What:

@@ -28,11 +28,10 @@ use crate::support_fixture_service::Fixture;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { observe, observeWithoutWaitingForTheAfterCommitWork, type Observed } from './observation';
+/// import { observeWithoutWaitingForTheAfterCommitWork, type Observed } from './observation';
 /// ```
 use crate::support_observation::{
     Observed,
-    observe,
     observe_without_waiting_for_the_after_commit_work,
 };
 /// The wait for the commit service's queued work.
@@ -150,6 +149,9 @@ fn a_clean_plain_worktree_for_a_killed_removal(name: &str) -> (Fixture, PathBuf,
 
 /// A kill at every file entry of a clean plain removal leaves a record the next unforced removal finishes,
 /// and an edit between the tries keeps the worktree.
+/// The fixture has no runtime directory and no home,
+/// so the hand-over cannot wake the service,
+/// puts the folder back and leaves the command to delete it entry by entry.
 #[test]
 fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
     for killed_at in [".git", "root-file.txt", "nested-file.txt"] {
@@ -158,6 +160,8 @@ fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
         let killed: Observed = observe_without_waiting_for_the_after_commit_work(
             crate::support::wrapped(&fixture)
                 .current_dir(&repo)
+                .env_remove("XDG_RUNTIME_DIR")
+                .env_remove("HOME")
                 .env(DIES_AT_ENTRY, killed_at)
                 .args(["worktree", "remove", "../linked"]),
             b"",
@@ -198,6 +202,8 @@ fn a_plain_removal_killed_at_every_entry_is_finished_by_the_next_removal() {
     let killed: Observed = observe_without_waiting_for_the_after_commit_work(
         crate::support::wrapped(&fixture)
             .current_dir(&repo)
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("HOME")
             .env(DIES_AT_ENTRY, "nested-file.txt")
             .args(["worktree", "remove", "../linked"]),
         b"",
@@ -382,62 +388,117 @@ fn land(
     assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
 }
 
-/// The command a person runs for one typed removal whose program refuses one entry.
-fn removal_refusing_one_entry(
-    fixture: &Fixture,
-    repo: &Path,
-) -> Observed {
-    return observe(
-        crate::support::wrapped(fixture)
-            .current_dir(repo)
-            .env(REFUSED_ENTRY, STUCK)
-            .args(["worktree", "remove", "../linked"]),
-        b"",
+/// A clean ordinary worktree with a tracked file `named`,
+/// so the removal hands the folder to the service and the service's deletion meets that entry.
+fn a_clean_plain_worktree_with_a_tracked_named(
+    label: &str,
+    named: &str,
+) -> (Fixture, PathBuf, PathBuf) {
+    let fixture: Fixture = fixture(label);
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("root-file.txt"), b"root\n").expect("a root file");
+    std::fs::write(repo.join(named), b"named\n").expect("a named file");
+    git(&fixture, &repo, &["add", "--", "root-file.txt", named]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=files"]);
+    git(
+        &fixture,
+        &repo,
+        &["worktree", "add", "--quiet", "-b", BRANCH, "../linked"],
     );
+    let linked: PathBuf = fixture.root.join("linked");
+    age(linked.join("root-file.txt").as_path());
+    age(linked.join(named).as_path());
+    git(&fixture, linked.as_path(), &["update-index", "--refresh"]);
+    return (fixture, repo, linked);
 }
 
+/// An entry the service cannot delete leaves its hidden folder standing,
+/// and the next command names that folder,
+/// why it stands and the command that removes it,
+/// once and not at every command.
 #[test]
 fn one_entry_that_cannot_be_deleted_is_told_once_and_everything_else_goes() {
-    let (fixture, repo, linked) = a_worktree_with_read_only_folders("read-only-stuck");
-    let observed: Observed = removal_refusing_one_entry(&fixture, &repo);
-    let said: String = stderr_of(&observed);
-    assert_ne!(
-        observed.code,
-        Some(0),
-        "a removal that left something is no success: {said}"
+    let (fixture, repo, linked) =
+        a_clean_plain_worktree_with_a_tracked_named("service-stuck", STUCK);
+    crate::support::give_service_environment(&fixture, REFUSED_ENTRY, STUCK);
+    let removed: Observed = observe_without_waiting_for_the_after_commit_work(
+        crate::support::wrapped(&fixture).current_dir(&repo).args([
+            "worktree",
+            "remove",
+            "../linked",
+        ]),
+        b"",
     );
-    assert!(!repo.join(".git/worktrees/linked").exists(), "{said}");
+    let answered: String = stderr_of(&removed);
+    assert_eq!(removed.code, Some(0), "the command answers: {answered}");
+    assert!(!linked.exists(), "the person's path is gone: {answered}");
     assert!(
-        linked.join("target/metadata").join(STUCK).exists(),
-        "{said}"
+        !repo.join(".git/worktrees/linked").exists(),
+        "the registration is gone: {answered}"
     );
-    for gone in ["kept", "target/outer", "target/metadata/other"] {
-        assert!(!linked.join(gone).exists(), "{gone} is deleted: {said}");
+    let work: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work");
+    let failed: PathBuf = work.join("failed");
+    let began: std::time::Instant = std::time::Instant::now();
+    while std::fs::read_dir(failed.as_path()).map_or(0, Iterator::count) == 0 {
+        assert!(
+            began.elapsed() < std::time::Duration::from_secs(30),
+            "the service settles the refused deletion: {}",
+            crate::support_observation_waiting_for_the_after_commit_work::work_listing(
+                work.as_path()
+            )
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let report: &str = said
-        .lines()
-        .find(|line| return line.contains("cannot be deleted"))
-        .unwrap_or_else(|| panic!("the person is told: {said}"));
-    assert!(report.contains(linked.to_str().expect("UTF-8")), "{report}");
-    assert!(report.contains(" bytes of its folder"), "{report}");
-    assert!(report.contains(STUCK), "{report}");
+    let hidden: Vec<PathBuf> = std::fs::read_dir(fixture.root.as_path())
+        .expect("the fixture root")
+        .flatten()
+        .map(|entry| return entry.path())
+        .filter(|path| {
+            return path
+                .file_name()
+                .and_then(|name| return name.to_str())
+                .is_some_and(|name| {
+                    return name.starts_with(
+                        git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETING_PREFIX,
+                    );
+                });
+        })
+        .collect();
+    assert_eq!(hidden.len(), 1, "the folder stands hidden: {hidden:?}");
+    let folder: &Path = hidden[0].as_path();
     assert!(
-        report.contains("sudo rm --recursive --one-file-system -- "),
-        "{report}"
+        folder.join(STUCK).is_file(),
+        "the refused entry stands: {folder:?}"
     );
-    let proofs: PathBuf = repo.join(".git/monochromatic-git-policy-cli/leftover-folders");
-    assert_eq!(
-        std::fs::read_dir(proofs)
-            .expect("the leftover folders' proofs")
-            .count(),
-        1,
-        "what stays is handed to the leftover folders"
-    );
-    let again: Observed = run_wrapped(&fixture, &repo, &["status", "--short"]);
     assert!(
-        !stderr_of(&again).contains("cannot be deleted"),
-        "told once: {}",
-        stderr_of(&again)
+        !folder.join("root-file.txt").exists(),
+        "everything else went"
+    );
+    let first: Observed = run_wrapped(&fixture, &repo, &["status", "--short"]);
+    let told: String = stderr_of(&first);
+    let named: &str = folder.to_str().expect("a UTF-8 fixture path");
+    assert!(
+        told.contains(named),
+        "the next command names the folder: {told}"
+    );
+    assert!(told.contains(STUCK), "and the entry that kept it: {told}");
+    assert!(
+        told.contains("Operation not permitted"),
+        "and why it stands: {told}"
+    );
+    assert!(
+        told.contains(format!("rm --recursive -- {named}").as_str()),
+        "and the command that removes it: {told}"
+    );
+    let second: Observed = run_wrapped(&fixture, &repo, &["status", "--short"]);
+    assert!(
+        !stderr_of(&second).contains(named),
+        "the next command says nothing about it: {}",
+        stderr_of(&second)
+    );
+    assert!(
+        folder.join(STUCK).is_file(),
+        "the folder still stands for its owner"
     );
     remove(&fixture);
 }

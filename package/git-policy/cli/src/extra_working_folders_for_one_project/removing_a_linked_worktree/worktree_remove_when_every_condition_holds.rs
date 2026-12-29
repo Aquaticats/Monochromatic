@@ -422,11 +422,36 @@ pub fn remove_with(
     let keep_record = cut_off || request.last_look.is_some();
     let recorded_deletions: Option<String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_asking_for_a_fingerprint(request.context, request.common_dir, registration.admin.as_path(), target, keep_record);
     if plain_handover {
-        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::remove_a_clean_plain_worktree(
-            request,
+        match operations.hand_over_plain(
+            request.context,
+            request.common_dir,
             &held,
-            &registration,
-        );
+            target,
+            registration.id.as_os_str(),
+        ) {
+            Ok(()) => {
+                let outcome: RemoveOutcome = finish(&held, &registration, request);
+                if outcome == RemoveOutcome::Removed {
+                    return the_ending_of_a_finished_removal(&held, &registration, request, false);
+                }
+                return outcome;
+            }
+            Err(why) => {
+                debug(
+                    TAG,
+                    format!(
+                        "{why}; the plain worktree of {} is removed here",
+                        target.display()
+                    )
+                    .as_str(),
+                );
+                return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::remove_a_clean_plain_worktree(
+                    request,
+                    &held,
+                    &registration,
+                );
+            }
+        }
     }
     if goes_around {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(request, &held, &registration);

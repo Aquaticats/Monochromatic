@@ -260,6 +260,12 @@ pub enum Phase {
     /// Why:
     ///  A control holds one pass here to prove the event pass takes the same slot's claim and does not act beside it.
     OriginSnapshotBeforeAct,
+    /// A plain worktree removal wrote its records and has not yet renamed the folder aside.
+    PlainRemovalRecorded,
+    /// A plain worktree removal renamed the folder aside and has not yet finished its registration.
+    PlainRemovalRenamed,
+    /// The service is about to delete a renamed plain worktree folder.
+    PlainRemovalDeleting,
 }
 
 /// Every phase in the order a command reaches them,
@@ -303,6 +309,9 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ZfsSlotRecordBeforeEnd,
     Phase::OriginSnapshotBeforeClaim,
     Phase::OriginSnapshotBeforeAct,
+    Phase::PlainRemovalRecorded,
+    Phase::PlainRemovalRenamed,
+    Phase::PlainRemovalDeleting,
 ];
 
 /// Phase names in the order a command reaches them.
@@ -356,6 +365,9 @@ impl Phase {
             Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
             Phase::OriginSnapshotBeforeClaim => return "origin-snapshot-before-claim",
             Phase::OriginSnapshotBeforeAct => return "origin-snapshot-before-act",
+            Phase::PlainRemovalRecorded => return "plain-removal-recorded",
+            Phase::PlainRemovalRenamed => return "plain-removal-renamed",
+            Phase::PlainRemovalDeleting => return "plain-removal-deleting",
         }
     }
 }

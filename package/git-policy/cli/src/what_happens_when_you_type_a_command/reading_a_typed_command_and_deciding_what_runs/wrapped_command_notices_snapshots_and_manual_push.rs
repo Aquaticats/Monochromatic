@@ -261,7 +261,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  that settled that record before the rename, a destroy the kernel refused, and a command killed between the rename and
     //  its repair all leave the directory standing with nothing else naming its delete. This is the command that queues it
     //  again, says why it could not, and stops queueing once the attempts a record may cost have run out.
-    let leavings: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::Leavings =
+    let leavings: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_queueing::Leavings =
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leavings_a_command_queues_again::queue_the_leavings_a_record_no_longer_names(common_dir.as_path());
     if leavings.queued {
         // The wake is the hand-over's own: a record this command queued must not wait for a command nobody runs.

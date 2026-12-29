@@ -208,6 +208,31 @@ fn a_removal_that_did_not_finish_left_a_folder_report(
 }
 
 /// What:
+///  The one sentence a command says about a hidden folder a removal renamed aside whose deletion failed.
+/// Why:
+///  The person must learn the folder that still stands,
+///  what entry kept it,
+///  and the command that removes it by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLeavingFolderAFailedRemovalLeftReport(target: Path, reason: string): string;
+/// ```
+fn a_leaving_folder_a_failed_removal_left_report(
+    target: &Path,
+    reason: &str,
+) -> String {
+    let operand_target: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+        target.as_os_str().as_encoded_bytes(),
+    );
+    return format!(
+        "monochromatic-git-policy-cli: the folder {target} that a removal renamed aside still stands, because an entry in it could not be deleted: {reason}. Nothing else in it belongs to the worktree. Once you are sure it holds nothing of yours, `rm --recursive {operand_target}` removes it.",
+        target = target.display(),
+        reason = reason.trim_end_matches('.'),
+    );
+}
+
+/// What:
 ///  The names of what a folder holds at its top,
 ///  at most as many as the words name.
 /// Why:
@@ -412,6 +437,13 @@ pub(crate) fn the_folders_a_failed_removal_left(
         let Ok(item) = WorkItem::decode(text.as_str()) else {
             continue;
         };
+        // What: the reason the failed record itself carries, when its handler wrote one.
+        // Why:  a plain folder's delete fails for an entry the service cannot remove, and that entry's reason is
+        //       what the person needs to act on.
+        let failure_reason: Option<String> = match WorkItem::failure_fields_of(text.as_str()) {
+            Some((reason, _at)) => reason,
+            None => None,
+        };
         // What:     whether this record is a whole-worktree removal, told apart from a renamed
         //           subvolume's leaving, which the leave step queues again.
         // Why:      the name allowed this record's kind; the reference it holds decides which step's
@@ -421,7 +453,11 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // ```ts
         // if (item.kind !== 'subvolume-delete' || item.branch_ref !== WORKTREE_REMOVAL_REFERENCE) continue;
         // ```
-        if item.kind != WorkKind::SubvolumeDelete || item.branch_ref != WORKTREE_REMOVAL_REFERENCE {
+        let plain_leaving: bool = item.branch_ref
+            == crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::PLAIN_WORKTREE_DELETE_REFERENCE;
+        if item.kind != WorkKind::SubvolumeDelete
+            || (item.branch_ref != WORKTREE_REMOVAL_REFERENCE && !plain_leaving)
+        {
             continue;
         }
         // What:     the folder the record names, from the bytes its `parent` field holds.
@@ -466,37 +502,49 @@ pub(crate) fn the_folders_a_failed_removal_left(
             }
             _ => continue,
         }
-        // What:     whether the worktree's own pointer file stands at the path, which is the first
-        //           recording a registration is read through.
-        // Why:      a pointer that is not there is the reading this step acts on and a decided one:
-        //           no later reading of the registration can find anything but that it is missing.
-        //           A pointer that stands is a worktree the repository may still serve, or one whose
-        //           records this command cannot decide about, and then nothing is said and the
-        //           record stays for a command that can.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pointer = path.join(target, '.git');
-        // const standing = lstatSync(pointer, { throwIfNoEntry: false });
-        // if (standing !== undefined) continue;
-        // ```
-        match std::fs::symlink_metadata(target.join(".git").as_path()) {
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            _ => continue,
-        }
-        // What:     why the repository does not serve this folder as a worktree, in its own words.
-        // Why:      the sentence's plain reason is the recording that is missing, named as the
-        //           proof names it, and a reply that serves the path would contradict the pointer
-        //           reading above.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const served = registeredWorktree(commonDir, target);
-        // if (served.ok) continue; else reason = served.reason;
-        // ```
-        let reason: String = match registered_worktree(common_dir, target.as_path()) {
-            Ok(_served) => continue,
-            Err(reason) => reason,
+        let reason: String = if plain_leaving {
+            if !crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name(
+                target.as_path(),
+            ) {
+                continue;
+            }
+            match failure_reason {
+                Some(reason) => reason,
+                None => String::from("the commit service gave no reason"),
+            }
+        } else {
+            // What:     whether the worktree's own pointer file stands at the path, which is the first
+            //           recording a registration is read through.
+            // Why:      a pointer that is not there is the reading this step acts on and a decided one:
+            //           no later reading of the registration can find anything but that it is missing.
+            //           A pointer that stands is a worktree the repository may still serve, or one whose
+            //           records this command cannot decide about, and then nothing is said and the
+            //           record stays for a command that can.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pointer = path.join(target, '.git');
+            // const standing = lstatSync(pointer, { throwIfNoEntry: false });
+            // if (standing !== undefined) continue;
+            // ```
+            match std::fs::symlink_metadata(target.join(".git").as_path()) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                _ => continue,
+            }
+            // What:     why the repository does not serve this folder as a worktree, in its own words.
+            // Why:      the sentence's plain reason is the recording that is missing, named as the
+            //           proof names it, and a reply that serves the path would contradict the pointer
+            //           reading above.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const served = registeredWorktree(commonDir, target);
+            // if (served.ok) continue; else reason = served.reason;
+            // ```
+            match registered_worktree(common_dir, target.as_path()) {
+                Ok(_served) => continue,
+                Err(reason) => reason,
+            }
         };
         // What: whether a registration names this path even without the folder's own pointer.
         // Why: a worktree the repository still lists is the queue's and the service's, not a leftover.
@@ -518,7 +566,7 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // ```ts
         // const repositoryStands = existsSync(join(commonDir, 'HEAD'));
         // ```
-        if common_dir.join("HEAD").is_file() {
+        if !plain_leaving && common_dir.join("HEAD").is_file() {
             // What:     the durable provenance and queued lookup for this leftover folder.
             // Why:      the failed record goes once its sentence is out, and this record is what lets a later
             //           command find the folder again without guessing a folder beside the worktrees is ours.
@@ -599,13 +647,17 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // ```ts
         // const line = aRemovalThatDidNotFinishLeftAFolderReport(commonDir, target, reason, top, more);
         // ```
-        let line: String = a_removal_that_did_not_finish_left_a_folder_report(
-            common_dir,
-            target.as_path(),
-            reason.as_str(),
-            top.as_slice(),
-            more,
-        );
+        let line: String = if plain_leaving {
+            a_leaving_folder_a_failed_removal_left_report(target.as_path(), reason.as_str())
+        } else {
+            a_removal_that_did_not_finish_left_a_folder_report(
+                common_dir,
+                target.as_path(),
+                reason.as_str(),
+                top.as_slice(),
+                more,
+            )
+        };
         // What:     whether the line reached the stream this command says its words on.
         // Why:      a stream that took no line leaves the person's one sentence unsaid, so the record
         //           stays and the next command says it.
@@ -642,7 +694,15 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // try { rmSync(record); taken += 1; } catch { /* the next command says it */ }
         // ```
         match std::fs::remove_file(record.as_path()) {
-            Ok(()) => answer.taken = answer.taken.saturating_add(1),
+            Ok(()) => {
+                answer.taken = answer.taken.saturating_add(1);
+                if plain_leaving {
+                    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaving_that_outlives_its_record::forget_the_leaving(
+                        common_dir,
+                        item.id().as_str(),
+                    );
+                }
+            }
             Err(_kept_for_the_next_command) => {}
         }
     }

@@ -60,7 +60,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
 /// ```ts
 /// // No counterpart: Node cannot lower one thread's disk priority.
 /// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idle_io_priority::LoweredIoPriority;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority;
 /// Import the name of the record of a path that differs.
 /// What:
 ///     `kept_path_name` answers `<name>.kept-tree`.

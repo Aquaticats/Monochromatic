@@ -252,6 +252,8 @@
 //! - `worktree_remove_reports.rs`:
 //!   the reports a removal can end with,
 //!   one of them for a registration whose `modules` folder a command with no force may not empty.
+//! - `worktree_removal_plain_folder_hand_over.rs`:
+//!   the rename and records that hand an ordinary worktree's folder to the commit service.
 //! - `worktree_removal_a_folder_a_failed_removal_left.rs`:
 //!   the folder a removal recorded in `failed` left standing while no registration serves it,
 //!   and the one sentence the next command of the repository says about it.
@@ -302,6 +304,11 @@
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
+//! - `worktree_removal_leaving_queueing.rs`:
+//!   queueing one leaving's delete again,
+//!   for a renamed subvolume and for a renamed plain folder.
+//! - `worktree_removal_plain_folder_for_the_service.rs`:
+//!   the service's deletion of that renamed folder with the held-parent walk.
 //! - `worktree_removal_leavings_a_command_queues_again.rs`:
 //!   the look every command makes at those records:
 //!   the delete of a leaving no queue record owes is queued again,
@@ -737,6 +744,16 @@ pub mod worktree_removal_goes_around_a_foreign_volume;
 pub mod worktree_removal_around_begun;
 
 pub mod worktree_removal_of_a_plain_worktree;
+
+/// The clean ordinary worktree's folder handed to the commit service by one rename and a durable record.
+pub(crate) mod worktree_removal_plain_folder_hand_over;
+
+/// The service's deletion of the renamed ordinary worktree folder with the held-parent walk.
+pub(crate) mod worktree_removal_plain_folder_for_the_service;
+
+/// Queueing one leaving's delete again,
+/// for a subvolume and for a plain folder.
+pub(crate) mod worktree_removal_leaving_queueing;
 pub mod worktree_removal_of_a_plain_worktree_old;
 pub mod worktree_removal_of_a_plain_worktree_resume;
 /// Whether everything Git reports about a worktree is an entry missing from it,
