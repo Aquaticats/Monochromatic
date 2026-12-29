@@ -486,7 +486,7 @@ impl HandOver {
                 Some(manifest)
             }
             None => match self.held {
-                Some(trash) => trash.finish(self.taken),
+                Some(trash) => trash.finish(self.taken, true),
                 None => None,
             },
         };

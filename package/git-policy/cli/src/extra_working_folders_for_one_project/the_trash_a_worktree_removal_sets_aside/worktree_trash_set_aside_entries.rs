@@ -359,9 +359,16 @@ pub(crate) fn inherited_trash_entries(
         if own == name.to_str() || !is_directory_entry(&entry) {
             continue;
         }
+        let Some(name_text) = name.to_str() else {
+            continue;
+        };
         // A name that is not the wrapper's shape of a trash is the person's own directory, and the snapshot carries it into the new
         //  worktree as it is.
-        if !name.to_str().is_some_and(is_trash_name) {
+        if !is_trash_name(name_text) {
+            continue;
+        }
+        // A trash that says what it is is the add's own or a second trash of this add, never an earlier add's to take over.
+        if crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(stage, name_text).is_some() {
             continue;
         }
         found.push(Path::new(TRASH_PARENT).join(name));

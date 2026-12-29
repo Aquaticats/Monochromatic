@@ -67,7 +67,7 @@ fn nested_copies_keep_order_and_only_the_caller_removes_a_stage() {
         let manifest = aside
             .trash
             .expect("trash")
-            .finish(aside.entries)
+            .finish(aside.entries, true)
             .expect("manifest");
         let moved = root.join(TRASH_PARENT).join(manifest.name);
         for (number, relative) in copies.iter().enumerate() {
