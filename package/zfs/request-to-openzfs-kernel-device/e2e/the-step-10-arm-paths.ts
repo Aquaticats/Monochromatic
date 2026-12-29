@@ -121,6 +121,14 @@ export const STEP22_WORKLOAD: string = join(
   '../../../../package/git-policy/cli/src',
 );
 
+/**
+ The removal-lineage arm fixture roots the library arms build their file-backed pools under.
+ */
+const REMOVAL_LINEAGE_ROOT: string = '/var/lib/zfs-step-14-fixture';
+const REMOVAL_RESUME_ROOT: string = '/var/lib/zfs-step-14-resume-fixture';
+const REMOVAL_DESTRUCTION_ROOT: string = '/var/lib/zfs-step-15-destruction-fixture';
+const REMOVAL_COMPLETION_ROOT: string = '/var/lib/zfs-step-16-completion-fixture';
+
 //endregion The step 10 arm's own paths
 
 //region The step 10 arm's environment
@@ -240,6 +248,22 @@ export function otherGuestEnvironmentWords({
     `MONOCHROMATIC_ZFS_STEP7_ACCOUNT=ubuntu`,
     `MONOCHROMATIC_ZFS_STEP7_ZEDLET_LOG=/root/step7-zedlet.log`,
     `CLI_GIT_ZFS_REMOVAL_FORCE_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_LINEAGE_POOL=zfsstep14`,
+    `CLI_GIT_ZFS_REMOVAL_LINEAGE_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_REMOVAL_LINEAGE_ROOT=${REMOVAL_LINEAGE_ROOT}`,
+    `CLI_GIT_ZFS_REMOVAL_RESUME_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_RESUME_POOL=zfsstep14resume`,
+    `CLI_GIT_ZFS_REMOVAL_RESUME_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_REMOVAL_RESUME_ROOT=${REMOVAL_RESUME_ROOT}`,
+    `CLI_GIT_ZFS_REMOVAL_DESTRUCTION_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_DESTRUCTION_POOL=zfsstep15destruction`,
+    `CLI_GIT_ZFS_REMOVAL_DESTRUCTION_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_REMOVAL_DESTRUCTION_ROOT=${REMOVAL_DESTRUCTION_ROOT}`,
+    `CLI_GIT_ZFS_REMOVAL_COMPLETION_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_COMPLETION_POOL=zfsstep16completion`,
+    `CLI_GIT_ZFS_REMOVAL_COMPLETION_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_REMOVAL_COMPLETION_ROOT=${REMOVAL_COMPLETION_ROOT}`,
     `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SCAN_GUEST=${hostname}`,
