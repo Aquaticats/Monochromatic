@@ -242,7 +242,7 @@ export function stopLineRestartScript(label: string): string {
     `podman stop --time ${String(CONTAINER_STOP_SECONDS,)} ${GUEST_CONTAINER}`,
     `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then zpool export -f ${POOL}; fi`,
     `if zpool list -H -o name ${POOL} >/dev/null 2>&1; then echo "the pool ${POOL} is still imported after the export" >&2; exit 1; fi`,
-    `if test -f ${OPENZFS_PREFIX}/etc/zfs/zpool.cache.restart; then cp --force ${OPENZFS_PREFIX}/etc/zfs/zpool.cache.restart ${OPENZFS_PREFIX}/etc/zfs/zpool.cache; fi`,
+    'if test -f /etc/zfs/zpool.cache.restart; then cp --force /etc/zfs/zpool.cache.restart /etc/zfs/zpool.cache; fi',
     `cat /proc/sys/kernel/random/uuid > ${STOP_LINE_BOOT_ID_FILE}`,
     `podman start ${GUEST_CONTAINER}`,
     waitForBootScript(label,),

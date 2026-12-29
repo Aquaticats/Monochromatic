@@ -16,8 +16,12 @@ import {
   OPEN_ZFS_LIBRARY,
   OPEN_ZFS_PATH,
   POOL,
-  POOL_CACHE_FILE,
 } from './the-restart-guest-setup-on-this-runner.ts';
+
+/**
+ The pool cache path the rendered zfs-import-cache unit reads, under /etc as the template's sysconfdir names.
+ */
+const STOP_LINE_POOL_CACHE_FILE: string = '/etc/zfs/zpool.cache';
 
 //region The layout script
 
@@ -40,9 +44,9 @@ export function stopLineLayoutScript(): string {
     `truncate --size 2G ${FIXTURE_ROOT}/pool.img`,
     `head --bytes 32 /dev/urandom > ${FIXTURE_ROOT}/checkout-key`,
     `sync ${FIXTURE_ROOT}/pool.img ${FIXTURE_ROOT}/checkout-key`,
-    `cache_path=$(readlink --canonicalize ${POOL_CACHE_FILE})`,
-    `zpool create -o cachefile="$cache_path" -O mountpoint=none ${POOL} ${FIXTURE_ROOT}/pool.img`,
-    `cp --force ${POOL_CACHE_FILE} ${POOL_CACHE_FILE}.restart`,
+    'mkdir --parents /etc/zfs',
+    `zpool create -o cachefile=${STOP_LINE_POOL_CACHE_FILE} -O mountpoint=none ${POOL} ${FIXTURE_ROOT}/pool.img`,
+    `cp --force ${STOP_LINE_POOL_CACHE_FILE} ${STOP_LINE_POOL_CACHE_FILE}.restart`,
     `zfs create -o mountpoint=none ${POOL}/ROOT`,
     `zfs create -o mountpoint=none ${POOL}/ROOT/home`,
     `zfs create -o mountpoint=${CHECKOUT_PATH} -o snapdir=disabled -o encryption=aes-256-gcm -o keyformat=raw -o keylocation=file://${FIXTURE_ROOT}/checkout-key ${CHECKOUT_DATASET}`,
@@ -93,7 +97,7 @@ export function stopLineLayoutScript(): string {
     `chmod 0644 /etc/systemd/system/${KEY_UNIT}`,
     'systemctl daemon-reload',
     `systemctl enable zfs.target zfs-import.target zfs-import-cache.service ${KEY_UNIT} zfs-mount.service`,
-    `test -s ${POOL_CACHE_FILE}`,
+    `test -s ${STOP_LINE_POOL_CACHE_FILE}`,
     `if test "$(zfs get -H -o value keystatus ${CHECKOUT_DATASET})" = unavailable; then zfs load-key ${CHECKOUT_DATASET}; fi`,
   ].join('\n',);
 }
