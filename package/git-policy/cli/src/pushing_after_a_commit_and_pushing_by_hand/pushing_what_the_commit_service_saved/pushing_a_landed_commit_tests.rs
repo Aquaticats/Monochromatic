@@ -1793,6 +1793,73 @@ fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
 }
 
 /// What:
+///  A push of a branch following another name repairs the remote-tracking reference of the branch it sends to.
+/// Why:
+///  The service pushes a branch tracking `main` to `origin/<branch>`,
+///  and a lock that refuses Git's update of `refs/remotes/origin/<branch>` must be repaired there
+///  while the tracked branch's reference stays alone.
+#[test]
+fn a_push_of_a_branch_following_another_name_repairs_its_own_tracking_reference() {
+    let root = fixture("ap-own-name-tracking-repair");
+    let remote = root.join("remote.git");
+    let repo = root.join("repo");
+    bare_remote_with_hook(&remote);
+    init_repo_with_commit(&repo);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
+    git(&repo, &["checkout", "--quiet", "-b", "feature"]);
+    git(&repo, &["config", "branch.feature.remote", "origin"]);
+    git(
+        &repo,
+        &["config", "branch.feature.merge", "refs/heads/main"],
+    );
+    commit_change(&repo, "feature first\n");
+    let first: String = head_oid(&repo);
+    git(
+        &repo,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    commit_change(&repo, "feature second\n");
+    let tip: String = head_oid(&repo);
+    let lock: PathBuf = repo
+        .join(".git")
+        .join("refs/remotes/origin/feature.lock");
+    std::fs::write(lock.as_path(), "").expect("the lock is held");
+    let (attempted, shown) = run(&repo, tip.as_str());
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{shown}");
+    assert!(
+        shown.contains("could not update the tracking reference refs/remotes/origin/feature"),
+        "the push names the reference it could not write: {shown}"
+    );
+    assert_eq!(
+        git_text(&repo, &["rev-parse", "refs/remotes/origin/feature"]),
+        first,
+        "the held lock keeps the reference behind"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let (again, shown_again) = run(&repo, tip.as_str());
+    let result_again = again.expect("auto-push");
+    assert_eq!(
+        result_again.outcome,
+        AutoPushOutcome::Pushed,
+        "{shown_again}"
+    );
+    assert_eq!(
+        git_text(&repo, &["rev-parse", "refs/remotes/origin/feature"]),
+        tip,
+        "the repaired reference names the pushed commit"
+    );
+    remove(&root);
+}
+
+/// What:
 ///  The reference a push may write by hand is the one its own remote updates.
 /// Why:
 ///   `push.default=current` sends the branch to `branch.<name>.pushRemote`,
@@ -1828,6 +1895,19 @@ fn only_a_push_to_the_branchs_own_tracked_remote_names_a_reference_to_write() {
         ),
         None,
         "the tracked remote is not the one this push wrote"
+    );
+    let sent_to_tracked: Sent = Sent {
+        remote: String::from("origin"),
+        targets: vec![String::from("refs/heads/main")],
+    };
+    assert_eq!(
+        pushed_tracking_ref(
+            Some("refs/remotes/origin/main"),
+            &sent_to_tracked,
+            "refs/heads/feature"
+        ),
+        Some("refs/remotes/origin/main"),
+        "the reference of the target branch this push wrote"
     );
     let matching: Sent = Sent {
         remote: String::from("origin"),

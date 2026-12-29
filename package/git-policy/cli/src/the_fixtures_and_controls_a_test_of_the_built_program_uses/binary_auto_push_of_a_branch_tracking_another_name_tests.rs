@@ -22,6 +22,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_start::service_runtime;
@@ -32,11 +33,17 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
 };
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Output;
+use std::time::Duration;
+
+/// The fault point after the service answered and before the wrapper's gate promoted the push.
+const AFTER_ANSWER: &str = "after-answer";
 
 /// A repository on `main` tracking a bare remote's `main`,
 /// and the commit `main` holds there.
@@ -178,6 +185,38 @@ fn commit_through_service(
     return oid(fixture, linked, "HEAD");
 }
 
+/// Commit `content` as `file` in `linked` through the commit service,
+/// ending the wrapper after the service answered so the push record stays held.
+fn commit_through_service_and_die_after_the_answer(
+    fixture: &Fixture,
+    linked: &Path,
+    file: &str,
+    content: &str,
+) -> String {
+    std::fs::write(linked.join(file), content).expect("the new file");
+    git(fixture, linked, &["add", file]);
+    let runtime: PathBuf = service_runtime(fixture).expect("the fixture's service runtime");
+    let mut command = wrapped_commit(
+        fixture,
+        linked,
+        &["commit", "--quiet", "-m", content.trim(), "--", file],
+    );
+    command.env("XDG_RUNTIME_DIR", runtime.as_path());
+    command.env(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
+        AFTER_ANSWER,
+    );
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
+    assert!(
+        !output.status.success(),
+        "the wrapper was killed at the fault point: {:?}",
+        output.status
+    );
+    return oid(fixture, linked, "HEAD");
+}
+
 /// What the branch still tracks and what the remote is told after a push:
 /// the own-name branch on the remote at `remote_tip`,
 /// `main` unmoved,
@@ -265,6 +304,61 @@ fn a_branch_whose_upstream_has_another_name_is_pushed_under_its_own_name() {
         "feature work\n",
     );
     assert_backed_up_under_its_own_name(&world, linked.as_path(), branch, commit.as_str());
+    remove_settled(&world.fixture);
+}
+
+/// What:
+///  A commit the service pushed to the branch's own remote branch is not named held,
+///  and a later commit whose command died before its gate is still named held.
+/// Why:
+///  The branch follows `main` while the service pushes to `origin/<branch>`,
+///  so the held line must settle on that remote-tracking reference,
+///  and a commit that is absent from it must still be named.
+#[test]
+fn a_pushed_commit_is_not_named_held_while_a_second_held_commit_is() {
+    let world: World = world("auto-push-other-name-lines");
+    let branch: &str = "feature";
+    let linked: PathBuf = linked_worktree_tracking_origin_main(&world.fixture, &world.repo, branch);
+    let first: String = commit_through_service_and_die_after_the_answer(
+        &world.fixture,
+        linked.as_path(),
+        "first.txt",
+        "first work\n",
+    );
+    let second: String = commit_through_service(
+        &world.fixture,
+        linked.as_path(),
+        "second.txt",
+        "second work\n",
+    );
+    let remote_branch: String = format!("refs/heads/{branch}");
+    assert_eq!(
+        ref_tip(&world.fixture, &world.remote, remote_branch.as_str()).as_deref(),
+        Some(second.as_str()),
+        "the service push carried both commits to the branch's own remote branch"
+    );
+    let settled = run_wrapped(&world.fixture, linked.as_path(), &["status", "--short"]);
+    let text: String = String::from_utf8_lossy(&settled.stderr).into_owned();
+    assert!(
+        !text.contains(first.as_str()),
+        "the pushed commit is not named held or queued: {text}"
+    );
+    let third: String = commit_through_service_and_die_after_the_answer(
+        &world.fixture,
+        linked.as_path(),
+        "third.txt",
+        "third work\n",
+    );
+    let held = run_wrapped(&world.fixture, linked.as_path(), &["status", "--short"]);
+    let held_text: String = String::from_utf8_lossy(&held.stderr).into_owned();
+    assert!(
+        held_text.contains(third.as_str()),
+        "the second held commit is named: {held_text}"
+    );
+    assert!(
+        !held_text.contains(first.as_str()) && !held_text.contains(second.as_str()),
+        "the pushed commits are not named held: {held_text}"
+    );
     remove_settled(&world.fixture);
 }
 

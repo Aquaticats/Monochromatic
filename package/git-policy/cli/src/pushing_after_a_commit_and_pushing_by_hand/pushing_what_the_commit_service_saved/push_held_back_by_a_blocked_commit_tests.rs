@@ -240,11 +240,22 @@ fn record_the_verdict(
     commit: &str,
     reason: &str,
 ) -> Vec<BlockedVerdict> {
+    return record_the_verdict_on(world, BRANCH, commit, reason);
+}
+
+/// Record the verdict a post-commit gate wrote for `commit` on `branch_ref`,
+/// answering every verdict the queue's blocked state holds.
+fn record_the_verdict_on(
+    world: &World,
+    branch_ref: &str,
+    commit: &str,
+    reason: &str,
+) -> Vec<BlockedVerdict> {
     let item = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
-        branch_ref: String::from(BRANCH),
+        branch_ref: String::from(branch_ref),
         oid: String::from(commit),
         parent: String::new(),
         created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
@@ -275,10 +286,21 @@ fn push(
     landed: &str,
     blocked: &[BlockedVerdict],
 ) -> (AutoPushResult, String) {
+    return push_on(world, BRANCH, landed, blocked);
+}
+
+/// Push `branch_ref` the way the service does,
+/// answering the result and the text the push printed.
+fn push_on(
+    world: &World,
+    branch_ref: &str,
+    landed: &str,
+    blocked: &[BlockedVerdict],
+) -> (AutoPushResult, String) {
     let mut err: Vec<u8> = Vec::new();
     let result: AutoPushResult = push_once(
         &queue_git(world.repo.as_path()),
-        BRANCH,
+        branch_ref,
         landed,
         blocked,
         &[],
@@ -297,6 +319,18 @@ fn await_push(
     blocked: &[BlockedVerdict],
     undecided: &[String],
 ) -> AutoPushResult {
+    return await_push_on(world, BRANCH, landed, blocked, undecided);
+}
+
+/// Push `branch_ref` the way the service does on its runtime,
+/// answering the result.
+fn await_push_on(
+    world: &World,
+    branch_ref: &str,
+    landed: &str,
+    blocked: &[BlockedVerdict],
+    undecided: &[String],
+) -> AutoPushResult {
     let mut err: Vec<u8> = Vec::new();
     let result: Result<
         AutoPushResult,
@@ -304,7 +338,7 @@ fn await_push(
     > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::push_once_awaiting(
             &queue_git(world.repo.as_path()),
-            BRANCH,
+            branch_ref,
             landed,
             blocked,
             undecided,
@@ -442,6 +476,90 @@ fn a_verdict_whose_commit_the_remote_holds_holds_nothing_back() {
         remote_branch(&world),
         landed,
         "a commit the remote already holds holds nothing back"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A verdict whose commit the branch's own remote branch holds holds nothing back
+/// when the branch follows another branch,
+/// and a later blocked commit is still named.
+/// Why:
+///  The service pushes a branch tracking `main` to `origin/<branch>`,
+///  so a commit on `origin/<branch>` is published and must not be named held back,
+///  while a second commit the remote lacks still stops the push.
+#[test]
+fn a_verdict_on_a_commit_the_branchs_own_remote_branch_holds_holds_nothing_back() {
+    let world: World = world("held-back-own-name-follows-main");
+    git(
+        &world.repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--track",
+            "origin/main",
+        ],
+    );
+    let feature_ref: &str = "refs/heads/feature";
+    let published: String = commit(&world, "published\n");
+    git(
+        &world.repo,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    let blocked: String = commit(&world, "blocked\n");
+    let first_verdicts: Vec<BlockedVerdict> = record_the_verdict_on(
+        &world,
+        feature_ref,
+        published.as_str(),
+        "final-newline: no final newline",
+    );
+    let verdicts: Vec<BlockedVerdict> = record_the_verdict_on(
+        &world,
+        feature_ref,
+        blocked.as_str(),
+        "final-newline: no final newline",
+    );
+    assert_eq!(first_verdicts.len(), 1, "the first verdict was kept");
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let history: ContextHistory<'_> = ContextHistory {
+        context: &context,
+        cwd: world.repo.as_path(),
+    };
+    let lines: Vec<String> = held_back_lines(world.repo.join(".git").as_path(), &history);
+    let joined: String = lines.join("\n");
+    assert!(
+        joined.contains(blocked.as_str()),
+        "the blocked commit is named: {joined}"
+    );
+    assert!(
+        !joined.contains(published.as_str()),
+        "a commit the branch's own remote branch holds is not named held back: {joined}"
+    );
+    let (result, shown) = push_on(&world, feature_ref, blocked.as_str(), verdicts.as_slice());
+    assert_eq!(result.outcome, AutoPushOutcome::HeldBack, "{shown}");
+    assert!(
+        shown.contains(blocked.as_str()),
+        "the push line names the blocked commit: {shown}"
+    );
+    assert!(
+        !shown.contains(published.as_str()),
+        "the push line does not name a published commit held back: {shown}"
+    );
+    let awaited: AutoPushResult =
+        await_push_on(&world, feature_ref, blocked.as_str(), verdicts.as_slice(), &[]);
+    assert_eq!(
+        awaited.outcome,
+        AutoPushOutcome::HeldBack,
+        "{}",
+        awaited.shown
+    );
+    assert!(
+        !awaited.shown.contains(published.as_str()),
+        "the awaited face does not name a published commit held back: {}",
+        awaited.shown
     );
     remove(world.root.as_path());
 }

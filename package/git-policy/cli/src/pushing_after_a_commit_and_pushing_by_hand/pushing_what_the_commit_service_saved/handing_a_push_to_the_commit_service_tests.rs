@@ -82,6 +82,83 @@ fn watch(repo: &Path) -> TipWatch {
         .expect("a branch with a tip");
 }
 
+/// What:
+///  A branch whose upstream has another name is asked about the branch the service pushes to.
+/// Why:
+///  The service pushes a branch tracking `main` to `origin/<branch>`,
+///  so a tip `origin/<branch>` already holds asks for no push,
+///  and a tip ahead of `origin/<branch>` is handed over even when `origin/main` has diverged.
+#[test]
+fn a_branch_following_another_name_is_asked_about_the_branch_it_pushes_to() {
+    let (root, repo) = repository("atr-destination-own-name");
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--track",
+            "origin/main",
+        ],
+    );
+    let watched: TipWatch = watch(&repo);
+    let base: String = oid(&repo, "HEAD");
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=feature work",
+        ],
+    );
+    let tip: String = oid(&repo, "HEAD");
+    git(
+        &repo,
+        &["update-ref", "refs/remotes/origin/feature", tip.as_str()],
+    );
+    assert_eq!(
+        tip_to_push(&watched),
+        None,
+        "a branch at the tip its own remote branch holds asks for no push"
+    );
+    assert_eq!(
+        tip_to_push_or_why(&watched).expect_err("declined").reason,
+        "upstream-equals-tip"
+    );
+    git(
+        &repo,
+        &["update-ref", "refs/remotes/origin/feature", base.as_str()],
+    );
+    git(&repo, &["switch", "--quiet", "main"]);
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=main moved",
+        ],
+    );
+    let main_moved: String = oid(&repo, "HEAD");
+    git(
+        &repo,
+        &[
+            "update-ref",
+            "refs/remotes/origin/main",
+            main_moved.as_str(),
+        ],
+    );
+    git(&repo, &["switch", "--quiet", "feature"]);
+    assert_eq!(
+        tip_to_push(&watched),
+        Some(tip),
+        "a branch ahead of its own remote branch is handed over although its upstream diverged"
+    );
+    remove(&root);
+}
+
 /// The walk answers like `git merge-base --is-ancestor` for ancestors,
 /// non-ancestors and the commit itself.
 #[test]

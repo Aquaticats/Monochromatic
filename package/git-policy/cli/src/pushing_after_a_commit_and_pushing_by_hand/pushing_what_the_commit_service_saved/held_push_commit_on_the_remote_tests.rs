@@ -189,6 +189,58 @@ fn a_commit_this_repository_does_not_have_is_unknown() {
 }
 
 /// What:
+///  A commit the service pushed to the branch's own name on the remote is there
+/// when the branch follows another branch.
+/// Why:
+///  The service pushes a branch tracking `main` to `origin/<branch>`,
+///  so the branch's own remote-tracking reference is where the commit is proven,
+///  not the tracked branch's reference.
+#[test]
+fn a_commit_on_the_branchs_own_remote_branch_is_on_the_remote_though_the_branch_follows_main() {
+    let world: World = world("proof-own-name-follows-main");
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    git(
+        &world.repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--track",
+            "origin/main",
+        ],
+    );
+    std::fs::write(world.repo.join("feature.txt"), "feature\n").expect("feature.txt");
+    git(&world.repo, &["add", "feature.txt"]);
+    git(
+        &world.repo,
+        &["commit", "--quiet", "--message=feature"],
+    );
+    let feature_commit: String = head(world.repo.as_path());
+    git(
+        &world.repo,
+        &["push", "--quiet", "origin", "feature:refs/heads/feature"],
+    );
+    assert_eq!(
+        proof(&context, &world).on_the_remote("refs/heads/feature", feature_commit.as_str()),
+        OnTheRemote::There
+    );
+    std::fs::write(world.repo.join("local.txt"), "local\n").expect("local.txt");
+    git(&world.repo, &["add", "local.txt"]);
+    git(
+        &world.repo,
+        &["commit", "--quiet", "--message=local"],
+    );
+    let local: String = head(world.repo.as_path());
+    assert_eq!(
+        proof(&context, &world).on_the_remote("refs/heads/feature", local.as_str()),
+        OnTheRemote::NotThere
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
 ///  A remote-tracking ref that lags the remote answers "not there",
 /// which is the limit the proof is worded with.
 /// Why:
