@@ -574,6 +574,14 @@ pub mod remote_try_controls_that_asked_for_btrfs;
 #[path = "remote_try_run.rs"]
 pub mod remote_try_run;
 
+/// Reading the wrapper source files one commit changed since origin/main.
+#[path = "remote_try_changed_source_files.rs"]
+pub mod remote_try_changed_source_files;
+
+/// The wrapper tests a try adds for files changed since origin/main.
+#[path = "remote_try_tests_of_changed_sources.rs"]
+pub mod remote_try_tests_of_changed_sources;
+
 /// Unit checks of the try log reader,
 /// red list,
 /// refusals and verdict.
