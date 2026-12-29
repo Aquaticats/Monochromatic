@@ -2754,8 +2754,9 @@ fn measure_one_package_folder_takes_at_most_the_total_entries_of_all_folders() {
     )
     .expect("the filling answers");
     let elapsed_ms: u128 = began.elapsed().as_millis();
-    eprintln!("MEASURE one_package_folder entries={ENTRIES} ms={elapsed_ms} verdict={verdict:?}");
-    assert_eq!(verdict, Verdict::Done);
-    assert!(scene.entry.to.exists());
+    let filled: bool = scene.entry.to.exists();
     remove(scene.root.as_path());
+    panic!(
+        "MEASURE one_package_folder entries={ENTRIES} ms={elapsed_ms} verdict={verdict:?} filled={filled}"
+    );
 }
