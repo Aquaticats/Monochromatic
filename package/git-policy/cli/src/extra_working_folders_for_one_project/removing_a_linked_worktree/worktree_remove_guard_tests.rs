@@ -3024,7 +3024,7 @@ impl RemoveOperations for ProvingAndHanding {
                 common_dir,
             },
         )
-        .map_err(|refusal| refusal.reason);
+        .map_err(|refusal| return refusal.reason);
     }
 
     fn check_clean_by_content(
@@ -3043,7 +3043,7 @@ impl RemoveOperations for ProvingAndHanding {
             },
             read_limit,
         )
-        .map_err(|refusal| refusal.reason);
+        .map_err(|refusal| return refusal.reason);
     }
 
     fn plain_removal_allowed(
@@ -3063,7 +3063,7 @@ impl RemoveOperations for ProvingAndHanding {
     ) -> Result<(), String> {
         self.handed_aside.replace(true);
         return std::fs::rename(target, target.with_file_name("handed-aside"))
-            .map_err(|error| error.to_string());
+            .map_err(|error| return error.to_string());
     }
 
     fn destroy(

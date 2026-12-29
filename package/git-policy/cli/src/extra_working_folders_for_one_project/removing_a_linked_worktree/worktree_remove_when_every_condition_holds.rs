@@ -287,6 +287,19 @@ pub fn remove_with(
         {
             return RemoveOutcome::Refused(report);
         }
+        // A sweep after a merge hands what the stat fields cannot prove to the commit service, and nobody waits for that,
+        // so the merge reads no file for it. Only a sweep asks a last look of its own.
+        if foreign.is_empty() && request.last_look.is_some() {
+            debug(
+                TAG,
+                format!(
+                    "{} is not proven clean ({by_fields}); the commit service decides",
+                    target.display()
+                )
+                .as_str(),
+            );
+            return RemoveOutcome::LeftToGit;
+        }
         // The state a worktree is in the moment it was added makes the stat fields of its entries prove nothing, by Git's own
         // racy rule (a whole-second modification time that is not older than the index's), and the proof then refuses a tree
         // Git itself finds unchanged. Git settles such an entry by comparing it with the commit, and so does this program's own

@@ -866,8 +866,8 @@ fn a_shallow_repository_is_named_by_the_removals_sentence() {
     .expect("a shallow boundary");
     let (stat, content) = the_proof_of(&twins);
     let refusals: [CleanRefusal; 2] = [
-        stat.err().expect("a shallow history is not proven"),
-        content.err().expect("a shallow history is not proven"),
+        stat.expect_err("a shallow history is not proven"),
+        content.expect_err("a shallow history is not proven"),
     ];
     for refusal in refusals {
         let sentence: String = the_sentence_of(&refusal);

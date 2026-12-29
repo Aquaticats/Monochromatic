@@ -5616,6 +5616,9 @@ Beside a volume,
 and for a worktree in a slot of its own,
 the proof reads without that bound,
 because the removal answers before Git could and a refusal there would be the last word.
+The sweep after a merge reads no content at all:
+what its stat proof cannot vouch for goes to the commit service,
+and nobody waits for that.
 Measured on 2026-12-29 on a fixture of 20 tracked files of 1 MiB each whose index was older,
 Git's own removal through the wrapper mapped 41,943,040 bytes in all
 (20,971,520 for the audit's status and 20,971,520 for Git's own status),
