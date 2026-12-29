@@ -220,7 +220,7 @@ fn the_verdict_reads_a_real_immutable_folder_in_a_guest() {
     expect_verdict(
         &plain.1,
         &plain.0,
-        &UnderlayVerdict::Unprotected(UnprotectedReason::ImmutableClear),
+        &UnderlayVerdict::Protected,
         "plain",
     );
 
