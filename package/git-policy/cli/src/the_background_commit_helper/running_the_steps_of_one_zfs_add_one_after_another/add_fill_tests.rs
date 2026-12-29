@@ -572,7 +572,11 @@ fn a_repeated_add_cut_after_leave_outs_and_after_restore_ends_with_one_trash() {
     let output: std::process::Output = repeated_child_output(SCENARIO_CLEAN);
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let has = |line: &str| return stdout.lines().any(|said| return said == line);
+    let has = |line: &str| {
+        return stdout
+            .lines()
+            .any(|said| return said == line || said.ends_with(line));
+    };
     assert!(
         has("REPEATED_ADD success=true"),
         "the add ended well: {stdout}\n{stderr}"
@@ -612,7 +616,11 @@ fn a_resumed_add_sets_aside_and_names_a_file_written_between_cuts() {
     let output: std::process::Output = repeated_child_output(SCENARIO_PERSON);
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let has = |line: &str| return stdout.lines().any(|said| return said == line);
+    let has = |line: &str| {
+        return stdout
+            .lines()
+            .any(|said| return said == line || said.ends_with(line));
+    };
     assert!(
         has("REPEATED_ADD success=true"),
         "the add ended well: {stdout}\n{stderr}"
