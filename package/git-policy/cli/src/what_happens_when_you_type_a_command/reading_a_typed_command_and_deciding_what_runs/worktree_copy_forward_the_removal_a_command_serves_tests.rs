@@ -32,7 +32,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::{
     CopyFacts,
@@ -48,6 +51,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
     BoundSlotRemovalAnswer,
     TheSlotRemoval,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::REMOVED_EXIT_CODE;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -494,5 +498,387 @@ fn the_seam_answers_the_refusal_of_a_worktree_inside() {
         "the seam answers the sentence the planned route prints"
     );
     both_worktrees_and_the_nested_edit_still_stand(&made);
+    remove(made.root.as_path());
+}
+
+/// What:
+///  A repository and one linked worktree of it,
+///  whose Git state each bound-copy removal control shapes.
+/// Why:
+///  The bound-copy route takes the worktree through the steps the route receives,
+///  so each arm needs one real registration and one real worktree,
+///  and the state it changes is the worktree's own detached commit,
+///  stopped rebase or hidden edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = a_worktree_for_a_bound_copy_removal('bound-copy-seen');
+/// ```
+struct AWorktreeForABoundCopyRemoval {
+    /// The fixture root the control removes when it ends.
+    root: PathBuf,
+    /// The repository the command runs in.
+    repo: PathBuf,
+    /// The repository's common Git directory.
+    common: PathBuf,
+    /// The linked worktree the removal names.
+    worktree: PathBuf,
+}
+
+/// What:
+///  The fixture every bound-copy removal control works on:
+///  one repository with two tracked files,
+///  and one linked worktree,
+///  on a branch when the arm asks for one and detached otherwise.
+/// Why:
+///  The worktree's own Git state is what the question reads,
+///  and a branch that holds a commit is the positive control beside the detached one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = a_worktree_for_a_bound_copy_removal('bound-copy-branch', true);
+/// ```
+fn a_worktree_for_a_bound_copy_removal(
+    name: &str,
+    on_a_branch: bool,
+) -> AWorktreeForABoundCopyRemoval {
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+    std::fs::write(repo.join("other.txt"), b"other\n").expect("a second tracked file");
+    git(repo.as_path(), &["add", "--", "tracked.txt", "other.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    let worktree: PathBuf = root.join("topic");
+    if on_a_branch {
+        git(
+            repo.as_path(),
+            &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+        );
+    } else {
+        git(
+            repo.as_path(),
+            &["worktree", "add", "--quiet", "--detach", "../topic"],
+        );
+    }
+    let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let worktree: PathBuf = std::fs::canonicalize(worktree).expect("the worktree's path");
+    return AWorktreeForABoundCopyRemoval {
+        root,
+        repo,
+        common,
+        worktree,
+    };
+}
+
+/// What:
+///  The facts of one bound-copy removal,
+///  and a stand-in for the bound route that takes the worktree when it is reached.
+/// Why:
+///  The seam under control is the order the copy run chooses between the Git-work question
+///  and the bound slot's own removal,
+///  so the stand-in takes the worktree exactly as the bound route would,
+///  and the arm fails if the question was not asked before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = runTheBoundCopyRemoval(made, force);
+/// ```
+fn run_the_bound_copy_removal(
+    made: &AWorktreeForABoundCopyRemoval,
+    force: usize,
+) -> ForwardedRun {
+    let repo: PathBuf = made.repo.clone();
+    let worktree: PathBuf = made.worktree.clone();
+    // What: the bound route's own removal, which takes the worktree with real Git.
+    // Why:  the route's step is what the copy run calls before any Git-work question today,
+    //       so a control that expects the worktree kept fails while the stand-in runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theBoundRemoval = () => gitWorktreeRemoveForce(repo, worktree);
+    // ```
+    let the_bound_removal = move |_request: &TheSlotRemoval<'_>| -> Option<BoundSlotRemovalAnswer> {
+        git(
+            repo.as_path(),
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                worktree.to_str().expect("utf8"),
+            ],
+        );
+        return Some(BoundSlotRemovalAnswer {
+            stderr: String::from("the bound copy was removed\n"),
+            code: REMOVED_EXIT_CODE,
+        });
+    };
+    let facts: CopyFacts = CopyFacts {
+        identity: WorktreeIdentity::MainWorktree {
+            common_dir: made.common.clone(),
+            git_dir: made.common.clone(),
+            worktree_root: made.repo.clone(),
+        },
+        common_dir: Some(made.common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: None,
+        removal_target: Some(made.worktree.clone()),
+        removal_force: force,
+        removal_settings: Vec::new(),
+        quiet: false,
+    };
+    let mut words: Vec<&str> = vec![
+        "-C",
+        made.repo.to_str().expect("utf8"),
+        "worktree",
+        "remove",
+    ];
+    if force > 0 {
+        words.push("--force");
+    }
+    words.push(made.worktree.to_str().expect("utf8"));
+    let arguments: Vec<OsString> = words.iter().map(OsString::from).collect();
+    // The stop of a removed worktree's units reaches the session manager, and this removal starts none.
+    let no_unit_is_stopped = |_about: &WorktreeAboutToGo| {};
+    return run_forwarded_git_with_its_own_steps(
+        Path::new(REAL_GIT),
+        arguments.as_slice(),
+        isolated_overlay().as_slice(),
+        Some(&facts),
+        TheRunsOwnSteps {
+            the_bound_slots_removal: &the_bound_removal,
+            stop_units: &no_unit_is_stopped,
+        },
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+}
+
+/// What:
+///  The words a refused typed removal prints,
+///  with its own status checked.
+/// Why:
+///  The controls read the refusal's words,
+///  and a run that removed the worktree instead carries another ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = refusalWordsOf(finished); // throws unless it refused
+/// ```
+fn refusal_words_of(finished: ForwardedRun) -> String {
+    let ForwardedRun::Failed {
+        stderr,
+        code,
+    } = finished
+    else {
+        panic!("the removal refused Git work, and it answered {finished:?}");
+    };
+    assert_eq!(
+        code,
+        crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
+        "a refusal ends in the refusal's own status: {stderr}"
+    );
+    return stderr;
+}
+
+/// What:
+///  A commit that only the bound copy's detached `HEAD` names keeps the copy,
+///  in the same words the other unforced removals print.
+/// Why:
+///  This is the state the installed release destroyed:
+///  a detached commit no branch holds,
+///  removed by the bound route before the Git-work question was asked.
+#[test]
+fn a_bound_copy_with_a_commit_only_its_detached_head_names_is_refused() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-detached-commit", false);
+    std::fs::write(
+        made.worktree.join("tracked.txt"),
+        b"a commit the worktree alone names\n",
+    )
+    .expect("an edit to a tracked file");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=its own commit"],
+    );
+    let commit: String =
+        String::from_utf8(git(made.worktree.as_path(), &["rev-parse", "HEAD"]).stdout)
+            .expect("the commit's object name")
+            .trim()
+            .to_owned();
+    let finished: ForwardedRun = run_the_bound_copy_removal(&made, 0);
+    let said: String = refusal_words_of(finished);
+    assert!(
+        said.contains("keeps Git work that a removal would destroy"),
+        "the refusal is the typed removal's own: {said}"
+    );
+    assert!(
+        said.contains(&commit[..12]),
+        "the refusal names the commit: {said}"
+    );
+    assert!(
+        made.worktree.join("tracked.txt").is_file(),
+        "the worktree and its commit are still there"
+    );
+    remove(made.root.as_path());
+}
+
+/// What:
+///  A stopped rebase in the bound copy keeps it,
+///  and the question is asked before the bound route takes the worktree.
+/// Why:
+///  A rebase replays a commit onto a detached `HEAD` that no branch holds yet,
+///  and the rebase's own records die with the worktree,
+///  so removing it unforced destroys work only that state names.
+#[test]
+fn a_bound_copy_with_a_stopped_rebase_is_refused() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-stopped-rebase", true);
+    git(
+        made.worktree.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(made.worktree.join("tracked.txt"), b"side base\n").expect("side's edit");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=side base"],
+    );
+    git(made.worktree.as_path(), &["switch", "--quiet", "topic"]);
+    std::fs::write(made.worktree.join("other.txt"), b"topic first\n")
+        .expect("the first replayed commit's edit");
+    git(made.worktree.as_path(), &["add", "--", "other.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=first replayed commit"],
+    );
+    std::fs::write(made.worktree.join("tracked.txt"), b"topic second\n")
+        .expect("the conflicting edit");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=the conflicting commit"],
+    );
+    let rebase: std::process::Output = git_output(made.worktree.as_path(), &["rebase", "side"]);
+    assert!(
+        !rebase.status.success(),
+        "the rebase stops on the conflicting commit"
+    );
+    assert!(
+        made.common.join("worktrees/topic/rebase-merge").is_dir()
+            || made.common.join("worktrees/topic/rebase-apply").is_dir(),
+        "the worktree holds the rebase's stopped state"
+    );
+    let finished: ForwardedRun = run_the_bound_copy_removal(&made, 0);
+    let said: String = refusal_words_of(finished);
+    assert!(
+        said.contains("keeps Git work that a removal would destroy"),
+        "the refusal is the typed removal's own: {said}"
+    );
+    assert!(
+        made.worktree.join("tracked.txt").is_file(),
+        "the worktree with its stopped rebase is still there"
+    );
+    remove(made.root.as_path());
+}
+
+/// What:
+///  An edit a `skip-worktree` mark hides keeps the bound copy,
+///  in the typed removal's words rather than the cleanliness sentence alone.
+/// Why:
+///  Git's cleanliness proof treats the mark itself as the state to refuse,
+///  while the Git-work question names the file's changed bytes;
+///  both refuse the removal,
+///  the removal asks that question before the bound route,
+///  so the person reads those words.
+#[test]
+fn a_bound_copy_with_an_edit_under_skip_worktree_is_refused() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-skip-worktree", true);
+    git(
+        made.worktree.as_path(),
+        &["update-index", "--skip-worktree", "--", "tracked.txt"],
+    );
+    std::fs::write(
+        made.worktree.join("tracked.txt"),
+        b"edited behind the mark\n",
+    )
+    .expect("an edit to a tracked file");
+    let finished: ForwardedRun = run_the_bound_copy_removal(&made, 0);
+    let said: String = refusal_words_of(finished);
+    assert!(
+        said.contains("keeps Git work that a removal would destroy"),
+        "the refusal is the typed removal's own: {said}"
+    );
+    assert!(
+        said.contains("skip-worktree") && said.contains("tracked.txt"),
+        "the refusal names the mark and the file: {said}"
+    );
+    assert_eq!(
+        std::fs::read(made.worktree.join("tracked.txt")).expect("the hidden edit's bytes"),
+        b"edited behind the mark\n",
+        "the hidden edit is still there"
+    );
+    remove(made.root.as_path());
+}
+
+/// What:
+///  A commit a branch holds lets the bound copy go,
+///  and the bound route's own answer travels.
+/// Why:
+///  The Git-work question keeps only work that no surviving name reaches,
+///  so the ordinary removal of a copy on a branch still removes it.
+#[test]
+fn a_bound_copy_whose_branch_holds_its_commit_is_removed() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-branch-holds", true);
+    std::fs::write(made.worktree.join("tracked.txt"), b"on the branch\n")
+        .expect("an edit to a tracked file");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=held by the branch"],
+    );
+    let finished: ForwardedRun = run_the_bound_copy_removal(&made, 0);
+    let ForwardedRun::Failed {
+        code,
+        ..
+    } = finished
+    else {
+        panic!("the bound route's answer travels, and it answered {finished:?}");
+    };
+    assert_eq!(code, REMOVED_EXIT_CODE, "the bound route removed the copy");
+    assert!(!made.worktree.exists(), "the worktree is gone");
+    remove(made.root.as_path());
+}
+
+/// What:
+///  A forced removal of a bound copy with a detached commit asks nothing and removes it.
+/// Why:
+///  `--force` is the person's own instruction,
+///  as it is for every other removal,
+///  and the bound route's answer is the one the command ends with.
+#[test]
+fn a_forced_bound_copy_removal_asks_nothing_and_removes_the_copy() {
+    let made: AWorktreeForABoundCopyRemoval =
+        a_worktree_for_a_bound_copy_removal("bound-copy-forced", false);
+    std::fs::write(made.worktree.join("tracked.txt"), b"forced away\n")
+        .expect("an edit to a tracked file");
+    git(made.worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        made.worktree.as_path(),
+        &["commit", "--quiet", "--message=forced away"],
+    );
+    let finished: ForwardedRun = run_the_bound_copy_removal(&made, 1);
+    let ForwardedRun::Failed {
+        code,
+        ..
+    } = finished
+    else {
+        panic!("the bound route's answer travels, and it answered {finished:?}");
+    };
+    assert_eq!(code, REMOVED_EXIT_CODE, "the bound route removed the copy");
+    assert!(!made.worktree.exists(), "the worktree is gone");
     remove(made.root.as_path());
 }
