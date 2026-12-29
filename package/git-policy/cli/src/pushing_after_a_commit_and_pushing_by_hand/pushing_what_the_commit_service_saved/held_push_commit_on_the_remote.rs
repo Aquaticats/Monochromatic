@@ -354,12 +354,12 @@ impl RemoteRecord for GitRemoteRecord<'_> {
                 break;
             }
         }
-        let Some(other_reference) = other_reference else {
+        let Some(found_reference) = other_reference else {
             return CommitOnRemotes::OnNoRemoteBranch;
         };
-        let remote_branch: String = other_reference
+        let remote_branch: String = found_reference
             .strip_prefix("refs/remotes/")
-            .unwrap_or(other_reference.as_str())
+            .unwrap_or(found_reference.as_str())
             .to_owned();
         return CommitOnRemotes::OnAnotherRemoteBranch {
             destination,
