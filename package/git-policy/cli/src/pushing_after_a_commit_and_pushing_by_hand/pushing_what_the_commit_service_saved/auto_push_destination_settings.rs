@@ -318,9 +318,7 @@ fn default_branch_of_remote_head(
         .trim()
         .to_owned();
     let prefix: String = format!("refs/remotes/{remote}/");
-    let Some(short) = named.strip_prefix(prefix.as_str()) else {
-        return None;
-    };
+    let short: &str = named.strip_prefix(prefix.as_str())?;
     if short.is_empty() {
         return None;
     }
