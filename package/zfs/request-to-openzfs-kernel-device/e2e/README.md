@@ -1220,14 +1220,23 @@ as is an `UNRUN` line outside the reboot and power-cut arms the suite names as n
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `zfs_step_22_measurement`,
-`boot_unit_guest_tests`,
 `boot_unit_reboot_guest_tests`,
-`underlay_entry_immutable_guest_tests`,
 `zfs_shutdown_stop_line_guest`,
 and no workflow starts any cli.e2e guest driver by itself.
 The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_arm_tests` are selected joined modules:
 their sources and the `removal_live_fixtures` fixture are compiled into the `native_binary` archive,
 and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_*` on the runner.
+The immutable entry module `underlay_entry_immutable_guest_tests` and the boot units module `boot_unit_guest_tests` are selected joined modules too:
+their sources are compiled into the `native_binary` archive,
+the underlay share makes the `zfsstep19` pool and its mounted dataset for the immutable entry folder,
+and the boot units share makes that pool with its mounted checkout and nested dataset and renders the provider unit files from the OpenZFS source templates the runner unpacked,
+so `systemctl daemon-reload`,
+`systemctl show` and `systemd-analyze verify` answer on the fresh runner,
+without a restart or a container;
+the boot arm installs the archive's built wrapper at the root-owned path the units start.
+The boot units module's library child `reboot_tests` stays a library unit test at its old module path for the restart branch.
+A share that stops in preparation or a suite step writes its `step10-suite.log` with a `FAIL` row naming the failed step,
+so the check job names that step instead of reporting a missing log artifact.
 The Sanoid module installs both Sanoid releases,
 the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
 and the step 21 module installs Node and pnpm,

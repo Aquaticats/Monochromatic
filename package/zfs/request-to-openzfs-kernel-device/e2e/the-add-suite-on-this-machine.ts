@@ -22,7 +22,6 @@ import {
 } from './running-a-command-on-the-guest.ts';
 import {
   runAccountArm,
-  runSuiteShare,
 } from './pulling-an-add-suite-guest-log.ts';
 import {
   accountFailureOf,
@@ -34,10 +33,12 @@ import {
   suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
+  runOneAddSuiteShare,
+} from './the-add-suite-share-run.ts';
+import {
   ADD_SUITE_MAIN_MODULE,
 } from './the-add-suite-selected-modules.ts';
 import {
-  addSuiteFiltersetOf,
   mergeAddSuiteLogs,
 } from './the-add-suite-split-across-guests.ts';
 import {
@@ -50,23 +51,8 @@ import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 import {
-  installZfsAddTestsBuild,
-} from './what-the-add-tests-build-installs.ts';
-import {
-  preparePoolOnThisMachine,
-  prepareThisMachineAsGuest,
-} from './preparing-this-machine-as-the-add-suite-guest.ts';
-import {
-  prepareJoinedModuleOnThisMachine,
-  primeJoinedModuleOnThisMachine,
-} from './preparing-a-joined-module-on-this-machine.ts';
-import {
-  joinedModuleEnvironmentWords,
   STEP10_OPENZFS,
 } from './the-step-10-arm-paths.ts';
-import {
-  OPENZFS_PREFIX,
-} from './the-guest-and-openzfs-paths.ts';
 
 //region Constants
 
@@ -336,53 +322,22 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
    The step timings as they happen, written beside the logs because a share’s cost is judged from them.
    */
   const timings: string[] = [];
-  if (joinedShare) {
-    await prepareJoinedModuleOnThisMachine({
-      options,
-      module: share.module,
-    },);
-  }
-  else {
-    await prepareThisMachineAsGuest(options,);
-    await preparePoolOnThisMachine(options,);
-  }
-  /**
-   The environment this share's tests read: only the joined module's own names, or the add family's names.
-   */
-  const environment = joinedShare
-    ? joinedModuleEnvironmentWords({
-      module: share.module,
-      hostname: options.backend
-        .hostnameOf(options.name,),
-      sbin: `${OPENZFS_PREFIX}/sbin`,
-    },)
-      .join(' ',)
-    : undefined;
-  await installZfsAddTestsBuild({
-    options,
-    guest,
-    guestCapture,
-  },);
-  if (joinedShare)
-    await primeJoinedModuleOnThisMachine({
-      options,
-      module: share.module,
-    },);
   /**
    The suite log this share produced, kept whole because the end lines and the verdict both read it.
    */
-  const logText = accountShare
-    ? await runAccountArm({
-      guestOptions: options,
-      timings,
-    },)
-    : (await runSuiteShare({
-      guestOptions: options,
-      filterset: addSuiteFiltersetOf(assignedNames,),
-      assignedNames,
-      ...((environment === undefined) ? {} : { environment, }),
-      timings,
-    },)).text;
+  const {
+    logText,
+    failureReason,
+  } = await runOneAddSuiteShare({
+    options,
+    module: share.module,
+    joinedShare,
+    accountShare,
+    assignedNames,
+    timings,
+    started,
+    shareIndex,
+  },);
   await step10Teardown({
     options,
     guest,
@@ -400,6 +355,8 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     timings,
     logText,
   },);
+  if (failureReason !== '')
+    throw new Error(`share ${String(shareIndex,)} ${failureReason}`,);
   if (accountShare) {
     /**
      Why the delegated account arm failed, empty only when that arm may pass.

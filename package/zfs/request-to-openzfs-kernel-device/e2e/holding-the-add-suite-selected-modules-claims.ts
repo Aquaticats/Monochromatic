@@ -46,6 +46,8 @@ const POOL_AND_ROOT_GUEST_MODULES: readonly string[] = [
   'zfs_step_21_guest',
   'zfs_sweep_guest',
   'zfs_unmount_guest',
+  'underlay_entry_immutable_guest_tests',
+  'boot_unit_guest_tests',
 ];
 /**
  The environment words every joined guest module reads.
@@ -87,6 +89,13 @@ const POOL_AND_ROOT_GUEST_ENVIRONMENT: readonly string[] = [
   'CLI_GIT_ZFS_SWEEP_SBIN=',
   'CLI_GIT_ZFS_SWEEP_CHECKOUT=',
   'CLI_GIT_ZFS_UNMOUNT_GUEST=',
+  'CLI_GIT_ZFS_STEP19_GUEST=',
+  'CLI_GIT_ZFS_STEP19_UNDERLAY=',
+  'CLI_GIT_ZFS_STEP19_CHECKOUT=',
+  'CLI_GIT_ZFS_STEP19_NESTED=',
+  'CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT=',
+  'CLI_GIT_ZFS_STEP19_NESTED_SLUG=',
+  'CLI_GIT_ZFS_STEP19_KEY_UNIT=',
 ];
 /**
  The tests of the other add-suite modules, each in its own selected module.

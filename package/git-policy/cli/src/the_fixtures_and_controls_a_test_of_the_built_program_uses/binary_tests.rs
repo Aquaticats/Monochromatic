@@ -1728,6 +1728,17 @@ mod clone_lines_guest_arm_tests;
 #[path = "binary_zfs_clone_facts_guest_tests.rs"]
 mod clone_facts_guest_arm_tests;
 
+/// The immutable covered entry's guest arm,
+/// moved here so the add suite's archive runs it.
+#[path = "binary_zfs_underlay_entry_immutable_guest_tests.rs"]
+mod underlay_entry_immutable_guest_tests;
+
+/// The boot and shutdown units' guest arm,
+/// moved here so the add suite's archive runs it.
+/// Its library child `reboot_tests` stays where it stands for the restart branch.
+#[path = "binary_zfs_boot_unit_guest_tests.rs"]
+mod boot_unit_guest_tests;
+
 /// The live pool and repository fixture the doctor and removal guest arms build,
 /// whose source is compiled for the library's unit tests and included here so the binary archive runs them.
 #[path = "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_live_fixtures_tests.rs"]

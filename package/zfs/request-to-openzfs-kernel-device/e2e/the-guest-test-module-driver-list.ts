@@ -35,9 +35,7 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
   },
   {
     modules: [
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_guest_tests',
       'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_reboot_guest_tests',
-      'the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_immutable_guest_tests',
       'zfs_shutdown_stop_line_guest',
     ],
     driver: 'check_guest_checkout_boot',

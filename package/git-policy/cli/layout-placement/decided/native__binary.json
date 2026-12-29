@@ -454,5 +454,23 @@
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
     "file": "binary_held_settlement_keeps_person_work_tests",
     "why": "Controls of the built program that a held commit settlement keeps what the person staged, does not land a detached-HEAD commit on main, and writes no empty commit."
+  },
+  "native/binary/binary_zfs_underlay_entry_immutable_guest_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_underlay_entry_immutable_guest_tests",
+    "why": "The immutable entry guest arm stands beside the wrapper's other ZFS guest arms so the add suite archive runs it."
+  },
+  "native/binary/binary_zfs_boot_unit_guest_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_boot_unit_guest_tests",
+    "why": "The boot unit guest arm stands beside the wrapper's other ZFS guest arms so the add suite archive runs it."
+  },
+  "native/binary/binary_zfs_boot_unit_guest_command.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_boot_unit_guest_command",
+    "why": "The boot unit guest arm's bounded children and checks stand beside the arm they serve."
   }
 }
