@@ -25,6 +25,7 @@ fn linked() -> (PushGit, RepoLayout) {
         object_format: ObjectFormat::Sha1,
     };
     let git = PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/tools/git"),
         cwd: checkout,
         lfs: true,

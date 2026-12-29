@@ -59,9 +59,11 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Action,
     PushForward,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
-    environment_value,
-    environment_with_overlay,
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::{
+    from_global_options,
+    without_repository_selection,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
@@ -78,8 +80,6 @@ use crate::extra_working_folders_for_one_project::clearing_the_locks_before_a_fe
 };
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::typed_push_that_lost_a_race::STACKED_PUSH_MARKER;
-use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::repository_variables_for;
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
@@ -92,7 +92,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  Whether `command` is a push that must upload LFS objects first,
 /// and the configuration warning for configured external hooks,
@@ -288,7 +291,6 @@ pub(crate) fn stack_if_push(
     environment: &[(OsString, OsString)],
     push_destination: Option<DestinationHeads>,
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
-    repository_location: Option<RepositoryLocation>,
 ) -> Action {
     let (real_git, arguments, overlay, copy, outside_watch, stderr) = match action {
         Action::Forward {
@@ -355,16 +357,14 @@ pub(crate) fn stack_if_push(
         } else {
             String::new()
         };
-        let effective_environment: Vec<(OsString, OsString)> =
-            environment_with_overlay(environment, overlay.as_slice());
-        let repository_environment: Vec<(OsString, OsString)> = match repository_location.as_ref() {
-            Some(location) => repository_variables_for(
-                &location.identity,
-                &command.arguments[..command.subcommand_index],
-                effective_environment.as_slice(),
-            ),
-            None => Vec::new(),
+        let global_prefix: &[OsString] = &command.arguments[..command.subcommand_index];
+        let working_directory: Option<PathBuf> = match start.path() {
+            Some(directory) => Some(effective_directory(directory, global_prefix)),
+            None => None,
         };
+        let starting: &Path = start.path().unwrap_or(Path::new("."));
+        let mut repository_prefix: Vec<OsString> = without_repository_selection(global_prefix);
+        repository_prefix.extend(from_global_options(starting, global_prefix));
         return Action::ForwardPush {
             forward: Box::new(PushForward {
                 real_git,
@@ -379,8 +379,8 @@ pub(crate) fn stack_if_push(
                 stack,
                 held,
                 // A command the caller could not name a directory for keeps the ending it always had.
-                start_directory: start.path().map(Path::to_path_buf),
-                repository_environment,
+                start_directory: working_directory,
+                repository_prefix,
             }),
             stderr: format!("{stderr_with_warning}{notice}"),
         };

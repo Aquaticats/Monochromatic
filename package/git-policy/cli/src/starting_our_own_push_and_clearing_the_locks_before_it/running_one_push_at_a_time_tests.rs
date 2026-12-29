@@ -39,6 +39,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
 /// Coordinator Git for a fixture repository.
 fn push_git(root: &Path) -> PushGit {
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment: fixture_environment(),

@@ -1559,8 +1559,15 @@ fn run_race_push_through_hook_seeing_git(
 }
 
 /// The hook's lines with the fixture root replaced by `<fixture>`.
-fn hook_lines_of(fixture: &Fixture, record: &Path) -> Vec<String> {
-    let root: String = fixture.root.to_str().expect("utf-8 fixture root").to_owned();
+fn hook_lines_of(
+    fixture: &Fixture,
+    record: &Path,
+) -> Vec<String> {
+    let root: String = fixture
+        .root
+        .to_str()
+        .expect("utf-8 fixture root")
+        .to_owned();
     return std::fs::read_to_string(record)
         .unwrap_or_default()
         .lines()
@@ -1575,15 +1582,15 @@ fn a_pre_push_hook_of_a_push_from_outside_with_dash_c_sees_what_the_push_from_in
     let inside: Fixture = fixture("hook-dash-c-inside");
     let inside_race: Race = race(&inside, 0);
     let inside_folder: PathBuf = real_git_that_runs_hooks(&inside);
-    let inside_record: PathBuf = install_recording_pre_push_hook(&inside, inside_race.repo.as_path());
-    let (inside_code, inside_said): (Option<i32>, String) =
-        run_race_push_through_hook_seeing_git(
-            &inside,
-            &inside_race,
-            true,
-            inside_folder.as_path(),
-            inside_record.as_path(),
-        );
+    let inside_record: PathBuf =
+        install_recording_pre_push_hook(&inside, inside_race.repo.as_path());
+    let (inside_code, inside_said): (Option<i32>, String) = run_race_push_through_hook_seeing_git(
+        &inside,
+        &inside_race,
+        true,
+        inside_folder.as_path(),
+        inside_record.as_path(),
+    );
     assert_eq!(inside_code, Some(0), "{inside_said}");
     let inside_lines: Vec<String> = hook_lines_of(&inside, inside_record.as_path());
     assert!(
@@ -1595,14 +1602,13 @@ fn a_pre_push_hook_of_a_push_from_outside_with_dash_c_sees_what_the_push_from_in
     let outside_folder: PathBuf = real_git_that_runs_hooks(&outside);
     let outside_record: PathBuf =
         install_recording_pre_push_hook(&outside, outside_race.repo.as_path());
-    let (outside_code, outside_said): (Option<i32>, String) =
-        run_race_push_through_hook_seeing_git(
-            &outside,
-            &outside_race,
-            false,
-            outside_folder.as_path(),
-            outside_record.as_path(),
-        );
+    let (outside_code, outside_said): (Option<i32>, String) = run_race_push_through_hook_seeing_git(
+        &outside,
+        &outside_race,
+        false,
+        outside_folder.as_path(),
+        outside_record.as_path(),
+    );
     assert_eq!(outside_code, Some(0), "{outside_said}");
     let outside_lines: Vec<String> = hook_lines_of(&outside, outside_record.as_path());
     assert_eq!(

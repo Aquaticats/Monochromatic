@@ -164,6 +164,7 @@ fn published(name: &str) -> (PathBuf, PushGit, String) {
         .trim()
         .to_owned();
     let push_git: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: repo,
         environment: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment(),

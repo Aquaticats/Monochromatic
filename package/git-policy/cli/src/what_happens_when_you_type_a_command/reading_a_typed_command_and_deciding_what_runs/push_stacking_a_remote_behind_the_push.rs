@@ -78,9 +78,6 @@ pub(crate) struct RefusedUpdatesRepeat {
     /// The coordinator's Git,
     /// for the dry run that reads the remote after another refusal.
     git: PushGit,
-    /// The global options before `push`,
-    /// which the probe repeats.
-    prefix: Vec<OsString>,
     /// The option tokens of the push,
     /// without its remote and reference arguments.
     options: Vec<OsString>,
@@ -154,7 +151,6 @@ fn refspecs_of_moved_updates(
 ///  both reach here with only the refused references still reported.
 pub(crate) fn repeat_of_refused_updates(
     git: PushGit,
-    prefix: Vec<OsString>,
     region: &[OsString],
     updates: &[PushUpdate],
     noted: &NotedRemoteTracking,
@@ -164,7 +160,6 @@ pub(crate) fn repeat_of_refused_updates(
     let (remote, refspecs, last_seen) = refspecs_of_moved_updates(&git, updates, noted)?;
     return Some(RefusedUpdatesRepeat {
         git,
-        prefix,
         options,
         remote,
         refspecs,
@@ -220,11 +215,7 @@ pub(crate) fn repeat_refused_updates(
         let mut region: Vec<OsString> = options.clone();
         region.push(OsString::from(remote.as_str()));
         region.extend(refspecs.iter().cloned());
-        let probed = match probe_manual_push_and_destination(
-            &repeat.git,
-            repeat.prefix.as_slice(),
-            region.as_slice(),
-        ) {
+        let probed = match probe_manual_push_and_destination(&repeat.git, &[], region.as_slice()) {
             Ok(found) => found,
             Err(error) => {
                 debug(

@@ -30,11 +30,11 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 /// Import the Git program one push at a time is run with.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-/// Import the repository selection of a global prefix,
-///  its absolute options and its environment variables.
+/// Import the directory the typed options end in.
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
+/// Import the repository selection of a global prefix.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::{
     from_global_options,
-    repository_variables_for,
     without_repository_selection,
 };
 /// Import the cause and the failure a manual push's discovery answers with.
@@ -278,12 +278,10 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
             ));
         }
     };
-    let repository: Option<PathBuf> =
-        manual_push_directory(&location.identity).map(Path::to_path_buf);
     let context = checks.facts.transaction_context();
-    let cwd = match repository {
-        Some(directory) => directory,
-        None => match checks.start_directory.path() {
+    let cwd: PathBuf = match checks.start_directory.path() {
+        Some(directory) => effective_directory(directory, context.global_prefix.as_slice()),
+        None => match manual_push_directory(&location.identity) {
             Some(directory) => directory.to_path_buf(),
             None => {
                 return Err(ManualPushFailure::step(
@@ -299,32 +297,22 @@ pub(crate) fn prepare_manual_push<F: RepositoryFacts>(
             }
         },
     };
-    // The probe runs where the repository is known and repeats the caller's options as absolute paths,
-    //  so `-C`, a relative `--git-dir` or a relative `--work-tree` is applied once and never twice.
     let starting: &Path = checks.start_directory.path().unwrap_or(cwd.as_path());
-    let mut probe_prefix: Vec<OsString> =
+    let mut repository_prefix: Vec<OsString> =
         without_repository_selection(context.global_prefix.as_slice());
-    probe_prefix.extend(from_global_options(
+    repository_prefix.extend(from_global_options(
         starting,
         context.global_prefix.as_slice(),
     ));
-    let base_environment = environment_with_overlay(environment, context.overlay.as_slice());
-    let repository_variables = repository_variables_for(
-        &location.identity,
-        context.global_prefix.as_slice(),
-        base_environment.as_slice(),
-    );
     let git = PushGit {
         real_git: context.real_git,
         cwd,
-        environment: environment_with_overlay(
-            base_environment.as_slice(),
-            repository_variables.as_slice(),
-        ),
+        environment: environment_with_overlay(environment, context.overlay.as_slice()),
         // The scope probe is a dry-run push; an upload during it would run before any policy has decided.
         lfs: false,
+        global_prefix: repository_prefix,
     };
-    let scope = manual_push_scope_with_destination(&git, probe_prefix.as_slice(), post_subcommand)?;
+    let scope = manual_push_scope_with_destination(&git, &[], post_subcommand)?;
     let (pushed, destination) = scope;
     checks.candidates = LifecycleContent::Requested(CandidateRequest::Pushed(pushed));
     checks.push_destination = destination;

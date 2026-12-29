@@ -121,6 +121,7 @@ pub(super) fn outside(
         (OsString::from("GIT_WORK_TREE"), root.as_os_str().to_owned()),
     ];
     return Some(PushGit {
+        global_prefix: Vec::new(),
         real_git: git.real_git.clone(),
         cwd: location.common_dir.clone(),
         environment: environment_with_overlay(&git.environment, &overlay),

@@ -62,6 +62,7 @@ fn push_git(root: &Path) -> PushGit {
         root.parent().unwrap_or(root).join("home").into_os_string(),
     ));
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment,
@@ -619,7 +620,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             stack: false,
             held: HeldJudgement::LeftToGit,
             start_directory: Some(root.clone()),
-            repository_environment: Vec::new(),
+            repository_prefix: Vec::new(),
         };
         let mut err: Vec<u8> = Vec::new();
         let code: i32 = match stacking_step(

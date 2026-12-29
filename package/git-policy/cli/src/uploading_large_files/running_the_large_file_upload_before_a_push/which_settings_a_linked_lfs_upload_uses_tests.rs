@@ -36,6 +36,7 @@ fn check_reader(
         object_format: ObjectFormat::Sha1,
     };
     let linked = PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(executable),
         cwd: worktree_root,
         lfs: true,
