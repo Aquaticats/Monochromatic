@@ -431,6 +431,49 @@ await describe({
             expect(got[0]).toEqual(unreachable);
           },
         }),
+        ...[
+          {
+            method: 'POST',
+            args: ['api', '--method=POST', 'repos/{owner}/{repo}/actions/runs/1/rerun-failed-jobs'],
+          },
+          {
+            method: 'DELETE',
+            args: ['api', 'repos/{owner}/{repo}/git/refs/heads/release/a', '--method=DELETE'],
+          },
+          {
+            method: 'PATCH',
+            args: ['api', 'repos/{owner}/{repo}/git/refs/heads/main', '--method=PATCH', '--raw-field=sha=abc', '--field=force=false'],
+          },
+        ].map(function writeCase({
+          method,
+          args,
+        }) {
+          return it({
+            name: `sends a ${method} with a lost answer once and returns its failed answer unchanged`,
+            fn: async () => {
+              const lost: ProgramResult = {
+                status: 1,
+                stdout: '',
+                stderr: `Post "https://api.github.com/graphql": dial tcp 140.82.121.4:443: i/o timeout`,
+              };
+              const write: ProgramCall = {
+                program: ghProgram,
+                args,
+                cwd: '/repo',
+              };
+              const { got, ran, sleeps } = await ask({
+                answers: [
+                  lost,
+                  answered,
+                ],
+                calls: [write],
+              });
+              expect(ran.length).toBe(1);
+              expect(sleeps).toEqual([]);
+              expect(got[0]).toEqual(lost);
+            },
+          });
+        }),
       ],
     }),
   ],

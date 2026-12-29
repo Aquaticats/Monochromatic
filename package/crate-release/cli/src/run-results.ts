@@ -263,6 +263,34 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
  ```
  */
 export function newestDispatchedRun(listing: string): Lookup<DispatchedRun> {
+  return newestFreshDispatchedRun({
+    listing,
+    knownRunIds: new Set<string>(),
+  });
+}
+
+/**
+ Pick the newest run out of GitHub's listing of a workflow's manually started runs that an earlier listing did not
+ hold.
+
+ @param listing - JSON text of the workflow's run listing
+
+ @param knownRunIds - runs an earlier listing held, which are not returned as newest
+
+ @returns the newest fresh listed run, or a miss when the listing holds none or cannot be read
+
+ @example
+ ```ts
+ newestFreshDispatchedRun({ listing: '{"workflow_runs":[]}', knownRunIds: new Set(['1']) });
+ ```
+ */
+export function newestFreshDispatchedRun({
+  listing,
+  knownRunIds,
+}: {
+  readonly listing: string;
+  readonly knownRunIds: ReadonlySet<string>;
+}): Lookup<DispatchedRun> {
   /**
    The runs the listing holds, oldest first.
    */
@@ -274,8 +302,18 @@ export function newestDispatchedRun(listing: string): Lookup<DispatchedRun> {
    */
   const { runs } = parsed.value;
   /**
-   The newest run, when the listing holds any.
+   The listed runs that the earlier listing did not hold.
    */
-  const newest = runs.at(-1);
-  return newest === undefined ? missingValue('The listing holds no run.') : foundValue(newest);
+  const fresh = runs.filter(function isFresh(run) {
+    return !knownRunIds.has(run.runId);
+  });
+  /**
+   The newest fresh run, when one is there.
+   */
+  const newest = fresh.at(-1);
+  if (newest !== undefined)
+    return foundValue(newest);
+  return missingValue(knownRunIds.size === 0
+    ? 'The listing holds no run.'
+    : 'The listing holds no run that the earlier listing did not hold.');
 }

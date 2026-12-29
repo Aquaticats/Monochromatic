@@ -4,6 +4,9 @@
  `ETag` of its last answer: GitHub answers `304 Not Modified` when nothing changed, and does not count that request. A
  request refused for a rate limit is waited out and made again, so a spent hour delays a wait and fails nothing.
 
+ Only a read, a `gh api` call with no `--method=` argument, is asked again when it got no HTTP answer. A write whose
+ answer was lost comes back to its caller as it is, because GitHub may have done the work.
+
  Only the headers of an answer are trusted for this: they are those of the request that was refused.
 
  @module
@@ -164,13 +167,18 @@ function answeredNo(stderr: string): boolean {
 }
 
 /**
- Whether a call of `gh api --include` got no HTTP answer.
+ Whether a call got no HTTP answer.
 
  @param result - finished call
 
  @returns true when the output has no HTTP status line and the error text is no refusal
+
+ @example
+ ```ts
+ gotNoAnswer({ status: 1, stdout: '', stderr: 'i/o timeout' });
+ ```
  */
-function gotNoHttpAnswer(result: ProgramResult): boolean {
+export function gotNoAnswer(result: ProgramResult): boolean {
   if (result.status === 0)
     return false;
   /**
@@ -296,7 +304,9 @@ function pauseForRateLimit({
 
 /**
  Wrap a program runner so that its requests of GitHub spend as few of the account's requests as they can and outlast
- a refusal for a rate limit. A call that is not `gh api` passes through unchanged.
+ a refusal for a rate limit. A call that is not `gh api` passes through unchanged. Only a read, a call with no
+ `--method=` argument, is asked again when it got no HTTP answer; a write whose answer was lost comes back to its caller
+ as it is.
 
  @param run - runs a program call and reports its status and output
 
@@ -369,8 +379,11 @@ export function askGithubWithinItsRateLimit({
           ...(last === undefined ? [] : [`--header=If-None-Match: ${last.etag}`]),
         ],
       });
-      if (gotNoHttpAnswer(result))
-        throw new NoHttpAnswerError(result);
+      if (gotNoAnswer(result)) {
+        if (reads)
+          throw new NoHttpAnswerError(result);
+        return result;
+      }
       /**
        What GitHub answered.
        */

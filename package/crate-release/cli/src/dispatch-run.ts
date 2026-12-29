@@ -17,6 +17,7 @@ import { formatCommandLine } from './command-line.ts';
 import {
   dispatchGotNoAnswer,
   findRunAfterDispatch,
+  readRunsBeforeDispatch,
   runAddressOf,
 } from './dispatched-release-run-lookup.ts';
 import { CrateReleaseError } from './error.ts';
@@ -251,6 +252,15 @@ export async function dispatchRelease({
     }),
     cwd: options.root,
   };
+  /**
+   The release workflow runs that were listed before the dispatch, so a run listed afterwards counts only when this
+   listing did not hold it.
+   */
+  const runsBefore = await readRunsBeforeDispatch({
+    options,
+    branch: origin.branch,
+    run,
+  });
   print(`$ ${formatCommandLine(call)}`);
   /**
    How `gh` ended.
@@ -303,6 +313,7 @@ export async function dispatchRelease({
       run,
       sleep,
       print,
+      before: runsBefore,
     });
     if (looked.found) {
       /**
@@ -321,7 +332,10 @@ export async function dispatchRelease({
       print(`${kind} ${runAddress}`);
       return 0;
     }
-    print(`${kind}, but ${address.reason} No ${releaseWorkflow} run appeared on ${origin.branch} within ${describeDuration(dispatchedRunLookupBoundSeconds)}: ${looked.reason}`);
+    if (runsBefore.found)
+      print(`${kind}, but ${address.reason} No ${releaseWorkflow} run appeared on ${origin.branch} within ${describeDuration(dispatchedRunLookupBoundSeconds)}: ${looked.reason}`);
+    else
+      print(`${kind}, but ${address.reason} ${looked.reason}`);
     print(`List it with: gh run list --workflow=${releaseWorkflow} --limit=1`);
     print(`then wait with: ${waitCommandOf('<run>')}`);
     return 0;
@@ -339,6 +353,7 @@ export async function dispatchRelease({
     run,
     sleep,
     print,
+    before: runsBefore,
   });
   if (looked.found) {
     /**
@@ -361,13 +376,20 @@ export async function dispatchRelease({
     print(`${kind} ${runAddress}`);
     return 0;
   }
-  print(
-    `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
-      failureReason(result)
-    }) and no run appeared on ${origin.branch} within ${
-      describeDuration(dispatchedRunLookupBoundSeconds)
-    }: ${looked.reason}`,
-  );
+  if (runsBefore.found)
+    print(
+      `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
+        failureReason(result)
+      }) and no run appeared on ${origin.branch} within ${
+        describeDuration(dispatchedRunLookupBoundSeconds)
+      }: ${looked.reason}`,
+    );
+  else
+    print(
+      `UNKNOWN: it is unknown whether ${releaseWorkflow} was started, because gh gave no answer (${
+        failureReason(result)
+      }). ${looked.reason}`,
+    );
   print(`List it with: gh run list --workflow=${releaseWorkflow} --limit=1`);
   print(`then wait with: ${waitCommandOf('<run>')}`);
   return failureExitCode;

@@ -14,6 +14,9 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
+  gotNoAnswer,
+} from './ask-github-within-its-rate-limit.ts';
+import {
   ghProgram,
   notFastForwardAnswer,
   originRemote,
@@ -112,8 +115,11 @@ async function makeGitObject({
         answer: parsed.value,
       };
   }
-  throw new CrateReleaseError(`GitHub made no ${endpoint === 'trees' ? 'tree' : 'commit'} in ${access.repo}: ${result.stderr
-    .trim()}`);
+  throw new CrateReleaseError(gotNoAnswer(result)
+    ? `GitHub gave no answer to the request that makes a ${endpoint === 'trees' ? 'tree' : 'commit'} in ${access.repo} (${result.stderr
+      .trim()}), so whether one was made is unknown.`
+    : `GitHub made no ${endpoint === 'trees' ? 'tree' : 'commit'} in ${access.repo}: ${result.stderr
+      .trim()}`);
 }
 
 /**
@@ -156,6 +162,9 @@ async function moveForward({
     return true;
   if (`${result.stdout}${result.stderr}`.includes(notFastForwardAnswer))
     return false;
+  if (gotNoAnswer(result))
+    throw new CrateReleaseError(`GitHub gave no answer to the request that moves ${branch} of ${access.repo} to ${commit} (${result.stderr
+      .trim()}), so whether the branch moved is unknown: check with: gh api repos/${access.repo}/git/ref/heads/${branch}`);
   throw new CrateReleaseError(`GitHub did not move ${branch} of ${access.repo} to ${commit}: ${result.stderr
     .trim()}`);
 }

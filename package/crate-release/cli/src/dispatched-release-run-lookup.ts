@@ -7,7 +7,10 @@
 
 import { retryWithGrowingWaits } from '@monochromatic-dev/download-retry-core/ts';
 
-import { askGithubWithinItsRateLimit } from './ask-github-within-its-rate-limit.ts';
+import {
+  askGithubWithinItsRateLimit,
+  parseIncludedAnswer,
+} from './ask-github-within-its-rate-limit.ts';
 import {
   defaultRunListLimit,
   dispatchedRunLookupBoundSeconds,
@@ -19,6 +22,7 @@ import {
 import type { DispatchOptions } from './dispatch-options.ts';
 import { failureReason } from './follow-run.ts';
 import {
+  foundValue,
   type Lookup,
   missingValue,
 } from './lookup.ts';
@@ -29,7 +33,8 @@ import type {
 import { buildDispatchedRunListArguments } from './run-request-arguments.ts';
 import {
   type DispatchedRun,
-  newestDispatchedRun,
+  newestFreshDispatchedRun,
+  parseDispatchedRuns,
 } from './run-results.ts';
 
 /**
@@ -138,8 +143,83 @@ export function runAddressOf({
 }
 
 /**
+ Read the release workflow runs on the dispatched branch before the dispatch, so a run listed afterwards counts only
+ when this listing did not hold it.
+
+ @param options - validated dispatch options
+
+ @param branch - branch the workflow is dispatched on
+
+ @param run - runs a program call
+
+ @returns the run identifiers this listing held, or a miss saying why the listing could not be read
+
+ @example
+ ```ts
+ await readRunsBeforeDispatch({ options, branch: 'main', run });
+ ```
+ */
+export async function readRunsBeforeDispatch({
+  options,
+  branch,
+  run,
+}: {
+  readonly options: DispatchOptions;
+  readonly branch: string;
+  readonly run: DispatchProgramRunner;
+}): Promise<Lookup<ReadonlySet<string>>> {
+  /**
+   The listing answer of the release workflow's manually started runs, with its headers when GitHub sent them.
+   */
+  const listing = await run({
+    program: ghProgram,
+    args: [
+      ...buildDispatchedRunListArguments({
+        workflow: releaseWorkflow,
+        branch,
+        limit: defaultRunListLimit,
+        ...(options.repo === undefined ? {} : { repo: options.repo }),
+      }),
+      '--include',
+    ],
+    cwd: options.root,
+  });
+  if (listing.status !== 0)
+    return missingValue(failureReason(listing));
+  /**
+   What GitHub answered.
+   */
+  const answer = parseIncludedAnswer(listing.stdout);
+  /**
+   The headed answer, when GitHub sent headers.
+   */
+  const headed = answer.found ? answer.value : undefined;
+  /**
+   The listing text, which is the body of a headed answer or the plain output of a stand-in.
+   */
+  const body = headed === undefined ? listing.stdout : headed.body;
+  /**
+   The runs the listing holds.
+   */
+  const runs = parseDispatchedRuns(body);
+  if (!runs.found)
+    return runs;
+  /**
+   The listed runs.
+   */
+  const { runs: listed } = runs.value;
+  /**
+   Their identifiers.
+   */
+  const runIds = listed.map(function idOf(runFound) {
+    return runFound.runId;
+  });
+  return foundValue(new Set(runIds));
+}
+
+/**
  Look for the release run that a dispatch may have started on the dispatched branch, asking again with growing pauses
- within the named bound until a run is listed.
+ within the named bound until a run the earlier listing did not hold is listed.
 
  @param options - validated dispatch options
 
@@ -151,11 +231,13 @@ export function runAddressOf({
 
  @param print - prints one line
 
- @returns the newest listed run, or a miss that says why none was listed
+ @param before - run identifiers the listing held before the dispatch, or why that listing could not be read
+
+ @returns the newest new listed run, or a miss that says why none was listed
 
  @example
  ```ts
- await findRunAfterDispatch({ options, branch: 'main', run, sleep, print: console.log });
+ await findRunAfterDispatch({ options, branch: 'main', run, sleep, print: console.log, before });
  ```
  */
 export async function findRunAfterDispatch({
@@ -164,13 +246,21 @@ export async function findRunAfterDispatch({
   run,
   sleep,
   print,
+  before,
 }: {
   readonly options: DispatchOptions;
   readonly branch: string;
   readonly run: DispatchProgramRunner;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly print: (line: string) => void;
+  readonly before: Lookup<ReadonlySet<string>>;
 }): Promise<Lookup<DispatchedRun>> {
+  if (!before.found)
+    return missingValue(`The run cannot be told: the listing before the dispatch could not be read (${before.reason}).`);
+  /**
+   Run identifiers the listing before the dispatch held.
+   */
+  const knownRunIds = before.value;
   /**
    Runs the release workflow's `gh api` reads with their no-answer retry.
    */
@@ -198,9 +288,12 @@ export async function findRunAfterDispatch({
         if (listing.status !== 0)
           return missingValue(failureReason(listing));
         /**
-         The newest run the listing holds, when it holds one.
+         The newest new run the listing holds, when it holds one.
          */
-        const newest = newestDispatchedRun(listing.stdout);
+        const newest = newestFreshDispatchedRun({
+          listing: listing.stdout,
+          knownRunIds,
+        });
         if (newest.found)
           return newest;
         throw new NoDispatchedRunYetError(newest.reason);

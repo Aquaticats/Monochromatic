@@ -9,6 +9,9 @@
  */
 
 import {
+  gotNoAnswer,
+} from './ask-github-within-its-rate-limit.ts';
+import {
   buildBranchHeadArguments,
   buildCompareArguments,
   movedForward,
@@ -331,6 +334,8 @@ export async function createBranch({
     throw new CrateReleaseError(
       `GitHub refused to make the branch ${branch} at ${commit}: ${failureOf(result)}. The token of a workflow job is refused a branch at some commits whose files under .github/workflows differ from the default branch's. Start the release with the dispatch command on your machine, which makes the branch with your own token.`,
     );
+  if (gotNoAnswer(result))
+    throw new CrateReleaseError(`GitHub gave no answer to the request that makes branch ${branch} at ${commit} (${failureOf(result)}), so whether the branch was made is unknown: check with: gh api repos/${access.repo}/git/ref/heads/${branch}`);
   throw new CrateReleaseError(`The branch ${branch} could not be made at ${commit}: ${failureOf(result)}`);
 }
 
@@ -372,8 +377,11 @@ export async function deleteBranch({
   });
   if ((result.status !== 0)
     && (!saysNotFound(result))
-    && (!`${result.stdout}${result.stderr}`.includes(refMissingOnDeleteAnswer)))
+    && (!`${result.stdout}${result.stderr}`.includes(refMissingOnDeleteAnswer))) {
+    if (gotNoAnswer(result))
+      throw new CrateReleaseError(`GitHub gave no answer to the request that deletes branch ${branch} (${failureOf(result)}), so whether the branch was deleted is unknown: check with: gh api repos/${access.repo}/git/ref/heads/${branch}`);
     throw new CrateReleaseError(`The branch ${branch} could not be deleted: ${failureOf(result)}`);
+  }
 }
 
 /**
