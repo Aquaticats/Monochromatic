@@ -293,6 +293,28 @@ fn by_path(
 }
 
 /// What:
+///  The first place when something stands there,
+///  and else the second.
+/// Why:
+///  What the `runtime` and `notices` tasks prepare lies beside Cargo's build folder or in the package's own `target`,
+///  and a refusal names the second,
+///  where those tasks write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePlaceThatStands(first: string, second: string): string { return existsSync(first) ? first : second; }
+/// ```
+fn the_place_that_stands(
+    first: PathBuf,
+    second: PathBuf,
+) -> PathBuf {
+    if first.exists() {
+        return first;
+    }
+    return second;
+}
+
+/// What:
 ///  Write the Rust source of the embedded table into `OUT_DIR` and tell Cargo what to watch.
 /// Why:
 ///  `include_bytes!` in the generated file copies each file into the executable at compile time.
@@ -328,7 +350,20 @@ fn generate_embedded_runtime(
             out_directory.display()
         );
     };
-    let runtime = profile.join("runtime");
+    // What: The runtime beside the build folder when it stands there, and else the one in the package's own `target`.
+    // Why: Cargo's build folder may lie outside `target` (`CARGO_BUILD_BUILD_DIR`, or `build-dir` in a `config.toml`),
+    //      and the runtime task writes into the package's `target/<profile>` wherever that folder is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtime = existsSync(join(profileDirectory, 'runtime/manifest.json')) ? join(profileDirectory, 'runtime') : join(target, profileName, 'runtime');
+    // ```
+    let package_target = package.join("target");
+    let profile_name = profile.file_name().unwrap_or(profile.as_os_str());
+    let runtime = the_place_that_stands(
+        profile.join("runtime"),
+        package_target.join(profile_name).join("runtime"),
+    );
     // What: `parent()` climbs from `target/<profile>` to `target`, where the `notices` task writes.
     // Why: The crate license list is the same for every profile.
     //
@@ -336,10 +371,13 @@ fn generate_embedded_runtime(
     // ```ts
     // const crateLicenses = path.join(path.dirname(profileDirectory), 'crate-licenses.json');
     // ```
-    let crate_licenses = profile
-        .parent()
-        .unwrap_or(profile)
-        .join("crate-licenses.json");
+    let crate_licenses = the_place_that_stands(
+        profile
+            .parent()
+            .unwrap_or(profile)
+            .join("crate-licenses.json"),
+        package_target.join("crate-licenses.json"),
+    );
     println!("cargo:rerun-if-changed={}", runtime.display());
     println!("cargo:rerun-if-changed={}", crate_licenses.display());
     println!(
