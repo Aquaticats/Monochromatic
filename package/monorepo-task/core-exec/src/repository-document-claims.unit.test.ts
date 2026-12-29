@@ -600,5 +600,19 @@ await describe({
         expect(violations.join('\n',),).toBe('',);
       },
     },),
+    it({
+      name: 'the git policy README says the commit service prunes saved copies after a commit',
+      fn: async () => {
+        const readme = await repositoryText('package/git-policy/cli/README.md',);
+        const discarding = sectionUnder({ text: readme, heading: '### Discarding commands', },);
+        const discardedCopies = sectionUnder({ text: readme, heading: '### Discarded copies', },);
+        expect(discarding,).not.toContain('the command\'s notice and `git monochromatic-git-policy-cli doctor` say so',);
+        expect(discarding,).toContain('A settings file that is there and cannot be read stops the pass',);
+        expect(discarding,).toContain('No command a person waits for runs the pass.',);
+        expect(discardedCopies,).not.toContain('Saves older than this many days are removed when a new save is made.',);
+        expect(discardedCopies,).toContain('the commit service\'s after-commit upkeep after a commit',);
+        expect(discardedCopies,).toContain('A settings file that is there and cannot be read stops the pass',);
+      },
+    },),
   ],
 },);
