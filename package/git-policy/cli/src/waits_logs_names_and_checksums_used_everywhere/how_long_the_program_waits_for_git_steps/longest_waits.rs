@@ -119,6 +119,28 @@ pub const HAND_OVER_GREETING_WAIT: Duration = Duration::from_secs(2);
 /// 250 ms is more than three times the slowest measured claim.
 pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
 
+/// The longest a removal waits when the only programs working in the worktree are the wrapper's own commit service
+/// or processes of its unit,
+/// before it refuses with today's answer and the added sentence naming the service's work.
+/// Why:
+///  A removal typed right after `git worktree add` meets the service relinking that worktree,
+///  and the wait lets the relink finish instead of refusing the person with their own service named.
+///  The wait is sized for the relink and not for the copy of the Cargo build folder:
+///  a removal must not wait minutes for that copy,
+///  and the refusal after the bound names the copy when the queue can tell the two apart.
+/// Measured:
+///  relinks of this repository on 2026-12-29 took 1,666,
+///  1,681 and 2,777 ms;
+///  15 seconds is 5.4 times the longest measured relink.
+/// What it does not cover:
+///  the copy of a Cargo build folder in the service's journal took `worked_ms` 55,604 and 46,326 ms on 2026-12-29,
+///  and the longest `worked_ms` of 38 fillings in 0.6.1-alpha.150 was 450,963 ms
+///  (`doc/which-repairs-real-use-of-0.6.1-alpha.150-has-shown-2026-12-28.md`);
+///  a copy still running after this wait gets the refusal and the same command can be typed again when it is done.
+///  The wait is longer than `WAITING_NOTICE_AFTER`,
+///  so the removal says what it waits for while it waits.
+pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);
+
 /// The longest the look at the running processes (`names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`) takes before the adoption of an
 ///  earlier helper's journal counts the answer as "a service may be running".
 /// A read of another process's command line waits
