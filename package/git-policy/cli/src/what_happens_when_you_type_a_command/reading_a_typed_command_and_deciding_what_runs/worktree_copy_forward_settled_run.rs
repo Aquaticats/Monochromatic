@@ -43,6 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
+use std::time::SystemTime;
 
 /// What:
 ///  Say,
@@ -162,6 +163,7 @@ pub(super) fn run_settled(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> ForwardedRun {
+    let started: SystemTime = SystemTime::now();
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
         overlay: overlay.to_vec(),
@@ -247,9 +249,10 @@ pub(super) fn run_settled(
                     common_directory(&facts.identity),
                 )
             {
-                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log(
+                crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_or_log_when_started(
                     common_dir,
                     destination.as_path(),
+                    started,
                 );
             }
             return ForwardedRun::Ran(exit_code(&settlement));

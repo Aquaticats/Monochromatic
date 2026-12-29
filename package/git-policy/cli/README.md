@@ -2468,6 +2468,10 @@ A landed worktree is removed provided all of these hold:
    confirmed by the pool for the clone and that snapshot;
    for an ordinary add it is the modification time of the record the add writes after its copy,
    which must name this worktree.
+   An ordinary add whose record also carries the add's start counts the file as brought by the add
+   only when the file's modification time is older than that start,
+   because the copy keeps the source's modification time;
+   a path-only record of the version in use carries no start and is judged as that version judged it.
    The file stands so when its own change time is older than that moment,
    and no folder between the worktree and the file was moved into place after it:
    a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
@@ -10295,7 +10299,13 @@ The line goes when the worktree is removed or is replaced by another one at the 
 
 The creation record for automatic removal is
 `worktrees/<name>/monochromatic-git-policy-cli-worktree-added` under the common Git directory.
-For an ordinary add it records the linked worktree's absolute pathname.
+For an ordinary add of this release it records the linked worktree's absolute pathname,
+a NUL byte,
+the add's start in decimal seconds,
+a NUL byte,
+its nanoseconds,
+and a line feed;
+a path-only record of the version in use holds the pathname and a line feed.
 A fresh managed ZFS add instead writes `zfs-clone-v1` and the SHA-256 digest of the completed binding.
 That digest covers the nonce,
 folder identities and ZFS identifiers.

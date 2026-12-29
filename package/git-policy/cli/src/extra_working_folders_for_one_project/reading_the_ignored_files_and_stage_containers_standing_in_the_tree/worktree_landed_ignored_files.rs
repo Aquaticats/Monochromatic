@@ -437,14 +437,46 @@ fn alone_in_the_worktree(
         return Ok(true);
     }
     // `format!` builds the line; `display()` turns a path into printable text.
-    log(format!(
-        "{} differs from the one in {} and was not changed in the worktree {} since the add, so it keeps nothing",
-        String::from_utf8_lossy(entry_name),
-        folder.display(),
-        worktree.display()
-    )
-    .as_str());
+    let sentence: String = if holds_the_same_kind_of_entry(folder, entry_name, kind) {
+        format!(
+            "{} differs from the one in {} and was not changed in the worktree {} since the add, so it keeps nothing",
+            String::from_utf8_lossy(entry_name),
+            folder.display(),
+            worktree.display()
+        )
+    } else {
+        format!(
+            "{} has no such file in {} and was not changed in the worktree {} since the add, so it keeps nothing",
+            String::from_utf8_lossy(entry_name),
+            folder.display(),
+            worktree.display()
+        )
+    };
+    log(sentence.as_str());
     return Ok(false);
+}
+
+/// What:
+///  Whether `folder` holds an entry of the same kind as `kind` at `entry_name`.
+/// Why:
+///  The journal names a file the compared checkout lacks as absent there,
+///  and names one it holds with other bytes as differing from it.
+fn holds_the_same_kind_of_entry(
+    folder: &Path,
+    entry_name: &[u8],
+    kind: EntryKind,
+) -> bool {
+    let Ok(there) = filesystem_path(folder, entry_name) else {
+        return false;
+    };
+    let Ok(Some(metadata)) = lstat_or_absent(there.as_path()) else {
+        return false;
+    };
+    return match kind {
+        EntryKind::File => metadata.is_file(),
+        EntryKind::Symlink => metadata.file_type().is_symlink(),
+        EntryKind::Directory => false,
+    };
 }
 
 /// The controls of this question stay out of the release executable.
