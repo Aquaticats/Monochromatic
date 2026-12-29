@@ -24,6 +24,8 @@
 //! for (const point of FAULT_POINTS) await killAtPointAndExpectExactlyOnce(point);
 //! ```
 
+use std::os::unix::process::CommandExt as _;
+
 use super::commit::{
     git_text,
     remove_settled,
@@ -204,6 +206,7 @@ fn a_process_that_holds_an_address_for_a_control() {
     let mut sleep_command: Command = Command::new("/bin/sleep");
     sleep_command
         .arg("0.4")
+        .process_group(0)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

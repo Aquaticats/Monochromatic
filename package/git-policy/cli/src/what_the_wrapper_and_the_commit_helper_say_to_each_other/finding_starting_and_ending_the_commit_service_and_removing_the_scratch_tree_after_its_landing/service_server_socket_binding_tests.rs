@@ -265,7 +265,7 @@ fn two_starts_together_leave_one_serving_and_the_other_refused_at_once() {
         let counter: std::sync::Arc<std::sync::atomic::AtomicUsize> = pauses.clone();
         threads.push(std::thread::spawn(move || {
             let start_address: Bind = Bind::Abstract(start_name);
-            let _held: std::sync::BarrierWaitResult = gate.wait();
+            let _held: std::sync::BarrierWaitResult = std::sync::Barrier::wait(&gate);
             return bind_within(
                 &start_address,
                 BOUND_FOR_THE_CONTROL,
