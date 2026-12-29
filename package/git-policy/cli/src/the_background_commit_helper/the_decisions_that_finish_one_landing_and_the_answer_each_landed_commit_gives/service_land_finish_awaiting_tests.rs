@@ -215,3 +215,115 @@ fn a_git_that_gives_no_answer_decides_nothing_through_either_face() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A live branch-moving Git child keeps an open batch held when its wait ends,
+///  and once the child is gone the branch is read again and the batch is decided;
+///  no file is left in the Git directory by either decision.
+/// Why:
+///  A killed service's `git update-ref` child can outlive it and move the branch after a recovery dropped the batch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawnGitNamedUpdateRef(repo); assert.equal(decisionFor(git, intent), 'hold'); stop(child); assert.equal(decisionFor(git, intent), 'drop'); assert.deepEqual(gitEntries(repo), before);
+/// ```
+#[test]
+fn a_live_branch_move_child_holds_the_batch_and_no_file_is_left_in_git() {
+    let root: PathBuf = fixture("finish-branch-move-child");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let context: GitContext = git_context();
+    let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let new: String = git_text(
+        repo.as_path(),
+        &["commit-tree", "-m", "the batch", tree.as_str()],
+    );
+    let intent: Intent = an_intent(
+        repo.as_path(),
+        "refs/heads/main",
+        old.as_str(),
+        new.as_str(),
+    );
+    let before: Vec<std::ffi::OsString> = git_entries(repo.as_path());
+    let executable: PathBuf = root.join("git");
+    std::fs::copy("/bin/sh", &executable).expect("a copy named git");
+    let mut command: std::process::Command = std::process::Command::new(&executable);
+    command
+        .args([
+            "-c",
+            "read _",
+            "-C",
+            repo.to_str().expect("the repository path"),
+            "update-ref",
+            "--stdin",
+        ])
+        .current_dir(repo.as_path())
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+        .expect("the branch moving child");
+    drop(command);
+    let pid: i64 = i64::from(child.id());
+    let deadline: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(2);
+    assert_eq!(
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::branch_move_child_in_repository(intent.git_dir.as_path(), deadline),
+        Some(pid),
+        "the child in this repository is found"
+    );
+    assert!(
+        !crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, std::time::Instant::now()),
+        "a running child has not ended"
+    );
+    let saved: Option<std::time::Duration> = crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::REFERENCE_LOCK_WAIT_FOR_THIS_THREAD.with(|cell| return cell.replace(Some(std::time::Duration::from_millis(80))));
+    assert_eq!(
+        decision_for(&context, &intent),
+        Some(Recovery::Hold),
+        "a child still running at the bound keeps the batch held"
+    );
+    let mut running = child;
+    let _killed = running.kill();
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
+        running,
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+    )
+    .expect("the child is reaped");
+    assert!(
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::wait_for_process_to_end(pid, std::time::Instant::now()),
+        "the ended child is no longer waited for"
+    );
+    assert_eq!(
+        decision_for(&context, &intent),
+        Some(Recovery::Drop),
+        "with the child gone the branch never moved"
+    );
+    let ended: std::time::Instant = std::time::Instant::now();
+    assert_eq!(
+        decision_for(&context, &intent),
+        Some(Recovery::Drop),
+        "with no child the batch is decided at once"
+    );
+    assert!(
+        ended.elapsed() < std::time::Duration::from_secs(1),
+        "no child is not waited for"
+    );
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::REFERENCE_LOCK_WAIT_FOR_THIS_THREAD.with(|cell| cell.set(saved));
+    assert_eq!(
+        git_entries(repo.as_path()),
+        before,
+        "neither decision leaves a file in the Git directory"
+    );
+    remove(root.as_path());
+}
+
+/// The sorted names directly in a repository's Git directory.
+fn git_entries(repo: &Path) -> Vec<std::ffi::OsString> {
+    let mut names: Vec<std::ffi::OsString> = std::fs::read_dir(repo.join(".git"))
+        .expect("the Git directory")
+        .flatten()
+        .map(|entry| return entry.file_name())
+        .collect();
+    names.sort();
+    return names;
+}

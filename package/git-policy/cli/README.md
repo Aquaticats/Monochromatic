@@ -325,6 +325,13 @@ run the real Git unchanged.
   a commit meets only Git's `index.lock`,
    which the service holds for the branch move and the index build only (a median of 5 ms in the measurement in `SPEC.md`).
   A commit the service was landing when it died is settled by the service from its journal when it starts again.
+  A service started in a service manager's scope ends its children when the scope ends,
+  so a `git update-ref` child of a killed service outlives it only where the service runs without one,
+  as in a container.
+  There the next service waits,
+  bounded,
+  for that child by its pidfd before deciding the open batch,
+  and keeps the batch open and the commit held when the child is still running at the bound.
   A stale `index.lock` that a killed service left (its marker names a process that is gone) is removed by one reclaimer at a time,
    on every file system.
   [One reclaimer per stale lock](SPEC.md#one-reclaimer-per-stale-lock) in `SPEC.md` gives how a reclaimer claims its turn beside the lock,

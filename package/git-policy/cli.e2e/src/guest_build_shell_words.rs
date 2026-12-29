@@ -112,27 +112,6 @@ pub fn guest_build_words() -> String {
 }
 
 /// What:
-///  The export lines a guest script uses when it sets the build environment for later commands.
-/// Why:
-///  A script that exports the job count once needs the same computed value in an `export` line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lines = [`export CARGO_BUILD_JOBS=${jobs}`, `export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${units}`];
-/// ```
-pub fn guest_build_export_lines() -> Vec<String> {
-    // Export both values with one awk computation each.
-    // Why: A later cargo command in the same script reads the exported environment.
-    return vec![
-        format!("export CARGO_BUILD_JOBS={}", jobs_shell_word()),
-        format!(
-            "export CARGO_PROFILE_RELEASE_CODEGEN_UNITS={}",
-            codegen_units_shell_word()
-        ),
-    ];
-}
-
-/// What:
 ///  The sidecar tests of the words at a small and at a large guest.
 /// Why:
 ///  Keeps test functions in a sidecar file as the repository's Rust rules require.

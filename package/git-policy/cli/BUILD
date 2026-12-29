@@ -16196,21 +16196,6 @@ run_shell_command(
     tags=["manual"],
 )
 
-# task //package/git-policy/cli:e2e:lost-event-triggers
-# Workspace: runs host programs or toolchains from the workspace
-run_shell_command(
-    name="e2e.lost-event-triggers",
-    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.e2e/Cargo.toml --bin check_guest_lost_events -- \"$@\"",
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        "//:mvm",
-        "//package/git-policy/cli.e2e:sources",
-    ],
-    workdir=".",
-    tags=["manual"],
-)
-
 # task //package/git-policy/cli:e2e:forced-act
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
@@ -16291,21 +16276,6 @@ run_shell_command(
 run_shell_command(
     name="e2e.start-probe",
     command="exec cargo run --locked --offline --quiet --manifest-path ../cli.e2e/Cargo.toml --bin check_guest_start_probe -- \"$@\"",
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        "//:mvm",
-        "//package/git-policy/cli.e2e:sources",
-    ],
-    workdir=".",
-    tags=["manual"],
-)
-
-# task //package/git-policy/cli:e2e:sanoid-coverage
-# Workspace: runs host programs or toolchains from the workspace
-run_shell_command(
-    name="e2e.sanoid-coverage",
-    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.e2e/Cargo.toml --bin check_guest_snapshot_schedule -- \"$@\"",
     execution_dependencies=[
         ":sources",
         "//:gitignore",

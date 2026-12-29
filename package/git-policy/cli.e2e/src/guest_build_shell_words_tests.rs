@@ -2,7 +2,6 @@
 
 use super::{
     ONE_RUSTC_BUILD_MEMORY_KIB,
-    guest_build_export_lines,
     guest_build_words,
 };
 use std::fs;
@@ -69,13 +68,4 @@ fn large_guest_words_use_memory_bounded_jobs_and_all_processors() {
     let jobs: u64 = (64 * 1024 * 1024) / ONE_RUSTC_BUILD_MEMORY_KIB;
     assert!(jobs > 1);
     assert_eq!(printed, format!("{jobs} 16"));
-}
-
-/// The export lines use the same computed values as the command words.
-#[test]
-fn export_lines_use_the_same_words_as_the_prefix() {
-    let lines: Vec<String> = guest_build_export_lines();
-    assert_eq!(lines.len(), 2);
-    assert!(lines[0].starts_with("export CARGO_BUILD_JOBS=$("));
-    assert!(lines[1].starts_with("export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=$("));
 }
