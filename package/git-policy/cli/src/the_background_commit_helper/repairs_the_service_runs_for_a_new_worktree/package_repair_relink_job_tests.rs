@@ -741,6 +741,40 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
 }
 
 /// What:
+///  A relink the service begins after the worktree was removed finds no worktree there and settles skipped.
+/// Why:
+///  The removal deletes the directory the record names,
+///  so the record must settle without starting a tool or putting anything back.
+#[test]
+fn a_relink_after_the_worktree_was_removed_settles_as_no_worktree_any_more() {
+    let scene: Scene = scene("relink-job-worktree-removed");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_the_scene(&scene, vec![RelinkTool::Pnpm]);
+    std::fs::remove_dir_all(scene.worktree.as_path()).expect("the worktree is removed");
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Skipped(words) = verdict else {
+        panic!("a removed worktree settles skipped: {verdict:?}");
+    };
+    assert!(
+        words.contains("this directory is no worktree of the repository any more"),
+        "the service journal names the removed worktree: {words}"
+    );
+    assert_eq!(
+        starts(&scene),
+        "",
+        "no tool starts for a worktree that is gone"
+    );
+    assert!(
+        !scene.worktree.exists(),
+        "nothing puts the removed directory back"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
 ///  A registration that cannot be read now keeps the record for another try.
 /// Why:
 ///   A permission or an input-output error may pass,

@@ -2165,13 +2165,17 @@ nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
 before the stage is made private and its stubs removed,
 the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
-A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried:
+A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
+when its own manifest proves the wrapper made it:
 the walk skips the trash parent so that this add's own trash is not moved into itself,
-so every other directory the parent holds is moved into this add's trash first,
-whichever add made it,
+so every other directory the parent holds whose own manifest matches its identity is moved into this add's trash first,
 and the emptying that runs before this command returns covers it.
-Without that,
-a kill before its emptying left a trash that the next snapshot carried into a new worktree,
+A manifest an earlier release wrote still proves its trash.
+A trash directory that cannot show such a manifest stays where it is,
+and so does a kept trash only this add's stage holds,
+such as the kept trash of this add's earlier run or a second trash of this add.
+Without the move,
+a proved trash a kill left before its emptying would be carried into a new worktree,
 where nothing would ever dispose of it because the record names only the add that ran,
 and a target commit that stops ignoring the path makes another command's stage container stageable there.
 A directory the index tracks under that parent is never moved.
@@ -2508,8 +2512,8 @@ A work item of kind `trash` that an earlier release wrote is emptied by the same
 (`empty_trash`),
 with the same checks and the same identities,
 so a repository that ran one keeps its promise,
-and a trash an earlier add left in the source is still moved into this add's trash and covered by its record,
-whichever add made it.
+and a trash an earlier add left in the source that its own manifest proves is still moved into this add's trash and covered by its record;
+a trash that cannot prove it stays as it is.
 A copy of the ignored state leaves the trash parent out of the source as well,
 so no copied worktree carries another command's trash either.
 The race with other processes is a risk the person accepts by using the command:
@@ -4107,6 +4111,36 @@ with the same force:
   with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
   (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
+  A program the reading finds in the worktree is asked whether it belongs to the wrapper's own commit service,
+  never by its program name:
+  by the service unit in its unified control-group line
+  (`the_unit_of_the_accounts_manager` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`),
+  named for the repository's common Git directory and for the worktree's own Git directory
+  (`service_unit_instance` and `instance_of`),
+  or,
+  where the service runs without a unit and its socket is a path,
+  by the service process its note beside that socket names and the processes below it
+  (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_pid_note_of_an_instance.rs`).
+  A service whose socket is an abstract name writes no note,
+  so without a unit its processes stay foreign and today's refusal stands.
+  When every program the reading finds is the own service's,
+  the removal waits a bounded time for them to leave,
+  looks again at short intervals,
+  and goes on when none is left;
+  the bound is `OWN_SERVICE_RELINK_WAIT` (15 s,
+  sized from relinks of 1,666,
+  1,681 and 2,777 ms on 2026-12-29),
+  and a wait past `WAITING_NOTICE_AFTER` says what it waits for.
+  When the wait ends with the service still there,
+  today's refusal comes with one sentence more:
+  the program is the wrapper's own commit service,
+  which is relinking the worktree's package state or copying its Cargo build folder when the queue's claimed record names it,
+  and the same command can be typed again when it is done.
+  A foreign program beside the service is refused at once,
+  with no wait,
+  naming the foreign program alone and saying nothing that asks the person to stop the service.
+  The ordinary removal and the second look a service's ZFS clone removal uses ask this same look;
+  a typed removal of a bound ZFS clone does not ask it.
   The same reading serves both routes,
   the person's own removal and the landed sweep,
   and it asks only readable evidence:

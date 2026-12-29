@@ -1968,6 +1968,9 @@ run the real Git unchanged.
      The manifest records that copy apart from the set-aside entries,
      and counts apart any leading entries moved out of an earlier add's trash the source carried,
      which the service still empties so the next add does not inherit them.
+     Only a trash whose own manifest proves the wrapper made it is moved;
+     a trash that cannot prove it stays as it is,
+     and so does a kept trash only this add's stage holds.
      A trash made by a btrfs snapshot or by copying is emptied as before,
      and removing a worktree takes a kept trash with it even when the service is not running.
      Each removal runs at I/O priority class `idle`,
@@ -1989,7 +1992,8 @@ run the real Git unchanged.
      and only the person removes that trash.
    A work item of kind `trash` that an earlier release wrote is emptied by the same handler with the same checks,
      so a repository that ran one keeps its promise,
-   and a trash an earlier add left in the source is moved into this add's trash and covered by its record.
+   and a trash an earlier add left in the source that its own manifest proves is moved into this add's trash and covered by its record;
+   a trash that cannot prove it stays as it is.
    A trash the service's round does not reach in the thirty seconds it gives its upkeep and removals together is not
    dropped:
    its record goes back to pending,

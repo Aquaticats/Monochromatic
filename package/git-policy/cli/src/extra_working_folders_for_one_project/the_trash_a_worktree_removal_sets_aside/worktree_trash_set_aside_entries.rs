@@ -313,35 +313,34 @@ fn trash_name(trash: &Trash) -> &str {
 }
 
 /// What:
-///  The directories an earlier add left in the trash parent of the snapshot,
+///  The directories an earlier add left in the trash parent of the source,
 /// as paths below the snapshot,
-///  except this add's own trash.
+///  except this add's own trash and any trash only the stage holds.
 /// Why:
 ///   A kill before the emptying leaves them there,
 /// and the walk skips the trash parent so that this add's own trash is not moved into itself;
-/// naming them from the parent's listing is what tells the two apart.
-/// Only a directory named the way the wrapper names a trash is one:
+/// naming them from the parent's listing and the source's own path is what tells the two apart.
+/// Only a directory named the way the wrapper names a trash,
+/// present in the source,
+/// and carrying its own manifest that matches its identity is one the wrapper can prove it made:
 /// the parent is kept out of every commit,
 /// so a person may keep their own directories there,
-/// and taking those for an earlier add's trash moved them into this add's trash,
-/// where the service deleted them.
+/// and moving a directory nothing proves into this add's trash would let the service delete it.
+/// A kept trash only the stage holds is the kept trash of this add's earlier run or a second trash of it,
+/// so it stays where it is.
 /// The parent is reached through the held handle of the snapshot and listed once,
-/// so a name
-///  that is not text is carried by its bytes.
-///   A trash is recognised by the name the wrapper gives one,
-/// and what this add takes over is identified again at the move,
-/// so the emptying deletes only the directory it moved;
-/// the manifest inside a trash is what lets a record-less one be emptied
-///  outside a copy (`worktree_trash_own_manifest.rs`),
-/// and a copy re-creates the identities it names,
-/// so it decides nothing here.
+/// so a name that is not text is carried by its bytes.
+/// A manifest an earlier release wrote still proves its trash.
+/// The manifest inside a trash is also what lets a record-less one be emptied
+/// outside a copy (`worktree_trash_own_manifest.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// readdir(join(stage, TRASH_PARENT)).filter((name) => isTrashName(name) && name !== trash?.name && provesTheWrapperMadeIt(stage, name)).map((name) => join(TRASH_PARENT, name));
+/// readdir(join(stage, TRASH_PARENT)).filter((name) => isTrashName(name) && name !== trash?.name && existsSync(join(sourceRoot, TRASH_PARENT, name)) && readTrashManifest(stage, name)).map((name) => join(TRASH_PARENT, name));
 /// ```
 pub(crate) fn inherited_trash_entries(
     stage: &Path,
+    source_root: &Path,
     aside: &Aside,
 ) -> Result<Vec<PathBuf>, String> {
     let parent: PathBuf = stage.join(TRASH_PARENT);
@@ -367,8 +366,12 @@ pub(crate) fn inherited_trash_entries(
         if !is_trash_name(name_text) {
             continue;
         }
-        // A trash that says what it is is the add's own or a second trash of this add, never an earlier add's to take over.
-        if crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(stage, name_text).is_some() {
+        // A trash whose own manifest matches its directory is proved the wrapper's; one that cannot show it stays as it is.
+        let Some(manifest) = crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(stage, name_text) else {
+            continue;
+        };
+        // A kept trash only the stage holds is this add's own kept trash or a second trash of this add, never one the source carried.
+        if manifest.kept && !source_root.join(TRASH_PARENT).join(name_text).exists() {
             continue;
         }
         found.push(Path::new(TRASH_PARENT).join(name));

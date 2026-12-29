@@ -353,6 +353,7 @@ export function startRecordOfPiRun({
     noteCallsCut: lastStretch.noteCallsCut,
     noteTurnCapCallsCut: lastStretch.noteTurnCapCallsCut,
     reportAfterCallCut: lastStretch.reportAfterCallCut,
+    reportAfterCallCutOwed: lastStretch.reportAfterCallCutOwed,
     reportAfterTurnCap: lastStretch.reportAfterTurnCap,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {

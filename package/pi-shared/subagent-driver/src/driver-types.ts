@@ -729,6 +729,12 @@ export type RecordOfPiRun = {
   readonly reportAfterCallCut: () => boolean;
 
   /**
+   Whether the report reserve cut calls and no assistant message that said words has come after the cut, so the report the cut
+   asked for is still owed and a settled run cannot end `idle` or `empty-answer` yet.
+   */
+  readonly reportAfterCallCutOwed: () => boolean;
+
+  /**
    Whether an assistant message that said words came after the turn cap asked for the report.
    */
   readonly reportAfterTurnCap: () => boolean;

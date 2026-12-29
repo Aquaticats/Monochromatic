@@ -1296,6 +1296,134 @@ function connectionWhoseSessionRefusesAgainAndCompacts({
 }
 
 /**
+ Milliseconds a control run is given, long enough that its report reserve is reached well before its end and the looks after that
+ still have the whole run's clock left.
+ */
+const CUT_REPORT_CONTROL_WALL_MILLISECONDS = 20 * POLL_MILLISECONDS;
+
+/**
+ Seconds before that wall clock the report reserve is due: four polls after the watch starts, so the cut is reached on a look
+ while the wall clock is still far away.
+ */
+const CUT_REPORT_CONTROL_RESERVE_SECONDS =
+  (CUT_REPORT_CONTROL_WALL_MILLISECONDS - (4 * POLL_MILLISECONDS)) / MILLISECONDS_PER_SECOND;
+
+/**
+ A connection whose abort settles Pi with an empty assistant message, whose report prompt is answered before the turn it starts is
+ observed, and whose report turn's events arrive on the second look after that prompt went.
+
+ That orders the settling, the look and the prompt's answer by events: the look that sends the report prompt runs while the record
+ still holds the abort's empty settle, and the report turn is observed only after that look has passed its chance to end the run.
+
+ @param record - the run's record
+
+ @param sent - where the messages the watch sends are recorded
+
+ @returns the connection a watch reads
+ */
+function connectionWhoseCutSettlesBeforeTheReportTurn({
+  record,
+  sent,
+}: {
+  readonly record: RecordOfPiRun;
+  readonly sent: string[]
+},): ConnectionToPi {
+  /**
+   Where the report prompt and the looks after it stand, so the report turn is observed after the look that sent the prompt.
+   */
+  const state: {
+    reportPromptSent: boolean;
+    looksAfterReportPrompt: number;
+  } = {
+    reportPromptSent: false,
+    looksAfterReportPrompt: 0,
+  };
+  return {
+    hasExited: function hasExited() {
+      if (state.reportPromptSent) {
+        state.looksAfterReportPrompt += 1;
+        if (state.looksAfterReportPrompt === 2) {
+          record.observe({
+            event: { type: 'agent_start', },
+            declineDialog: refuseDialog,
+          },);
+          record.observe({
+            event: { type: 'turn_start', },
+            declineDialog: refuseDialog,
+          },);
+          observeAnAnswer({
+            record,
+            text: RECOVERED_REPLY_TEXT,
+          },);
+        }
+      }
+      return false;
+    },
+    exitDetails: () => ({}),
+    write: function write() {
+      throw new Error('the watch was not expected to write without waiting for an answer',);
+    },
+    send: async function send({ command }: CommandRequest,) {
+      if (command.type === 'abort') {
+        record.observe({
+          event: {
+            type: 'tool_execution_end',
+            toolName: 'bash',
+            isError: true,
+            result: {
+              content: [{ type: 'text', text: 'Command aborted', },],
+              details: {},
+            },
+          },
+          declineDialog: refuseDialog,
+        },);
+        record.observe({
+          event: {
+            type: 'message_end',
+            message: {
+              role: 'assistant',
+              content: [],
+              stopReason: 'aborted',
+              errorMessage: 'This operation was aborted',
+            },
+          },
+          declineDialog: refuseDialog,
+        },);
+        record.observe({
+          event: { type: 'agent_end', },
+          declineDialog: refuseDialog,
+        },);
+        record.observe({
+          event: { type: 'agent_settled', },
+          declineDialog: refuseDialog,
+        },);
+        return {
+          ending: 'answered',
+          record: { success: true, },
+        };
+      }
+      const { message } = command;
+      /**
+       The message's text.
+       */
+      const text = (typeof message) === 'string' ? message : '';
+      sent.push(text,);
+      if (text.includes('Write your report',)) {
+        state.reportPromptSent = true;
+      }
+      return {
+        ending: 'answered',
+        record: {
+          success: true,
+          data: { disposition: 'queued', },
+        },
+      };
+    },
+    shutDown: async () => ({ stopped: true, }),
+  };
+}
+
+/**
  One feed line as a record, so a test reads the feed the way the driver wrote it and nothing else.
 
  @param line - text of one feed line
@@ -3382,5 +3510,63 @@ await describe({
     },),
 
     //endregion A last stretch a quick run and a run with no wall clock never notice
+
+    //region A cut call's report is asked for before anything ends the run empty-answer
+    it({
+      name: 'does not end a run empty-answer after the abort settles it, and ends idle once the report the cut asked for arrives',
+      fn: async () => {
+        await using run = await startRunAtWork();
+        run.record.observe({
+          event: { type: 'turn_start', },
+          declineDialog: refuseDialog,
+        },);
+        run.record.observe({
+          event: {
+            type: 'tool_execution_start',
+            toolCallId: 'call-cut-1',
+            toolName: 'bash',
+            args: { command: 'cargo build --release', },
+          },
+          declineDialog: refuseDialog,
+        },);
+        /**
+         The messages the watch sent, in order.
+         */
+        const sent: string[] = [];
+        const deadline = Date.now() + CUT_REPORT_CONTROL_WALL_MILLISECONDS;
+        const endReason = await watchUntilEnded({
+          connection: connectionWhoseCutSettlesBeforeTheReportTurn({
+            record: run.record,
+            sent,
+          },),
+          record: run.record,
+          options: {
+            ...optionsOf({
+              runFolder: run.runFolder,
+              milliseconds: CUT_REPORT_CONTROL_WALL_MILLISECONDS,
+            },),
+            lastStretchSeconds: CUT_REPORT_CONTROL_RESERVE_SECONDS,
+            reportReserveSeconds: CUT_REPORT_CONTROL_RESERVE_SECONDS,
+          },
+          inbox: run.inbox,
+          deadline,
+        },);
+        expect(endReason,).toBe('idle',);
+        expect(sent.some((message,) => message.includes('Write your report')),).toBe(true,);
+        /**
+         What the run's summary says of the cut and the report that followed it.
+         */
+        const summary = run.record.summarize({
+          endReason,
+          piExit: {},
+          piHasExited: true,
+          sessionStats: null,
+        },);
+        expect(summary.lastStretch?.cutCalls,).toHaveLength(1,);
+        expect(summary.reportAfterCallCut,).toBe(true,);
+      },
+    },),
+
+    //endregion A cut call's report is asked for before anything ends the run empty-answer
   ],
 },);
