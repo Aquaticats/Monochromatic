@@ -16,6 +16,7 @@ import {
   narrowedWordsOf,
 } from './the-add-suite-narrowing.ts';
 import {
+  isSkippedLine,
   resultNameOf,
   resultSecondsOf,
   startNameOf,
@@ -399,7 +400,7 @@ export function mergeAddSuiteLogs({
        The line without leading spaces, for the SKIP and UNRUN markers.
        */
       const trimmed = line.trimStart();
-      if (trimmed.startsWith('SKIP ',) || trimmed.startsWith('UNRUN ',)) {
+      if (isSkippedLine(trimmed,) || trimmed.startsWith('UNRUN ',)) {
         /**
          Whether the line is an UNRUN of a split arm the suite names as not run.
          */
@@ -411,7 +412,7 @@ export function mergeAddSuiteLogs({
           const failedNames = (currentName === '') ? part.assignedNames : [currentName,];
           for (const failedName of failedNames) {
             failed.add(failedName,);
-            lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${failedName} (${trimmed.startsWith('SKIP ',) ? 'printed a SKIP line' : 'printed an UNRUN line outside the split arms'})`,);
+            lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${failedName} (${isSkippedLine(trimmed,) ? 'printed a SKIP line' : 'printed an UNRUN line outside the split arms'})`,);
           }
         }
         continue;

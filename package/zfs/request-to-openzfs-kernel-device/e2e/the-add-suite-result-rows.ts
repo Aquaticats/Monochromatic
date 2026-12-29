@@ -5,9 +5,14 @@ import { isSummaryLine, } from './the-add-suite-summary-lines.ts';
 //region Reading result rows
 
 /**
- The marker after which a nextest result row names its test.
+ The marker after which a nextest result row of the native_binary test program names its test.
  */
 const NATIVE_BINARY_MARKER = '::native_binary ';
+
+/**
+ The marker after which a nextest result row of the package's library test program names its test.
+ */
+const LIBRARY_SUITE_MARKER = ' monochromatic-git-policy-cli ';
 
 /**
  The index `indexOf` answers when it finds nothing.
@@ -66,27 +71,30 @@ export function startNameOf(line: string,): string {
  @returns the full test name, or empty text when the marker is absent
  */
 function nameAfterMarker(line: string,): string {
-  /**
-   Where the binary marker starts in the line.
-   */
-  const markerAt = line.indexOf(NATIVE_BINARY_MARKER,);
-  if (markerAt === NOT_FOUND_INDEX)
-    return '';
-  /**
-   The text after the binary marker.
-   */
-  const after = line.slice(markerAt + NATIVE_BINARY_MARKER.length,)
-    .trim();
-  /**
-   Where the test name ends.
-   */
-  const nameEnd = after.indexOf(' ',);
-  if (nameEnd === NOT_FOUND_INDEX)
-    return after;
-  return after.slice(
-    0,
-    nameEnd,
-  );
+  for (const marker of [NATIVE_BINARY_MARKER, LIBRARY_SUITE_MARKER,]) {
+    /**
+     Where the suite marker starts in the line.
+     */
+    const markerAt = line.indexOf(marker,);
+    if (markerAt === NOT_FOUND_INDEX)
+      continue;
+    /**
+     The text after the suite marker.
+     */
+    const after = line.slice(markerAt + marker.length,)
+      .trim();
+    /**
+     Where the test name ends.
+     */
+    const nameEnd = after.indexOf(' ',);
+    if (nameEnd === NOT_FOUND_INDEX)
+      return after;
+    return after.slice(
+      0,
+      nameEnd,
+    );
+  }
+  return '';
 }
 
 /**
@@ -142,7 +150,23 @@ export function resultSecondsOf(line: string,): number {
 }
 
 /**
- Whether a log text prints SKIP or UNRUN at the start of a line.
+ Whether one log line starts with a word a test prints when it returned without running.
+
+ @param line - one line of a guest nextest log
+
+ @returns whether the line starts with SKIP or SKIPPED
+
+ @example
+ ```ts
+ isSkippedLine('SKIPPED the_removal_lineage_guest_arms: CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST is not set');
+ ```
+ */
+export function isSkippedLine(line: string,): boolean {
+  return line.startsWith('SKIP ',) || line.startsWith('SKIPPED ',);
+}
+
+/**
+ Whether a log text prints SKIP, SKIPPED or UNRUN at the start of a line.
 
  @param text - a guest nextest log
 
@@ -155,7 +179,7 @@ export function resultSecondsOf(line: string,): number {
  */
 export function logHasSkipOrUnrun(text: string,): boolean {
   for (const line of text.split('\n',)) {
-    if (line.startsWith('SKIP ',) || line.startsWith('UNRUN ',))
+    if (isSkippedLine(line,) || line.startsWith('UNRUN ',))
       return true;
   }
   return false;
