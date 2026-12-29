@@ -1,0 +1,253 @@
+//! What:
+//!  The own service a removal calls its own in a worktree,
+//!  the processes of its units and recorded service processes,
+//!  and which of its queued jobs is at work in the worktree.
+//! Why:
+//!  A removal must tell the wrapper's own commit service's work from a foreign program
+//!  without ever matching a program's name,
+//!  and the queue says whether that work is a relink or a copy of the Cargo build folder.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const own = ownServiceOf(commonDir, admin);
+//! const isOurs = isAProcessOfTheOwnService(pid, procRoot, own);
+//! const work = ownServiceWorkInAWorktree(commonDir, target);
+//! ```
+
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    WorkItem,
+    work_directory,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::caller_chain_walk::MOST_ANCESTORS_ASKED_FOR;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::process_session_record::{
+    ReadOutcome,
+    read_process_record,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::THE_LINE_LIMIT;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_text_at,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_process;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::{
+    TheBootANoteNames,
+    path as pid_note_path,
+    read as read_pid_note,
+    the_boot_a_note_names,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    CLAIMED,
+    RECOVERING,
+    entries_oldest_first,
+    state_directory,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    SOCKET_DIRECTORY,
+    earlier_service_unit_instance,
+    service_unit_instance,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Which of the wrapper's own service's jobs is at work in the worktree.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum OwnServiceWork {
+    /// Relinking the worktree's copied package state.
+    Relink,
+    /// Copying the worktree's Cargo build folder.
+    CargoBuildFolderCopy,
+    /// Both a relink and a Cargo build folder copy are claimed for this worktree.
+    RelinkAndCargoBuildFolderCopy,
+    /// The service's work in the worktree is not one the queue names.
+    Unknown,
+}
+
+impl OwnServiceWork {
+    /// The words naming the work in a wait notice.
+    pub(crate) fn words(self) -> &'static str {
+        return match self {
+            OwnServiceWork::Relink => "relinking the worktree's package state",
+            OwnServiceWork::CargoBuildFolderCopy => "copying the worktree's Cargo build folder",
+            OwnServiceWork::RelinkAndCargoBuildFolderCopy => {
+                "relinking the worktree's package state and copying its Cargo build folder"
+            }
+            OwnServiceWork::Unknown => "still working in this worktree",
+        };
+    }
+}
+
+/// The service instances and units one worktree removal calls its own.
+pub(crate) struct OwnService {
+    /// The unit names of this account's manager for the repository's service and the worktree's own.
+    units: Vec<String>,
+    /// The service process numbers their notes record when they run without a unit.
+    service_pids: Vec<u32>,
+}
+
+/// The units and recorded service processes of this repository and this worktree.
+pub(crate) fn own_service_of(
+    common_dir: &Path,
+    admin: &Path,
+) -> OwnService {
+    let mut instances: Vec<String> = Vec::new();
+    for git_dir in [common_dir, admin] {
+        let instance: String = instance_of(git_dir);
+        if !instances.contains(&instance) {
+            instances.push(instance);
+        }
+    }
+    let mut units: Vec<String> = Vec::new();
+    for instance in &instances {
+        for unit in [
+            service_unit_instance(instance.as_str()),
+            earlier_service_unit_instance(instance.as_str()),
+        ] {
+            if !units.contains(&unit) {
+                units.push(unit);
+            }
+        }
+    }
+    let mut service_pids: Vec<u32> = Vec::new();
+    if let Some(runtime_dir) = runtime_directory_of_this_session() {
+        let socket_directory: PathBuf = runtime_dir.join(SOCKET_DIRECTORY);
+        for instance in &instances {
+            let note_path: PathBuf = pid_note_path(socket_directory.as_path(), instance.as_str());
+            let Some(note) = read_pid_note(note_path.as_path()) else {
+                continue;
+            };
+            if !matches!(
+                the_boot_a_note_names(note.identity.as_str()),
+                TheBootANoteNames::Here
+            ) {
+                continue;
+            }
+            if identity_of_process(i64::from(note.pid)) != Some(note.identity) {
+                continue;
+            }
+            let Ok(pid) = u32::try_from(note.pid) else {
+                continue;
+            };
+            if !service_pids.contains(&pid) {
+                service_pids.push(pid);
+            }
+        }
+    }
+    return OwnService {
+        units,
+        service_pids,
+    };
+}
+
+/// Whether `pid` runs in one of the service's units or below a service process its note records.
+pub(crate) fn is_a_process_of_the_own_service(
+    pid: u32,
+    proc_root: &Path,
+    service: &OwnService,
+) -> bool {
+    let cgroup_path: PathBuf = proc_root.join(pid.to_string()).join("cgroup");
+    if let Ok(line) = read_plain_text_at(cgroup_path.as_path(), THE_LINE_LIMIT)
+        && let Ok(unit) =
+            the_unit_of_the_accounts_manager(line.as_str(), rustix::process::geteuid().as_raw())
+        && service.units.contains(&unit)
+    {
+        return true;
+    }
+    for service_pid in &service.service_pids {
+        if is_descendant_of(proc_root, pid, *service_pid) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether `pid` is `ancestor` or one of its descendants in the process table at `proc_root`.
+fn is_descendant_of(
+    proc_root: &Path,
+    pid: u32,
+    ancestor: u32,
+) -> bool {
+    if pid == ancestor {
+        return true;
+    }
+    let mut current: u32 = pid;
+    let mut steps: usize = 0;
+    while current > 1 && steps < MOST_ANCESTORS_ASKED_FOR {
+        let Ok(number) = i32::try_from(current) else {
+            return false;
+        };
+        let parent: i32 = match read_process_record(proc_root, number) {
+            ReadOutcome::Found(record) => record.parent,
+            _ => return false,
+        };
+        if parent <= 1 {
+            return false;
+        }
+        let Ok(parent_number) = u32::try_from(parent) else {
+            return false;
+        };
+        if parent_number == ancestor {
+            return true;
+        }
+        if parent_number == current {
+            return false;
+        }
+        current = parent_number;
+        steps += 1;
+    }
+    return false;
+}
+
+/// Which work of the own service the queue claims for this worktree.
+pub(crate) fn own_service_work_in_a_worktree(
+    common_dir: &Path,
+    target: &Path,
+) -> OwnServiceWork {
+    let work_dir: PathBuf = work_directory(common_dir);
+    let mut relink: bool = false;
+    let mut copy: bool = false;
+    for state in [CLAIMED, RECOVERING] {
+        for (name, _modified) in entries_oldest_first(work_dir.as_path(), state) {
+            let path: PathBuf = state_directory(work_dir.as_path(), state).join(name.as_str());
+            let Ok(text) = read_plain_text_at(path.as_path(), SMALL_FILE_LIMIT) else {
+                continue;
+            };
+            let Ok(item) = WorkItem::decode(text.as_str()) else {
+                continue;
+            };
+            if !same_worktree_path(item.repository.as_path(), target) {
+                continue;
+            }
+            match item.kind {
+                WorkKind::Relink => relink = true,
+                WorkKind::Prewarm => copy = true,
+                _other => {}
+            }
+        }
+    }
+    return match (relink, copy) {
+        (true, true) => OwnServiceWork::RelinkAndCargoBuildFolderCopy,
+        (true, false) => OwnServiceWork::Relink,
+        (false, true) => OwnServiceWork::CargoBuildFolderCopy,
+        (false, false) => OwnServiceWork::Unknown,
+    };
+}
+
+/// Whether two paths name the same worktree directory.
+fn same_worktree_path(
+    left: &Path,
+    right: &Path,
+) -> bool {
+    if left == right {
+        return true;
+    }
+    return match (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
+        (Ok(first), Ok(second)) => first == second,
+        _ => false,
+    };
+}

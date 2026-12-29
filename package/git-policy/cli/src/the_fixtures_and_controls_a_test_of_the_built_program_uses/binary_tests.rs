@@ -842,6 +842,12 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// A typed `git worktree remove` waits for the wrapper's own commit service to finish relinking,
+/// refuses after the bound with that job named,
+/// and still refuses at once for a foreign program.
+#[path = "binary_worktree_removal_own_service_wait_tests.rs"]
+mod worktree_removal_own_service_wait;
+
 /// A folder without the write bit does not stop a removal,
 /// typed or made by the commit service.
 #[path = "binary_read_only_folder_removal_tests.rs"]
