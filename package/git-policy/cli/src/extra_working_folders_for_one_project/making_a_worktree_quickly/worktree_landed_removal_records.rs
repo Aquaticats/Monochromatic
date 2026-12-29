@@ -203,11 +203,11 @@ pub(crate) fn retry_progress<'a>(
     already_looked: &'a std::collections::HashSet<PathBuf>,
     sweep_id: Option<&'a str>,
 ) -> LandedSweepProgress<'a> {
-    LandedSweepProgress {
+    return LandedSweepProgress {
         control,
         already_looked,
         sweep_id,
-    }
+    };
 }
 
 /// A worktree this sweep removed.

@@ -120,9 +120,9 @@ fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out()
             linked.to_str().expect("utf8"),
         ],
     );
-    let linked: PathBuf = std::fs::canonicalize(linked).expect("canonical linked");
+    let canonical_linked: PathBuf = std::fs::canonicalize(linked).expect("canonical linked");
     std::fs::write(
-        linked.join(".gitignore"),
+        canonical_linked.join(".gitignore"),
         b"build/\nnode_modules/\n.gradle/\nother/\n",
     )
     .expect("gitignore");
@@ -132,7 +132,7 @@ fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out()
         (".gradle/cache", b"cache".as_slice()),
         ("other/.git", b"gitdir: elsewhere\n".as_slice()),
     ] {
-        let at: PathBuf = linked.join(path);
+        let at: PathBuf = canonical_linked.join(path);
         std::fs::create_dir_all(at.parent().expect("a folder")).expect("folders");
         std::fs::write(at, bytes).expect("an ignored entry");
     }
@@ -143,9 +143,9 @@ fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out()
         identity: WorktreeIdentity::LinkedWorktree {
             common_dir: common.clone(),
             git_dir: common.join("worktrees/linked"),
-            worktree_root: linked.clone(),
+            worktree_root: canonical_linked.clone(),
         },
-        effective_cwd: linked.clone(),
+        effective_cwd: canonical_linked.clone(),
         creates: true,
         destination: Some(destination.clone()),
         opted_out: false,
@@ -158,7 +158,7 @@ fn a_plain_add_from_a_linked_worktree_says_what_is_copied_and_what_is_left_out()
     };
     let args: Vec<OsString> = arguments(&[
         "-C",
-        linked.to_str().expect("utf8"),
+        canonical_linked.to_str().expect("utf8"),
         "worktree",
         "add",
         "--no-checkout",
