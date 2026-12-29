@@ -12,6 +12,12 @@
 //! a test whose subject moves into a lifted library and whose tests need the program does not follow it.
 
 use super::*;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_fill::{
+    cargo_for,
+    filling_record_line,
+    source_build_stale,
+};
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::wait_while_a_removal_pauses_the_copy;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -111,6 +117,7 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
         start_ceiling: std::time::Duration::from_secs(44),
         notice_write_ceiling: std::time::Duration::from_secs(55),
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(PathBuf::from("/")),
     };
     let limits: ToolLimits = environment.limits();
@@ -1867,6 +1874,7 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
@@ -2263,6 +2271,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
+        cargo_build_environment_is_set: false,
         start_directory: Ok(root.to_path_buf()),
     };
 }
@@ -2341,7 +2350,7 @@ fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go()
     let bound: Duration = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::COPY_PAUSED_LOOK_PAUSE.saturating_mul(4);
     let began: std::time::Instant = std::time::Instant::now();
     let while_held: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        super::wait_while_a_removal_pauses_the_copy(Some(&copy), bound),
+        wait_while_a_removal_pauses_the_copy(Some(&copy), bound),
     )
     .expect("the wait answers");
     let waited: Duration = began.elapsed();
@@ -2355,7 +2364,7 @@ fn a_copy_a_removal_keeps_paused_gives_up_at_its_bound_and_goes_on_once_let_go()
     );
     drop(removal);
     let once_let_go: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        super::wait_while_a_removal_pauses_the_copy(Some(&copy), Duration::ZERO),
+        wait_while_a_removal_pauses_the_copy(Some(&copy), Duration::ZERO),
     )
     .expect("the wait answers");
     assert!(
@@ -2715,8 +2724,7 @@ mod a_filling_leaves_out_what_a_new_worktree_cannot_use_tests;
 /// ```
 #[test]
 fn the_filling_record_names_every_field_and_the_stale_source() {
-    let line: String =
-        super::filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
+    let line: String = filling_record_line(Path::new("/a/worktree"), 2, 3, 4, 5, 6, 7, 8, true);
     for field in [
         "/a/worktree",
         "published=2",
@@ -2761,13 +2769,178 @@ fn the_filling_record_names_every_field_and_the_stale_source() {
     set_time(profile.as_path(), old);
     set_time(manifest.as_path(), now);
     assert!(
-        super::source_build_stale(&entry),
+        source_build_stale(&entry),
         "a manifest newer than the last build record makes the source stale"
     );
     set_time(manifest.as_path(), old);
     assert!(
-        !super::source_build_stale(&entry),
+        !source_build_stale(&entry),
         "a manifest older than the last build record is not stale"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A removal that starts while the service holds a claimed Cargo look record is not held up by it.
+/// Why:
+///  The service keeps the claimed record open only to notice a removal's exclusive hold;
+///  it locks the record nowhere,
+///  so the removal's own hold is taken at once and the look pauses on it.
+#[test]
+fn a_removal_that_starts_while_the_service_holds_the_look_is_not_held_up_by_it() {
+    let root: PathBuf = fixture("cargo-look-removal-not-held-up");
+    let common: PathBuf = root.join("common");
+    let target: PathBuf = root.join("worktree");
+    let claimed: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::CLAIMED,
+    );
+    std::fs::create_dir_all(target.as_path()).expect("the worktree");
+    std::fs::create_dir_all(claimed.as_path()).expect("the claimed folder");
+    let created: &str = "2026-12-29T00:00:00+00:00";
+    let item: WorkItem = WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Prewarm,
+        repository: target.clone(),
+        git_dir: common.clone(),
+        branch_ref: String::from(crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::PREWARM_REFERENCE),
+        oid: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::object_name_of(target.as_path(), created),
+        parent: String::new(),
+        created: String::from(created),
+        tries: 0,
+        transport: false,
+    };
+    let record: PathBuf = claimed.join(item.id());
+    std::fs::write(record.as_path(), item.encode()).expect("the claimed record");
+    let service: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("the service opens the claimed record");
+    service
+        .try_lock_shared()
+        .expect("the service looks at the hold without keeping it");
+    service.unlock().expect("the service releases its look");
+    let pause: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(common.as_path(), target.as_path());
+    let observer: std::fs::File =
+        std::fs::File::open(record.as_path()).expect("a second opener of the record");
+    assert!(
+        matches!(observer.try_lock(), Err(std::fs::TryLockError::WouldBlock)),
+        "the removal took the record exclusively while the service kept it open"
+    );
+    let paused: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        wait_while_a_removal_pauses_the_copy(Some(&service), Duration::ZERO),
+    )
+    .expect("the look's pause answers");
+    assert!(!paused, "the look sees the removal's hold");
+    drop(pause);
+    let goes_on: bool = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        wait_while_a_removal_pauses_the_copy(Some(&service), Duration::ZERO),
+    )
+    .expect("the look's pause answers after the removal");
+    assert!(goes_on, "the look goes on once the removal ends");
+    remove(root.as_path());
+}
+
+/// What:
+///  A service look that finds a build directory inside the worktree leaves that workspace alone and says so.
+/// Why:
+///  The add promised that the service only takes what lies outside the worktree;
+///  the service runs with its own environment and must neither move nor clean an inside directory,
+///  and its journal line names the workspace and the directory it found.
+#[test]
+fn a_service_look_that_finds_an_inside_build_directory_leaves_the_workspace_alone_and_says_so() {
+    let root: PathBuf = fixture("cargo-look-service-inside");
+    let common: PathBuf = root.join("common");
+    let worktree: PathBuf = root.join("worktree");
+    let source: PathBuf = root.join("source");
+    let workspace: PathBuf = worktree.join("package/tiny");
+    let source_workspace: PathBuf = source.join("package/tiny");
+    let target: PathBuf = workspace.join("target");
+    let bin: PathBuf = root.join("bin");
+    for directory in [&workspace, &source_workspace, &target.join("debug"), &bin] {
+        std::fs::create_dir_all(directory.as_path()).expect("a fixture directory");
+    }
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the workspace manifest");
+    std::fs::write(
+        source_workspace.join("Cargo.toml"),
+        b"[package]\nname = \"tiny\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("the source manifest");
+    std::fs::write(target.join("debug/kept"), b"a build artifact").expect("the build artifact");
+    register_the_worktree(common.as_path(), worktree.as_path(), "look-inside");
+    let calls: PathBuf = root.join("cargo-calls");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{calls}'\nprintf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"{workspace}\",\"build_directory\":\"{build}\",\"target_directory\":\"{build}\"}}\\n'\n",
+        calls = calls.display(),
+        workspace = workspace.display(),
+        build = target.display(),
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        bin.join("cargo").as_path(),
+        script.as_bytes(),
+    );
+    let look: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::CargoLookRequest =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::CargoLookRequest {
+            source: source.clone(),
+            manifest_directories: vec![workspace.clone()],
+        };
+    let payload: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::encode(&look)
+        .expect("the look encodes");
+    let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of_payload(
+        common.as_path(),
+        worktree.as_path(),
+        payload,
+    );
+    let environment: RepairEnvironment = the_services_environment(root.as_path());
+    let mut verdict: Option<Verdict> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        verdict = Some(
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_job::look_awaiting_with(&item, &environment),
+            )
+            .expect("the service look answers"),
+        );
+    });
+    assert_eq!(
+        verdict,
+        Some(Verdict::Done),
+        "the look leaves the inside workspace alone and finishes"
+    );
+    let workspace_text: String = workspace.display().to_string();
+    let target_text: String = target.display().to_string();
+    let said: Vec<String> = entries
+        .iter()
+        .map(|entry| return entry.message.clone())
+        .collect();
+    assert!(
+        entries.iter().any(|entry| {
+            return entry.message.contains(workspace_text.as_str())
+                && entry.message.contains(target_text.as_str());
+        }),
+        "a journal line names the workspace and its build directory: {said:?}"
+    );
+    let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
+    assert!(
+        recorded
+            .lines()
+            .all(|line| return line.starts_with("metadata ")),
+        "the service runs no clean or other Cargo command for an inside workspace: {recorded}"
+    );
+    assert_eq!(
+        recorded.lines().count(),
+        1,
+        "the workspace is read once and not cleaned: {recorded}"
+    );
+    assert_eq!(
+        std::fs::read(target.join("debug/kept")).expect("the build artifact"),
+        b"a build artifact",
+        "the inside build directory keeps its artifact"
+    );
+    assert!(
+        !staging_of(target.as_path()).exists(),
+        "nothing stages the inside build directory"
     );
     remove(root.as_path());
 }

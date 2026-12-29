@@ -173,7 +173,26 @@ impl HeldRelinkClaim {
         work_dir: &Path,
         id: &str,
     ) -> Option<HeldRelinkClaim> {
-        return match claim_of(work_dir, id, WorkKind::Relink, &ClaimTime::read()) {
+        return HeldRelinkClaim::take_of_kind(work_dir, id, WorkKind::Relink);
+    }
+
+    /// What:
+    ///  Take the claim of a record of `kind` under `id`,
+    ///  or answer nothing when another party holds it.
+    /// Why:
+    ///  A Cargo look record is of the prewarm kind and is claimed by the same rename as a relink,
+    ///  so the kind is a parameter and one implementation serves both.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const takeOfKind = (workDir, id, kind) => claimOf(workDir, id, kind);
+    /// ```
+    pub(crate) fn take_of_kind(
+        work_dir: &Path,
+        id: &str,
+        kind: WorkKind,
+    ) -> Option<HeldRelinkClaim> {
+        return match claim_of(work_dir, id, kind, &ClaimTime::read()) {
             Ok(Some(claimed)) => Some(HeldRelinkClaim {
                 work_dir: work_dir.to_path_buf(),
                 id: String::from(id),
@@ -484,6 +503,26 @@ pub(crate) fn claim_of_a_service_that_ended(
     id: &str,
     address: &Bind,
 ) -> Option<HeldRelinkClaim> {
+    return claim_of_a_service_that_ended_of_kind(work_dir, id, address, WorkKind::Relink);
+}
+
+/// What:
+///  `claim_of_a_service_that_ended` for a record of `kind`,
+///  which a Cargo look record uses with the prewarm kind.
+/// Why:
+///  The claim is the queue's own record name and its kind is the record's own,
+///  so recovering a claim a dead service left takes the same kind the record was queued as.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimOfAServiceThatEndedOfKind = (workDir, id, address, kind) => { if (accepts(address)) return undefined; const path = findClaim(workDir, id); if (!path || !rename(path, pending(workDir, id))) return undefined; return HeldRelinkClaim.takeOfKind(workDir, id, kind); };
+/// ```
+pub(crate) fn claim_of_a_service_that_ended_of_kind(
+    work_dir: &Path,
+    id: &str,
+    address: &Bind,
+    kind: WorkKind,
+) -> Option<HeldRelinkClaim> {
     if accepts(address) {
         return None;
     }
@@ -491,5 +530,5 @@ pub(crate) fn claim_of_a_service_that_ended(
     if std::fs::rename(claimed.as_path(), pending_record(work_dir, id).as_path()).is_err() {
         return None;
     }
-    return HeldRelinkClaim::take(work_dir, id);
+    return HeldRelinkClaim::take_of_kind(work_dir, id, kind);
 }
