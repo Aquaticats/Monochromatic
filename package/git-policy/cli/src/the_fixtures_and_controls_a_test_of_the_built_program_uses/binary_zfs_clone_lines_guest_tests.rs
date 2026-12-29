@@ -535,7 +535,7 @@ fn holders_of(clone: &str) -> HolderFacts {
             .and_then(|name| return name.to_str())
             .and_then(|text| return text.parse().ok())
             .unwrap_or(0);
-        let process_words: String = String::new();
+        let process_words: String = format!("process {pid}");
         for mount in &holder.mounts {
             holders.push(NamespaceHold {
                 namespace: String::from(holder.namespace()),
@@ -551,7 +551,7 @@ fn holders_of(clone: &str) -> HolderFacts {
     // keeps that table apart because a local unmount is the first thing it asks.
     if !scan.own_mounts.is_empty() {
         let own_pid: u32 = std::process::id();
-        let own_process_words: String = String::new();
+        let own_process_words: String = format!("process {own_pid}");
         for mount in &scan.own_mounts {
             holders.push(NamespaceHold {
                 namespace: own_namespace
