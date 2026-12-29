@@ -142,7 +142,10 @@ struct Element {
 /// ```ts
 /// function elementAt(bytes: Uint8Array, at: number): Element
 /// ```
-fn element_at(der: &[u8], at: usize) -> Element {
+fn element_at(
+    der: &[u8],
+    at: usize,
+) -> Element {
     let tag: u8 = der[at];
     let first_length: u8 = der[at + 1];
     let (length, value): (usize, usize) = if first_length < 0x80 {
@@ -172,7 +175,10 @@ fn element_at(der: &[u8], at: usize) -> Element {
 /// ```ts
 /// function childrenOf(bytes: Uint8Array, parent: Element): Element[]
 /// ```
-fn children_of(der: &[u8], parent: Element) -> Vec<Element> {
+fn children_of(
+    der: &[u8],
+    parent: Element,
+) -> Vec<Element> {
     let mut children: Vec<Element> = Vec::new();
     let mut at: usize = parent.value;
     while at < parent.end {
@@ -242,7 +248,10 @@ fn subject_of(der: &[u8]) -> &[u8] {
 /// ```ts
 /// function keyIdentifierInExtension(bytes: Uint8Array, oid: Uint8Array): Uint8Array
 /// ```
-fn key_identifier_in_extension(der: &[u8], wanted_oid: &[u8]) -> Vec<u8> {
+fn key_identifier_in_extension(
+    der: &[u8],
+    wanted_oid: &[u8],
+) -> Vec<u8> {
     let children: Vec<Element> = tbs_children_of(der);
     let holder: Element = *children
         .iter()
