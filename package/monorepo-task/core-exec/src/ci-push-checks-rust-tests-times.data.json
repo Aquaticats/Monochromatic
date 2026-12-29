@@ -1,4 +1,5 @@
 {
+  "package/agent-wall/cli": 99519,
   "package/async-prompt/cli": 280113,
   "package/audio-file-facts/core-rust": 11780,
   "package/before-enter/cli": 232282,
@@ -57,15 +58,18 @@
   "package/music-player/sound-output-recovery": 2335,
   "package/music-player/truepeak-core": 50322,
   "package/music-player/truepeak-core.bench": 11464,
+  "package/mutation-test/cli-cargo-mutants": 32630,
   "package/nearest-vectors/core-rust": 3889,
-  "package/nested-wayland-session/cli": 84410,
+  "package/nested-wayland-session/cli": 112591,
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": 2673,
   "package/old-leftover-removal/core-rust": 4816,
   "package/opened-files/core-rust": 14696,
   "package/parallel-work-within-a-budget/core-rust": 13813,
   "package/pattern-for-the-whole-text/core-rust": 17769,
   "package/pnpm-shadow/cli": 83863,
-  "package/podman-shadow/cli": 27025,
+  "package/podman-shadow/cli": 114032,
+  "package/putting-a-hook-into-every-shell/core-rust": 10305,
+  "package/reading-a-shells-screen/core-rust": 8029,
   "package/rewrite-template/core-rust": 5244,
   "package/search-shadow/cli": 60902,
   "package/secret-store/cli": 189771,
@@ -86,5 +90,5 @@
   "package/windows-firewall/service-messages-rust": 8215,
   "package/xml-edit/core-rust": 4635,
   "package/xml-edit/core-rust.fuzz": 13638,
-  "package/zfs/request-to-openzfs-kernel-device": 122502
+  "package/zfs/request-to-openzfs-kernel-device": 211295
 }
