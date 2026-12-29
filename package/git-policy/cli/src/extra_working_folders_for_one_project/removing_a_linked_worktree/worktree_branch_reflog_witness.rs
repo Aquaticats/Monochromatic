@@ -42,15 +42,15 @@ fn line_skips_same_second(
     landing_move: Option<super::worktree_branch_reflog_tip_move::MergeMove<'_>>,
 ) -> bool {
     if skip_push
-        && let Some(at) = line.iter().position(|byte| return *byte == b'\t')
+        && let Some(at) = line
+            .iter()
+            .position(super::worktree_branch_reflog_tip_move::is_tab)
         && line.get(at + 1..) == Some(b"update by push".as_slice())
     {
         return true;
     }
     return match landing_move {
-        Some(skipped) => {
-            old == skipped.from.as_bytes() && next == skipped.to.as_bytes()
-        }
+        Some(skipped) => old == skipped.from.as_bytes() && next == skipped.to.as_bytes(),
         None => false,
     };
 }
@@ -94,8 +94,7 @@ pub(crate) fn witness_before_in_text(
             last_before = Some(value.to_owned());
         }
         if second_of_line == Some(second) {
-            let skipped: bool =
-                line_skips_same_second(line, old, next, skip_push, landing_move);
+            let skipped: bool = line_skips_same_second(line, old, next, skip_push, landing_move);
             if !skipped && let Ok(value) = std::str::from_utf8(next) {
                 same_second_values.push(value.to_owned());
             }

@@ -248,16 +248,8 @@ pub(crate) fn tip_origin(query: TipOriginQuery<'_>) -> Result<TipOrigin, String>
     if own_second.is_none() {
         let mut names: Vec<String> = Vec::new();
         names.extend(ties.iter().cloned());
-        names.extend(
-            cannot
-                .iter()
-                .map(|(name, _)| return short_branch_name(name.as_str()).to_owned()),
-        );
-        names.extend(
-            local_others
-                .iter()
-                .map(|(name, _)| return short_branch_name(name.as_str()).to_owned()),
-        );
+        names.extend(cannot.iter().map(short_name_of_cannot));
+        names.extend(local_others.iter().map(short_name_of_local));
         names.sort_unstable();
         names.dedup();
         if names.is_empty() {
@@ -293,10 +285,7 @@ pub(crate) fn tip_origin(query: TipOriginQuery<'_>) -> Result<TipOrigin, String>
         )));
     }
     if matches!(own, TipMove::Untimed) && !local_others.is_empty() {
-        let names: Vec<String> = local_others
-            .iter()
-            .map(|(name, _)| return short_branch_name(name.as_str()).to_owned())
-            .collect();
+        let names: Vec<String> = local_others.iter().map(short_name_of_local).collect();
         return Ok(TipOrigin::Keep(format!(
             "it cannot be told whether {own_short} or {} made this tip, because {own_short}'s reflog names it without a readable time, so the worktree stays",
             names.join(" and ")
@@ -339,11 +328,26 @@ pub(crate) enum TipOrigin {
     Keep(String),
 }
 
+/// The short name of one witness that cannot tell,
+/// for a person to read in a reason.
+fn short_name_of_cannot(one: &(String, String)) -> String {
+    return short_branch_name(one.0.as_str()).to_owned();
+}
+
+/// The short name of one other local branch,
+/// for a person to read in a reason.
+fn short_name_of_local(one: &(String, TipMove)) -> String {
+    return short_branch_name(one.0.as_str()).to_owned();
+}
+
 /// The short branch name of a full reference,
 /// for a person to read in a reason.
 fn short_branch_name(reference: &str) -> &str {
-    return reference
-        .strip_prefix("refs/heads/")
-        .or_else(|| return reference.strip_prefix("refs/remotes/"))
-        .unwrap_or(reference);
+    let Some(local) = reference.strip_prefix("refs/heads/") else {
+        let Some(remote) = reference.strip_prefix("refs/remotes/") else {
+            return reference;
+        };
+        return remote;
+    };
+    return local;
 }

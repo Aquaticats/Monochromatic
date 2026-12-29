@@ -196,9 +196,19 @@ pub(crate) fn candidates_landed_by_merge_with_reasons(
             kept_reason,
         });
     }
-    candidates
-        .sort_by(|left, right| return landed_candidate_order(&left.landing, &right.landing));
+    candidates.sort_by(landed_with_reason_order);
     return Ok(candidates);
+}
+
+/// What:
+///  Order two landed candidates by their reference name.
+/// Why:
+///  `sort_by` asks a named function rather than a closure this crate cannot keep.
+fn landed_with_reason_order(
+    left: &LandedWithReason,
+    right: &LandedWithReason,
+) -> std::cmp::Ordering {
+    return landed_candidate_order(&left.landing, &right.landing);
 }
 
 /// What:

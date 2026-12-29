@@ -79,10 +79,10 @@ impl<'a> HoldCache<'a> {
         if self.holding.is_none() {
             self.holding = Some(refs_holding(self.context, self.cwd, self.tip)?);
         }
-        return Ok(self
-            .holding
-            .as_ref()
-            .is_some_and(|refs| return refs.contains(reference)));
+        return Ok(match self.holding.as_ref() {
+            Some(refs) => refs.contains(reference),
+            None => false,
+        });
     }
 }
 
@@ -177,8 +177,7 @@ pub(crate) fn witness_verdict(query: WitnessQuery<'_, '_>) -> Result<WitnessVerd
             "the branch's reflog does not show when it moved onto the tip",
         )));
     };
-    let read: WitnessReflog =
-        lineage.witness_before(reference, second, skip_push, landing_move);
+    let read: WitnessReflog = lineage.witness_before(reference, second, skip_push, landing_move);
     let value: Option<String> = match read.before {
         WitnessBefore::NoReflog => {
             return Ok(WitnessVerdict::CannotTell(String::from(
@@ -193,12 +192,23 @@ pub(crate) fn witness_verdict(query: WitnessQuery<'_, '_>) -> Result<WitnessVerd
         WitnessBefore::NoBefore => None,
         WitnessBefore::Value(value) => Some(value),
     };
-    if let Some(value) = value
-        && value_holds_tip(context, cwd, tip, value.as_str())?
+    let before_value: Option<String> = value.clone();
+    let mut before_held: bool = false;
+    if let Some(value) = before_value.as_deref()
+        && value_holds_tip(context, cwd, tip, value)?
     {
+        before_held = true;
+    }
+    if before_held {
         return Ok(WitnessVerdict::HadFirst);
     }
-    for value in &read.same_second_values {
+    let mut same_second_values: Vec<String> = read.same_second_values;
+    same_second_values.sort_unstable();
+    same_second_values.dedup();
+    for value in &same_second_values {
+        if before_value.as_deref() == Some(value.as_str()) {
+            continue;
+        }
         if !value_holds_tip(context, cwd, tip, value.as_str())? {
             continue;
         }

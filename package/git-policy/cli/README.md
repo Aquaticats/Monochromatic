@@ -2413,6 +2413,13 @@ A landed worktree is removed provided all of these hold:
    because a merge of another branch brings every branch sitting on its commits along;
    a repository that keeps no reflog for that branch proves nothing about it,
    so its worktree is examined as it was before this rule;
+   whether the branch made that tip is decided once,
+   at the landing,
+   from the first second its own reflog moved onto the tip and from the destination branch and its remote-tracking branches:
+   a branch whose tip a destination or remote-tracking witness held first is passed over in silence,
+   with no record and no notice,
+   while a tie or a witness that cannot be read keeps the worktree with the reason in its kept record;
+   a branch that made its tip goes as any other landed one;
    [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
    lists the other reflog cases,
    among them a branch moved onto a commit another branch's reflog names;
@@ -2595,6 +2602,10 @@ and `doctor` lists every kept worktree that still stands with its reason each ti
 A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
 which also remembers its last kept notice so that state goes with the worktree,
 and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;
+a worktree kept because its tip's maker could not be told is never retried into a removal:
+it stays until a person removes it,
+its notice comes once,
+and `doctor` lists it with its reason and the command that removes it;
 an ordinary Git command never tries it again.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md` gives the sweep record,
 what a service killed while holding it leaves

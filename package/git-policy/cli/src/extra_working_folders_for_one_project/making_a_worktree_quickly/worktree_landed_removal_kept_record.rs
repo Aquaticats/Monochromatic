@@ -10,7 +10,9 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     LandedPlace,
     LandedSweep,
 };
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_others_still_build_on::a_branch_builds_on_tip;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_checkout_of_a_branch::checkout_of_branch;
 use std::path::PathBuf;
 
@@ -59,6 +61,85 @@ pub(super) struct TipKeptCandidate<'a> {
     pub(super) reason: &'a str,
     /// The branch this sweep's merge ran in.
     pub(super) sweep_destination: &'a str,
+}
+
+/// What:
+///  One landed candidate whose tip another branch still builds on.
+/// Why:
+///  One struct keeps the builder question under the argument limit.
+pub(super) struct BuilderKeptCandidate<'a> {
+    /// Where the sweep looks.
+    pub(super) place: &'a LandedPlace<'a>,
+    /// The worktree registration the candidate has.
+    pub(super) one: &'a RegisteredWorktree,
+    /// The branch the worktree holds.
+    pub(super) branch: String,
+    /// The commit the branch held when the merge landed it.
+    pub(super) tip: &'a str,
+    /// The branch the work landed on.
+    pub(super) destination: &'a str,
+    /// The commit the destination branch held when the work landed.
+    pub(super) landing_commit: Option<&'a str>,
+    /// The reflog judgment of this sweep.
+    pub(super) lineage: &'a Lineage<'a>,
+    /// The branches that finished on the destination.
+    pub(super) finished: &'a std::collections::HashSet<String>,
+    /// The branch this sweep's merge ran in.
+    pub(super) sweep_destination: &'a str,
+}
+
+/// What:
+///  Keep one candidate whose tip another branch still builds on.
+/// Why:
+///  The worktree stays with the builder named and its answer is the sweep's.
+pub(super) fn keep_candidate_for_a_builder(
+    candidate: BuilderKeptCandidate<'_>,
+    sweep: &mut LandedSweep,
+) -> Result<bool, String> {
+    let BuilderKeptCandidate {
+        place,
+        one,
+        branch,
+        tip,
+        destination,
+        landing_commit,
+        lineage,
+        finished,
+        sweep_destination,
+    } = candidate;
+    let built_on: Option<String> = a_branch_builds_on_tip(
+        place.context,
+        place.cwd,
+        lineage,
+        branch.as_str(),
+        tip,
+        sweep_destination,
+        finished,
+        landing_commit,
+    )?;
+    let Some(builder) = built_on else {
+        return Ok(false);
+    };
+    if destination != sweep_destination {
+        sweep
+            .landed_earlier_on
+            .insert(one.worktree.clone(), destination.to_owned());
+    }
+    let why: String = kept_for_a_builder(
+        place,
+        one,
+        branch.as_str(),
+        tip,
+        destination,
+        landing_commit,
+        builder.as_str(),
+    );
+    sweep.kept.push(KeptWorktree {
+        worktree: one.worktree.clone(),
+        branch,
+        why,
+    });
+    return Ok(true);
 }
 
 /// The words a kept-for-a-builder line carries,

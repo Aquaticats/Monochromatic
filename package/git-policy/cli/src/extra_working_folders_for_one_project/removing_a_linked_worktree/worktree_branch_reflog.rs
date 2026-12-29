@@ -93,6 +93,15 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// `Rc` shares one read reflog's bytes across the questions of one sweep.
+/// Why:
+///  A reflog of megabytes is read once and every question borrows the same bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared Buffer reference.
+/// ```
+use std::rc::Rc;
 /// What:
 ///  `SystemTime` is an instant a file's metadata carries as its modification time.
 /// Why:
@@ -152,8 +161,9 @@ enum ReflogText {
     /// as `read_plain_file_first_line` returned them.
     FirstLine(Vec<u8>),
     /// Every byte of the reflog,
-    /// as `read_plain_file` returned them.
-    Whole(Vec<u8>),
+    /// as `read_plain_file` returned them,
+    /// shared across the questions of one sweep.
+    Whole(Rc<Vec<u8>>),
 }
 
 /// What:
@@ -249,7 +259,7 @@ impl<'a> BranchReflogs<'a> {
             {
                 let oldest: &[u8] = match &knowledge.text {
                     ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
-                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.as_slice().split(is_line_end).next()?,
                 };
                 // What: `to_vec` copies the borrowed line into an owned list of bytes.
                 // Why:  the borrow of the remembered reflog ends before the caller reads the word.
@@ -327,33 +337,10 @@ impl<'a> BranchReflogs<'a> {
         commit: &str,
         merge_move: Option<MergeMove<'_>>,
     ) -> bool {
-        let path: PathBuf = self.path_of(reference);
-        let Some(stamp) = stamp_of(path.as_path()) else {
-            self.learnt.borrow_mut().remove(reference);
+        let Some(text) = self.whole_text(reference) else {
             return false;
         };
-        {
-            let learnt = self.learnt.borrow();
-            if let Some(knowledge) = learnt.get(reference)
-                && knowledge.stamp == stamp
-                && let ReflogText::Whole(text) = &knowledge.text
-            {
-                return moved_onto_in_text(text.as_slice(), commit, merge_move);
-            }
-        }
-        self.learnt.borrow_mut().remove(reference);
-        let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
-            return false;
-        };
-        let answer: bool = moved_onto_in_text(text.as_slice(), commit, merge_move);
-        self.learnt.borrow_mut().insert(
-            reference.to_owned(),
-            LearntReflog {
-                stamp,
-                text: ReflogText::Whole(text),
-            },
-        );
-        return answer;
+        return moved_onto_in_text(text.as_slice(), commit, merge_move);
     }
 
     /// What:
@@ -371,33 +358,10 @@ impl<'a> BranchReflogs<'a> {
         commit: &str,
         merge_move: Option<MergeMove<'_>>,
     ) -> TipMove {
-        let path: PathBuf = self.path_of(reference);
-        let Some(stamp) = stamp_of(path.as_path()) else {
-            self.learnt.borrow_mut().remove(reference);
+        let Some(text) = self.whole_text(reference) else {
             return TipMove::NoMove;
         };
-        {
-            let learnt = self.learnt.borrow();
-            if let Some(knowledge) = learnt.get(reference)
-                && knowledge.stamp == stamp
-                && let ReflogText::Whole(text) = &knowledge.text
-            {
-                return moved_onto_when_in_text(text.as_slice(), commit, merge_move);
-            }
-        }
-        self.learnt.borrow_mut().remove(reference);
-        let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
-            return TipMove::NoMove;
-        };
-        let answer: TipMove = moved_onto_when_in_text(text.as_slice(), commit, merge_move);
-        self.learnt.borrow_mut().insert(
-            reference.to_owned(),
-            LearntReflog {
-                stamp,
-                text: ReflogText::Whole(text),
-            },
-        );
-        return answer;
+        return moved_onto_when_in_text(text.as_slice(), commit, merge_move);
     }
 
     /// Whether `reference` has a readable reflog.
@@ -405,9 +369,10 @@ impl<'a> BranchReflogs<'a> {
         &self,
         reference: &str,
     ) -> bool {
-        return self
-            .whole_text(reference)
-            .is_some_and(|text| return !text.is_empty());
+        let Some(text) = self.whole_text(reference) else {
+            return false;
+        };
+        return !text.as_slice().is_empty();
     }
 
     /// What:
@@ -441,7 +406,7 @@ impl<'a> BranchReflogs<'a> {
     fn whole_text(
         &self,
         reference: &str,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<Rc<Vec<u8>>> {
         let path: PathBuf = self.path_of(reference);
         let Some(stamp) = stamp_of(path.as_path()) else {
             self.learnt.borrow_mut().remove(reference);
@@ -453,22 +418,22 @@ impl<'a> BranchReflogs<'a> {
                 && knowledge.stamp == stamp
                 && let ReflogText::Whole(text) = &knowledge.text
             {
-                return Some(text.clone());
+                return Some(Rc::clone(text));
             }
         }
         self.learnt.borrow_mut().remove(reference);
         let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
             return None;
         };
-        let shared: Vec<u8> = text.clone();
+        let shared: Rc<Vec<u8>> = Rc::new(text);
         self.learnt.borrow_mut().insert(
             reference.to_owned(),
             LearntReflog {
                 stamp,
-                text: ReflogText::Whole(shared),
+                text: ReflogText::Whole(Rc::clone(&shared)),
             },
         );
-        return Some(text);
+        return Some(shared);
     }
 }
 

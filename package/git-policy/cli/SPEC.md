@@ -4533,6 +4533,34 @@ A retried worktree that stays is said to have landed there earlier,
 with what holds now,
 such as that its branch has moved or that the destination no longer contains its tip,
 unless it stays for the reason its last printed notice already gave.
+Whether a landed branch made its own tip is asked once,
+at the landing.
+Its own first reflog move onto the tip is at second s.
+The destination branch and each `refs/remotes/<remote>/<destination>` are asked whether they held the tip before s,
+by the new value of their last reflog line before s or the old value of their oldest line when none stands before s;
+the tip equal to that value or an ancestor of it proves the witness held it first and the branch is passed over in silence,
+while a later value is no evidence.
+A remote-tracking line in second s whose new value is the tip or holds it is no evidence against the branch only when its message is exactly `update by push`.
+The destination's own line in second s that is this landing is skipped,
+and another destination line onto the tip in that second is a tie.
+Each other local branch that landed is asked for a line onto exactly the tip:
+before s proves the tip taken,
+in s is a tie,
+and later is no evidence.
+Local branches' messages are never read.
+A witness that holds the tip now without a readable reflog,
+or a branch whose own move onto the tip has no readable time while a witness names it,
+cannot be told.
+A proven taker is passed over in silence,
+with no record,
+notice or doctor line;
+a tie or an untellable maker keeps the worktree with the reason in its kept record;
+a maker is a candidate like any other.
+A record without that reason was decided as made and is retried as today;
+a record with it is never retried into a removal,
+so the worktree stays until a person removes it,
+the notice comes once,
+and doctor lists it with its reason and its removal command.
 
 A worktree whose branch a merge landed is removed by those same routes,
 except that the lines of `FETCH_HEAD` proven to come from a network remote
@@ -4832,7 +4860,8 @@ the source branch and the tip the merge landed,
 the commit the destination branch held when the landing finished,
 and the checkout of the destination branch as it stood then,
 which this release finds again at every look and an earlier release compares with.
-It also holds the last kept-worktree notice of that worktree:
+It also holds the tip-kept reason when the worktree was kept because its tip's maker could not be told,
+and the last kept-worktree notice of that worktree:
 its branch,
 its reason,
 its meaning without the changing parts,

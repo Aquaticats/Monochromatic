@@ -70,7 +70,7 @@ pub(crate) fn moved_onto_when_in_text(
 /// The Unix second of a reflog line's committer time,
 /// or nothing when the line has no such field.
 pub(super) fn reflog_line_second(line: &[u8]) -> Option<i64> {
-    let before_message: &[u8] = match line.iter().position(|byte| return *byte == b'\t') {
+    let before_message: &[u8] = match line.iter().position(is_tab) {
         Some(at) => line.get(..at)?,
         None => line,
     };
@@ -92,6 +92,11 @@ pub(super) fn reflog_line_second(line: &[u8]) -> Option<i64> {
 ///  Git writes the name with as many zeros as the repository's hash is wide.
 pub(super) fn is_no_commit(field: &[u8]) -> bool {
     return !field.is_empty() && field.iter().all(is_zero);
+}
+
+/// Whether the byte is the tab that ends a reflog line's fields.
+pub(super) fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
 }
 
 /// Whether the byte is the zero a null object name is made of.
