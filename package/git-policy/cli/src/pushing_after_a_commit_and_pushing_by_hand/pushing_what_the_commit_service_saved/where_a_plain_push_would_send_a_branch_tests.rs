@@ -245,8 +245,9 @@ fn a_branch_following_another_name_on_another_remote_has_no_push_destination() {
         &["config", "branch.feature.merge", "refs/heads/main"],
     );
     let context = push_git(&root);
-    let named: NamedPush = named_push(&context, "refs/heads/feature").expect("the settings read");
-    match &named {
+    let skipped_named: NamedPush =
+        named_push(&context, "refs/heads/feature").expect("the settings read");
+    match &skipped_named {
         NamedPush::Skip(note) => {
             for needle in [
                 "upstream",
@@ -265,29 +266,30 @@ fn a_branch_following_another_name_on_another_remote_has_no_push_destination() {
         None,
         "the reconcile has no destination to fetch from"
     );
-    let settings = read_push_settings(&context, "refs/heads/feature")
+    let skipped_settings = read_push_settings(&context, "refs/heads/feature")
         .expect("the settings read")
         .expect("the branch has settings");
     assert_eq!(
-        tracking_ref_of_push("refs/heads/feature", &settings),
+        tracking_ref_of_push("refs/heads/feature", &skipped_settings),
         None,
         "publication, held pushes and blocked commits ask about no destination"
     );
     git(&root, &["config", "branch.feature.pushRemote", "origin"]);
-    let named: NamedPush = named_push(&context, "refs/heads/feature").expect("the settings read");
+    let chosen_named: NamedPush =
+        named_push(&context, "refs/heads/feature").expect("the settings read");
     assert_eq!(
-        named,
+        chosen_named,
         NamedPush::Push {
             remote: String::from("origin"),
             targets: vec![String::from("refs/heads/feature")],
         },
         "a push remote chosen by the person receives the branch under its own name"
     );
-    let settings = read_push_settings(&context, "refs/heads/feature")
+    let chosen_settings = read_push_settings(&context, "refs/heads/feature")
         .expect("the settings read")
         .expect("the branch has settings");
     assert_eq!(
-        tracking_ref_of_push("refs/heads/feature", &settings),
+        tracking_ref_of_push("refs/heads/feature", &chosen_settings),
         Some(String::from("origin/feature")),
         "the destination tracking reference follows the chosen push remote"
     );
