@@ -25,8 +25,14 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     identity_at,
     identity_of,
 };
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
+    open_directory_at,
+    open_root,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_keep_the_writers_move::set_aside_one;
+use crate::extra_working_folders_for_one_project::reading_the_ignored_files_and_stage_containers_standing_in_the_tree::worktree_landed_ignored_kept_trash_files::written_trash_files;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -1233,6 +1239,74 @@ fn a_repeated_leave_out_reopens_the_kept_trash_and_continues_behind_its_entries(
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     assert_eq!(trashes, vec![opened.name.clone()], "one trash stands");
+    remove(root.as_path());
+}
+
+/// Move one writer's file into the stage's trash the way the fill sets it aside.
+/// Why:
+///  The control builds the order written,
+/// left out,
+/// written through the same move the add uses,
+///  so the manifest records the indices a real add records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setAsideOne({ trash, manifest }, chain, stage, 'writer.txt');
+/// ```
+fn move_one_writers_file(
+    stage: &Path,
+    manifest: &mut TrashManifest,
+    path: &[u8],
+) {
+    let root: std::fs::File = open_root(stage).expect("the stage root opens");
+    let claude: std::fs::File =
+        open_directory_at(&root, std::ffi::OsStr::new(".claude")).expect("the claude folder");
+    let parent: std::fs::File = open_directory_at(&claude, std::ffi::OsStr::new("cli-git-trash"))
+        .expect("the trash parent");
+    let trash: std::fs::File = open_directory_at(&parent, std::ffi::OsStr::new(manifest.name.as_str()))
+        .expect("the trash");
+    let mut chain: DirectoryChain<'_> = DirectoryChain::new(&root).expect("the stage is walked");
+    assert!(
+        set_aside_one((&trash, manifest), &mut chain, stage, path)
+            .expect("the writer's file moves into the trash")
+    );
+}
+
+/// What:
+///  Written,
+///  left out,
+///  written keeps both written entries named and the leave-out unnamed
+///  when a repeated add reuses its trash.
+/// Why:
+///  The repeated leave-out counts its entry behind the writer's file;
+///  a count from the end would name the leave-out and miss the first writer's file.
+#[test]
+fn a_written_entry_stays_named_after_a_repeated_leave_out_sits_behind_it() {
+    let root: PathBuf = fixture("trash-written-leave-written");
+    let (stage, source): (PathBuf, SnapshotSource) =
+        a_main_stage_with_a_cache(root.as_path(), "stage");
+    let first: Pruned = prune_snapshot(stage.as_path(), &source).expect("the leave-out runs");
+    let mut manifest: TrashManifest =
+        write_the_kept_manifest(stage.as_path(), &first.trash.expect("a trash was made"));
+    put(stage.as_path(), "writer-one.txt", b"first writer\n");
+    move_one_writers_file(stage.as_path(), &mut manifest, b"writer-one.txt");
+    put(stage.as_path(), "pkg2/.cache/other", b"second\n");
+    let second: Pruned =
+        prune_snapshot(stage.as_path(), &source).expect("the repeated leave-out runs");
+    let mut found: TrashManifest = second.trash.expect("the same trash goes on");
+    put(stage.as_path(), "writer-two.txt", b"second writer\n");
+    move_one_writers_file(stage.as_path(), &mut found, b"writer-two.txt");
+    let named: Vec<String> =
+        written_trash_files(stage.as_path()).expect("the trash's own manifest is read");
+    let trash: String = format!("{TRASH_PARENT}/{}", found.name);
+    assert_eq!(
+        named,
+        vec![
+            format!("{trash}/{}", entry_name(1)),
+            format!("{trash}/{}", entry_name(3)),
+        ],
+        "only the two written entries are named"
+    );
     remove(root.as_path());
 }
 

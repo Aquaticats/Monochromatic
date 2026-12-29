@@ -85,20 +85,36 @@ fn a_name_or_an_identity_that_is_not_one_is_refused() {
     }
 }
 
-/// A manifest whose add set a path aside during the fill carries how many trailing entries are its writers'.
+/// A manifest whose add set paths aside during the fill records the written entries by their indices.
 #[test]
-fn a_manifest_with_a_writer_count_decodes() {
+fn written_entries_are_recorded_by_their_indices() {
     let name: String = "56".repeat(20);
     let text: String = format!(
-        "k{};{};{};i1;w1",
+        "k{};{};{};{};{};w0,3",
         identity(31).encode(),
         identity(32).encode(),
-        identity(33).encode()
+        identity(33).encode(),
+        identity(34).encode(),
+        identity(35).encode()
     );
+    let manifest: TrashManifest = TrashManifest::decode(name.as_str(), text.as_str())
+        .expect("the manifest carries the indices of its written entries");
     assert!(
-        TrashManifest::decode(name.as_str(), text.as_str()).is_ok(),
-        "the manifest carries a writer count"
+        manifest.encode().as_str().contains(";w0,3"),
+        "the indices travel back out in order: {}",
+        manifest.encode()
     );
+    for bad in [
+        format!("k{};{};{};{};{};w0,", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
+        format!("k{};{};{};{};{};w0,5", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
+        format!("k{};{};{};{};{};w", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
+        format!("k{};{};{};{};{};w0;w1", identity(31).encode(), identity(32).encode(), identity(33).encode(), identity(34).encode(), identity(35).encode()),
+    ] {
+        assert!(
+            TrashManifest::decode(name.as_str(), bad.as_str()).is_err(),
+            "a damaged written list is refused: {bad}"
+        );
+    }
 }
 
 /// Each move gets its own name,

@@ -198,13 +198,63 @@ fn a_writer_file_in_a_kept_trash_is_named_and_its_leave_outs_are_not() {
     remove(root.as_path());
 }
 
-/// What:
-///  A manifest from before the writer count counts every entry past its inherited prefix as work.
+/// Plant a kept trash of three entries where the indices in `written` hold a writer's file
+/// and the others are leave-out folders,
+/// and answer the trash's folder.
 /// Why:
-///  Such a manifest cannot say which entry a writer made,
-///  and keeping the worktree on a leave-out costs one removal while deleting a writer's file loses it.
+///  The record names written entries by their index,
+///  so a leave-out between two writers must not shift which entries are named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trash = plantTrashWithWrittenEntries(worktree, name, [0, 2]); // w0,2
+/// ```
+fn plant_trash_with_written_entries(
+    worktree: &Path,
+    name: &str,
+    written: &[usize],
+) -> PathBuf {
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(name);
+    let mut entries: Vec<ObjectId> = Vec::new();
+    for index in 0..3 {
+        let entry: PathBuf = trash.join(entry_name(index));
+        if written.contains(&index) {
+            std::fs::write(entry.as_path(), b"a writer's line\n").expect("a writer's file");
+        } else {
+            std::fs::create_dir_all(entry.join("payload").as_path()).expect("a set-aside folder");
+            std::fs::write(entry.join("payload/taken"), b"set aside\n").expect("a set-aside file");
+        }
+        entries.push(identity_of_path(entry.as_path()));
+    }
+    let listed: String = written
+        .iter()
+        .map(usize::to_string)
+        .collect::<Vec<String>>()
+        .join(",");
+    let manifest_text: String = format!(
+        "k{};{};{};{};w{}",
+        identity_of_path(trash.as_path()).encode(),
+        entries[0].encode(),
+        entries[1].encode(),
+        entries[2].encode(),
+        listed
+    );
+    std::fs::write(
+        trash.join(MANIFEST_FILE_NAME).as_path(),
+        manifest_text.as_bytes(),
+    )
+    .expect("the trash's manifest");
+    return trash;
+}
+
+/// What:
+///  A manifest from before the written record holds nobody's file and names no entry.
+/// Why:
+///  0.6.1-alpha.150 never set a writer's file aside,
+///  so every entry of its manifest is the add's own leave-out or old trash;
+///  naming all of them kept every pre-update worktree forever.
 #[test]
-fn an_old_manifest_without_the_writer_count_keeps_every_non_inherited_entry() {
+fn an_old_manifest_without_the_written_record_holds_nobody_s_file() {
     let ignored: Ignored =
         a_repository_with_a_kept_trash_worktree("ignored-kept-trash-old-manifest");
     let root: PathBuf = ignored
@@ -215,15 +265,20 @@ fn an_old_manifest_without_the_writer_count_keeps_every_non_inherited_entry() {
     let name: String = "cd".repeat(20);
     let trash: PathBuf = ignored.worktree.join(TRASH_PARENT).join(name.as_str());
     let inherited: PathBuf = trash.join(entry_name(0));
-    let maybe_writer: PathBuf = trash.join(entry_name(1));
+    let first_leave_out: PathBuf = trash.join(entry_name(1));
+    let second_leave_out: PathBuf = trash.join(entry_name(2));
     std::fs::create_dir_all(inherited.join("payload").as_path()).expect("the inherited entry");
     std::fs::write(inherited.join("payload/taken"), b"old trash\n").expect("the inherited file");
-    std::fs::write(maybe_writer.as_path(), b"a writer's line\n").expect("the other entry");
+    std::fs::create_dir_all(first_leave_out.join("payload").as_path()).expect("the first leave-out");
+    std::fs::write(first_leave_out.join("payload/taken"), b"cache\n").expect("the cache file");
+    std::fs::create_dir_all(second_leave_out.join("payload").as_path()).expect("the second leave-out");
+    std::fs::write(second_leave_out.join("payload/taken"), b"cache\n").expect("the cache file");
     let manifest_text: String = format!(
-        "k{};{};{};i1",
+        "k{};{};{};{};i1",
         identity_of_path(trash.as_path()).encode(),
         identity_of_path(inherited.as_path()).encode(),
-        identity_of_path(maybe_writer.as_path()).encode(),
+        identity_of_path(first_leave_out.as_path()).encode(),
+        identity_of_path(second_leave_out.as_path()).encode(),
     );
     std::fs::write(
         trash.join(MANIFEST_FILE_NAME).as_path(),
@@ -238,13 +293,86 @@ fn an_old_manifest_without_the_writer_count_keeps_every_non_inherited_entry() {
         &NoSnapshot,
     )
     .expect("the ignored files can be asked of Git");
-    assert_eq!(
-        alone.count, 1,
-        "the entry past the inherited prefix is kept: {alone:?}"
+    assert!(
+        alone.is_empty(),
+        "an old manifest keeps nothing: {alone:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Written,
+///  left out,
+///  written names exactly the two written entries.
+/// Why:
+///  A repeated add keeps its trash and counts leave-outs behind the writer's file,
+///  so a count of the last entries would name the leave-out and miss the first writer.
+#[test]
+fn written_left_out_written_names_exactly_the_two_written_ones() {
+    let ignored: Ignored =
+        a_repository_with_a_kept_trash_worktree("ignored-kept-trash-written-index-out");
+    let root: PathBuf = ignored
+        .main
+        .parent()
+        .expect("the fixture root")
+        .to_path_buf();
+    let name: String = "ef".repeat(20);
+    plant_trash_with_written_entries(ignored.worktree.as_path(), name.as_str(), &[0, 2]);
+    let alone: AloneHere = ignored_entries_alone_here(
+        &git_context(),
+        ignored.worktree.as_path(),
+        ignored.admin.as_path(),
+        Some(ignored.main.as_path()),
+        &NoSnapshot,
+    )
+    .expect("the ignored files can be asked of Git");
+    assert_eq!(alone.count, 2, "exactly two written entries stand: {alone:?}");
+    assert!(
+        alone.shown[0].ends_with(format!("{TRASH_PARENT}/{name}/{}", entry_name(0)).as_str())
+            && alone.shown[1].ends_with(format!("{TRASH_PARENT}/{name}/{}", entry_name(2)).as_str()),
+        "the two written entries are named: {alone:?}"
     );
     assert!(
-        alone.shown[0].ends_with(entry_name(1).as_str()),
-        "the non-inherited entry is named: {alone:?}"
+        !alone.list().contains(&entry_name(1)),
+        "the leave-out entry is not named: {alone:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A trash folder whose manifest cannot be read names no entry and keeps nothing.
+/// Why:
+///  The sweep treated an unreadable trash as an ignored directory before the written record existed,
+///  and a damaged or missing manifest still proves nothing;
+///  the unaccounted-trash notice names the folder to the person,
+///  not its look here.
+#[test]
+fn a_trash_folder_with_an_unreadable_manifest_keeps_nothing() {
+    let ignored: Ignored =
+        a_repository_with_a_kept_trash_worktree("ignored-kept-trash-unreadable-manifest");
+    let root: PathBuf = ignored
+        .main
+        .parent()
+        .expect("the fixture root")
+        .to_path_buf();
+    let name: String = "ac".repeat(20);
+    let trash: PathBuf = plant_kept_trash(ignored.worktree.as_path(), name.as_str(), ";w2");
+    std::fs::write(
+        trash.join(MANIFEST_FILE_NAME).as_path(),
+        b"a manifest this reader cannot decode\n",
+    )
+    .expect("the damaged manifest");
+    let alone: AloneHere = ignored_entries_alone_here(
+        &git_context(),
+        ignored.worktree.as_path(),
+        ignored.admin.as_path(),
+        Some(ignored.main.as_path()),
+        &NoSnapshot,
+    )
+    .expect("the ignored files can be asked of Git");
+    assert!(
+        alone.is_empty(),
+        "an unreadable manifest keeps nothing: {alone:?}"
     );
     remove(root.as_path());
 }
