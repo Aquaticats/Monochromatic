@@ -19341,11 +19341,21 @@ and the upstream a push follows comes from that one read.
   `simple` on the tracked remote,
   and the setting left unset,
   use `refs/heads/<name>` as well,
-  even when the one `branch.<name>.merge` value names a branch of another name;
+  even when the one `branch.<name>.merge` value names a branch of another name,
+  when the push remote was chosen by the person (`branch.<name>.pushRemote` or `remote.pushDefault`)
+  or when the remote the branch follows is `origin`;
   the branch goes to its own name on the push remote,
   never to the branch it tracks,
   and the service passes no `--set-upstream`,
   so `branch.<name>.remote` and `branch.<name>.merge` stay as the person wrote them.
+  In every other case it is a skip,
+  with a note that names the remote,
+  says the commit was not sent,
+  gives the command that sends it to `origin` when there is one,
+  and names the setting that makes a choice permanent.
+  A branch that follows a branch of its own name,
+  a branch that follows nothing,
+  and the other values of `push.default` keep their answers.
   That is the owner's answer of 2026-12-29
   ([doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md](../../../doc/decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md),
   "Push under its own name"):

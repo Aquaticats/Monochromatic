@@ -23,6 +23,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 // ```
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// What:
 ///  The names a landed worktree's folder holds when a removal that did not finish left it:
@@ -536,4 +537,81 @@ fn a_folder_of_other_kinds_records_costs_one_read() {
         others.len(),
         "every other kind's record stands where it was"
     );
+}
+
+/// What:
+///  The sentence about a plain folder a failed removal left names the folder and its own reason,
+///  without calling every failure an entry that could not be deleted or saying nothing in it belongs to the worktree.
+/// Why:
+///  A failure can be any reason the service gave,
+///  and the folder at the hidden name may hold the worktree's files or another person's replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = theFoldersAFailedRemovalLeft(common).said[0];
+/// expect(line).toContain(reason); expect(line).not.toContain('an entry in it could not be deleted');
+/// expect(line).not.toContain('Nothing else in it belongs to the worktree');
+/// ```
+#[test]
+fn a_plain_folders_failed_record_names_its_own_reason_and_claims_no_entry_failed() {
+    let root: PathBuf = fixture("a-plain-failed-removal-words");
+    let common_dir: PathBuf = root.join("common");
+    let parent_path: PathBuf = root.join("worktrees");
+    std::fs::create_dir_all(common_dir.as_path()).expect("common");
+    std::fs::create_dir_all(parent_path.as_path()).expect("the worktrees folder");
+    let item: WorkItem = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_plain_folder_hand_over::plain_folder_item(
+        common_dir.as_path(),
+        parent_path.as_path(),
+        &crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: 1,
+            inode: 2,
+            birth: Some((1, 2)),
+        },
+    )
+    .expect("a plain folder item");
+    let target: PathBuf = PathBuf::from(item.parent.as_str());
+    std::fs::create_dir_all(target.as_path()).expect("the hidden folder the removal left");
+    let kept: PathBuf = target.join("kept.txt");
+    std::fs::write(kept.as_path(), b"the worktree's file\n").expect("a file of the folder");
+    let reason: &str = "the folder is not the one the record names";
+    let failed: PathBuf = state_directory(work_directory(common_dir.as_path()).as_path(), FAILED)
+        .join(item.id().as_str());
+    std::fs::create_dir_all(failed.parent().expect("the failed state folder"))
+        .expect("the failed state folder");
+    write_private_file_unsynced(
+        failed.as_path(),
+        item.encode_failed(reason, "2026-12-29T00:00:00.000Z")
+            .as_bytes(),
+    )
+    .expect("the failed record of the plain folder");
+    let (answered, said): (TheStepsAnswer, Vec<String>) =
+        a_command_that_says_its_lines(common_dir.as_path());
+    assert_eq!(
+        answered.taken, 1,
+        "the failed record is taken with its sentence"
+    );
+    assert_eq!(said.len(), 1, "one sentence is said about it: {said:?}");
+    let line: &str = said[0].as_str();
+    assert!(
+        line.contains(target.display().to_string().as_str()),
+        "the sentence names the folder: {line}"
+    );
+    assert!(
+        line.contains(reason),
+        "the sentence carries the failure's own reason: {line}"
+    );
+    assert!(
+        line.contains("deletion failed"),
+        "the sentence says the deletion failed: {line}"
+    );
+    assert!(
+        !line.contains("an entry in it could not be deleted"),
+        "the sentence does not name an entry failure for every reason: {line}"
+    );
+    assert!(
+        !line.contains("Nothing else in it belongs to the worktree"),
+        "the sentence does not say the folder holds another person's files: {line}"
+    );
+    assert!(kept.is_file(), "nothing in the folder was deleted");
+    remove(root.as_path());
 }

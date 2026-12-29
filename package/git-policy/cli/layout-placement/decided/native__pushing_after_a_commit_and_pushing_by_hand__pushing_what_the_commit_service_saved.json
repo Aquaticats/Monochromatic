@@ -16,5 +16,17 @@
     "folder": "pushing_what_the_commit_service_saved",
     "file": "push_failure_notices_shown_by_a_command",
     "why": "It reads both notice folders for one command and asks once whether a record's commit a remote-tracking reference already contains."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/auto_push_destination_config_values.rs": {
+    "crate": "cli",
+    "folder": "pushing_what_the_commit_service_saved",
+    "file": "auto_push_destination_config_values",
+    "why": "It reads the last and every value of a configuration key from either listing face, so the two settings readers answer the same."
+  },
+  "native/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/auto_push_destination_by_followed_branch.rs": {
+    "crate": "cli",
+    "folder": "pushing_what_the_commit_service_saved",
+    "file": "auto_push_destination_by_followed_branch",
+    "why": "It decides the simple-push skip for a branch following another name on an unchosen remote, and words its note, for the push and every destination reader."
   }
 }

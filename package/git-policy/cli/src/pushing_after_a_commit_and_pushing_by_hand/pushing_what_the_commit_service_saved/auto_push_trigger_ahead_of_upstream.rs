@@ -22,7 +22,7 @@
 /// and the destination those settings name.
 use super::auto_push_destination_by_push_default::{
     destination_of,
-    left_out_for_the_remote_default_branch,
+    left_out_for_a_simple_push,
 };
 use super::auto_push_destination_settings::{
     PushSettings,
@@ -221,7 +221,7 @@ fn destination_tip(
     // ```ts
     // const destinationTracking = destinationOf(branchRef, settings) && trackingRef(listed, destination.remote, destination.mergeRef);
     // ```
-    if left_out_for_the_remote_default_branch(watch.branch_ref(), &settings) {
+    if left_out_for_a_simple_push(watch.branch_ref(), &settings) {
         return Ok(None);
     }
     if let Some(destination) = destination_of(watch.branch_ref(), &settings)

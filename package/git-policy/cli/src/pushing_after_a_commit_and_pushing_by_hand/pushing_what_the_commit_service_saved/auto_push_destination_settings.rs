@@ -22,6 +22,14 @@
 //! upstreamOf(settings): string | undefined;
 //! ```
 
+/// Import the value readers both listing faces share.
+use super::auto_push_destination_config_values::{
+    last_listed_entry,
+    last_of,
+    listed_bool,
+    listed_values,
+    values_of,
+};
 /// Import the configuration listing and the lookup that answers whether a key is true.
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::{
     ConfigSnapshot,
@@ -38,8 +46,6 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 /// Import the in-process configuration listing a branch's settings can come from too.
 use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::merged_configuration_listing::ListedEntry;
-/// Import Git's own boolean spelling for a configured mirror.
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_bool;
 /// Import the owned OS strings a query's arguments are made of.
 use std::ffi::OsString;
 
@@ -105,6 +111,12 @@ pub(crate) struct PushSettings {
     /// or `.` for a branch tracked on a local branch,
     /// where those name none.
     pub(crate) push_remote: String,
+    /// Whether the person chose the push remote with `branch.<name>.pushRemote` or `remote.pushDefault`,
+    /// rather than it falling back to the tracked remote or `origin`.
+    pub(super) push_remote_set_by_person: bool,
+    /// Whether the repository holds an `origin` remote,
+    /// which the note for a branch following another name offers as a place to push.
+    pub(super) holds_origin: bool,
     /// `branch.<name>.remote`,
     /// empty when unset.
     pub(crate) tracked_remote: String,
@@ -132,31 +144,6 @@ pub(crate) struct PushSettings {
 /// ```
 pub(crate) fn argv(parts: &[&str]) -> Vec<OsString> {
     return parts.iter().map(OsString::from).collect();
-}
-
-/// Every value of `key` in the snapshot,
-/// in listing order;
-/// a key written without `=` reads as an empty value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// snapshot.entries.filter((entry) => entry.key === key).map((entry) => entry.value ?? '')
-/// ```
-fn values_of(
-    snapshot: &ConfigSnapshot,
-    key: &str,
-) -> Vec<String> {
-    let mut values: Vec<String> = Vec::new();
-    for entry in snapshot.entries() {
-        if entry.key != key {
-            continue;
-        }
-        values.push(match entry.value.as_deref() {
-            Some(bytes) => String::from_utf8_lossy(bytes).into_owned(),
-            None => String::new(),
-        });
-    }
-    return values;
 }
 
 /// The name Git falls back to for a branch whose remote it cannot find one from,
@@ -196,20 +183,6 @@ pub(super) fn push_remote_of(
         return String::from(THE_REMOTE_GIT_FALLS_BACK_TO);
     }
     return String::new();
-}
-
-/// The last value of `key`,
-/// empty when it is not set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// valuesOf(snapshot, key).at(-1) ?? ''
-/// ```
-fn last_of(
-    snapshot: &ConfigSnapshot,
-    key: &str,
-) -> String {
-    return values_of(snapshot, key).pop().unwrap_or_default();
 }
 
 ///  The remote-tracking reference the branch's pushes update,
@@ -443,13 +416,18 @@ pub(super) fn push_settings_from_listed(
     name: &str,
 ) -> PushSettings {
     let tracked_remote = last_listed_entry(listed, &format!("branch.{name}.remote"));
+    let branch_push_remote = last_listed_entry(listed, &format!("branch.{name}.pushremote"));
+    let push_default_remote = last_listed_entry(listed, "remote.pushdefault");
+    let push_remote_set_by_person =
+        !branch_push_remote.is_empty() || !push_default_remote.is_empty();
+    let holds_origin: bool = listed.iter().any(is_the_address_of_origin);
     let push_remote = push_remote_of(
         [
-            last_listed_entry(listed, &format!("branch.{name}.pushremote")),
-            last_listed_entry(listed, "remote.pushdefault"),
+            branch_push_remote,
+            push_default_remote,
             tracked_remote.clone(),
         ],
-        listed.iter().any(is_the_address_of_origin),
+        holds_origin,
     );
     // What:     Everything keyed by the push remote is read only where there is one to key it by.
     // Why:      A reachable push remote owns the refspecs and mirror; another branch's do not apply.
@@ -472,6 +450,8 @@ pub(super) fn push_settings_from_listed(
         merges: listed_values(listed, &format!("branch.{name}.merge")),
         mode: last_listed_entry(listed, "push.default"),
         push_remote,
+        push_remote_set_by_person,
+        holds_origin,
         tracked_remote,
         remote_default_branch: None,
     };
@@ -491,13 +471,18 @@ fn push_settings_from_snapshot(
     name: &str,
 ) -> PushSettings {
     let tracked_remote = last_of(snapshot, &format!("branch.{name}.remote"));
+    let branch_push_remote = last_of(snapshot, &format!("branch.{name}.pushremote"));
+    let push_default_remote = last_of(snapshot, "remote.pushdefault");
+    let push_remote_set_by_person =
+        !branch_push_remote.is_empty() || !push_default_remote.is_empty();
+    let holds_origin: bool = !values_of(snapshot, "remote.origin.url").is_empty();
     let push_remote = push_remote_of(
         [
-            last_of(snapshot, &format!("branch.{name}.pushremote")),
-            last_of(snapshot, "remote.pushdefault"),
+            branch_push_remote,
+            push_default_remote,
             tracked_remote.clone(),
         ],
-        !values_of(snapshot, "remote.origin.url").is_empty(),
+        holds_origin,
     );
     // What:     Everything keyed by the push remote is read only where there is one to key it by,
     //           so a branch with none holds no refspecs and no mirror and says so through `names_a_remote`.
@@ -525,6 +510,8 @@ fn push_settings_from_snapshot(
         merges: values_of(snapshot, &format!("branch.{name}.merge")),
         mode: last_of(snapshot, "push.default"),
         push_remote,
+        push_remote_set_by_person,
+        holds_origin,
         tracked_remote,
         remote_default_branch: None,
     };
@@ -541,75 +528,6 @@ fn push_settings_from_snapshot(
 /// ```
 pub(super) fn is_the_address_of_origin(item: &ListedEntry) -> bool {
     return item.entry.key == "remote.origin.url";
-}
-
-/// What:
-///  Every value of `key` in an in-process listing,
-///  in order.
-/// Why:
-///   The settings need every value of a multi-valued key,
-///  as `values_of` reads them from a snapshot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// listedValues(listed, key); // string[]
-/// ```
-fn listed_values(
-    listed: &[ListedEntry],
-    key: &str,
-) -> Vec<String> {
-    let mut values: Vec<String> = Vec::new();
-    for item in listed {
-        if item.entry.key != key {
-            continue;
-        }
-        values.push(match item.entry.value.as_deref() {
-            Some(bytes) => String::from_utf8_lossy(bytes).into_owned(),
-            None => String::new(),
-        });
-    }
-    return values;
-}
-
-/// What:
-///  The last value of `key` in an in-process listing,
-///  empty when absent.
-/// Why:
-///   Git uses the last value of a key,
-///  as `last_of` reads it from a snapshot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// listedValues(listed, key).at(-1) ?? ''
-/// ```
-fn last_listed_entry(
-    listed: &[ListedEntry],
-    key: &str,
-) -> String {
-    return listed_values(listed, key).pop().unwrap_or_default();
-}
-
-/// What:
-///  Whether the last value of `key` in an in-process listing is true.
-/// Why:
-///   A mirror remote is read with Git's own boolean spelling,
-///  as `bool_value` reads it from a snapshot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseBool(lastValue(listed, key)) === true
-/// ```
-fn listed_bool(
-    listed: &[ListedEntry],
-    key: &str,
-) -> bool {
-    let mut found: Option<Option<&[u8]>> = None;
-    for item in listed {
-        if item.entry.key == key {
-            found = Some(item.entry.value.as_deref());
-        }
-    }
-    return matches!(found, Some(value) if parse_bool(value) == Some(true));
 }
 
 /// What:
