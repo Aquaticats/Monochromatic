@@ -162,18 +162,15 @@ fn the_moment_the_records_carry() -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = completeTheBoundClonesRemoval(commonDir, slot, cancelling);
+/// const answer = completeTheBoundClonesRemoval(commonDir, slot, cancelling, beforeRemoval);
 /// ```
-fn the_check_that_always_passes() -> Result<(), String> {
-    return Ok(());
-}
-
 pub fn complete_the_bound_clones_removal(
     common_dir: &Path,
     slot: &str,
     cancelling: &dyn TheRemovalCancelling,
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
+    before_removal: &dyn Fn() -> Result<(), String>,
     compare_clone_cleanup: &dyn Fn(&Path, &str) -> Result<(), String>,
 ) -> TheRemovalAnswer {
     return remove_after_check(
@@ -182,7 +179,7 @@ pub fn complete_the_bound_clones_removal(
         cancelling,
         force,
         forced_arm,
-        &the_check_that_always_passes,
+        before_removal,
         compare_clone_cleanup,
         Some(TheWaitForAHolderToLeave::for_a_typed_removal()),
         ClaimPurpose::Removal,

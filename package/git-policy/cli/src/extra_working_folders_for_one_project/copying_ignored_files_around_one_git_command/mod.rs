@@ -169,6 +169,9 @@
 //! - `a_bound_slots_removal_refusals.rs`:
 //!   the refusals an unforced removal of a mounted clone gives before it reads cleanliness,
 //!   including the files a worktree add set aside into its trash.
+//! - `worktree_removal_checking_under_the_claim.rs`:
+//!   the check a typed removal makes again under the slot's claim,
+//!   and the removal that runs after the order's before-removal seam.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -390,6 +393,11 @@ mod worktree_removal_of_a_bound_clone_proof;
 /// including the files a worktree add set aside into its trash.
 #[cfg(unix)]
 mod a_bound_slots_removal_refusals;
+
+/// The check a typed removal makes again under the slot's claim,
+/// and the removal that runs after the order's before-removal seam.
+#[cfg(unix)]
+pub(crate) mod worktree_removal_checking_under_the_claim;
 
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.

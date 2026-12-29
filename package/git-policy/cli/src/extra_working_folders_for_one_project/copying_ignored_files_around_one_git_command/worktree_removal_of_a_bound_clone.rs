@@ -72,6 +72,7 @@
 //! ```
 
 use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
+use super::worktree_removal_checking_under_the_claim::CompleteTheBoundClonesRemoval;
 use super::worktree_removal_of_a_bound_clone_proof::{
     pending_removal_refusal,
     the_removals_reading,
@@ -99,10 +100,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
-    TheRemovalAnswer,
-    complete_the_bound_clones_removal,
-};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::TheRemovalAnswer;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
     SlotRouteState,
@@ -163,34 +161,6 @@ pub fn the_removal_of_a_bound_clone(
 }
 
 /// What:
-///  Complete this bound clone's removal with the slot and options this command read.
-/// Why:
-///  `TheRemovalSaidBeforeItRuns` takes a named type or a plain closure,
-///  not a capturing closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CompleteTheBoundClonesRemoval { run() { return completeTheBoundClonesRemoval(this.request, this.slot); } }
-/// ```
-struct CompleteTheBoundClonesRemoval<'request, 'slot> {
-    request: &'request TheSlotRemoval<'slot>,
-    slot: String,
-}
-
-impl crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_> {
-    fn run(&self) -> TheRemovalAnswer {
-        return complete_the_bound_clones_removal(
-            self.request.common_dir,
-            self.slot.as_str(),
-            crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_removals_cancelling(),
-            self.request.force,
-            self.request.forced_arm,
-            self.request.compare_clone_cleanup,
-        );
-    }
-}
-
-/// What:
 ///  The same step over the pool reads and the slot sources a control answers.
 /// Why:
 ///  A host control may not open the machine's ZFS device,
@@ -211,9 +181,9 @@ impl crate::extra_working_folders_for_one_project::copying_ignored_files_around_
 /// ```ts
 /// const answer = theRemovalWith({ target, commonDir, force, reads, cleanliness, sources });
 /// ```
-pub fn the_removal_with(
-    request: &TheSlotRemoval<'_>,
-    readings: &TheRemovalsReadings<'_>,
+pub fn the_removal_with<'request, 'slot, 'sources>(
+    request: &'request TheSlotRemoval<'slot>,
+    readings: &TheRemovalsReadings<'sources>,
 ) -> Option<BoundSlotRemovalAnswer> {
     let slot: String =
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(request.target).ok()?;
@@ -422,6 +392,8 @@ pub fn the_removal_with(
                 the_removal: &CompleteTheBoundClonesRemoval {
                     request,
                     slot: slot.clone(),
+                    binding,
+                    mounts: readings.sources.mounts,
                 },
             });
             Some(BoundSlotRemovalAnswer {

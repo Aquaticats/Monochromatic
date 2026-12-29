@@ -40,38 +40,9 @@ pub(crate) fn a_process_working_in_the_worktree_report(
     why: &str,
     how_many: usize,
 ) -> String {
-    // What: the words one process is described by, which are the words a person read before several were named.
-    // Why:  one process is the usual state, and its sentence is the one every control of this refusal asserts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (howMany === 1) return `monochromatic-git-policy-cli: refusing to remove the worktree ${target}: ${why}, ...`;
-    // ```
-    if how_many == 1 {
-        return format!(
-            "monochromatic-git-policy-cli: refusing to remove the worktree {target}: {why}, so the removal would delete \
-             the folder that program is working in and the program would fail the moment it opened a file. Nothing was \
-             removed. Stop that program, or run the command from a folder outside the worktree, and run it again; a removal \
-             that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as \
-             real Git does.",
-            target = target.display(),
-            why = why
-        );
-    }
-    // What: the same sentence about several processes.
-    // Why:  a person reads several number in the reason, so every noun and verb beside them has to agree with them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `monochromatic-git-policy-cli: refusing to remove the worktree ${target}: ${why}, so the removal would delete ...`;
-    // ```
-    return format!(
-        "monochromatic-git-policy-cli: refusing to remove the worktree {target}: {why}, so the removal would delete \
-         the folders those programs are working in and they would fail the moment they opened a file. Nothing was \
-         removed. Stop those programs, or run the command from a folder outside the worktree, and run it again; a removal \
-         that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as \
-         real Git does.",
-        target = target.display(),
-        why = why
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside_answers::a_process_working_in_the_worktree_report(
+        target,
+        why,
+        how_many,
     );
 }

@@ -46,5 +46,11 @@
     "folder": "copying_ignored_files_around_one_git_command",
     "file": "a_bound_slots_removal_refusals",
     "why": "It holds the refusals an unforced removal of a mounted clone gives before it reads cleanliness, beside the removal of the bound clone that calls them."
+  },
+  "native/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_checking_under_the_claim.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "worktree_removal_checking_under_the_claim",
+    "why": "It holds the typed removal's second look under the slot's claim and the removal that runs after the order's before-removal seam, beside the removal of the bound clone that builds it."
   }
 }
