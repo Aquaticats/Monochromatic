@@ -105,7 +105,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 // import { bindingName, homeFolder, slotOf } from './registration-home';
 // ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_name,
     home_folder,
     slot_of,
 };
