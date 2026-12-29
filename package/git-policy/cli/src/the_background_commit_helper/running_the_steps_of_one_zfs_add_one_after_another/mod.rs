@@ -61,9 +61,13 @@
 //! - `add_fill_keep_the_writers_walk.rs`:
 //!   the walk of a listed folder that holds an ignored path,
 //!   taking its other files as paths of their own.
+//! - `add_fill_keep_the_writers_commit.rs`:
+//!   the files of the commit the add checks out,
+//!   and whether one path equals the file recorded there.
 //! - `add_fill_keep_the_writers_files.rs`:
 //!   the paths written into the mounted clone,
-//!   set aside in the trash by one rename before the restore.
+//!   set aside in the trash by one rename before the restore,
+//!   skipping the files the restore wrote as the commit's own.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
 //!   the reset of the clone,
@@ -269,6 +273,8 @@ pub mod add_fill_restore;
 pub(crate) mod add_fill_keep_the_writers_move;
 
 pub(crate) mod add_fill_keep_the_writers_walk;
+
+pub(crate) mod add_fill_keep_the_writers_commit;
 
 pub(crate) mod add_fill_keep_the_writers_files;
 
