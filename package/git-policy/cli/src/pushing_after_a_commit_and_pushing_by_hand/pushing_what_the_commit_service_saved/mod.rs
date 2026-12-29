@@ -170,6 +170,8 @@
 //!   brought up to date when Git could not write it.
 //! - `record_of_a_failed_backup_push.rs`:
 //!   the record of a failed backup push and the rule for when a wrapper command shows it.
+//! - `push_failure_notices_shown_by_a_command.rs`:
+//!   the failure notices one command shows from its worktree's notice folders.
 //! - `the_merge_commit_of_a_reconcile.rs`:
 //!   the merge commit of a reconcile,
 //!   built in the object store without a worktree or an index.
@@ -352,6 +354,9 @@ pub mod push_failure_notice_machine_output;
 
 /// The record of a failed backup push and the rule for when a wrapper command shows it.
 pub mod record_of_a_failed_backup_push;
+
+/// The failure notices one command shows from its worktree's notice folders.
+pub mod push_failure_notices_shown_by_a_command;
 
 /// A record read back:
 /// the kind its first line names,

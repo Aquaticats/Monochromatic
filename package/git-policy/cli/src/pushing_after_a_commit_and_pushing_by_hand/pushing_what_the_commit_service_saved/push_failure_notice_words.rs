@@ -23,6 +23,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::PUSH_FAILED_NOTE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::{
     NO_REASON,
+    RecordKind,
     clean_reason,
 };
 
@@ -361,6 +362,41 @@ pub(crate) fn worded_lost(
         operand_branch =
             monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(branch.as_bytes())
     );
+}
+
+/// What:
+///  One record's words,
+///  with its commit named as the caller's repository names it.
+/// Why:
+///   One place decides which kind gets which sentence,
+/// so a kind that is added cannot be shown as another one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// wordedRecord(branch, address, shown, kind)
+/// ```
+pub(crate) fn worded_record(
+    branch: &str,
+    address: &str,
+    shown: &str,
+    kind: RecordKind<'_>,
+) -> String {
+    return match kind {
+        RecordKind::Failed(reason) => worded(branch, shown, PushOutcome::Refused, reason),
+        RecordKind::RefusedWithRetry(reason) => {
+            worded(branch, shown, PushOutcome::RefusedWithRetry, reason)
+        }
+        RecordKind::Unfinished(reason) => worded(branch, shown, PushOutcome::Unfinished, reason),
+        RecordKind::UnfinishedWithNoRetry(reason) => {
+            worded(branch, shown, PushOutcome::UnfinishedWithNoRetry, reason)
+        }
+        RecordKind::NoRemoteAtTheAddress(reason) => {
+            worded_no_remote_address(branch, shown, address, reason)
+        }
+        RecordKind::Skipped(reason) => worded_skipped(branch, shown, reason),
+        RecordKind::Reported(reason) => worded_report(branch, shown, reason),
+        RecordKind::Lost => worded_lost(branch, shown),
+    };
 }
 
 /// The lines of `reason`,
