@@ -12,6 +12,7 @@ import {
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  buildAwaitCommandLine,
   buildCratesIoArguments,
   buildGraphqlInputArguments,
   buildReleaseAssetsArguments,
@@ -121,6 +122,22 @@ await describe({
               expect(thrownBy(() => buildManifestContentsArguments({ manifestPath, sha, repo }))).toBeInstanceOf(CrateReleaseError);
             },
           });
+        }),
+      ],
+    }),
+    describe({
+      name: buildAwaitCommandLine.name,
+      children: [
+        it({
+          name: 'builds the wait command with the crate, run and version, and the repository when one is named',
+          fn: async () => {
+            expect(buildAwaitCommandLine({ crate: 'c', version: '1.0.0', runId: '42' })).toBe(
+              'crate-release-await --crate c 42 1.0.0',
+            );
+            expect(buildAwaitCommandLine({ crate: 'c', version: '1.0.0', runId: '<run>', repo: 'o/r' })).toBe(
+              'crate-release-await --crate c --repo o/r <run> 1.0.0',
+            );
+          },
         }),
       ],
     }),

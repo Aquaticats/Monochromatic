@@ -6,6 +6,7 @@ import {
 
 import {
   findRunAddress,
+  newestDispatchedRun,
   parseDispatchedRuns,
   parseRunCreatedAt,
   parseRunReference,
@@ -192,6 +193,25 @@ await describe({
               { runId: String(readable.id), headSha: readable.head_sha, createdAt: readable.created_at },
             ]);
             expect(result.found ? result.value.unreadableEntries : -1).toBe(malformed.length);
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: newestDispatchedRun.name,
+      children: [
+        it({
+          name: 'picks the newest run from a listing whatever order it came in',
+          fn: async () => {
+            const result = newestDispatchedRun(listing);
+            expect(result.found ? result.value.runId : '').toBe('903');
+          },
+        }),
+        it({
+          name: 'reports a miss when the listing is empty or malformed',
+          fn: async () => {
+            expect(newestDispatchedRun('{"workflow_runs":[]}')).toEqual({ found: false, reason: 'The listing holds no run.' });
+            expect(newestDispatchedRun('not json').found).toBe(false);
           },
         }),
       ],

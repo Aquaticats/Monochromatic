@@ -1211,7 +1211,17 @@ whose files under `.github/workflows` differ from those of the default branch
 A branch a broken release left is deleted and made anew,
 after the version was found unreleased and no publish run on it was found unfinished.
 When `gh` prints no run address,
-the closing line says so and shows `gh run list --workflow=crate-release.yml --limit=1`.
+the command reads the newest run of the release workflow on the dispatched branch,
+says which run it found,
+and shows the `crate-release-await` command that goes on waiting;
+if none appears within the named bound it says that the run address is unknown and shows both the listing command and the wait command.
+When `gh` gives no answer to the dispatch,
+the command never sends the dispatch again:
+it says that whether the release workflow started is unknown,
+reads the newest run it may have started on the dispatched branch,
+names that run or says that none appeared within the named bound,
+and shows the command that goes on waiting.
+A refusal from `gh` still ends at once with `FAILED` and is not repeated.
 
 ### The dispatch gate of a crate
 
@@ -1602,7 +1612,13 @@ So:
   and made again.
   This takes no look from the wait's bounds and is no failure of the release.
   `gh api rate_limit` is not asked:
-  on 2026-12-25 it showed a number unlike the one in the refusals.
+  on 2026-12-25 it showed a number unlike the one in the refusals;
+- a read that got no HTTP answer,
+  such as a timeout or a dropped connection,
+  is asked again after a pause that doubles,
+  within the named total bound,
+  and a failed answer with an HTTP status or a refusal is not asked again.
+  When the bound ends without an answer the wait says the run's state is unknown and prints the `crate-release-await` command that goes on waiting.
 
 ### Wait options
 

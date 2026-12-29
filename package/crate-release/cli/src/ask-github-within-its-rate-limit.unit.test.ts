@@ -339,7 +339,24 @@ await describe({
           },
         }),
         it({
-          name: 'leaves a call that is not a request to GitHub as it is, and a request that got no HTTP answer',
+          name: 'does not ask a read again when GitHub answers no with a status other than a rate limit',
+          fn: async () => {
+            const { got, ran, sleeps } = await ask({
+              answers: [
+                refused({
+                  status: 403,
+                  headers: ['X-Ratelimit-Remaining: 4000'],
+                }),
+              ],
+              calls: [read],
+            });
+            expect(sleeps).toEqual([]);
+            expect(ran.length).toBe(1);
+            expect(got[0]?.status).toBe(1);
+          },
+        }),
+        it({
+          name: 'leaves a call that is not a request to GitHub as it is',
           fn: async () => {
             const curl: ProgramCall = {
               program: 'curl',
@@ -355,6 +372,7 @@ await describe({
               answers: [
                 answered,
                 unreachable,
+                answered,
               ],
               calls: [
                 curl,
@@ -362,10 +380,55 @@ await describe({
               ],
             });
             expect(ran[0]).toEqual(['--silent']);
-            expect(got).toEqual([
-              answered,
-              unreachable,
-            ]);
+            expect(got[0]).toEqual(answered);
+            expect(got[1]?.status).toBe(0);
+            // The request got no HTTP answer and was asked again after a pause.
+            expect(ran.length).toBe(3);
+          },
+        }),
+        it({
+          name: 'asks a read that got no HTTP answer again with pauses that grow, until the answer comes',
+          fn: async () => {
+            const unreachable: ProgramResult = {
+              status: 1,
+              stdout: '',
+              stderr: 'Post "https://api.github.com/graphql": dial tcp 140.82.121.4:443: i/o timeout',
+            };
+            const { got, ran, sleeps } = await ask({
+              answers: [
+                unreachable,
+                unreachable,
+                answered,
+              ],
+              calls: [read],
+            });
+            expect(ran.length).toBe(3);
+            expect(sleeps.length).toBe(2);
+            expect(sleeps[0]).toBeGreaterThan(0);
+            expect(sleeps[1]).toBe((sleeps[0] ?? 0) * 2);
+            expect(got[0]?.status).toBe(0);
+            expect(got[0]?.stdout).toBe(JSON.stringify(recorded.run));
+          },
+        }),
+        it({
+          name: 'stops asking a read that got no answer at the named bound and returns its last failed answer',
+          fn: async () => {
+            const unreachable: ProgramResult = {
+              status: 1,
+              stdout: '',
+              stderr: 'net/http: TLS handshake timeout',
+            };
+            const { got, ran, sleeps } = await ask({
+              answers: Array.from({ length: 20 }, function sameFailure() {
+                return unreachable;
+              }),
+              calls: [read],
+            });
+            expect(ran.length).toBeGreaterThan(2);
+            expect(sleeps.length).toBe(ran.length - 1);
+            for (let index = 1; index < sleeps.length; index += 1)
+              expect(sleeps[index]).toBe((sleeps[index - 1] ?? 0) * 2);
+            expect(got[0]).toEqual(unreachable);
           },
         }),
       ],

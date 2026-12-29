@@ -248,3 +248,34 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
     unreadableEntries: entries.length - readable.length
   });
 }
+
+
+/**
+ Pick the newest run out of GitHub's listing of a workflow's manually started runs.
+
+ @param listing - JSON text of the workflow's run listing
+
+ @returns the newest listed run, or a miss when the listing holds none or cannot be read
+
+ @example
+ ```ts
+ newestDispatchedRun('{"workflow_runs":[{"id":1,"head_sha":"a","created_at":"2026-11-01T10:00:00Z"}]}');
+ ```
+ */
+export function newestDispatchedRun(listing: string): Lookup<DispatchedRun> {
+  /**
+   The runs the listing holds, oldest first.
+   */
+  const parsed = parseDispatchedRuns(listing);
+  if (!parsed.found)
+    return parsed;
+  /**
+   The runs listed, oldest first.
+   */
+  const { runs } = parsed.value;
+  /**
+   The newest run, when the listing holds any.
+   */
+  const newest = runs.at(-1);
+  return newest === undefined ? missingValue('The listing holds no run.') : foundValue(newest);
+}
