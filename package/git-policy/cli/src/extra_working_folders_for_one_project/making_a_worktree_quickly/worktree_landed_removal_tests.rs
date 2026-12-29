@@ -7905,6 +7905,28 @@ fn a_tie_keeps_both_worktrees_across_a_later_landing_with_one_notice_and_one_doc
             "the later landing never retries a tied worktree into a removal: {kept_after:?}"
         );
     }
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+        common.as_path(),
+    );
+    let pending: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        work.as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+    );
+    let mut tied_queued: usize = 0;
+    if let Ok(entries) = std::fs::read_dir(pending.as_path()) {
+        for entry in entries.flatten() {
+            let text: String = std::fs::read_to_string(entry.path()).unwrap_or_default();
+            for worktree in [&feature, &task] {
+                if text.contains(worktree.display().to_string().as_str()) {
+                    tied_queued += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(
+        tied_queued, 0,
+        "no tied worktree is retried into a removal, so none has a removal queued"
+    );
     let later_notices = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
         common.as_path(),
     );
