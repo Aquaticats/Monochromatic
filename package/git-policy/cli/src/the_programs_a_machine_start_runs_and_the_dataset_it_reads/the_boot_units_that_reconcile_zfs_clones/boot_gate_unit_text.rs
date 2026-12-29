@@ -116,7 +116,7 @@ pub fn boot_gate_unit(facts: &CheckoutBootFacts) -> Result<String, UnitTextRefus
         format!("ExecStopPost={stop}"),
         String::new(),
         String::from("[Install]"),
-        String::from("WantedBy=multi-user.target"),
+        String::from("WantedBy=restart-check-broken.target"),
     ]);
     return Ok(file_text(lines));
 }
