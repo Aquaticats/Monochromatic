@@ -156,10 +156,10 @@ fn push_git(root: &Path) -> PushGit {
 ///  for a branch whose upstream bears another name.
 /// Why:
 ///   The reconcile merges the tip of the branch a rejected push targeted,
-///  and `simple` pushes that branch nowhere while `upstream` pushes to it;
-///  a destination read the old way merged a branch no push had touched.
+///  and under `simple` the branch now goes to its own name while `upstream` goes to the branch it tracks;
+///  a destination read the old way named the tracked branch under the default setting.
 #[test]
-fn a_differently_named_upstream_is_no_destination_under_the_default_setting() {
+fn a_differently_named_upstream_is_the_branchs_own_name_under_the_default_setting() {
     let root = fixture("destination-renamed-upstream");
     git(&root, &["init", "--quiet", "--initial-branch=main"]);
     git(
@@ -183,8 +183,11 @@ fn a_differently_named_upstream_is_no_destination_under_the_default_setting() {
     let context = push_git(&root);
     assert_eq!(
         read_destination(&context, "refs/heads/feature").expect("a read of the settings"),
-        None,
-        "`push.default` is unset, so Git uses `simple` and pushes the branch nowhere"
+        Some(Destination {
+            remote: String::from("origin"),
+            merge_ref: String::from("refs/heads/feature"),
+        }),
+        "`push.default` is unset, so the branch goes to its own name on the remote it tracks"
     );
     git(&root, &["config", "push.default", "upstream"]);
     let named = read_destination(&context, "refs/heads/feature").expect("a read of the settings");
@@ -196,6 +199,188 @@ fn a_differently_named_upstream_is_no_destination_under_the_default_setting() {
         }),
         "`upstream` pushes to the branch it tracks"
     );
+    remove(&root);
+}
+
+/// What the decision table expects one configuration to name as the destination.
+/// Why:
+///  The table pins every setting on one line each,
+///  including the settings whose answer stays as it was before a differently named upstream was pushed.
+enum ExpectedDestination {
+    /// The remote-tracking ref of the push the mode names.
+    Push(&'static str),
+    /// The plain matching push.
+    Matching,
+    /// A skip whose note says why.
+    Skip(&'static str),
+}
+
+/// One row of the destination decision table.
+struct DestinationRow {
+    /// Test-name part.
+    name: &'static str,
+    /// Git arguments,
+    /// after `git`,
+    /// that write this row's settings.
+    settings: &'static [&'static [&'static str]],
+    /// The answer expected for `feature` under these settings.
+    expected: ExpectedDestination,
+}
+
+/// The decision table of the destination for a branch whose upstream bears another name.
+const DESTINATION_ROWS: &[DestinationRow] = &[
+    DestinationRow {
+        name: "push.default-unset",
+        settings: &[],
+        expected: ExpectedDestination::Push("refs/heads/feature"),
+    },
+    DestinationRow {
+        name: "push.default-simple",
+        settings: &[&["config", "push.default", "simple"]],
+        expected: ExpectedDestination::Push("refs/heads/feature"),
+    },
+    DestinationRow {
+        name: "push.default-upstream",
+        settings: &[&["config", "push.default", "upstream"]],
+        expected: ExpectedDestination::Push("refs/heads/main"),
+    },
+    DestinationRow {
+        name: "push.default-nothing",
+        settings: &[&["config", "push.default", "nothing"]],
+        expected: ExpectedDestination::Skip("`push.default` is `nothing`"),
+    },
+    DestinationRow {
+        name: "push.default-current",
+        settings: &[&["config", "push.default", "current"]],
+        expected: ExpectedDestination::Push("refs/heads/feature"),
+    },
+    DestinationRow {
+        name: "push.default-matching",
+        settings: &[&["config", "push.default", "matching"]],
+        expected: ExpectedDestination::Matching,
+    },
+    DestinationRow {
+        name: "remote-push-refspec",
+        settings: &[&[
+            "config",
+            "remote.origin.push",
+            "refs/heads/feature:refs/heads/review",
+        ]],
+        expected: ExpectedDestination::Push("refs/heads/review"),
+    },
+    DestinationRow {
+        name: "mirror",
+        settings: &[&["config", "remote.origin.mirror", "true"]],
+        expected: ExpectedDestination::Skip("remote.origin.mirror"),
+    },
+    DestinationRow {
+        name: "remote-dot",
+        settings: &[&["config", "branch.feature.remote", "."]],
+        expected: ExpectedDestination::Skip("no remote to push to"),
+    },
+    DestinationRow {
+        name: "several-merge-values",
+        settings: &[&[
+            "config",
+            "--add",
+            "branch.feature.merge",
+            "refs/heads/release",
+        ]],
+        expected: ExpectedDestination::Skip("has 2 values"),
+    },
+    DestinationRow {
+        name: "merge-is-not-a-full-ref",
+        settings: &[&["config", "branch.feature.merge", "main"]],
+        expected: ExpectedDestination::Skip("not a branch under `refs/heads`"),
+    },
+];
+
+/// What:
+///  The destination decision table for a branch whose upstream bears another name,
+///  one row per setting.
+/// Why:
+///  `simple`,
+///  and the setting left unset,
+///  send the branch to its own name on the remote it tracks while
+///  every other setting keeps the answer it had;
+///  the rows that pin an unchanged answer catch an edit that changes one with the rule.
+#[test]
+fn push_destination_decision_table_for_a_differently_named_upstream() {
+    let root = fixture("destination-decision-table");
+    git(&root, &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        &root,
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
+    git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://example.invalid/repo.git",
+        ],
+    );
+    git(&root, &["config", "branch.feature.remote", "origin"]);
+    git(
+        &root,
+        &["config", "branch.feature.merge", "refs/heads/main"],
+    );
+    let nothing_set: Vec<u8> = std::fs::read(root.join(".git").join("config"))
+        .expect("the configuration with only the branch's upstream");
+    let context = push_git(&root);
+    for row in DESTINATION_ROWS {
+        std::fs::write(root.join(".git").join("config"), &nothing_set)
+            .expect("the configuration of a repository with one upstream");
+        for setting in row.settings {
+            git(&root, *setting);
+        }
+        let named = named_push(&context, "refs/heads/feature").expect("the settings read");
+        let destination =
+            read_destination(&context, "refs/heads/feature").expect("the settings read");
+        match row.expected {
+            ExpectedDestination::Push(target) => {
+                assert_eq!(
+                    named,
+                    NamedPush::Push {
+                        remote: String::from("origin"),
+                        targets: vec![String::from(target)],
+                    },
+                    "{}",
+                    row.name
+                );
+                assert_eq!(
+                    destination,
+                    Some(Destination {
+                        remote: String::from("origin"),
+                        merge_ref: String::from(target),
+                    }),
+                    "{}",
+                    row.name
+                );
+            }
+            ExpectedDestination::Matching => {
+                assert_eq!(
+                    named,
+                    NamedPush::Matching {
+                        remote: String::from("origin"),
+                    },
+                    "{}",
+                    row.name
+                );
+                assert_eq!(destination, None, "{}", row.name);
+            }
+            ExpectedDestination::Skip(needle) => {
+                match &named {
+                    NamedPush::Skip(note) => {
+                        assert!(note.contains(needle), "{}: {note}", row.name);
+                    }
+                    other => panic!("{}: expected a skip, got {other:?}", row.name),
+                }
+                assert_eq!(destination, None, "{}", row.name);
+            }
+        }
+    }
     remove(&root);
 }
 

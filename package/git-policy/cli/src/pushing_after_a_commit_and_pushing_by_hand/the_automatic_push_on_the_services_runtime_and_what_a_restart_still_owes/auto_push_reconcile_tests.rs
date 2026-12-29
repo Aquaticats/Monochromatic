@@ -930,9 +930,8 @@ fn push_default_decides_which_ref_is_the_destination() {
 }
 
 /// With the default `simple`,
-/// a push remote other than the tracked one gets the branch's own name,
-/// a tracked ref bearing the branch's own name is the destination,
-/// and a tracked ref of another name is no destination at all;
+/// a tracked ref bearing the branch's own name and a tracked ref of another name both go to the branch's own name,
+/// and a push remote other than the tracked one gets the branch's own name on that remote too;
 /// a branch whose name differs from what it tracks tells the three apart.
 #[test]
 fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_name_otherwise() {
@@ -943,8 +942,8 @@ fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_name_otherwise() {
     );
     assert_eq!(
         destination_of(&s, "refs/heads/feature").as_deref(),
-        None,
-        "the tracked branch has another name, and Git's own default pushes nothing there"
+        Some("origin refs/heads/feature"),
+        "the tracked branch has another name, and simple sends the branch to its own name on the remote it tracks"
     );
     git(
         &s.local,

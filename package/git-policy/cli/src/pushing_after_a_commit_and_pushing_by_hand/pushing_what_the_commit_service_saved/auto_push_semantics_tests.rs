@@ -1331,6 +1331,10 @@ struct UpstreamCase {
     upstream: (&'static str, &'static str),
     /// Each `(key, value)` written into the configuration.
     settings: &'static [(&'static str, &'static str)],
+    /// The remote the service sends the branch to under its own name,
+    /// where Git refuses the push,
+    /// or nothing when the service and Git agree.
+    own_name_under_simple: Option<&'static str>,
 }
 
 /// A branch with no upstream goes where the person's own settings send it:
@@ -1413,8 +1417,7 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
 
 /// A branch whose configured upstream has no remote-tracking ref is still a branch with that upstream:
 /// Git reads `branch.<name>.remote` and `branch.<name>.merge`,
-/// so the service sends the branch exactly
-/// where a plain `git push` of it goes,
+/// so the service sends the branch where the settings send it
 /// and never rewrites the settings to `origin` and the branch's own name.
 ///
 /// Git 2.56.1 answers,
@@ -1424,6 +1427,10 @@ fn a_branch_with_no_upstream_goes_where_a_plain_push_goes() {
 /// the same branch in a triangle goes to its own name on the push remote,
 /// `push.default=upstream` recreates the tracked branch,
 /// and a `merge` value that is not a full ref name is refused.
+/// The service differs from Git in one cell:
+/// under `simple` a differently named upstream sends the branch to
+/// its own name on the tracked remote (the owner's answer of 2026-12-29),
+/// and the row says so.
 #[test]
 fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name() {
     let cells: [UpstreamCase; 5] = [
@@ -1431,26 +1438,31 @@ fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name()
             name: "aps-gone-upstream-same-name",
             upstream: ("origin", "refs/heads/feature"),
             settings: &[],
+            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name",
             upstream: ("other", "refs/heads/gone-branch"),
             settings: &[],
+            own_name_under_simple: Some("other"),
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name-push-default-fork",
             upstream: ("origin", "refs/heads/gone-branch"),
             settings: &[("remote.pushDefault", "fork")],
+            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-other-name-upstream-mode",
             upstream: ("other", "refs/heads/gone-branch"),
             settings: &[("push.default", "upstream")],
+            own_name_under_simple: None,
         },
         UpstreamCase {
             name: "aps-gone-upstream-short-merge-name",
             upstream: ("origin", "main"),
             settings: &[],
+            own_name_under_simple: None,
         },
     ];
     for cell in cells {
@@ -1486,31 +1498,47 @@ fn a_branch_whose_upstream_is_gone_is_not_pushed_where_the_person_did_not_name()
                 before.get(*remote).expect("a remote of the fixture"),
                 &remote_refs(remote_of(&rig, remote).as_path()),
             );
-            let expected: BTreeMap<String, String> = match (plan.refused, *remote == plan.remote) {
-                (true, _) | (false, false) => BTreeMap::new(),
-                (false, true) => plan
-                    .destinations
-                    .iter()
-                    .map(|destination| {
-                        return (destination.clone(), rig.landed.clone());
-                    })
-                    .collect(),
+            let expected: BTreeMap<String, String> = match cell.own_name_under_simple {
+                Some(own) if own == *remote => {
+                    BTreeMap::from([(BRANCH_REF.to_owned(), rig.landed.clone())])
+                }
+                Some(_) => BTreeMap::new(),
+                None => match (plan.refused, *remote == plan.remote) {
+                    (true, _) | (false, false) => BTreeMap::new(),
+                    (false, true) => plan
+                        .destinations
+                        .iter()
+                        .map(|destination| {
+                            return (destination.clone(), rig.landed.clone());
+                        })
+                        .collect(),
+                },
             };
             assert_eq!(
                 changed, expected,
                 "{name}: {remote} changed by {changed:?}; Git's own plan was {plan:?}"
             );
         }
-        match plan.refused {
-            true => {
-                assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{name}: {err}");
-                assert_ne!(result.shown, "", "{name}: a skip says why: {err}");
+        match cell.own_name_under_simple {
+            Some(_) => {
+                assert!(plan.refused, "{name}: Git refuses this cell");
+                assert_eq!(
+                    result.outcome,
+                    AutoPushOutcome::Pushed,
+                    "{name}: the service sends the branch to its own name: {err}"
+                );
             }
-            false => assert_eq!(
-                result.outcome,
-                AutoPushOutcome::Pushed,
-                "{name}: Git sends it, so the service does too: {err}"
-            ),
+            None => match plan.refused {
+                true => {
+                    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{name}: {err}");
+                    assert_ne!(result.shown, "", "{name}: a skip says why: {err}");
+                }
+                false => assert_eq!(
+                    result.outcome,
+                    AutoPushOutcome::Pushed,
+                    "{name}: Git sends it, so the service does too: {err}"
+                ),
+            },
         }
         remove(&rig.root);
     }

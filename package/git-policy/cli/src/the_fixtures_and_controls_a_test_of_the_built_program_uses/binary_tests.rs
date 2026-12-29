@@ -1211,6 +1211,11 @@ mod held_settlement_keeps_person_work;
 #[path = "binary_push_failure_tests.rs"]
 mod push_failure;
 
+/// A branch whose upstream has another name is backed up under its own name,
+/// and reconciles with its own remote branch when that moved on.
+#[path = "binary_auto_push_of_a_branch_tracking_another_name_tests.rs"]
+mod auto_push_of_a_branch_tracking_another_name;
+
 /// A landed commit whose wrapper was killed between promoting its held push and waking the service:
 /// the next command says the push is queued,
 /// and a service that starts pushes it with no further commit.
