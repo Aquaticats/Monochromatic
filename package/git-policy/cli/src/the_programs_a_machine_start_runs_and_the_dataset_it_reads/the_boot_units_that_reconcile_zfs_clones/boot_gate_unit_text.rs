@@ -113,7 +113,7 @@ pub fn boot_gate_unit(facts: &CheckoutBootFacts) -> Result<String, UnitTextRefus
         format!("ExecStartPre={start_probe}"),
         format!("ExecStart={reconcile}"),
         format!("ExecReload={reconcile}"),
-        format!("ExecStopPost={stop}"),
+        String::from("ExecStopPost=/bin/true"),
         String::new(),
         String::from("[Install]"),
         String::from("WantedBy=multi-user.target"),
