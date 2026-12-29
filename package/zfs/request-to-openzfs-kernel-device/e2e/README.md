@@ -1169,16 +1169,16 @@ The combined `zfs-add` step also requires a guest that can be power-cycled.
 
 `zfs-add-build --add-tests-build-dir <directory>` builds the wrapper and its `native_binary` add test program once on
 this machine, outside every guest.
-It runs `cargo nextest archive --release --locked --features test-only-switches --test native_binary` inside
+It runs `cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary` inside
 `docker.io/library/ubuntu:24.04`.
 The container is used because this machine runs CachyOS with glibc 2.44 while the guests run Ubuntu 24.04 with glibc
 2.39, so a binary linked on this host would not start there.
 The wrapper publishes no static musl release archive (`.github/workflows/cargo-publish.yml` builds only the two GNU
 targets), so linking against the guest's own C library in an Ubuntu 24.04 container is the supported route.
-The build folder holds `add-tests.tar.zst` (the nextest archive with both the `native_binary` test binary and the
-wrapper binary it starts through `NEXTEST_BIN_EXE_`), `cargo-nextest`, `workspace/Cargo.toml` and
+The build folder holds `add-tests.tar.zst` (the nextest archive with the `lib` and `native_binary` test binaries and the
+wrapper binary the native binary starts through `NEXTEST_BIN_EXE_`), `cargo-nextest`, `workspace/Cargo.toml` and
 `workspace/.config/nextest.toml`.
-The archive holds both programs, and every arm starts the archived runner as
+The archive holds those programs, and every arm starts the archived runner as
 `/opt/zfs-add-tests-build/cargo-nextest nextest run --archive-file ... --workspace-remap ... --extract-to ...
 --extract-overwrite`.
 The guest needs no compiler and no Rust installation: `prepare-zfs` prepares OpenZFS only.
@@ -1197,7 +1197,19 @@ together with the guest modules whose tests need only a throwaway runner with a 
 The joined modules outside the add family run on the nightly schedule,
 on a release's `workflow_call`,
 and by hand with `suite-only=joined-modules`;
-an ordinary manual run keeps the add family only.
+an ordinary manual run keeps the add family and the removal-lineage library arms.
+The four removal-lineage library arms (`the_removal_lineage_guest_arms`,
+`the_removal_resume_guest_arms`,
+`the_removal_destruction_guest_arms` and
+`the_removal_completion_guest_arms`)
+come from the crate's `lib` test target and are selected whenever no suite-only word narrows them out,
+so the ordinary manual run,
+the nightly run and a suite-only word naming one of them each give them one fresh runner
+share labelled `removal_lineage_arms`.
+The share prepares the OpenZFS guest only:
+each arm builds its own file-backed pool under its root and reads its guest,
+pool,
+prefix and root variables.
 Each joined module gets one fresh runner share of its own,
 prepared the way its cli.e2e driver prepares its guest;
 the Sanoid,
@@ -1215,7 +1227,7 @@ It also names the guest,
 the pool and the checkout each joined module reads.
 The pool setup makes an unencrypted `git-policy-cli-store` fixture beside `zfsstep10`,
 and teardown unmounts every ZFS mount and destroys both pools.
-A test of the suite that prints a `SKIP` line is failed by the merged log,
+A test of the suite that prints a `SKIP` or `SKIPPED` line is failed by the merged log,
 as is an `UNRUN` line outside the reboot and power-cut arms the suite names as not run.
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
