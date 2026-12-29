@@ -122,11 +122,20 @@ export const STEP22_WORKLOAD: string = join(
 );
 
 /**
- The removal-lineage arm fixture roots the library arms build their file-backed pools under.
+ The lineage arm's fixture root.
  */
 const REMOVAL_LINEAGE_ROOT: string = '/var/lib/zfs-step-14-fixture';
+/**
+ The resume arm's fixture root.
+ */
 const REMOVAL_RESUME_ROOT: string = '/var/lib/zfs-step-14-resume-fixture';
+/**
+ The destruction arm's fixture root.
+ */
 const REMOVAL_DESTRUCTION_ROOT: string = '/var/lib/zfs-step-15-destruction-fixture';
+/**
+ The completion arm's fixture root.
+ */
 const REMOVAL_COMPLETION_ROOT: string = '/var/lib/zfs-step-16-completion-fixture';
 
 //endregion The step 10 arm's own paths

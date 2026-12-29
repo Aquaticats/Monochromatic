@@ -71,7 +71,14 @@ export function startNameOf(line: string,): string {
  @returns the full test name, or empty text when the marker is absent
  */
 function nameAfterMarker(line: string,): string {
-  for (const marker of [NATIVE_BINARY_MARKER, LIBRARY_SUITE_MARKER,]) {
+  /**
+   Every suite marker a result row may hold.
+   */
+  const markers: readonly string[] = [
+    NATIVE_BINARY_MARKER,
+    LIBRARY_SUITE_MARKER,
+  ];
+  for (const marker of markers) {
     /**
      Where the suite marker starts in the line.
      */

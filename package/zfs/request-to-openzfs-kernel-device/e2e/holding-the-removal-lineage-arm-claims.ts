@@ -57,7 +57,10 @@ const REMOVAL_LINEAGE_LIST = JSON.stringify({
       },
     },
     'monochromatic-git-policy-cli': {
-      testcases: Object.fromEntries(REMOVAL_LINEAGE_ARM_NAMES.map(function oneCase(name: string,): readonly [string, object] {
+      testcases: Object.fromEntries(REMOVAL_LINEAGE_ARM_NAMES.map(function oneCase(name: string,): readonly [
+        string,
+        object
+      ] {
         return [
           name,
           {},
@@ -134,13 +137,18 @@ function ordinaryPlanHoldsRemovalArms(): boolean {
   /**
    The plan's one removal-lineage share, when present.
    */
-  const share = plan.shares.find(function named(entry: { readonly module: string },): boolean {
-    return entry.module === REMOVAL_LINEAGE_ARM_MODULE;
-  },);
+  const share = plan.shares
+    .find(function named(entry: { readonly module: string },): boolean {
+      return entry.module === REMOVAL_LINEAGE_ARM_MODULE;
+    },);
   if (share === undefined)
     return false;
   return REMOVAL_LINEAGE_ARM_NAMES.every(function plannedName(name: string,): boolean {
-    return plan.names.includes(name,) && share.names.includes(name,);
+    if (!plan.names
+      .includes(name,))
+      return false;
+    return share.names
+      .includes(name,);
   },);
 }
 
@@ -175,12 +183,21 @@ function suiteOnlyWordSelectsOneRemovalArm(): boolean {
    The one share of the narrowed plan.
    */
   const [share,] = plan.shares;
-  if ((plan.names.length !== 1) || (share === undefined))
+  if (share === undefined)
     return false;
-  return (plan.names[0] === named)
-    && (share.module === REMOVAL_LINEAGE_ARM_MODULE)
-    && (share.names.length === 1)
-    && (share.names[0] === named);
+  if (plan.names
+    .length
+    !== 1)
+    return false;
+  if (plan.names[0] !== named)
+    return false;
+  if (share.module !== REMOVAL_LINEAGE_ARM_MODULE)
+    return false;
+  if (share.names
+    .length
+    !== 1)
+    return false;
+  return share.names[0] === named;
 }
 
 /**
@@ -269,10 +286,15 @@ function libraryRowAndSkipAreRead(): boolean {
     splitArmNames: [],
     elapsedSeconds: SAMPLE_ELAPSED_SECONDS,
   },);
-  return (ranNames.length === 1)
-    && (ranNames[0] === lineageName)
-    && skippedMerge.failedNames.includes(lineageName,)
-    && (!skippedMerge.passedNames.includes(lineageName,));
+  if (ranNames.length !== 1)
+    return false;
+  if (ranNames[0] !== lineageName)
+    return false;
+  if (!skippedMerge.failedNames
+    .includes(lineageName,))
+    return false;
+  return !skippedMerge.passedNames
+    .includes(lineageName,);
 }
 
 /**
