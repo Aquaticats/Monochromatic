@@ -155,6 +155,68 @@ fn a_branch_following_another_name_is_asked_about_the_branch_it_pushes_to() {
 }
 
 /// What:
+///  A branch following another name whose own remote branch has no local tracking ref yet
+///  is handed over as a branch with no upstream,
+///  even when the followed branch has moved on.
+/// Why:
+///  Before the first push of the branch,
+///  `origin/<own name>` does not exist,
+///  and nothing of this branch is on the remote branch it is pushed to;
+///  comparing it with the moved followed branch would call the branch diverged and leave the commit local.
+#[test]
+fn auto_push_hands_over_a_followed_branch_whose_own_name_tracking_ref_is_missing_after_main_moved() {
+    let (root, repo) = repository("atr-destination-own-name-missing");
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--track",
+            "origin/main",
+        ],
+    );
+    let watched: TipWatch = watch(&repo);
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=feature work",
+        ],
+    );
+    let tip: String = oid(&repo, "HEAD");
+    git(&repo, &["switch", "--quiet", "main"]);
+    git(
+        &repo,
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=main moved",
+        ],
+    );
+    let main_moved: String = oid(&repo, "HEAD");
+    git(
+        &repo,
+        &[
+            "update-ref",
+            "refs/remotes/origin/main",
+            main_moved.as_str(),
+        ],
+    );
+    git(&repo, &["switch", "--quiet", "feature"]);
+    assert_eq!(
+        tip_to_push_or_why(&watched),
+        Ok((tip, "no-upstream")),
+        "nothing of this branch is on its own destination yet"
+    );
+    remove(&root);
+}
+
+/// What:
 ///  A branch following another name on a remote that is not `origin`,
 ///  with no push remote chosen by the person,
 ///  is handed over as one with no destination,
