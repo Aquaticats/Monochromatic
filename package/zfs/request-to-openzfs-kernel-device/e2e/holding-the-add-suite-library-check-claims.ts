@@ -300,6 +300,22 @@ export async function holdTheAddSuiteLibraryCheckClaims({
       && missingShare.said.includes(REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,),
     subject: SUBJECT,
   },);
+  /**
+   The missing-library-test verdict.
+   */
+  const missingTest = await verdictOf({
+    folder: await fixtureFolder('missing-library-test',),
+    omitLibraryTest: true,
+  },);
+  /**
+   The library arm whose PASS row the fixture Leaves out.
+   */
+  const omittedArm = REMOVAL_LINEAGE_ARM_TEST_NAMES[0] ?? '';
+  hold({
+    claim: 'a library arm with no PASS row turns the last check red and names that arm',
+    holds: missingTest.refused && missingTest.said.includes(omittedArm,),
+    subject: SUBJECT,
+  },);
 }
 
 //endregion The controls
