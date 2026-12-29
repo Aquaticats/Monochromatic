@@ -41,10 +41,12 @@ import {
   GUEST_TEST_BINARY,
   INSTALLED_PROGRAM,
   inContainerCommand,
-  layoutScript,
   POOL,
   recordCheckoutScript,
 } from './the-restart-guest-setup-on-this-runner.ts';
+import {
+  stopLineLayoutScript,
+} from './the-stop-line-guest-layout-on-this-runner.ts';
 import {
   installGatePlanScript,
   stopLineContainerArguments,
@@ -293,7 +295,7 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       options,
       log: 'stop-line-layout.log',
       script: inContainerCommand([
-        layoutScript(),
+        stopLineLayoutScript(),
         recordCheckoutScript(),
         installGatePlanScript(),
       ].join('\n',),),
