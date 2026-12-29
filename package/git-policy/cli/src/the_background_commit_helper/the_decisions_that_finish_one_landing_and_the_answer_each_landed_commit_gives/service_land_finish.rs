@@ -73,8 +73,10 @@ pub enum Handled {
     /// and its intent and records are removed.
     Dropped,
     /// The batch waits for a reference lock that nothing proves gone,
+    /// or for a Git process that moves the branch that still runs,
     /// so its intent and its commit are left as they are
-    /// (`held_commit_record.rs`).
+    /// (`held_commit_record.rs`,
+    /// `service_land_finish_branch_questions.rs`).
     Held,
     /// The batch looks as if it never landed,
     /// and its journal is another service's:
@@ -341,7 +343,9 @@ settled from the worktree's own record of it, and the file may be removed once t
             continue;
         };
         let handled: Handled = match (decision, owner) {
-            // The branch holds no batch of this one's kind: a held batch's own record decided above, so nothing here reaches Hold.
+            // A hold the branch decision names is a Git process that moves the branch that outlived its wait
+            //  (`service_land_finish_branch_questions.rs`); a held record that still stands was decided above.
+            //  Either way the intent and commit stay and the batch is decided at the next landing.
             (Recovery::Hold, _) => Handled::Held,
             (Recovery::Drop, JournalOwner::EarlierHelper) => Handled::Left,
             (Recovery::Drop, JournalOwner::ThisService) => {
