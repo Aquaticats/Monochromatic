@@ -774,9 +774,8 @@ fn a_branchs_own_earlier_push_built_on_by_another_computer(
         world.remote.as_path(),
         &["rev-list", "--parents", "-n", "1", published.as_str()],
     );
-    let parents: Vec<&str> = String::from_utf8_lossy(&parents_output.stdout)
-        .split_whitespace()
-        .collect();
+    let parents_text = String::from_utf8_lossy(&parents_output.stdout);
+    let parents: Vec<&str> = parents_text.split_whitespace().collect();
     assert_eq!(
         parents.len(),
         3,
