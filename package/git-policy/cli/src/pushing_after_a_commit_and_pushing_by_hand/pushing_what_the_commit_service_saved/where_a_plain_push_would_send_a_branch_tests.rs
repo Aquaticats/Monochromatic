@@ -340,6 +340,7 @@ fn push_destination_decision_table_for_a_differently_named_upstream() {
         &root,
         &["config", "branch.feature.merge", "refs/heads/main"],
     );
+    git(&root, &["branch", "feature"]);
     let nothing_set: Vec<u8> = std::fs::read(root.join(".git").join("config"))
         .expect("the configuration with only the branch's upstream");
     let context = push_git(&root);
