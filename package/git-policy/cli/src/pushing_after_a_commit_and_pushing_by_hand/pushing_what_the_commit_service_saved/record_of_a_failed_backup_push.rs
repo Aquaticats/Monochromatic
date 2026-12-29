@@ -22,10 +22,13 @@
 //! so a command killed before it prints loses nothing and a
 //!  record the service replaced meanwhile is kept for the person.
 //! Before a record is shown,
-//! the command asks Git whether any remote-tracking reference of this repository contains its commit;
-//! one that does means a remote has the commit,
-//! so the record ends without a word,
-//! and no record means no question is asked.
+//! the command asks Git where its commit stands among the remote-tracking references;
+//! one whose commit is in the branch's own push destination ends without a word,
+//! one whose commit only another remote-tracking reference holds is worded truthfully
+//! to say the branch was not pushed there while the commit itself is safe,
+//! one whose branch is gone or whose worktree went with its work landed ends without a word,
+//! and no reference or a question without an answer keeps the notice as before.
+//! No record means no question is asked.
 //! Records are shown on standard error only,
 //! and not at all to a command whose output a program reads (`--porcelain`,
 //! `-z`,
@@ -68,8 +71,12 @@ use super::push_failure_notice_worktrees::{
 /// Import the question whether Git's record of a remote-tracking reference already contains a record's commit.
 use super::held_push_commit_on_the_remote::{
     NothingAsked,
-    OnTheRemote,
     RemoteRecord,
+};
+/// Import what a failed push record becomes once the remote-tracking references are read.
+use super::notice_of_a_failed_push_on_another_remote_branch::{
+    WordingOfAFailedPush,
+    wording_of_failed_push,
 };
 /// Import the private storage a record is written through,
 /// which makes the directory and replaces the file in one rename.
@@ -274,8 +281,8 @@ pub fn record_lost_push(
 /// and a record the words still need is not removed here:
 /// the removal waits until the words are out,
 /// which only the caller knows.
-///  A record whose commit a remote-tracking reference already contains ends here without words,
-/// because a remote has the commit and the notice would say otherwise;
+///  A record whose commit the branch's own destination holds ends here without words;
+/// one whose commit only another remote-tracking reference holds is worded to say the branch was not pushed there;
 /// a question that finds none or cannot be answered leaves the record for the caller to show.
 ///  When nothing failed the notice directory does not exist,
 /// and this is one directory read that asks no question.
@@ -295,6 +302,7 @@ pub fn push_failures_for(
         worktrees,
         abbreviate,
         remote,
+        false,
     );
 }
 
@@ -302,12 +310,14 @@ pub fn push_failures_for(
 ///  Reads the records of removed worktrees,
 /// which belong to no worktree and so are shown to the first command
 ///  that asks,
-/// unless a remote-tracking reference already contains the record's commit.
+/// unless the branch's own destination or another remote-tracking reference already contains the record's commit.
 /// Why:
 ///   The worktree a record was made for is gone,
 /// so nobody else could ever be shown it;
 /// the branch may be gone too,
 ///  which is why the remote question looks at every remote-tracking reference;
+/// when the commit is on another reference and the worktree went with its work landed
+/// the record ends without words because nothing is left to publish;
 /// one directory read when none exist.
 ///
 /// In TS you'd write (pseudocode):
@@ -324,6 +334,7 @@ pub fn orphaned_push_failures(
         None,
         abbreviate,
         remote,
+        true,
     );
 }
 
@@ -345,6 +356,7 @@ fn read_records_from(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
     remote: &dyn RemoteRecord,
+    worktree_went: bool,
 ) -> Vec<Notice> {
     let Ok(listing) = std::fs::read_dir(directory) else {
         return Vec::new();
@@ -377,6 +389,7 @@ fn read_records_from(
                 worktrees,
                 abbreviate,
                 remote,
+                worktree_went,
             ));
             continue;
         }
@@ -401,6 +414,7 @@ fn read_records_from(
             worktrees,
             abbreviate,
             remote,
+            worktree_went,
         ));
     }
     return notices;
@@ -424,6 +438,7 @@ fn word_records_at(
     worktrees: Option<&Worktrees>,
     abbreviate: &dyn CommitNamer,
     remote: &dyn RemoteRecord,
+    worktree_went: bool,
 ) -> Vec<Notice> {
     let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
         return Vec::new();
@@ -438,21 +453,37 @@ fn word_records_at(
         give_back(path, path.with_file_name(record_name).as_path());
         return Vec::new();
     }
-    // What: A record whose commit a remote-tracking reference already contains ends here without words.
-    // Why:  The notice says the commit exists only on this computer,
-    //       and a remote-tracking reference of this repository is Git's own proof that one remote has it;
-    //       answering unknown or not there keeps the notice as before.
+    // What: A record whose commit a remote-tracking reference already contains is either ended without words or
+    //       worded truthfully when only another branch's reference holds it.
+    // Why:  The old notice says the commit exists only on this computer, and another reference makes that false
+    //       while still leaving the branch itself unpublished; a question without an answer keeps the old notice.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (parsed && remote.onARemoteTrackingReference(parsed.commit) === 'there') { unlink(path); return []; }
+    // if (parsed && parsed.kind.saysTheCommitMayBeOnNoRemote()) {
+    //   const wording = wordingOfFailedPush(parsed, abbreviate, remote, worktreeWent);
+    //   if (wording.kind === 'silent') { unlink(path); return []; }
+    //   return [{ notice: wording.text }];
+    // }
     // ```
     if let Some(read) = &parsed
         && read.kind.says_the_commit_may_be_on_no_remote()
-        && remote.on_a_remote_tracking_reference(read.commit) == OnTheRemote::There
     {
-        let _removed = std::fs::remove_file(path);
-        return Vec::new();
+        match wording_of_failed_push(read, abbreviate, remote, worktree_went) {
+            WordingOfAFailedPush::Silent => {
+                let _removed = std::fs::remove_file(path);
+                return Vec::new();
+            }
+            WordingOfAFailedPush::Text(shown) => {
+                let record: String = file_name_of(path);
+                let record_name: &str = record_of_claim(record.as_str()).unwrap_or(record.as_str());
+                return vec![Notice {
+                    record: path.with_file_name(record_name),
+                    claim: path.to_path_buf(),
+                    text: shown,
+                }];
+            }
+        }
     }
     let shown: String = match parsed {
         Some(record) => {

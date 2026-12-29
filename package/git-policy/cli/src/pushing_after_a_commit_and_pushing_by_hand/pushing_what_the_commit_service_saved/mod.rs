@@ -144,6 +144,9 @@
 //!   the line prefixes,
 //!   the attempt limit,
 //!   the stale-rejection test and the small Git queries.
+//! - `auto_push_reconcile_another_name.rs`:
+//!   whether a branch pushed to a name it does not follow may reconcile with that remote branch,
+//!   and the notice when it may not.
 //! - `auto_push_reconcile_branch_move.rs`:
 //!   the step that moves the branch to the published merge,
 //!   with the window a command's own `git switch` opens in it
@@ -171,6 +174,10 @@
 //!   the text of a failed push,
 //!   of a push the service did not make,
 //!   and of one lost with its worktree.
+//! - `notice_of_a_failed_push_on_another_remote_branch.rs`:
+//!   what a failed push record becomes when a remote-tracking reference holds its commit:
+//!   silent on its own destination or a branch gone with its worktree's work landed,
+//!   and a notice naming the other remote branch otherwise.
 //! - `push_tracking_ref_repair.rs`:
 //!   the remote-tracking reference a successful push delivered,
 //!   brought up to date when Git could not write it.
@@ -322,6 +329,10 @@ pub mod words_and_limits_of_a_reconcile;
 /// and the ceiling each command is bounded by.
 pub mod auto_push_reconcile_merge_commit_answer_ceilings;
 
+/// Whether an automatic push of a branch to a name it does not follow may reconcile with that remote branch,
+/// and the notice when it may not.
+pub mod auto_push_reconcile_another_name;
+
 /// The merge commit of a reconcile,
 /// built in the object store without a worktree or an index.
 pub mod the_merge_commit_of_a_reconcile;
@@ -365,6 +376,9 @@ pub mod blocked_commit_questions;
 /// Whether a command's output is read by a program,
 /// so that no failure notice is shown to it.
 pub mod push_failure_notice_machine_output;
+
+/// What a failed push record becomes when a remote-tracking reference holds its commit.
+mod notice_of_a_failed_push_on_another_remote_branch;
 
 /// The record of a failed backup push and the rule for when a wrapper command shows it.
 pub mod record_of_a_failed_backup_push;

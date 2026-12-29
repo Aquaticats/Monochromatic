@@ -93,7 +93,7 @@ fn the_list_names_every_test_with_a_need_and_refuses_broken_rows() {
     assert!(
         entry_of(
             entries.as_slice(),
-            "a_repository_git_cannot_answer_refuses_with_gits_reason"
+            "an_unknown_host_key_is_refused_at_a_terminal_and_never_asked"
         )
         .is_some()
     );

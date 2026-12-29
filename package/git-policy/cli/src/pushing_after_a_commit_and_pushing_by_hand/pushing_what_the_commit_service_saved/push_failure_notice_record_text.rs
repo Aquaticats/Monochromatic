@@ -253,6 +253,7 @@ fn bounded(mut text: String) -> String {
 }
 
 /// What a record says besides its branch and commit.
+#[derive(Clone, Copy)]
 pub(crate) enum RecordKind<'a> {
     /// A push Git refused,
     /// with Git's cleaned words.

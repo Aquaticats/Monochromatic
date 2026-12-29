@@ -399,6 +399,77 @@ pub(crate) fn worded_record(
     };
 }
 
+/// What:
+///  The text shown when only another remote-tracking reference holds a failed push's commit,
+///  so the commit is safe but the record's branch was not pushed where it was going.
+/// Why:
+///   The old words said the commit exists only on this computer,
+///   which is false,
+///  and dropping the record silently would never tell the person that the branch itself was not published,
+///  where it was going,
+///  and the one command that publishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// wordedRecordOnAnotherRemoteBranch(branchRef, destination, remoteBranch, shown, kind)
+/// ```
+pub(crate) fn worded_record_on_another_remote_branch(
+    branch_ref: &str,
+    known_destination: Option<&str>,
+    remote_branch: &str,
+    shown: &str,
+    kind: RecordKind<'_>,
+) -> String {
+    let reason: &str = match kind {
+        RecordKind::Failed(reason)
+        | RecordKind::RefusedWithRetry(reason)
+        | RecordKind::Unfinished(reason)
+        | RecordKind::UnfinishedWithNoRetry(reason)
+        | RecordKind::Skipped(reason)
+        | RecordKind::NoRemoteAtTheAddress(reason)
+        | RecordKind::Reported(reason) => reason,
+        RecordKind::Lost => "",
+    };
+    let branch: &str = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
+    let detail: String = if reason.is_empty() {
+        NO_REASON.to_string()
+    } else {
+        format!("The record said:\n{}", indented(reason))
+    };
+    // What: `let ... else` words the notice without a destination when the settings name none.
+    // Why:  A branch that follows nothing has no reference to name, and the words that the commit is only here would be
+    //       false for it as well.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (knownDestination === undefined) return wordsWithoutADestination;
+    // ```
+    let Some(destination) = known_destination else {
+        return format!(
+            "The backup push of branch {branch} for commit {shown} did not go through, so the branch {branch} was not published. The commit itself is on the remote branch {remote_branch}, so no work is at risk. It is saved in this repository and nothing was lost.\n{detail}\nTo publish branch {branch}, push it to the remote you want."
+        );
+    };
+    let (remote, destination_branch): (&str, &str) =
+        destination.split_once('/').unwrap_or(("", destination));
+    let operand: Vec<u8> = if branch == destination_branch {
+        branch.as_bytes().to_vec()
+    } else {
+        format!("{branch}:{destination_branch}").into_bytes()
+    };
+    let command: String = format!(
+        "git push -- {} {}",
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
+            remote.as_bytes()
+        ),
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
+            operand.as_slice()
+        )
+    );
+    return format!(
+        "The backup push of branch {branch} for commit {shown} was not pushed to {destination}: the branch {branch} was not published there. The commit itself is on the remote branch {remote_branch}, so no work is at risk. It is saved in this repository and nothing was lost.\n{detail}\nPublish branch {branch} with `{command}`."
+    );
+}
+
 /// The lines of `reason`,
 /// each with four spaces in front,
 /// joined by newlines.
