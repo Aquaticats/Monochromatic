@@ -40,8 +40,14 @@ fn transform(
     facts: ScriptedFacts,
 ) -> (TransformResult, Vec<String>) {
     let mut scripted: ScriptedFacts = facts;
-    let result: TransformResult =
-        apply_fixed_transforms(os_arguments(values).as_slice(), false, false, &mut scripted);
+    let result: TransformResult = apply_fixed_transforms(
+        os_arguments(values).as_slice(),
+        false,
+        false,
+        true,
+        &[],
+        &mut scripted,
+    );
     return (result, scripted.asked);
 }
 
@@ -289,6 +295,8 @@ fn the_commit_hatch_skips_the_transform() {
                 os_arguments(values.as_slice()).as_slice(),
                 true,
                 false,
+                true,
+                &[],
                 &mut facts
             ),
             forwards(values.as_slice()),
@@ -299,7 +307,14 @@ fn the_commit_hatch_skips_the_transform() {
     // The hatch belongs to commit-only: the other transforms still run.
     let mut facts: ScriptedFacts = unanswerable();
     assert_eq!(
-        apply_fixed_transforms(os_arguments(&["push"]).as_slice(), true, false, &mut facts),
+        apply_fixed_transforms(
+            os_arguments(&["push"]).as_slice(),
+            true,
+            false,
+            true,
+            &[],
+            &mut facts
+        ),
         forwards(&["push", "--atomic"])
     );
     assert_eq!(
@@ -307,6 +322,8 @@ fn the_commit_hatch_skips_the_transform() {
             os_arguments(&["status"]).as_slice(),
             true,
             false,
+            true,
+            &[],
             &mut facts
         ),
         forwards(&["-c", "advice.statusHints=false", "status"])

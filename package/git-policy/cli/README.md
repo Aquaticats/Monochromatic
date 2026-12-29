@@ -6442,12 +6442,20 @@ The folder is bounded,
 because it would otherwise grow for as long as the repository lives,
 and a saved copy is the only remaining content of what the command that set it aside deleted,
 such as a dead index lock.
-The commit service's after-commit upkeep runs the pass,
-reading the limits from the configuration of the repository it serves,
+The commit service's after-commit upkeep runs the pass after a commit,
+with nothing a person waits for behind it.
+It reads the limits from the settings file of the worktree the commit was made in,
+or,
+where that worktree is gone or has none,
+from the one of the main checkout,
 and removes the saves older than 30 days,
 then,
 while the folder is over 1 GiB,
 the oldest saves first.
+A settings file that is there and cannot be read stops the pass:
+nothing is removed and the service log says so,
+because the defaults could remove what those settings keep.
+No command a person waits for runs the pass.
 A save younger than 24 hours is never removed by either limit,
 and neither is the save just written.
 Only directories named like the wrapper's own (`2026-11-02T14-01-07`) are touched.
@@ -6458,7 +6466,7 @@ and each copy is audited once.
 The folder is never followed through a link:
 if `.git/monochromatic-git-policy-cli` or `.git/monochromatic-git-policy-cli/discarded` is a symbolic link,
 nothing is removed,
-and the command's notice and `git monochromatic-git-policy-cli doctor` say so;
+and the service log and `git monochromatic-git-policy-cli doctor` say so;
 make it a real directory to apply the limits again.
 A save that cannot be read,
 a directory replaced while the pass ran,
@@ -8795,7 +8803,7 @@ A policy whose protection `warn` would remove produces a configuration warning e
 - `discardedCopies.maxAgeDays`:
    safe integer of at least 1,
    default `30`.
-  Saves older than this many days are removed when a new save is made.
+  Saves older than this many days are removed by the commit service's after-commit upkeep after a commit.
 - `discardedCopies.maxSize`:
    safe integer of at least 1 (bytes) or a string such as `"256m"`
    (`k`,
@@ -8804,10 +8812,17 @@ A policy whose protection `warn` would remove produces a configuration warning e
   powers of 1024,
   as Git's integer settings),
    default `"1g"`.
-  While the folder holds more than this,
-  the oldest saves are removed.
+  After a commit,
+   while the folder holds more than this,
+  the commit service's after-commit upkeep removes the oldest saves.
 
 Neither limit reaches a save younger than 24 hours.
+No command a person waits for runs the pass.
+The commit service's after-commit upkeep runs it after a commit and removes saves by both limits,
+reading them from the settings file of the worktree the commit was made in,
+or from the main checkout's when that worktree is gone or has none.
+A settings file that is there and cannot be read stops the pass,
+so nothing is removed.
 Zero,
 a negative or fractional number,
 and text that is not a size are configuration failures that name the key.

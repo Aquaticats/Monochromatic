@@ -144,18 +144,23 @@ fn a_nested_repository_with_no_reference_writes_no_line() {
 #[test]
 fn the_pointer_of_a_directory_entry_is_that_entry_and_dot_git_below_it() {
     assert_eq!(
-        own_git_pointer("nested/"),
-        Some(String::from("nested/.git")),
+        own_git_pointer(b"nested/"),
+        Some(b"nested/.git".to_vec()),
         "a directory entry's pointer is the entry's own name and `.git` below it"
     );
     assert_eq!(
-        own_git_pointer("a/b/"),
-        Some(String::from("a/b/.git")),
+        own_git_pointer(b"a/b/"),
+        Some(b"a/b/.git".to_vec()),
         "an entry several folders deep keeps its own path"
     );
     assert_eq!(
-        own_git_pointer("output.bin"),
+        own_git_pointer(b"output.bin"),
         None,
         "a file of the listing is no working copy, so it has no pointer"
+    );
+    assert_eq!(
+        own_git_pointer(b"bad-\xff/"),
+        Some(b"bad-\xff/.git".to_vec()),
+        "a name that is not UTF-8 keeps its bytes"
     );
 }
