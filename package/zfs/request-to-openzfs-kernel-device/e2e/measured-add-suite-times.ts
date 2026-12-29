@@ -1,7 +1,8 @@
 // Measured seconds for each test of the add suite, from the whole green run of 2026-12-28T00:52:39-05:00
 // on rented Google Cloud guests with 8 processors, and for the joined modules from the whole green run of
 // 2026-12-28T13:29:00-05:00 (run 52358372881) on GitHub runners; the three mended joined modules come from the
-// joined green run of 2026-12-28T20:13:16Z (run 52376556951).
+// joined green run of 2026-12-28T20:13:16Z (run 52376556951), and the step 22 measurement from the green
+// workflow run 52461782331 of 2026-12-29T06:07:43Z.
 // Each value is the PASS row duration nextest printed for that test, keyed below its selected module prefix.
 
 
@@ -206,6 +207,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'zfs_removal_slot_unmount_guest': 20.514,
   'zfs_sanoid_coverage_guest': 11.388,
   'the_step_21_guest_arms': 13.12,
+  'the_step_22_guest_measurements': 171.719,
   'zfs_unmount_guest': 1.665,
   'zfs_unmount_guest_handle_child': 0.005,
   'zfs_unmount_guest_handle_round_trip': 0.027,
