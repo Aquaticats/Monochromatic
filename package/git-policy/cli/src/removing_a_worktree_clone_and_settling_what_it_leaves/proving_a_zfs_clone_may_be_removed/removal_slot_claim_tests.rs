@@ -37,6 +37,7 @@ use crate::converting_the_main_checkout::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };
+use crate::converting_the_main_checkout::single_owner_claim_files::rewrite_as_released;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     claim_generation_of,
@@ -53,6 +54,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::{
+    REMOVED_EXIT_CODE,
+    the_answer_of_a_stop,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
@@ -70,6 +76,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     a_record_stands,
     a_scan_with_a_holder,
     complete,
+    complete_in_a_claim_holder_wait,
     the_budget,
     the_checks_pool,
 };
@@ -108,6 +115,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 use std::cell::{
     Cell,
     RefCell,
@@ -116,6 +125,10 @@ use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The slot every control removes,
 /// which the fixture files its records under.
@@ -268,8 +281,11 @@ fn a_second_removal_of_the_slot_is_refused_while_the_first_holds_the_claim() {
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let input: TheCompletion<'_> =
         the_healthy_input(&fixture, &pool, &probe, &device, &head, &holders, &settle);
-    let stop: RemovalStop =
-        complete(&input).expect_err("a held slot is refused rather than queued");
+    let stop: RemovalStop = complete_in_a_claim_holder_wait(
+        &input,
+        Some(a_short_wait(Duration::from_millis(300))),
+    )
+    .expect_err("a held slot is refused after its wait");
     match &stop {
         RemovalStop::TheSlotIsClaimed {
             slot,
@@ -796,4 +812,199 @@ fn a_removal_takes_the_claim_over_from_a_try_that_lets_go() {
     );
     drop(taken);
     remove(root.as_path());
+}
+
+/// A short wait a control hands the removal order,
+/// long enough to see a release and short enough to bound a broken holder.
+fn a_short_wait(span: Duration) -> TheWaitForAHolderToLeave {
+    return TheWaitForAHolderToLeave::for_the_own_service(
+        span,
+        Duration::from_millis(20),
+        Duration::from_secs(60),
+    );
+}
+
+/// One healthy completion over the scripted ZFS seams with the control's claim wait.
+fn complete_over_a_healthy_fixture(
+    fixture: &RemovalFixture,
+    wait: Option<TheWaitForAHolderToLeave>,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop> {
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let the: TheCompletion<'_> = TheCompletion {
+        fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    };
+    return complete_in_a_claim_holder_wait(&the, wait);
+}
+
+/// Write the slot's first claim naming `purpose`,
+/// owned by this live process.
+fn write_a_claim_naming_purpose(
+    fixture: &RemovalFixture,
+    purpose: &str,
+) -> PathBuf {
+    let path: PathBuf = the_claim_file(fixture, 1);
+    let birth: String = current_birth_identity().expect("this process's birth identity");
+    let namespace: String = current_pid_namespace().unwrap_or_else(|| String::from("-"));
+    let text: String = format!(
+        "monochromatic-git-policy-cli owner-claim v1\npid={}\nbirth={birth}\nnamespace={namespace}\npurpose={purpose}\n",
+        std::process::id()
+    );
+    std::fs::write(path.as_path(), text).expect("a claim file naming its purpose");
+    return path;
+}
+
+/// The commit service's own removal ends during the wait,
+/// and its worktree and registration are gone.
+#[test]
+fn a_removal_that_waits_for_the_services_removal_answers_the_line_when_it_took_the_worktree() {
+    let fixture: RemovalFixture = a_fixture("removal-waits-service-removal-gone");
+    let home: PathBuf = home_folder(fixture.common());
+    let claim_path: PathBuf = write_a_claim_naming_purpose(&fixture, "service-removal");
+    let slot_path: PathBuf = fixture.slot_path.clone();
+    let registration: PathBuf = fixture.registration.clone();
+    let holder: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        std::fs::remove_dir_all(slot_path.as_path()).expect("the worktree goes");
+        std::fs::remove_dir_all(registration.as_path()).expect("the registration goes");
+        rewrite_as_released(home.as_path(), claim_path.as_path())
+            .expect("the holder releases its claim");
+    });
+    let result = complete_over_a_healthy_fixture(
+        &fixture,
+        Some(a_short_wait(Duration::from_secs(5))),
+    );
+    holder.join().expect("the holder ends");
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("the worktree was already removed");
+    let answer = the_answer_of_a_stop(stop);
+    assert_eq!(answer.code, REMOVED_EXIT_CODE, "{}", answer.lines);
+    assert_eq!(answer.lines.lines().count(), 1, "{}", answer.lines);
+    assert!(
+        answer.lines.contains("had just been removed"),
+        "{}",
+        answer.lines
+    );
+    assert!(
+        answer.lines.contains("commit service"),
+        "{}",
+        answer.lines
+    );
+}
+
+/// Another removal ends during the wait while the worktree stands,
+/// and the typed removal takes over its own work.
+#[test]
+fn a_removal_that_waits_for_another_removal_takes_the_slot_when_the_worktree_stands() {
+    let fixture: RemovalFixture = a_fixture("removal-waits-other-removal-lives");
+    let held: RemovalClaim =
+        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the other removal holds the claim");
+    let holder: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        drop(held);
+    });
+    let result = complete_over_a_healthy_fixture(
+        &fixture,
+        Some(a_short_wait(Duration::from_secs(5))),
+    );
+    holder.join().expect("the holder ends");
+    let done = result.expect("the typed removal runs once the other removal ends");
+    assert_eq!(done.claim, ClaimEnd::Released, "the typed removal ran and released its claim");
+    assert_eq!(
+        the_claim_generations(&fixture),
+        vec![2],
+        "the typed removal took the next generation"
+    );
+    remove(fixture.common().parent().expect("the fixture root"));
+}
+
+/// Another removal never ends,
+/// and the refusal comes at the bound with how long this removal waited.
+#[test]
+fn a_removal_that_waits_for_a_removal_forever_refuses_at_the_bound_and_names_the_wait() {
+    let fixture: RemovalFixture = a_fixture("removal-waits-forever-bound");
+    let held: RemovalClaim =
+        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the holder takes the claim");
+    let began: Instant = Instant::now();
+    let result = complete_over_a_healthy_fixture(
+        &fixture,
+        Some(a_short_wait(Duration::from_millis(300))),
+    );
+    let elapsed: Duration = began.elapsed();
+    drop(held);
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("the holder never ends");
+    assert!(
+        elapsed >= Duration::from_millis(300),
+        "the removal waited its bound: {elapsed:?}"
+    );
+    assert!(
+        elapsed < Duration::from_secs(5),
+        "the removal refused soon after its bound: {elapsed:?}"
+    );
+    let message: String = stop.message();
+    assert!(
+        message.contains("another command holds the claim on the slot"),
+        "{message}"
+    );
+    assert!(
+        message.contains("a held slot is refused rather than queued"),
+        "{message}"
+    );
+    assert!(
+        message.contains("waited 300 ms"),
+        "the refusal says how long it waited: {message}"
+    );
+}
+
+/// An add holds the claim,
+/// and the typed removal refuses at once with today's sentence.
+#[test]
+fn a_removal_meeting_an_adds_claim_refuses_at_once() {
+    let fixture: RemovalFixture = a_fixture("removal-meets-an-adds-claim");
+    let _claim_path: PathBuf = write_a_claim_naming_purpose(&fixture, "add");
+    let began: Instant = Instant::now();
+    let result = complete_over_a_healthy_fixture(
+        &fixture,
+        Some(a_short_wait(Duration::from_secs(5))),
+    );
+    let elapsed: Duration = began.elapsed();
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("an add's claim refuses the removal");
+    assert!(
+        matches!(stop, RemovalStop::TheSlotIsClaimed { .. }),
+        "{stop:?}"
+    );
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "the removal refused at once: {elapsed:?}"
+    );
+    let message: String = stop.message();
+    assert!(
+        message.contains("another command holds the claim on the slot"),
+        "{message}"
+    );
+    assert!(!message.contains("waited"), "{message}");
 }
