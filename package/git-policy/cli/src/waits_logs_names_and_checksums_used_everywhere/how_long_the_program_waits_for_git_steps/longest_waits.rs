@@ -125,18 +125,25 @@ pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
 /// Why:
 ///  A removal typed right after `git worktree add` meets the service relinking that worktree,
 ///  and the wait lets the relink finish instead of refusing the person with their own service named.
-///  The wait is sized for the relink and not for the copy of the Cargo build folder:
-///  a removal must not wait minutes for that copy,
+///  A removal that finds the service copying the worktree's Cargo build folders holds the queue record of that copy,
+///  and the copy pauses between two package folders and starts no further one,
+///  so the wait covers the relink and the one package folder the copy was already filling.
+///  A removal does not wait for the whole copy of many folders,
 ///  and the refusal after the bound names the copy when the queue can tell the two apart.
 /// Measured:
 ///  relinks of this repository on 2026-12-29 took 1,666,
 ///  1,681 and 2,777 ms;
-///  15 seconds is 5.4 times the longest measured relink.
+///  one package folder holding all 124,431 entries that 92 folders of one filling held together
+///  copied in 2,276 ms on a rented btrfs machine on 2026-12-29;
+///  15 seconds is 2.97 times the 5,053 ms sum of the longest relink and that folder.
 /// What it does not cover:
-///  the copy of a Cargo build folder in the service's journal took `worked_ms` 55,604 and 46,326 ms on 2026-12-29,
+///  the whole copy of a worktree's build folders,
+///  whose `worked_ms` in the service's journal took 55,604 and 46,326 ms on 2026-12-29,
 ///  and the longest `worked_ms` of 38 fillings in 0.6.1-alpha.150 was 450,963 ms
 ///  (`doc/which-repairs-real-use-of-0.6.1-alpha.150-has-shown-2026-12-28.md`);
-///  a copy still running after this wait gets the refusal and the same command can be typed again when it is done.
+///  the copy pauses at the next folder boundary,
+///  and a copy still running after this wait gets the refusal
+///  and the same command can be typed again when it is done.
 ///  The wait is longer than `WAITING_NOTICE_AFTER`,
 ///  so the removal says what it waits for while it waits.
 pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);

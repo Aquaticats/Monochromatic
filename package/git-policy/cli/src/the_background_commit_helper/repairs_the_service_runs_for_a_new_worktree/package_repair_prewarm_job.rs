@@ -25,6 +25,9 @@
 //! repository,
 //! and the proof is made again before every workspace,
 //! so a worktree a removal took between the queue and the drain is left exactly as it is and its folder is not put back.
+//! A removal of the worktree holds its claimed record exclusively while it runs,
+//! so between two folders the filling waits on that hold and starts no further folder,
+//! and the removal finds no process of the copy left in the worktree.
 //! A destination that exists means a build got there first,
 //! so the staging copy is dropped and the build keeps everything it made.
 //! The staging directory,
@@ -50,6 +53,12 @@
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
+/// Import the pause between two folders while a removal of the worktree waits.
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_pause_for_a_removal::{
+    COPY_PAUSE_LONGEST,
+    the_claim_holding_the_filling,
+    wait_while_a_removal_pauses_the_copy,
+};
 /// Import what one work item came to.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 /// Import the one item a record of the service holds.
@@ -302,7 +311,17 @@ pub(crate) async fn prewarm_awaiting_with(
     let mut entries_cloned: u64 = 0;
     let mut bytes_cloned: u64 = 0;
     let mut source_stale: bool = false;
+    let claim: Option<std::fs::File> = the_claim_holding_the_filling(item);
     for entry in &entries {
+        // What: a filling whose worktree a removal still holds after the bound keeps its record pending for a later round.
+        // Why:  the folders filled so far are kept by that round, and this one gives the worktree's turn back.
+        if !wait_while_a_removal_pauses_the_copy(claim.as_ref(), COPY_PAUSE_LONGEST).await {
+            return Verdict::Retry(format!(
+                "a removal of {} still holds this filling's record after {} s, so a later round fills the rest",
+                item.repository.display(),
+                COPY_PAUSE_LONGEST.as_secs()
+            ));
+        }
         // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
         //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
         //  left exactly as it is, and the folder that removal freed is not put back.
