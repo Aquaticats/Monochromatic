@@ -46,6 +46,7 @@ use std::path::{
 use std::time::{
     Duration,
     SystemTime,
+    UNIX_EPOCH,
 };
 
 /// Longer than the rest of the second a file was written in,

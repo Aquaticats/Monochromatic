@@ -922,7 +922,7 @@ fn a_file_written_during_the_copy_keeps_the_landed_worktree() {
         .expect("an ignored source file");
     }
     let topic: PathBuf = fixture.root.join(TOPIC);
-    let (mut child, stdout, stderr): (Child, PathBuf, PathBuf) =
+    let (mut child, _stdout, stderr): (Child, PathBuf, PathBuf) =
         start_the_add(&fixture, repo.as_path(), topic.as_path());
     let began: Instant = Instant::now();
     loop {
