@@ -136,9 +136,8 @@ pub(crate) fn bind_within(
                 if living != Some(false) {
                     return Err(error);
                 }
-                let ends: std::time::Instant = *ends_at.get_or_insert_with(|| {
-                    return std::time::Instant::now() + wait;
-                });
+                let ends: std::time::Instant =
+                    *ends_at.get_or_insert(std::time::Instant::now() + wait);
                 let now: std::time::Instant = std::time::Instant::now();
                 if now >= ends {
                     return Err(error);

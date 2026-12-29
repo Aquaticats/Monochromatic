@@ -132,8 +132,7 @@ const RESTART_PATIENCE: Duration = Duration::from_secs(240);
 /// How long the short client of the leftover-address control waits for a start and for a silence.
 /// Why three seconds:
 ///  it is longer than the silent first holder and the notice grace (one second),
-/// so the control prints
-///  the notice before the first service greets,
+///  so the control prints the notice before the first service greets,
 ///  and long enough for the planted child's four hundred milliseconds plus the service's start to pass.
 const SHORT_RESTART_PATIENCE: Duration = Duration::from_secs(3);
 
@@ -148,8 +147,7 @@ const HOLDER_MODE_LEFT_OVER: &str = "left-over";
 /// or bind and give the listening socket to a child before it may be killed.
 /// Why a helper process of the test binary:
 ///  the kernel names the process that called `listen`,
-/// which must be a process the control can kill while its child
-///  still holds the descriptor;
+///  which must be a process the control can kill while its child still holds the descriptor;
 /// a thread of this process would leave a living process named.
 #[test]
 fn a_process_that_holds_an_address_for_a_control() {
@@ -158,6 +156,14 @@ fn a_process_that_holds_an_address_for_a_control() {
     };
     let is_path: bool = std::env::var("CLI_GIT_TEST_HOLDER_PATH").is_ok();
     let listener: UnixListener = if is_path {
+        if let Some(parent) = std::path::Path::new(address.as_str()).parent()
+            && let Err(error) = std::fs::create_dir_all(parent)
+        {
+            panic!(
+                "the holder makes the socket's folder {}: {error}",
+                parent.display()
+            );
+        }
         UnixListener::bind(address.as_str()).expect("the holder binds the path")
     } else {
         let socket: SocketAddr = SocketAddr::from_abstract_name(address.as_bytes())
