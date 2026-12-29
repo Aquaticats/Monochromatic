@@ -328,7 +328,9 @@ fn verify_the_unit_files(plan: &[InstalledUnitFile]) {
             for line in answer.said.lines().filter(|line| return !line.is_empty()) {
                 // A newer systemd on a GitHub runner warns about removed options in vendor units it reads;
                 // only lines about this plan's own failure belong to the offline limit of the pair.
-                if line.contains(": Support for option ") && line.contains(" has been removed and it is ignored") {
+                if line.contains(": Support for option ")
+                    && line.contains(" has been removed and it is ignored")
+                {
                     continue;
                 }
                 assert!(
