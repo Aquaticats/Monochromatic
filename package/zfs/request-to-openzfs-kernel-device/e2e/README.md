@@ -1227,6 +1227,8 @@ The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fre
 with the suite-only word `orders_a_real_boot`.
 It builds the library test binary and the release binary on the runner,
 lays out the step 19 pool inside a podman container that boots its own systemd on the runner's kernel,
+bounds its memory,
+processors and processes with the shared limits,
 and stops and starts that container between the boot arm's phases
 after exporting the pool so each start imports it anew from the pool cache file.
 The container does not change the kernel boot id,

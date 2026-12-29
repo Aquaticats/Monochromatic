@@ -300,6 +300,11 @@ jobs:
     if: ${{ inputs.suite-only == 'orders_a_real_boot' || inputs.suite-only == 'shutdown' || inputs.suite-only == 'joined-modules' || github.event_name == 'workflow_call' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      # Hosted runners offer no disk weight: a container start that asked for one in run 42447009237
+      # failed with `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off
+      # leaves the weight out; the memory, processor and process limits stay.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

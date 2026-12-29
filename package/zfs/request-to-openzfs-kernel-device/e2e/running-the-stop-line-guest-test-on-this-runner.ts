@@ -15,8 +15,8 @@ import {
 } from 'node:path';
 
 import {
-  host,
-} from './host-commands.ts';
+  buildAndInstallRestartedGuestPrograms,
+} from './building-the-programs-a-restarted-guest-runs.ts';
 import {
   prepareThisMachineAsGuest,
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
@@ -36,18 +36,14 @@ import {
 } from './collecting-the-restart-guest-diagnostics.ts';
 import {
   GUEST_CONTAINER,
-  GUEST_RELEASE_BINARY,
-  GUEST_ROOTFS,
-  GUEST_RUNNER_FOLDER,
-  GUEST_TEST_BINARY,
-  INSTALLED_PROGRAM,
   inContainerCommand,
+  layoutScript,
   POOL,
   recordCheckoutScript,
 } from './the-restart-guest-setup-on-this-runner.ts';
 import {
-  stopLineLayoutScript,
-} from './the-stop-line-guest-layout-on-this-runner.ts';
+  limitArgumentsOfARestartedGuest,
+} from './the-limits-of-a-restarted-guest-container.ts';
 import {
   installGatePlanScript,
   stopLineContainerArguments,
@@ -62,11 +58,6 @@ import type {
 } from './the-options-a-guest-run-names.ts';
 
 /**
- How long this runner's build of the test and release programs may take.
- */
-const BUILD_TIMEOUT_MS = 1_500_000;
-
-/**
  The log lines a stop-line phase prints that name its result.
  */
 const STOP_LINE_RESULT_MARKERS: readonly string[] = [
@@ -79,66 +70,6 @@ const STOP_LINE_RESULT_MARKERS: readonly string[] = [
  The trailing lines a failed step repeats.
  */
 const FAILED_LOG_TAIL_LINES = 60;
-
-/**
- Build the test and release programs on this runner and install them where the container reads them.
-
- @param options - run options
-
- @throws Error when the cargo build or the install failed
-
- @example
- ```ts
- await buildAndInstallStopLinePrograms(options);
- ```
- */
-async function buildAndInstallStopLinePrograms(options: Options,): Promise<void> {
-  /**
-   The wrapper crate the test and release programs are built from.
-   */
-  const crateDirectory = join(
-    options.wrapperCrate,
-    'package/git-policy/cli',
-  );
-  host({
-    options,
-    command: 'sh',
-    args: [
-      '-ec',
-      [
-        'set -eu',
-        'mkdir --parents target',
-        String.raw`cargo build --locked --bins --message-format=json > target/stop-line-bins.json`,
-        String.raw`cargo test --test native_binary --locked --features test-only-switches --no-run --message-format=json > target/stop-line-lib-test.json`,
-        String.raw`binary=$(node -e 'const fs=require("node:fs"); const rows=fs.readFileSync(process.argv[1],"utf8").split("\n").filter((line)=>line.length>0).map((line)=>JSON.parse(line)); const found=rows.filter((row)=>row.reason==="compiler-artifact" && typeof row.executable==="string" && row.executable.length>0 && row.target && Array.isArray(row.target.kind) && row.target.kind.includes("test")); const last=found[found.length-1]; if (!last) { process.exit(1); } process.stdout.write(last.executable);' target/stop-line-lib-test.json)`,
-        String.raw`built=$(node -e 'const fs=require("node:fs"); const rows=fs.readFileSync(process.argv[1],"utf8").split("\n").filter((line)=>line.length>0).map((line)=>JSON.parse(line)); const found=rows.filter((row)=>row.reason==="compiler-artifact" && typeof row.executable==="string" && row.executable.length>0 && row.target && Array.isArray(row.target.kind) && row.target.kind.includes("bin")); const last=found[found.length-1]; if (!last) { process.exit(1); } process.stdout.write(last.executable);' target/stop-line-bins.json)`,
-        'test -x "$binary"',
-        'test -x "$built"',
-        `install --mode=0755 "$binary" ${GUEST_ROOTFS}/tmp/lib-test-binary`,
-        `install --mode=0755 "$built" ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
-      ].join('\n',),
-    ],
-    log: 'stop-line-build.log',
-    timeoutMs: BUILD_TIMEOUT_MS,
-    workingFolder: crateDirectory,
-  },);
-  await guest({
-    options,
-    script: [
-      'set -eu',
-      `install --directory --mode=0755 ${GUEST_RUNNER_FOLDER}`,
-      `install --mode=0755 ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_TEST_BINARY}`,
-      `install --mode=0755 ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli ${GUEST_RELEASE_BINARY}`,
-      'install --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli',
-      'install --directory --mode=0755 /etc/zfs/zed.d',
-      `install --mode=0755 --owner=root --group=root ${GUEST_RELEASE_BINARY} ${INSTALLED_PROGRAM}`,
-      `ln --symbolic --force ${INSTALLED_PROGRAM} /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`,
-      `rm --force ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
-    ].join('\n',),
-    log: 'stop-line-install-programs.log',
-    timeout: CONTAINER_STEP_TIMEOUT_MS,
-  },);
-}
 
 /**
  Print the result lines one stop-line phase log holds, and refuse a skipped or missing test.
@@ -267,7 +198,12 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
     log: 'stop-line-rootfs.log',
     timeout: CONTAINER_STEP_TIMEOUT_MS,
   },);
-  await buildAndInstallStopLinePrograms(options,);
+  await buildAndInstallRestartedGuestPrograms({
+    options,
+    testWords: '--test native_binary',
+    testKind: 'test',
+    logPrefix: 'stop-line',
+  },);
   /**
    The failure a phase threw, kept until the container is removed.
    */
@@ -278,7 +214,10 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       script: [
         'set -eu',
         `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
-        `podman run ${stopLineContainerArguments()
+        `podman run ${[
+          ...limitArgumentsOfARestartedGuest(),
+          ...stopLineContainerArguments(),
+        ]
           .map(function shellWord(word: string,): string {
             return shellQuote(word,);
           },)
@@ -296,7 +235,7 @@ export async function runStopLineGuestTestOnThisRunner(options: Options,): Promi
       options,
       log: 'stop-line-layout.log',
       script: inContainerCommand([
-        stopLineLayoutScript(),
+        layoutScript(),
         recordCheckoutScript(),
         installGatePlanScript(),
       ].join('\n',),),

@@ -7,12 +7,8 @@
 //        systemd and a fresh pool import from the cache file.
 
 import {
-  resolve,
-} from 'node:path';
-
-import {
-  host,
-} from './host-commands.ts';
+  buildAndInstallRestartedGuestPrograms,
+} from './building-the-programs-a-restarted-guest-runs.ts';
 import {
   shellQuote,
 } from './the-command-a-guest-is-sent.ts';
@@ -32,11 +28,6 @@ import {
 import {
   containerRunArguments,
   GUEST_CONTAINER,
-  GUEST_RELEASE_BINARY,
-  GUEST_ROOTFS,
-  GUEST_RUNNER_FOLDER,
-  GUEST_TEST_BINARY,
-  INSTALLED_PROGRAM,
   inContainerCommand,
   layoutScript,
   phaseScript,
@@ -45,14 +36,12 @@ import {
   rootfsScript,
   waitForBootScript,
 } from './the-restart-guest-setup-on-this-runner.ts';
+import {
+  limitArgumentsOfARestartedGuest,
+} from './the-limits-of-a-restarted-guest-container.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
-
-/**
- How long this runner's build of the test and release programs may take.
- */
-const BUILD_TIMEOUT_MS = 1_500_000;
 
 /**
  The first restart number a failing boot takes.
@@ -68,66 +57,6 @@ const SECOND_FAILING_BOOT_INDEX = FIRST_FAILING_BOOT_INDEX + 1;
  The third restart number a failing boot takes.
  */
 const THIRD_FAILING_BOOT_INDEX = SECOND_FAILING_BOOT_INDEX + 1;
-
-/**
- Build the test and release programs on this runner and install them where the container reads them.
-
- @param options - run options
-
- @throws Error when the cargo build or the install failed
-
- @example
- ```ts
- await buildAndInstallPrograms(options);
- ```
- */
-async function buildAndInstallPrograms(options: Options,): Promise<void> {
-  /**
-   The wrapper crate the test and release programs are built from.
-   */
-  const crateDirectory = resolve(
-    options.wrapperCrate,
-    'package/git-policy/cli',
-  );
-  host({
-    options,
-    command: 'sh',
-    args: [
-      '-ec',
-      [
-        'set -eu',
-        'mkdir --parents target',
-        String.raw`cargo build --locked --bins --message-format=json > target/restart-bins.json`,
-        String.raw`cargo test --lib --locked --features test-only-switches --no-run --message-format=json > target/restart-lib-test.json`,
-        String.raw`binary=$(node -e 'const fs=require("node:fs"); const rows=fs.readFileSync(process.argv[1],"utf8").split("\n").filter((line)=>line.length>0).map((line)=>JSON.parse(line)); const found=rows.filter((row)=>row.reason==="compiler-artifact" && typeof row.executable==="string" && row.executable.length>0 && row.target && Array.isArray(row.target.kind) && row.target.kind.includes("lib")); const last=found[found.length-1]; if (!last) { process.exit(1); } process.stdout.write(last.executable);' target/restart-lib-test.json)`,
-        String.raw`built=$(node -e 'const fs=require("node:fs"); const rows=fs.readFileSync(process.argv[1],"utf8").split("\n").filter((line)=>line.length>0).map((line)=>JSON.parse(line)); const found=rows.filter((row)=>row.reason==="compiler-artifact" && typeof row.executable==="string" && row.executable.length>0 && row.target && Array.isArray(row.target.kind) && row.target.kind.includes("bin")); const last=found[found.length-1]; if (!last) { process.exit(1); } process.stdout.write(last.executable);' target/restart-bins.json)`,
-        'test -x "$binary"',
-        'test -x "$built"',
-        `install --mode=0755 "$binary" ${GUEST_ROOTFS}/tmp/lib-test-binary`,
-        `install --mode=0755 "$built" ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
-      ].join('\n',),
-    ],
-    log: 'restart-build.log',
-    timeoutMs: BUILD_TIMEOUT_MS,
-    workingFolder: crateDirectory,
-  },);
-  await guest({
-    options,
-    script: [
-      'set -eu',
-      `install --directory --mode=0755 ${GUEST_RUNNER_FOLDER}`,
-      `install --mode=0755 ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_TEST_BINARY}`,
-      `install --mode=0755 ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli ${GUEST_RELEASE_BINARY}`,
-      'install --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli',
-      'install --directory --mode=0755 /etc/zfs/zed.d',
-      `install --mode=0755 --owner=root --group=root ${GUEST_RELEASE_BINARY} ${INSTALLED_PROGRAM}`,
-      `ln --symbolic --force ${INSTALLED_PROGRAM} /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`,
-      `rm --force ${GUEST_ROOTFS}/tmp/lib-test-binary ${GUEST_ROOTFS}/tmp/monochromatic-git-policy-cli`,
-    ].join('\n',),
-    log: 'restart-install-programs.log',
-    timeout: CONTAINER_STEP_TIMEOUT_MS,
-  },);
-}
 
 /**
  Run the boot arm's phases on this runner and fail when any phase's test fails.
@@ -149,7 +78,12 @@ export async function runRestartGuestTestOnThisRunner(options: Options,): Promis
     log: 'restart-rootfs.log',
     timeout: CONTAINER_STEP_TIMEOUT_MS,
   },);
-  await buildAndInstallPrograms(options,);
+  await buildAndInstallRestartedGuestPrograms({
+    options,
+    testWords: '--lib',
+    testKind: 'lib',
+    logPrefix: 'restart',
+  },);
   /**
    The failure a restarted phase threw, kept until the container is removed.
    */
@@ -160,7 +94,10 @@ export async function runRestartGuestTestOnThisRunner(options: Options,): Promis
       script: [
         'set -eu',
         `podman rm --force ${GUEST_CONTAINER} 2>/dev/null || true`,
-        `podman run ${containerRunArguments()
+        `podman run ${[
+          ...limitArgumentsOfARestartedGuest(),
+          ...containerRunArguments(),
+        ]
           .map(function shellWord(word: string,): string {
             return shellQuote(word,);
           },)
