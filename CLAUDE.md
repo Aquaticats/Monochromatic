@@ -439,8 +439,9 @@ quoting them.
 HLD:
 A precaution that makes work wait (a hold,
 freeze,
-serial order or stopped run) names the recorded failure it prevents.
-None on record:
+serial order,
+stopped run or extra check) names a recorded failure nothing else catches.
+None:
 read the source,
 then drop it or file the defect.
 

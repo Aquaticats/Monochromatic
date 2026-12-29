@@ -212,7 +212,9 @@ fn zfs_lost_event_zedlet_arm() {
     let from_zed: bool = std::env::vars_os()
         .any(|(name, _value)| return name.to_string_lossy().starts_with("ZEVENT_"));
     if !from_zed {
-        println!("ZEDLET no ZEVENT_ variable names an event; this arm ran only through its ZED delivery");
+        println!(
+            "ZEDLET no ZEVENT_ variable names an event; this arm ran only through its ZED delivery"
+        );
         return;
     }
     let delivery: EventIdentity = EventIdentity::live();

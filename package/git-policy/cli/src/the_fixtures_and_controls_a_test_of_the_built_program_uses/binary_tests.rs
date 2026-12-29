@@ -72,7 +72,6 @@ mod the_unit_files_an_earlier_release_left;
 /// import { makingAndMountingAWorktreeClone, removingAWorktreeClone } from './git-policy-cli.ts';
 /// ```
 use git_policy_cli::{
-    linux_file_and_disk_calls,
     making_and_mounting_a_worktree_clone,
     removing_a_worktree_clone_and_settling_what_it_leaves,
     waits_logs_names_and_checksums_used_everywhere,
