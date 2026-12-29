@@ -20,8 +20,14 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the
     Advanced,
     advance_pushed_branch_awaiting,
 };
-/// The Git context of the push.
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+/// The Git context of the push,
+/// its argument builder and its awaited queries.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
+    PushGit,
+    run_query_awaiting,
+};
+/// The module's argument builder.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
 /// The settle a failed fast-forward hands to the merge folder.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::SettleAFailedMergeOnATask;
 /// The error a query of Git answers.
@@ -59,9 +65,16 @@ pub(crate) async fn branch_after_the_merge(
             )
             .await?
         }
-        None => Advanced::Not {
-            reason: String::from("HEAD is detached"),
-        },
+        None => {
+            let head = run_query_awaiting(git, &argv(&["symbolic-ref", "--quiet", "HEAD"])).await?;
+            Advanced::Not {
+                reason: if head.code == Some(0) {
+                    String::from("the push did not send a local branch")
+                } else {
+                    String::from("HEAD is detached")
+                },
+            }
+        }
     };
     return Ok(match advanced {
         Advanced::Here {

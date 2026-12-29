@@ -280,13 +280,22 @@ impl Reconciling {
         {
             Ok(found) => found,
             Err(paths) => {
+                let conflict_target: &str = match self.plan.branch_ref.as_deref() {
+                    Some(_) => merged_into,
+                    None => "the present commit",
+                };
+                let conflict_place: String = if self.plan.branch_ref.is_some() {
+                    format!(" in a worktree that has {conflict_target} checked out")
+                } else {
+                    String::new()
+                };
                 return Ok(ReconcileStep::Done(Ok(Integrated::Finished(unpublished(
                     failed_prefix,
                     &self.previous,
                     self.rejected.exit_code,
                     &format!(
-                        "merging {}/{short} into {merged_into}{CONFLICT_PHRASE}{}. Nothing was pushed and no branch or worktree was moved; \
-                         merge {}/{short} into {merged_into} in a worktree that has {merged_into} checked out, resolve the conflicts and push.",
+                        "merging {}/{short} into {conflict_target}{CONFLICT_PHRASE}{}. Nothing was pushed and no branch or worktree was moved; \
+                         merge {}/{short} into {conflict_target}{conflict_place}, resolve the conflicts and push again the same way.",
                         destination.remote,
                         paths.join(", "),
                         destination.remote
@@ -351,7 +360,7 @@ impl Reconciling {
                 Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),
                 None => "HEAD",
             };
-            let followed: String = branch_after_the_merge(
+            let followed: String = match branch_after_the_merge(
                 &self.git,
                 self.plan.branch_ref.as_deref(),
                 local,
@@ -360,7 +369,17 @@ impl Reconciling {
                 short,
                 self.settle_failed_merge_on_a_task,
             )
-            .await?;
+            .await
+            {
+                Ok(followed) => followed,
+                Err(error) => {
+                    debug(
+                        TAG,
+                        &format!("the branch could not follow the published merge: {error}"),
+                    );
+                    format!("the merge is published, the branch did not follow, because {error}")
+                }
+            };
             let mut merged_parts: String = String::new();
             for line in announce(
                 line_prefix,

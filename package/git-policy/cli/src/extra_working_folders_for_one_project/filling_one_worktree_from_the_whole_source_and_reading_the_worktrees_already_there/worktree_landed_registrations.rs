@@ -127,6 +127,31 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
 }
 
 /// What:
+///  The Git directory of a listed worktree whose folder is gone,
+///  read from the registration in the common Git directory.
+/// Why:
+///   No Git may start in a folder that is not there,
+///  yet an operation a missing worktree's registration records still refuses the branch it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitDirectoryOfMissingWorktree(commonDir, place): string | undefined;
+/// ```
+pub(crate) fn git_directory_of_missing_worktree(
+    common_dir: &Path,
+    place: &Path,
+) -> Option<PathBuf> {
+    let registered: Vec<RegisteredWorktree> = registered_worktrees(common_dir).ok()?;
+    if let Some(found) = registered.iter().find(|one| return one.worktree == place) {
+        return Some(found.admin.clone());
+    }
+    if common_dir.parent() == Some(place) {
+        return Some(common_dir.to_path_buf());
+    }
+    return None;
+}
+
+/// What:
 ///  The worktrees this repository registers inside `target`,
 ///  every registration read,
 ///  as one list,

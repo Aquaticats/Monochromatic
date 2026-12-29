@@ -29,7 +29,17 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::{
     advance_local_branch_moving_waiting_at_most,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::{
+    SHIPPED_MOVE,
+    branch_not_at_pushed_commit_awaiting,
+    update_ref_refusal_of,
+};
+/// The repository's common Git directory,
+/// where worktree registrations live even when their folders are gone.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::the_merge_commit_of_a_reconcile::common_dir_of_awaiting;
+/// The Git directory of a missing worktree,
+/// read from its registration.
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::git_directory_of_missing_worktree;
 /// The borrowed and owned path types.
 use std::path::{
     Path,
@@ -236,20 +246,30 @@ async fn worktree_operation_naming_branch_awaiting(
         }
     }
     let short: &str = branch_ref.strip_prefix("refs/heads/").unwrap_or(branch_ref);
+    let common_dir: PathBuf = common_dir_of_awaiting(git).await?;
     for place in places {
-        let there: PushGit = git_at(git, place.as_path());
-        let git_dir =
-            run_query_awaiting(&there, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
-        if git_dir.code != Some(0) {
-            continue;
-        }
-        let printed: &[u8] = git_dir
-            .stdout
-            .strip_suffix(b"\n".as_slice())
-            .unwrap_or(git_dir.stdout.as_slice());
-        let directory: PathBuf = PathBuf::from(
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
-        );
+        let directory: PathBuf = if place.is_dir() {
+            let there: PushGit = git_at(git, place.as_path());
+            let git_dir =
+                run_query_awaiting(&there, &argv(&["rev-parse", "--absolute-git-dir"])).await?;
+            if git_dir.code != Some(0) {
+                continue;
+            }
+            let printed: &[u8] = git_dir
+                .stdout
+                .strip_suffix(b"\n".as_slice())
+                .unwrap_or(git_dir.stdout.as_slice());
+            PathBuf::from(
+                crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(printed),
+            )
+        } else {
+            let Some(directory) =
+                git_directory_of_missing_worktree(common_dir.as_path(), place.as_path())
+            else {
+                continue;
+            };
+            directory
+        };
         if let Some(operation) = operation_on_the_branch(directory.as_path(), branch_ref) {
             return Ok(Some(format!(
                 "the worktree at {} is {operation} {short}, and a branch a worktree is {operation} is not moved because the operation would find a tip it does not expect at its end",
@@ -273,19 +293,8 @@ async fn move_the_ref_only_awaiting(
     local: &str,
     merge_oid: &str,
 ) -> Result<Result<(), String>, SingleFlightError> {
-    let tip = run_query_awaiting(
-        git,
-        &argv(&[
-            "rev-parse",
-            "--verify",
-            format!("{branch_ref}^{{commit}}").as_str(),
-        ]),
-    )
-    .await?;
-    if tip.code != Some(0) || String::from_utf8_lossy(&tip.stdout).trim() != local {
-        return Ok(Err(String::from(
-            "the branch moved after the commit landed",
-        )));
+    if let Some(reason) = branch_not_at_pushed_commit_awaiting(git, branch_ref, local).await? {
+        return Ok(Err(reason));
     }
     let message: String =
         format!("merge: fast-forward {branch_ref} to the published reconcile merge");
@@ -302,14 +311,7 @@ async fn move_the_ref_only_awaiting(
     )
     .await?;
     if moved.code != Some(0) {
-        return Ok(Err(format!(
-            "Git refused the fast-forward: {}",
-            String::from_utf8_lossy(&moved.stderr)
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .trim()
-        )));
+        return Ok(Err(update_ref_refusal_of(&moved.stderr)));
     }
     record_streams(
         &["update-ref", branch_ref, merge_oid, local],
@@ -351,19 +353,13 @@ pub(crate) async fn advance_pushed_branch_awaiting(
     };
     let Some(place) = holder else {
         // A branch that still names the pushed tip follows by its ref, also under a detached `HEAD`, which stays.
-        // One that names another commit was not what this push sent: from a detached `HEAD` that is the plain reason.
         let refused: String =
             match move_the_ref_only_awaiting(git, branch_ref, local, merge_oid).await? {
                 Ok(()) => return Ok(Advanced::Nowhere),
                 Err(reason) => reason,
             };
-        let head = run_query_awaiting(git, &argv(&["symbolic-ref", "--quiet", "HEAD"])).await?;
         return Ok(Advanced::Not {
-            reason: if head.code == Some(0) {
-                refused
-            } else {
-                String::from("HEAD is detached")
-            },
+            reason: refused,
         });
     };
     let here: bool = match current_worktree_top(git).await? {

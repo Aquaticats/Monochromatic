@@ -167,6 +167,7 @@ pub(crate) enum StackingStep {
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_command_itself::{
     PushOutcome,
     already_holds_its_object,
+    source_branch_ref,
     the_push_itself,
     the_same_push_again,
 };
@@ -328,15 +329,15 @@ fn before_the_integration(
     if update.remote_oid.is_none() || !update.remote_ref.starts_with("refs/heads/") {
         return BeforeTheIntegration::Ended(code);
     }
-    // What: the branch the merge is into and the branch that follows it, which is the branch the person pushed.
-    // Why:  the remote ref an update names is the branch this push publishes to, so the merge's subject and body name it,
-    //       and no other branch is ever moved: the branch this worktree has checked out is not what a push of another one publishes.
+    // What: the local branch the push sent from, or nothing for a detached `HEAD` or a source that is no branch.
+    // Why:  the branch that follows the published merge and the conflict advice name the pushed branch,
+    //       while the destination stays the remote ref the update names; `HEAD:main` from `feature` pushes `feature`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const branchRef = update.remoteRef; // `refs/heads/feat/topic`, the branch the push updates
+    // const branchRef = sourceBranchRef(git, update.localRef);
     // ```
-    let branch_ref: Option<String> = Some(update.remote_ref.clone());
+    let branch_ref: Option<String> = source_branch_ref(&git, update.local_ref.as_str());
     let plan = Reconcile {
         destination: crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::Destination {
             remote: update.remote_name.clone(),

@@ -158,6 +158,7 @@ pub fn confirm_group(
             );
         }
         confirmed.push(PushUpdate {
+            local_ref: update.from.clone(),
             local_oid: local.clone(),
             remote_oid: authoritative,
             remote_name: remote_name.to_owned(),
