@@ -372,7 +372,10 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
-    std::fs::write(stage.join("a.txt"), b"changed\n").expect("an edit the reset must restore");
+    git(
+        stage.as_path(),
+        &["update-index", "--assume-unchanged", "--", "a.txt"],
+    );
     restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
         let differences: std::process::Output = git_output(stage.as_path(), &["diff-files"]);
         panic!("the proof holds for a worktree that equals its commit: {reason}; Git says {} and the file holds {:?}", String::from_utf8_lossy(differences.stdout.as_slice()), std::fs::read(stage.join("a.txt")))
