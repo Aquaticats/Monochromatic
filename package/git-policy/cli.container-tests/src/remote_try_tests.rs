@@ -262,6 +262,126 @@ fn a_later_attempt_leaves_the_text_of_the_earlier_one_in_the_log() {
     assert!(first < reason && reason < second, "{kept}");
 }
 
+/// The start of a guest log of a `tests` try and the output of its first run:
+/// one control asked for Btrfs through a helper,
+/// in the words and line shapes of the whole run of 2026-12-29 on a rented machine.
+const FIRST_RUN_LOG: &str = "COMMIT f2fe53d3\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nBTRFS 0 after 21 s\nTESTS 0 after 473 s\n    Starting 3 tests across 4 binaries (16010 tests skipped)\n        FAIL [   0.007s] (1/3) monochromatic-git-policy-cli claim::tests::a_plain_directory\n  stderr ───\n\n    thread 'claim::tests::a_plain_directory' (44594) panicked at src/fs_btrfs_test_support.rs:78:5:\n    the control claim-plain needs a btrfs fixture root, but /home/ubuntu/git-tests/claim-plain is on Ok(Overlayfs); set CLI_GIT_TEST_ROOT to a directory on btrfs\n\n     Summary [   1.000s] 3 tests run: 2 passed, 1 failed, 16010 skipped\nerror: test run failed\n";
+
+/// The verdict and the report of a `tests` try whose first run is followed by `rest`.
+fn after_the_first_run(rest: &str) -> (LogReport, crate::remote_try_verdict::TryVerdict) {
+    let report: LogReport = log_report_of(format!("{FIRST_RUN_LOG}{rest}END 0\n").as_str());
+    let step: TryStep = TryStep::Tests(vec![String::from("claim")]);
+    let verdict = try_verdict_of(&step, &report, &[]);
+    return (report, verdict);
+}
+
+#[test]
+fn a_control_that_asked_for_btrfs_and_passed_there_leaves_the_try_green() {
+    let (report, verdict) = after_the_first_run(
+        "BTRFS CONTROLS RUN AGAIN: 1\n     Summary [   0.500s] 1 test run: 1 passed, 16012 skipped\n",
+    );
+    assert!(verdict.ok, "{:?}", verdict.problems);
+    assert!(report.reds.is_empty(), "{:?}", report.reds);
+    assert_eq!(report.tests_run, Some(3), "the first run's count stays");
+}
+
+#[test]
+fn a_control_that_fails_on_btrfs_too_is_red_with_its_second_message() {
+    let (report, verdict) = after_the_first_run(
+        "BTRFS CONTROLS RUN AGAIN: 1\n        FAIL [   0.100s] (1/1) monochromatic-git-policy-cli claim::tests::a_plain_directory\n    thread 'claim::tests::a_plain_directory' (5) panicked at src/claim_tests.rs:9:5:\n    the claim is kept\n\n     Summary [   0.500s] 1 test run: 0 passed, 1 failed, 16012 skipped\n",
+    );
+    assert!(!verdict.ok);
+    assert_eq!(
+        verdict.reds_beyond,
+        vec![String::from("claim::tests::a_plain_directory")]
+    );
+    let message: String =
+        first_message_lines(&report, "claim::tests::a_plain_directory", 9).join("\n");
+    assert!(message.contains("the claim is kept"), "{message}");
+    assert!(!message.contains("needs a btrfs fixture root"), "{message}");
+}
+
+#[test]
+fn a_control_that_asked_for_btrfs_and_did_not_run_there_is_not_green() {
+    for rest in [
+        // The second run printed no summary.
+        "BTRFS CONTROLS RUN AGAIN: 1\n",
+        // The guest chose none of them.
+        "BTRFS CONTROLS RUN AGAIN: 0\n     Summary [   0.5s] 0 tests run: 0 passed, 16013 skipped\n",
+    ] {
+        let (_report, verdict) = after_the_first_run(rest);
+        assert!(!verdict.ok, "{rest}");
+        assert!(
+            verdict
+                .problems
+                .iter()
+                .any(|problem| return problem.contains("1 controls asked for Btrfs")),
+            "{:?}",
+            verdict.problems
+        );
+    }
+    let (report, verdict) = after_the_first_run("");
+    assert!(
+        !verdict.ok,
+        "a guest that wrote no line leaves the control red"
+    );
+    assert_eq!(report.reds.len(), 1);
+}
+
+#[test]
+fn a_try_without_a_btrfs_folder_names_what_was_left_out_and_why() {
+    let (report, verdict) = after_the_first_run(
+        "BTRFS CONTROLS LEFT OUT: 1 (RENTED-MACHINE: this kernel has no btrfs (module))\n",
+    );
+    assert!(!verdict.ok);
+    assert_eq!(
+        verdict.problems,
+        vec![String::from(
+            "1 controls were left out for want of Btrfs: RENTED-MACHINE: this kernel has no btrfs (module)"
+        )]
+    );
+    let asked = report
+        .asked_for_btrfs
+        .expect("the controls that asked are kept");
+    assert_eq!(
+        asked.asked,
+        vec![String::from("claim::tests::a_plain_directory")]
+    );
+}
+
+#[test]
+fn a_tests_try_makes_a_btrfs_folder_and_never_says_btrfs_is_absent() {
+    let step: TryStep =
+        try_step_of(&[String::from("tests"), String::from("worktree_trash")]).expect("tests step");
+    let script: String = guest_script_of(&step);
+    assert!(script.contains("mkfs.btrfs --quiet"), "{script}");
+    assert!(
+        !script.contains("CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1"),
+        "{script}"
+    );
+}
+
+#[test]
+fn every_place_where_a_control_asks_for_btrfs_uses_the_words_the_try_looks_for() {
+    // What: the three places of the wrapper's test support that refuse another file system.
+    // Why:  a place that changed its words would leave its controls red in a try, with a cause nobody would look for here.
+    for place in [
+        "src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/fs_btrfs_test_support.rs",
+        "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_btrfs_controls.rs",
+        "src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_tests.rs",
+    ] {
+        let path: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../cli")
+            .join(place);
+        let text: String = std::fs::read_to_string(path.as_path())
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert!(
+            text.contains(crate::remote_try_controls_that_asked_for_btrfs::ASKS_FOR_BTRFS),
+            "{place}"
+        );
+    }
+}
+
 #[test]
 fn the_whole_script_builds_the_wrapper_and_runs_the_container_tests() {
     let step: TryStep = try_step_of(&[String::from("whole")]).expect("whole step");

@@ -16,6 +16,7 @@
 
 import { delimiter, } from 'node:path';
 
+import { runCargoBinstall, } from './cargo-binstall-run.ts';
 import {
   appendToRunnerFile,
   jsonAt,
@@ -42,7 +43,8 @@ import { makeToolchainTheDefaultOfARunner, } from './rustup-default-toolchain-of
 //region The two converted steps
 
 /**
- Installs the locked Rust toolchain and cargo-about, checking the binstall archive's SHA-256 before unpacking it.
+ Installs the locked Rust toolchain and cargo-about, checking the binstall archive's SHA-256 before unpacking it and
+ running the installer through the shared `cargo-binstall` retry runner.
 
  @throws {@link StepExitError} With the failing command's status or 1 for a lock value the step refuses
 
@@ -201,7 +203,7 @@ async function installLockedRustTools(): Promise<void> {
   const path = `${binstallDir}${delimiter}${process.env
     .PATH
     ?? ''}`;
-  await runProgramOrEnd({
+  await runCargoBinstall({
     file: 'cargo',
     args: [
       'binstall',

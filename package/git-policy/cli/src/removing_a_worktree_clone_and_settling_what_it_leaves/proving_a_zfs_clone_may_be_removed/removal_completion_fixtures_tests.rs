@@ -936,6 +936,51 @@ pub fn complete_with_the_cleanup_and_arm(
     );
 }
 
+/// The same call with the wait a control hands for a claim holder.
+/// Why:
+///  A control of the typed command's claim wait needs the scripted ZFS seams
+///  and a bound of its own,
+/// so it never spends the command's measured bound.
+///
+pub fn complete_in_a_claim_holder_wait(
+    the: &TheCompletion<'_>,
+    wait: Option<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave>,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
+{
+    let recorded = the.fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: the.fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: the.pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: the.check,
+        probe: the.probe,
+        snapshots: the.device,
+        head: the.head,
+        holders: the.holders,
+        compare_clone_cleanup: &NoCompareCloneCleanup,
+        settle: the.settle,
+        cancelling: the.cancelling,
+        budget: the.budget,
+        now: NOW,
+        force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal_waiting_for_a_claim_holder(
+        &input,
+        wait,
+    );
+}
+
 /// One holder a spy arm was handed:
 ///  the scan's line and the task the scan read the namespace through.
 /// Why:

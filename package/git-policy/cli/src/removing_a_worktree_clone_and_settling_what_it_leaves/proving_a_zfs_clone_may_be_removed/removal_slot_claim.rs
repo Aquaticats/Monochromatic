@@ -21,7 +21,8 @@
 //!  It is taken at the order's step 1,
 //!  which is why this file is the completion's first call and not the entry's:
 //!  the entry is one part of the order and the claim has to outlast every part.
-//!  A held slot is refused rather than queued,
+//!  A typed removal waits a bounded time for a removal of the same slot to end,
+//!  and any other holder is refused rather than queued,
 //!  and a removal that is killed before its last step leaves a claim whose owner no longer runs,
 //!  which the next command takes over under the claim's own rule,
 //!  so nothing is left to clean up by hand.
@@ -41,31 +42,139 @@
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
-    take_claim,
+    take_claim_with_purpose,
+};
+use crate::converting_the_main_checkout::single_owner_claim_files::read_record;
+use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
+    ClaimRecord,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     claim_prefix,
     home_folder,
     open_or_create_home,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::{
+    RecordedBinding,
+    read_the_recorded_binding,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    ANOTHER_REMOVALS_CLAIM_WAIT,
+    waiting_notice_after,
+};
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+use std::os::unix::ffi::OsStrExt;
+use std::time::Duration;
 /// Import the one taker the add and the removal share.
 /// What:
-///  `take_the_slot_claim_over_a_try_to_settle` takes the slot's claim,
+///  `take_the_slot_claim_over_a_try_to_settle_with_purpose` takes the slot's claim,
 ///  asking a running try of the commit service to let go while it looks again.
 /// Why:
-///  A removal waits for a try's claim and for no other owner's,
+///  A removal waits for a try's claim and,
+/// in its order,
+/// for a removal of the same slot,
 ///  and it uses the same mechanism as an add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { takeTheSlotClaimOverATryToSettle } from './taking_the_slot_claim_over_a_try_to_settle';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::taking_the_slot_claim_over_a_try_to_settle::take_the_slot_claim_over_a_try_to_settle;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::taking_the_slot_claim_over_a_try_to_settle::take_the_slot_claim_over_a_try_to_settle_with_purpose;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// How long one look at a removal's claim lasts between two looks.
+/// Why:
+///  A removal of a clone takes seconds,
+///  so a look every 50 ms notices its end promptly;
+///  the wait spends no processor time while it sleeps.
+const A_LOOK_AT_THE_CLAIMS: Duration = Duration::from_millis(50);
+
+/// What:
+///  The worktree and its registration a typed removal checks after a removal holder ends.
+/// Why:
+///  The holder's own removal took the worktree and its registration away when it finished;
+///  seeing both gone is what lets this command answer that the worktree was just removed.
+///
+pub(crate) struct TheRemovedWorktree {
+    /// The worktree path the binding named.
+    pub(crate) worktree: PathBuf,
+    /// The registration directory under the common directory's `worktrees` folder.
+    pub(crate) registration: PathBuf,
+}
+
+impl TheRemovedWorktree {
+    /// The worktree and registration paths one recorded binding names.
+    pub(crate) fn of_recorded_binding(
+        common_dir: &Path,
+        recorded: &RecordedBinding,
+    ) -> TheRemovedWorktree {
+        let name: OsString = OsString::from(OsStr::from_bytes(recorded.registration_id.as_slice()));
+        return TheRemovedWorktree {
+            worktree: recorded.slot_path.clone(),
+            registration: common_dir.join("worktrees").join(name),
+        };
+    }
+
+    /// What:
+    ///  The same paths read from the slot's binding record,
+    ///  when that record reads.
+    pub(crate) fn of_binding(
+        common_dir: &Path,
+        slot: &str,
+    ) -> Option<TheRemovedWorktree> {
+        let recorded: RecordedBinding = read_the_recorded_binding(common_dir, slot).ok()?;
+        return Some(TheRemovedWorktree::of_recorded_binding(
+            common_dir, &recorded,
+        ));
+    }
+
+    /// Whether both the worktree folder and its registration are gone.
+    fn is_gone(&self) -> bool {
+        return path_is_gone(self.worktree.as_path()) && path_is_gone(self.registration.as_path());
+    }
+}
+
+/// Whether `path` answers that nothing stands at it.
+/// A read that fails for another reason proves nothing gone.
+fn path_is_gone(path: &Path) -> bool {
+    return matches!(
+        std::fs::symlink_metadata(path),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound
+    );
+}
+
+/// What a claim the removal order takes came to.
+/// Why:
+///  A holder removal that finished took the worktree with it,
+/// so the order ends well there;
+///  otherwise the order holds the claim and does all its checks.
+///
+pub(crate) enum TheClaimTheOrderTook {
+    /// The order holds the slot's claim.
+    Held(RemovalClaim),
+    /// The removal that held the slot had just removed the worktree and ended its registration.
+    JustRemoved {
+        /// Which kind of removal had held the slot.
+        by: ClaimPurpose,
+    },
+}
+
+/// The wait a typed removal gives another removal of the same slot.
+pub(crate) fn the_typed_removals_claim_wait() -> TheWaitForAHolderToLeave {
+    return TheWaitForAHolderToLeave::for_a_claim_holder(
+        ANOTHER_REMOVALS_CLAIM_WAIT,
+        A_LOOK_AT_THE_CLAIMS,
+        waiting_notice_after(),
+    );
+}
 
 /// What:
 ///  The claim one removal holds on one slot for as long as its order runs.
@@ -161,7 +270,11 @@ pub fn take_the_removals_claim(
 ) -> Result<RemovalClaim, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
-    return match take_claim(home.as_path(), claim_prefix(slot).as_os_str()) {
+    return match take_claim_with_purpose(
+        home.as_path(),
+        claim_prefix(slot).as_os_str(),
+        ClaimPurpose::Removal,
+    ) {
         Ok(ClaimOutcome::Held(claim)) => Ok(RemovalClaim {
             claim,
             slot: String::from(slot),
@@ -171,6 +284,7 @@ pub fn take_the_removals_claim(
             pid: owner.pid,
             path: owner.path,
             forced_act_since: owner.forced_act_since,
+            waited: None,
         }),
         Err(error) => Err(RemovalStop::TheClaimCannotBeTaken {
             slot: String::from(slot),
@@ -197,13 +311,18 @@ pub fn take_the_removals_claim(
 /// ```ts
 /// const claim = takeTheClaimOverATryToSettle(commonDir, slot);
 /// ```
+#[cfg(test)]
 pub(crate) fn take_the_claim_over_a_try_to_settle(
     common_dir: &Path,
     slot: &str,
 ) -> Result<RemovalClaim, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
-    return match take_the_slot_claim_over_a_try_to_settle(home.as_path(), slot) {
+    return match take_the_slot_claim_over_a_try_to_settle_with_purpose(
+        home.as_path(),
+        slot,
+        ClaimPurpose::Removal,
+    ) {
         Ok(ClaimOutcome::Held(claim)) => Ok(RemovalClaim {
             claim,
             slot: String::from(slot),
@@ -213,12 +332,123 @@ pub(crate) fn take_the_claim_over_a_try_to_settle(
             pid: owner.pid,
             path: owner.path,
             forced_act_since: owner.forced_act_since,
+            waited: None,
         }),
         Err(error) => Err(RemovalStop::TheClaimCannotBeTaken {
             slot: String::from(slot),
             said: format!("{error}"),
         }),
     };
+}
+
+/// What:
+///  Take the claim for a removal order,
+///  waiting a bounded time when a removal of the same slot holds it,
+///  and answer that the worktree was just removed when that holder took both the worktree and its registration away.
+/// Why:
+///  A person's second removal of one slot asked for the same worktree to be gone,
+///  so when the commit service's removal or another typed removal holds the claim the second removal
+///  waits for it to end instead of refusing;
+///  an add,
+///  a settling,
+///  a conversion or a claim that does not name a removal still refuses at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const taken = takeTheClaimForTheOrder(commonDir, slot, purpose, wait, removed);
+/// ```
+pub(crate) fn take_the_claim_for_the_order(
+    common_dir: &Path,
+    slot: &str,
+    purpose: ClaimPurpose,
+    wait: Option<&TheWaitForAHolderToLeave>,
+    removed: Option<&TheRemovedWorktree>,
+) -> Result<TheClaimTheOrderTook, RemovalStop> {
+    let home: PathBuf = home_folder(common_dir);
+    a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
+    let mut last_removal_holder: Option<ClaimPurpose> = None;
+    loop {
+        let taken: Result<
+            ClaimOutcome,
+            crate::converting_the_main_checkout::subvolume_error::MigrateError,
+        > = take_the_slot_claim_over_a_try_to_settle_with_purpose(home.as_path(), slot, purpose);
+        match taken {
+            Ok(ClaimOutcome::Held(claim)) => {
+                if let (Some(by), Some(gone)) = (last_removal_holder, removed)
+                    && gone.is_gone()
+                {
+                    let mut held: RemovalClaim = RemovalClaim {
+                        claim,
+                        slot: String::from(slot),
+                    };
+                    let _released = release_at_the_last_step(&mut held);
+                    return Ok(TheClaimTheOrderTook::JustRemoved {
+                        by,
+                    });
+                }
+                return Ok(TheClaimTheOrderTook::Held(RemovalClaim {
+                    claim,
+                    slot: String::from(slot),
+                }));
+            }
+            Ok(ClaimOutcome::Busy(owner)) => {
+                let holder_purpose: ClaimPurpose = match read_record(owner.path.as_path()) {
+                    Ok(Some(ClaimRecord::Owned {
+                        purpose: named_purpose,
+                        ..
+                    })) => named_purpose,
+                    Ok(Some(ClaimRecord::Released)) | Ok(None) => continue,
+                    Err(error) => {
+                        return Err(RemovalStop::TheClaimCannotBeTaken {
+                            slot: String::from(slot),
+                            said: format!("{error}"),
+                        });
+                    }
+                };
+                let is_a_removal: bool = matches!(
+                    holder_purpose,
+                    ClaimPurpose::Removal | ClaimPurpose::ServiceRemoval
+                );
+                if !is_a_removal {
+                    return Err(RemovalStop::TheSlotIsClaimed {
+                        slot: String::from(slot),
+                        pid: owner.pid,
+                        path: owner.path,
+                        forced_act_since: owner.forced_act_since,
+                        waited: None,
+                    });
+                }
+                let Some(waiting) = wait else {
+                    return Err(RemovalStop::TheSlotIsClaimed {
+                        slot: String::from(slot),
+                        pid: owner.pid,
+                        path: owner.path,
+                        forced_act_since: owner.forced_act_since,
+                        waited: None,
+                    });
+                };
+                last_removal_holder = Some(holder_purpose);
+                let blocked_by: String =
+                    format!("{} (process {})", holder_purpose.holder_words(), owner.pid);
+                if waiting.another_try(slot, blocked_by.as_str()) {
+                    continue;
+                }
+                return Err(RemovalStop::TheSlotIsClaimed {
+                    slot: String::from(slot),
+                    pid: owner.pid,
+                    path: owner.path,
+                    forced_act_since: owner.forced_act_since,
+                    waited: Some(waiting.span()),
+                });
+            }
+            Err(error) => {
+                return Err(RemovalStop::TheClaimCannotBeTaken {
+                    slot: String::from(slot),
+                    said: format!("{error}"),
+                });
+            }
+        }
+    }
 }
 
 /// What:

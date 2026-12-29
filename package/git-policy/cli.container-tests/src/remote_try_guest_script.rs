@@ -3,31 +3,50 @@
 /// Import the quoting of one word for the machine's `sh`,
 /// because the words of test names come from the caller.
 use crate::guest_script_script_text::shell_quote;
+/// Import the lines of the tests function that runs btrfs controls on the machine's folder.
+use crate::remote_try_guest_script_btrfs::tests_function_lines_of;
 /// Import the step a caller asked for,
-/// which decides what the machine runs.
+/// which decides whether the script runs the tests step with a btrfs folder.
 use crate::remote_try_reds::TryStep;
+
+/// Whether a step runs the wrapper's tests and so may run controls that need Btrfs.
+fn runs_wrapper_tests(step: &TryStep) -> bool {
+    return matches!(step, TryStep::Tests(_) | TryStep::Whole);
+}
 
 /// The fixed guest lines before the step case,
 /// keeping the old scratch script's user,
 /// ownership and Git setup.
-fn setup_lines() -> Vec<String> {
-    return vec![
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = setupLinesOf(step);
+/// ```
+fn setup_lines(step: &TryStep) -> Vec<String> {
+    let as_a_person: &str = if runs_wrapper_tests(step) {
+        "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=\"${try_test_root:-/home/ubuntu/git-tests}\" CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }"
+    } else {
+        "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }"
+    };
+    let mut lines: Vec<String> = vec![
         String::from("set -u"),
         String::from("cd /root/mvm-run-commit/repository || exit 1"),
         String::from("P=package/git-policy"),
         String::from("echo \"COMMIT $(git rev-parse --short HEAD)\""),
-        String::from(
-            "as_a_person() { runuser -u ubuntu -- env --unset=GIT_CONFIG_GLOBAL --unset=GIT_CONFIG_NOSYSTEM --unset=GIT_LFS_SKIP_SMUDGE HOME=/home/ubuntu CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup PATH=\"$PATH\" CLI_GIT_TEST_ROOT=/home/ubuntu/git-tests CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_OPENSSH_DIRECTORY=\"${CLI_GIT_OPENSSH_DIRECTORY:-/opt/openssh}\" bash -c 'cd /root/mvm-run-commit/repository/package/git-policy/cli && exec \"$@\"' person \"$@\"; }",
-        ),
+        String::from(as_a_person),
         String::from(
             "clean() { sed 's/\\x1b\\[[0-9;]*m//g' \"$1\" | grep -av 'File system loop found'; }",
         ),
         String::from(
             "clippy() { as_a_person cargo clippy --locked --all-targets --features test-only-switches -- -D warnings > /tmp/c.log 2>&1; s=$?; echo \"CLIPPY $s\"; clean /tmp/c.log | grep -aE '^(error|warning)' -A9 | grep -avE '^(warning: build failed|--)' | head -n 140; }",
         ),
-        String::from(
+    ];
+    if !runs_wrapper_tests(step) {
+        lines.push(String::from(
             "tests() { b=$(date +%s); as_a_person cargo nextest run --locked --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s\"; clean /tmp/g.log; }",
-        ),
+        ));
+    }
+    lines.extend(vec![
         String::from(
             "container_tests() { b=$(date +%s); as_a_person cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_fresh -- > /tmp/b.log 2>&1; s=$?; if [ $s -ne 0 ]; then echo \"TESTS 1 after $(( $(date +%s) - b )) s cli.container-tests\"; clean /tmp/b.log; return; fi; as_a_person bash -c 'cd ../cli.container-tests && exec cargo nextest run --locked --offline --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final \"$@\"' person \"$@\" > /tmp/g.log 2>&1; s=$?; echo \"TESTS $s after $(( $(date +%s) - b )) s cli.container-tests\"; clean /tmp/g.log; }",
         ),
@@ -40,7 +59,11 @@ fn setup_lines() -> Vec<String> {
         String::from(
             "F=\"cli cli.container-tests cli.e2e\"; case \"$1\" in whole|siblings) F=\"$F cli.fuzz cli.bench cli.mutation\" ;; esac; for c in $F; do cargo fetch --locked --manifest-path $P/$c/Cargo.toml > /tmp/fetch.log 2>&1; s=$?; echo \"FETCH $s $c\"; done",
         ),
-    ];
+    ]);
+    if runs_wrapper_tests(step) {
+        lines.extend(tests_function_lines_of());
+    }
+    return lines;
 }
 
 /// The step case lines,
@@ -82,7 +105,7 @@ pub fn guest_script_of(step: &TryStep) -> String {
         .map(|word| return shell_quote(word.as_str()))
         .collect();
     lines.push(format!("set -- {}", quoted.join(" ")));
-    lines.extend(setup_lines());
+    lines.extend(setup_lines(step));
     lines.extend(vec![
         String::from("if ! id ubuntu > /dev/null 2>&1; then useradd --create-home ubuntu; fi"),
         String::from(

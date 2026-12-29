@@ -188,10 +188,6 @@ fn program_identity_and_image_helpers_match_the_script_module() {
             format!("{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"),
             String::from("--env"),
             String::from("CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"),
-            String::from("--env"),
-            String::from(
-                "CLI_GIT_REAL_BTRFS_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
-            ),
         ]
     );
     assert_eq!(
@@ -238,8 +234,5 @@ fn gate_suite_container_gets_the_machines_btrfs_fixture_folder() {
     assert!(!arguments.contains(&String::from("--tmpfs")));
     assert!(arguments.contains(&String::from(
         "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
-    )));
-    assert!(arguments.contains(&String::from(
-        "CLI_GIT_REAL_BTRFS_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
     )));
 }

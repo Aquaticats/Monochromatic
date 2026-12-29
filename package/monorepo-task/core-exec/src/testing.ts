@@ -162,3 +162,7 @@ export {
 export * from './testing-daily-update.ts';
 export * from './testing-daily-update-merge-guard.ts';
 export * from './testing-daily-update-failed-steps-and-patch-holds.ts';
+export {
+  runCargoBinstall,
+  type CargoBinstallRequest,
+} from './cargo-binstall-run.ts';

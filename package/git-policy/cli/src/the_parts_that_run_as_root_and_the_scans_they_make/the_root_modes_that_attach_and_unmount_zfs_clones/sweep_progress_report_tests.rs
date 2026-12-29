@@ -31,6 +31,7 @@ use super::{
     window_line,
 };
 use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
     ClaimRecord,
     encode,
 };
@@ -216,6 +217,7 @@ fn a_claim_from_another_pid_namespace_distinguishes_an_age_hold_from_a_live_proc
         birth: String::from("unused in another namespace"),
         namespace: Some(String::from("pid:[not-this-namespace]")),
         forced_act_since: None,
+        purpose: ClaimPurpose::AnythingElse,
     });
     fs::write(&path, &contents).expect("a fresh claim in another namespace");
     let fresh = sweep_progress(&folder, None).join("\n");

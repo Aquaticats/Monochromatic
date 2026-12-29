@@ -30,8 +30,9 @@
 /// ```
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
-    take_claim,
+    take_claim_with_purpose,
 };
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 /// Import the refusal a claim series reports when its files cannot be read or written.
 /// What:
 ///  `MigrateError` is the error type both `take_claim` and this function answer with.
@@ -146,6 +147,20 @@ pub(crate) fn take_the_slot_claim_over_a_try_to_settle(
     home: &Path,
     slot: &str,
 ) -> Result<ClaimOutcome, MigrateError> {
+    return take_the_slot_claim_over_a_try_to_settle_with_purpose(
+        home,
+        slot,
+        ClaimPurpose::AnythingElse,
+    );
+}
+
+/// The same take,
+/// with the purpose the claim it publishes names.
+pub(crate) fn take_the_slot_claim_over_a_try_to_settle_with_purpose(
+    home: &Path,
+    slot: &str,
+    purpose: ClaimPurpose,
+) -> Result<ClaimOutcome, MigrateError> {
     // What: `Instant::now()` starts the monotonic clock this loop compares with the bound.
     // Why:  A try that never gives way must end as a refusal rather than hold this command forever.
     //
@@ -170,7 +185,7 @@ pub(crate) fn take_the_slot_claim_over_a_try_to_settle(
         // const taken = takeClaim(home, claimPrefix(slot));
         // ```
         let taken: Result<ClaimOutcome, MigrateError> =
-            take_claim(home, claim_prefix(slot).as_os_str());
+            take_claim_with_purpose(home, claim_prefix(slot).as_os_str(), purpose);
         // What: `if let Ok(..) = &taken && ..` looks into a success of one shape without taking it.
         // Why:  Only a live owner that the attempt record names as this slot's running try is asked to let go.
         //

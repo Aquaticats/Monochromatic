@@ -4801,6 +4801,10 @@ converting_the_main_checkout::single_owner_claim fn take_claim
 converting_the_main_checkout::single_owner_claim fn take_claim_seamed
 converting_the_main_checkout::single_owner_claim struct BusyOwner
 converting_the_main_checkout::single_owner_claim struct OwnerClaim
+# What changed on 2026-12-29, in the round that lets a typed removal wait for a removal of the same slot:
+#       one name joined the list and none left it. `ClaimPurpose` is published because the public `ClaimRecord`
+#       carries it as the purpose its owner names; its methods take `pub(crate)`.
+converting_the_main_checkout::single_owner_claim_record enum ClaimPurpose
 converting_the_main_checkout::single_owner_claim_record enum ClaimRecord
 converting_the_main_checkout::single_owner_claim_record fn decode
 waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found enum PidFile

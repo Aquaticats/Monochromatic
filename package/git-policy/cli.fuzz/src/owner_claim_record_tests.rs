@@ -21,6 +21,7 @@ use crate::owners::tests::inputs;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder and the record it returns.
 use git_policy_cli::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
     ClaimRecord,
     decode,
 };
@@ -74,6 +75,7 @@ fn known_claim_spellings_hold_the_invariants() {
             birth: String::from("linux:99"),
             namespace: Some(String::from("pid:[4026531836]")),
             forced_act_since: None,
+            purpose: ClaimPurpose::AnythingElse,
         })
     );
     // What: the moment a forced removal's child writes, as one line's value.
@@ -107,6 +109,7 @@ fn known_claim_spellings_hold_the_invariants() {
                 birth: String::from("t"),
                 namespace: None,
                 forced_act_since: None,
+                purpose: ClaimPurpose::AnythingElse,
             }),
         ),
         // A forced removal's child writes the act and its moment, and the moment is the claim's.
@@ -117,6 +120,41 @@ fn known_claim_spellings_hold_the_invariants() {
                 birth: String::from("t"),
                 namespace: None,
                 forced_act_since: Some(String::from(moment)),
+                purpose: ClaimPurpose::AnythingElse,
+            }),
+        ),
+        // A typed removal writes its purpose before the act pair, and a statement before it adds none.
+        (
+            format!("{current}\npid=42\nbirth=t\nnamespace=-\npurpose=removal\n"),
+            Some(ClaimRecord::Owned {
+                pid: 42,
+                birth: String::from("t"),
+                namespace: None,
+                forced_act_since: None,
+                purpose: ClaimPurpose::Removal,
+            }),
+        ),
+        (
+            format!(
+                "{current}\npid=42\nbirth=t\nnamespace=-\npurpose=service-removal\nact=forced-act\nsince={moment}\n"
+            ),
+            Some(ClaimRecord::Owned {
+                pid: 42,
+                birth: String::from("t"),
+                namespace: None,
+                forced_act_since: Some(String::from(moment)),
+                purpose: ClaimPurpose::ServiceRemoval,
+            }),
+        ),
+        // A purpose this release does not know, and an earlier release's claim with no purpose line, both read as anything else.
+        (
+            format!("{current}\npid=42\nbirth=t\nnamespace=-\npurpose=add\n"),
+            Some(ClaimRecord::Owned {
+                pid: 42,
+                birth: String::from("t"),
+                namespace: None,
+                forced_act_since: None,
+                purpose: ClaimPurpose::AnythingElse,
             }),
         ),
         // An act line with no moment after it is no claim this command wrote.
@@ -242,6 +280,7 @@ fn restated_claims_give_their_record_back() {
                         birth: String::from(birth),
                         namespace,
                         forced_act_since: since.clone(),
+                        purpose: ClaimPurpose::AnythingElse,
                     };
                     assert_eq!(decode(text.as_str()), Some(expected), "{text:?}");
                     check_claim_text(text.as_str());

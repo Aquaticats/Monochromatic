@@ -8448,12 +8448,20 @@ whose one lock a write left behind at that ceiling would hold for every later li
 and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
-a second removal of the slot is refused while the first holds it,
-with the owner's process and claim file named,
-and so is an add of it,
-because the add takes the same claim in the same folder.
-A held slot is refused rather than queued,
-the rule "The per-slot claim" states for the handler's own claim,
+a claim names what work it is for,
+and a typed removal waits a bounded time,
+looking at short intervals,
+when the claim is held by a removal of the same slot,
+whether the commit service's own removal or another typed removal holds it;
+when that holder ends with the worktree gone and its registration ended the typed removal answers exit code 0 in one line naming the removal that did it,
+when that holder ends and the worktree still stands the typed removal takes the claim and does its own work,
+and when the bound passes the refusal names the owner's process and claim file and how long it waited.
+An add,
+a settling,
+a conversion or a claim that does not name a removal is refused at once with the owner's process and claim file named,
+and an add of the slot still takes the same claim in the same folder.
+The handler's own root claim keeps the rule that a held slot is refused rather than queued,
+because a slow root sweep must not hold every later sweep of the same slot without a deadline,
 and the add's claim refuses with the owner's process id.
 A removal that is killed before its last step leaves a claim that names a process which no longer runs,
 and the claim's own rule lets the next command take the next generation,
@@ -24660,8 +24668,7 @@ as "Destination" decides;
 from one function that the held line,
 the queued line,
 the held-back line,
-the hand-over and the repair all ask)
-names the ref the branch's pushes update,
+the hand-over and the repair all ask) names the ref the branch's pushes update,
 and `git merge-base --is-ancestor <commit> <that ref>` says whether the commit is in it
 (`held_push_commit_on_the_remote.rs`).
 A `merge-base` that exits other than `0` or `1`,

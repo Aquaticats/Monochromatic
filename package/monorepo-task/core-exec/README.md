@@ -1484,6 +1484,31 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
+## Installing locked Cargo tools through cargo-binstall
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-29,
+citing no owner acceptance and no review by another vendor.
+
+`repo-tools-setup` and the music-player notices action install their locked Cargo tools through `cargo-binstall` 1.31.0,
+in `src/repo-tools-setup-cargo-installs.ts` and `src/music-player-notices-action.ts`.
+Both call `runCargoBinstall` in `src/cargo-binstall-run.ts`.
+
+A failed transfer is asked again under the shared policy of
+[`@monochromatic-dev/download-retry-core`](../../download-retry/core/README.md):
+`DOWNLOAD_RETRY_COUNT` retries with pauses that start at `DOWNLOAD_RETRY_DELAY_SECONDS` and double.
+The step warns before each retry,
+echoing `cargo-binstall`'s own output as it arrives,
+and the last failure ends with that output and status.
+Only a failed transfer is asked again:
+words reqwest prints for a failed request or broken body,
+with `cargo-binstall`'s status 76 or 94,
+identify it,
+while a missing crate version,
+a wrong checksum or a refused signature ends at once.
+`src/cargo-binstall-run.unit.test.ts` covers each case with a stand-in `cargo-binstall` and hands in the wait.
+
 ## The Namespace machine setup action
 
 Status:

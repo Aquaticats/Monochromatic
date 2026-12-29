@@ -54,11 +54,12 @@
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::clear_held_worktree;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CleanupByFunction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
@@ -67,6 +68,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::LiveRemovalReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::TheLiveSettle;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::LiveRemovalStagingFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
+    TheRemovedWorktree,
+    the_typed_removals_claim_wait,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_sweep::report_staging_after_removal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
@@ -180,6 +185,7 @@ pub fn complete_the_bound_clones_removal(
         &the_check_that_always_passes,
         compare_clone_cleanup,
         Some(TheWaitForAHolderToLeave::for_a_typed_removal()),
+        ClaimPurpose::Removal,
     );
 }
 
@@ -203,6 +209,7 @@ pub(crate) fn remove_after_check(
     before_removal: &dyn Fn() -> Result<(), String>,
     compare_clone_cleanup: &dyn Fn(&Path, &str) -> Result<(), String>,
     wait: Option<TheWaitForAHolderToLeave>,
+    claim_purpose: ClaimPurpose,
 ) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
@@ -288,7 +295,19 @@ pub(crate) fn remove_after_check(
     // An attempt this call runs is the one that tries the removal again,
     // so an earlier held record is cleared unless this attempt writes a new one.
     clear_held_worktree(common_dir, slot);
-    let completed = complete_after_check(&input, before_removal);
+    let claim_wait: Option<TheWaitForAHolderToLeave> = match claim_purpose {
+        ClaimPurpose::Removal => Some(the_typed_removals_claim_wait()),
+        _other => None,
+    };
+    let removed: TheRemovedWorktree =
+        TheRemovedWorktree::of_recorded_binding(common_dir, &recorded);
+    let completed = complete_after_check_for_the_order(
+        &input,
+        before_removal,
+        claim_purpose,
+        claim_wait,
+        Some(removed),
+    );
     if matches!(
         &completed,
         Err(RemovalStop::TheActWentToAChildOfItsOwnSession { .. })
@@ -350,6 +369,12 @@ pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
         } => TheRemovalAnswer {
             lines: said,
             code: REFUSED_EXIT_CODE,
+        },
+        just_removed @ RemovalStop::TheSlotWasJustRemoved {
+            ..
+        } => TheRemovalAnswer {
+            lines: just_removed.message(),
+            code: REMOVED_EXIT_CODE,
         },
         other => TheRemovalAnswer::stopped(other.message()),
     };
