@@ -106,6 +106,12 @@ const LATE_CALL_DELAY_MILLISECONDS = 3_500;
 const CLOCK_FIRST_DELAY_MILLISECONDS = 7_500;
 
 /**
+ Milliseconds the silent cut scenario waits after answering the report prompt before it starts the turn that never replies, so a
+ look after the answer is ordered before the turn's events rather than by host speed.
+ */
+const REPORT_PROMPT_TO_SILENT_TURN_DELAY_MILLISECONDS = 1_000;
+
+/**
  Answers a prompt as Pi answers one queued into a running turn: the command is taken at once, and the turn goes on to its end.
 
  @param id - command's identifier
@@ -353,7 +359,9 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
       finishRun('the report written after the cut',);
     }
     else {
-      // The prompt starts a turn that never replies, so the wall clock is what ends the run.
+      // The prompt starts a turn that never replies, so the wall clock is what ends the run. The answer has gone before this
+      // delay, so a look after the answer can meet the run while its settling from the abort is all the record still holds.
+      await wait(REPORT_PROMPT_TO_SILENT_TURN_DELAY_MILLISECONDS,);
       emit({ type: 'agent_start', },);
       emit({ type: 'turn_start', },);
     }
