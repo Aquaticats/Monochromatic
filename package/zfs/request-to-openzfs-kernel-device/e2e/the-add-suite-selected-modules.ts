@@ -146,6 +146,37 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
 ] as const;
 
 /**
+ The module label the removal-lineage library arms share carries.
+ */
+export const REMOVAL_LINEAGE_ARM_MODULE_NAME: string = 'removal_lineage_arms';
+
+/**
+ The full nextest names of the removal-lineage library arms, which run in the library test binary.
+ */
+export const REMOVAL_LINEAGE_ARM_TEST_NAMES: readonly string[] = [
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
+];
+
+/**
+ Whether a full nextest name belongs to the removal-lineage library arms.
+
+ @param name - full nextest test name
+
+ @returns whether the name is one of the removal-lineage library arms
+
+ @example
+ ```ts
+ isRemovalLineageArmTestName('removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms');
+ ```
+ */
+export function isRemovalLineageArmTestName(name: string,): boolean {
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES.includes(name,);
+}
+
+/**
  The guest modules selected only when a suite-only word names them, never by the ordinary or joined plan.
  */
 export const MEASUREMENT_ONLY_MODULE_NAMES: readonly string[] = [
@@ -212,11 +243,16 @@ export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {
  ```
  */
 export function addSuiteListFilterset(): string {
-  return ADD_SUITE_MODULES
-    .map(function moduleTerm({ name, }: AddSuiteModule,): string {
-      return `test(${name}::)`;
-    },)
-    .join(' | ',);
+  return [
+    ...ADD_SUITE_MODULES
+      .map(function moduleTerm({ name, }: AddSuiteModule,): string {
+        return `test(${name}::)`;
+      },),
+    ...REMOVAL_LINEAGE_ARM_TEST_NAMES
+      .map(function removalArmTerm(name: string,): string {
+        return `test(=${name})`;
+      },),
+  ].join(' | ',);
 }
 
 /**
@@ -232,6 +268,8 @@ export function addSuiteListFilterset(): string {
  ```
  */
 export function isAddSuiteTestName(name: string,): boolean {
+  if (isRemovalLineageArmTestName(name,))
+    return true;
   for (const { name: module, } of ADD_SUITE_MODULES) {
     if (name.startsWith(`${module}::`,))
       return true;
@@ -252,6 +290,8 @@ export function isAddSuiteTestName(name: string,): boolean {
  ```
  */
 export function addSuiteMeasuredKeyOf(name: string,): string {
+  if (isRemovalLineageArmTestName(name,))
+    return name.slice(name.lastIndexOf('::',) + 2,);
   for (const { name: module, } of ADD_SUITE_MODULES) {
     if (name.startsWith(`${module}::`,))
       return name.slice(module.length + 2,);
