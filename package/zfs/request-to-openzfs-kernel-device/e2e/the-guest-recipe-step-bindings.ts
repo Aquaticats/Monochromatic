@@ -51,7 +51,6 @@ import {
   step4Pool,
 } from './the-step-4-arm-a-guest-runs.ts';
 import {
-  step7Arms,
   step7Pool,
   step7Record,
   step7Teardown,

@@ -1,23 +1,17 @@
-// The step 7 arm: the intent, the receipt and the nudge, run inside the throwaway guest.
+// The step 7 fixture and recording steps of the throwaway guest.
 //
-// What:  makes the arm's pool, starts a real zed with one test zedlet, pushes and builds the wrapper's tests,
-//        runs the arms, then destroys the pool and records and pulls the logs.
+// What:  makes the arm's pool and starts a real zed with one test zedlet, then destroys the pool and records and
+//        pulls the logs.
 
 import { join, } from 'node:path';
 
 import {
-  ACCOUNT,
-  CRATE_BUILD_TIMEOUT_MS,
   OPENZFS_PREFIX,
   RECORD_TIMEOUT_MS,
-  SUITE_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
 import type { GuestRunner, } from './the-command-a-guest-is-sent.ts';
 import { host, } from './host-commands.ts';
-import {
-  STEP4_OPENZFS,
-  STEP4_WRAPPER_PACKAGES,
-} from './the-step-4-arm-a-guest-runs.ts';
+import { STEP4_OPENZFS, } from './the-step-4-arm-a-guest-runs.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region The step 7 arm
@@ -54,15 +48,6 @@ export const STEP7_ZEDLET: string = `${OPENZFS_PREFIX}/etc/zfs/zed.d/history_eve
  The log the zedlet appends to.
  */
 export const STEP7_ZEDLET_LOG = '/root/step7-zedlet.log';
-/**
- The wrapper's packages, unpacked inside the guest for the arms.
- */
-export const STEP7_WRAPPER_ROOT = '/opt/zfs-step-7-repo';
-/**
- The wrapper crate itself, below that root.
- */
-export const STEP7_WRAPPER_DIR: string = `${STEP7_WRAPPER_ROOT}/package/git-policy/cli`;
-
 /**
  Make the step 7 pool and start a real ZED with one test zedlet.
  The zedlet writes only its own arrival, so a measurement from one property change to that line is the delivery the
@@ -115,142 +100,6 @@ export async function step7Pool({
     script,
     log: 'step7-pool.log',
     timeout: RECORD_TIMEOUT_MS
-  });
-}
-
-/**
- The environment the step 7 arms read inside the guest.
-
- @param options - the run's options, whose guest name the environment carries
-
- @returns shell assignments naming the step 7 fixture paths
- */
-function step7Environment(options: Options): string {
-  return `MONOCHROMATIC_ZFS_STEP7_GUEST=${options.backend
-    .hostnameOf(options.name)} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_SBIN=${OPENZFS_PREFIX}/sbin `
-    +
-    `MONOCHROMATIC_ZFS_STEP7_POOL=${STEP7_POOL} `
-    +
-    `MONOCHROMATIC_ZFS_STEP7_PARENT=${STEP7_PARENT} `
-    +
-    `MONOCHROMATIC_ZFS_STEP7_CLONE=${STEP7_CLONE} `
-    +
-    `MONOCHROMATIC_ZFS_STEP7_ACCOUNT=${ACCOUNT} `
-    +
-    `MONOCHROMATIC_ZFS_STEP7_ZEDLET_LOG=${STEP7_ZEDLET_LOG}`;
-}
-
-/**
- Push the wrapper's packages, build the crate's tests inside the guest, and run the step 7 arms.
-
- @param options - the run's options
-
- @param guest - the guest runner the arm's scripts are sent through
-
- @example
- ```ts
- step7Arms({ options, guest, });
- ```
- */
-export async function step7Arms({
-  options,
-  guest
-}: {
-  readonly options: Options;
-  readonly guest: GuestRunner;
-},): Promise<void> {
-  /**
-   The repository root the wrapper's packages are packed from.
-   */
-  const repository = join(
-    import.meta.dirname,
-    '../../../..'
-  );
-  /**
-   The tarball path the wrapper's packages are packed into.
-   */
-  const tarball = join(
-    options.logDir,
-    'step7-wrapper.tar.gz'
-  );
-  host({
-    options,
-    command: 'tar',
-    args: [
-      '--create',
-      '--gzip',
-      '--file',
-      tarball,
-      '--exclude=target',
-      '--exclude=node_modules',
-      '--directory',
-      repository,
-      ...STEP4_WRAPPER_PACKAGES
-    ],
-    log: 'step7-host-package.log',
-  });
-  host({
-    options,
-    command: 'mvm',
-    args: [
-      ...options.backend
-        .mvmArgumentWords,
-      'push',
-      options.name,
-      tarball,
-      options.backend
-        .pushDestinationOf('step7-wrapper.tar.gz')
-    ],
-    log: 'step7-guest-push.log',
-  });
-  /**
-   The script that unpacks the wrapper and builds its tests in the guest.
-   */
-  const build = [
-    'set -eu',
-    `if test -f ${options.backend
-      .pushedFolder}/step7-wrapper.tar.gz; then cp ${options.backend
-        .pushedFolder}/step7-wrapper.tar.gz /root/step7-wrapper.tar.gz; fi`,
-    `mkdir --parents ${STEP7_WRAPPER_ROOT}`,
-    `tar --extract --gzip --file /root/step7-wrapper.tar.gz --directory ${STEP7_WRAPPER_ROOT}`,
-    `cd ${STEP7_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    'cargo build --release --tests --locked --jobs 2 > /root/step7-wrapper-build.log 2>&1',
-    'tail --lines=3 /root/step7-wrapper-build.log',
-  ].join('\n');
-  await guest({
-    options,
-    script: build,
-    log: 'step7-wrapper-build.log',
-    timeout: CRATE_BUILD_TIMEOUT_MS
-  });
-
-  /**
-   The script that runs the step 7 arms.
-   */
-  const suite = [
-    'set -eu',
-    `cd ${STEP7_WRAPPER_DIR}`,
-    'export HOME=/root',
-    `export ${STEP4_OPENZFS}`,
-    `export ${step7Environment(options)}`,
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
-      '--run-ignored all --test native_binary --filterset "test(mount_protocol_arm_)" '
-      +
-      '> /root/step7-suite.log 2>&1; then status=0; else status=$?; fi',
-    'tail --lines=80 /root/step7-suite.log',
-    'test "$status" = 0',
-    'if grep --quiet "^SKIP mount_protocol_arm_tests::" /root/step7-suite.log; then echo "a step 7 arm returned without running"; exit 1; fi',
-    'grep --quiet "^MEASUREMENT mount-protocol event-to-zedlet-us=" /root/step7-suite.log',
-    'grep --quiet "^MEASUREMENT mount-protocol event-to-receipt-us=" /root/step7-suite.log',
-    'grep --quiet "^MEASUREMENT mount-protocol event-to-answer-us=" /root/step7-suite.log',
-  ].join('\n');
-  await guest({
-    options,
-    script: suite,
-    log: 'step7-suite.log',
-    timeout: SUITE_TIMEOUT_MS
   });
 }
 

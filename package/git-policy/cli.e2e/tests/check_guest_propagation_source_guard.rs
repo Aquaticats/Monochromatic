@@ -234,16 +234,6 @@ fn all_guest_driver_production_sources_take_the_shared_backend_without_a_literal
     // ```
     let mut offenders: Vec<String> = Vec::new();
     for relative in &sources {
-        // Skip the lost-events check step's deliberate libvirt target.
-        // Why: Its check step names no guest and needs a fallback target only to build the report.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (path === 'src/bin/check_guest_lost_events.rs') continue;
-        // ```
-        if relative == "src/bin/check_guest_lost_events.rs" {
-            continue;
-        }
         let text: String = read_source(relative.as_str());
         if spells_a_quoted_backend(text.as_str()) {
             offenders.push(relative.clone());

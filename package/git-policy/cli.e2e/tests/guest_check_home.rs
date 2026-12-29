@@ -157,14 +157,12 @@ check_each_driver!(
     check_guest_doctor,
     check_guest_forced_act,
     check_guest_git_lock,
-    check_guest_lost_events,
     check_guest_propagation,
     check_guest_removal_force,
     check_guest_removal_lineage,
     check_guest_settling,
     check_guest_shutdown_unmount,
     check_guest_slot_move,
-    check_guest_snapshot_schedule,
     check_guest_start_probe,
     check_guest_zfs_step_21,
     measure_guest_zfs_step_22,
@@ -1277,39 +1275,9 @@ fn run_store_writing_create(
 }
 
 /// What:
-///  A named check home keeps the recipe's machine store inside the check home.
-/// Why:
-///  Nothing a check's children make may land in the account home it replaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(pathsUnder(checkHomeStore)).toEqual([GUEST_NAME, join(GUEST_NAME, 'shared')]);
-/// expect(pathsUnder(startedStore)).toEqual([]);
-/// ```
-#[test]
-fn snapshot_schedule_check_home_keeps_the_recipe_store_inside_the_check_home() {
-    let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
-        env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),
-        CheckHomeScenario::Named,
-        "store-check-home-sanoid-",
-    );
-    let case_root: &Path = scratch.path();
-    assert_eq!(
-        store_paths_under_home(case_root.join("check-home/home").as_path()),
-        expected_store_paths(),
-        "the check home holds the recipe store"
-    );
-    assert_eq!(
-        store_paths_under_home(case_root.join("started-home").as_path()),
-        Vec::<String>::new(),
-        "the home the check started with holds no store"
-    );
-}
-
-/// What:
 ///  Without a named check home the recipe store lands under the started home.
 /// Why:
-///  The doctor and snapshot-schedule drivers keep the inherited home outside a check.
+///  The doctor driver keeps the inherited home outside a check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1317,14 +1285,10 @@ fn snapshot_schedule_check_home_keeps_the_recipe_store_inside_the_check_home() {
 /// ```
 #[test]
 fn without_a_named_check_home_the_recipe_store_lands_under_the_started_home() {
-    let drivers: [(&str, &str); 2] = [
+    let drivers: [(&str, &str); 1] = [
         (
             "check_guest_doctor",
             env!("CARGO_BIN_EXE_check_guest_doctor"),
-        ),
-        (
-            "check_guest_snapshot_schedule",
-            env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),
         ),
     ];
     for (driver_name, driver_binary) in drivers {

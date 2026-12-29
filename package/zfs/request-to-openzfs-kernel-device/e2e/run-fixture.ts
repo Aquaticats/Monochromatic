@@ -20,7 +20,7 @@
 //
 // Usage: node e2e/run-fixture.ts <create|prepare|prepare-zfs|run|record|destroy|all|pool|wrapper|arm|
 //          zfs-attach-pool|zfs-attach-arm|zfs-gate-arm|zfs-gate-version-arm|zfs-gate-change-arm|
-//          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
+//          zfs-protocol-pool|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
 //          zfs-sweep-pool|zfs-sweep-arm|
 //          zfs-add-build|zfs-add-suite|zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|
@@ -129,7 +129,6 @@ const {
   step3PoolStep,
   step4Arm,
   step4PoolStep,
-  step7ArmsStep,
   step7PoolStep,
   step7RecordStep,
   step7TeardownStep,
@@ -165,12 +164,11 @@ const step4Steps: Record<string, (checked: Options) => unknown> = {
 
 /**
  The step 7 arms, in one place of their own so a branch that adds other steps merges beside it.
- `zfs-protocol-pool` makes the pool and starts ZED; `zfs-protocol-arm` pushes the wrapper and runs the arms against
- that guest; `zfs-protocol-record` and `zfs-protocol-teardown` keep the logs and remove what the run made.
+ `zfs-protocol-pool` makes the pool and starts ZED; `zfs-protocol-record` and `zfs-protocol-teardown` keep the
+ logs and remove what the run made.
  */
 const step7Steps: Record<string, (checked: Options) => unknown> = {
   'zfs-protocol-pool': step7PoolStep,
-  'zfs-protocol-arm': step7ArmsStep,
   'zfs-protocol-record': step7RecordStep,
   'zfs-add-pool': step10PoolStep,
   'zfs-add-arm-account': step10AccountStep,

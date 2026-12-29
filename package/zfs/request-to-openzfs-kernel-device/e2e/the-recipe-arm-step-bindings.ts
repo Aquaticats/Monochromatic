@@ -18,7 +18,6 @@ import {
   step4Pool,
 } from './the-step-4-arm-a-guest-runs.ts';
 import {
-  step7Arms,
   step7Pool,
   step7Record,
   step7Teardown,
@@ -190,23 +189,6 @@ export async function gateChangeArmStep(options: Options,): Promise<void> {
  */
 export async function step7PoolStep(options: Options,): Promise<void> {
   await step7Pool({
-    options,
-    guest,
-  },);
-}
-
-/**
- Run the step 7 arms on the guest this run prepared, through the recipe's guest runner.
-
- @param options - the run's options
-
- @example
- ```ts
- await step7ArmsStep(options);
- ```
- */
-export async function step7ArmsStep(options: Options,): Promise<void> {
-  await step7Arms({
     options,
     guest,
   },);

@@ -35,9 +35,8 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --backend ovh --name my-guest
-# the step 7 arms (the intent property, the receipt and the nudge), in this order, on the same guest:
+# the step 7 fixture and recording steps (the intent property, the receipt and the nudge), in this order, on the same guest:
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --backend ovh --name my-guest
-pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --backend ovh --name my-guest
 # the step 16 snapshot-batch arm, on the same guest:
@@ -47,19 +46,18 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --backend ovh --name my-guest
 ```
 
-The four `zfs-protocol-*` steps are the step 7 arm of `doc/planning/cli-git-zfs-worktree-implementation-plan.md`'s
+The three `zfs-protocol-*` steps are the fixture and recording parts of the step 7 arm of
+`doc/planning/cli-git-zfs-worktree-implementation-plan.md`'s
 "Step 7:
 The intent property,
 the receipts and the readiness record".
 `zfs-protocol-pool` makes a 1 GiB encrypted pool and starts a real `zfs-zed` with one test zedlet,
-`zfs-protocol-arm` pushes the wrapper's packages,
-builds its tests inside the guest and runs `mount_protocol_arm_intent_receipt_and_nudge`
-(refusing when the arm skips or prints no `MEASUREMENT mount-protocol` line),
 `zfs-protocol-teardown` destroys the pool and records what it left,
 and `zfs-protocol-record` reads the guest's versions and pulls the logs.
+The workflow's joined share prepares the pool and runs `mount_protocol_arm_tests` itself,
+when
+`.github/workflows/git-wrapper-zfs-worktree-tests.yml` is dispatched with `suite-only=mount_protocol_arm_tests`.
 The run's own log names are `step7-pool.log`,
-`step7-wrapper-build.log`,
-`step7-suite.log`,
 `step7-teardown.log` and `step7-versions.log`.
 
 - `create` makes the guest with `mvm`,
@@ -97,7 +95,8 @@ The run's own log names are `step7-pool.log`,
   and both root and account builds.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
-  Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases)
+  The workflow's joined lost-event and mount-protocol shares prepare their fresh runner themselves;
+  use `prepare-zfs` for a guest you run by hand,
   and for the `zfs-add-*` arms run with `--add-tests-build-dir`.
   Use `prepare` when the guest will build a crate.
 - `run` pushes the crate,
@@ -1211,7 +1210,9 @@ on a release's `workflow_call`,
 and by hand with `suite-only=joined-modules`;
 an ordinary manual run keeps the add family only.
 Each joined module gets one fresh runner share of its own,
-prepared the way its cli.e2e driver prepares its guest,
+prepared the way its cli.e2e driver prepares its guest;
+the Sanoid,
+lost-event and mount-protocol modules are prepared by the workflow's own preparation in `preparing-a-joined-module-on-this-machine.ts`,
 and a joined module that fails because of the program is named in `NOT_YET_JOINED_GUEST_MODULES` with what a person meets.
 The archive list,
 the plan,
@@ -1239,9 +1240,9 @@ that driver list keeps the modules a person's cli.e2e driver still starts alone:
 and no workflow starts any cli.e2e guest driver by itself.
 The two doctor arm modules stay in that list because they are library unit tests the `native_binary` archive does not compile;
 joining them needs those modules and their `removal_live_fixtures` fixture compiled into the binary archive.
-The Sanoid,
-lost-event and mount-protocol joined modules install their own Sanoid releases,
-ZED fixture and step 7 encrypted pool on the fresh runner before their share runs.
+The Sanoid module installs both Sanoid releases,
+and the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
+on the fresh runner before their share runs.
 
 #### The whole add suite from one command across several guests
 
