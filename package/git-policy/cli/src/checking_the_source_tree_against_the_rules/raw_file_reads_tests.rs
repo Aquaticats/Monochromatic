@@ -401,7 +401,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_source_still_being_filled.rs",
+        "extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_source_still_being_filled.rs",
         1,
         "own-record",
     ),
@@ -431,7 +431,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_unfilled_record_reading.rs",
+        "extra_working_folders_for_one_project/reading_an_unfinished_copy_of_ignored_files/worktree_copy_unfilled_record_reading.rs",
         1,
         "own-record",
     ),

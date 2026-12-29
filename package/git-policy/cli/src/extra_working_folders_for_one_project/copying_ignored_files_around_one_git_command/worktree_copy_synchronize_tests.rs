@@ -124,7 +124,7 @@ fn failed_staging_keeps_the_record_of_the_destination_it_did_not_fill() {
         crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::journal_root(common.as_path())
             .join(claims.first().expect("one").replace(".stage", ".add"));
     assert!(
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::claim_destination(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::claim_destination(
             record.as_path()
         )
         .is_some(),
@@ -261,7 +261,7 @@ fn a_copy_with_no_record_before_real_git_still_records_its_destination() {
     })
     .expect("one claim");
     assert_eq!(
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::claim_destination(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::claim_destination(
             claim_path.as_path()
         ),
         Some(destination_canonical.clone()),

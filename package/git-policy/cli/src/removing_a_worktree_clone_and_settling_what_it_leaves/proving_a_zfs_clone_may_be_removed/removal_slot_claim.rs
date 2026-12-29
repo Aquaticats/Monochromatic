@@ -44,7 +44,10 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim_with_purpose,
 };
-use crate::converting_the_main_checkout::single_owner_claim_files::read_record;
+use crate::converting_the_main_checkout::single_owner_claim_files::{
+    claim_purpose_of,
+    read_record,
+};
 use crate::converting_the_main_checkout::single_owner_claim_record::{
     ClaimPurpose,
     ClaimRecord,
@@ -264,17 +267,22 @@ fn a_record_home_or_its_stop<T, E: std::fmt::Display>(
     };
 }
 
-pub fn take_the_removals_claim(
+/// What:
+///  Take the slot's claim,
+///  with the purpose the note beside it names for a later reader.
+/// Why:
+///  A removal names its purpose,
+///  and the cancel command names none,
+///  so a typed removal refuses at once behind a cancel.
+///
+pub(crate) fn take_the_slot_claim_with_purpose(
     common_dir: &Path,
     slot: &str,
+    purpose: ClaimPurpose,
 ) -> Result<RemovalClaim, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
-    return match take_claim_with_purpose(
-        home.as_path(),
-        claim_prefix(slot).as_os_str(),
-        ClaimPurpose::Removal,
-    ) {
+    return match take_claim_with_purpose(home.as_path(), claim_prefix(slot).as_os_str(), purpose) {
         Ok(ClaimOutcome::Held(claim)) => Ok(RemovalClaim {
             claim,
             slot: String::from(slot),
@@ -291,6 +299,13 @@ pub fn take_the_removals_claim(
             said: format!("{error}"),
         }),
     };
+}
+
+pub fn take_the_removals_claim(
+    common_dir: &Path,
+    slot: &str,
+) -> Result<RemovalClaim, RemovalStop> {
+    return take_the_slot_claim_with_purpose(common_dir, slot, ClaimPurpose::Removal);
 }
 
 /// What:
@@ -393,11 +408,13 @@ pub(crate) fn take_the_claim_for_the_order(
             }
             Ok(ClaimOutcome::Busy(owner)) => {
                 let holder_purpose: ClaimPurpose = match read_record(owner.path.as_path()) {
-                    Ok(Some(ClaimRecord::Owned {
-                        purpose: named_purpose,
-                        ..
-                    })) => named_purpose,
-                    Ok(Some(ClaimRecord::Released)) | Ok(None) => continue,
+                    Ok(Some(record)) => match &record {
+                        ClaimRecord::Released => continue,
+                        ClaimRecord::Owned {
+                            ..
+                        } => claim_purpose_of(owner.path.as_path(), &record),
+                    },
+                    Ok(None) => continue,
                     Err(error) => {
                         return Err(RemovalStop::TheClaimCannotBeTaken {
                             slot: String::from(slot),

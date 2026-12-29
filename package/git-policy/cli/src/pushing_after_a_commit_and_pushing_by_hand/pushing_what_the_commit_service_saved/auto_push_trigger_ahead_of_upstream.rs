@@ -18,12 +18,13 @@
 //! ```
 
 /// Import the rule that names the remote a push of a branch goes to,
-/// the settings read from the listing,
+/// the settings and the single values read from the listing,
 /// and the destination those settings name.
 use super::auto_push_destination_by_push_default::{
     destination_of,
     left_out_for_a_simple_push,
 };
+use super::auto_push_destination_config_values::last_listed_entry;
 use super::auto_push_destination_settings::{
     PushSettings,
     is_the_address_of_origin,
@@ -108,34 +109,19 @@ fn branch_values(
     return found;
 }
 
-/// The last value of `key` in the configuration listing,
-/// empty when it is not set.
-fn last_listed(
-    listed: &[ListedEntry],
-    key: &str,
-) -> String {
-    let mut found: String = String::new();
-    for item in listed {
-        if item.entry.key == key {
-            found = String::from_utf8_lossy(item.entry.value.as_deref().unwrap_or_default())
-                .into_owned();
-        }
-    }
-    return found;
-}
-
 /// The tip the remote-tracking reference of the branch's push destination holds,
-/// falling back to the tracked merge ref's tracking reference where that destination's reference does not exist yet,
-/// nothing when the settings name no upstream at all,
-/// or the step that found an upstream that is not a single plain one on a remote.
+/// nothing when that reference does not exist yet or the settings name no upstream at all,
+/// or the step that found an upstream that is not a single plain one on a remote,
+/// or a new branch whose tip `after` is the tip of the branch it follows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function destinationTip(watch: TipWatch, refs: Refs): string | undefined | Declined;
+/// function destinationTip(watch: TipWatch, refs: Refs, after: string): string | undefined | Declined;
 /// ```
 fn destination_tip(
     watch: &TipWatch,
     refs: &Refs,
+    after: &str,
 ) -> Result<Option<String>, Declined> {
     let Some(name) = watch.branch_ref().strip_prefix("refs/heads/") else {
         return Err(declined(
@@ -180,12 +166,12 @@ fn destination_tip(
         // ```
         let push_remote: String = push_remote_of(
             [
-                last_listed(
+                last_listed_entry(
                     listed.as_slice(),
                     format!("branch.{name}.pushremote").as_str(),
                 ),
-                last_listed(listed.as_slice(), "remote.pushdefault"),
-                last_listed(listed.as_slice(), format!("branch.{name}.remote").as_str()),
+                last_listed_entry(listed.as_slice(), "remote.pushdefault"),
+                last_listed_entry(listed.as_slice(), format!("branch.{name}.remote").as_str()),
             ],
             listed.iter().any(is_the_address_of_origin),
         );
@@ -213,26 +199,44 @@ fn destination_tip(
             format!("branch.{name}.remote is the repository itself"),
         ));
     }
-    // What:     The destination's own tracking reference, when its settings name one and it resolves.
+    // What:     The destination's own tracking reference, when its settings name a single destination.
     // Why:      A branch following another name is pushed under its own name, and that reference is what says whether a
-    //           commit is already on the destination; a destination reference not created yet falls back to the tracked ref.
+    //           commit is already on the destination; a reference not created yet holds nothing of this branch.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const destinationTracking = destinationOf(branchRef, settings) && trackingRef(listed, destination.remote, destination.mergeRef);
+    // const destination = destinationOf(branchRef, settings);
+    // if (destination) { const of = trackingRef(listed, destination.remote, destination.mergeRef); return of ? refs.resolve(of) : undefined; }
     // ```
     if left_out_for_a_simple_push(watch.branch_ref(), &settings) {
         return Ok(None);
     }
-    if let Some(destination) = destination_of(watch.branch_ref(), &settings)
-        && let Some(of) = tracking_ref(
+    if let Some(destination) = destination_of(watch.branch_ref(), &settings) {
+        if let Some(of) = tracking_ref(
             listed.as_slice(),
             destination.remote.as_str(),
             destination.merge_ref.as_str(),
-        )
-        && let Some(tip) = refs.resolve(of.as_str())
-    {
-        return Ok(Some(tip));
+        ) && let Some(tip) = refs.resolve(of.as_str())
+        {
+            return Ok(Some(tip));
+        }
+        // What:     A branch that stands at the tip of the branch it follows is not handed over.
+        // Why:      Bringing a new branch up to date adds nothing of its own,
+        //           and a push would only make an empty branch of its name at the remote.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (refs.resolve(trackingRef(listed, remote, merge)) === after) throw declined('followed-branch-equals-tip');
+        // ```
+        if let Some(followed) = tracking_ref(listed.as_slice(), remote, merge)
+            && refs.resolve(followed.as_str()).as_deref() == Some(after)
+        {
+            return Err(declined(
+                "followed-branch-equals-tip",
+                format!("{after} is the tip of {followed}, so the branch holds nothing of its own"),
+            ));
+        }
+        return Ok(None);
     }
     let Some(tracking) = tracking_ref(listed.as_slice(), remote, merge) else {
         return Err(declined(
@@ -379,7 +383,7 @@ pub(crate) fn the_moved_tip_or_why(
         watch.layout().common_dir.as_path(),
         watch.layout().object_format.hex_length(),
     );
-    let destination: Option<String> = destination_tip(watch, &refs)?;
+    let destination: Option<String> = destination_tip(watch, &refs, after.as_str())?;
     if destination.as_deref() == Some(after.as_str()) {
         return Err(declined(
             "upstream-equals-tip",

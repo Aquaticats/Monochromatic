@@ -3,7 +3,6 @@
 //!  the header line,
 //!  the released line,
 //!  the owner's three fields,
-//!  the purpose a removal names,
 //!  the forced act's lines and every refusal between them.
 //! Why:
 //!  A claim decides whether a command may work on one item,
@@ -15,6 +14,7 @@
 //! Files beside this one,
 //!  and why the claim is not one file:
 //!  `single_owner_claim_files.rs` holds the numbered files a claim is kept in,
+//!  with the note beside a claim that names what work the claim is for,
 //!  `single_owner_claim_liveness.rs` decides whether the owner a record names still runs,
 //!  and `single_owner_claim.rs` takes the claim and gives it back.
 //!  `rust/max-lines` splits the claim by role,
@@ -46,11 +46,12 @@ const FORCED_ACT_LINE: &str = "act=forced-act";
 ///  and a file's own time is a fact of the file rather than of the claim.
 const SINCE_PREFIX: &str = "since=";
 
-/// The prefix of the line that says what work the owner's claim is for.
+/// The prefix of the line in the note beside a claim that says what work the owner's claim is for.
 /// Why:
 ///  A typed removal waits only for a removal of the same slot,
-///  so the claim has to say whether its owner is a removal or something else.
-const PURPOSE_PREFIX: &str = "purpose=";
+///  and a note beside the claim says whether its owner is a removal or something else
+///  while the claim file itself keeps the text every released version reads.
+pub(crate) const PURPOSE_PREFIX: &str = "purpose=";
 
 /// The word for a removal a command typed.
 const PURPOSE_REMOVAL: &str = "removal";
@@ -64,7 +65,12 @@ const PURPOSE_SERVICE_REMOVAL: &str = "service-removal";
 ///  A typed removal tells another removal of the same slot from an add,
 ///  a settling
 ///  or a conversion by this word and by nothing the owner's program name says.
-///  A claim of an earlier release carries no purpose line and reads as anything else.
+///  The word stands in a note beside the claim file,
+///  which names the same owner as the claim,
+///  so released versions that read only the claim file trip over no line they do not know.
+///  A missing note,
+///  or one that names another owner,
+///  reads as anything else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,9 +92,9 @@ pub enum ClaimPurpose {
 }
 
 impl ClaimPurpose {
-    /// The word the claim writes for this purpose,
+    /// The word the note beside the claim writes for this purpose,
     /// and nothing for anything else.
-    fn word(self) -> Option<&'static str> {
+    pub(crate) fn word(self) -> Option<&'static str> {
         return match self {
             ClaimPurpose::AnythingElse => None,
             ClaimPurpose::Removal => Some(PURPOSE_REMOVAL),
@@ -96,10 +102,10 @@ impl ClaimPurpose {
         };
     }
 
-    /// The purpose a claim's word names.
+    /// The purpose a note's word names.
     /// An unknown word reads as anything else,
     /// so the refusal stays today's.
-    fn from_word(word: &str) -> Option<ClaimPurpose> {
+    pub(crate) fn from_word(word: &str) -> Option<ClaimPurpose> {
         if word.is_empty() {
             return None;
         }
@@ -172,17 +178,6 @@ pub enum ClaimRecord {
         /// forcedActSince?: string;   // undefined for a command's own claim
         /// ```
         forced_act_since: Option<String>,
-        /// What:
-        ///  What work the owner's claim is for.
-        /// Why:
-        ///  A typed removal waits only for a removal of the same slot,
-        ///  and a claim of an earlier release writes no purpose line and reads as anything else.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// purpose: 'anything-else' | 'removal' | 'service-removal';
-        /// ```
-        purpose: ClaimPurpose,
     },
 }
 
@@ -195,7 +190,6 @@ pub(crate) fn encode(record: &ClaimRecord) -> String {
             birth,
             namespace,
             forced_act_since,
-            purpose,
         } => {
             // What: the three owner lines every claim of this grammar carries.
             // Why:  a released claim and an owned one are told apart by their second line alone.
@@ -208,19 +202,6 @@ pub(crate) fn encode(record: &ClaimRecord) -> String {
                 "{CLAIM_HEADER}\npid={pid}\nbirth={birth}\nnamespace={}\n",
                 namespace.as_deref().unwrap_or("-")
             );
-            // What: the purpose line a removal adds, and nothing for any other owner.
-            // Why:  an owner of the earlier grammar writes no purpose line,
-            //  so a claim that is not a removal keeps the exact text it always had.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (purpose !== 'anything-else') text += `purpose=${purpose}\n`;
-            // ```
-            if let Some(word) = purpose.word() {
-                text.push_str(PURPOSE_PREFIX);
-                text.push_str(word);
-                text.push('\n');
-            }
             // What: the two lines a forced removal's child adds, and nothing for any other owner.
             // Why:  an owner of the earlier grammar writes neither,
             //  so a claim of a command's own removal keeps the exact text it always had.
@@ -271,35 +252,20 @@ pub fn decode(text: &str) -> Option<ClaimRecord> {
     if birth.is_empty() {
         return None;
     }
-    // What: the optional purpose line a removal adds, before the act lines a forced child adds.
-    // Why:  an owner of the earlier grammar writes no purpose line, so its claim reads with no purpose;
-    //  an older release sees a purpose line it does not know and refuses the newer claim as it does today.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let purpose = 'anything-else'; let act = lines.next();
-    // if (act?.startsWith('purpose=')) { purpose = parsePurpose(act.slice(8)); act = lines.next(); }
-    // ```
-    let mut next_line: Option<&str> = lines.next();
-    let mut purpose: ClaimPurpose = ClaimPurpose::AnythingElse;
-    if let Some(line) = next_line
-        && let Some(word) = line.strip_prefix(PURPOSE_PREFIX)
-    {
-        purpose = ClaimPurpose::from_word(word)?;
-        next_line = lines.next();
-    }
-    // What: the two lines a forced removal's child writes after the owner lines and purpose,
+    // What: the two lines a forced removal's child writes after the three owner lines,
     //       which an owner of the earlier grammar writes neither of.
     // Why:  a claim that names the act and no moment,
     //  or a moment and no act,
     //  is not a text this command wrote,
     //  and reading it as one would put a moment a person acts on beside no act at all.
+    //  Anything else after the owner lines is no claim of this grammar either,
+    //  so a line from another release cannot pass as a claim.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const forcedActSince = nextLine === undefined ? undefined : readTheForcedAct(lines, nextLine);
+    // const forcedActSince = act === undefined ? undefined : readTheForcedAct(lines, act);
     // ```
-    let forced_act_since: Option<String> = match next_line {
+    let forced_act_since: Option<String> = match lines.next() {
         None => None,
         Some(FORCED_ACT_LINE) => {
             let since: &str = lines.next()?.strip_prefix(SINCE_PREFIX)?;
@@ -326,6 +292,5 @@ pub fn decode(text: &str) -> Option<ClaimRecord> {
             Some(namespace)
         },
         forced_act_since,
-        purpose,
     });
 }

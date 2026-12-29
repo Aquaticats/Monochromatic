@@ -815,9 +815,13 @@ run the real Git unchanged.
   a `git cherry-pick`,
   a `git revert` and a `git am`
    that succeeded,
-  when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
+  when the branch tip moved forward and the branch is now ahead of the remote-tracking ref of its push destination
+  and not diverged from it,
    and when one of them moved forward a branch with no upstream at all,
    which is then pushed like a landed commit of such a branch.
+  A push destination whose remote-tracking ref does not exist yet has nothing of this branch,
+  so the branch is handed over as one with no upstream,
+  unless it was only brought up to the branch it follows and holds nothing of its own.
   A merge saved or parked for later,
    or left by a killed command,
    is handed over by the command that finishes it,
@@ -4356,9 +4360,12 @@ step by step:
 
 - the slot's per-slot claim,
   taken before the first read and released after the plan is proved gone,
+  whose claim file keeps the text every released version reads
+  while a note beside it names what work the claim is for and the same owner,
   so a typed removal waits a bounded time for a removal of the same slot to end and then takes over when the worktree still stands or answers that it was just removed when the worktree and its registration are gone,
   while an add of it,
-  or any other holder,
+  a cancel
+  or any other holder
   is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,

@@ -29,8 +29,8 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_encoding_and_validation::parse_journal_reading;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_removal::remove_file_if_present;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::DESTINATION_SUFFIX;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::UnfilledFile;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::{
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_reading::UnfilledFile;
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_reading::{
     unfilled_file_reading,
     unfilled_names,
 };

@@ -108,6 +108,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'slot_entries::a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes': 2.227,
   'slot_entries::a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it': 1.717,
   'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder': 1.484,
+  'slot_entries::a_removal_of_a_mounted_clone_keeps_a_commit_only_its_detached_head_names': 2.191,
   'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced': 2.623,
   'slot_entries::a_removal_whose_unknown_head_lost_its_clone_finishes_unforced': 1.951,
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force': 1.791,

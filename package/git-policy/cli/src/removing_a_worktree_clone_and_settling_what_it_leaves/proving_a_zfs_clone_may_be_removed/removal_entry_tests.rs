@@ -449,6 +449,7 @@ fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_p
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         })
         .expect_err("a bookmark nothing explains refuses the removal below two forces");
         match &stop {
@@ -520,6 +521,7 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces pass a bookmark nothing explains");
     assert_eq!(
@@ -588,6 +590,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         })
         .expect_err("a plan that stands stops the entry before the bookmark rule, at every count")
         {
@@ -628,6 +631,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect_err("one force refuses at a bookmark nothing explains");
     match &stop {
@@ -671,6 +675,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces pass a bookmark nothing explains with no plan standing");
     assert_eq!(
@@ -887,6 +892,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
             compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+            after_a_wait: None,
         })
         .expect_err("a person's lock refuses the removal until two forces are given");
         match &stop {
@@ -929,6 +935,7 @@ fn a_persons_lock_refuses_one_force_and_two_delete_it() {
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces delete the person's lock and enter the removal");
     assert!(!lock.exists(), "two forces deleted the person's lock");
@@ -982,6 +989,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect_err("one force does not pass a clone the wrapper cannot prove");
     match &stop {
@@ -1017,6 +1025,7 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces destroy the dataset the record names");
     assert_eq!(
@@ -1099,6 +1108,7 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     }) {
         Ok(entered) => panic!(
             "two forces planned `{inherited}` for destruction rather than refusing the history the clone inherited: {:?}",
@@ -1184,6 +1194,7 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     }) {
         Ok(entered) => panic!(
             "two forces planned the removal around `{hit}`, which the origin-side inventory records: {:?}",
@@ -1258,6 +1269,7 @@ fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
         holders: None,
         forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces destroy a clone that inherited nothing");
     assert_eq!(
@@ -1339,6 +1351,7 @@ fn an_unmount_the_slot_refuses_after_a_persons_lock_went_prints_the_lock_and_the
         holders: Some(&holders),
         forced_arm: Some(&arm),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect_err("an unmount the slot refuses stops the removal");
     assert!(
@@ -1576,6 +1589,7 @@ fn a_removal_spelled_with_two_forces_hands_its_intent_the_callers_value_and_the_
         holders: None,
         forced_arm: Some(&TheForcedArmThisBuildHas),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("two forces pass this removal's refusals");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
@@ -1657,6 +1671,7 @@ fn a_removal_spelled_with_one_force_hands_its_intent_the_callers_value_alone() {
         holders: None,
         forced_arm: Some(&TheForcedArmThisBuildHas),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("one force passes this removal's refusals");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
@@ -1702,6 +1717,7 @@ fn a_removal_spelled_with_no_force_hands_no_value_and_still_files_its_intent() {
         holders: None,
         forced_arm: Some(&TheForcedArmThisBuildHas),
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect("a removal with no force enters");
     let handed: ValuesHanded = the_values_the_removal_handed(&unmount);
@@ -1753,6 +1769,7 @@ fn a_forced_removal_this_build_gave_no_arm_stops_before_it_writes_anything() {
         holders: None,
         forced_arm: None,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
+        after_a_wait: None,
     })
     .expect_err("a forced removal with no arm writes no value and stops");
     assert!(

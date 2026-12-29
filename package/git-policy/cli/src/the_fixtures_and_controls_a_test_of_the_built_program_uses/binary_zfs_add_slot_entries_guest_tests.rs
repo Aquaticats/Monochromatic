@@ -877,3 +877,81 @@ fn a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again() {
     );
     fixture.clear_one_slot(name);
 }
+
+/// What:
+///  A typed removal of a mounted clone with a commit only its detached `HEAD` names
+///  refuses in the typed removal's words and keeps the clone and the worktree,
+///  and `--force` removes both.
+/// Why:
+///  The real pool's bound route answers before Git does,
+///  and the installed release destroyed that commit without a word;
+///  this arm proves the same refusal and the forced way on beside the other real-pool removal arms.
+#[test]
+fn a_removal_of_a_mounted_clone_keeps_a_commit_only_its_detached_head_names() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-git-work";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let slot_text: &str = slot.to_str().expect("a text path");
+    fixture.git(&["-C", slot_text, "checkout", "--quiet", "--detach"]);
+    fixture.git(&[
+        "-C",
+        slot_text,
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--message",
+        "a commit only this clone names",
+    ]);
+    let commit: String = fixture
+        .git(&["-C", slot_text, "rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    let refused = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["worktree", "remove", "--", slot_text],
+    );
+    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert_eq!(refused.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("keeps Git work that a removal would destroy"),
+        "the refusal is the typed removal's own: {said}"
+    );
+    assert!(
+        said.contains(&commit[..12]),
+        "the refusal names the commit: {said}"
+    );
+    assert!(
+        slot.join("plain.txt").is_file(),
+        "the worktree with its commit is still there: {said}"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone is still in the pool: {said}"
+    );
+    let forced = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["worktree", "remove", "--force", "--", slot_text],
+    );
+    let forced_said: String = String::from_utf8_lossy(forced.stderr.as_slice()).into_owned();
+    assert!(
+        forced.status.success(),
+        "the forced removal finishes: {forced_said}"
+    );
+    assert!(!slot.exists(), "the forced removal took the slot folder");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the forced removal destroyed the clone"
+    );
+    fixture.clear_one_slot(name);
+}

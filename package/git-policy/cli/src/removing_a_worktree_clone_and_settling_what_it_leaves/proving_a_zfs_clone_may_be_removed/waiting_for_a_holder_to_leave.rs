@@ -88,6 +88,9 @@ pub struct TheWaitForAHolderToLeave {
     began: Cell<Option<Instant>>,
     /// Whether the line saying what is waited for has been said.
     announced: Cell<bool>,
+    /// A hook a control plants for the first try of the wait.
+    #[cfg(test)]
+    on_first_wait: Cell<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl TheWaitForAHolderToLeave {
@@ -104,6 +107,8 @@ impl TheWaitForAHolderToLeave {
             ends: Cell::new(None),
             began: Cell::new(None),
             announced: Cell::new(false),
+            #[cfg(test)]
+            on_first_wait: Cell::new(None),
         };
     }
 
@@ -125,6 +130,8 @@ impl TheWaitForAHolderToLeave {
             ends: Cell::new(None),
             began: Cell::new(None),
             announced: Cell::new(false),
+            #[cfg(test)]
+            on_first_wait: Cell::new(None),
         };
     }
 
@@ -143,12 +150,29 @@ impl TheWaitForAHolderToLeave {
             ends: Cell::new(None),
             began: Cell::new(None),
             announced: Cell::new(false),
+            #[cfg(test)]
+            on_first_wait: Cell::new(None),
         };
     }
 
     /// How long this wait may last before it refuses.
     pub(crate) fn span(&self) -> Duration {
         return self.span;
+    }
+
+    /// Whether this wait has tried again after meeting a block.
+    pub(crate) fn did_wait(&self) -> bool {
+        return self.began.get().is_some();
+    }
+
+    /// Plant a hook a control runs once at the first try of this wait.
+    #[cfg(test)]
+    pub(crate) fn with_wait_hook(
+        self,
+        hook: Box<dyn FnOnce() + Send>,
+    ) -> TheWaitForAHolderToLeave {
+        self.on_first_wait.set(Some(hook));
+        return self;
     }
 
     /// What:
@@ -226,6 +250,10 @@ impl TheWaitForAHolderToLeave {
             }
         };
         let began: Instant = self.began.get().unwrap_or(now);
+        #[cfg(test)]
+        if let Some(hook) = self.on_first_wait.take() {
+            hook();
+        }
         if !self.announced.get() && now >= began + self.notice_after {
             self.announced.set(true);
             // What: `match` answers the warning's name and sentence for each command, a `switch` that covers all.

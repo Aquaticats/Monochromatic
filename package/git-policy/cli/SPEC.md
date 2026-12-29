@@ -4530,6 +4530,10 @@ which runs as real Git runs it,
 and the refusal is reached by the copy run and by the command the `--no-worktree-copy` skip sends straight to Git
 (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward.rs`,
 `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_forward_action_planning.rs`).
+A mounted bound ZFS clone's unforced typed removal asks the same question at the copy run's seam before its own bound route is chosen,
+in the same words,
+while a forced removal asks nothing and an unmounted copy or a removal resuming a plan keeps the bound route's own answer
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_the_removal_a_command_serves.rs`).
 A worktree this repository registers inside the one being removed is asked about too,
 and `registrations_a_removal_takes` refuses rather than passing over a registration it cannot read or one whose `HEAD`
 names no branch,
@@ -8498,7 +8502,10 @@ whose one lock a write left behind at that ceiling would hold for every later li
 and both a refused line and one a stopped reader took nothing of are dropped.
 
 Two commands on one slot meet that claim rather than each other's writes:
-a claim names what work it is for,
+the claim file keeps the text every released version reads,
+and a note beside it names what work the claim is for and the same owner,
+which a reader ignores when its owner disagrees or it is missing,
+so an older release beside a newer one reads a claim it knows,
 and a typed removal waits a bounded time,
 looking at short intervals,
 when the claim is held by a removal of the same slot,
@@ -8506,9 +8513,21 @@ whether the commit service's own removal or another typed removal holds it;
 when that holder ends with the worktree gone and its registration ended the typed removal answers exit code 0 in one line naming the removal that did it,
 when that holder ends and the worktree still stands the typed removal takes the claim and does its own work,
 and when the bound passes the refusal names the owner's process and claim file and how long it waited.
+A removal that waited looks at the worktree again once it holds the claim and before it unmounts anything
+(`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_checking_under_the_claim.rs`):
+it reads the slot's record and the mount anew,
+because the command that takes a removal back can have mounted the clone meanwhile,
+makes the refusals an unforced removal makes before the claim,
+and asks what Git work the removal would destroy,
+so a file or a commit made while it waited is kept.
+A mount table that cannot be read then refuses too.
+A removal that waited for nothing makes no second look,
+and a forced one asks nothing there,
+as before the claim.
 An add,
 a settling,
-a conversion or a claim that does not name a removal is refused at once with the owner's process and claim file named,
+a conversion,
+a cancel or a claim whose note names no removal is refused at once with the owner's process and claim file named,
 and an add of the slot still takes the same claim in the same folder.
 The handler's own root claim keeps the rule that a held slot is refused rather than queued,
 because a slow root sweep must not hold every later sweep of the same slot without a deadline,
@@ -8549,6 +8568,10 @@ through this crate's own cleanliness proof
 (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting`,
 `src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/the_slots_cleanliness.rs`),
 because Git runs its own proof only while the count is zero and this route answers before Git does.
+Before anything of this route is chosen,
+an unforced typed removal of a mounted clone asks the Git-work question in the typed removal's own words
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_git_work_it_would_destroy.rs`),
+while a forced removal asks nothing and an unmounted copy or a removal resuming a plan keeps the answer the route gave before.
 The sentence it prints is chosen by the kind the proof answered
 (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/a_worktrees_cleanliness_sentence.rs`),
 so no worktree is said to hold modified or untracked files when it holds none,
@@ -8950,6 +8973,10 @@ and a holder the scan before a snapshot delete sees.
 The while begins at the first block and is one for the whole removal,
 and one line says then what is waited for.
 Each new unmount request has a nonce of its own.
+Before each further unmount request the removal makes the same second look as after a wait for the claim,
+because a program that held the worktree can write a file before it leaves;
+a refusal there leaves the clone mounted,
+gives the claim back and writes no removal record.
 Two forces do not wait,
 because the forced act ends the holders and waits for itself,
 and the commit service does not wait,
@@ -19086,13 +19113,19 @@ upkeep of a commit) when all of these hold:
   an amend,
   a reset);
 - the branch has exactly one `branch.<name>.remote` and one `branch.<name>.merge`,
-  the remote is not `.`,
-  and the fetch refspec maps the branch ref the service pushes it to (under "Destination":
+  and the remote is not `.`;
+- the branch is compared with the tracking ref the fetch refspec maps the branch ref the service pushes it to (under "Destination":
   the merge ref for `upstream` and `tracking`,
   the branch's own name for `simple` and `current`,
-  and the merge ref where no single push destination is named) to a local tracking ref that resolves,
-  falling back to the tracked merge ref's tracking ref where the destination's reference does not exist yet;
-- the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
+  and the merge ref where no single push destination is named);
+- when the service pushes the branch to a single destination and that tracking ref does not exist,
+  nothing of this branch is there yet,
+  so the branch is handed over as one with no upstream,
+  unless its new tip is the tip of the branch it follows,
+  because a branch that was only brought up to date holds nothing of its own;
+- when no single push destination is named and the tracked merge ref's tracking ref does not exist,
+  the branch is declined;
+- otherwise the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
 A merge that was saved or parked for a later command,

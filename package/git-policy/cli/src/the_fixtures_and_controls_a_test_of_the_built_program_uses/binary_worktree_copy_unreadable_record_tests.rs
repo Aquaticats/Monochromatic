@@ -71,7 +71,7 @@ use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files
 };
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record::remember_unfilled;
-use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::{
+use git_policy_cli::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::{
     decode_unfilled,
     unfilled_path_of,
 };

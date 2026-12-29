@@ -81,6 +81,8 @@ export const asRoot = [
   'slot_entries::a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again',
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force',
   'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder',
+  'slot_entries::a_removal_of_a_mounted_clone_keeps_a_commit_only_its_detached_head_names',
+  'the_new_lines_of_one_service_log_are_read_beside_an_older_log',
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat',
   'slot_entries::a_removal_killed_after_its_first_snapshot_moves_a_new_file_aside_and_finishes',
   'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_after_a_reboot_empties_the_receipts',

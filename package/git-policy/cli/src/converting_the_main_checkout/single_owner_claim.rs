@@ -52,12 +52,16 @@
 ///  and the three steps that publish,
 ///  read and release one.
 use crate::converting_the_main_checkout::single_owner_claim_files::{
+    claim_purpose_of,
     generations,
     path_of,
     publish_new,
+    purpose_note_path,
     read_record,
+    remove_purpose_note,
     rewrite_as_owned,
     rewrite_as_released,
+    write_purpose_note,
 };
 /// Whether the owner a claim names still runs,
 ///  and this process's own record.
@@ -65,8 +69,7 @@ use crate::converting_the_main_checkout::single_owner_claim_liveness::{
     forced_act_since_of,
     live_owner,
     own_record,
-    own_record_of_a_forced_acts_child_with_purpose,
-    own_record_with_purpose,
+    own_record_of_a_forced_acts_child,
 };
 use crate::converting_the_main_checkout::single_owner_claim_record::{
     ClaimPurpose,
@@ -200,7 +203,7 @@ pub fn take_claim(
     );
 }
 
-/// Take the claim with a purpose the claim file names for a later reader.
+/// Take the claim with a purpose the note beside it names for a later reader.
 pub(crate) fn take_claim_with_purpose(
     directory: &Path,
     prefix: &OsStr,
@@ -234,10 +237,7 @@ fn take_claim_seamed_with_purpose(
     purpose: ClaimPurpose,
     after_listing: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
-    let record: ClaimRecord = match purpose {
-        ClaimPurpose::AnythingElse => own_record()?,
-        named => own_record_with_purpose(named)?,
-    };
+    let record: ClaimRecord = own_record()?;
     for _round in 0..MOST_ROUNDS {
         let existing: Vec<u64> = generations(directory, prefix)?;
         after_listing();
@@ -264,18 +264,29 @@ fn take_claim_seamed_with_purpose(
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(MigrateError::io("create the claim", path.as_path(), &error)),
         }
+        let note_path: PathBuf = purpose_note_path(path.as_path());
+        if let Err(error) = write_purpose_note(directory, path.as_path(), &record, purpose) {
+            let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
+            return Err(MigrateError::io(
+                "write the claim's purpose note",
+                note_path.as_path(),
+                &error,
+            ));
+        }
         // A command that read an older generation may have published one below the newest after the others were removed;
         // a newer generation than this one means this claim lost.
         if let Some(newest) = generations(directory, prefix)?.last()
             && *newest > target
         {
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
+            let _note: std::io::Result<()> = remove_purpose_note(path.as_path());
             continue;
         }
         for older in &existing {
             if *older < target {
-                let _removed: std::io::Result<()> =
-                    std::fs::remove_file(path_of(directory, prefix, *older));
+                let older_path: PathBuf = path_of(directory, prefix, *older);
+                let _removed: std::io::Result<()> = std::fs::remove_file(older_path.as_path());
+                let _note: std::io::Result<()> = remove_purpose_note(older_path.as_path());
             }
         }
         return Ok(ClaimOutcome::Held(OwnerClaim {
@@ -421,14 +432,10 @@ pub(crate) fn take_claim_over(
     moment: &str,
 ) -> Result<(), MigrateError> {
     let prior_purpose: ClaimPurpose = match read_record(held) {
-        Ok(Some(ClaimRecord::Owned {
-            purpose,
-            ..
-        })) => purpose,
+        Ok(Some(record)) => claim_purpose_of(held, &record),
         _other => ClaimPurpose::AnythingElse,
     };
-    let record: ClaimRecord =
-        own_record_of_a_forced_acts_child_with_purpose(moment, prior_purpose)?;
+    let record: ClaimRecord = own_record_of_a_forced_acts_child(moment)?;
     // What: the generations the folder holds now, which decide whether this claim is still the one.
     // Why:  the file the command handed over names the newest generation at the fork, and a newer one
     //  is another command's claim on the same slot.
@@ -460,6 +467,13 @@ pub(crate) fn take_claim_over(
     // ```
     if let Err(error) = rewrite_as_owned(directory, held, &record) {
         return Err(MigrateError::io("take the claim over", held, &error));
+    }
+    if let Err(error) = write_purpose_note(directory, held, &record, prior_purpose) {
+        return Err(MigrateError::io(
+            "write the claim's purpose note",
+            purpose_note_path(held).as_path(),
+            &error,
+        ));
     }
     // What: the generations read once more, because a command that judged the command gone may have
     //       published a newer one while this record was written.
@@ -499,7 +513,6 @@ pub(crate) fn plant_claim_for_tests(
         birth: birth.to_string(),
         namespace: current_pid_namespace(),
         forced_act_since: None,
-        purpose: ClaimPurpose::AnythingElse,
     };
     std::fs::write(path_of(directory, prefix, generation), encode(&record)).expect("planted claim");
 }

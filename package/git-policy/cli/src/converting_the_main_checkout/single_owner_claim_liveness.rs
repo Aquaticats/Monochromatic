@@ -29,10 +29,7 @@
 
 /// The record a claim file holds,
 ///  whose owner is what this file judges.
-use crate::converting_the_main_checkout::single_owner_claim_record::{
-    ClaimPurpose,
-    ClaimRecord,
-};
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
 /// The namespace an owner record names,
 ///  and the standing of an owner of another one.
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
@@ -87,7 +84,6 @@ pub(crate) fn owner_evidence(
         birth,
         namespace,
         forced_act_since: _the_act_the_owner_is_making,
-        purpose: _the_purpose_the_owner_names,
     } = record
     else {
         return OwnerEvidence::Free;
@@ -153,17 +149,12 @@ pub(crate) fn own_record() -> Result<ClaimRecord, MigrateError> {
     return own_record_for_a_process_that_makes_a_commands_own_removal();
 }
 
-/// This process's claim record naming what work the claim is for.
-pub(crate) fn own_record_with_purpose(purpose: ClaimPurpose) -> Result<ClaimRecord, MigrateError> {
-    return own_record_of(current_birth_identity(), None, purpose);
-}
-
 /// What:
 ///  This process's claim record,
 ///  as a command's own removal writes it.
 /// Why:
 ///  The record's four facts are the owner's identity and nothing about the work,
-///  so the claim a command takes says nothing a person has to wait out differently.
+///  and the purpose stands in a note beside the claim file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +162,7 @@ pub(crate) fn own_record_with_purpose(purpose: ClaimPurpose) -> Result<ClaimReco
 /// ```
 pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
 -> Result<ClaimRecord, MigrateError> {
-    return own_record_of(current_birth_identity(), None, ClaimPurpose::AnythingElse);
+    return own_record_of(current_birth_identity(), None);
 }
 
 /// What:
@@ -186,20 +177,10 @@ pub(crate) fn own_record_for_a_process_that_makes_a_commands_own_removal()
 /// ```ts
 /// const record = ownRecordWith({ forcedActSince: nowIso() });
 /// ```
-#[cfg(test)]
 pub(crate) fn own_record_of_a_forced_acts_child(moment: &str) -> Result<ClaimRecord, MigrateError> {
-    return own_record_of_a_forced_acts_child_with_purpose(moment, ClaimPurpose::AnythingElse);
-}
-
-/// The same record carrying the purpose the command that forked the child held.
-pub(crate) fn own_record_of_a_forced_acts_child_with_purpose(
-    moment: &str,
-    purpose: ClaimPurpose,
-) -> Result<ClaimRecord, MigrateError> {
     return own_record_of(
         the_kernels_birth_identity_of_this_process(),
         Some(String::from(moment)),
-        purpose,
     );
 }
 
@@ -243,7 +224,6 @@ fn the_kernels_birth_identity_of_this_process() -> Result<String, ProcessIdentit
 fn own_record_of(
     birth_asked: Result<String, ProcessIdentityError>,
     forced_act_since: Option<String>,
-    purpose: ClaimPurpose,
 ) -> Result<ClaimRecord, MigrateError> {
     let birth: String = match birth_asked {
         Ok(identity) => identity,
@@ -266,6 +246,5 @@ fn own_record_of(
         birth,
         namespace: current_pid_namespace(),
         forced_act_since,
-        purpose,
     });
 }

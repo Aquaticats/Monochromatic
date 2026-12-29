@@ -46,8 +46,8 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     stage_claims_exist,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_reading::unfilled_records_exist;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::{
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_reading::unfilled_records_exist;
+use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::{
     UnfilledCopy,
     decode_unfilled,
 };
@@ -1738,7 +1738,7 @@ fn an_ended_copy_record(
         Some(dead_copy_owner().token().as_str()),
     )
     .expect("the record of the copy that ended");
-    return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record_words::unfilled_path_of(
+    return crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::unfilled_path_of(
         journal.as_path(),
     );
 }
