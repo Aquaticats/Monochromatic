@@ -4888,7 +4888,8 @@ fn a_persons_further_edit_before_the_capture_survives_the_open_merges_end() {
 /// Why:
 ///  The capture no longer holds the path the open merge left,
 ///  so a later edit stands as bytes newer than the capture;
-///  recovery keeps them and names the saved merge rather than replacing them.
+///  recovery keeps them and names the saved merge rather than replacing them,
+///  or holds the saved merge while the edit stands in the way of writing it.
 #[test]
 fn a_persons_further_edit_after_the_open_merge_ends_survives_every_ending() {
     for recorded in [false, true] {
@@ -4942,14 +4943,16 @@ fn a_persons_further_edit_after_the_open_merge_ends_survives_every_ending() {
                     !kept_refs(&fixture, repo.as_path()).is_empty(),
                     "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the saved merge stays on its side reference: {told}"
                 );
-                assert_eq!(
-                    records_in(
-                        repo.join(".git/monochromatic-git-policy-cli-merges")
-                            .as_path()
-                    ),
-                    Vec::<PathBuf>::new(),
-                    "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the record settles: {told}"
-                );
+                if !concluded {
+                    assert_eq!(
+                        records_in(
+                            repo.join(".git/monochromatic-git-policy-cli-merges")
+                                .as_path()
+                        ),
+                        Vec::<PathBuf>::new(),
+                        "recorded={recorded}, concluded={concluded}, staged={staged_edit}: the record settles: {told}"
+                    );
+                }
                 assert!(!repo.join(".git/MERGE_HEAD").exists());
                 git(
                     &fixture,
@@ -5043,10 +5046,15 @@ fn a_second_merge_beside_an_open_merge_with_an_unmerged_index_is_saved_and_lands
                 "feature text\n",
                 "recorded={recorded}, concluded={concluded}: the feature is in the checkout: {told}"
             );
+            let expected_staged: String = if concluded {
+                lines_of_one_at(11, "feature").replace("one.txt line 2\n", "one.txt line 2 other\n")
+            } else {
+                lines_of_one_at(11, "feature")
+            };
             assert_eq!(
                 std::fs::read_to_string(repo.join("staged.txt")).expect("the staged file"),
-                lines_of_one_at(11, "feature"),
-                "recorded={recorded}, concluded={concluded}: the aborted merge's bytes do not come back: {told}"
+                expected_staged,
+                "recorded={recorded}, concluded={concluded}: the merge holds the branch's and the feature's bytes, and an aborted merge's do not come back: {told}"
             );
             let status: String = porcelain(&fixture, repo.as_path());
             assert!(
