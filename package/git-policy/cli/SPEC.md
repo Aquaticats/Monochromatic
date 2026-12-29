@@ -1777,8 +1777,17 @@ Git's status listing nothing is an answer,
 not a failure:
 a main checkout whose index was written in the same second as its files (a merge,
 a pull or a landed commit just did that) or whose tracked file was touched without a change is snapshotted
-and restored like any other,
+and restored to what Git's checkout makes,
 and says nothing about left-out changes because there are none.
+The restore leaves its `git read-tree --reset -u` out when the copy already holds the requested commit:
+after the clean and the content settle removed nothing,
+no entry carries a flag or the index an extension the reset would change
+(a cache tree that a commit or a merge outdated in part does not count,
+because Git computes those parts again and no entry depends on them),
+and `git diff-index --cached --quiet <commit>` and `git diff-files --quiet` both answer 0;
+the proof then checks the untracked files,
+and any other answer or failed question runs the reset and the whole proof as before,
+so the finished worktree is proven in every case.
 Only a status run that ends with a nonzero exit code or cannot start refuses,
 and the line names the run,
 its exit code and what Git said.
@@ -7171,8 +7180,12 @@ and every step reads the state a kill at the step before it leaves:
   the ignored paths are listed,
   `git clean --force -d` removes the untracked files no ignore rule covers,
   the files the index's stat data cannot vouch for are read and those whose bytes differ are removed,
-  `git read-tree --reset -u <the commit the caller asked for>` writes what differs,
-  and the result is proven,
+  and `git read-tree --reset -u <the commit the caller asked for>` writes what differs and the result is proven,
+  except that the reset is left out when the clean and the content settle removed nothing,
+  no entry carries a flag or the index an extension the reset would change,
+  and `git diff-index --cached --quiet <the commit the caller asked for>` and `git diff-files --quiet` both answer 0;
+  the proof after a left-out reset checks only the untracked files,
+  and any other answer or failed question runs the reset and the whole proof,
   so the mounted tree becomes Git's own checkout of that commit whether the source was clean,
   held uncommitted edits,
   or its `HEAD` was another commit.

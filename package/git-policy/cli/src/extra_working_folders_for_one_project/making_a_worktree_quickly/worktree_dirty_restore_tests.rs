@@ -24,7 +24,14 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     REAL_GIT,
     git_context,
 };
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
+    SKIP_WORKTREE,
+    parse_full_index,
+};
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
+    ASSUME_VALID,
+    StatEntry,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_left_out::left_out_note;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::{
     as_a_git_without_nanoseconds_wrote_it,
@@ -36,6 +43,7 @@ use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_an
     GitStep,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -364,6 +372,10 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
+    git(
+        stage.as_path(),
+        &["update-index", "--assume-unchanged", "--", "a.txt"],
+    );
     restore_dirty(&source, &target, stage.as_path(), &mut runner, &recording, &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment()).unwrap_or_else(|reason| {
         let differences: std::process::Output = git_output(stage.as_path(), &["diff-files"]);
         panic!("the proof holds for a worktree that equals its commit: {reason}; Git says {} and the file holds {:?}", String::from_utf8_lossy(differences.stdout.as_slice()), std::fs::read(stage.join("a.txt")))
@@ -518,6 +530,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         trash_ignored: false,
         dirty: None,
     };
+    std::fs::write(repo.join("a.txt"), b"changed\n").expect("an edit the reset must restore");
     let mut failing = |_step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
         return Ok(GitStatus {
             code: Some(128),
@@ -1413,6 +1426,583 @@ fn a_restore_ends_at_the_clean_it_cannot_finish() {
     assert!(
         refusal.contains("clean --force -d") && refusal.contains("ended with"),
         "{refusal}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A clean source repository with a committed `.gitignore`,
+///  `a.txt` and `folder/b.txt`,
+///  a linked worktree checked out at that commit,
+///  and the source and target a restore of that worktree is told about.
+/// Why:
+///  The controls of the reset decision need a worktree whose files and index are one instant at the commit,
+///  so each changes only the fact its case is about before the restore.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { source, target, worktree } = sameCommitFixture(root);
+/// ```
+fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target) {
+    let repo: PathBuf = repository(root, "source");
+    std::fs::write(repo.join(".gitignore"), b"ignored/\n").expect("the ignore rule");
+    std::fs::write(repo.join("a.txt"), b"first\n").expect("the tracked file");
+    std::fs::create_dir(repo.join("folder")).expect("the tracked folder");
+    std::fs::write(repo.join("folder/b.txt"), b"second\n").expect("the file in the folder");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
+    let commit: String = commit_of(repo.as_path(), "HEAD");
+    let destination: PathBuf = root.join("topic");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            destination.to_string_lossy().as_ref(),
+            commit.as_str(),
+        ],
+    );
+    let admin: PathBuf = admin_of(destination.as_path());
+    let source: SnapshotSource = SnapshotSource {
+        root: repo.clone(),
+        git_dir: repo.join(".git"),
+        common_dir: repo.join(".git"),
+        clean: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource {
+            head_commit: commit.clone(),
+            head_tree: Vec::new(),
+            tracked: 1,
+            index_seconds: 0,
+            hash_length: 20,
+            attribute_blobs: Vec::new(),
+            index_bytes: std::fs::read(repo.join(".git/index")).expect("the source's index"),
+        },
+        nested: Vec::new(),
+        config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
+            &git_context(),
+            repo.as_path(),
+        )
+        .expect("configuration"),
+        trash_ignored: false,
+        dirty: None,
+    };
+    let target: Target = Target {
+        admin,
+        index: None,
+        pointer: Vec::new(),
+        commit,
+        differs: false,
+        line: String::new(),
+    };
+    return (repo, destination, source, target);
+}
+
+/// What:
+///  The real steps a restore runs,
+///  counting each `read-tree` the runner is asked for.
+/// Why:
+///  A case that needs the reset asserts the count is one,
+///  and the runner still runs real Git so the tree ends as Git's reset makes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = countingRealSteps(root, (count) => count + 1);
+/// ```
+fn counting_real_steps<'a>(
+    root: &'a Path,
+    read_trees: &'a mut usize,
+) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, WorktreeCopyError> + 'a {
+    let mut steps = real_steps(root);
+    return move |step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
+        if let GitStep::Other {
+            arguments,
+            ..
+        } = step
+            && arguments
+                .iter()
+                .any(|word| return word.to_string_lossy() == "read-tree")
+        {
+            *read_trees += 1;
+        }
+        return steps(step);
+    };
+}
+
+/// What:
+///  A restore run against real Git that answers whether it ended and how many `read-tree` steps it asked for.
+/// Why:
+///  The controls of the reset cases judge both one outcome and the reset that wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [outcome, readTrees] = restoreCountingTheReset(root, source, target, worktree);
+/// ```
+fn restore_counting_the_reset(
+    root: &Path,
+    source: &SnapshotSource,
+    target: &Target,
+    worktree: &Path,
+) -> (Result<(), String>, usize) {
+    let mut read_trees: usize = 0;
+    let mut steps = counting_real_steps(root, &mut read_trees);
+    let outcome: Result<(), String> = restore_dirty(
+        source,
+        target,
+        worktree,
+        &mut steps,
+        &git_context(),
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
+    );
+    drop(steps);
+    return (outcome, read_trees);
+}
+
+/// What:
+///  At a source that already holds the requested commit with an untracked file and an ignored one,
+///  the restore asks the two tracked questions,
+///  asks the runner for no `read-tree`,
+///  removes the untracked file and keeps the ignored one.
+/// Why:
+///  The commit's tree already stands in the copy,
+///  so the reset has nothing to write and its omission must leave the same worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(worktree, 'untracked.txt'), 'u'); writeFileSync(join(worktree, 'ignored/data.bin'), 'd');
+/// const [outcome, readTrees] = restore(...); expect(readTrees).toBe(0);
+/// expect(existsSync(untracked)).toBe(false); expect(readFileSync(ignored)).toBe('d');
+/// ```
+#[test]
+fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
+    let root: PathBuf = fixture("restore-skip-reset-clean");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    std::fs::write(worktree.join("untracked.txt"), b"u").expect("the untracked file");
+    std::fs::create_dir(worktree.join("ignored")).expect("the ignored folder");
+    std::fs::write(worktree.join("ignored/data.bin"), b"d").expect("the ignored file");
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
+    let mut read_trees: usize = 0;
+    let mut counting = |step: &GitStep<'_>| -> Result<GitStatus, WorktreeCopyError> {
+        if let GitStep::Other {
+            arguments,
+            ..
+        } = step
+            && arguments
+                .iter()
+                .any(|word| return word.to_string_lossy() == "read-tree")
+        {
+            read_trees += 1;
+        }
+        return Ok(GitStatus {
+            code: Some(0),
+        });
+    };
+    let outcome: Result<(), String> = restore_dirty(
+        &source,
+        &target,
+        worktree.as_path(),
+        &mut counting,
+        &recording,
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
+    );
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(
+        read_trees, 0,
+        "the reset is left out, so no read-tree is asked"
+    );
+    assert!(
+        !worktree.join("untracked.txt").exists(),
+        "an untracked file that no ignore rule covers goes"
+    );
+    assert_eq!(
+        std::fs::read(worktree.join("ignored/data.bin")).expect("the ignored file stays"),
+        b"d"
+    );
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
+    assert!(
+        starts.iter().any(|start| {
+            return start
+                .contains(format!("diff-index --cached --quiet {}", target.commit).as_str());
+        }),
+        "the index was asked against the commit: {starts:?}"
+    );
+    assert!(
+        starts
+            .iter()
+            .any(|start| return start.ends_with("diff-files --quiet")),
+        "the files were asked against the index: {starts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Stage other bytes for each path and then the commit's bytes again,
+///  and answer how many parts of the index's cache tree are valid and how many are outdated afterwards.
+/// Why:
+///  Git marks the folders above a staged path outdated and leaves the entries equal to the commit,
+///  which is the state a commit or a merge leaves in the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [path, bytes] of paths) { stage(path, 'other'); stage(path, bytes); }
+/// return countOfValidAndOutdatedParts(readIndex(worktree));
+/// ```
+fn outdate_the_cache_tree_above(
+    worktree: &Path,
+    admin: &Path,
+    paths: &[(&str, &[u8])],
+) -> (usize, usize) {
+    for (path, bytes) in paths {
+        std::fs::write(worktree.join(path), b"other bytes\n").expect("the other bytes");
+        git(worktree, &["add", "--", path]);
+        std::fs::write(worktree.join(path), bytes).expect("the commit's bytes");
+        git(worktree, &["add", "--", path]);
+    }
+    let index: Vec<u8> = std::fs::read(admin.join("index")).expect("the worktree's index");
+    let full = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index(
+        index.as_slice(),
+        20,
+    )
+    .expect("the index parses");
+    let mut valid: usize = 0;
+    let mut outdated: usize = 0;
+    let mut pending = vec![full.cache_tree.as_ref().expect("a cache tree")];
+    while let Some(node) = pending.pop() {
+        if node.entry_count < 0 {
+            outdated += 1;
+        } else {
+            valid += 1;
+        }
+        for (_name, child) in &node.subtrees {
+            pending.push(child);
+        }
+    }
+    return (valid, outdated);
+}
+
+/// What:
+///  A cache tree that is outdated in part leaves the reset out.
+/// Why:
+///  Every commit and merge in the main checkout outdates the folders above the paths it touched,
+///  so a restore that asked for a wholly valid cache tree would run the reset for nearly every add,
+///  although no entry differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(outdateTheCacheTreeAbove(worktree, ['a.txt'])).toEqual([1, 1]);
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(0);
+/// ```
+#[test]
+fn a_cache_tree_outdated_in_part_leaves_the_reset_out() {
+    let root: PathBuf = fixture("restore-skip-reset-cache-tree");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    let parts: (usize, usize) = outdate_the_cache_tree_above(
+        worktree.as_path(),
+        target.admin.as_path(),
+        &[("a.txt", b"first\n")],
+    );
+    assert_eq!(
+        parts,
+        (1, 1),
+        "the root is outdated and the folder is valid"
+    );
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 0, "the reset is left out");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the tracked file"),
+        b"first\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A cache tree without one valid part takes the reset.
+/// Why:
+///  Git then reads every folder of the commit again at each question,
+///  and the reset renews the whole cache tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(outdateTheCacheTreeAbove(worktree, ['a.txt', 'folder/b.txt'])).toEqual([0, 2]);
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// ```
+#[test]
+fn a_cache_tree_outdated_throughout_takes_the_reset() {
+    let root: PathBuf = fixture("restore-reset-cache-tree");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    let parts: (usize, usize) = outdate_the_cache_tree_above(
+        worktree.as_path(),
+        target.admin.as_path(),
+        &[("a.txt", b"first\n"), ("folder/b.txt", b"second\n")],
+    );
+    assert_eq!(parts, (0, 2), "no part is valid");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    remove(root.as_path());
+}
+
+/// What:
+///  An uncommitted edit takes the reset and the worktree ends with the commit's bytes.
+/// Why:
+///  The state differs from the commit,
+///  so the shortcut must not leave the reset out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(worktree, 'a.txt'), 'edited\n');
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(readFileSync(join(worktree, 'a.txt'))).toBe('first\n');
+/// ```
+#[test]
+fn an_uncommitted_edit_takes_the_reset_and_ends_as_today() {
+    let root: PathBuf = fixture("restore-reset-edit");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    std::fs::write(worktree.join("a.txt"), b"edited\n").expect("the edit");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"first\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A staged change takes the reset and the worktree ends with the commit's bytes.
+/// Why:
+///  The index differs from the commit's tree,
+///  so the shortcut must not leave the reset out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(worktree, 'a.txt'), 'staged\n'); git(worktree, ['add', 'a.txt']); writeFileSync(join(worktree, 'a.txt'), 'first\n');
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// ```
+#[test]
+fn a_staged_change_takes_the_reset_and_ends_as_today() {
+    let root: PathBuf = fixture("restore-reset-staged");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    std::fs::write(worktree.join("a.txt"), b"staged\n").expect("the staged bytes");
+    git(worktree.as_path(), &["add", "--", "a.txt"]);
+    std::fs::write(worktree.join("a.txt"), b"first\n").expect("the file at the commit");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"first\n"
+    );
+    let status: std::process::Output = git_output(
+        worktree.as_path(),
+        &[
+            "--git-dir",
+            target.admin.to_string_lossy().as_ref(),
+            "--work-tree",
+            worktree.to_string_lossy().as_ref(),
+            "diff-index",
+            "--cached",
+            "--quiet",
+            target.commit.as_str(),
+        ],
+    );
+    assert!(status.status.success(), "the index equals the commit");
+    remove(root.as_path());
+}
+
+/// What:
+///  A deleted tracked file takes the reset and the worktree ends with the commit's bytes.
+/// Why:
+///  The worktree differs from the index,
+///  so the shortcut must not leave the reset out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(join(worktree, 'a.txt'));
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(readFileSync(join(worktree, 'a.txt'))).toBe('first\n');
+/// ```
+#[test]
+fn a_deleted_tracked_file_takes_the_reset_and_ends_as_today() {
+    let root: PathBuf = fixture("restore-reset-deleted");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    std::fs::remove_file(worktree.join("a.txt")).expect("the deleted file");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"first\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A changed file mode takes the reset and the worktree ends with the commit's mode and bytes.
+/// Why:
+///  The executable bit differs from the index,
+///  so the shortcut must not leave the reset out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmodSync(join(worktree, 'a.txt'), 0o755);
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(statSync(join(worktree, 'a.txt')).mode & 0o111).toBe(0);
+/// ```
+#[test]
+fn a_changed_file_mode_takes_the_reset_and_ends_as_today() {
+    let root: PathBuf = fixture("restore-reset-mode");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    std::fs::set_permissions(
+        worktree.join("a.txt"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("the executable bit");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(worktree.join("a.txt")).expect("the restored file");
+    assert_eq!(metadata.mode() & 0o111, 0, "the commit's mode stands");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"first\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Another commit takes the reset and the worktree ends with that commit's bytes.
+/// Why:
+///  The index and files equal the source's commit,
+///  not the requested one,
+///  so the shortcut must ask against the requested commit and run the reset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(repo, 'a.txt'), 'second\n'); git(repo, ['add', 'a.txt']); git(repo, ['commit', '-m', 'second']);
+/// target.commit = commitOf(repo, 'HEAD');
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(readFileSync(join(worktree, 'a.txt'))).toBe('second\n');
+/// ```
+#[test]
+fn another_commit_takes_the_reset_and_ends_as_today() {
+    let root: PathBuf = fixture("restore-reset-other-commit");
+    let (repo, worktree, source, mut target) = same_commit_fixture(root.as_path());
+    std::fs::write(repo.join("a.txt"), b"second\n").expect("the second bytes");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=second"]);
+    target.commit = commit_of(repo.as_path(), "HEAD");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"second\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A source index entry marked assume-unchanged whose file has changed bytes takes the reset and ends as today:
+///  the commit's bytes stand and the mark stays in the index.
+/// Why:
+///  The reset is what writes the commit's bytes there today,
+///  and the shortcut must not leave the changed bytes behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(worktree, ['update-index', '--assume-unchanged', '--', 'a.txt']); writeFileSync(join(worktree, 'a.txt'), 'other\n');
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(readFileSync(join(worktree, 'a.txt'))).toBe('first\n'); expect(indexEntry.flags & ASSUME_VALID).toBe(ASSUME_VALID);
+/// ```
+#[test]
+fn an_assume_unchanged_entry_with_changed_bytes_takes_the_reset_as_today() {
+    let root: PathBuf = fixture("restore-reset-assume-unchanged");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    git(
+        worktree.as_path(),
+        &["update-index", "--assume-unchanged", "--", "a.txt"],
+    );
+    std::fs::write(worktree.join("a.txt"), b"other\n").expect("the changed bytes");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert_eq!(
+        std::fs::read(worktree.join("a.txt")).expect("the restored file"),
+        b"first\n"
+    );
+    let index: Vec<u8> = std::fs::read(target.admin.join("index")).expect("the restored index");
+    let full = parse_full_index(index.as_slice(), 20).expect("the index is plain");
+    let entry = full
+        .entries
+        .iter()
+        .find(|entry| return entry.path == b"a.txt")
+        .expect("the entry of a.txt");
+    assert_eq!(
+        entry.flags & ASSUME_VALID,
+        ASSUME_VALID,
+        "the mark stays as the reset leaves it"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A source index entry marked skip-worktree whose file has changed bytes takes the reset and ends as today:
+///  the reset leaves the file absent and the mark in the index.
+/// Why:
+///  Today's reset keeps a skip-worktree entry and leaves its path unread,
+///  so the shortcut must run the same reset and leave the same state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(worktree, ['update-index', '--skip-worktree', '--', 'a.txt']); writeFileSync(join(worktree, 'a.txt'), 'other\n');
+/// const [outcome, readTrees] = restoreCountingTheReset(...); expect(readTrees).toBe(1);
+/// expect(existsSync(join(worktree, 'a.txt'))).toBe(false); expect(indexEntry.extended & SKIP_WORKTREE).toBe(SKIP_WORKTREE);
+/// ```
+#[test]
+fn a_skip_worktree_entry_with_changed_bytes_takes_the_reset_as_today() {
+    let root: PathBuf = fixture("restore-reset-skip-worktree");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    git(
+        worktree.as_path(),
+        &["update-index", "--skip-worktree", "--", "a.txt"],
+    );
+    std::fs::write(worktree.join("a.txt"), b"other\n").expect("the changed bytes");
+    let (outcome, read_trees) =
+        restore_counting_the_reset(root.as_path(), &source, &target, worktree.as_path());
+    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
+    assert_eq!(read_trees, 1, "the reset runs");
+    assert!(
+        !worktree.join("a.txt").exists(),
+        "the reset leaves a skip-worktree path unread, as today"
+    );
+    let index: Vec<u8> = std::fs::read(target.admin.join("index")).expect("the restored index");
+    let full = parse_full_index(index.as_slice(), 20).expect("the index is plain");
+    let entry = full
+        .entries
+        .iter()
+        .find(|entry| return entry.path == b"a.txt")
+        .expect("the entry of a.txt");
+    assert_eq!(
+        entry.extended & SKIP_WORKTREE,
+        SKIP_WORKTREE,
+        "the mark stays as the reset leaves it"
     );
     remove(root.as_path());
 }

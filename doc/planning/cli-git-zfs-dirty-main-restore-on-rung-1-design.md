@@ -1632,8 +1632,14 @@ list the ignored paths,
 run `git clean --force -d` (untracked files that no ignore rule covers go,
 ignored files stay),
 settle by content the entries the private index cannot vouch for,
-run `git read-tree --reset -u <the commit the caller asked for>`,
-and prove the result with `prove_restored`.
+and then either run `git read-tree --reset -u <the commit the caller asked for>` or,
+when the settle removed nothing,
+no entry carries a flag or the private index an extension the reset would change,
+and `git diff-index --cached --quiet <the commit the caller asked for>` and `git diff-files --quiet` both answer 0,
+leave the reset out as the same restore does;
+prove the result with `prove_restored`,
+whose tracked checks are the two questions just asked when the reset was left out,
+so the result is proven in every case.
 Three sites in that function name the real index and each changes to the private one (F41):
 `ask`'s `checkout_environment`,
 which the proof's runs and the ignored listing use;

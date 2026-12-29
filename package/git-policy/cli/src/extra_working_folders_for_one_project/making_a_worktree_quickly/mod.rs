@@ -147,6 +147,10 @@
 //!   and the ignored paths the stage holds.
 //! - `worktree_dirty_restore_proof.rs`:
 //!   the proof that the stage equals what Git's checkout of the target commit makes.
+//! - `worktree_dirty_restore_reset_questions.rs`:
+//!   the questions the restore asks before it may leave its reset out:
+//!   the index flags and extensions the reset would change,
+//!   and Git's two tracked checks.
 //! - `worktree_dirty_restore.rs`:
 //!   the restore of a snapshot of a main checkout with uncommitted changes,
 //!   the files the reset cannot see,
@@ -623,6 +627,10 @@ pub mod worktree_dirty_restore_stage_git_questions;
 /// The proof that the stage equals what Git's checkout of the target commit makes.
 #[cfg(target_os = "linux")]
 pub mod worktree_dirty_restore_proof;
+
+/// The questions the restore asks before it may leave its reset out.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_dirty_restore_reset_questions;
 
 /// The restore of a snapshot of a main checkout with uncommitted changes,
 /// the files the reset cannot see,
