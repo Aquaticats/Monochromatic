@@ -200,11 +200,11 @@ pub fn arm_script(guest_hostname: &str) -> String {
         ),
         String::from("cat /root/doctor-route-arm.log"),
         String::from(
-            "if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_removal_lines_guest)\" > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi",
+            "if /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level pass --filterset \"test(zfs_doctor_removal_lines_guest)\" > /root/doctor-removal-arm.log 2>&1; then removal=0; else removal=$?; fi",
         ),
         String::from("cat /root/doctor-removal-arm.log"),
         String::from(
-            "if /root/.cargo/bin/cargo nextest run --locked --features test-only-switches --lib --no-capture --status-level pass --filterset \"test(zfs_doctor_clone_facts_guest)\" > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi",
+            "if /root/.cargo/bin/cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level pass --filterset \"test(zfs_doctor_clone_facts_guest)\" > /root/doctor-clone-facts-arm.log 2>&1; then clonefacts=0; else clonefacts=$?; fi",
         ),
         String::from("cat /root/doctor-clone-facts-arm.log"),
         String::from("if test $status -ne 0; then exit $status; fi"),

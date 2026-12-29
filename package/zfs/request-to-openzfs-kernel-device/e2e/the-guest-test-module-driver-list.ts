@@ -48,15 +48,6 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     driver: 'check_guest_checkout_boot',
     task: '//package/git-policy/cli:e2e.zfs-checkout-boot',
   },
-  {
-    modules: [
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_guest_arm_tests',
-      'the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_lines_guest_arm_tests',
-    ],
-    driver: 'check_guest_doctor',
-    task: '//package/git-policy/cli:e2e.doctor-zfs-route',
-    need: 'both modules are library unit tests the native_binary archive does not compile; joining them needs them and removal_live_fixtures compiled into the binary archive and their CLI_GIT_ZFS_CLONE_FACTS_* and CLI_GIT_ZFS_DOCTOR_REMOVAL_* environment on the runner',
-  },
 ];
 
 /**

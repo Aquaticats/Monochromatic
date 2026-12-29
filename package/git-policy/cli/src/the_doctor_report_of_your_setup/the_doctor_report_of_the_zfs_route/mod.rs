@@ -568,20 +568,8 @@ pub(crate) mod route_test_facts_clone;
 #[cfg(test)]
 pub(crate) mod route_test_facts_boot_and_sanoid;
 
-/// The removal-side lines' guest arm,
-/// compiled for tests only and run in the throwaway guest.
-#[cfg(test)]
-#[path = "clone_lines_guest_arm_tests.rs"]
-mod clone_lines_guest_arm_tests;
-
 /// The gatherer's controls,
 /// and the guest arm that reads six clones of one repository.
 #[cfg(test)]
 #[path = "clone_facts_gathering_tests.rs"]
 mod clone_facts_gathering_tests;
-
-/// The gatherer's guest arm,
-/// compiled for tests only and run in the throwaway guest.
-#[cfg(test)]
-#[path = "clone_facts_guest_arm_tests.rs"]
-mod clone_facts_guest_arm_tests;

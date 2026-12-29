@@ -196,8 +196,16 @@ export function otherGuestEnvironmentWords({
 },): readonly string[] {
   return [
     `CLI_GIT_ZFS_ADOPTION_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_CLONE_FACTS_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_CLONE_FACTS_POOL=zfsclonefacts`,
+    `CLI_GIT_ZFS_CLONE_FACTS_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_CLONE_FACTS_ROOT=/var/lib/zfs-clone-facts-fixture`,
     `CLI_GIT_ZFS_DOCTOR_GUEST=${hostname}`,
     `CLI_GIT_ZFS_DOCTOR_POOL=${OTHER_GUEST_DOCTOR_POOL}`,
+    `CLI_GIT_ZFS_DOCTOR_REMOVAL_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_DOCTOR_REMOVAL_POOL=zfsdoctorremoval`,
+    `CLI_GIT_ZFS_DOCTOR_REMOVAL_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_DOCTOR_REMOVAL_ROOT=/var/lib/zfs-doctor-removal-fixture`,
     `CLI_GIT_ZFS_ENCLOSED_UNIT_GUEST=${hostname}`,
     `CLI_GIT_ZFS_GRAMMAR_GUEST=${hostname}`,
     `CLI_GIT_ZFS_GRAMMAR_POOL=${OTHER_GUEST_POOL}`,
@@ -269,6 +277,18 @@ const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly string[]>> 
   ],
   zfs_sanoid_coverage_guest: [
     'CLI_GIT_ZFS_SANOID_GUEST',
+  ],
+  clone_facts_guest_arm_tests: [
+    'CLI_GIT_ZFS_CLONE_FACTS_GUEST',
+    'CLI_GIT_ZFS_CLONE_FACTS_POOL',
+    'CLI_GIT_ZFS_CLONE_FACTS_PREFIX',
+    'CLI_GIT_ZFS_CLONE_FACTS_ROOT',
+  ],
+  clone_lines_guest_arm_tests: [
+    'CLI_GIT_ZFS_DOCTOR_REMOVAL_GUEST',
+    'CLI_GIT_ZFS_DOCTOR_REMOVAL_POOL',
+    'CLI_GIT_ZFS_DOCTOR_REMOVAL_PREFIX',
+    'CLI_GIT_ZFS_DOCTOR_REMOVAL_ROOT',
   ],
   mount_protocol_arm_tests: [
     'MONOCHROMATIC_ZFS_STEP7_GUEST',

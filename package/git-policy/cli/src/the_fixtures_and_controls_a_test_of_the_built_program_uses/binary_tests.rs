@@ -1719,6 +1719,21 @@ mod zfs_sanoid_coverage_guest;
 #[path = "binary_zfs_mount_protocol_guest_tests.rs"]
 mod mount_protocol_arm_tests;
 
+/// The removal-side doctor lines' guest arm,
+/// moved here so the add suite's archive runs it.
+#[path = "binary_zfs_clone_lines_guest_tests.rs"]
+mod clone_lines_guest_arm_tests;
+
+/// The gatherer's guest arm,
+/// moved here so the add suite's archive runs it.
+#[path = "binary_zfs_clone_facts_guest_tests.rs"]
+mod clone_facts_guest_arm_tests;
+
+/// The live pool and repository fixture the doctor and removal guest arms build,
+/// whose source is compiled for the library's unit tests and included here so the binary archive runs them.
+#[path = "../removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_live_fixtures_tests.rs"]
+mod removal_live_fixtures;
+
 /// Plan step 12's slot classes and `git worktree move` refusal in the throwaway guest.
 #[path = "binary_zfs_slot_state_guest_fixture.rs"]
 mod zfs_slot_state_guest_fixture;
