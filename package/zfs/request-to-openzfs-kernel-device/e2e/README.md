@@ -1237,7 +1237,7 @@ a release call or the schedule.
 The stop-line step mounts a freshly randomized boot id file over `/proc/sys/kernel/random/boot_id` at each container start,
 keeps `/var/log/journal` in a volume,
 lays out the step 19 pool and installs the boot gate plan,
-and stops the container through its manager so the gate's own `ExecStop` runs during the shutdown before writing a new boot id for the reading phase.
+and stops the container through its manager so the gate's own `ExecStopPost` runs during the shutdown before writing a new boot id for the reading phase.
 The driver list records that the manual driver stays for a person running either module alone,
 and that both modules run from the workflow restart job.
 The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_arm_tests` are selected joined modules:
