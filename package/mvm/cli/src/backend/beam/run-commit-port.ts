@@ -19,6 +19,7 @@ import {
   guestCommandOutcomeOf,
   type GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
+import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
   validateBeamName,
@@ -81,7 +82,10 @@ export const beamRunCommitPort: RunCommitPort = {
     },);
   },
   async destroyMachine({ name, },) {
-    await beamDestroy({ word: name, },);
+    await beamDestroy({
+      allowAbsent: true,
+      word: name,
+    },);
   },
   fullNameOf(name: string,) {
     return fullBeamNameOf(name,);
@@ -144,6 +148,13 @@ export const beamRunCommitPort: RunCommitPort = {
       ...(startClaimPath === undefined ? {} : { startClaimPath, }),
       words,
     },);
+    if (runCommitCommandWasLost(code,)) {
+      return {
+        code,
+        detail: `the command stream ended with status ${String(code,)}`,
+        kind: 'connection-lost',
+      };
+    }
     return guestCommandOutcomeOf({
       code,
       detail: `beam vm exec exited ${String(code,)}`,

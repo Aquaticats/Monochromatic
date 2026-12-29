@@ -21,6 +21,10 @@ import {
 import { commandPhaseWithClaimToken, } from '../run-commit/command-start-claim.ts';
 import { millisecondsFromEnv, } from './beam-command-timing.ts';
 import {
+  BEAM_STREAM_END_MARKER,
+  beamScriptWithEndMarker,
+} from './beam-client-end.ts';
+import {
   BEAM_REMEDY,
 } from './config.ts';
 
@@ -62,7 +66,15 @@ export type BeamSending = {
  What every sending of one phase tells the watch about its streams.
  */
 export type BeamStreams = {
+  /**
+   Whether the guest script's end marker has arrived on standard error.
+   */
+  sawCommandEndMarker: boolean;
   sawOutput: boolean;
+  /**
+   Standard error after the last end marker, or empty until one arrives.
+   */
+  stderrAfterCommandEnd: string;
   stderrTail: string;
 };
 
@@ -78,7 +90,9 @@ export type BeamStreams = {
  */
 export function createBeamStreams(): BeamStreams {
   return {
+    sawCommandEndMarker: false,
     sawOutput: false,
+    stderrAfterCommandEnd: '',
     stderrTail: '',
   };
 }
@@ -126,6 +140,31 @@ function beamStartError({
 
  @returns words whose script carries the sending's token
  */
+/**
+ Adds the end marker wrapper to a guest shell script when the words are a
+ three-word `sh -c <script>` invocation.
+
+ @param words - phase words the port built
+
+ @returns words whose guest script prints the end marker after it exits
+ */
+function withStreamEndMarker({ words, }: { readonly words: readonly string[]; },): readonly string[] {
+  /**
+   Shell word, option and script of the invocation.
+   */
+  const [shell, option, script] = words;
+  if ((words.length !== 3)
+    || (shell === undefined) || (option !== '-c')
+    || (script === undefined)
+    || (!((shell === 'sh') || shell.endsWith('/sh',))))
+    return words;
+  return [
+    shell,
+    '-c',
+    beamScriptWithEndMarker({ script, }),
+  ];
+}
+
 function sendingWordsOf({
   sendingNumber,
   startClaimPath,
@@ -160,6 +199,10 @@ function sendingWordsOf({
 /**
  Forwards one stream to this process and notes whether any output arrived.
 
+ For standard error the wrapper's end marker is removed before forwarding; the
+ text after the last marker is kept apart as the client's own diagnostics, so a
+ command printing the same words itself is still command output.
+
  @param keepTail - whether this stream is standard error whose tail is kept
 
  @param stream - child's readable stream
@@ -185,6 +228,95 @@ function forwardStream({
 },): void {
   if (stream === null)
     return;
+  if (!keepTail) {
+    stream.on(
+      'data',
+      function forwardChunk(chunk: Buffer,): void {
+        if (chunk.length > 0) {
+          streams.sawOutput = true;
+          wake();
+        }
+        target.write(chunk,);
+      },
+    );
+    return;
+  }
+  /**
+   Marker bytes on the stream, removed before anything reaches the caller.
+   */
+  const marker = Buffer.from(
+    BEAM_STREAM_END_MARKER,
+    'utf8',
+  );
+  /**
+   Bytes held until the marker either matches or cannot.
+   */
+  let pending = Buffer.alloc(0,);
+  /**
+   Writes visible standard error onward and records its tail.
+
+   @param bytes - filtered standard error bytes
+   */
+  function emit(bytes: Buffer,): void {
+    if (bytes.length === 0)
+      return;
+    /**
+     Decoded text for the tails.
+     */
+    const text = bytes.toString('utf8',);
+    streams.stderrTail = (streams.stderrTail + text)
+      .slice(-STREAMED_STDERR_TAIL_CHARS,);
+    if (streams.sawCommandEndMarker) {
+      streams.stderrAfterCommandEnd = (streams.stderrAfterCommandEnd + text)
+        .slice(-STREAMED_STDERR_TAIL_CHARS,);
+    }
+    target.write(bytes,);
+  }
+  /**
+   Removes markers from incoming bytes, holding a tail that could start a split marker.
+
+   @param chunk - bytes just arrived, or empty at stream end
+
+   @param final - whether no more bytes will arrive
+   */
+  function filterBytes(chunk: Buffer, final: boolean,): void {
+    pending = (pending.length === 0)
+      ? chunk
+      : Buffer.concat([
+        pending,
+        chunk,
+      ],);
+    /**
+     Where the next whole marker starts in the held bytes.
+     */
+    let at = pending.indexOf(marker,);
+    while (at !== -1) {
+      emit(pending.subarray(
+        0,
+        at,
+      ),);
+      streams.sawCommandEndMarker = true;
+      streams.stderrAfterCommandEnd = '';
+      pending = pending.subarray(at + marker.length,);
+      at = pending.indexOf(marker,);
+    }
+    if (final) {
+      emit(pending,);
+      pending = Buffer.alloc(0,);
+      return;
+    }
+    /**
+     Bytes held back in case a marker split across chunks.
+     */
+    const held = marker.length - 1;
+    if (pending.length > held) {
+      emit(pending.subarray(
+        0,
+        pending.length - held,
+      ),);
+      pending = pending.subarray(pending.length - held,);
+    }
+  }
   stream.on(
     'data',
     function forwardChunk(chunk: Buffer,): void {
@@ -192,11 +324,19 @@ function forwardStream({
         streams.sawOutput = true;
         wake();
       }
-      if (keepTail) {
-        streams.stderrTail = (streams.stderrTail + chunk.toString('utf8',))
-          .slice(-STREAMED_STDERR_TAIL_CHARS,);
-      }
-      target.write(chunk,);
+      filterBytes(
+        chunk,
+        false,
+      );
+    },
+  );
+  stream.on(
+    'end',
+    function flushStderr(): void {
+      filterBytes(
+        Buffer.alloc(0,),
+        true,
+      );
     },
   );
 }
@@ -284,7 +424,7 @@ export function spawnBeamSending({
       ...sendingWordsOf({
         sendingNumber,
         ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
-        words,
+        words: withStreamEndMarker({ words, }),
       },),
     ],
     {

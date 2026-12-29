@@ -56,6 +56,11 @@ export type BeamMachine = {
    Saved template the machine booted from, or absent when the record names none.
    */
   readonly templateName?: string;
+  /**
+   Why Beam says the machine is in its state, or absent when the record says
+   none; masked before it reaches a sentence.
+   */
+  readonly reason?: string;
 };
 
 /**
@@ -239,9 +244,18 @@ export function machineOfRecord({
   const templateName = ((typeof value.template) === 'string')
     ? value.template
     : (((typeof spec.template) === 'string') ? spec.template : '');
+  /**
+   Why Beam says the machine is in its state, from the record's error or
+   preemption reason field when it carries one.
+   */
+  const reason = [value.error, value.preemption_reason, value.terminating_reason]
+    .find(function nonEmptyText(candidate,): candidate is string {
+      return ((typeof candidate) === 'string') && (candidate.trim() !== '');
+    },);
   return {
     fullName: name,
     memoryGiB: ((typeof memory) === 'number') ? (memory / MEBIBYTES_PER_GIBIBYTE) : 0,
+    ...((reason === undefined) ? {} : { reason, }),
     status: ((typeof status) === 'string') ? status.toLowerCase() : '',
     ...((tier === NO_TIER) ? {} : { tier, }),
     ...((templateName === '') ? {} : { templateName, }),

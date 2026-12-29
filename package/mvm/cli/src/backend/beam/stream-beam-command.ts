@@ -25,6 +25,8 @@ import {
   createBeamStartWatch,
 } from './beam-command-start-watch.ts';
 import { millisecondsFromEnv, } from './beam-command-timing.ts';
+import { beamClientEndsWithGoneWords, } from './beam-client-end.ts';
+import { resolveBeamMachineAfterClientGone, } from './machine-after-client-gone.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
 
@@ -140,6 +142,22 @@ export async function streamBeamCommand({
    Exit status the winning sending reported.
    */
   const exitCode = await watch.result;
+  /**
+   The client's own lines after the guest command's end marker, or the whole
+   std stream tail when the guest script never printed its marker.
+   */
+  const clientText = watch.streams.sawCommandEndMarker
+    ? watch.streams.stderrAfterCommandEnd
+    : watch.streams.stderrTail;
+  if ((signal?.aborted !== true) && beamClientEndsWithGoneWords(clientText,)) {
+    /**
+     What asking Beam once about the machine came to.
+     */
+    const resolution = await resolveBeamMachineAfterClientGone({ fullName, },);
+    process.stderr
+      .write(`${resolution.sentence}\n`,);
+    return resolution.code;
+  }
   if ((signal?.aborted !== true) && isBeamOutputTooLarge(watch.streams
     .stderrTail,)) {
     /**

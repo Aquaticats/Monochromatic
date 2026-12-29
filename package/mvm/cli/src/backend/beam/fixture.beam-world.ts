@@ -205,6 +205,30 @@ export type BeamWorld = {
     readonly stderr: string;
   }[];
   /**
+   Scenario whose client ends with the two lines Beam's client prints when its
+   process manager address is unavailable, after the command's output, and
+   changes what Beam's listing then holds for the machine.
+   */
+  readonly clientEndsWithGoneWords?: {
+    /**
+     Words the command must contain for this scenario to answer it; absent
+     answers every exec.
+     */
+    readonly whenCommandIncludes?: string;
+    /**
+     Command standard error written before the client's own lines.
+     */
+    readonly outputStderr?: string;
+    /**
+     What the machine is after the client failure, absent leaves it running.
+     */
+    readonly machineAfter?: {
+      readonly remove?: boolean;
+      readonly status?: string;
+      readonly error?: string;
+    };
+  };
+  /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */
