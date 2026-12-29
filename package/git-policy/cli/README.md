@@ -11337,6 +11337,22 @@ Clippy,
 the type checks and the sidecar checks.
 
 `tests` and `whole` run every selected control once on an ordinary folder.
+A `tests` step also adds the tests of every wrapper Rust source file changed between the merge base with `origin/main` and the tested commit,
+reading test names from the crate's own module declarations:
+the tests in the file,
+its `_tests.rs` sibling,
+and,
+for a changed test file,
+that file's own test module.
+A changed file with no test of its own adds nothing,
+and the tests under `checking_the_source_tree_against_the_rules` always join a source change.
+Each added word is printed once beside the file that brought it,
+and a word the caller's own words already cover stays one word.
+When the changed files cannot be read,
+because there is no `origin/main` or no merge base,
+the call says so,
+runs the caller's words alone,
+and ends not green because it cannot choose the missing tests.
 A control that needs Btrfs fails there at once and says so,
 and exactly those controls run again on a Btrfs folder of the machine,
 made by the same `btrfs_lines_of` preparation the other rented actions run.
