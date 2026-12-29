@@ -315,21 +315,22 @@ await describe({
               images: [{ labels: { mvm: 'true', }, name: IMAGE_NAME, },],
               lostAnswerAfterOnce: 'images delete',
             }, async function deletesImage(state,) {
-              await withStandIn({
+              const outcome = await caughtErrorOf(async () => await withStandIn({
                 env: standInEnvOf(state, answerWaitMsOf(deadlineMs,),),
                 work: async () => await deleteGcloudStoredImage({
                   deadlineMs,
                   imageName: IMAGE_NAME,
                   project: projectOf(),
                 },),
-              },);
+              },),);
               const world = await readGcloudWorld({ state, },);
               const calls = await gcloudCalls({ state, },);
               /**
                Fewest delete calls recorded so far.
                */
               const deletes = callsWith(calls, ['compute', 'images', 'delete',],).length;
-              if (((world.images ?? []).length > 0) || (deletes < ASKED_AGAIN))
+              if ((outcome !== undefined) || ((world.images ?? []).length > 0)
+                || (deletes < ASKED_AGAIN))
                 return false;
               expect(world.images ?? [],).toEqual([],);
               expect(deletes,).toBeGreaterThanOrEqual(ASKED_AGAIN,);
@@ -510,20 +511,21 @@ await describe({
                 region: REGION,
               },],
             }, async function deletesNat(state,) {
-              await withStandIn({
+              const outcome = await caughtErrorOf(async () => await withStandIn({
                 env: standInEnvOf(state, answerWaitMsOf(deadlineMs,),),
                 work: async () => await gcloudRemoveNetwork({
                   deadlineMs,
                   name: ROUTER_NAME,
                 },),
-              },);
+              },),);
               const world = await readGcloudWorld({ state, },);
               const calls = await gcloudCalls({ state, },);
               /**
                Fewest NAT delete calls recorded so far.
                */
               const deletes = callsWith(calls, ['compute', 'routers', 'nats', 'delete',],).length;
-              if (((world.routers ?? []).length > 0) || (deletes < ASKED_AGAIN))
+              if ((outcome !== undefined) || ((world.routers ?? []).length > 0)
+                || (deletes < ASKED_AGAIN))
                 return false;
               expect(world.routers ?? [],).toEqual([],);
               expect(deletes,).toBeGreaterThanOrEqual(ASKED_AGAIN,);
@@ -589,20 +591,21 @@ await describe({
                 region: REGION,
               },],
             }, async function deletesRouter(state,) {
-              await withStandIn({
+              const outcome = await caughtErrorOf(async () => await withStandIn({
                 env: standInEnvOf(state, answerWaitMsOf(deadlineMs,),),
                 work: async () => await gcloudRemoveNetwork({
                   deadlineMs,
                   name: ROUTER_NAME,
                 },),
-              },);
+              },),);
               const world = await readGcloudWorld({ state, },);
               const calls = await gcloudCalls({ state, },);
               /**
                Fewest router delete calls recorded so far.
                */
               const deletes = callsWith(calls, ['compute', 'routers', 'delete',],).length;
-              if (((world.routers ?? []).length > 0) || (deletes < ASKED_AGAIN))
+              if ((outcome !== undefined) || ((world.routers ?? []).length > 0)
+                || (deletes < ASKED_AGAIN))
                 return false;
               expect(world.routers ?? [],).toEqual([],);
               expect(deletes,).toBeGreaterThanOrEqual(ASKED_AGAIN,);

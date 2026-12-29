@@ -70,13 +70,6 @@ const CASE_START_WAIT_MS = '400';
 const CASE_QUESTION_TIMEOUT_MS = '3000';
 
 /**
- Bound of one short question a case turns into no answer sooner than its own
- wait, short at ordinary speed and long enough for a slowed stand-in to answer
- the retry.
- */
-const CASE_HANGING_QUESTION_TIMEOUT_MS = '200';
-
-/**
  Stream bound this case gives the hanging sending, so a missing claim retry
  fails at the sending's own bound instead of waiting the production hour.
  */
@@ -346,7 +339,56 @@ async function startCommand({
   return {
     child,
     ended,
+    stderrSoFar: function stderrSoFar(): string {
+      return Buffer.concat(stderr,).toString('utf8',);
+    },
   };
+}
+
+/**
+ Waits until the child's standard error holds the wanted line, so a case can
+ release a held stand-in after the program reported the bound and before it asks
+ again, without judging by elapsed time.
+
+ @param child - CLI child whose early end fails the wait
+
+ @param stderrSoFar - standard error collected so far
+
+ @param includes - text the standard error must hold
+
+ @param what - text naming what never came
+ */
+async function waitForStderr({
+  child,
+  includes,
+  stderrSoFar,
+  what,
+}: {
+  readonly child: ReturnType<typeof startProcess>;
+  readonly includes: string;
+  readonly stderrSoFar: () => string;
+  readonly what: string;
+},): Promise<void> {
+  /**
+   When this bounded wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  const ended = { value: false, };
+  child.once(
+    'close',
+    function noteEnd(): void {
+      ended.value = true;
+    },
+  );
+  while (Date.now() < deadline) {
+    if (stderrSoFar().includes(includes,))
+      return;
+    if (ended.value)
+      throw new Error(what,);
+    // oxlint-disable-next-line no-await-in-loop -- one pause between looks
+    await delay(POLL_MS,);
+  }
+  throw new Error(what,);
 }
 
 //endregion Helpers
@@ -501,18 +543,26 @@ await describe({
                 claimQuestionHangsTimes: 1,
               },
             },);
-            const result = await runCommand({
+            const { child, ended, stderrSoFar, } = await startCommand({
               command: 'echo mvm-claim-question-retry',
               env: {
-                MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_HANGING_QUESTION_TIMEOUT_MS,), },),),
+                MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_QUESTION_TIMEOUT_MS,), },),),
                 [STREAM_EXEC_TIMEOUT_ENV]: CASE_STREAM_TIMEOUT_MS,
               },
               sandbox,
               state,
               work: fixture.work,
             },);
-            expect(result.exitCode,).toBe(7,);
-            expect(result.stdout,).toBe('the whole retried output',);
+            await waitForStderr({
+              child,
+              includes: 'did not answer the question whether the command started',
+              stderrSoFar,
+              what: 'mvm never reported the unanswered claim question',
+            },);
+            await releaseStandIns(state,);
+            const result = await ended;
+            expect(result.code,).toBe(7,);
+            expect(result.stdout,).toBe('the whole retried output\n',);
             expect(result.stderr.split('did not answer the question whether the command started',).length - 1,).toBe(1,);
             const calls = await beamCalls({ state, },);
             expect(calls.filter(function isPhaseSending(call,) {
@@ -669,7 +719,7 @@ await describe({
             },);
             const { child, ended, } = await startCommand({
               command: 'echo mvm-question-hangs',
-              env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_HANGING_QUESTION_TIMEOUT_MS,), },),), },
+              env: { MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS: String(slowQuestionTimeoutMs({ baseMs: Number(CASE_QUESTION_TIMEOUT_MS,), },),), },
               sandbox,
               state,
               work: fixture.work,
