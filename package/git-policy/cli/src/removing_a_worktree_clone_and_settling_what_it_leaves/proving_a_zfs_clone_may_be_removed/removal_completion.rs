@@ -161,34 +161,6 @@ pub(crate) fn complete_the_removal_waiting_for_a_claim_holder(
 }
 
 /// What:
-///  Check the service's permission after claiming this slot and before the first removal step.
-/// Why:
-///  Checking before the claim leaves time for a second command to replace the clone.
-///  A refusal returns through the same claim cleanup as any other stop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// using claim = takeClaim(slot)
-/// check()
-/// return orderedRemoval(input, claim)
-/// ```
-#[cfg(test)]
-pub(crate) fn complete_after_check(
-    input: &RemovalCompletion<'_>,
-    check: &dyn Fn() -> Result<(), String>,
-) -> Result<TheRemovalDone, RemovalStop> {
-    let removed: Option<TheRemovedWorktree> =
-        TheRemovedWorktree::of_binding(input.entry.common_dir, input.entry.slot);
-    return complete_after_check_for_the_order(
-        input,
-        check,
-        ClaimPurpose::Removal,
-        Some(the_typed_removals_claim_wait()),
-        removed,
-    );
-}
-
-/// What:
 ///  The order's check with the claim purpose,
 ///  the wait and the paths a removal holder would take.
 /// Why:
@@ -221,7 +193,11 @@ pub(crate) fn complete_after_check_for_the_order(
             });
         }
     };
-    check().map_err(a_kept_worktree)?;
+    let check_is_made: bool = !matches!(purpose, ClaimPurpose::Removal)
+        || wait.as_ref().is_some_and(TheWaitForAHolderToLeave::did_wait);
+    if check_is_made {
+        check().map_err(a_kept_worktree)?;
+    }
     let mounted = if input.force.is_given() {
         None
     } else {

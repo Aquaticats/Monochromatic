@@ -99,5 +99,5 @@ pub struct RemovalCompletion<'a> {
     pub forced_arm: &'a dyn TheHoldersAForceEnds,
     /// The check made after a wait for the claim or for a holder at the unmount,
     /// and nothing for a removal that makes no check.
-    pub after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
+    pub(crate) after_a_wait: Option<&'a dyn Fn() -> Result<(), String>>,
 }

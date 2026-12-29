@@ -1802,6 +1802,33 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
 //endregion
 
 /// What:
+///  Check the service's permission after claiming this slot and before the first removal step.
+/// Why:
+///  Checking before the claim leaves time for a second command to replace the clone.
+///  A refusal returns through the same claim cleanup as any other stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using claim = takeClaim(slot)
+/// check()
+/// return orderedRemoval(input, claim)
+/// ```
+fn complete_after_check(
+    input: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion<'_>,
+    check: &dyn Fn() -> Result<(), String>,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop> {
+    let removed: Option<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree> =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_binding(input.entry.common_dir, input.entry.slot);
+    return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order(
+        input,
+        check,
+        crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose::ServiceRemoval,
+        None,
+        removed,
+    );
+}
+
+/// What:
 ///  Withdraw permission for a queued removal while the service holds the slot.
 /// Why:
 ///  The worktree can change after a merge.
@@ -1877,7 +1904,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
         ));
         return Err(String::from("an ignored file appeared"));
     };
-    let stop = super::complete_after_check(&input, &refuse).expect_err("the edit keeps the clone");
+    let stop = complete_after_check(&input, &refuse).expect_err("the edit keeps the clone");
     assert!(checked.get());
     assert_eq!(stop.message(), "an ignored file appeared");
     let _next = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(at.common_dir, at.slot)

@@ -321,6 +321,31 @@ fn hold_the_slots_claim_for_a_guest_control(common: &std::path::Path) -> AHeldCl
     };
 }
 
+/// A mount table that says the guest's clone stands at the slot.
+struct AGuestMountTable {
+    clone: String,
+    slot: std::path::PathBuf,
+}
+
+impl crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets for AGuestMountTable {
+    fn mounted_datasets(
+        &self
+    ) -> Result<Vec<crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance>, String> {
+        return Ok(vec![crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance {
+            dataset: self.clone.clone(),
+            mount_point: self.slot.clone(),
+            root: std::path::PathBuf::from("/"),
+        }]);
+    }
+
+    fn mount_holding(
+        &self,
+        _path: &std::path::Path,
+    ) -> Result<Option<crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountHoldingAPath>, String> {
+        return Ok(None);
+    }
+}
+
 /// One whole typed removal over the guest's own pool,
 /// with the check under the claim the typed command makes.
 fn complete_the_typed_removal(
@@ -331,6 +356,7 @@ fn complete_the_typed_removal(
     device: &RecordingDevice<'_>,
     settle: &dyn RegistrationSettle,
     force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce,
+    wait: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave,
 ) -> Result<TheRemovalDone, RemovalStop> {
     let unmount: ADoneUnmount = ADoneUnmount {
         clone_guid,
@@ -351,10 +377,10 @@ fn complete_the_typed_removal(
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
     };
-    let binding = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::read_binding_reading(
-        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path()).as_path(),
-        SLOT,
-    );
+    let mounts = AGuestMountTable {
+        clone: fixture.clone(),
+        slot: slot_path.clone(),
+    };
     let input: RemovalCompletion<'_> = RemovalCompletion {
         entry: &at,
         reads,
@@ -373,24 +399,18 @@ fn complete_the_typed_removal(
         force,
         forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
-        after_a_wait: None,
+        after_a_wait: Some(&check),
     };
     let check = || {
-        return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_checking_under_the_claim::the_refusals_under_the_claim(
+        return crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_checking_under_the_claim::the_refusals_after_a_wait(
             &request,
-            true,
-            &binding,
             SLOT,
+            &mounts,
         );
     };
     let removed = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::TheRemovedWorktree::of_recorded_binding(
         common.as_path(),
         &recorded,
-    );
-    let wait = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
-        std::time::Duration::from_secs(5),
-        std::time::Duration::from_millis(20),
-        std::time::Duration::from_secs(5),
     );
     return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check_for_the_order(
         &input,
@@ -651,7 +671,11 @@ fn the_removal_completion_guest_arms() {
     let clean_recorded = fixture.recorded();
     fixture.write_the_adds_records(&clean_recorded);
     let clean_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
-    clean_holder.release();
+    let clean_wait = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+        std::time::Duration::from_secs(5),
+    ).with_wait_hook(Box::new(move || { clean_holder.release(); }));
     let clean_device: RecordingDevice<'_> = RecordingDevice {
         live: &live,
         sent: RefCell::new(Vec::new()),
@@ -664,6 +688,7 @@ fn the_removal_completion_guest_arms() {
         &clean_device,
         &settle,
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+        clean_wait,
     )
     .expect("nothing written lets the typed removal finish");
     assert_eq!(
@@ -686,12 +711,16 @@ fn the_removal_completion_guest_arms() {
     let kept_recorded = fixture.recorded();
     fixture.write_the_adds_records(&kept_recorded);
     let kept_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
-    std::fs::write(
-        fixture.slot_path().join("notes.txt").as_path(),
-        b"written during the wait",
-    )
-    .expect("a file written during the wait");
-    kept_holder.release();
+    let kept_slot = fixture.slot_path();
+    let kept_wait = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+        std::time::Duration::from_secs(5),
+    ).with_wait_hook(Box::new(move || {
+        std::fs::write(kept_slot.join("notes.txt").as_path(), b"written during the wait")
+            .expect("a file written during the wait");
+        kept_holder.release();
+    }));
     let kept_device: RecordingDevice<'_> = RecordingDevice {
         live: &live,
         sent: RefCell::new(Vec::new()),
@@ -704,6 +733,7 @@ fn the_removal_completion_guest_arms() {
         &kept_device,
         &settle,
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+        kept_wait,
     );
     let kept_stop: RemovalStop = match kept_attempt {
         Ok(_) => panic!("a file written during the wait keeps the clone"),
@@ -734,12 +764,16 @@ fn the_removal_completion_guest_arms() {
     let forced_recorded = fixture.recorded();
     fixture.write_the_adds_records(&forced_recorded);
     let forced_holder = hold_the_slots_claim_for_a_guest_control(fixture.common().as_path());
-    std::fs::write(
-        fixture.slot_path().join("notes.txt").as_path(),
-        b"written during the wait",
-    )
-    .expect("a file written during the wait");
-    forced_holder.release();
+    let forced_slot = fixture.slot_path();
+    let forced_wait = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave::for_a_claim_holder(
+        std::time::Duration::from_secs(5),
+        std::time::Duration::from_millis(20),
+        std::time::Duration::from_secs(5),
+    ).with_wait_hook(Box::new(move || {
+        std::fs::write(forced_slot.join("notes.txt").as_path(), b"written during the wait")
+            .expect("a file written during the wait");
+        forced_holder.release();
+    }));
     let forced_device: RecordingDevice<'_> = RecordingDevice {
         live: &live,
         sent: RefCell::new(Vec::new()),
@@ -752,6 +786,7 @@ fn the_removal_completion_guest_arms() {
         &forced_device,
         &settle,
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::of_count(1),
+        forced_wait,
     )
     .expect("one force lets the written file go");
     assert_eq!(

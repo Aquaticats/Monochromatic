@@ -34,8 +34,36 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_unfilled_record::remember_unfilled;
 
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_atomic_write::write_atomic_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use super::worktree_copy_unfilled_record_words::{
+    Ended,
+    UnfilledCopy,
+    encode_unfilled,
+    unfilled_path_of,
+};
+
+/// Write the record of one copy that did not finish,
+/// as the next command would find it.
+fn remember_unfilled(
+    journal: &Path,
+    destination: &Path,
+    identity: ObjectId,
+    source: &Path,
+    owner: Option<&str>,
+) -> Result<(), WorktreeCopyError> {
+    let copy: UnfilledCopy = UnfilledCopy {
+        destination: destination.to_path_buf(),
+        destination_identity: identity,
+        source: source.to_path_buf(),
+        reason: String::from("the copy did not finish"),
+        owner: owner.map(str::to_string),
+        ended: Ended::TheNextCommandTriesIt,
+    };
+    let path: PathBuf = unfilled_path_of(journal);
+    return write_atomic_unsynced(path.as_path(), encode_unfilled(&copy).as_bytes(), "unfilled-copy record");
+}
 /// A repository with an ignored `cache` directory and one linked worktree `source`,
 /// returned with the canonical source root,
 /// the canonical main checkout and the canonical common directory.

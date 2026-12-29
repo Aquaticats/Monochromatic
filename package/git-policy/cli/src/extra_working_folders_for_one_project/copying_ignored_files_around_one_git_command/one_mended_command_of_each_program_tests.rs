@@ -32,7 +32,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     unwalkable_registration_report,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_bound_slots_removal_sentences::an_unmounted_clones_sentence;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 
 /// What:
 ///  `fn awkward_values()` is every value the crate's printed commands are tried with,

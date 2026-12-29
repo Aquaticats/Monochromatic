@@ -956,7 +956,7 @@ fn a_worktree_whose_copy_has_not_finished_is_a_source_that_is_being_filled() {
             );
             // Real Git has registered the worktree and the copy has not staged a byte yet: the record is the proof.
             judged = Some(
-                crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+                crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::source_is_still_being_filled(
                     common.as_path(),
                     topic.as_path(),
                 )
@@ -976,7 +976,7 @@ fn a_worktree_whose_copy_has_not_finished_is_a_source_that_is_being_filled() {
     );
     // Once the copy has finished, nothing names the worktree any more.
     let after_the_copy: bool =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+        crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_source_still_being_filled::source_is_still_being_filled(
             common.as_path(),
             topic.as_path(),
         )

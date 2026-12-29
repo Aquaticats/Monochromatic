@@ -361,7 +361,7 @@ fn a_fresh_filtered_file_older_than_its_index_is_clean_until_edited() {
         .the_slot_is_clean(&places)
         .expect_err("an equal timestamp cannot vouch for a filtered file");
     assert!(refused.reason.contains("filter=lfs"), "{refused}");
-    let message = crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence(
+    let message = crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence(
         "worktree",
         &refused,
     );

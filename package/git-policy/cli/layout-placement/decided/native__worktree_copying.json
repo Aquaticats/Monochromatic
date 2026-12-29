@@ -7,7 +7,7 @@
   },
   "native/worktree_copying/a_worktrees_cleanliness_sentence.rs": {
     "crate": "cli",
-    "folder": "copying_ignored_files_around_one_git_command",
+    "folder": "reading_attribute_files_and_proving_removal_cleanliness",
     "file": "a_worktrees_cleanliness_sentence",
     "why": "It is the sentence a remove of a bound slot prints when the worktree there is not proven clean, which that command's own file reads."
   },
@@ -51,6 +51,6 @@
     "crate": "cli",
     "folder": "copying_ignored_files_around_one_git_command",
     "file": "worktree_removal_checking_under_the_claim",
-    "why": "It holds the typed removal's second look under the slot's claim and the removal that runs after the order's before-removal seam, beside the removal of the bound clone that builds it."
+    "why": "It holds the typed removal's second look under the slot's claim after a wait and the removal that runs after the order's before-removal seam, beside the Git-work question it asks."
   }
 }

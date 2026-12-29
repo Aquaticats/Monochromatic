@@ -24,6 +24,10 @@ use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
 use super::the_removals_cancelling;
 use super::worktree_removal_of_a_bound_clone_types::TheSlotRemoval;
 use super::worktree_removal_said_before_it_runs::TheRemovalToRun;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::{
+    git_work_it_would_destroy,
+    typed_refusal,
+};
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
@@ -92,7 +96,38 @@ pub(crate) fn the_refusals_after_a_wait(
     slot: &str,
     mounts: &dyn MountedDatasets,
 ) -> Result<(), String> {
-    let _ = (request, slot, mounts);
+    let binding: BindingReading =
+        read_binding_reading(home_folder(request.common_dir).as_path(), slot);
+    let mounted_at_slot: bool =
+        the_clone_is_mounted_at_the_slot(&binding, mounts, request.target);
+    if let Some(answer) =
+        refusals_before_the_removal(request, mounted_at_slot, &binding, slot, &None)
+    {
+        return Err(answer.stderr.trim_end_matches('\n').to_string());
+    }
+    if request.force.is_given() || !mounted_at_slot {
+        return Ok(());
+    }
+    let BindingReading::Record(record) = &binding else {
+        return Ok(());
+    };
+    let Some(registration) = record.registration_path() else {
+        return Ok(());
+    };
+    let Some(context) = request.cleanliness.git_context() else {
+        return Ok(());
+    };
+    if let Some(why) =
+        git_work_it_would_destroy(
+            context,
+            request.common_dir,
+            request.target,
+            registration.as_path(),
+            false,
+        )
+    {
+        return Err(typed_refusal(request.target, why.as_str()));
+    }
     return Ok(());
 }
 
@@ -117,21 +152,15 @@ pub(super) struct CompleteTheBoundClonesRemoval<'request, 'slot, 'sources> {
 
 impl TheRemovalToRun for CompleteTheBoundClonesRemoval<'_, '_, '_> {
     fn run(&self) -> TheRemovalAnswer {
+        let check = || return the_refusals_after_a_wait(self.request, self.slot.as_str(), self.mounts);
         return complete_the_bound_clones_removal(
             self.request.common_dir,
             self.slot.as_str(),
             the_removals_cancelling(),
             self.request.force,
             self.request.forced_arm,
-            &|| {
-                return the_refusals_after_a_wait(self.request, self.slot.as_str(), self.mounts);
-            },
+            &check,
             self.request.compare_clone_cleanup,
         );
     }
-}
-
-#[allow(dead_code)]
-pub(crate) fn the_refusals_under_the_claim(_request: &TheSlotRemoval<'_>, _mounted_at_slot: bool, _binding: &BindingReading, _slot: &str) -> Result<(), String> {
-    return Ok(());
 }

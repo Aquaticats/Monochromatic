@@ -6,10 +6,6 @@
 //! - `a_bound_slots_removal_sentences.rs`:
 //!   every sentence a bound slot's removal prints when it refuses,
 //!   from the record no reader may act on to the clone unmounted from its slot.
-//! - `a_worktrees_cleanliness_sentence.rs`:
-//!   the sentence a bound slot's removal prints,
-//!   where the worktree at the slot is not proven clean,
-//!   chosen by the kind the cleanliness proof answered.
 //! - `the_removals_cancelling.rs`:
 //!   the account's answer to a removal that a holder stopped,
 //!   handed to the forwarded removal path from the one folder it may name.
@@ -71,29 +67,13 @@
 //!   the fills it keeps,
 //!   the name it looks at before it removes,
 //!   and the records it settles.
-//! - `worktree_copy_unfilled_record_words.rs`:
-//!   the words one unfilled-copy record holds:
-//!   its suffix,
-//!   its five fields,
-//!   and the name the record of one journal takes.
 //! - `worktree_copy_unfilled_record_notices.rs`:
 //!   the line a person reads about one worktree a copy gave up on,
 //!   and the sentence that says whether anything of this release tries that copy again.
-//! - `worktree_copy_unfilled_record_reading.rs`:
-//!   the records one repository's journal root holds,
-//!   the record one file holds,
-//!   the moment a record's own file was written,
-//!   and the damage a crash leaves named instead of refused.
 //! - `worktree_copy_unfilled_record_second_attempts.rs`:
 //!   what a record says about a second attempt at the copy it names,
 //!   what every record of one standing worktree says together,
 //!   and which of them a line about the worktree is made from.
-//! - `worktree_copy_unfilled_record_where_it_stands.rs`:
-//!   where the worktree one record names stands now,
-//!   and which records still describe a worktree that is there.
-//! - `worktree_copy_source_still_being_filled.rs`:
-//!   whether a source worktree is itself the destination of a copy that still runs:
-//!   a copy stages nothing from it and tells the person why.
 //! - `worktree_copy_unfilled_record.rs`:
 //!   the durable record of a worktree left without part of its source's ignored state,
 //!   reported by every later command until the worktree is gone or replaced.
@@ -170,7 +150,7 @@
 //!   the refusals an unforced removal of a mounted clone gives before it reads cleanliness,
 //!   including the files a worktree add set aside into its trash.
 //! - `worktree_removal_checking_under_the_claim.rs`:
-//!   the check a typed removal makes again under the slot's claim,
+//!   the check a typed removal makes again under the slot's claim after a wait,
 //!   and the removal that runs after the order's before-removal seam.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
@@ -224,8 +204,6 @@ pub mod worktree_copy_swapped_add_settlement;
 
 /// The words one unfilled-copy record holds.
 #[cfg(unix)]
-pub mod worktree_copy_unfilled_record_words;
-
 /// The durable record of a worktree left without part of its source's ignored state,
 /// reported by every later command until the worktree is gone or replaced.
 #[cfg(unix)]
@@ -235,8 +213,6 @@ pub mod worktree_copy_unfilled_record;
 /// what one file holds,
 /// and the damage a crash leaves named instead of refused.
 #[cfg(unix)]
-pub mod worktree_copy_unfilled_record_reading;
-
 /// What a record says about a second attempt at the copy it names,
 /// and what every record of one standing worktree says together.
 #[cfg(unix)]
@@ -250,8 +226,6 @@ pub mod worktree_copy_unfilled_record_notices;
 /// Where the worktree one record names stands now,
 /// and which records still describe a worktree that is there.
 #[cfg(unix)]
-pub mod worktree_copy_unfilled_record_where_it_stands;
-
 /// Reads the stage's manifest and checks that it holds every path the journal says was claimed.
 #[cfg(unix)]
 mod worktree_copy_transaction_stage_entries;
@@ -372,8 +346,6 @@ pub mod a_bound_slots_removal_sentences;
 /// where the worktree at that slot is not proven clean,
 /// chosen by the kind the proof answered.
 #[cfg(unix)]
-pub mod a_worktrees_cleanliness_sentence;
-
 /// The pool readings,
 /// the request and the answer of one removal of a bound clone's slot.
 #[cfg(unix)]
@@ -394,7 +366,7 @@ mod worktree_removal_of_a_bound_clone_proof;
 #[cfg(unix)]
 mod a_bound_slots_removal_refusals;
 
-/// The check a typed removal makes again under the slot's claim,
+/// The check a typed removal makes again under the slot's claim after a wait,
 /// and the removal that runs after the order's before-removal seam.
 #[cfg(unix)]
 pub(crate) mod worktree_removal_checking_under_the_claim;
@@ -439,8 +411,3 @@ pub mod worktree_copy_records_that_name_a_worktree;
 /// and the command that met it runs.
 #[cfg(unix)]
 pub mod worktree_copy_unreadable_records;
-
-/// Whether a source worktree is itself the destination of a copy that still runs:
-/// a copy stages nothing from it and tells the person why.
-#[cfg(unix)]
-pub mod worktree_copy_source_still_being_filled;
