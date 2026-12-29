@@ -1220,9 +1220,7 @@ The source check beside the list check refuses a guest test module that is neith
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `zfs_step_22_measurement`,
 `zfs_step_21_guest`,
-`boot_unit_guest_tests`,
 `boot_unit_reboot_guest_tests`,
-`underlay_entry_immutable_guest_tests`,
 `zfs_shutdown_stop_line_guest`,
 and no workflow starts any cli.e2e guest driver by itself.
 The `restart` job of the workflow starts `boot_unit_reboot_guest_tests` on a fresh runner
@@ -1233,14 +1231,20 @@ and stops and starts that container between the boot arm's phases
 after exporting the pool so each start imports it anew from the pool cache file.
 The container does not change the kernel boot id,
 so the reboot arm's phases run with the same boot id across restarts.
-The driver list records what is left of each of the other three modules on that way:
-`boot_unit_guest_tests` and `underlay_entry_immutable_guest_tests` need no restart
-but stay library unit tests the `native_binary` archive does not compile,
-and `zfs_shutdown_stop_line_guest` needs a second boot identifier and a persistent journal listing a previous boot,
+The driver list records that `zfs_shutdown_stop_line_guest` needs a second boot identifier and a persistent journal listing a previous boot,
 which a container on the runner kernel cannot give.
 The two doctor arm modules `clone_facts_guest_arm_tests` and `clone_lines_guest_arm_tests` are selected joined modules:
 their sources and the `removal_live_fixtures` fixture are compiled into the `native_binary` archive,
 and their share sets `CLI_GIT_ZFS_CLONE_FACTS_*` or `CLI_GIT_ZFS_DOCTOR_REMOVAL_*` on the runner.
+The immutable entry module `underlay_entry_immutable_guest_tests` and the boot units module `boot_unit_guest_tests` are selected joined modules too:
+their sources are compiled into the `native_binary` archive,
+the underlay share makes the `zfsstep19` pool and its mounted dataset for the immutable entry folder,
+and the boot units share makes that pool with its mounted checkout and nested dataset and installs the provider units,
+so `systemctl daemon-reload`,
+`systemctl show` and `systemd-analyze verify` answer on the fresh runner,
+without a restart or a container;
+the boot arm installs the archive's built wrapper at the root-owned path the units start.
+The boot units module's library child `reboot_tests` stays a library unit test at its old module path for the restart branch.
 The Sanoid module installs both Sanoid releases,
 and the lost-event and mount-protocol modules install their ZED fixture and step 7 encrypted pool,
 on the fresh runner before their share runs.
