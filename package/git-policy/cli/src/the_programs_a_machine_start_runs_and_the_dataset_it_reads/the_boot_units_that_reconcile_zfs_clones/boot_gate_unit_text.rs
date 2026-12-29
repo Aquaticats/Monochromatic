@@ -87,7 +87,7 @@ pub fn boot_gate_unit(facts: &CheckoutBootFacts) -> Result<String, UnitTextRefus
     let words: String = root_words();
     let commands: String = format!("{root} {words}");
     let start_probe: String = format!("{FAILURE_IGNORED_PREFIX}{commands} {START_PROBE_MODE_WORD}");
-    let reconcile: String = format!("{commands} boot-reconcile-broken");
+    let reconcile: String = format!("{commands} {BOOT_RECONCILE_MODE_WORD}");
     let stop: String = format!("{FAILURE_IGNORED_PREFIX}{commands} {SHUTDOWN_UNMOUNT_MODE_WORD}");
     let mut lines: Vec<String> = vec![
         path_comment(Path::new(BOOT_GATE_UNIT_PATH)),
