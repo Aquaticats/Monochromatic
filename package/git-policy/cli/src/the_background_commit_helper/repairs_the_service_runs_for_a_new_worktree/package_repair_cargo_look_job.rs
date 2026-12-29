@@ -319,6 +319,7 @@ pub(super) async fn look_awaiting_with(
     let findings: Vec<Finding> = repair_cargo_directories_awaiting(
         &request,
         look.manifest_directories.as_slice(),
+        Vec::new(),
         &steps,
         &as_trait,
     )

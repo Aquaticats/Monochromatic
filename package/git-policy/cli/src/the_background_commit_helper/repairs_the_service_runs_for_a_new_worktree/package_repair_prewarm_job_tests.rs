@@ -117,10 +117,6 @@ fn every_field_of_a_repair_environment_reaches_its_own_bound() {
         start_ceiling: std::time::Duration::from_secs(44),
         notice_write_ceiling: std::time::Duration::from_secs(55),
         workers: 1,
-        cargo_build_build_dir: None,
-        cargo_build_target_dir: None,
-        cargo_target_dir: None,
-        cargo_home: None,
         start_directory: Ok(PathBuf::from("/")),
     };
     let limits: ToolLimits = environment.limits();
@@ -1877,10 +1873,6 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
-        cargo_build_build_dir: None,
-        cargo_build_target_dir: None,
-        cargo_target_dir: None,
-        cargo_home: None,
         start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
@@ -2277,10 +2269,6 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
-        cargo_build_build_dir: None,
-        cargo_build_target_dir: None,
-        cargo_target_dir: None,
-        cargo_home: None,
         start_directory: Ok(root.to_path_buf()),
     };
 }

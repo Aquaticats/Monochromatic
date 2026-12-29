@@ -11213,34 +11213,31 @@ of which the two that rewrite link layouts in place are the service's work whene
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
   Before the add answers,
-  it reads where Cargo's build directory lies for each manifest directory without starting Cargo.
-  It reads the variables `CARGO_BUILD_BUILD_DIR`,
-  `CARGO_BUILD_TARGET_DIR` and `CARGO_TARGET_DIR`,
-  and Cargo's configuration files in Cargo's own order:
-  `$CARGO_HOME/config` or `$CARGO_HOME/config.toml`,
-  then `<ancestor>/.cargo/config` or `<ancestor>/.cargo/config.toml` from the filesystem root down to the manifest directory,
-  extensionless `config` preferred over `config.toml` and a deeper file overriding a shallower one.
-  It reads `[build] target-dir` and `build-dir`,
-  resolves a relative value against the parent of the file's `.cargo` directory (or the manifest directory for a variable),
-  expands `{workspace-root}`,
-  `{cargo-cache-home}` and `{workspace-path-hash}`,
-  and follows the directories a symlink makes.
-  It settles before the answer every workspace whose build directory lies inside the worktree,
-  and every workspace whose placement it cannot tell cheaply:
-  an unreadable or unparsed file,
-  an `include` key,
-  an unknown template variable or one that can climb out with `..`,
-  a Cargo home or variable it cannot name,
-  a workspace root that an ancestor `Cargo.toml` or a `package.workspace` pointer could move outside,
-  or a path that cannot be read completely.
-  A workspace settled before the answer is read by `cargo metadata` and repaired or handed to the filling exactly as before.
-  The look at every other workspace goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
-  and those manifest directories,
+  it groups the tracked manifest directories by the `.cargo/config` and `.cargo/config.toml` files that exist in their ancestors,
+  from the directory itself up to the root of the file system.
+  Only whether such a file exists is asked,
+  never what it says.
+  A workspace whose path leaves the worktree through a link,
+  whose configuration look fails,
+  or that lies under a worktree with a `Cargo.toml` above it,
+  is put in the group settled before the answer.
+  For each remaining group the add starts `cargo metadata` for one workspace of the group before the answer,
+  side by side when there are several groups,
+  with the environment and the directory that command gets today.
+  If that answer names a workspace root inside the worktree and a build directory provably outside it,
+  the whole group goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
+  and the manifest directories of those groups,
   which the commit service claims and drains after the add has answered:
   the service reads those workspaces with `cargo metadata`,
   decides their plans,
   moves or cleans what a plan needs,
   and fills the build directories the plans chose in the same job.
+  If the answer names a build directory inside the worktree,
+  or has a `..` component,
+  or Cargo refuses,
+  or the answer cannot be read,
+  the whole group is settled before the answer
+  and its workspaces are read by `cargo metadata` and repaired or handed to the filling exactly as before.
   When no service takes that record,
   the add makes that look itself before it answers,
   as it does for the relink record,

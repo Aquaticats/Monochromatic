@@ -83,15 +83,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,
 };
-/// Import the owned filesystem path the Cargo home is built as.
-use std::path::PathBuf;
-
 /// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
 ///  the six bounds a tool of a repair runs under,
 ///  the most threads the repairs use together,
-///  Cargo's four placement variables and home,
 ///  and the directory this process was started in.
 /// Why:
 ///   The values are the process's,
@@ -118,10 +114,6 @@ use std::path::PathBuf;
 ///   startCeiling: REPAIR_TOOL_START_CEILING,
 ///   noticeWriteCeiling: REPAIR_NOTICE_WRITE_CEILING,
 ///   workers: workersFor(hardwareConcurrency()),
-///   cargoBuildBuildDir: process.env.CARGO_BUILD_BUILD_DIR,
-///   cargoBuildTargetDir: process.env.CARGO_BUILD_TARGET_DIR,
-///   cargoTargetDir: process.env.CARGO_TARGET_DIR,
-///   cargoHome: cargoHomeOfThisProcess(),
 ///   startDirectory: cwdOrError(),
 /// });
 /// ```
@@ -139,40 +131,8 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
         start_ceiling: REPAIR_TOOL_START_CEILING,
         notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING,
         workers: workers_for(available),
-        cargo_build_build_dir: std::env::var_os("CARGO_BUILD_BUILD_DIR"),
-        cargo_build_target_dir: std::env::var_os("CARGO_BUILD_TARGET_DIR"),
-        cargo_target_dir: std::env::var_os("CARGO_TARGET_DIR"),
-        cargo_home: cargo_home_of_this_process(),
         start_directory: start.into_outcome(),
     };
-}
-
-/// What:
-///  Cargo's home directory for this process,
-///  from `CARGO_HOME` or the home directory's `.cargo` folder,
-///  and nothing when it cannot be named as an absolute path.
-/// Why:
-///  The Cargo build-directory placement reading looks for the user-level config file there,
-///  and a Cargo home it cannot name could hold a setting it would miss.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cargoHome = () => process.env.CARGO_HOME ? (isAbsolute(process.env.CARGO_HOME) ? process.env.CARGO_HOME : undefined) : process.env.HOME && isAbsolute(process.env.HOME) ? join(process.env.HOME, '.cargo') : undefined;
-/// ```
-fn cargo_home_of_this_process() -> Option<PathBuf> {
-    if let Some(named) = std::env::var_os("CARGO_HOME") {
-        let path: PathBuf = PathBuf::from(named);
-        if path.as_os_str().is_empty() || !path.is_absolute() {
-            return None;
-        }
-        return Some(path);
-    }
-    let home: std::ffi::OsString = std::env::var_os("HOME")?;
-    let home_path: PathBuf = PathBuf::from(home);
-    if home_path.as_os_str().is_empty() || !home_path.is_absolute() {
-        return None;
-    }
-    return Some(home_path.join(".cargo"));
 }
 
 /// What:

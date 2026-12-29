@@ -114,11 +114,12 @@ impl ItemLabel<Workspace> for RepairLabel {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairCargoDirectoriesAwaiting(request, directories, steps, theProgram): Promise<Finding[]>;
+/// async function repairCargoDirectoriesAwaiting(request, directories, preRead, steps, theProgram): Promise<Finding[]>;
 /// ```
 pub async fn repair_cargo_directories_awaiting(
     request: &RepairRequest<'_>,
     directories: &[PathBuf],
+    pre_read: Vec<(PathBuf, Result<Workspace, WorkspaceReadFailure>)>,
     steps: &StepTimesMeasured,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
@@ -173,32 +174,72 @@ pub async fn repair_cargo_directories_awaiting(
         Ok(real) => real.clone(),
         Err(_cannot_be_resolved) => request.destination.to_path_buf(),
     };
-    let listed: Arc<[PathBuf]> = Arc::from(directories);
-    let mut read: Vec<Result<Workspace, WorkspaceReadFailure>> = Vec::new();
-    for outcome in map_concurrent_awaiting(
-        Arc::clone(&listed),
-        workers,
-        Arc::new(ReadingLabel),
-        Arc::new(ReadWorkspaceJob {
-            tool: tool.clone(),
-            steps: steps.clone(),
-            the_program: Arc::clone(the_program),
-        }),
-    )
-    .await
-    {
-        // A panic in the read and a failed read are both a failed read.
-        read.push(match outcome {
-            Ok(inner) => inner,
-            Err(reason) => Err(WorkspaceReadFailure {
-                reported: reason,
-                cargo_failure: None,
+    let mut unread: Vec<PathBuf> = Vec::new();
+    for directory in directories {
+        let mut already_read: bool = false;
+        for (read_directory, _) in &pre_read {
+            if read_directory == directory {
+                already_read = true;
+                break;
+            }
+        }
+        if !already_read {
+            unread.push(directory.clone());
+        }
+    }
+    let listed: Arc<[PathBuf]> = Arc::from(unread.as_slice());
+    let outcomes: Vec<Result<Result<Workspace, WorkspaceReadFailure>, String>> =
+        map_concurrent_awaiting(
+            Arc::clone(&listed),
+            workers,
+            Arc::new(ReadingLabel),
+            Arc::new(ReadWorkspaceJob {
+                tool: tool.clone(),
+                steps: steps.clone(),
+                the_program: Arc::clone(the_program),
             }),
-        });
+        )
+        .await;
+    let mut by_directory: Vec<(PathBuf, Result<Workspace, WorkspaceReadFailure>)> = Vec::new();
+    for (directory, outcome) in listed.iter().zip(outcomes) {
+        // A panic in the read and a failed read are both a failed read.
+        by_directory.push((
+            directory.clone(),
+            match outcome {
+                Ok(inner) => inner,
+                Err(reason) => Err(WorkspaceReadFailure {
+                    reported: reason,
+                    cargo_failure: None,
+                }),
+            },
+        ));
+    }
+    by_directory.extend(pre_read);
+    let mut read: Vec<Result<Workspace, WorkspaceReadFailure>> =
+        Vec::with_capacity(directories.len());
+    for directory in directories {
+        let mut found_at: Option<usize> = None;
+        for (at, (read_directory, _)) in by_directory.iter().enumerate() {
+            if read_directory == directory {
+                found_at = Some(at);
+                break;
+            }
+        }
+        let Some(position) = found_at else {
+            read.push(Err(WorkspaceReadFailure {
+                reported: format!(
+                    "the Cargo workspace at {} was not read",
+                    directory.display()
+                ),
+                cargo_failure: None,
+            }));
+            continue;
+        };
+        read.push(by_directory.remove(position).1);
     }
     let mut findings: Vec<Finding> = Vec::new();
     let mut found: Vec<Workspace> = Vec::new();
-    for (directory, outcome) in listed.iter().zip(read) {
+    for (directory, outcome) in directories.iter().zip(read) {
         match outcome {
             Ok(workspace) => found.push(workspace),
             Err(failure) => {

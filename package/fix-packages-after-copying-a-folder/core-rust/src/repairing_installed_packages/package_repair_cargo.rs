@@ -1,8 +1,10 @@
 //! What:
 //!  The Cargo repair:
-//!  reads every Cargo workspace of a new worktree,
-//!  `cargo clean --package <member>` for every member whose build state the copy carried,
-//!  and the hand-over of the filling of the worktree's build directory to the commit service.
+//!  groups a new worktree's tracked manifest directories by the ancestor Cargo configuration files
+//!  that exist for them,
+//!  asks Cargo about one workspace of each group before the answer,
+//!  repairs every workspace of a group that is settled here,
+//!  and hands every group whose one answer names a build directory outside the worktree to the service.
 //! Why:
 //!  Cargo bakes absolute paths into what it builds (`CARGO_MANIFEST_DIR`,
 //! build script output),
@@ -29,9 +31,13 @@
 //!  Under Cargo's default layout the build state is inside `target/`,
 //! which is already copied,
 //! so only the clean runs.
-//! `cargo metadata` names both directories after the add has started the repair,
-//! while the add reads Cargo's configuration files and environment to tell which workspaces have a
-//! build directory inside the worktree and must be settled before it answers.
+//! `cargo metadata` names both directories after the add has started the repair;
+//!  before the answer the add asks Cargo once for one workspace of each group of manifest directories
+//!  whose ancestor `.cargo/config` and `.cargo/config.toml` files are the same.
+//!  A group whose answer names a directory outside the worktree goes to the service;
+//!  every other group,
+//!  and every directory whose path or configuration look cannot be read,
+//!  is settled before the add answers as before.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,8 +46,6 @@
 //!
 //! Files in this folder that this file uses:
 //!
-//! - `package_repair_cargo_build_dir_placement.rs`:
-//!   separates the manifest directories settled before the answer from those whose look may follow it.
 //! - `package_repair_cargo_directories.rs`:
 //!   repairs or plans the workspaces in one list of manifest directories.
 //! - `package_repair_cargo_build_state_plan.rs`:
@@ -56,40 +60,63 @@
 //!   hand the filling over,
 //!   clean what is already here.
 
-/// Import the process's runtime,
+/// Import the runner that does a blocking job on the pool or in this turn,
+/// and the process's runtime,
 /// which the synchronous face enters.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-/// Import the reading that separates workspaces settled before the add answers
-/// from those whose look may happen after it.
-use crate::repairing_installed_packages::package_repair_cargo_build_dir_placement::split_manifest_directories_by_build_directory;
 /// Import the repair over one list of manifest directories.
 use crate::repairing_installed_packages::package_repair_cargo_directories::repair_cargo_directories_awaiting;
-/// Import what a repair reports.
-use crate::repairing_installed_packages::package_repair_report::Finding;
+/// Import the jobs of one workspace's metadata read,
+/// the program lookup,
+/// and the split by the Cargo look.
+use crate::repairing_installed_packages::package_repair_cargo_jobs::{
+    CargoLookSplit,
+    look_for_the_program,
+    split_by_the_cargo_look_awaiting,
+};
+/// Import the Cargo program and the bounds of its runs,
+/// and the tag every line of this repair's diagnostic log carries.
+use crate::repairing_installed_packages::package_repair_cargo_one_workspace::{
+    CargoTool,
+    TAG,
+};
+/// Import the program's name and the command a person can run instead.
+use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::{
+    PROGRAM,
+    manual_command,
+};
+/// Import what a repair reports and the line of a tool that is not there.
+use crate::repairing_installed_packages::package_repair_report::{
+    Finding,
+    Outcome,
+    Tool,
+    missing_tool,
+};
 /// Import what a repair reads and is asked.
 use crate::repairing_installed_packages::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-/// Import the tag every line of this repair's diagnostic log carries.
-use crate::repairing_installed_packages::package_repair_cargo_one_workspace::TAG;
 /// Import the hand-over of the filling and the look through the value the program's own part is,
 /// so this file names no file of the program.
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 use crate::repairing_installed_packages::package_repair_the_programs_own_part::WhatTheCargoLookCameTo;
-/// Import the owned filesystem path of the worktree a repair is asked about.
-use std::path::PathBuf;
-/// Import the shared list the program's own part travels as.
+/// Import owned operating-system strings,
+/// paths and the shared list.
+use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::sync::Arc;
 
 /// What:
 ///  Repair every Cargo workspace of the new worktree on the runtime.
 /// Why:
-///   Workspaces whose build directory lies inside the worktree,
-///  or whose placement cannot be told cheaply,
-///  are settled before the add answers.
-///  The look at every other workspace goes into a record the commit service takes;
-///  when no service takes that record,
+///   Workspaces whose group is settled before the answer are repaired here;
+///  the look at every other group goes into a record the commit service takes,
+///  and when no service takes that record,
 ///  the add makes the look itself before it answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,29 +138,86 @@ pub async fn repair_cargo_awaiting(
             return Vec::new();
         }
         // What: the repair was given no fact to read.
-        // Why:  a caller asks Git for the manifests only where this repair reads them, so an add whose repair returns
-        //       first reports nothing here and starts nothing.
+        // Why:  a caller asks Git for the manifests only where this repair reads them,
+        //       so an add whose repair returns first reports nothing here and starts nothing.
         None => return Vec::new(),
     };
     if directories.is_empty() {
         return Vec::new();
     }
-    let (settled_here, looked_later): (Vec<PathBuf>, Vec<PathBuf>) =
-        split_manifest_directories_by_build_directory(
-            request.destination,
-            directories,
-            request.environment,
-        );
+    let search_path: Option<OsString> = request.environment.search_path.clone();
+    let looked = run_a_job_or_in_turn(
+        (
+            search_path,
+            request.destination.to_path_buf(),
+            request.environment.start_directory.clone(),
+        ),
+        look_for_the_program,
+    )
+    .await;
+    let (found_program, real_destination): (Option<PathBuf>, Result<PathBuf, std::io::Error>) =
+        match looked {
+            Ok(found) => found,
+            Err(refused) => {
+                return vec![Finding {
+                    tool: Tool::Cargo,
+                    outcome: Outcome::Failed {
+                        reason: format!("the Cargo repair could not be prepared ({refused})"),
+                        run_instead: manual_command(
+                            request.destination,
+                            &[String::from("<member>")],
+                        ),
+                    },
+                    note: None,
+                }];
+            }
+        };
+    let Some(cargo) = found_program else {
+        return vec![missing_tool(
+            Tool::Cargo,
+            PROGRAM,
+            "cargo clean --offline --package <member> in each Cargo workspace of the worktree",
+        )];
+    };
+    let tool: CargoTool = CargoTool {
+        program: cargo,
+        limits: request.environment.limits(),
+    };
+    let canonical_worktree: Option<&Path> = match &real_destination {
+        Ok(real) => Some(real.as_path()),
+        Err(_) => None,
+    };
+    let split: CargoLookSplit = split_by_the_cargo_look_awaiting(
+        request,
+        &tool,
+        canonical_worktree,
+        directories,
+        steps,
+        the_program,
+    )
+    .await;
+    let CargoLookSplit {
+        settled,
+        deferred,
+        settled_pre_read,
+        deferred_pre_read,
+    } = split;
     let mut findings: Vec<Finding> = Vec::new();
-    if !settled_here.is_empty() {
+    if !settled.is_empty() {
         findings.extend(
-            repair_cargo_directories_awaiting(request, settled_here.as_slice(), steps, the_program)
-                .await,
+            repair_cargo_directories_awaiting(
+                request,
+                settled.as_slice(),
+                settled_pre_read,
+                steps,
+                the_program,
+            )
+            .await,
         );
     }
-    if !looked_later.is_empty() {
+    if !deferred.is_empty() {
         match the_program
-            .hand_the_cargo_look_over(request, looked_later.as_slice(), steps)
+            .hand_the_cargo_look_over(request, deferred.as_slice(), steps)
             .await
         {
             WhatTheCargoLookCameTo::Held(finding) => findings.push(finding),
@@ -152,7 +236,8 @@ pub async fn repair_cargo_awaiting(
                 findings.extend(
                     repair_cargo_directories_awaiting(
                         request,
-                        looked_later.as_slice(),
+                        deferred.as_slice(),
+                        deferred_pre_read,
                         steps,
                         the_program,
                     )
@@ -188,7 +273,8 @@ pub fn repair_cargo(
 ) -> Vec<Finding> {
     return match run_on_runtime(repair_cargo_awaiting(request, steps, the_program)) {
         Ok(findings) => findings,
-        // The tracked manifests cannot be listed without the runtime, and the repair says so in the log alone, as it did.
+        // The tracked manifests cannot be listed without the runtime,
+        // and the repair says so in the log alone, as it did.
         Err(refusal) => {
             tracing::debug!(
                 tag = TAG,

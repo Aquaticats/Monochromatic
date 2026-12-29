@@ -19,10 +19,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_dir_placement::{
-    BuildDirectoryPlacement,
-    build_directory_placement,
-};
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
@@ -679,11 +675,11 @@ impl TheProgramsOwnPartOfARepair for RecordingLookProgram {
     }
 }
 
-/// The environment of these controls with Cargo configuration files read beneath `cargo_home`.
+/// The environment of these controls,
+/// searching `bin` and starting from `root`.
 fn package_repair_environment(
     root: &Path,
     bin: &Path,
-    cargo_home: Option<PathBuf>,
 ) -> RepairEnvironment {
     return RepairEnvironment {
         search_path: Some(bin.as_os_str().to_os_string()),
@@ -694,10 +690,6 @@ fn package_repair_environment(
         start_ceiling: A_START_NO_CONTROL_REACHES,
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
-        cargo_build_build_dir: None,
-        cargo_build_target_dir: None,
-        cargo_target_dir: None,
-        cargo_home,
         start_directory: Ok(root.to_path_buf()),
     };
 }
@@ -730,85 +722,6 @@ fn package_repair_recording_cargo(
 }
 
 /// What:
-///  A workspace whose configuration places its build directory outside the worktree is handed to the service,
-///  and no `cargo metadata` starts before the add answers.
-/// Why:
-///   This is the change's main promise:
-///  an outside build directory cannot carry the source's copied artifacts into a build started at once,
-///  so its look may run after the answer.
-#[test]
-fn package_repair_a_workspace_with_its_build_folder_outside_is_handed_to_the_service_and_no_cargo_metadata_starts_before_the_answer()
- {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-outside-deferred");
-    let source: PathBuf = root.join("source");
-    let destination: PathBuf = root.join("destination");
-    let bin: PathBuf = root.join("bin");
-    std::fs::create_dir_all(source.as_path()).expect("the source");
-    std::fs::create_dir_all(destination.join(".cargo").as_path()).expect("the destination config");
-    std::fs::create_dir_all(bin.as_path()).expect("the stand-in programs");
-    std::fs::write(source.join("Cargo.toml"), b"[package]\nname = \"tiny\"\n")
-        .expect("the source manifest");
-    std::fs::write(
-        destination.join("Cargo.toml"),
-        b"[package]\nname = \"tiny\"\n",
-    )
-    .expect("the copy manifest");
-    let outside: PathBuf = root.join("outside-build");
-    std::fs::write(
-        destination.join(".cargo/config.toml"),
-        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
-    )
-    .expect("the Cargo configuration");
-    let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
-    let common_directory: CommonDirectoryAskedAtMostOnce =
-        package_repair_common_directory(root.join("git"));
-    let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
-        held: true,
-        look_calls: std::sync::Mutex::new(Vec::new()),
-        fillings: std::sync::Mutex::new(Vec::new()),
-    });
-    let as_trait: std::sync::Arc<dyn TheProgramsOwnPartOfARepair> = program.clone();
-    let request: RepairRequest<'_> = RepairRequest {
-        manifest_directories: Some(Ok(std::slice::from_ref(&destination))),
-        common_directory: &common_directory,
-        git_program: Path::new("git"),
-        source: source.as_path(),
-        destination: destination.as_path(),
-        switch: RepairSwitch::default(),
-        environment: &environment,
-        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
-        encoded_name_of_a_path: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
-    };
-    let mut said: Vec<u8> = Vec::new();
-    let did = repair_copied_folder(&request, &mut said, &as_trait);
-    let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
-    assert!(
-        recorded.is_empty(),
-        "no cargo metadata is started before the add answers: {recorded}"
-    );
-    let look_calls = program.look_calls.lock().expect("the look calls");
-    assert_eq!(
-        look_calls.as_slice(),
-        &[vec![destination.clone()]],
-        "the workspace is handed to the service"
-    );
-    assert!(
-        did.findings
-            .iter()
-            .any(|finding: &Finding| matches!(finding.outcome, Outcome::Queued { .. })),
-        "the handed-over look is reported as queued: {:?} {}",
-        did.findings,
-        String::from_utf8_lossy(said.as_slice())
-    );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
-}
-
-/// What:
 ///  A workspace whose copied build folder lies inside the worktree is settled before the add answers.
 /// Why:
 ///   A build started at once on the worktree's own copied build state would reuse the source's paths,
@@ -832,11 +745,7 @@ fn package_repair_a_workspace_with_a_copied_build_folder_inside_is_settled_befor
     .expect("the copy manifest");
     std::fs::write(destination.join("target/debug/artifact"), b"old").expect("the copied artifact");
     let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -916,11 +825,7 @@ fn package_repair_no_service_settles_the_outside_workspace_before_the_answer() {
         root.as_path(),
         outside.to_str().expect("utf8"),
     );
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -948,75 +853,6 @@ fn package_repair_no_service_settles_the_outside_workspace_before_the_answer() {
         "the add makes the outside look itself before it answers: {recorded}"
     );
     assert_eq!(program.look_calls.lock().expect("the look calls").len(), 1);
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
-}
-
-/// What:
-///  The placement reading follows Cargo's configuration files and environment without starting Cargo.
-/// Why:
-///   The add defers a workspace only when this reading proves its build directory lies outside;
-///  every unresolved shape must answer `Unknown` so that workspace is settled before the answer.
-#[test]
-fn package_repair_build_directory_placement_reads_configuration_and_environment() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-placement-reading");
-    let worktree: PathBuf = root.join("worktree");
-    let manifest: PathBuf = worktree.join("package/tiny");
-    let bin: PathBuf = root.join("bin");
-    std::fs::create_dir_all(manifest.join(".cargo").as_path()).expect("the manifest");
-    std::fs::create_dir_all(bin.as_path()).expect("the bin");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
-    assert_eq!(
-        build_directory_placement(worktree.as_path(), manifest.as_path(), &environment),
-        BuildDirectoryPlacement::InsideTheWorktree,
-        "no configuration uses the workspace's own target folder"
-    );
-    std::fs::write(
-        manifest.join(".cargo/config.toml"),
-        format!(
-            "[build]\nbuild-dir = {:?}\n",
-            root.join("outside").display().to_string()
-        ),
-    )
-    .expect("an outside build directory");
-    assert_eq!(
-        build_directory_placement(worktree.as_path(), manifest.as_path(), &environment),
-        BuildDirectoryPlacement::OutsideTheWorktree,
-        "an absolute build-dir outside the worktree is outside"
-    );
-    let mut environment_override: RepairEnvironment = environment.clone();
-    environment_override.cargo_build_build_dir = Some(worktree.join("target").into_os_string());
-    assert_eq!(
-        build_directory_placement(
-            worktree.as_path(),
-            manifest.as_path(),
-            &environment_override
-        ),
-        BuildDirectoryPlacement::InsideTheWorktree,
-        "CARGO_BUILD_BUILD_DIR overrides the configuration file"
-    );
-    std::fs::write(
-        manifest.join(".cargo/config.toml"),
-        String::from("[build]\nbuild-dir = \"{workspace-root}/../outside\"\n"),
-    )
-    .expect("a template that can leave the worktree");
-    assert_eq!(
-        build_directory_placement(worktree.as_path(), manifest.as_path(), &environment),
-        BuildDirectoryPlacement::Unknown,
-        "a template with a parent segment cannot be told cheaply"
-    );
-    std::fs::write(manifest.join(".cargo/config.toml"), String::new())
-        .expect("an empty configuration");
-    let mut environment_target: RepairEnvironment = environment.clone();
-    environment_target.cargo_target_dir = Some(root.join("outside-target").into_os_string());
-    assert_eq!(
-        build_directory_placement(worktree.as_path(), manifest.as_path(), &environment_target),
-        BuildDirectoryPlacement::OutsideTheWorktree,
-        "CARGO_TARGET_DIR names the build directory when no build-dir is set"
-    );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
@@ -1089,11 +925,7 @@ fn package_repair_cargo_look_asks_cargo_once_before_the_answer_for_many_workspac
         root.as_path(),
         outside.to_str().expect("utf8"),
     );
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1164,11 +996,7 @@ fn package_repair_cargo_look_a_second_configuration_deeper_in_the_tree_makes_a_g
         root.as_path(),
         outside.to_str().expect("utf8"),
     );
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1236,11 +1064,7 @@ fn package_repair_cargo_look_an_inside_directory_settles_its_whole_group_before_
         package_repair_manifest_directory(destination.as_path(), name);
     }
     let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1312,11 +1136,7 @@ fn package_repair_cargo_look_a_refusing_cargo_settles_its_whole_group_before_the
         root.as_path(),
         "printf 'error: the stand-in cargo refuses\\n' >&2\nexit 101\n",
     );
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1387,11 +1207,7 @@ fn package_repair_cargo_look_a_relative_environment_value_settles_its_group_befo
     package_repair_manifest_directory(destination.as_path(), "a/b");
     let calls: PathBuf =
         package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/../outside");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1467,11 +1283,7 @@ fn package_repair_cargo_look_a_link_in_the_path_settles_before_the_answer() {
     )
     .expect("the configuration");
     let calls: PathBuf = package_repair_recording_cargo(bin.as_path(), root.as_path(), "%s/target");
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
@@ -1545,11 +1357,7 @@ fn package_repair_cargo_look_a_workspace_root_above_the_worktree_settles_before_
         root.as_path(),
         outside.to_str().expect("utf8"),
     );
-    let environment: RepairEnvironment = package_repair_environment(
-        root.as_path(),
-        bin.as_path(),
-        Some(root.join("home/.cargo")),
-    );
+    let environment: RepairEnvironment = package_repair_environment(root.as_path(), bin.as_path());
     let common_directory: CommonDirectoryAskedAtMostOnce =
         package_repair_common_directory(root.join("git"));
     let program: std::sync::Arc<RecordingLookProgram> = std::sync::Arc::new(RecordingLookProgram {
