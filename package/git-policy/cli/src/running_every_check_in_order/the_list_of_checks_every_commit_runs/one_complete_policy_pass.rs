@@ -41,6 +41,7 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
+    Severity,
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::fixed_changes_to_a_command::{
     TransformResult,
@@ -166,6 +167,12 @@ pub(crate) fn run_policy_pass<F: RepositoryFacts>(
                 .controls
                 .escaped
                 .contains(&PolicyId::LinkedWorktreeOnly),
+            request
+                .config
+                .setting(PolicyId::LinkedWorktreeOnly)
+                .severity
+                != Severity::Off,
+            checks.allowed_worktree_dirs.as_slice(),
             &mut checks.facts,
         );
         // A transform that kept or changed something says so before Git runs (`checks.notices`).

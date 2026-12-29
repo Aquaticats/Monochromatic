@@ -291,7 +291,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       },
       "valibot": {
         "kind": "store",
@@ -461,7 +461,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       }
     },
     "package/advisor/evidence-size": {
@@ -557,7 +557,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       },
       "valibot": {
         "kind": "store",
@@ -901,7 +901,7 @@
     "package/android-exempt-unused/cli": {
       "@clack/prompts": {
         "kind": "store",
-        "version": "1.9.0"
+        "version": "1.9.1"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -5025,7 +5025,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       }
     },
     "package/pi-plugin/bash-poke": {
@@ -5187,7 +5187,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       }
     },
     "package/pi-plugin/guardrail": {
@@ -5407,7 +5407,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       }
     },
     "package/pi-plugin/openference": {
@@ -6337,7 +6337,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       },
       "valibot": {
         "kind": "store",
@@ -6383,7 +6383,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       },
       "valibot": {
         "kind": "store",
@@ -6433,7 +6433,7 @@
       },
       "typebox": {
         "kind": "store",
-        "version": "1.4.12"
+        "version": "1.4.13"
       },
       "valibot": {
         "kind": "store",

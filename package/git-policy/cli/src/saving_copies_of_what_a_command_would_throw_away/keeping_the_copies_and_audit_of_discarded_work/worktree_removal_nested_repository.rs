@@ -65,7 +65,13 @@ use std::borrow::Cow;
 // ```ts
 // import type { OsString } from '../os-string';
 // ```
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+/// `OsStrExt` gives `OsStr::from_bytes`,
+/// because a path is bytes and not text.
+use std::os::unix::ffi::OsStrExt;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed filesystem path and its owned
 //           sibling.
 // Why:      The worktree being removed is borrowed from the caller, and the nested repository's own
@@ -176,20 +182,15 @@ pub(crate) enum NestedRefs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ownGit = entry.endsWith('/') ? `${entry}.git` : undefined;
+/// const ownGit = entry.endsWith('/') ? Buffer.concat([entry.slice(0, -1), Buffer.from('/.git')]) : undefined;
 /// ```
-fn own_git_pointer(entry: &str) -> Option<String> {
-    let directory: &str = entry.strip_suffix('/')?;
-    // What:     `format!("{directory}/{GIT_POINTER}")` builds owned text by filling the two names into
-    //           a template.
-    // Why:      the pointer's path is the directory's own name and `.git` below it, and it is kept as
-    //           owned text because the entry is only borrowed here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${directory}/.git`;
-    // ```
-    return Some(format!("{directory}/{GIT_POINTER}"));
+fn own_git_pointer(entry: &[u8]) -> Option<Vec<u8>> {
+    let directory: &[u8] = entry.strip_suffix(b"/")?;
+    let mut pointer: Vec<u8> = Vec::with_capacity(directory.len() + 1 + GIT_POINTER.len());
+    pointer.extend_from_slice(directory);
+    pointer.push(b'/');
+    pointer.extend_from_slice(GIT_POINTER.as_bytes());
+    return Some(pointer);
 }
 
 /// What:
@@ -208,7 +209,7 @@ fn own_git_pointer(entry: &str) -> Option<String> {
 pub(crate) fn branches_of_the_nested_repository(
     context: &GitContext,
     target: &Path,
-    entry: &str,
+    entry: &[u8],
 ) -> Option<NestedRefs> {
     // What:     `own_git_pointer(entry)?` answers the pointer's path, and the `?` returns `None` from
     //           this function when the entry is no directory.
@@ -218,8 +219,8 @@ pub(crate) fn branches_of_the_nested_repository(
     // ```ts
     // const pointer = ownGitPointer(entry); if (pointer === undefined) return undefined;
     // ```
-    let pointer: String = own_git_pointer(entry)?;
-    let inside: PathBuf = target.join(pointer.as_str());
+    let pointer: Vec<u8> = own_git_pointer(entry)?;
+    let inside: PathBuf = target.join(Path::new(OsStr::from_bytes(pointer.as_slice())));
     // What:     `Path::exists()` asks the filesystem whether the name is there, following a symbolic
     //           link to whatever it names.
     // Why:      a directory that holds no `.git` is no repository, and a `.git` that is there is one
@@ -230,30 +231,19 @@ pub(crate) fn branches_of_the_nested_repository(
     // if (!fs.existsSync(inside)) return undefined;
     // ```
     if !inside.exists() {
-        // What:     `None` is the absent variant of `Option`, Rust's "a value or nothing" type.
-        //           `None` is its siblings' absent form too (`Result` refuses with a reason, a
-        //           nullable reference has no name here).
-        // Why:      nothing is recorded for a directory that holds no repository of its own.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return undefined;
-        // ```
         return None;
     }
-    // What:     `OsString::from(format!(..))` builds owned operating-system text out of a `String`,
-    //           and `Path::display()` writes a path as text for a person, even one that is not UTF-8.
+    // What:     `OsString::from("--git-dir=")` followed by the whole path's bytes builds one raw-byte argument.
     // Why:      `--git-dir=<path>` is one argument of the request, and Git's own spelling of that
-    //           option is the only way to name another repository's Git directory.
+    //           option is the only way to name another repository's Git directory;
+    //           a path that is not UTF-8 keeps its bytes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gitDirectory = `--git-dir=${target}/${pointer}`;
+    // const gitDirectory = Buffer.concat([Buffer.from('--git-dir='), target, pointer]);
     // ```
-    let git_directory: OsString = OsString::from(format!(
-        "--git-dir={}",
-        target.join(pointer.as_str()).display()
-    ));
+    let mut git_directory: OsString = OsString::from("--git-dir=");
+    git_directory.push(inside.as_os_str());
     let mut arguments: Vec<OsString> = Vec::with_capacity(REF_WORDS.len() + 1);
     arguments.push(git_directory);
     for word in REF_WORDS {
@@ -471,7 +461,7 @@ pub(crate) fn nested_repository_lines(
     target: &Path,
     at: &str,
     worktree: &str,
-    entry: &str,
+    entry: &[u8],
 ) -> Vec<String> {
     // What:     `let Some(found) = .. else { .. }` unpacks the present variant of an `Option` and
     //           leaves the function when there is none.
@@ -487,7 +477,8 @@ pub(crate) fn nested_repository_lines(
     else {
         return Vec::new();
     };
-    return lines_for_the_nested_repository(at, worktree, entry, &found);
+    let entry_text: Cow<'_, str> = String::from_utf8_lossy(entry);
+    return lines_for_the_nested_repository(at, worktree, entry_text.as_ref(), &found);
 }
 
 /// Controls of the words this file writes stay out of the release executable.

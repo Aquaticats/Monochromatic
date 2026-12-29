@@ -62,6 +62,8 @@
   "package/pattern-for-the-whole-text/core-rust": 1796,
   "package/pnpm-shadow/cli": 1434,
   "package/podman-shadow/cli": 5720,
+  "package/putting-a-hook-into-every-shell/core-rust": 2108,
+  "package/reading-a-shells-screen/core-rust": 4343,
   "package/rewrite-template/core-rust": 312,
   "package/search-shadow/cli": 715,
   "package/secret-store/cli": 59712,

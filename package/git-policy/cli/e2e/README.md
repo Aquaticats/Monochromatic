@@ -3386,7 +3386,13 @@ the snapshot's expiry and the live copy's removal free,
 beside the same counts over one repeated byte as the probe's positive control.
 The numbers one run took are recorded in `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`;
 the task `//package/git-policy/cli:e2e.zfs-step-22-measurements` runs the driver,
-so a round that needs the numbers again runs that task:
+so a round that needs the numbers again runs that task;
+the `zfs_step_22_measurement` module is also selected only by the suite-only word `zfs_step_22_measurement` on `.github/workflows/git-wrapper-zfs-worktree-tests.yml`,
+never by the ordinary suite or `joined-modules`,
+so dispatch `gh workflow run git-wrapper-zfs-worktree-tests.yml --ref main --field suite-only=zfs_step_22_measurement` to measure the add against ordinary Git,
+the mount and unmount waits,
+the sweep and the pinned output on a fresh runner,
+while this driver stays as the manual route for the whole lifecycle:
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole measurement

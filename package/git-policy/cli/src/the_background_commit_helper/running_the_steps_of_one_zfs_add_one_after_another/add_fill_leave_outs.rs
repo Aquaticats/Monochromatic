@@ -116,22 +116,39 @@ pub(super) fn the_existing_trash(clone_root: &Path) -> Result<Option<TrashManife
         if !is_trash_name(name.as_str()) {
             continue;
         }
-        let Some(manifest) = worktree_trash_own_manifest::read(clone_root, name.as_str()) else {
-            return Err(format!(
-                "the trash {name} under {} holds no record this add wrote, so nothing proves what it is; Ways forward: inspect it and remove it if it is not the add's",
-                parent.display()
-            ));
+        let is_directory: bool = match entry.file_type() {
+            Ok(kind) => kind.is_dir(),
+            Err(_unreadable) => continue,
         };
-        found.push(manifest);
+        if !is_directory {
+            continue;
+        }
+        // A folder a cut left before its manifest has no record and proves nothing, so it blocks nothing.
+        if let Some(manifest) = worktree_trash_own_manifest::read(clone_root, name.as_str()) {
+            found.push(manifest);
+        }
     }
-    return match found.len() {
-        0 => Ok(None),
-        1 => Ok(Some(found.remove(0))),
-        _several => Err(format!(
-            "the clone at {} holds more than one trash, and one add leaves one; Ways forward: inspect them and remove the ones this add did not make",
-            clone_root.display()
-        )),
-    };
+    let mut chosen: Option<TrashManifest> = None;
+    for manifest in found {
+        let better: bool = match &chosen {
+            None => true,
+            Some(current) => {
+                let copied_more: bool =
+                    manifest.copied_git.is_some() && current.copied_git.is_none();
+                let copied_same: bool =
+                    manifest.copied_git.is_some() == current.copied_git.is_some();
+                copied_more
+                    || (copied_same
+                        && (manifest.entries.len() > current.entries.len()
+                            || (manifest.entries.len() == current.entries.len()
+                                && manifest.name.as_str() < current.name.as_str())))
+            }
+        };
+        if better {
+            chosen = Some(manifest);
+        }
+    }
+    return Ok(chosen);
 }
 
 /// The trash a filled clone holds,

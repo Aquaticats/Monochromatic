@@ -32093,7 +32093,11 @@ Such a clean runs with `--no-force -f` written at the end of its own options whe
 which lands Git on the one force at which it keeps every nested repository itself,
 the menu then offers exactly what the clean deletes,
 quitting deletes nothing,
-and the notice names the repository that stayed and says that the same clean without `-i` deletes it and logs its path and branch tips.
+and the notice names the repository that stayed and says what the same clean without `-i` does:
+it deletes the repository,
+and names it on standard error and logs its path and branch tips only where `linked-worktree-only` runs and does not exempt the repository;
+where the policy is off or exempts the repository,
+the clean deletes the repository without that name and log.
 The pair is not written where the person asked for the worktree enforcement to be skipped.
 A dry run that never answered,
 which is one that ended without an exit status,
@@ -32863,7 +32867,7 @@ The pass reads and removes everything through one descriptor:
 The folder is opened once without following a link at `monochromatic-git-policy-cli` or `discarded`
 (a link there,
 or a non-directory,
-keeps every copy and is said in the notice and by the doctor),
+keeps every copy and is said in the service log and by the doctor),
 and everything is read and removed through that descriptor,
 never through a path walked again.
 No lock covers the folder (the folder's `flock` of earlier releases is gone):
@@ -32936,7 +32940,8 @@ Nothing fails silently:
 a directory that cannot be read has no size to judge by and is kept and named,
 a removal that fails stays and is named (as removed in part when some files went),
 and a pass that cannot append to the audit file removes nothing and says so.
-The sentences are in the notice of the command that saved the copy and in `git monochromatic-git-policy-cli doctor`.
+The sentences are in the commit service's log and in `git monochromatic-git-policy-cli doctor`;
+no command a person waits for runs the pass.
 `git monochromatic-git-policy-cli doctor` writes to standard error,
 when the folder holds any save,
 its path,

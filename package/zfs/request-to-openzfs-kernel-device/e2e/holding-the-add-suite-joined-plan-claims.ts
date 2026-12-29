@@ -11,6 +11,9 @@ import {
   moduleCacheMissLine,
 } from './preparing-the-module-cache-on-this-machine.ts';
 import {
+  joinedModuleEnvironmentWords,
+} from './the-step-10-arm-paths.ts';
+import {
   hold,
 } from './the-claims-a-check-holds.ts';
 
@@ -19,6 +22,119 @@ import {
  save, and the restart job's restore and save.
  */
 const EXPECTED_CACHE_KEY_LINES = 6;
+
+/**
+ The full nextest name of the step 22 measurement test.
+ */
+const MEASUREMENT_TEST_NAME = 'zfs_step_22_measurement::the_step_22_guest_measurements';
+
+/**
+ A fake archive list naming the add family, one joined module and the step 22 measurement.
+ */
+const MEASUREMENT_PLAN_LIST = JSON.stringify({
+  'rust-suites': {
+    'pkg::native_binary': {
+      testcases: {
+        'zfs_add_guest::a_dirty_checkout_add_counts_the_git_listings_it_starts': {},
+        'zfs_adoption_guest::a_joined_test': {},
+        [MEASUREMENT_TEST_NAME]: {},
+      },
+    },
+  },
+},);
+
+/**
+ Whether the measurement word gives its module alone.
+
+ @returns whether the plan has that one share and one test
+ */
+function measurementWordGivesOnlyItsModule(): boolean {
+  try {
+    /**
+     The plan the measurement word makes on the workflow's joined path.
+     */
+    const plan = addSuitePlanOf({
+      listJson: MEASUREMENT_PLAN_LIST,
+      suiteOnly: 'zfs_step_22_measurement',
+      includeJoined: true,
+    },);
+    /**
+     The plan's shares and selected names.
+     */
+    const {
+      shares,
+      names,
+    } = plan;
+    /**
+     The plan's first share, the only one when the word selects one module.
+     */
+    const [share,] = shares;
+    if ((shares.length !== 1) || (share === undefined))
+      return false;
+    if (share.module !== 'zfs_step_22_measurement')
+      return false;
+    if (names.length !== 1)
+      return false;
+    return names[0] === MEASUREMENT_TEST_NAME;
+  }
+  catch (error) {
+    console.log(String(error,),);
+    return false;
+  }
+}
+
+/**
+ Whether every plan without the measurement word keeps its archive test out of every share.
+
+ @returns whether no plan without that word gives the measurement module a share
+ */
+function plansWithoutWordKeepMeasurementOut(): boolean {
+  try {
+    /**
+     The plans without the word: nightly joined, joined word, ordinary manual and another module's word.
+     */
+    const plans = [
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+      },),
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+        suiteOnly: 'joined-modules',
+      },),
+      addSuitePlanOf({ listJson: MEASUREMENT_PLAN_LIST, },),
+      addSuitePlanOf({
+        listJson: MEASUREMENT_PLAN_LIST,
+        includeJoined: true,
+        suiteOnly: 'zfs_adoption_guest',
+      },),
+    ];
+    for (const plan of plans) {
+      /**
+       The plan's archive names, selected names and shares.
+       */
+      const {
+        wholeNames,
+        names,
+        shares,
+      } = plan;
+      if (!wholeNames.includes(MEASUREMENT_TEST_NAME,))
+        return false;
+      if (names.includes(MEASUREMENT_TEST_NAME,))
+        return false;
+      if (shares.some(function namesMeasurement(share: { readonly module: string },): boolean {
+        return share.module === 'zfs_step_22_measurement';
+      },))
+        return false;
+    }
+    return true;
+  }
+  catch (error) {
+    console.log(String(error,),);
+    return false;
+  }
+}
 
 /**
  Whether the ordinary manual plan keeps only the add family and the joined plan gives each joined module its own share.
@@ -258,6 +374,29 @@ async function workflowCacheShape(): Promise<boolean> {
  ```
  */
 export async function holdTheJoinedPlanClaims(): Promise<void> {
+  /**
+   The environment words the step 22 measurement module reads.
+   */
+  const measurementWords = joinedModuleEnvironmentWords({
+    module: 'zfs_step_22_measurement',
+    hostname: 'a-guest',
+    sbin: '/opt/openzfs-2.4.4/sbin',
+  },);
+  hold({
+    claim: 'the zfs_step_22_measurement word gives that module alone with its own variables',
+    holds: measurementWordGivesOnlyItsModule()
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_GUEST=a-guest',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_POOL=zfsstep22',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin',)
+      && measurementWords.includes('CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout',)
+      && measurementWords.some(function hasWorkload(word: string,): boolean {
+        return word.startsWith('CLI_GIT_ZFS_STEP22_WORKLOAD=',);
+      },),
+  },);
+  hold({
+    claim: 'without the zfs_step_22_measurement word the archive holds the measurement test and no share holds it',
+    holds: plansWithoutWordKeepMeasurementOut(),
+  },);
   hold({
     claim: 'an ordinary manual plan keeps the add family only and the joined plan gives each joined module its own share',
     holds: joinedPlanSplit(),

@@ -57,6 +57,12 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
+/// The target a command runs in and the tool caches that exempt it.
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    EffectiveTarget,
+    ToolCacheDirectory,
+    classify_effective_target,
+};
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might expect:
@@ -276,6 +282,8 @@ pub fn apply_fixed_transforms(
     arguments: &[OsString],
     commit_only_escaped: bool,
     worktree_escaped: bool,
+    linked_worktree_policy_on: bool,
+    allowed_worktree_dirs: &[ToolCacheDirectory],
     facts: &mut dyn RepositoryFacts,
 ) -> TransformResult {
     // `match` unpacks the rewrite; a region Git refuses (`Err`) is left as it is.
@@ -327,8 +335,11 @@ pub fn apply_fixed_transforms(
             arguments: capped,
             repositories,
         } => {
+            let names_and_logs: bool = linked_worktree_policy_on
+                && !repository_is_exempt_from_worktree_policy(facts, allowed_worktree_dirs);
             notices.push(kept_out_of_an_interactive_menu_notice(
                 repositories.as_slice(),
+                names_and_logs,
             ));
             TransformResult {
                 arguments: capped,
@@ -344,6 +355,27 @@ pub fn apply_fixed_transforms(
 }
 
 /// What:
+///  Whether the worktree policy exempts this repository from its guarded forms.
+/// Why:
+///  An exempt repository is one no worktree policy reads,
+///  so a forced clean in it neither names a nested repository nor logs its branch tips.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryIsExemptFromWorktreePolicy(facts, allowedDirs): boolean;
+/// ```
+fn repository_is_exempt_from_worktree_policy(
+    facts: &mut dyn RepositoryFacts,
+    allowed_worktree_dirs: &[ToolCacheDirectory],
+) -> bool {
+    let Ok(location) = facts.location() else {
+        return false;
+    };
+    return classify_effective_target(&location.identity, allowed_worktree_dirs)
+        == EffectiveTarget::Allowlisted;
+}
+
+/// What:
 ///  The sentence for an interactive clean that runs with one force so its menu offers no nested repository.
 /// Why:
 ///  The menu is answered after Git starts,
@@ -351,9 +383,13 @@ pub fn apply_fixed_transforms(
 ///  the repository stays where it is,
 ///  the menu offers exactly what the clean deletes;
 ///  the person is told which repository that is,
-///  that the same clean without `-i` deletes it,
+///  and what the same clean without `-i` does.
+///  Where the worktree policy runs and does not exempt the repository,
+///  that clean deletes it,
 ///  names it on standard error,
-///  and logs its path and branch tips.
+///  and logs its path and branch tips;
+///  where the policy is off or exempts the repository,
+///  the clean deletes it with no name and no nested-repository log.
 ///  Quitting the menu deletes nothing,
 ///  because the repository never left the worktree.
 ///  Nothing is written to the audit for this,
@@ -361,9 +397,12 @@ pub fn apply_fixed_transforms(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keptOutOfAnInteractiveMenuNotice(repositories: Buffer[]): string;
+/// function keptOutOfAnInteractiveMenuNotice(repositories: Buffer[], namesAndLogs: boolean): string;
 /// ```
-pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> String {
+pub fn kept_out_of_an_interactive_menu_notice(
+    repositories: &[Vec<u8>],
+    names_and_logs: bool,
+) -> String {
     let mut named: Vec<String> = Vec::<String>::new();
     for path in repositories.iter().take(SHARED_PATHS_NAMED) {
         named.push(String::from_utf8_lossy(path).into_owned());
@@ -384,12 +423,20 @@ pub fn kept_out_of_an_interactive_menu_notice(repositories: &[Vec<u8>]) -> Strin
     let owned: &str = if one { "its" } else { "their" };
     let stays: &str = if one { "stays" } else { "stay" };
     let is: &str = if one { "is" } else { "are" };
+    let after_delete: String = if names_and_logs {
+        format!(
+            "the wrapper names {object} on standard error before Git runs and logs {owned} path and branch tips"
+        )
+    } else {
+        String::from(
+            "the worktree policy does not guard this repository, so the wrapper names nothing on standard error and logs nothing",
+        )
+    };
     return format!(
         "monochromatic-git-policy-cli: this interactive clean would offer {what} {listed} and everything inside it, and a menu \
          is answered after Git starts. So the clean runs with one force instead: {what} {stays} where {subject} {is}, and the \
          menu offers nothing of {object}. The rest of the clean runs as typed. Run the same clean without `-i` and Git deletes \
-         {object}; the wrapper names {object} on standard error before Git runs and logs {owned} path and branch tips. To keep \
-         {object}, stop here and move {object} out first.\n"
+         {object}; {after_delete}. To keep {object}, stop here and move {object} out first.\n"
     );
 }
 

@@ -120,6 +120,13 @@ export const JOINED_MODULE_VARIABLE_NAMES: Readonly<Record<string, readonly stri
     'CLI_GIT_ZFS_STEP21_SBIN',
     'CLI_GIT_ZFS_STEP21_ROOT',
   ],
+  zfs_step_22_measurement: [
+    'CLI_GIT_ZFS_STEP22_GUEST',
+    'CLI_GIT_ZFS_STEP22_POOL',
+    'CLI_GIT_ZFS_STEP22_SBIN',
+    'CLI_GIT_ZFS_STEP22_ROOT',
+    'CLI_GIT_ZFS_STEP22_WORKLOAD',
+  ],
   zfs_sweep_guest: [
     'CLI_GIT_ZFS_SWEEP_GUEST',
     'CLI_GIT_ZFS_SWEEP_POOL',

@@ -42,7 +42,10 @@ use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_
     OwnManifest,
     TRASH_PARENT,
 };
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
+    TrashManifest,
+    is_trash_name,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -119,6 +122,43 @@ pub fn read(
     };
     let own: OwnManifest = its_own(&trash, name)?;
     return Some(own.manifest);
+}
+
+/// What:
+///  Every trash directory below the trash parent of `root` that carries its own manifest.
+/// Why:
+///  A repeated add decides from the manifests which trash is its own,
+///  and a trash folder a cut left before its manifest has none and proves nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manifests = allBelow(root); // one per trash-shaped directory with its own .manifest
+/// ```
+pub(crate) fn all_below(root: &Path) -> Vec<TrashManifest> {
+    let parent: PathBuf = root.join(TRASH_PARENT);
+    let Ok(listing) = std::fs::read_dir(parent.as_path()) else {
+        return Vec::new();
+    };
+    let mut found: Vec<TrashManifest> = Vec::new();
+    for listed in listing.flatten() {
+        let Some(name) = listed.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        if !is_trash_name(name.as_str()) {
+            continue;
+        }
+        let is_directory: bool = match listed.file_type() {
+            Ok(kind) => kind.is_dir(),
+            Err(_unreadable) => continue,
+        };
+        if !is_directory {
+            continue;
+        }
+        if let Some(manifest) = read(root, name.as_str()) {
+            found.push(manifest);
+        }
+    }
+    return found;
 }
 
 /// What:

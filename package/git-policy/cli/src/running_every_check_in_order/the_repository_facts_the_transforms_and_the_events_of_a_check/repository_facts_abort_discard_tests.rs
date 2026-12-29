@@ -263,6 +263,7 @@ fn the_merge_result_queries_read_both_sides_against_the_recorded_result() {
         vec![
             "--no-optional-locks",
             "diff",
+            "--no-relative",
             "--name-only",
             "-z",
             "AUTO_MERGE"
@@ -273,6 +274,7 @@ fn the_merge_result_queries_read_both_sides_against_the_recorded_result() {
         vec![
             "--no-optional-locks",
             "diff",
+            "--no-relative",
             "--cached",
             "--name-only",
             "-z",
@@ -292,6 +294,7 @@ fn the_merge_changed_paths_query_reads_head_against_the_recorded_result() {
         vec![
             "--no-optional-locks",
             "diff",
+            "--no-relative",
             "--name-only",
             "-z",
             "HEAD",
@@ -307,13 +310,20 @@ fn the_fallback_queries_list_every_uncommitted_change() {
     let queries = uncommitted_queries(&[]);
     assert_eq!(
         words(queries[0].as_slice()),
-        vec!["--no-optional-locks", "diff", "--name-only", "-z"]
+        vec![
+            "--no-optional-locks",
+            "diff",
+            "--no-relative",
+            "--name-only",
+            "-z"
+        ]
     );
     assert_eq!(
         words(queries[1].as_slice()),
         vec![
             "--no-optional-locks",
             "diff",
+            "--no-relative",
             "--cached",
             "--name-only",
             "-z",
@@ -331,6 +341,7 @@ fn the_unresolved_query_asks_for_exactly_the_unmerged_entries() {
         vec![
             "--no-optional-locks",
             "diff",
+            "--no-relative",
             "--name-only",
             "-z",
             "--diff-filter=U"

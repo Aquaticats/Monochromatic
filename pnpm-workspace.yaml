@@ -24,7 +24,7 @@ modulesCacheMaxAge: 0
 catalog:
   '@anthropic-ai/sdk': '>=1.25.0'
   '@changesets/cli': '>=3.2.0'
-  '@clack/prompts': '>=1.9.0'
+  '@clack/prompts': '>=1.9.1'
   '@csstools/css-tokenizer': '>=4.0.3'
   '@deck.gl/core': '>=10.0.0'
   '@deck.gl/layers': '>=10.0.0'
@@ -147,7 +147,7 @@ catalog:
   'execa': '>=10.2.1'
   'expect-type': '>=1.4.0'
   'fast-check': '>=5.0.1'
-  'fast-xml-parser': '>=5.7.0'
+  'fast-xml-parser': '>=5.12.2'
   'farmhashjs': '>=1.0.1'
   'feedsmith': '>=3.1.0'
   'h3': '>=2.1.2'
@@ -221,7 +221,7 @@ catalog:
   'ts-pattern': '>=5.9.2'
   'tsrs': '>=7.1.0'
   'type-fest': '>=6.0.3'
-  'typebox': '>=1.4.12'
+  'typebox': '>=1.4.13'
   'typesafe-i18n': '>=5.27.1'
   # Root package.json alone installs this for the optional peer of
   # rolldown-plugin-dts, whose declarations here use its Oxc generator. The
