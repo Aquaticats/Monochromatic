@@ -3991,7 +3991,12 @@ and by its name below the held parent directory
 A clean unforced ordinary worktree (one that is no subvolume) is handed over the same way without the kernel destroy:
 after the same clean proof and ignored-entry log,
 the removal renames its folder out of the way inside its own parent in one `rename(2)`,
-writes durable records that name the hidden folder and its identity,
+writes records that name the hidden folder and its identity,
+none of which waits for the disk
+(a power cut that loses one costs the automatic finish,
+which `git worktree prune` makes too,
+and no file of a person,
+because the worktree was proven clean),
 and wakes the commit service,
 which deletes that folder later with the held-parent walk,
 at idle I/O priority and within the budget,
@@ -4002,6 +4007,9 @@ another device or a parent that cannot be written),
 or the commit service cannot be woken,
 today's plain removal runs in the command unchanged
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+Either way the command prints nothing when it succeeds,
+as Git prints nothing;
+a deletion the service cannot make is told once by the next command.
 Every other case,
 and a refusal by the kernel,
 is Git's own removal,
@@ -5590,8 +5598,8 @@ because Git's own removal is the route that would delete through a mount point.
 `look_for_boundaries` is that look and `find_boundary_below` is the walk that stops at the first volume,
 which the registration's own proof still uses.
 
-A removal beside a volume checks the files again when the first comparison is inconclusive.
-`check_clean_for_a_removal_by_content` uses the time and bytes from the same open index.
+Every unforced removal checks the files by content when its stat proof cannot vouch for them.
+`check_clean_for_a_removal_by_content_counting` uses the time and bytes from the same open index.
 A modification in the index's own second can pass when the type and executable bit agree,
 every stored field matches exactly,
 the recorded change and modification times both include nonzero nanoseconds,
@@ -5600,6 +5608,34 @@ The check shares the tick calculation with ZFS source capture.
 A missing resolution leaves the comparison to the content reader.
 Copies and restores keep their existing timestamp checks.
 
+Before the content proof of an ordinary worktree's removal reads anything,
+it adds up the sizes of the files whose stat fields prove nothing;
+a total above `CONTENT_LIMIT` (32 MiB) refuses that proof,
+and the removal is left to Git.
+Beside a volume,
+and for a worktree in a slot of its own,
+the proof reads without that bound,
+because the removal answers before Git could and a refusal there would be the last word.
+The sweep after a merge reads no content at all:
+what its stat proof cannot vouch for goes to the commit service,
+and nobody waits for that.
+Measured on 2026-12-29 on a fixture of 20 tracked files of 1 MiB each whose index was older,
+Git's own removal through the wrapper mapped 41,943,040 bytes in all
+(20,971,520 for the audit's status and 20,971,520 for Git's own status),
+while this proof reads the same files once for 20,971,520 bytes;
+`CONTENT_LIMIT` is the bound one landing already reads in all.
+When an ordinary worktree's content proof passes,
+the verbose line names how many files were read and the removal takes the quick way
+(the plain folder is renamed aside for the commit service when that route applies);
+when the proof refuses because a file's bytes differ,
+a conversion or carriage return makes raw bytes inconclusive,
+the file is larger than the limit,
+the set is past the bound,
+or a file cannot be read,
+the ordinary removal logs the reason and leaves the removal to Git,
+so a same-size edit in the index's second is kept and Git refuses as today.
+Beside a volume a failed content proof refuses in place,
+as before.
 The reader compares a file's bytes with its blob when it can prove that comparison is valid.
 A possible conversion such as `filter=lfs` can prevent that proof.
 The removal reports an inconclusive comparison separately from a known edit,
@@ -5608,7 +5644,8 @@ The ordinary untracked scan still runs after the tracked files pass.
 That face reads through the four states of the passage "Which states a removal passes without a force"
 as the slot's own proof does,
 because it is the same proof
-(`src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/worktree_clean_a_removals_proof.rs`).
+(`src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/worktree_clean_a_removals_proof.rs`),
+and the slot proof reads through it without the bound.
 
 A removal that found such a volume proves what every removal proves before it deletes anything:
 the worktree is registered,
@@ -8509,7 +8546,7 @@ and the force each spelling carries is counted the way Git counts it
 `removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force`).
 An unforced removal also reads the files at the slot before anything is written,
 through this crate's own cleanliness proof
-(`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`,
+(`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content_counting`,
 `src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/the_slots_cleanliness.rs`),
 because Git runs its own proof only while the count is zero and this route answers before Git does.
 The sentence it prints is chosen by the kind the proof answered
@@ -8722,7 +8759,7 @@ or how a repository keeps its references.
 The proof this route makes is
 `src/extra_working_folders_for_one_project/reading_attribute_files_and_proving_removal_cleanliness/worktree_clean_a_removals_proof.rs`,
 whose two faces are the stat proof (`check_clean_for_a_removal`) and the content one
-(`check_clean_for_a_removal_by_content`),
+(`check_clean_for_a_removal_by_content_counting`),
 and it reads through four states and no others:
 
 - a worktree in the middle of a bisect:

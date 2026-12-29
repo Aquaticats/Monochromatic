@@ -50,7 +50,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk::tree_refusal;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::{
     ContentTarget,
-    tree_differs_from_index_by_content,
+    tree_differs_from_index_by_content_within,
 };
 use std::collections::HashSet;
 use std::path::{
@@ -239,17 +239,34 @@ pub(crate) fn check_tracked(
 ///  A proof for a copy keeps the whole-second bound its later checks use.
 ///
 pub(crate) fn the_tracked_proof_of(
-    (root, git_dir, common_dir): (&Path, &Path, &Path),
+    root: (&Path, &Path, &Path),
     state: &State,
     environment: Option<&ConversionEnvironment>,
     original_index_nanos: Option<u32>,
 ) -> Option<CleanRefusal> {
+    return the_tracked_proof_of_within(root, state, environment, original_index_nanos, None).err();
+}
+
+/// What:
+///  The same proof within `read_limit` bytes of content reads,
+///  answering how many tracked files it read.
+/// Why:
+///  A removal bounds the bytes its content proof reads and reports the files it read;
+///  the other callers keep the unbounded walk.
+///
+pub(crate) fn the_tracked_proof_of_within(
+    (root, git_dir, common_dir): (&Path, &Path, &Path),
+    state: &State,
+    environment: Option<&ConversionEnvironment>,
+    original_index_nanos: Option<u32>,
+    read_limit: Option<u64>,
+) -> Result<u64, CleanRefusal> {
     let index_against_tree_entered: bool = begin_step("indexAgainstTree");
     let index_against_tree_outcome =
         index_differs_from_tree(state.entries.as_slice(), state.tree.as_slice());
     end_step(index_against_tree_entered);
     if let Some(refusal) = index_against_tree_outcome {
-        return Some(refusal);
+        return Err(refusal);
     }
     return match environment {
         None => {
@@ -257,9 +274,12 @@ pub(crate) fn the_tracked_proof_of(
             let walked: Option<CleanRefusal> =
                 tree_refusal(root, state.stats.as_slice(), state.index_seconds);
             end_step(walk_source_entered);
-            walked
+            match walked {
+                Some(refusal) => Err(refusal),
+                None => Ok(0),
+            }
         }
-        Some(found) => tree_differs_from_index_by_content(
+        Some(found) => tree_differs_from_index_by_content_within(
             &ContentTarget {
                 root,
                 git_dir,
@@ -270,6 +290,7 @@ pub(crate) fn the_tracked_proof_of(
             state.stats.as_slice(),
             state.entries.as_slice(),
             (state.index_seconds, original_index_nanos),
+            read_limit,
         ),
     };
 }

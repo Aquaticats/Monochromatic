@@ -60,7 +60,10 @@ use std::fs::{
 use std::io::Write;
 /// `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
-use std::time::Duration;
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// How long the checked rename waits for another thread of this process that is publishing the same name:
 /// the bound of "nothing should ever wait forever" for a step that takes a check and a rename.
@@ -401,6 +404,8 @@ fn settle_exclusive_publish(
 /// any failure removes the staging file,
 /// so `path` holds all the bytes or does not exist.
 ///  `mode` is applied to the file before it is published,
+/// when given,
+/// and `modified` is its modification time before it is published,
 /// when given.
 /// Why:
 ///   A file created at its final name and then written is a record that a kill,
@@ -420,6 +425,7 @@ fn write_then_publish(
     bytes: &[u8],
     mode: Option<u32>,
     durable: bool,
+    modified: Option<SystemTime>,
 ) -> std::io::Result<()> {
     let mut staged: tempfile::NamedTempFile = staging_beside(path)?;
     // Each step runs only when the one before it succeeded, and the first failure is the result; a failure drops `staged`,
@@ -427,6 +433,10 @@ fn write_then_publish(
     staged.as_file_mut().write_all(bytes)?;
     sync_when_durable(staged.as_file(), path, durable)?;
     protect_when_asked(staged.path(), mode)?;
+    if let Some(time) = modified {
+        // The record is read by its modification time as soon as its name exists, so the time is set before the publish.
+        let _stamped: std::io::Result<()> = staged.as_file().set_modified(time);
+    }
     #[cfg(test)]
     AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         return hook.borrow().as_ref().map_or(Ok(()), |fail| {
@@ -468,7 +478,7 @@ pub fn write_private_file(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
-    return write_then_publish(path, bytes, Some(PRIVATE_FILE_MODE), true);
+    return write_then_publish(path, bytes, Some(PRIVATE_FILE_MODE), true, None);
 }
 
 /// What:
@@ -489,7 +499,27 @@ pub fn write_private_file_unsynced(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
-    return write_then_publish(path, bytes, Some(PRIVATE_FILE_MODE), false);
+    return write_then_publish(path, bytes, Some(PRIVATE_FILE_MODE), false, None);
+}
+
+/// What:
+///  Write one private file exclusively and publish it whole,
+///  without syncing its bytes,
+///  with the modification time `modified` set before the name exists.
+/// Why:
+///  A record whose modification time keeps a reader away must have that time as soon as the reader can list it,
+///  so no reader acts between the publish and a later stamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writePrivateFile({ path, bytes, sync: false, modified });
+/// ```
+pub(crate) fn write_private_file_unsynced_modified(
+    path: &Path,
+    bytes: &[u8],
+    modified: SystemTime,
+) -> std::io::Result<()> {
+    return write_then_publish(path, bytes, Some(PRIVATE_FILE_MODE), false, Some(modified));
 }
 
 /// What:
@@ -512,7 +542,7 @@ pub fn write_exclusive_synced(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
-    return write_then_publish(path, bytes, None, true);
+    return write_then_publish(path, bytes, None, true, None);
 }
 
 /// What:
@@ -532,7 +562,7 @@ pub(crate) fn write_exclusive_synced_with_mode(
     bytes: &[u8],
     mode: u32,
 ) -> std::io::Result<()> {
-    return write_then_publish(path, bytes, Some(mode), true);
+    return write_then_publish(path, bytes, Some(mode), true, None);
 }
 
 /// What:

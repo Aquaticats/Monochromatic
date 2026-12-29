@@ -10,6 +10,11 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::is_acceptable;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_ask_the_commit_service::{
+    after_a_try_record_is_published_point,
+    before_a_try_record_is_written_point,
+    queue_a_try_again,
+};
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
@@ -21,7 +26,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     Verdict,
     WorkKind,
 };
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
     work_directory,
@@ -46,7 +55,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until as wait_while_the_run_works;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
+    finished_within_at,
+    wait_until as wait_while_the_run_works,
+};
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::{
     prepare_to_notice,
     record_from_a_signal_handler,
@@ -811,6 +823,133 @@ fn a_drain_with_a_folder_that_cannot_be_written_does_not_spin() {
     let _after: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
     wait_for_try_end(home.as_path());
     assert!(maintenances.load(Ordering::SeqCst) > before, "the try ran");
+    remove(root.as_path());
+}
+
+/// Wait up to thirty seconds for a held point to be reached.
+fn wait_for_hold(reached: tokio::sync::oneshot::Receiver<()>) -> Option<()> {
+    return finished_within_at(Duration::from_secs(30), move || {
+        return reached.blocking_recv().ok();
+    })
+    .flatten();
+}
+
+/// What:
+///  A try record that could not run is published with its pause already set,
+///  and a drain that looks while the look is held after publishing leaves it pending and names its wait.
+/// Why:
+///  A drain that took the record between its publish and its pause settled the next try done without running it,
+///  so a wait for the paused record found none for its whole window.
+#[test]
+fn a_try_record_that_could_not_run_is_published_with_its_pause() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let root: PathBuf = fixture("looks-record-born-paused");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = plant_an_unfinished_add(repository_path.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::set_permissions(home.as_path(), std::fs::Permissions::from_mode(0o500))
+        .expect("the record folder is read-only");
+    let start_point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
+    let (arrived, let_go, _left) = hold_the_look(start_point.as_str());
+    let (release_start, _released_start): (ReleaseTheHold, Arc<AtomicBool>) =
+        ReleaseTheHold::keeping(let_go);
+    let published_point: String = after_a_try_record_is_published_point(common.as_path(), "topic");
+    let (published_reached, published_let_go) = hold_the_point(published_point.as_str());
+    let (release_published, _released_published): (ReleaseTheHold, Arc<AtomicBool>) =
+        ReleaseTheHold::keeping(published_let_go);
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let _started: bool = start_the_looks_beside_the_service(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        Some(Arc::clone(&busy)),
+    );
+    assert!(
+        arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
+        "the held look reached its start"
+    );
+    drop(release_start);
+    assert!(
+        wait_for_hold(published_reached).is_some(),
+        "the look published the record and reached the point after it"
+    );
+    assert_eq!(
+        pending_records(common.as_path()),
+        1,
+        "the record stands pending while the look is held after publishing it"
+    );
+    let maintenances: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let handler: UpkeepStartingLooks = handler_counting(&maintenances);
+    let named_pause: Option<Duration> = drain(common.as_path(), &handler, &ClaimTime::read());
+    let pending_after: usize = pending_records(common.as_path());
+    drop(release_published);
+    wait_until_within("the held look to end", &|| {
+        return busy.load(Ordering::SeqCst) == 0;
+    });
+    std::fs::set_permissions(home.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the record folder is writable again");
+    assert_eq!(
+        pending_after, 1,
+        "the drain left the record pending instead of taking it before its pause"
+    );
+    let pause: Duration = named_pause.expect("the drain names the end of the pause");
+    assert!(
+        pause > Duration::ZERO,
+        "the pause is still ahead: {pause:?}"
+    );
+    assert!(
+        pause <= crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
+        "the first pause is bounded by FIRST_PAUSE: {pause:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Two looks that both passed the check for a pending record publish one pending record,
+///  and a look that queues its try again after that record settled done queues a new one.
+/// Why:
+///  A unique id per call let both looks publish a record,
+///  so the queue held pending twice;
+///  a done record of the stable id must not swallow the next ask.
+#[test]
+fn two_looks_that_pass_the_pending_check_publish_one_record() {
+    let root: PathBuf = fixture("looks-two-publish-one");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let work: PathBuf = work_directory(common.as_path());
+    let before_point: String = before_a_try_record_is_written_point(common.as_path(), "topic");
+    let (before_reached, before_let_go) = hold_the_point(before_point.as_str());
+    let (release_before, _released_before): (ReleaseTheHold, Arc<AtomicBool>) =
+        ReleaseTheHold::keeping(before_let_go);
+    let common_for_first: PathBuf = common.clone();
+    let first = std::thread::spawn(move || {
+        return queue_a_try_again(common_for_first.as_path(), "topic", true);
+    });
+    assert!(
+        wait_for_hold(before_reached).is_some(),
+        "the first look reached the point before writing its record"
+    );
+    queue_a_try_again(common.as_path(), "topic", true);
+    drop(release_before);
+    let _joined = first.join();
+    assert_eq!(
+        pending_records(common.as_path()),
+        1,
+        "two looks that both passed the pending check leave one pending record"
+    );
+    let claimed = claim_next_of(work.as_path(), &ClaimTime::read(), &[WorkKind::Maintenance])
+        .expect("the pending record is claimed")
+        .expect("a pending record was there");
+    settle(work.as_path(), &claimed, DONE).expect("the record settles done");
+    assert_eq!(
+        pending_records(common.as_path()),
+        0,
+        "the pending record moved to done"
+    );
+    queue_a_try_again(common.as_path(), "topic", true);
+    assert_eq!(
+        pending_records(common.as_path()),
+        1,
+        "a record of the same stable id in done does not stop the next try from being queued"
+    );
     remove(root.as_path());
 }
 

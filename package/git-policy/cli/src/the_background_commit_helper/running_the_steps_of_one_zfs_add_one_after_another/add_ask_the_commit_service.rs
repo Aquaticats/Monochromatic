@@ -27,6 +27,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Enqueued,
     enqueue,
     enqueue_again_when_not_held,
+    enqueue_unfinished_add_try_again,
     unfinished_add_record_is_pending,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
@@ -199,17 +200,22 @@ pub(crate) fn queue_a_try_again(
     if unfinished_add_record_is_pending(work.as_path(), slot) {
         return;
     }
-    let tries: u32 = if error {
+    let (tries, pause): (u32, Option<std::time::Duration>) = if error {
         let next: u32 = take_the_try_count(common_dir, slot).saturating_add(1);
         if next >= crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES {
             return;
         }
-        next
+        let pause: std::time::Duration =
+            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before(
+                next,
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
+            );
+        (next, Some(pause))
     } else {
-        0
+        (0, None)
     };
     let created: String = now_iso_never_the_same_twice();
-    let named: String = format!("{slot}\0{created}");
+    let named: String = String::from(slot);
     let item: WorkItem = WorkItem {
         kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
         repository: common_dir.parent().unwrap_or(common_dir).to_path_buf(),
@@ -221,18 +227,51 @@ pub(crate) fn queue_a_try_again(
         tries,
         transport: false,
     };
-    let _enqueued: Result<Enqueued, String> = enqueue(work.as_path(), &item);
-    if error {
-        let pause = crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before(
-            tries,
-            crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE,
-        );
-        let pending = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(work.as_path(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING).join(item.id());
-        if let Ok(file) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(pending.as_path()) {
-            let _stamped: std::io::Result<()> =
-                file.set_modified(std::time::SystemTime::now() + pause);
-        }
+    #[cfg(test)]
+    {
+        // What: the point a control holds before this try's record is written.
+        // Why: a second look can then write its record first and show whether two pending records stand.
+        let held_point: String = before_a_try_record_is_written_point(common_dir, slot);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
     }
+    let _enqueued: Result<Enqueued, String> =
+        enqueue_unfinished_add_try_again(work.as_path(), &item, pause);
+    #[cfg(test)]
+    {
+        // What: the point a control holds after the record is published with its pause already set.
+        // Why: a drain can look at the published record while the look still holds this point.
+        let held_point: String = after_a_try_record_is_published_point(common_dir, slot);
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+    }
+}
+
+/// The fault point a control holds before an unfinished-add try record is written.
+/// Why:
+///  Two looks that both pass the pending check are held here to show whether the second record is refused.
+#[cfg(test)]
+pub(crate) fn before_a_try_record_is_written_point(
+    common_dir: &Path,
+    slot: &str,
+) -> String {
+    return format!(
+        "before-a-try-record-is-written:{}:{slot}",
+        common_dir.display()
+    );
+}
+
+/// The fault point a control holds after an unfinished-add try record is published,
+/// which it is with its pause already set.
+/// Why:
+///  A drain that looks here sees the record after it was published with the pause it must wait for.
+#[cfg(test)]
+pub(crate) fn after_a_try_record_is_published_point(
+    common_dir: &Path,
+    slot: &str,
+) -> String {
+    return format!(
+        "after-a-try-record-is-published:{}:{slot}",
+        common_dir.display()
+    );
 }
 
 /// What:

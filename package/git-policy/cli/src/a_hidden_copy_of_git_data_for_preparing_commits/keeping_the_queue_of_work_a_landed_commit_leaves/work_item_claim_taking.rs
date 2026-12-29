@@ -332,9 +332,9 @@ pub(crate) fn take_entry(
         return Ok(None);
     }
     // What: `*kind == WorkKind::Push` compares the value behind the reference with the push kind.
-    // Why:  Who holds a push or a relink is written down before the claim exists, so a claim of either is judged by its
-    //  holder and not by its lease alone.
-    if *kind == WorkKind::Push || *kind == WorkKind::Relink {
+    // Why:  Who holds a push, a relink or a landed sweep is written down before the claim exists, so a claim of one is
+    //  judged by its holder and not by its lease alone.
+    if *kind == WorkKind::Push || *kind == WorkKind::Relink || *kind == WorkKind::LandedSweep {
         crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
     }
     // A filling of a worktree leaves its record pending while a relink of that worktree can still run.

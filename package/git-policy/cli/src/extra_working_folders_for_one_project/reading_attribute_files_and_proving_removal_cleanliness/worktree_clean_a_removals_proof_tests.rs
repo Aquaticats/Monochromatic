@@ -162,7 +162,7 @@ fn stock_gits_removal_of_the_plain_twin(twins: &Twins) -> std::process::Output {
 ///  The two faces judge the same state by two settles,
 ///  and a state the cheap face refuses on its stat data is the one the content face settles,
 ///  so a control reads both and says which refused.
-fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<(), CleanRefusal>) {
+fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<u64, CleanRefusal>) {
     let places: TheWorktreeToProve<'_> = TheWorktreeToProve {
         root: twins.slot.as_path(),
         git_dir: twins.registration.as_path(),
@@ -170,7 +170,7 @@ fn the_proof_of(twins: &Twins) -> (Result<(), CleanRefusal>, Result<(), CleanRef
     };
     return (
         check_clean_for_a_removal(&git_context(), &places),
-        check_clean_for_a_removal_by_content(&git_context(), &places),
+        check_clean_for_a_removal_by_content_counting(&git_context(), &places, None),
     );
 }
 
@@ -783,7 +783,7 @@ fn a_worktree_whose_registration_holds_a_submodule_repository_is_refused() {
     // goes, the same worktree is clean.
     std::fs::remove_dir_all(twins.registration.join("modules").as_path())
         .expect("the slot's modules folder goes");
-    let (_, without): (Result<(), CleanRefusal>, Result<(), CleanRefusal>) = the_proof_of(&twins);
+    let (_, without): (Result<(), CleanRefusal>, Result<u64, CleanRefusal>) = the_proof_of(&twins);
     assert!(
         without.is_ok(),
         "the same worktree without that folder is proven clean: {without:?}"
@@ -865,9 +865,12 @@ fn a_shallow_repository_is_named_by_the_removals_sentence() {
     )
     .expect("a shallow boundary");
     let (stat, content) = the_proof_of(&twins);
-    for refusal in [stat, content] {
-        let sentence: String =
-            the_sentence_of(&refusal.expect_err("a shallow history is not proven"));
+    let refusals: [CleanRefusal; 2] = [
+        stat.expect_err("a shallow history is not proven"),
+        content.expect_err("a shallow history is not proven"),
+    ];
+    for refusal in refusals {
+        let sentence: String = the_sentence_of(&refusal);
         assert!(sentence.contains(".git/shallow"), "{sentence}");
         assert!(sentence.contains("git fetch --unshallow"), "{sentence}");
         assert!(

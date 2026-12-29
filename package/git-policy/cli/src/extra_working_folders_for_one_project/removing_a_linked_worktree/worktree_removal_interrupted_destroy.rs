@@ -14,6 +14,10 @@
 //! and every wrapped command finishes what such a record names:
 //! the registration is removed once its records are copied into the removal snapshot the rescue route settles,
 //! so an unshown push failure in it is shown rather than destroyed with it.
+//! The records wait for no disk:
+//! one a power cut loses costs the automatic finish,
+//! which `git worktree prune` makes too,
+//! and no file of a person depends on it.
 //! A record whose worktree is still there is dropped:
 //! the destroy did not happen,
 //!  so nothing is removed.
@@ -41,7 +45,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
-use crate::converting_the_main_checkout::subvolume_file_write_steps::write_beside_then_rename;
+use crate::converting_the_main_checkout::subvolume_file_write_steps::write_beside_then_rename_unsynced;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
@@ -158,7 +162,7 @@ pub fn record_destroy_with_owner(
     // record of an earlier removal of the same registration can be there, marked as destroyed; keeping it would tell the
     // next command that this worktree's files are gone before this removal has destroyed anything, and a sweep could drop
     // the record of a removal that is still running (reported twice on 2026-11-11, 22:30:57 and 22:37:25 -05:00).
-    return match write_beside_then_rename(path.as_path(), bytes.as_slice()) {
+    return match write_beside_then_rename_unsynced(path.as_path(), bytes.as_slice()) {
         Ok(()) => Ok(()),
         Err(error) => Err(format!("{} cannot be written ({error})", path.display())),
     };
@@ -252,7 +256,7 @@ pub fn record_destroyed(
     }
     marked.extend_from_slice(format!("{IDENTITY_PREFIX}{}\n", read.admin.encode()).as_bytes());
     marked.extend_from_slice(read.target.as_os_str().as_bytes());
-    if let Err(error) = write_beside_then_rename(path.as_path(), marked.as_slice()) {
+    if let Err(error) = write_beside_then_rename_unsynced(path.as_path(), marked.as_slice()) {
         // The folder goes with the last record another command dropped, which is nothing this removal needs: the
         // registration it is emptying is finished by this command, and only a kill before it ends would need the record.
         if error.kind() == std::io::ErrorKind::NotFound {
@@ -315,7 +319,7 @@ pub fn record_leaving(
     named.extend_from_slice(format!("{LEAVING_PREFIX}{}\n", hex_of_path(leaving)).as_bytes());
     named.extend_from_slice(format!("{IDENTITY_PREFIX}{}\n", read.admin.encode()).as_bytes());
     named.extend_from_slice(read.target.as_os_str().as_bytes());
-    if let Err(error) = write_beside_then_rename(path.as_path(), named.as_slice()) {
+    if let Err(error) = write_beside_then_rename_unsynced(path.as_path(), named.as_slice()) {
         debug(
             TAG,
             format!(

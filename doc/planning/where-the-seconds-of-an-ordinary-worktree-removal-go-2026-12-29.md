@@ -8,9 +8,10 @@ What was done and checked:
 the source of the installed `git` wrapper (`monochromatic-git-policy-cli 0.6.1-alpha.151`) was read,
 two throwaway repositories were measured with an ordinary linked worktree of 20,000 and 100,000 tracked small files,
 and the page passed `monochromatic-lint` and the repository document claims test.
-What is open:
-the owner has not chosen among the candidates below,
-and no program change is proposed or made here.
+Candidate 1 was built afterwards and is on `main` since 2026-12-29 11:25 -05:00,
+by choice of the coordinating session and with no decision of the owner;
+the last section measures it.
+The sections before it describe the program as it was in 0.6.1-alpha.151.
 
 ## The answer
 
@@ -586,3 +587,51 @@ so the page gives syscall counts and paired ratios,
 not a per-step time split.
 No absolute wall times are reported;
 the ratios come from one machine under its load at that moment.
+
+## What the faster removal does, measured on 2026-12-29 from 12:33 to 13:04 -05:00
+
+The coordinating session measured this on rented machines at Beam (8 processors,
+an overlay file system),
+with release builds of version 0.6.1-alpha.151 and of `main` at `737eb165a19`,
+and of `92b904eae21` where the disk waits are counted.
+Old and new took turns.
+
+- 50,000 small files,
+  three rounds:
+  the old command answered after 0.62,
+  0.57 and 0.50 s,
+  the new one after 0.32,
+  0.29 and 0.28 s.
+  The files were gone after 0.50 to 0.62 s with either.
+- 1,000 files,
+  three rounds each:
+  the old command makes 1,028 to 1,030 deletions itself,
+  the new one 15 to 17.
+  With each deletion made to take one millisecond longer,
+  the old command took 1.34 to 1.35 s,
+  the new one 0.21,
+  0.24 and 0.61 s.
+- 18 removals one after the other,
+  1,000 files each:
+  three took 1.73,
+  3.66 and 1.92 s,
+  the others 0.03 to 0.17 s.
+- The cause:
+  the new command wrote one record three times and asked the disk to keep both the file and its folder each time,
+  six `fsync` calls,
+  and the old command made none.
+  In ten removals the slowest took 4.73 s,
+  4.55 s of it in those six calls,
+  while the service was still deleting the files of the removal before it.
+- Since `4a2e74361be` the records no longer wait for the disk.
+  Nineteen removals in turns on another machine of the same kind,
+  1,000 files each:
+  the new command took 0.057 to 0.079 s and made no `fsync` call,
+  the old one 0.073 to 0.103 s,
+  and none of either stood out.
+
+A worktree whose files are as new as its index,
+as right after `git worktree add`,
+is not proven clean by its times,
+so the program leaves its removal to Git and the old speed applies.
+Any `git status` in it ends that.
