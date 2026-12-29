@@ -26,12 +26,8 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
   readonly modules: readonly string[];
   readonly driver: string;
   readonly task: string;
+  readonly need?: string;
 }[] = [
-  {
-    modules: ['zfs_lost_event_triggers_guest',],
-    driver: 'check_guest_lost_events',
-    task: '//package/git-policy/cli:e2e.lost-event-triggers',
-  },
   {
     modules: ['zfs_step_22_measurement',],
     driver: 'measure_guest_zfs_step_22',
@@ -59,18 +55,7 @@ const GUEST_MODULES_RUN_ELSEWHERE: readonly {
     ],
     driver: 'check_guest_doctor',
     task: '//package/git-policy/cli:e2e.doctor-zfs-route',
-  },
-  {
-    modules: ['zfs_sanoid_coverage_guest',],
-    driver: 'check_guest_snapshot_schedule',
-    task: '//package/git-policy/cli:e2e.sanoid-coverage',
-  },
-  {
-    modules: [
-      'making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_protocol_arm_tests',
-    ],
-    driver: 'the zfs-protocol-arm recipe step (no cli.e2e driver)',
-    task: '//package/zfs/request-to-openzfs-kernel-device:e2e',
+    need: 'both modules are library unit tests the native_binary archive does not compile; joining them needs them and removal_live_fixtures compiled into the binary archive and their CLI_GIT_ZFS_CLONE_FACTS_* and CLI_GIT_ZFS_DOCTOR_REMOVAL_* environment on the runner',
   },
 ];
 

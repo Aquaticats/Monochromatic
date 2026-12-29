@@ -1,0 +1,15 @@
+2026-12-28T21:44:31.4307426Z Passed //package/nested-wayland-session/cli:inspect.stalled-parent in 4.4 s
+2026-12-28T21:44:31.4311782Z 7 package(s) passed, 1 red
+2026-12-28T21:44:31.4312856Z red package/zfs/request-to-openzfs-kernel-device: its test task ended with exit status 1
+2026-12-28T21:44:31.4313263Z     Error: the guest backend no longer holds: the recipe names no backend's shared folder of its own
+2026-12-28T21:44:31.4313729Z             PASS [   0.011s] (162/239) monochromatic-zfs-request-to-openzfs-kernel-device requests::element_error::tests::an_element_prints_its_name_and_the_errno_text
+2026-12-28T21:44:31.4314220Z             PASS [   0.014s] (163/239) monochromatic-zfs-request-to-openzfs-kernel-device requests::element_error::tests::a_property_error_unwraps_its_value
+2026-12-28T21:44:31.4314705Z             PASS [   0.009s] (165/239) monochromatic-zfs-request-to-openzfs-kernel-device requests::element_error::tests::the_reader_keeps_at_most_the_documented_cap
+2026-12-28T21:44:31.4315195Z             PASS [   0.016s] (169/239) monochromatic-zfs-request-to-openzfs-kernel-device requests::element_error::tests::the_suffix_is_empty_without_elements
+2026-12-28T21:44:31.4470201Z ##[error]Process completed with exit code 1.
+2026-12-28T21:44:31.5742722Z ##[endgroup]
+2026-12-28T21:44:31.6320148Z ##[error]rust-tests (run the tests of the changed Rust crates) did not pass: its step ended "failure".
+Run it again at the repository root with:
+pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test
+2026-12-28T21:44:31.6321237Z Failed in the job "rust-tests": rust-tests
+2026-12-28T21:44:31.6351907Z ##[error]Process completed with exit code 1.

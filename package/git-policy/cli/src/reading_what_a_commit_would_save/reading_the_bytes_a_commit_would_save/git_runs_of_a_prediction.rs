@@ -18,6 +18,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateError,
     CandidateFailure,
 };
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_git_path_inside_a_layout::git_path;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::{
     path_from_git_bytes,
     read_stopped_text,
@@ -29,7 +30,6 @@ use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_fi
 /// The in-process repository layout,
 /// tried before the `rev-parse --git-path` query.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
-    git_path,
     read_layout,
 };
 /// The captured output of a Git run,

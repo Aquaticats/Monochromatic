@@ -1228,7 +1228,6 @@ A test of the suite that prints a `SKIP` line is failed by the merged log,
 as is an `UNRUN` line outside the reboot and power-cut arms the suite names as not run.
 The source check beside the list check refuses a guest test module that is neither in that selection nor in the list naming the cli.e2e driver that runs it;
 that driver list keeps the modules a person's cli.e2e driver still starts alone:
-`zfs_lost_event_triggers_guest`,
 `zfs_step_22_measurement`,
 `zfs_step_21_guest`,
 `boot_unit_guest_tests`,
@@ -1237,8 +1236,12 @@ that driver list keeps the modules a person's cli.e2e driver still starts alone:
 `zfs_shutdown_stop_line_guest`,
 `clone_facts_guest_arm_tests`,
 `clone_lines_guest_arm_tests`,
-`zfs_sanoid_coverage_guest` and `mount_protocol_arm_tests`,
 and no workflow starts any cli.e2e guest driver by itself.
+The two doctor arm modules stay in that list because they are library unit tests the `native_binary` archive does not compile;
+joining them needs those modules and their `removal_live_fixtures` fixture compiled into the binary archive.
+The Sanoid,
+lost-event and mount-protocol joined modules install their own Sanoid releases,
+ZED fixture and step 7 encrypted pool on the fresh runner before their share runs.
 
 #### The whole add suite from one command across several guests
 

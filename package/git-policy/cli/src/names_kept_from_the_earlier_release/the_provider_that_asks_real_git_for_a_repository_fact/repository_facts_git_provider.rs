@@ -27,7 +27,6 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::{
     RepoLayout,
-    read_layout,
 };
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
@@ -176,7 +175,7 @@ impl GitFacts {
     /// ```
     pub(crate) fn layout(&mut self) -> Option<&RepoLayout> {
         if self.layout.is_none() {
-            self.layout = Some(read_layout(
+            self.layout = Some(crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_for_a_forwarded_command::read_layout_for_a_forwarded_command(
                 self.global_prefix.as_slice(),
                 with_real_git(self.overlay.as_slice(), self.real_git.as_path()).as_slice(),
             ));

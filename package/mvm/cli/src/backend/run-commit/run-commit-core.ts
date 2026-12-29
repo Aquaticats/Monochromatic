@@ -26,6 +26,7 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   commandScriptForPortOf,
   prepareRunCommitPlan,
+  scriptForPortOf,
   setupScriptForPortOf,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
@@ -237,7 +238,10 @@ export async function runCommitWithPorts({
   /**
    One-script guest script of this run.
    */
-  const oneShotScript = ownScripts?.script ?? plan.script;
+  const oneShotScript = ownScripts?.script ?? scriptForPortOf({
+    plan,
+    port,
+  },);
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),

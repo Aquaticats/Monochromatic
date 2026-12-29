@@ -94,7 +94,7 @@ const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 fn guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
-            "SKIP making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_protocol_arm_tests: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
+            "SKIP mount_protocol_arm_tests::mount_protocol_arm_intent_receipt_and_nudge: {GUEST_VARIABLE} is unset, so this arm runs only in the throwaway mvm guest"
         );
         return false;
     };

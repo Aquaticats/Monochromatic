@@ -6593,11 +6593,22 @@ Start it as a user unit with these caps:
 systemd-run --user --unit=keep-the-list-of-github-runs --slice=agent-work.slice --collect --expand-environment=no --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin" --working-directory="$HOME/Monochromatic" node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"
 ```
 
-`wait-for-a-github-run` takes:
+`wait-for-a-github-run` takes one of `--run=<id>` or `--commit=<hash>`:
 
 - `--run=<id>`:
   the run's number,
-  required.
+  for a run whose number is known.
+- `--commit=<hash>`:
+  a full or short commit hash,
+  for the run of a workflow and branch whose commit is,
+  or contains,
+  that commit.
+- `--workflow=<name>`:
+  the workflow a `--commit` wait follows,
+  `push-checks` by default.
+- `--branch=<name>`:
+  the branch a `--commit` wait follows,
+  `main` by default.
 - `--deadline-seconds=<n>`:
   how long the wait may take,
   required.
@@ -6612,9 +6623,67 @@ systemd-run --user --unit=keep-the-list-of-github-runs --slice=agent-work.slice 
   shared with `keep-the-list-of-github-runs` so a wait matches a custom ask interval,
   30 by default.
 
-It never asks GitHub.
+Give one of `--run` and `--commit`;
+giving both or neither is refused.
+Use `--commit=<hash>` for the push run a change on `main` starts:
+pushes to `main` share one concurrency group,
+so a newer push replaces the waiting run before any job starts,
+and the run of the change's own commit can end `cancelled`.
+For an exact run whose number is known,
+use `--run=<id>`.
+
+It asks GitHub nothing while the run goes and nothing when it succeeded.
 When the list says the run is completed it prints the run's line on standard output,
 and ends `0` when the run succeeded and `1` when it completed with another conclusion.
+
+A `--commit` wait looks at the runs a push started for its workflow and branch in the shared list,
+in ascending run-number order.
+A run somebody started by hand is passed over,
+because it can hold a single check.
+It checks in the local repository whether a run's commit is,
+or contains,
+the asked commit,
+by plain `git` from `PATH`.
+When the local repository does not know the asked commit yet,
+it says so plainly and ends `4`.
+When the local repository does not know a run's commit yet,
+it names that absence once and passes that run over.
+The first covering run that is not `cancelled` is the one waited for.
+A covering run that ended `cancelled` is passed over,
+and one line on standard error says which run replaced it by the next covering run;
+two cancelled covering runs in a row say both replacements.
+When no covering run is listed yet,
+the wait goes on looking at the list,
+since GitHub lists a run some seconds after the push.
+A run whose commit does not contain the asked commit is passed over.
+A red covering run prints the same line,
+the same named red checks and the same status `1` as a wait for its run number.
+When the deadline passes while no later run covers the commit,
+the deadline line names the last cancelled run,
+so a run somebody cancelled by hand with no later run is not waited for silently.
+A `--run` wait whose run ended `cancelled` as a push run of a branch prints one line saying how to wait for its commit with `--commit` instead.
+
+When the run ended with a conclusion other than `success`,
+after the run's line it asks GitHub once for the run's jobs
+and reads the logs of the jobs that say what is red.
+For a `push-checks` run,
+whose last job `one status for this commit` names every red check,
+it prints every red check by name with its job's number and a few lines that say what is red:
+a Rust test's name and panic line,
+a Clippy error and its place,
+or a package task's `red` summary and its error.
+The status job's record steps map each check to its job,
+so a job that ended `success` because a Namespace leg's red was hidden behind `continue-on-error` is still read.
+A unit test that prints sample `##[error]` output is not taken for a cause.
+For a run of another workflow without that last job,
+it lists the failed jobs and their failed steps,
+says when a step failed inside a job that ended `success`,
+and prints the first lines of the failed job's log that say what is red.
+When GitHub does not answer,
+it says so on standard error and still ends `1`,
+as before.
+Only the end of a red run asks GitHub more;
+a successful run asks nothing.
 When the list is absent,
 or its first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
 three asks by default,
@@ -6643,6 +6712,7 @@ and when it passes before the run is over the command ends `3` and says so.
 ```sh
 # run from anywhere
 node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts" --run='<id>' --deadline-seconds=3600
+node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts" --commit='<hash>' --deadline-seconds=3600
 ```
 
 The two commands' unit tests are `src/github-runs-list.unit.test.ts`,
@@ -6658,6 +6728,27 @@ a refused start,
 a stale list still stale after the start,
 a fresh list that starts nothing,
 and the deadline.
+`src/wait-for-a-github-run-shows-what-is-red.unit.test.ts` covers the red-run report with saved excerpts of two real
+runs under `src/github-run-failure-fixtures/`,
+including a check on a job that ended `success`,
+the Rust test panic of another workflow,
+a step that failed inside a job that ended `success`,
+a GitHub ask that failed,
+and a successful run
+that asks GitHub nothing.
+It also covers `--commit` against a real throwaway repository and the shared list:
+the run of the very commit,
+a replaced run followed by one that contains the commit,
+two replaced runs in a row,
+a run listed after the wait starts,
+another branch or workflow passed over and the workflow and branch options,
+a run that does not contain the commit,
+a run started by hand,
+a red covering run with its named checks,
+the deadline naming the last cancelled run,
+an unknown commit,
+both `--run` and `--commit` given,
+and neither given.
 No test reaches GitHub,
 no test reaches a real user manager,
 and no test waits longer than the options make it wait.

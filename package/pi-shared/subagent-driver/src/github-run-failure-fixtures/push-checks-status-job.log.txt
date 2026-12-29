@@ -1,0 +1,8 @@
+2026-12-28T21:47:29.3140547Z 3 check(s) did not pass: package-tests (job package-tests), rust-lint (job rust-lint), rust-tests (job rust-tests)
+2026-12-28T21:47:29.3155949Z ##[error]package-tests ended "failure"
+2026-12-28T21:47:29.3161843Z   package-tests, in the job "package-tests": type checks and tests 10 changed package(s) since d9dad34. The job that carries its shards ended "failure", so at least one shard did not carry it through; read that job's logs.
+2026-12-28T21:47:29.3164095Z ##[error]package-tests (job package-tests), rust-lint (job rust-lint), rust-tests (job rust-tests). This commit's status is red.
+2026-12-28T21:47:29.3164929Z   rust-lint, in the job "rust-lint": lints 6 changed package(s) since d9dad34. Its Namespace leg 1 ended "failure", so the job it belongs to did not carry that leg through; read that job's log.
+2026-12-28T21:47:29.3166144Z   rust-tests, in the job "rust-tests": tests 19 package(s) since d9dad34: a program that runs the Rust tests changed: package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts; the sample adds 8 crate(s). Its Namespace leg 2 ended "failure", so the job it belongs to did not carry that leg through; read that job's log.
+2026-12-28T21:47:29.3167406Z Every check of this run:
+2026-12-28T21:47:29.3217655Z ##[error]Process completed with exit code 1.

@@ -16,6 +16,12 @@
 //!   and the record that settles a move left half done.
 //! - `auto_push_waiting_for_the_merge_push.rs`:
 //!   the merge a handed-up push publishes and the words it carries.
+//! - `auto_push_reconcile_pushed_branch_advance.rs`:
+//!   moving the pushed branch wherever it is checked out or by its ref alone,
+//!   and refusing a branch another worktree is rebasing or bisecting.
+//! - `auto_push_reconcile_branch_report.rs`:
+//!   the words of that move,
+//!   every ending said in one place.
 //! - `auto_push_reconcile_run.rs`:
 //!   one reconcile run of a rejected push,
 //!   answered step by step.
@@ -42,6 +48,16 @@
 //! ```ts
 //! // the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/index.ts: one `export * from './file'` per module below.
 //! ```
+/// One reconcile run of a rejected push,
+/// answered step by step.
+/// Moving the pushed branch wherever it is checked out or by its ref alone,
+/// and refusing a branch another worktree is rebasing or bisecting.
+pub mod auto_push_reconcile_pushed_branch_advance;
+
+/// The words of that move,
+/// every ending said in one place.
+pub mod auto_push_reconcile_branch_report;
+
 /// One reconcile run of a rejected push,
 /// answered step by step.
 pub mod auto_push_reconcile_run;

@@ -107,6 +107,18 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
     name: 'zfs_unmount_guest',
     sourceFile: 'binary_zfs_unmount_guest_tests.rs',
   },
+  {
+    name: 'zfs_lost_event_triggers_guest',
+    sourceFile: 'binary_zfs_lost_event_triggers_guest_tests.rs',
+  },
+  {
+    name: 'zfs_sanoid_coverage_guest',
+    sourceFile: 'binary_zfs_sanoid_coverage_guest_tests.rs',
+  },
+  {
+    name: 'mount_protocol_arm_tests',
+    sourceFile: 'binary_zfs_mount_protocol_guest_tests.rs',
+  },
 ] as const;
 
 /**

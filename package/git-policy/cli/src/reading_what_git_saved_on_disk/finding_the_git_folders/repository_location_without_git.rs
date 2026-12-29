@@ -478,7 +478,7 @@ pub(crate) fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
 /// ```ts
 /// const value = workWithin(LOCATION_READ_CEILING, job);
 /// ```
-fn within<Value, Job>(job: Job) -> Option<Value>
+pub(crate) fn within<Value, Job>(job: Job) -> Option<Value>
 where
     Value: Send + 'static,
     Job: FnOnce() -> Value + Send + 'static,
@@ -508,49 +508,6 @@ pub(crate) fn walk_up(
         }
         directory = parent;
     }
-}
-
-/// What:
-///  The absolute path `git rev-parse --path-format=absolute --git-path <name>` prints for the names this reader knows
-///  in a repository whose worktree owns its Git directory.
-/// Why:
-///   A linked worktree splits names between its own directory and the common one by a table in Git;
-///  those answers stay with Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gitPath = (layout, name) => layout.gitDir === layout.commonDir && KNOWN.has(name) ? join(layout.gitDir, name) : undefined;
-/// ```
-pub fn git_path(
-    layout: &RepoLayout,
-    name: &str,
-) -> Option<PathBuf> {
-    const KNOWN: &[&str] = &[
-        "index",
-        "objects",
-        "HEAD",
-        "MERGE_HEAD",
-        "CHERRY_PICK_HEAD",
-        "REVERT_HEAD",
-        "cli-git-transactions",
-        "packed-refs",
-        "config",
-    ];
-    if layout.git_dir != layout.common_dir || !KNOWN.contains(&name) {
-        return None;
-    }
-    let path: PathBuf = layout.git_dir.join(name);
-    // With `--path-format=absolute` Git prints the target of a link, so a linked name is left to Git;
-    // a lookup that gave no answer within the ceiling is left to Git too.
-    let owned: PathBuf = path.clone();
-    let linked: bool = within(move || {
-        return std::fs::symlink_metadata(owned.as_path())
-            .is_ok_and(|metadata| return metadata.file_type().is_symlink());
-    })?;
-    if linked {
-        return None;
-    }
-    return Some(path);
 }
 
 #[cfg(test)]

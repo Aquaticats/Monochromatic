@@ -36,6 +36,7 @@ import { machineDiskPath, } from '../../vm-folder.ts';
 import { GuestDidNotShutDownError, } from '../../wait-for-a-guest-to-shut-down.ts';
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
+import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import type {
   RunCommitCreateRequest,
   RunCommitPort,
@@ -276,6 +277,7 @@ export function createLibvirtRunCommitPort({
    */
   const machines = new Map<string, LocalRunCommitMachine>();
   return {
+    checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating local run-commit machine ${request.name}`,);
       /**

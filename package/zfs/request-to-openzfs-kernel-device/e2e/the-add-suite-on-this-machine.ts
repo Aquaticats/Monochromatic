@@ -58,6 +58,7 @@ import {
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
 import {
   prepareJoinedModuleOnThisMachine,
+  primeJoinedModuleOnThisMachine,
 } from './preparing-a-joined-module-on-this-machine.ts';
 import {
   joinedModuleEnvironmentWords,
@@ -362,6 +363,11 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
     guest,
     guestCapture,
   },);
+  if (joinedShare)
+    await primeJoinedModuleOnThisMachine({
+      options,
+      module: share.module,
+    },);
   /**
    The suite log this share produced, kept whole because the end lines and the verdict both read it.
    */

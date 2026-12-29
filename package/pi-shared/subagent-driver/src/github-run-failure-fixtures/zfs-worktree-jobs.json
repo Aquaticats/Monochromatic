@@ -1,0 +1,90 @@
+{
+  "jobs": [
+    {
+      "completedAt": "2026-12-28T21:24:36Z",
+      "conclusion": "success",
+      "databaseId": 162045023678,
+      "name": "share (add-family 5)",
+      "startedAt": "2026-12-28T21:20:30Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:24:32Z",
+          "conclusion": "success",
+          "name": "Run one share of the ZFS add suite on this machine",
+          "number": 7,
+          "startedAt": "2026-12-28T21:21:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:24:32Z",
+          "conclusion": "skipped",
+          "name": "Save the built OpenZFS module and userspace",
+          "number": 8,
+          "startedAt": "2026-12-28T21:24:32Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:24:33Z",
+          "conclusion": "success",
+          "name": "Upload this share's log",
+          "number": 9,
+          "startedAt": "2026-12-28T21:24:32Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:27:24Z",
+      "conclusion": "failure",
+      "databaseId": 162045023875,
+      "name": "share (add-family 10)",
+      "startedAt": "2026-12-28T21:24:19Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:27:22Z",
+          "conclusion": "failure",
+          "name": "Run one share of the ZFS add suite on this machine",
+          "number": 7,
+          "startedAt": "2026-12-28T21:24:48Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:27:22Z",
+          "conclusion": "skipped",
+          "name": "Save the built OpenZFS module and userspace",
+          "number": 8,
+          "startedAt": "2026-12-28T21:27:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-28T21:27:22Z",
+          "conclusion": "success",
+          "name": "Upload this share's log",
+          "number": 9,
+          "startedAt": "2026-12-28T21:27:22Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-12-28T21:29:39Z",
+      "conclusion": "failure",
+      "databaseId": 162049536449,
+      "name": "check every share and test",
+      "startedAt": "2026-12-28T21:28:33Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-28T21:29:35Z",
+          "conclusion": "failure",
+          "name": "Fail when a share or a test is missing or red",
+          "number": 6,
+          "startedAt": "2026-12-28T21:29:35Z",
+          "status": "completed"
+        }
+      ]
+    }
+  ]
+}

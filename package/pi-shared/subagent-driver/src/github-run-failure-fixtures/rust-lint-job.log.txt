@@ -1,0 +1,24 @@
+2026-12-28T21:39:28.5727347Z 21:39:28.09 [INFO] Shutdown completed: "streaming_workunit_handler_session"
+2026-12-28T21:39:28.5727858Z ##[endgroup]
+2026-12-28T21:40:40.8570058Z ##[error]package/git-policy/cli failed the Rust lint: //package/git-policy/cli:lint:clippy ended with exit status 1 (1 finding(s))
+2026-12-28T21:40:40.8579379Z ##[group]package/git-policy/cli: Clippy and rustfmt (1 of 3)
+2026-12-28T21:40:40.8583996Z 21:39:03.16 [INFO] Shutdown completed: "streaming_workunit_handler_session"
+2026-12-28T21:40:40.8584278Z Running //package/git-policy/cli:lint:clippy
+2026-12-28T21:40:40.8584625Z 21:39:04.26 [INFO] Using sandboxer socket path /run/user/1001/pants/150deed4878da687/sandboxer-4009.sock
+2026-12-28T21:40:40.8585025Z 21:39:06.06 [INFO] Starting: Running the `adhoc_tool` at package/git-policy/cli:lint.clippy
+2026-12-28T21:40:40.8585406Z 21:40:03.91 [INFO] Completed: Running the `adhoc_tool` at package/git-policy/cli:lint.clippy (57.9s)
+2026-12-28T21:40:40.8585862Z 21:40:03.92 [WARN]     Checking monochromatic-git-policy-cli v0.6.1-alpha.150 (/home/runner/work/Monochromatic/Monochromatic/package/git-policy/cli)
+2026-12-28T21:40:40.8586253Z error: `began` shadows a previous, unrelated binding
+2026-12-28T21:40:40.8586637Z    --> src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_readiness_tests.rs:152:9
+2026-12-28T21:40:40.8587479Z     |
+2026-12-28T21:40:40.8589990Z 152 |     let began: Instant = Instant::now();
+2026-12-28T21:40:40.8590270Z     |         ^^^^^
+2026-12-28T21:40:40.8610152Z 1 of 3 crate(s) are red:
+2026-12-28T21:40:40.8610446Z   package/git-policy/cli: //package/git-policy/cli:lint:clippy ended with exit status 1; 1 finding(s)
+2026-12-28T21:40:40.8611007Z     error: `began` shadows a previous, unrelated binding --> src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_readiness_tests.rs:152:9
+2026-12-28T21:40:40.8865987Z ##[error]Process completed with exit code 1.
+2026-12-28T21:40:40.9673975Z ##[error]rust-lint (run Clippy and rustfmt over the changed Rust crates) did not pass: its step ended "failure".
+Run it again at the repository root with:
+pants --no-pantsd export-codegen //package/git-policy/cli:lint.clippy
+2026-12-28T21:40:40.9675050Z Failed in the job "rust-lint": rust-lint
+2026-12-28T21:40:40.9690438Z ##[error]Process completed with exit code 1.

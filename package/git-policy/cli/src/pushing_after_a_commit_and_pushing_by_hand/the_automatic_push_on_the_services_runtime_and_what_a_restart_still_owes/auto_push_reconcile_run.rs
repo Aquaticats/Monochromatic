@@ -39,11 +39,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     unpublished,
     was_rejected_as_stale,
 };
-/// The branch move a published merge makes.
-use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::{
-    Advanced,
-    advance_pushed_branch_awaiting,
-};
+/// The words and move of the branch after the merge was published.
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_report::branch_after_the_merge;
 /// The merge a handed-up push publishes and the words it carries.
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_waiting_for_the_merge_push::WaitingForTheMergePush;
 /// The merge commit of two tips,
@@ -354,67 +351,16 @@ impl Reconciling {
                 Some(reference) => reference.strip_prefix("refs/heads/").unwrap_or(reference),
                 None => "HEAD",
             };
-            let advanced: Advanced = match self.plan.branch_ref.as_deref() {
-                Some(branch_ref) => {
-                    (advance_pushed_branch_awaiting(
-                        &self.git,
-                        branch_ref,
-                        local,
-                        &waiting.merge_oid,
-                        self.settle_failed_merge_on_a_task,
-                    ))
-                    .await?
-                }
-                None => Advanced::Not {
-                    reason: String::from("HEAD is detached"),
-                },
-            };
-            let followed: String = match advanced {
-                Advanced::Here {
-                    kept: false,
-                } => format!("{branch} and the worktree were fast-forwarded to it."),
-                Advanced::Here {
-                    kept: true,
-                } => format!(
-                    "{branch} and the worktree were fast-forwarded to it; your uncommitted changes were left as they are."
-                ),
-                Advanced::Elsewhere {
-                    worktree,
-                    kept: false,
-                } => format!(
-                    "{branch} and the worktree at {} were fast-forwarded to it.",
-                    worktree.display()
-                ),
-                Advanced::Elsewhere {
-                    worktree,
-                    kept: true,
-                } => format!(
-                    "{branch} and the worktree at {} were fast-forwarded to it; that worktree's uncommitted changes were left as they are.",
-                    worktree.display()
-                ),
-                Advanced::Nowhere => format!("{branch} was fast-forwarded to it."),
-                Advanced::Not {
-                    reason,
-                } => {
-                    debug(TAG, &format!("{branch} was not fast-forwarded: {reason}"));
-                    // What: the way forward names the branch the merged ref must be brought to, and where a command that moves it runs.
-                    // Why:  `git merge --ff-only` moves the branch `HEAD` names, so a recipe that named only the remote ref
-                    //       would merge into whichever branch this worktree happens to hold instead of the one that was pushed.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // `... update ${branch} with \`git merge --ff-only -- ${remote}/${short}\` from a checkout of ${branch}.`
-                    // ```
-                    format!(
-                        "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only -- {quoted_remote}/{quoted_short}` \
-                         from a checkout of {branch}.",
-                        quoted_remote = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
-                            destination.remote.as_bytes()
-                        ),
-                        quoted_short = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(short.as_bytes())
-                    )
-                }
-            };
+            let followed: String = branch_after_the_merge(
+                &self.git,
+                self.plan.branch_ref.as_deref(),
+                local,
+                &waiting.merge_oid,
+                destination.remote.as_str(),
+                short,
+                self.settle_failed_merge_on_a_task,
+            )
+            .await?;
             let mut merged_parts: String = String::new();
             for line in announce(
                 line_prefix,
