@@ -320,9 +320,9 @@ function powerShellFunctionOf({
 },): string {
   const marker = `function ${name} {`;
   const start = script.indexOf(marker,);
-  if (start < 0) throw new Error(`the install script defines no ${name} function`,);
+  if (start === (-1)) throw new Error(`the install script defines no ${name} function`,);
   const end = script.indexOf('\n}', start,);
-  if (end < 0) throw new Error(`the ${name} function has no closing brace`,);
+  if (end === (-1)) throw new Error(`the ${name} function has no closing brace`,);
   return script.slice(
     start,
     end + 2,

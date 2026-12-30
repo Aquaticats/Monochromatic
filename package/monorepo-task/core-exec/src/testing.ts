@@ -112,21 +112,6 @@ export {
   REGISTRY_REQUEST_TIMEOUT_MS,
   resolvePlaywrightImageDigest,
 } from './playwright-image-registry-digest.ts';
-export {
-  pnpmReleaseFromLock,
-  type WindowsPnpmChecksumWrite,
-  windowsPnpmChecksumFileText,
-  windowsPnpmChecksumFromText,
-  writeWindowsPnpmChecksumFromLock,
-} from './windows-pnpm-checksum.ts';
-export {
-  PNPM_WINDOWS_ARCHIVE_NAME,
-  publishedPnpmWindowsSha256,
-  type WindowsPnpmArchiveChecksum,
-  type WindowsPnpmChecksumFetch,
-  WINDOWS_PNPM_CHECKSUM_PATH,
-  WINDOWS_PNPM_CHECKSUM_REQUEST_TIMEOUT_MS,
-} from './windows-pnpm-release-digest.ts';
 
 export { availableProcessors, } from './processor-allowance.ts';
 export {

@@ -43,7 +43,6 @@ import {
   type PathSelector,
   RESOLVE_TIMEOUT_MS,
   type UpdateGroup,
-  WINDOWS_PNPM_CHECKSUM_PROGRAM,
 } from './daily-update-plan-shapes.ts';
 
 export {
@@ -152,17 +151,6 @@ export function dailyUpdateGroups({
             // back with the lock.
             pantsTask({
               task: 'chromapm:playwright-dockerfile-bun-pin',
-              timeoutMs: INSTALL_TIMEOUT_MS,
-            },),
-            // pnpm publishes no checksum file beside its release archives, only each GitHub asset's digest, and
-            // `chromapm.lock.json` records no Windows archive row. The Windows recipe reads the checksum recorded in this
-            // file, so the nightly move of pnpm must write the locked release's GitHub asset digest in the same commit
-            // with the lock; when it cannot be read the step fails and leaves the file as it was.
-            programCommand({
-              words: [
-                'node',
-                WINDOWS_PNPM_CHECKSUM_PROGRAM,
-              ],
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],

@@ -137,12 +137,9 @@ const OLD_NODE_RELEASE = '99.1.2';
 const NEW_NODE_RELEASE = '99.9.9';
 
 /**
- Version word of the pnpm lock pin, whose recorded Windows archive checksum
- matches the lock.
+ Version word of the stand-in pnpm lock pin.
  */
-const LOCK_PNPM_RELEASE = (JSON.parse(
-  await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),
-) as { readonly tools: { readonly pnpm: { readonly version: string; }; }; }).tools.pnpm.version;
+const LOCK_PNPM_RELEASE = '98.3.4';
 
 /**
  Version word of the stand-in nextest lock pin.

@@ -23,10 +23,6 @@ export const CORE_EXEC_STAND_INS: readonly StandIn[] = [
     content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
   },
   {
-    path: 'package/monorepo-task/core-exec/src/write-windows-pnpm-checksum.ts',
-    content: 'process.exit(0);\n',
-  },
-  {
     path: 'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',
     content: 'process.exit(0);\n',
   },
