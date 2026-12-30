@@ -46,11 +46,12 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     TakingBackTheRecord,
     WhatTheCargoLookCameTo,
 };
-/// Import the borrowed and owned filesystem paths and the wait span.
+/// Import the borrowed and owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the span the claim is waited for.
 use std::time::Duration;
 
 /// Tag used for diagnostics from this module.
@@ -236,8 +237,9 @@ pub(super) enum LookClaim {
     Claimed,
     /// The look record stays pending behind a relink claim of a live service.
     WaitingBehindRelink,
-    /// No service took the look record or its relink claim.
-    NotClaimed,
+    /// No service took the look record or its relink claim,
+    /// with the reason in words.
+    NotClaimed(String),
 }
 
 /// What the one look at a pending look record found.
@@ -298,19 +300,23 @@ pub(super) async fn the_look_claimed(
         match run_a_job_or_in_turn(state, pending_look_state_in_a_job).await {
             Ok(PendingLookState::Claimed) => return LookClaim::Claimed,
             Ok(PendingLookState::WaitingBehindRelink) => return LookClaim::WaitingBehindRelink,
-            Ok(PendingLookState::RelinkClaimNotLive) => return LookClaim::NotClaimed,
+            Ok(PendingLookState::RelinkClaimNotLive) => {
+                return LookClaim::NotClaimed(format!(
+                    "a relink of the same worktree is claimed ahead of the record {id}, and no commit service answers"
+                ));
+            }
             Ok(PendingLookState::Pending) => {}
             Err(refusal) => {
-                debug(
-                    TAG,
-                    format!("the claim of {id} was not checked: {refusal}").as_str(),
-                );
-                return LookClaim::NotClaimed;
+                return LookClaim::NotClaimed(format!(
+                    "the claim of the record {id} was not checked: {refusal}"
+                ));
             }
         }
         let remaining: Duration = until.saturating_duration_since(tokio::time::Instant::now());
         if remaining.is_zero() {
-            return LookClaim::NotClaimed;
+            return LookClaim::NotClaimed(format!(
+                "the commit service read the wake and did not claim the record {id} within {wait:?}"
+            ));
         }
         tokio::time::sleep(CLAIM_POLL_PAUSE.min(remaining)).await;
     }

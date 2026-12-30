@@ -336,10 +336,7 @@ pub(crate) async fn hand_the_look_over(
                     id.as_str(),
                 ))
             }
-            LookClaim::NotClaimed => {
-                let reason: String = format!(
-                    "the commit service read the wake and did not claim the record {id} within {RELINK_CLAIM_WAIT:?}"
-                );
+            LookClaim::NotClaimed(reason) => {
                 let millis: u128 = began.elapsed().as_millis();
                 own_after_declined(work_dir, id, destination, reason, millis)
             }
