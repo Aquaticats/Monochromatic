@@ -662,14 +662,14 @@ pub fn set_aside_until_clean(request: &SetAsideRequest) -> Result<Vec<String>, S
                         continue;
                     }
                 }
-                let held: Option<String> = hold_back_requiring_crate(
+                let held_back_warning: Option<String> = hold_back_requiring_crate(
                     request,
                     &crate_dir,
                     refusal,
                     source_in(&snapshots, &crate_dir),
                 )?;
                 // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
-                if let Some(warning) = held {
+                if let Some(warning) = held_back_warning {
                     moved_any = true;
                     warnings.push(warning);
                     continue;

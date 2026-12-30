@@ -103,10 +103,8 @@ fn dependency_name_version_source(entry: &str) -> Option<(&str, Option<&str>, Op
     // What: `entry.split_whitespace()` yields the space-separated parts without empty pieces.
     // Why: Cargo writes one dependency entry as one or more words.
     let mut parts = entry.split_whitespace();
-    // `let Some(...) else`: returns early when the entry is empty.
-    let Some(name) = parts.next() else {
-        return None;
-    };
+    // `?`: returns `None` from the function when the entry has no first word.
+    let name: &str = parts.next()?;
     let mut version: Option<&str> = None;
     let mut source: Option<&str> = None;
     for part in parts {

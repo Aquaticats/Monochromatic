@@ -3055,11 +3055,15 @@ fn a_refused_leaf_whose_older_release_does_not_resolve_holds_back_the_nearest_re
     );
     let commands: Vec<String> = cargo.commands.borrow().clone();
     assert!(
-        commands.contains(&"update --package sqlstate@0.2.0 --precise 0.1.0".to_string()),
+        commands.iter().any(|command| {
+            return command == "update --package sqlstate@0.2.0 --precise 0.1.0";
+        }),
         "{commands:?}"
     );
     assert!(
-        commands.contains(&"update --package email_address@0.3.1 --precise 0.3.0".to_string()),
+        commands.iter().any(|command| {
+            return command == "update --package email_address@0.3.1 --precise 0.3.0";
+        }),
         "{commands:?}"
     );
     assert!(
@@ -3114,7 +3118,9 @@ fn a_refused_leaf_with_no_older_candidate_still_holds_back_its_requiring_crate()
         "a candidate that fails the policy was tried: {commands:?}"
     );
     assert!(
-        commands.contains(&"update --package email_address@0.3.1 --precise 0.3.0".to_string()),
+        commands.iter().any(|command| {
+            return command == "update --package email_address@0.3.1 --precise 0.3.0";
+        }),
         "{commands:?}"
     );
 }
