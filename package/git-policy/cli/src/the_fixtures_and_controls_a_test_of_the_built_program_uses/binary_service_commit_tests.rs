@@ -927,6 +927,17 @@ fn prepare_a_scoped_lfs_fixture(
             .set_modified(later)
             .expect("touch");
     }
+    // What: an index file older than the files its entries record.
+    // Why:  Git treats an entry as new as the index as racily clean and
+    //       reads it through its clean filter in the same commit, the state
+    //       the failing arms need whatever second the fixture runs in.
+    let old: std::time::SystemTime = std::time::SystemTime::now() - Duration::from_secs(60);
+    std::fs::File::options()
+        .write(true)
+        .open(repo.join(".git").join("index"))
+        .expect("index")
+        .set_modified(old)
+        .expect("age index");
     return the_staged_large_file_line(fixture, repo);
 }
 
