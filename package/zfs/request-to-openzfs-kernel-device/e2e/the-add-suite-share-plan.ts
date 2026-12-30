@@ -14,6 +14,8 @@ import {
   ADD_SUITE_MAIN_MODULE,
   ADD_SUITE_MODULES,
   isMeasurementOnlyTestName,
+  isRemovalLineageArmTestName,
+  REMOVAL_LINEAGE_ARM_MODULE_NAME,
 } from './the-add-suite-selected-modules.ts';
 import {
   partitionAddSuiteTests,
@@ -74,6 +76,8 @@ export type AddSuitePlan = {
  @returns the selected module name
  */
 function selectedModuleOf(name: string,): string {
+  if (isRemovalLineageArmTestName(name,))
+    return REMOVAL_LINEAGE_ARM_MODULE_NAME;
   for (const { name: module, } of ADD_SUITE_MODULES) {
     if (name.startsWith(`${module}::`,))
       return module;
@@ -156,6 +160,19 @@ export function addSuiteSharesOf({
         names: moduleNames,
       },);
     }
+  }
+  /**
+   The removal-lineage library arms selected for this run.
+   */
+  const removalLineageNames = names.filter(function removalArm(name: string,): boolean {
+    return isRemovalLineageArmTestName(name,);
+  },);
+  if (removalLineageNames.length > 0) {
+    shares.push({
+      index: shares.length,
+      module: REMOVAL_LINEAGE_ARM_MODULE_NAME,
+      names: removalLineageNames,
+    },);
   }
   return shares;
 }
@@ -276,9 +293,10 @@ export function addSuitePlanOf({
    */
   const names = includeJoined
     ? selectedNames
-    : selectedNames.filter(function addFamilyOnly(name: string,): boolean {
+    : selectedNames.filter(function addFamilyAndRemovalArms(name: string,): boolean {
       return (name === ACCOUNT_TEST_NAME)
         || addFamilyNames.has(selectedModuleOf(name,),)
+        || isRemovalLineageArmTestName(name,)
         || (asksForMeasurement && isMeasurementOnlyTestName(name,));
     },);
   /**

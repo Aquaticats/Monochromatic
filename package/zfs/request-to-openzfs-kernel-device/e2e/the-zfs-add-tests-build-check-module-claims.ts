@@ -85,8 +85,8 @@ export async function holdTheModuleCommandShapeClaims(): Promise<void> {
    */
   const containerScript = containerArguments.at(-1,) ?? '';
   hold({
-    claim: 'the container builds the wrapper and the native_binary test program with the test-only switches',
-    holds: containerScript.includes('cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /add-tests-build/add-tests.tar.zst'),
+    claim: 'the container builds the wrapper, its library tests and the native_binary test program with the test-only switches',
+    holds: containerScript.includes('cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file /add-tests-build/add-tests.tar.zst'),
   },);
   hold({
     claim: 'the container is held to the 6 GiB memory cap and the 4 CPU cap the build needs',

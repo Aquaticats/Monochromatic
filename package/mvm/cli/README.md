@@ -295,6 +295,10 @@ and `push` and `pull` compare the content by its SHA-256 hash.
 through the kept SSH session to the host and PowerShell Direct into the machine:
 each chunk travels as a base64 progress line from the guest through the host's standard output,
 so UTF-8 and long lines arrive unchanged.
+A stream handed to a sink is passed onward chunk by chunk and not kept,
+so a long command keeps no whole copy of its output in this process;
+what a streamed result then reports and how the measurement looked:
+[what a long Windows command keeps in memory](doc/what-a-long-windows-command-keeps-in-memory.md).
 A command has no time limit;
 only the wait for its session to open and its command to start is bounded.
 A connection that breaks,
