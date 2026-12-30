@@ -486,8 +486,9 @@ pub(crate) fn stacking_step(
                                 *repeat,
                                 forced_arm,
                             );
-                        let code: i32 = record_upstream_after_repeat(&forward, code, forced_arm);
-                        StackingStep::Done(code)
+                        let recorded: i32 =
+                            record_upstream_after_repeat(&forward, code, forced_arm);
+                        StackingStep::Done(recorded)
                     }
                     BeforeTheIntegration::Integrating(integrating) => {
                         continue_the_integration(integrating, None, stderr, forced_arm)

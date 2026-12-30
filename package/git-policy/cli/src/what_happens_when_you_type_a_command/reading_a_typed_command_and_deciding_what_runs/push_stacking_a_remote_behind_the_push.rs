@@ -335,7 +335,10 @@ impl UpstreamRecording {
     /// ```ts
     /// recording.rememberMerge(mergeOid)
     /// ```
-    pub(crate) fn remember_merge(&mut self, merge_oid: &str) {
+    pub(crate) fn remember_merge(
+        &mut self,
+        merge_oid: &str,
+    ) {
         self.merge_oid = Some(merge_oid.to_owned());
     }
 
@@ -363,10 +366,10 @@ impl UpstreamRecording {
         let Some(merge_oid) = self.merge_oid.as_deref() else {
             return code;
         };
-        let Some(branch_ref) = branch_ref else {
+        let Some(named_branch) = branch_ref else {
             return code;
         };
-        if !branch_is_at(git, branch_ref, merge_oid) {
+        if !branch_is_at(git, named_branch, merge_oid) {
             return code;
         }
         return the_same_push_again(&self.forward, forced_arm);
