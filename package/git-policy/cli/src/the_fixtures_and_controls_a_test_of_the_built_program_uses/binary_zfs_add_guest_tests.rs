@@ -132,6 +132,19 @@ pub(super) const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
+/// The seconds the control delays the add's own stop signal,
+/// so a stop falls into the gap between writing its request and ending itself.
+/// Why:
+///  the test's poll asks the handler every `POLL`,
+///  a tenth of a second,
+///  and this gives the old helper several passes to answer a request the stopped add must leave waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STOP_GAP_SECONDS = 5;
+/// ```
+const STOP_GAP_SECONDS: u64 = 5;
+
 /// The folder the product installs its root half into.
 const INSTALLED_ROOT_HALF_FOLDER: &str = "/usr/libexec/monochromatic-git-policy-cli";
 
@@ -1654,6 +1667,60 @@ impl Fixture {
         command.args(["--profile", profile, "--"]);
         command.arg(self.bin_folder().join("git"));
         command.args(arguments);
+        return command;
+    }
+
+    /// What:
+    ///  One add's command under `strace`,
+    ///  with its first `tgkill` delayed so the stop switch's signal falls after the last step's request.
+    /// Why:
+    ///  the stop switch sends itself `SIGKILL` the line after it writes its request,
+    ///  and that gap is too short for the arm's poll to see;
+    ///  delaying the signal makes the request wait in the open for a handler pass,
+    ///  as a slow host leaves it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const command = straceAdd(addCommand(name, stopAfter), trace, 5);
+    /// ```
+    fn add_command_with_the_stop_delayed(
+        &self,
+        name: &str,
+        stop_after: &str,
+        trace: &Path,
+    ) -> Command {
+        // What: the add's command before the tracer wraps it.
+        // Why:  the tracer needs the same words, directory and environment the add starts with.
+        let inner: Command = self.add_command(name, Some(stop_after));
+        // What: the installed `strace`,
+        //  which delays the add's own first signal in the test build.
+        // Why:  the guest's package list installs it, and no other tracer reaches the request-write gap.
+        let tracer: PathBuf = super::strace::strace_program().expect("strace is installed");
+        // What: the traced add command.
+        // Why:  its `--inject` line holds the `tgkill` call that the stop switch sends itself.
+        let mut command: Command = Command::new(tracer);
+        command
+            .arg("--quiet")
+            .arg(format!("--output={}", trace.display()))
+            .arg("--trace=tgkill")
+            .arg(format!(
+                "--inject=tgkill:delay_enter={STOP_GAP_SECONDS}s:when=1"
+            ))
+            .arg(inner.get_program())
+            .args(inner.get_args());
+        // What: the outer command starts with no inherited variables,
+        //  and the inner command's own variables are copied onto it.
+        // Why:  the add's hermetic environment must reach the wrapper unchanged through the tracer.
+        command.env_clear();
+        for (key, value) in inner.get_envs() {
+            if let Some(value) = value {
+                command.env(key, value);
+            }
+        }
+        if let Some(directory) = inner.get_current_dir() {
+            command.current_dir(directory);
+        }
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
         return command;
     }
 
