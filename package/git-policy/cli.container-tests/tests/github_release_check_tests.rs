@@ -9,10 +9,17 @@ use git_policy_cli_container_tests::github_release_check_verdict::{
     prepare_answers_of,
     run_github_verdict,
 };
+use git_policy_cli_container_tests::github_release_check_shares::{
+    GATE_LOG_FILE_NAME,
+    GATE_SHARE_ARTIFACT_PREFIX,
+    GATE_TEST_LIST_FILE_NAME,
+    check_gate_shares,
+};
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::GATE_PREPARATION_ALREADY_LINE;
 use git_policy_cli_container_tests::remote_prepare_gate_runner_scripts::{
     checks_script_on_a_runner_of,
     gate_script_on_a_runner_of,
+    gate_script_on_a_runner_with_suite_partition_of,
 };
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
@@ -23,6 +30,12 @@ use git_policy_cli_container_tests::remote_prepare_runner_prepare_script::runner
 use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     host_pwsh_suite_arguments,
     suite_pwsh_host_of,
+};
+use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_GATE_TEST_LIST;
+use git_policy_cli_container_tests::suite_test_list::{
+    read_suite_test_list,
+    suite_test_names_from_nextest_list_json,
+    write_suite_test_list,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -424,4 +437,330 @@ fn a_real_pwsh_in_a_system_folder_is_not_mounted_and_says_what_is_missing() {
 fn the_runner_gate_script_asks_for_host_network_on_the_base_image_build() {
     let script: String = gate_script_on_a_runner_of(Some("/ready/program"), "runner");
     assert!(script.contains("export GATE_BUILD_NETWORK_HOST=1"));
+}
+
+fn write_share(
+    shares: &Path,
+    index: usize,
+    log_text: &str,
+    list: &[&str],
+) {
+    let folder: std::path::PathBuf = shares.join(format!("{GATE_SHARE_ARTIFACT_PREFIX}{index}"));
+    fs::create_dir_all(folder.as_path()).expect("share folder");
+    fs::write(folder.join(GATE_LOG_FILE_NAME), log_text).expect("share log");
+    let listed: Vec<String> = list
+        .iter()
+        .map(|name| return format!("{name}\n"))
+        .collect();
+    fs::write(folder.join(GATE_TEST_LIST_FILE_NAME), listed.concat()).expect("share list");
+}
+
+fn share_gate_log(
+    passed: &[&str],
+    extra: &str,
+    exit_status: i32,
+) -> String {
+    let mut text: String = String::new();
+    for stage in [
+        "base image",
+        "compile",
+        "pid-namespace controls",
+        "clippy",
+        "suite",
+    ] {
+        text.push_str(format!("1798363000 stage {stage}: 1 s, status 0\n").as_str());
+    }
+    text.push_str("1798363001 PID NAMESPACE CONTROLS RAN: 4 of 4\n");
+    text.push_str("1798363002 GATE-PODMAN-SHADOW=/x RESOLVED=/y VERSION=1 PODMAN_VERSION=2\n");
+    for shell in [
+        "GATE-SHELLS=asked\n",
+        "GATE-SHELL=bash VERSION=GNU bash 5.2\n",
+        "GATE-SHELL=zsh VERSION=zsh 5.9\n",
+        "GATE-SHELL=ksh VERSION=ksh 93u\n",
+        "GATE-SHELL=fish VERSION=fish 3.7\n",
+        "GATE-SHELL=pwsh VERSION=pwsh 7.7.1\n",
+    ] {
+        text.push_str(format!("1798363003 {shell}").as_str());
+    }
+    for (index, name) in passed.iter().enumerate() {
+        text.push_str(
+            format!(
+                "1798363004         PASS [   0.010s] (  {}/1) monochromatic-git-policy-cli {name}\n",
+                index + 1
+            )
+            .as_str(),
+        );
+    }
+    text.push_str(
+        format!(
+            "1798363004     Summary [  1.000s] {} tests run: {} passed, 0 skipped\n",
+            passed.len(),
+            passed.len()
+        )
+        .as_str(),
+    );
+    text.push_str(extra);
+    text.push_str(format!("gate-exit-status={exit_status}\n").as_str());
+    return text;
+}
+
+#[test]
+fn release_check_suite_list_reads_only_matching_tests() {
+    let json: &str = r#"{"rust-suites":{"a":{"testcases":{"two::b":{"ignored":false,"filter-match":{"status":"matches"}},"one::a":{"ignored":false,"filter-match":{"status":"matches"}}}},"b":{"testcases":{"skipped::c":{"ignored":true,"filter-match":{"status":"mismatch","reason":"ignored"}}}}}}"#;
+    let names: Vec<String> = suite_test_names_from_nextest_list_json(json).expect("list parses");
+    assert_eq!(names, vec![String::from("one::a"), String::from("two::b")]);
+    assert!(
+        suite_test_names_from_nextest_list_json("not json")
+            .expect_err("refuses")
+            .contains("not JSON")
+    );
+    assert!(
+        suite_test_names_from_nextest_list_json(r#"{"rust-suites":{}}"#)
+            .expect_err("refuses empty")
+            .contains("no test")
+    );
+    let scratch = scratch_dir("list-file-");
+    let path: std::path::PathBuf = scratch.path().join("list.txt");
+    let path_text: String = path.to_string_lossy().into_owned();
+    write_suite_test_list(path_text.as_str(), names.as_slice()).expect("list writes");
+    assert_eq!(
+        read_suite_test_list(path_text.as_str()).expect("list reads"),
+        names
+    );
+}
+
+#[test]
+fn release_check_green_shares_cover_the_union_of_the_list() {
+    let scratch = scratch_dir("shares-green-");
+    let list: [&str; 3] = ["module::one", "module::two", "module::three"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one", "module::two"], "", 0).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_gate_log(&["module::three"], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 0, "{:?}", checked.problems);
+    assert!(checked.problems.is_empty(), "{:?}", checked.problems);
+    assert!(checked.log_text.contains("gate-exit-status=0"));
+}
+
+#[test]
+fn release_check_missing_share_log_is_named_red() {
+    let scratch = scratch_dir("shares-missing-");
+    let list: [&str; 1] = ["module::one"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one"], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("share 2") && line.contains("missing")),
+        "{:?}",
+        checked.problems
+    );
+    assert!(checked.log_text.contains("gate-exit-status=1"));
+}
+
+#[test]
+fn release_check_missing_test_in_union_is_named_red() {
+    let scratch = scratch_dir("shares-missing-test-");
+    let list: [&str; 2] = ["module::one", "module::two"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one"], "", 0).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_gate_log(&[], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("never ran") && line.contains("module::two")),
+        "{:?}",
+        checked.problems
+    );
+}
+
+#[test]
+fn release_check_test_in_two_shares_is_named_red() {
+    let scratch = scratch_dir("shares-twice-");
+    let list: [&str; 1] = ["module::one"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one"], "", 0).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_gate_log(&["module::one"], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("more than one share") && line.contains("module::one")),
+        "{:?}",
+        checked.problems
+    );
+}
+
+#[test]
+fn release_check_test_outside_list_is_named_red() {
+    let scratch = scratch_dir("shares-unknown-");
+    let list: [&str; 1] = ["module::one"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one", "module::extra"], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(1, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("not in the test list") && line.contains("module::extra")),
+        "{:?}",
+        checked.problems
+    );
+}
+
+#[test]
+fn release_check_red_test_and_failed_share_are_named_in_the_merged_log() {
+    let scratch = scratch_dir("shares-red-");
+    let list: [&str; 1] = ["module::one"];
+    let failure: &str = "1798363005         FAIL [   0.020s] (  1/1) monochromatic-git-policy-cli module::one\n";
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&[], failure, 1).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(1, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("failed test") && line.contains("module::one")),
+        "{:?}",
+        checked.problems
+    );
+    assert!(checked.log_text.contains("FAIL [") && checked.log_text.contains("module::one"));
+    assert!(checked.log_text.contains("gate-exit-status=1"));
+}
+
+#[test]
+fn release_check_missing_or_red_stage_is_named_red() {
+    let scratch = scratch_dir("shares-stage-");
+    let list: [&str; 1] = ["module::one"];
+    let log: String = share_gate_log(&["module::one"], "", 0)
+        .replace("stage clippy: 1 s, status 0", "stage clippy: 1 s, status 1")
+        .replace("stage base image: 1 s, status 0\n", "");
+    write_share(scratch.path(), 1, log.as_str(), &list);
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(1, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("missing stage base image")),
+        "{:?}",
+        checked.problems
+    );
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("stage clippy") && line.contains("status 0")),
+        "{:?}",
+        checked.problems
+    );
+}
+
+#[test]
+fn release_check_missing_or_different_list_is_named_red() {
+    let scratch = scratch_dir("shares-list-");
+    let list: [&str; 2] = ["module::one", "module::two"];
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one"], "", 0).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_gate_log(&["module::two"], "", 0).as_str(),
+        &["module::two"],
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("share 2") && line.contains("list")),
+        "{:?}",
+        checked.problems
+    );
+    fs::remove_file(
+        scratch
+            .path()
+            .join(format!("{GATE_SHARE_ARTIFACT_PREFIX}2"))
+            .join(GATE_TEST_LIST_FILE_NAME),
+    )
+    .expect("remove list");
+    let checked_missing = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked_missing.status, 1);
+    assert!(
+        checked_missing
+            .problems
+            .iter()
+            .any(|line| return line.contains("share 2") && line.contains("test list")),
+        "{:?}",
+        checked_missing.problems
+    );
+}
+
+#[test]
+fn release_check_missing_gate_status_is_red() {
+    let scratch = scratch_dir("shares-status-");
+    let list: [&str; 1] = ["module::one"];
+    let log: String = share_gate_log(&["module::one"], "", 0)
+        .replace("gate-exit-status=0\n", "");
+    write_share(scratch.path(), 1, log.as_str(), &list);
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(1, shares.as_str());
+    assert_eq!(checked.status, 1);
+    assert!(
+        checked.problems.iter().any(|line| return line.contains("gate-exit-status")),
+        "{:?}",
+        checked.problems
+    );
+}
+
+#[test]
+fn release_check_gate_script_with_partition_passes_it_and_the_list_path() {
+    let plain: String = gate_script_on_a_runner_of(Some("/ready/program"), "runner");
+    assert!(!plain.contains("--suite-partition"));
+    let share: String = gate_script_on_a_runner_with_suite_partition_of(
+        Some("/ready/program"),
+        "runner",
+        Some("hash:1/4"),
+    );
+    assert!(share.contains("--suite-partition hash:1/4"), "{share}");
+    assert!(share.contains(RENTED_GATE_TEST_LIST), "{share}");
+    assert!(share.contains("--suite-test-list-file"), "{share}");
 }

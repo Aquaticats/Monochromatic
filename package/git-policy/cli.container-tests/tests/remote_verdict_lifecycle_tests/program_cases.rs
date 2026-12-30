@@ -212,6 +212,43 @@ fn a_red_pid_namespace_control_makes_the_gate_red_and_the_containers_still_run()
 }
 
 #[test]
+fn release_check_gate_program_with_partition_lists_and_partitions_the_suite() {
+    let scratch = scratch_dir("program-partition");
+    let program = FakeProgram::default();
+    let list_path = scratch.path().join("rented-gate-test-list.txt");
+    let list_text: String = list_path.to_string_lossy().into_owned();
+    let environment = GateProgramEnvironment {
+        image_tag: Some(String::from("custom-tag")),
+        suite_partition: Some(String::from("hash:1/4")),
+        suite_test_list_file: Some(list_text.clone()),
+    };
+    let crate_directory: PathBuf = scratch_dir("program-partition-crate").path().join("cli");
+    let mut console = RecordingConsole::new(step_clock(), 0);
+    let status: i32 = run_the_gate_program(
+        &program,
+        &environment,
+        crate_directory.as_path(),
+        scratch.path(),
+        &mut console,
+    )
+    .expect("program returns");
+    assert_eq!(status, 0);
+    let listed: String = std::fs::read_to_string(list_path.as_path()).expect("list file");
+    assert_eq!(listed, "alpha::one\nbeta::two\n");
+    let calls = program.calls.borrow();
+    let suite: &ProgramCommandRequest = calls
+        .commands
+        .iter()
+        .find(|request| return request.args.iter().any(|word| return word.ends_with("-suite")))
+        .expect("suite command");
+    assert!(
+        suite.args.windows(2).any(|pair| return pair == ["--partition", "hash:1/4"]),
+        "{:?}",
+        suite.args
+    );
+}
+
+#[test]
 fn program_stops_after_a_failed_image_build() {
     let scratch = scratch_dir("program-build-fail");
     let program = FakeProgram {
