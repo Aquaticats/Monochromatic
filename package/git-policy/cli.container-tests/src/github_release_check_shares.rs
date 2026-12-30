@@ -159,8 +159,8 @@ pub fn check_gate_shares(
         }
     }
     let mut expected: Option<(usize, Vec<String>)> = None;
-    for slot in 0..share_count {
-        let Some(names) = lists[slot].as_ref() else {
+    for (slot, list) in lists.iter().enumerate() {
+        let Some(names) = list.as_ref() else {
             continue;
         };
         if let Some((first, base)) = expected.as_ref() {
@@ -184,9 +184,9 @@ pub fn check_gate_shares(
     let mut merged_seen: BTreeSet<String> = BTreeSet::new();
     let mut failed_lines: Vec<String> = Vec::new();
     let mut failed_seen: BTreeSet<String> = BTreeSet::new();
-    for slot in 0..share_count {
+    for (slot, log) in logs.iter().enumerate() {
         let index: usize = slot + 1;
-        let Some(log) = logs[slot].as_ref() else {
+        let Some(log) = log.as_ref() else {
             continue;
         };
         let mut raw_status: Option<i32> = None;
