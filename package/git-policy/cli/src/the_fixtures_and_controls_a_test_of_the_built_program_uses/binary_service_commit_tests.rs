@@ -976,16 +976,16 @@ fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
         ("readonly-unstaged", true, false),
         ("readonly-staged", true, true),
     ];
-    for (label, read_only, staged) in arms {
-        let fixture: Fixture = fixture(format!("service-lfs-1770-{label}").as_str());
-        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    for &(label, read_only, staged) in arms {
+        let wrapper_fixture: Fixture = fixture(format!("service-lfs-1770-{label}").as_str());
+        let repo: PathBuf = repository(&wrapper_fixture, OsStr::new("repo"));
         let staged_before: String =
-            prepare_a_scoped_lfs_fixture(&fixture, &repo, lfs.as_path(), staged);
+            prepare_a_scoped_lfs_fixture(&wrapper_fixture, &repo, lfs.as_path(), staged);
         let name: String = format!("lfs1770-{label}-{}", std::process::id());
-        let mut service: Running = start(&fixture, name.as_str());
+        let mut service: Running = start(&wrapper_fixture, name.as_str());
         set_the_lfs_store(&repo, read_only);
         let mut command: Command = wrapped_commit(
-            &fixture,
+            &wrapper_fixture,
             &repo,
             &["commit", "--message", "x", "--", "owned.txt"],
         );
@@ -1013,17 +1013,17 @@ fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
             "wrapper arm {label}: {stderr}"
         );
         assert_eq!(
-            query(&fixture, &repo, &["log", "-1", "--format=%s"]),
+            query(&wrapper_fixture, &repo, &["log", "-1", "--format=%s"]),
             "x",
             "wrapper arm {label}"
         );
         assert_eq!(
-            query(&fixture, &repo, &["show", "HEAD:owned.txt"]),
+            query(&wrapper_fixture, &repo, &["show", "HEAD:owned.txt"]),
             "base\nowned",
             "wrapper arm {label}"
         );
         assert_eq!(
-            the_staged_large_file_line(&fixture, &repo),
+            the_staged_large_file_line(&wrapper_fixture, &repo),
             staged_before,
             "wrapper arm {label} left the large file staged as it was"
         );
@@ -1041,7 +1041,7 @@ fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
         // drop(service);
         // ```
         drop(service);
-        remove_settled(&fixture);
+        remove_settled(&wrapper_fixture);
 
         let real_fixture: Fixture = fixture(format!("real-git-lfs-1770-{label}").as_str());
         let real_repo: PathBuf = repository(&real_fixture, OsStr::new("repo"));
