@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T11:57:00-05:00
+## Current state at 2026-12-30T14:51:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T11:57:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T14:51:00-05:00.
 
 ### With authors
 
@@ -108,9 +108,10 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
-  32 real adds with `0.6.1-alpha.153` until 2026-12-30 07:43 took a median of 3.8 seconds,
+  65 real adds with `0.6.1-alpha.153` until 2026-12-30 12:47 took a median of 3.9 seconds,
   between 3.2 and 5.4;
-  43 adds with `0.6.1-alpha.152` took a median of 6.1.
+  42 adds with `0.6.1-alpha.152` took a median of 6.1.
+  The relink already runs after the answer in every one of them.
 - On `main` and waiting for version 154 of the wrapper,
   which goes out after the owner's yes:
   a notice about a saved merge whose branch is gone is told once and removed (`0b12eaa4a80`);
@@ -123,16 +124,14 @@ A change of ZFS code gets one run of the ZFS suite before.
   The rehearsal of 2026-12-30 was green in its release check;
   one ZFS guest test was red,
   because it looked once at a process entry the manager had not cleared yet.
-  The test waits for that now
-  (branch `fix/git-policy-cli-the-forced-act-test-waits-until-the-holder-is-reaped`,
-  which lands by itself after ten green rounds).
+  The test waits for that now,
+  and starts its holders so that they are in place when it looks (`cbc3a460ec1`,
+  ten green rounds before,
+  its run of `main` is green).
   Root keeps `0.6.1-alpha.152`:
   nothing of our own code that root runs has changed.
   Run `//package/git-policy/cli:native.release.root-part` for the commit that is released.
-  It still counts outside libraries,
-  against the owner's answer;
-  that is with an author
-  (branch `fix/git-policy-cli-the-root-check-leaves-outside-library-versions-out`).
+  It leaves the versions of outside libraries out since `8aaf15e99b7`.
 - The nightly update of the Cargo locks gave up every new version over one crate it refused
   ([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
   Since `7ce0bce7a21` it holds back only the crate that brought the refused one in;
@@ -149,15 +148,12 @@ A change of ZFS code gets one run of the ZFS suite before.
   The macOS check of the semantic bridge got no machine from GitHub in 43 minutes and was cancelled.
   The next nightly run shows whether they stay green.
 - Container images that call `podman build` themselves stop when one CachyOS mirror lacks a file.
-  They move to the shared builder one by one:
-  `mutation-test/cli` is on `main` (`16d1f89aab2`);
-  `search-shadow/cli`,
-  `terminal-recording/recorder`,
-  the repository linter,
-  the two tool images of the player and the test images of the Git wrapper are on their way
-  (branches `fix/<package>-…` with `shared-builder` or `try-another-mirror` in the name).
-  `config/pnpr`,
-  `forbidden-strings/core` and the ZFS gate image run no `pacman` and stay as they are.
+  Those of the mutation tests,
+  `search-shadow`,
+  the terminal recorder,
+  the repository linter and the player's tools are built through the shared builder on `main`.
+  The test images of the Git wrapper follow
+  (branch `fix/git-policy-cli-container-tests-image-builds-try-another-mirror`).
   `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):
   two README recordings do not replay yet,
@@ -189,7 +185,10 @@ A change of ZFS code gets one run of the ZFS suite before.
 - Whether version 154 of the wrapper is released and installed for the account.
 - Whether `cargo-shadow` is released and installed with the repaired updater;
   until then no Rust library moves in the nightly update.
-  Asked on 2026-12-30 from 08:43 to 10:43 without an answer.
+  Asked on 2026-12-30 from 08:43 to 10:43 and,
+  with the three others,
+  from 12:48 to 14:48,
+  both times without an answer.
 - Whether the number of file watches for containers is set back to normal.
 - Whether version 0.2.0 of the library `sqlstate` is allowed,
   although it names another source than before.
@@ -202,11 +201,6 @@ A change of ZFS code gets one run of the ZFS suite before.
   "Open a gh issue about this.
   We'll discuss it further in the future."
   Nothing of it is built before that.
-- Whether the relink may go on after the add has answered
-  (task 114,
-  with new numbers after task 369;
-  [where the seconds of an ordinary worktree add go][add-seconds] records the steps and the candidates,
-  and the owner has chosen none).
 
 ### Write rounds
 
