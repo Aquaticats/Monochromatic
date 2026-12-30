@@ -113,28 +113,41 @@ The issue gives only the day 2026-12-25 for the fault;
 a search of all kept fallback logs for the fault words found none,
 so I could not show a positive control over its own time.
 
-## Issue 7311: met and went wrong, since 2026-12-29T03:01:08Z
+## Issue 7311: one leftover machine was ended; later listings could not be read
 
 The repair in `0.0.296` (`1073eb594ca`) came to `main` at `2026-12-25T12:13:53Z`.
 It went well at `2026-12-28T11:04:04.204Z`,
 installed `0.0.415` (`9ac218e8478`):
 `[info] [mvm] [workOnEndedRunMachines] ended <machine> on the libvirt backend, which a run that ended left behind`.
 The same log has `destroying VM <machine>` and `VM <machine> destroyed`.
-It went wrong in the hyper-v pending message file,
+A listing could not be read in the hyper-v pending message file,
 mtime `2026-12-28T23:01:21.565Z`,
 installed `0.0.417`
 (`4c108d83767`):
 `could not read the hyper-v listing to find machines a run left: ... Connection timed out during banner exchange ...`;
 and `their records are kept for the next command`.
-The latest case went wrong in the ovh pending message file,
+The latest such case is in the ovh pending message file,
 mtime `2026-12-29T03:01:08.160Z`,
 installed `0.0.418`
 (`df9542288c8`):
 `could not read the ovh listing to find machines a run left: ... answered 403: This credential is not valid`;
 and `their records are kept for the next command`.
-The run-owned provider records those sweeps named still stand as `creating`,
-and their recorded processes are gone.
-No later line in the logs read ends a machine this sweep left.
+Keeping the records is what the repair asks for when a listing cannot be read.
+The records themselves were read on 2026-12-30.
+Thirty of the hyper-v records name the worktree `work`,
+and no machine stands behind them:
+they come from two unit test files,
+`package/mvm/cli/src/backend/hyper-v/windows-run-commit.unit.test.ts` and `run-commit.unit.test.ts` beside it,
+which write into the home of whoever runs them.
+Run with an empty throwaway home,
+each of the two left one record of the same shape there.
+One more hyper-v record,
+of a worktree `slow-fetch-win`,
+is not explained by these tests;
+it stays until the Windows computer answers.
+Two ovh records of `2026-12-28T21:57-05:00` are not traced to a command.
+The owner looked at OVHcloud on 2026-12-30:
+"I've checked OVH manually and there's nothing costing money in it."
 
 ## Issue 7333: met and went well
 
