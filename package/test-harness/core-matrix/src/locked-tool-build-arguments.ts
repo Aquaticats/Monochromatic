@@ -30,6 +30,29 @@ export const LOCKED_BUILD_ARGUMENT_TOOLS = [
 export type LockedBuildArgumentTool = (typeof LOCKED_BUILD_ARGUMENT_TOOLS)[number];
 
 /**
+ One downloadable tool's release, archive address and checksum as the lock records them.
+
+ @example
+ ```ts
+ const archive: LockedToolArchive = { version: '9.8.7', url: 'https://example.invalid/archive.tar.gz', sha256: 'abc', };
+ ```
+ */
+export type LockedToolArchive = {
+  /**
+   Version the lock records for the tool.
+   */
+  readonly version: string;
+  /**
+   Address the archive of the asked platform is fetched from.
+   */
+  readonly url: string;
+  /**
+   SHA-256 the fetched archive must have.
+   */
+  readonly sha256: string;
+};
+
+/**
  Lock platforms that carry a Zig archive, keyed by the Node `process.arch` of the host the build runs on.
  */
 export const ZIG_LOCK_PLATFORM_BY_HOST_ARCHITECTURE = {
@@ -182,6 +205,99 @@ function rowOfTool({
     },),
     key: LOCK_ROW_KEY_BY_TOOL[tool],
   },);
+}
+
+/**
+ Reads one tool's release, archive address and checksum for a platform out of the lock's text.
+
+ The caller hands the sentence a lock without the complete row deserves, so the refusal names what its absence costs.
+
+ @param lockText - contents of `chromapm.lock.json`
+
+ @param tool - tool whose row is read
+
+ @param platform - lock platform of the archive, for example `linux-x64-musl`
+
+ @param absent - sentence the refusal carries when the row or a field is missing or empty
+
+ @returns the locked release, archive address and checksum
+
+ @throws LockedToolBuildArgumentsError when the text is not JSON or the row lacks a non-empty version, url or sha256
+
+ @example
+ ```ts
+ lockedToolArchiveFromText({
+   lockText: '{"tools":{"cargo:cargo-nextest":{"version":"9.8.7","artifacts":{"linux-x64-musl":{"url":"https://example.invalid/a.tar.gz","sha256":"abc"}}}}}',
+   tool: 'cargo-nextest',
+   platform: 'linux-x64-musl',
+   absent: 'the lock has no complete cargo-nextest row',
+ },);
+ // { version: '9.8.7', url: 'https://example.invalid/a.tar.gz', sha256: 'abc' }
+ ```
+ */
+export function lockedToolArchiveFromText({
+  lockText,
+  tool,
+  platform,
+  absent,
+}: {
+  readonly lockText: string;
+  readonly tool: LockedBuildArgumentTool;
+  readonly platform: string;
+  readonly absent: string;
+},): LockedToolArchive {
+  /**
+   The tool's row, `undefined` when the lock records none.
+   */
+  const row: unknown = rowOfTool({
+    lockText,
+    tool,
+  },);
+  /**
+   Version of the tool's row, `undefined` when absent.
+   */
+  const version: unknown = childOf({
+    value: row,
+    key: 'version',
+  },);
+  /**
+   Archive the tool's row records for the platform, `undefined` along any missing step.
+   */
+  const archive: unknown = childOf({
+    value: childOf({
+      value: row,
+      key: 'artifacts',
+    },),
+    key: platform,
+  },);
+  /**
+   Where the lock says the platform's archive lives.
+   */
+  const url: unknown = childOf({
+    value: archive,
+    key: 'url',
+  },);
+  /**
+   Digest the lock records for the platform's archive.
+   */
+  const sha256: unknown = childOf({
+    value: archive,
+    key: 'sha256',
+  },);
+  if (
+    ((typeof version) !== 'string')
+      || (version === '')
+      || ((typeof url) !== 'string')
+      || (url === '')
+      || ((typeof sha256) !== 'string')
+      || (sha256 === '')
+  )
+    throw new LockedToolBuildArgumentsError(absent,);
+  return {
+    version,
+    url,
+    sha256,
+  };
 }
 
 /**
