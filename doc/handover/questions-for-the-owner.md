@@ -30,59 +30,6 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## May two leftovers in the main folder be deleted
-
-Git lists them as unknown at every `git status`,
-and no session here made them knowingly:
-
-- `limit`,
-  an empty file of 2026-12-24 21:54;
-- `.local/`,
-  a folder of 2026-12-20 22:38 that holds one small file GitHub's command-line tool writes for itself.
-
-Deleting them ends the two lines.
-Keeping them costs nothing but those lines.
-Ranking:
-delete > keep,
-because one is empty and the tool writes the other again when it needs it.
-
-## Shall the three videos of `wfwc` be filmed again with PowerShell 7
-
-Asked through the question tool twice on 2026-12-28;
-both times the tool's time ran out with no answer.
-Nothing waits for it.
-
-The README of our Windows firewall tool
-([`package/windows-firewall/command-app/README.md`](../../package/windows-firewall/command-app/README.md))
-has three videos that show the old Windows PowerShell 5.1:
-allowing a program from the list,
-the first start,
-and answering the window when a program is stopped.
-They are recorded in a throwaway Windows Server 2025,
-never on the owner's computer.
-
-- Film and replace.
-  Three new videos are uploaded publicly to GitHub,
-  as a comment on issue 7260,
-  and the links in the README change.
-  For it:
-  the README shows the PowerShell our tools are made for.
-  Against it:
-  three more public files,
-  and a Windows machine runs for the filming.
-- Leave them.
-  For it:
-  no work,
-  and nothing new is published.
-  Against it:
-  the README keeps showing a PowerShell our tools no longer support.
-
-Ranking:
-film and replace > leave them,
-because the owner decided that our tools mean PowerShell 7 and the README is the first thing a user sees;
-the commands in the old videos are still right,
-so leaving them breaks nothing.
-
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;
