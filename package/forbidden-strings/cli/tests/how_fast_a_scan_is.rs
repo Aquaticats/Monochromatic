@@ -1,6 +1,6 @@
 //! What:
 //!  Times a clean scan of many files with the built `forbidden-strings` program
-//!  against the same program's `--version` answer,
+//!  against reading the same corpus files in this test's own thread and summing every byte once,
 //!  in turns of processor time,
 //!  and fails when the scan takes more processor time than the bound allows.
 //! Why:
@@ -9,7 +9,9 @@
 //!  and still reports linear growth with input size,
 //!  and only the person committing meets it.
 //!  Processor time keeps a busy computer's waits out of the ratio,
-//!  and the turns compare the scan with a control in the same run instead of a fixed number of seconds.
+//!  and the turns compare the scan with work of its own kind in the same run instead of a fixed number of seconds.
+//!  The control does not call scanner code,
+//!  so a slowdown in shared scanner code does not cancel itself out.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -75,7 +77,7 @@ mod taking_turns;
 ///     `Side` names whether a turn is the subject or the control;
 ///     `TimeASide` is the interface a caller implements to time one side.
 /// Why:
-///     The scan is the subject and the same program's `--version` is the control,
+///     The scan is the subject and reading and summing the corpus bytes is the control,
 ///     run twice each round so the run can tell a busy moment from a slow scan.
 ///
 /// In TS you'd write (pseudocode):
@@ -329,26 +331,26 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_SPREAD_OF_VERSION = 1.25;
+/// const MOST_SPREAD_OF_BYTE_CONTROL = 1.25;
 /// ```
-const MOST_SPREAD_OF_VERSION: f64 = 1.25;
+const MOST_SPREAD_OF_BYTE_CONTROL: f64 = 1.25;
 /// What:
 ///     Most processor time one scan may take,
-///     as a multiple of what the same program's `--version` takes.
+///     as a multiple of what reading and summing the same corpus bytes takes.
 /// Why:
-///     Set from the measured unchanged ratios;
-///     one and a half times their highest
-///     leaves room for another machine while still catching a scan made clearly slower.
-///     Measured on a rented 4-vCPU Beam machine on 2026-12-30:
-///     ratios 19.914 to 21.103 over six runs of unchanged code.
-///     One and a half times 21.103 is 31.655,
-///     rounded up to 32.
+///     Set from unchanged-code ratios measured over seven runs on each of three machines on 2026-12-30:
+///     a rented 4-vCPU Beam machine gave 6.318 to 6.663,
+///     a rented 2-vCPU Google Cloud n2-standard-2 machine gave 5.546 to 7.297,
+///     and an AMD Ryzen 9 7950X desktop computer gave 8.087 to 8.429.
+///     Twice the lowest is 11.092,
+///     so 9.5 lies above the highest 8.429 with room for noise
+///     and below twice the lowest with room to catch a scan made twice as slow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_THE_VERSION = 32.0;
+/// const MOST_TIMES_THE_BYTE_SUM = 9.5;
 /// ```
-const MOST_TIMES_THE_VERSION: f64 = 32.0;
+const MOST_TIMES_THE_BYTE_SUM: f64 = 9.5;
 
 /// What:
 ///     The fixture one test owns:
@@ -617,54 +619,33 @@ fn processor_time_of_a_turn(command: &mut ProcessCommand) -> Duration {
 }
 
 /// What:
-///     The control one measurement compares the scan against.
-/// Why:
-///     One fixture measures the version control and both byte-passing controls in the same run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ControlKind = 'version' | 'byteSum' | 'byteScalar';
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ControlKind {
-    /// The same binary's `--version` answer.
-    Version,
-    /// Reading the corpus files and summing each file's bytes with one `black_box` at the end.
-    ByteSum,
-    /// Reading the corpus files and summing each byte through `black_box` on every byte.
-    ByteScalar,
-}
-
-/// What:
 ///     The two arms that take turns:
-///     a clean scan of the corpus and one of the controls.
+///     a clean scan of the corpus and reading and summing the same corpus bytes.
 /// Why:
 ///     Both arms use the same fixture,
-///     so a candidate control is judged against the same scan in the same run.
+///     so the scan is judged against work of its own kind in the same run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AScanAndControl = Fixture;
+/// type AScanAndByteSum = Fixture;
 /// ```
-struct AScanAndControl {
+struct AScanAndByteSum {
     /// The fixture whose rules and corpus the scan reads.
     fixture: Fixture,
-    /// Which control takes the control turns.
-    control: ControlKind,
 }
 
 /// What:
-///     `impl TimeASide for AScanAndControl` gives the comparison the one method it asks for.
+///     `impl TimeASide for AScanAndByteSum` gives the comparison the one method it asks for.
 /// Why:
 ///     The comparison lets each side take turns through this method.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // AScanAndControl implements TimeASide
+/// // AScanAndByteSum implements TimeASide
 /// ```
-impl TimeASide for AScanAndControl {
+impl TimeASide for AScanAndByteSum {
     /// What:
-    ///     Runs one turn of the subject scan or the control's `--version` answer and answers its processor time.
+    ///     Runs one turn of the subject scan or the byte-reading control and answers its processor time.
     /// Why:
     ///     The comparison asks for a turn of each arm until its verdict is settled.
     ///
@@ -676,9 +657,12 @@ impl TimeASide for AScanAndControl {
         &mut self,
         side: Side,
     ) -> Duration {
+        if side == Side::Control {
+            return read_and_sum_each_file(&self.fixture.files);
+        }
         // What:     `ProcessCommand::new(BIN)` describes the built scanner program,
         //           and `mut` lets this function add its arguments and environment.
-        // Why:      Each turn starts a fresh process for the same program.
+        // Why:      Each subject turn starts a fresh process for the same program.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -699,35 +683,17 @@ impl TimeASide for AScanAndControl {
             .env("FORBIDDEN_STRINGS_CACHE_DIR", &self.fixture.cache)
             .env("RAYON_NUM_THREADS", "1")
             .current_dir(&self.fixture.root);
-        if side == Side::Subject {
-            // What:     `.arg("--rules")` and `.arg(&self.fixture.rules)` add the explicit rules file to scan with,
-            //           and the loop adds every corpus file as a positional operand.
-            // Why:      The positional files are the scan the pre-commit budget pays for.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // command.args(['--rules', fixture.rules, ...fixture.files]);
-            // ```
-            command.arg("--rules").arg(&self.fixture.rules);
-            for file in &self.fixture.files {
-                command.arg(file);
-            }
-        } else {
-            return match self.control {
-                ControlKind::Version => {
-                    // What:     `.arg("--version")` asks the same program to print its version and exit before loading rules.
-                    // Why:      This is the old control: the same program's start and argument parsing, without scanning.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // command.arg('--version');
-                    // ```
-                    command.arg("--version");
-                    processor_time_of_a_turn(&mut command)
-                }
-                ControlKind::ByteSum => read_and_sum_each_file(&self.fixture.files),
-                ControlKind::ByteScalar => read_and_sum_each_byte(&self.fixture.files),
-            };
+        // What:     `.arg("--rules")` and `.arg(&self.fixture.rules)` add the explicit rules file to scan with,
+        //           and the loop adds every corpus file as a positional operand.
+        // Why:      The positional files are the scan the pre-commit budget pays for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.args(['--rules', fixture.rules, ...fixture.files]);
+        // ```
+        command.arg("--rules").arg(&self.fixture.rules);
+        for file in &self.fixture.files {
+            command.arg(file);
         }
         // The subject turn's processor time.
         return processor_time_of_a_turn(&mut command);
@@ -756,7 +722,8 @@ fn thread_processor_time() -> Duration {
 ///     hiding one sum from the optimiser,
 ///     and answers the thread processor time that took.
 /// Why:
-///     This is a candidate control that does work of the scan's own kind without calling any scanner code.
+///     The control does work of the scan's own kind without calling any scanner code,
+///     so a slowdown in scanner code does not slow the control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -778,47 +745,21 @@ fn read_and_sum_each_file(files: &[PathBuf]) -> Duration {
 }
 
 /// What:
-///     Reads every corpus file and adds each byte through `black_box`,
-///     and answers the thread processor time that took.
-/// Why:
-///     This candidate control keeps every byte addition opaque so the loop cannot vectorise,
-///     showing whether that follows the machine better than the end-only `black_box`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readAndSumEachByte(files: string[]): Duration
-/// ```
-fn read_and_sum_each_byte(files: &[PathBuf]) -> Duration {
-    let started: Duration = thread_processor_time();
-    let mut total: u64 = u64::default();
-    for file in files {
-        let bytes: Vec<u8> = fs::read(file).expect("read a corpus file for the byte control");
-        let mut sum: u64 = u64::default();
-        for byte in &bytes {
-            sum = black_box(sum.wrapping_add(u64::from(*byte)));
-        }
-        total = total.wrapping_add(sum);
-    }
-    black_box(total);
-    return thread_processor_time().saturating_sub(started);
-}
-
-/// What:
 ///     `#[test]` marks a test case.
 ///     It writes the fixture,
 ///     checks both made-up rules match a planted file,
-///     then compares a clean scan against the same program's `--version` in turns.
+///     then compares a clean scan against reading and summing the same corpus bytes in turns.
 /// Why:
 ///     A scan made several times slower must turn this test red even on a busy computer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('a clean scan stays within the bound beside the same program version', () => { ... });
+/// it('a clean scan stays within the bound beside a byte-sum control', () => { ... });
 /// ```
 #[test]
-fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
+fn a_clean_scan_stays_within_the_bound_beside_a_byte_sum_control() {
     // The fresh fixture this test owns.
-    let fixture: Fixture = write_fixture("scan-against-version");
+    let fixture: Fixture = write_fixture("scan-against-byte-sum");
     // What:     `ProcessCommand::new(BIN)` starts the built program once on the planted file,
     //           `.args(["--rules"])` with `.arg(&fixture.rules)` and `.arg(&fixture.planted)` names the rule file and target,
     //           `.output()` waits for the end and captures both output streams.
@@ -862,9 +803,8 @@ fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
         "the regex rule did not match the planted line: {stderr}"
     );
     // The value the comparison asks for turns.
-    let mut programs: AScanAndControl = AScanAndControl {
+    let mut programs: AScanAndByteSum = AScanAndByteSum {
         fixture,
-        control: ControlKind::Version,
     };
     // What:     `compare_two_programs` takes the warm-up and counted turns in changing order,
     //           then answers a judgement whose `.expect_within` prints every number
@@ -873,7 +813,7 @@ fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // compareTwoPrograms(programs, rounds, bounds).expectWithin('a clean scan against the same binary version, processor time');
+    // compareTwoPrograms(programs, rounds, bounds).expectWithin('a clean scan against reading and summing the same corpus bytes, processor time');
     // ```
     compare_two_programs(
         &mut programs,
@@ -884,60 +824,11 @@ fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
         },
         Bounds {
             figure: Figure::NearFastest,
-            most_times: MOST_TIMES_THE_VERSION,
-            most_control_spread: MOST_SPREAD_OF_VERSION,
+            most_times: MOST_TIMES_THE_BYTE_SUM,
+            most_control_spread: MOST_SPREAD_OF_BYTE_CONTROL,
         },
     )
-    .expect_within("a clean scan against the same binary's --version, processor time");
-}
-
-/// What:
-///     A bound above every measured candidate ratio,
-///     so a candidate measurement never fails on its bound.
-/// Why:
-///     Temporary probe measurements only read the ratio;
-///     the final test uses its chosen bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PROBE_BOUND = 1000.0;
-/// ```
-const PROBE_BOUND: f64 = 1_000.0;
-
-/// What:
-///     Measures every candidate control against the scan in the same run and prints each ratio.
-/// Why:
-///     The candidate whose ratios lie closest together across machines is the one to keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('measures the control candidates', () => { ... });
-/// ```
-#[test]
-fn measure_control_candidates() {
-    for (label, control) in [
-        ("candidate_a_version", ControlKind::Version),
-        ("candidate_b_byte_sum", ControlKind::ByteSum),
-        ("candidate_c_byte_scalar", ControlKind::ByteScalar),
-    ] {
-        let fixture: Fixture = write_fixture(label);
-        let mut programs: AScanAndControl = AScanAndControl {
-            fixture,
-            control,
-        };
-        let judged = compare_two_programs(
-            &mut programs,
-            Rounds {
-                warm_up: WARM_UP_ROUNDS,
-                at_least: COUNTED_ROUNDS,
-                at_most: COUNTED_ROUNDS_AT_MOST,
-            },
-            Bounds {
-                figure: Figure::NearFastest,
-                most_times: PROBE_BOUND,
-                most_control_spread: MOST_SPREAD_OF_VERSION,
-            },
-        );
-        judged.expect_within(label);
-    }
+    .expect_within(
+        "a clean scan against reading and summing the same corpus bytes, processor time",
+    );
 }
