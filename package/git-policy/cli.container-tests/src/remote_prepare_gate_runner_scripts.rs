@@ -63,6 +63,8 @@ use crate::remote_prepare_steps_beside_each_other::{
 use crate::remote_ready_program_delivery::PROGRAM_START_MARK;
 /// Import the checks commit mark.
 use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
+/// Import the path of the test list a share writes.
+use crate::remote_verdict_script_constants::RENTED_GATE_TEST_LIST;
 /// Import shell quoting.
 use crate::rented_commit_shell_quote::shell_quote;
 
@@ -79,6 +81,24 @@ use crate::rented_commit_shell_quote::shell_quote;
 pub fn gate_script_on_a_runner_of(
     ready_program: Option<&str>,
     account: &str,
+) -> String {
+    return gate_script_on_a_runner_with_suite_partition_of(ready_program, account, None);
+}
+
+/// What:
+///  `gate_script_on_a_runner_with_suite_partition_of` returns the gate script of one suite share.
+/// Why:
+///  The share runs the same gate stages and bounds its suite container to one nextest hash partition,
+///  and writes the image's full test list beside its log for the last check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateScriptOnARunnerWithSuitePartitionOf(readyProgram, account, suitePartition): string
+/// ```
+pub fn gate_script_on_a_runner_with_suite_partition_of(
+    ready_program: Option<&str>,
+    account: &str,
+    suite_partition: Option<&str>,
 ) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
@@ -137,11 +157,19 @@ pub fn gate_script_on_a_runner_of(
         mark_line_of(PROGRAM_START_MARK),
     ]);
     lines.extend(gate_program_lines_of(ready_program, RENTED_GATE_LOG));
+    let gate_call: String = match suite_partition {
+        Some(partition) => format!(
+            "\"$gate_program\" --suite-partition {} --suite-test-list-file {} 2>&1",
+            shell_quote(partition),
+            shell_quote(RENTED_GATE_TEST_LIST)
+        ),
+        None => String::from("\"$gate_program\" 2>&1"),
+    };
     lines.extend(vec![
         mark_line_of("gate-start"),
         String::from("set +e"),
         format!(
-            "cd {} && \"$gate_program\" 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_LOG}",
+            "cd {} && {gate_call} | {STAMP_FILTER} | tee --append {RENTED_GATE_LOG}",
             shell_quote(RENTED_CRATE_DIR)
         ),
         String::from("gate_status=$?"),

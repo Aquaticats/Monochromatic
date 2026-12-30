@@ -35,6 +35,8 @@ fn run_program(
 ) -> (i32, RecordingConsole) {
     let environment = GateProgramEnvironment {
         image_tag: Some(String::from("custom-tag")),
+        suite_partition: None,
+        suite_test_list_file: None,
     };
     let crate_directory: PathBuf = scratch_dir("program-crate").path().join("cli");
     let mut console = RecordingConsole::new(step_clock(), 0);
@@ -239,10 +241,18 @@ fn release_check_gate_program_with_partition_lists_and_partitions_the_suite() {
     let suite: &ProgramCommandRequest = calls
         .commands
         .iter()
-        .find(|request| return request.args.iter().any(|word| return word.ends_with("-suite")))
+        .find(|request| {
+            return request
+                .args
+                .iter()
+                .any(|word| return word.ends_with("-suite"));
+        })
         .expect("suite command");
     assert!(
-        suite.args.windows(2).any(|pair| return pair == ["--partition", "hash:1/4"]),
+        suite
+            .args
+            .windows(2)
+            .any(|pair| return pair == ["--partition", "hash:1/4"]),
         "{:?}",
         suite.args
     );
@@ -328,6 +338,8 @@ fn program_starts_no_test_when_the_image_does_not_say_its_git() {
     };
     let environment = GateProgramEnvironment {
         image_tag: None,
+        suite_partition: None,
+        suite_test_list_file: None,
     };
     let mut console = RecordingConsole::new(step_clock(), 0);
     let refusal = run_the_gate_program(

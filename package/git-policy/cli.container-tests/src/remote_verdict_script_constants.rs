@@ -17,6 +17,9 @@ pub const RENTED_GATE_CHECKS_LOG: &str = "/home/ubuntu/git-policy-cli-rented/ren
 pub const RENTED_GATE_TIMELINE: &str = "/home/ubuntu/git-policy-cli-rented/rented-timeline.log";
 /// One memory and container sample per second.
 pub const RENTED_GATE_SAMPLES_FILE: &str = "/home/ubuntu/git-policy-cli-rented/rented-samples.txt";
+/// The full test list each gate share writes for the last check.
+pub const RENTED_GATE_TEST_LIST: &str =
+    "/home/ubuntu/git-policy-cli-rented/rented-gate-test-list.txt";
 /// Archive name pushed into the machine's shared folder.
 pub const GATE_SNAPSHOT_ARCHIVE: &str = "gate-subject.tar.gz";
 /// Mark one check's own end writes into the checks log.

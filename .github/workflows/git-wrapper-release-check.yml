@@ -1,11 +1,15 @@
 name: git-wrapper-release-check
 
-# The wrapper's release check on GitHub's own machines: one job runs the gate's container stages and controls,
-# one job runs the Rust and package checks, and one job prints the verdict from both logs.
-# Measured on GitHub's 4-processor runner in run 52276058806 (2026-12-28): the gate job took 32.1 minutes
-# (base image 101.2 s, compile 722.01 s, PID-namespace controls 613.55 s, Clippy 193.06 s, suite 386.65 s),
-# the checks job 32.1 minutes, peak memory 9732 MiB of 15983 MiB, and 99 GB of the system disk stayed free.
-# The 60-minute job limits leave room for the slower suite a green run will take.
+# The wrapper's release check on GitHub's own machines: four jobs each run the gate's stages with one
+# hash partition of the test suite, one job runs the Rust and package checks, one job checks every share
+# and merges their gate logs, and one job prints the verdict.
+# Measured in run 52660180820 (2026-12-29): the gate job took 51.1 minutes (base image 84.59 s,
+# compile 664.23 s, PID-namespace controls 632.61 s, Clippy 184.99 s, suite 1557 s) and the checks job
+# 31.8 minutes. Four shares are chosen from those times and the account's limit of 20 concurrent jobs:
+# each share repeats the 10.9-minute job setup and 12.5-minute base image and compile before its quarter
+# of the suite, about 6.8 minutes, ending near 30.9 minutes, just under the checks job. More shares cannot
+# shorten the run while checks ends last, and four shares beside checks and the share check use 6 of the
+# 20 jobs at once, leaving 14 for other runs.
 on:
   workflow_call:
     inputs:
@@ -33,12 +37,16 @@ env:
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
-  gate:
-    name: release gate stages
+  gate_shares:
+    name: release gate stages (share ${{ matrix.share }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4]
     env:
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
@@ -64,13 +72,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
-      - name: Run the gate stages
-        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program
-      - name: Keep the gate logs for seven days
+      - name: Run the gate stages for this share
+        run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program --suite-partition "hash:${{ matrix.share }}/4"
+      - name: Keep this share's logs and test list for seven days
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: git-wrapper-release-check-gate-logs
+          name: gate-share-${{ matrix.share }}
           path: |
             /home/ubuntu/git-policy-cli-rented/prepare.log
             /home/ubuntu/git-policy-cli-rented/rented-gate.log
@@ -78,16 +86,49 @@ jobs:
             /home/ubuntu/git-policy-cli-rented/rented-samples.txt
             /home/ubuntu/git-policy-cli-rented/rented-gate-base-image-build.log
             /home/ubuntu/git-policy-cli-rented/rented-timeline.log
+            /home/ubuntu/git-policy-cli-rented/rented-gate-test-list.txt
           if-no-files-found: warn
           retention-days: 7
-      - name: Keep the verdict program for the verdict job
-        if: always()
+      - name: Keep the verdict program for the check and verdict jobs
+        if: ${{ always() && matrix.share == 1 }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: git-wrapper-release-check-verdict-program
           path: package/git-policy/cli.container-tests/target/debug/run_github_release_check
           if-no-files-found: warn
           retention-days: 1
+  gate_check:
+    name: check every gate share and merge their logs
+    needs:
+      - gate_shares
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Download the verdict program
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: git-wrapper-release-check-verdict-program
+          path: verdict-program
+      - name: Make the verdict program executable
+        run: chmod +x verdict-program/run_github_release_check
+      - name: Download every gate share artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: gate-share-*
+          path: shares
+      - name: Check every share and merge the gate log
+        run: ./verdict-program/run_github_release_check check-shares --share-count 4 --shares-dir shares --gate-log gate-logs/rented-gate.log
+      - name: Keep the merged gate log for the verdict job
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: git-wrapper-release-check-gate-logs
+          path: gate-logs/rented-gate.log
+          if-no-files-found: warn
+          retention-days: 7
   checks:
     name: release checks beside the gate
     runs-on: ubuntu-latest
@@ -136,7 +177,7 @@ jobs:
   verdict:
     name: release check verdict
     needs:
-      - gate
+      - gate_check
       - checks
     if: always()
     runs-on: ubuntu-latest
@@ -169,6 +210,6 @@ jobs:
         if: always()
         env:
           COMMIT: ${{ inputs.commit || github.sha }}
-          GATE_RESULT: ${{ needs.gate.result }}
+          GATE_RESULT: ${{ needs.gate_check.result }}
           CHECKS_RESULT: ${{ needs.checks.result }}
         run: ./verdict-program/run_github_release_check verdict --gate-log gate-logs/rented-gate.log --checks-log checks-logs/rented-checks.log --commit "$COMMIT" --gate-result "$GATE_RESULT" --checks-result "$CHECKS_RESULT" --checks-deadline-seconds 3600

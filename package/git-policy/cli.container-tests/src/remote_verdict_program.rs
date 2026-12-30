@@ -52,11 +52,20 @@ use crate::remote_verdict_stages::{
     CONTROLS_STAGE,
     RunningStages,
     SUITE_STAGE,
+    StageEnd,
+    StageJob,
+    answer_of,
     never_began_line_of,
     print_ended_stage,
 };
 /// Import the deadline every container of the gate is given.
 use crate::remote_verdict_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
+/// Import the suite test list helpers of a share.
+use crate::suite_test_list::{
+    suite_list_command_words,
+    suite_test_names_from_nextest_list_json,
+    write_suite_test_list,
+};
 
 /// The folder this program's scratch folders are made in.
 pub const GATE_SCRATCH_ROOT: &str = GATE_SCRATCH_ROOT_PATH;
@@ -114,6 +123,59 @@ pub struct GateProgramEnvironment {
     /// The value of `GIT_POLICY_NATIVE_IMAGE_TAG`,
     /// absent when unset.
     pub image_tag: Option<String>,
+    /// The nextest hash partition of this share's suite,
+    /// absent when the gate runs the whole suite.
+    pub suite_partition: Option<String>,
+    /// The file this share writes its image's full test list to,
+    /// absent when the gate runs the whole suite.
+    pub suite_test_list_file: Option<String>,
+}
+
+/// A stage job that never starts its container and reports a red stage with the reason.
+fn failed_stage_job(message: String) -> StageJob {
+    return Box::new(move || {
+        return answer_of(move || return (StageEnd::NoStatus(message), Vec::new(), Vec::new()));
+    });
+}
+
+/// List the tests the prepared image's suite would run,
+/// for one share to compare later.
+fn list_suite_tests_from_image<Ops: RemoteGateProgramOperations + ?Sized>(
+    operations: &Ops,
+    bounds: &[String],
+    image: &str,
+    run_id: &str,
+) -> Result<Vec<String>, String> {
+    let mut args: Vec<String> = vec![String::from("run")];
+    args.extend(gate_container_arguments_of(run_id, "suite-list"));
+    args.extend(bounds.iter().cloned());
+    args.extend(fixture_root_arguments());
+    args.extend(suite_pwsh_arguments());
+    args.push(image.to_string());
+    args.extend(suite_list_command_words());
+    let outcome = match operations.run_command_for_answer(&ProgramCommandRequest {
+        program: String::from("podman"),
+        args,
+        deadline_milliseconds: Some(RENTED_GATE_STEP_DEADLINE_MILLISECONDS),
+        capture: true,
+        allow_failure: true,
+    }) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the test list container could not start: {}",
+                error.message()
+            ));
+        }
+    };
+    if outcome.status != Some(0) {
+        return Err(format!(
+            "the test list container ended with status {:?} and said: {}",
+            outcome.status,
+            outcome.stderr.trim()
+        ));
+    }
+    return suite_test_names_from_nextest_list_json(outcome.stdout.as_str());
 }
 
 /// The request of one container of the gate.
@@ -206,10 +268,34 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     suite_words.extend(fixture_root_arguments());
     suite_words.extend(suite_pwsh_arguments());
     suite_words.push(String::from(image));
-    stages.start(
-        SUITE_STAGE,
-        operations.container_job(container_request_of(suite_words)),
-    );
+    let suite_job: StageJob = match environment.suite_partition.as_deref() {
+        None => operations.container_job(container_request_of(suite_words)),
+        Some(partition) => {
+            let listed: Result<(), String> = match environment.suite_test_list_file.as_deref() {
+                Some(list_file) => match list_suite_tests_from_image(
+                    operations,
+                    prepared.bounds.suite.as_slice(),
+                    image,
+                    run_id.as_str(),
+                ) {
+                    Ok(names) => write_suite_test_list(list_file, names.as_slice()),
+                    Err(message) => Err(message),
+                },
+                None => Err(String::from(
+                    "a suite partition needs a test list file to write",
+                )),
+            };
+            match listed {
+                Ok(()) => {
+                    suite_words.push(String::from("--partition"));
+                    suite_words.push(partition.to_string());
+                    operations.container_job(container_request_of(suite_words))
+                }
+                Err(message) => failed_stage_job(message),
+            }
+        }
+    };
+    stages.start(SUITE_STAGE, suite_job);
     let fit: Result<(), String> = both_containers_fit(
         prepared.bounds.suite_memory.as_str(),
         prepared.bounds.clippy_memory.as_str(),

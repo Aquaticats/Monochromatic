@@ -138,12 +138,24 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::GATE_IMAGE_
     about = "Runs the rented gate program: PID-namespace controls, images, suite and Clippy.",
     disable_version_flag = true
 )]
-struct RunRemoteVerificationProgramCommand {}
+struct RunRemoteVerificationProgramCommand {
+    /// The nextest hash partition of the suite this share runs.
+    #[arg(long = "suite-partition", value_name = "EXPR")]
+    suite_partition: Option<String>,
+    /// The file this share writes its image's full test list to.
+    #[arg(long = "suite-test-list-file", value_name = "PATH")]
+    suite_test_list_file: Option<String>,
+}
 
 /// Read the environment the gate program reads.
-fn environment_of_process() -> GateProgramEnvironment {
+fn environment_of_process(
+    suite_partition: Option<String>,
+    suite_test_list_file: Option<String>,
+) -> GateProgramEnvironment {
     return GateProgramEnvironment {
         image_tag: env::var(GATE_IMAGE_TAG_VARIABLE).ok(),
+        suite_partition,
+        suite_test_list_file,
     };
 }
 
@@ -162,12 +174,13 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, RemoteVerdictError> {
             return Ok(0);
         }
     };
-    let _parsed = parsed;
+    let environment: GateProgramEnvironment =
+        environment_of_process(parsed.suite_partition, parsed.suite_test_list_file);
     let operations: SystemProgramOperations = SystemProgramOperations::new();
     let mut console: ProcessConsole = ProcessConsole;
     return run_the_gate_program(
         &operations,
-        &environment_of_process(),
+        &environment,
         crate_directory().as_path(),
         Path::new(GATE_SCRATCH_ROOT),
         &mut console,

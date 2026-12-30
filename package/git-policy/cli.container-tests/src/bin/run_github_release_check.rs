@@ -17,6 +17,8 @@ use clap::{
 use git_policy_cli_container_tests::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the shells verdict reader printed in the gate job log.
 use git_policy_cli_container_tests::gate_shells_record::shells_verdict_lines_of;
+/// Import the checker that compares the gate shares and writes their one gate log.
+use git_policy_cli_container_tests::github_release_check_shares::write_checked_shares;
 /// Import the gate final-status,
 /// exit-marker,
 /// answer and verdict helpers.
@@ -31,7 +33,7 @@ use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::GATE_PRE
 /// Import the script builders for the gate and checks jobs on a runner.
 use git_policy_cli_container_tests::remote_prepare_gate_runner_scripts::{
     checks_script_on_a_runner_of,
-    gate_script_on_a_runner_of,
+    gate_script_on_a_runner_with_suite_partition_of,
 };
 /// Import the pins and runner preparation script builder.
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
@@ -104,9 +106,25 @@ enum GithubSubcommand {
         /// The prepared copy of the gate program.
         #[arg(long = "ready-program")]
         ready_program: String,
+        /// The nextest hash partition this share runs,
+        /// absent for the whole suite.
+        #[arg(long = "suite-partition", value_name = "EXPR")]
+        suite_partition: Option<String>,
         /// The ordinary account the machine runs commands as.
         #[arg(long = "account", default_value = "runner")]
         account: String,
+    },
+    /// Check every gate share and merge their logs into one gate log.
+    CheckShares {
+        /// How many shares the run started.
+        #[arg(long = "share-count")]
+        share_count: usize,
+        /// The folder the downloaded share artifacts stand in.
+        #[arg(long = "shares-dir")]
+        shares_dir: String,
+        /// The merged gate log path to write.
+        #[arg(long = "gate-log")]
+        gate_log: String,
     },
     /// Run the Rust and package checks beside the gate.
     Checks {
@@ -248,10 +266,14 @@ fn run_command(command: GithubSubcommand) -> i32 {
         }
         GithubSubcommand::Gate {
             ready_program,
+            suite_partition,
             account,
         } => {
-            let script: String =
-                gate_script_on_a_runner_of(Some(ready_program.as_str()), account.as_str());
+            let script: String = gate_script_on_a_runner_with_suite_partition_of(
+                Some(ready_program.as_str()),
+                account.as_str(),
+                suite_partition.as_deref(),
+            );
             let script_status: i32 = run_shell_script(
                 script.as_str(),
                 format!("{RENTED_MACHINE_ROOT}/github-release-gate.sh").as_str(),
@@ -265,6 +287,13 @@ fn run_command(command: GithubSubcommand) -> i32 {
             }
             print_gate_report();
             return final_status;
+        }
+        GithubSubcommand::CheckShares {
+            share_count,
+            shares_dir,
+            gate_log,
+        } => {
+            return write_checked_shares(share_count, shares_dir.as_str(), gate_log.as_str());
         }
         GithubSubcommand::Checks {
             commit,

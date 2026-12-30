@@ -72,6 +72,9 @@ pub struct FakeProgram {
     pub bounds: ProgramContainerBounds,
     /// What the test image's `git --version` answers.
     pub git_answer: ProgramCommandOutcome,
+    /// What the test image's `cargo nextest list` answers,
+    /// a stand-in for a two-test image.
+    pub suite_list_answer: ProgramCommandOutcome,
     /// The Git questions asked.
     pub git_questions: RefCell<Vec<ProgramCommandRequest>>,
     /// Replaces the default stages,
@@ -100,6 +103,14 @@ impl Default for FakeProgram {
                 status: Some(0),
                 signal: None,
                 stdout: String::from("git version 2.56.1\n"),
+                stderr: String::new(),
+            },
+            suite_list_answer: ProgramCommandOutcome {
+                status: Some(0),
+                signal: None,
+                stdout: String::from(
+                    "{\"rust-suites\":{\"a\":{\"testcases\":{\"alpha::one\":{\"ignored\":false,\"filter-match\":{\"status\":\"matches\"}},\"beta::two\":{\"ignored\":false,\"filter-match\":{\"status\":\"matches\"}}}}}}",
+                ),
                 stderr: String::new(),
             },
             git_questions: RefCell::new(Vec::new()),
@@ -303,6 +314,14 @@ impl RemoteGateProgramOperations for FakeProgram {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
+        let is_list: bool = request.args.iter().any(|word| return word == "list");
+        if is_list {
+            self.calls
+                .borrow_mut()
+                .order
+                .push(String::from("suite-list-question"));
+            return Ok(self.suite_list_answer.clone());
+        }
         self.calls
             .borrow_mut()
             .order

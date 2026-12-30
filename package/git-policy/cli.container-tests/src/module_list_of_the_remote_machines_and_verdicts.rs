@@ -67,6 +67,15 @@ pub mod remote_prepare_gate_runner_scripts;
 #[path = "github_release_check_verdict.rs"]
 pub mod github_release_check_verdict;
 
+/// The last check over the GitHub release check's gate shares and the one gate log it makes.
+#[path = "github_release_check_shares.rs"]
+pub mod github_release_check_shares;
+
+/// The list of tests a gate suite runs,
+/// read from nextest JSON and kept in a file.
+#[path = "suite_test_list.rs"]
+pub mod suite_test_list;
+
 /// The locked tool releases read from chromapm.lock.json.
 #[path = "remote_prepare_machine_pins.rs"]
 pub mod remote_prepare_machine_pins;
