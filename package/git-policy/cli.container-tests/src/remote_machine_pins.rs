@@ -289,6 +289,75 @@ fn artifact_of(
     });
 }
 
+/// What:
+///  `fn tool_artifact_in_lock_text` reads one tool's release and platform archive from lockfile text.
+/// Why:
+///  the container images read the same lock row shape the rented machine reads,
+///  and a lock missing a field refuses with the sentence its caller names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function toolArtifactInLockText({ text, lockPath, row, platform, absent }): RentedMachinePinArtifact { ... }
+/// ```
+pub fn tool_artifact_in_lock_text(
+    text: &str,
+    lock_path_text: &str,
+    row: &str,
+    platform: &str,
+    absent_sentence: &str,
+) -> Result<RentedMachinePinArtifact, PinsFailure> {
+    let lock: Value = match serde_json::from_str(text) {
+        Ok(value) => value,
+        Err(error) => {
+            return Err(PinsFailure::Refusal(RentedMachineError::new(format!(
+                "{lock_path_text} is not JSON ({}), so the locked releases cannot be read",
+                node_parse_error(text, &error)
+            ))));
+        }
+    };
+    let release_row: String = format!("tools.{row}");
+    let artifact_row: String = format!("tools.{row}.artifacts.{platform}");
+    let mut release_names: Vec<&str> = release_row.split('.').collect();
+    release_names.push("version");
+    let mut url_names: Vec<&str> = artifact_row.split('.').collect();
+    url_names.push("url");
+    let mut sha256_names: Vec<&str> = artifact_row.split('.').collect();
+    sha256_names.push("sha256");
+    let (Some(release), Some(tarball_url), Some(tarball_sha256)) = (
+        non_empty_text_at(&lock, release_names.as_slice()),
+        non_empty_text_at(&lock, url_names.as_slice()),
+        non_empty_text_at(&lock, sha256_names.as_slice()),
+    ) else {
+        return Err(PinsFailure::Refusal(RentedMachineError::new(String::from(
+            absent_sentence,
+        ))));
+    };
+    return Ok(RentedMachinePinArtifact {
+        release,
+        tarball_url,
+        tarball_sha256,
+    });
+}
+
+/// What:
+///  `fn non_empty_text_at` reads one non-empty string field from a parsed lock value.
+/// Why:
+///  a missing or empty field means the lock has no value the image can use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nonEmptyTextAt(lock, names): string | undefined { ... }
+/// ```
+fn non_empty_text_at(
+    lock: &Value,
+    names: &[&str],
+) -> Option<String> {
+    match walk(lock, names) {
+        Some(Value::String(text)) if !text.is_empty() => return Some(text.clone()),
+        _other => return None,
+    }
+}
+
 /// Read the pinned releases from one lockfile path.
 pub fn rented_machine_pins(lock_path: Option<&str>) -> Result<RentedMachinePins, PinsFailure> {
     let lock_path_text: String = match lock_path {

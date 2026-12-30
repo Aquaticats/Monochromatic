@@ -56,10 +56,10 @@ use git_policy_cli_container_tests::gate_proof::{
 };
 use git_policy_cli_container_tests::remote_verdict_memory::both_containers_fit;
 use git_policy_cli_container_tests::source_snapshot_nextest::{
-    NEXTEST_SHA256,
     NextestArchiveSource,
     NextestFetchResponse,
-    nextest_url,
+    NextestRelease,
+    nextest_release_for_working_directory,
 };
 use serde_json::Value;
 use std::fs;
@@ -229,25 +229,30 @@ fn capture_limit_boundary_and_overflow_flag() {
 }
 
 /// Answers every request with one prepared response.
-struct PreparedArchive(NextestFetchResponse);
+struct PreparedArchive {
+    expected_url: String,
+    response: NextestFetchResponse,
+}
 
 impl NextestArchiveSource for PreparedArchive {
     fn fetch(
         &self,
         url: &str,
     ) -> Result<NextestFetchResponse, String> {
-        assert_eq!(url, nextest_url());
-        return Ok(self.0.clone());
+        assert_eq!(url, self.expected_url.as_str());
+        return Ok(self.response.clone());
     }
 }
 
 /// Copies with an empty cache and the prepared answer,
-/// checks that nothing was cached and returns the refusal.
+/// checks that nothing was cached and returns the refusal with the project's release.
 fn refused_download(
     label: &str,
     response: NextestFetchResponse,
-) -> FuzzCommandError {
+) -> (FuzzCommandError, NextestRelease) {
     let project = make_project(label);
+    let release = nextest_release_for_working_directory(project.source.as_path())
+        .expect("the project lock names the nextest release");
     let environment = environment_for(&project, &Value::Null);
     let mut output = BufferedOutput::default();
     let mut runtime = FuzzCommandRuntime {
@@ -257,7 +262,10 @@ fn refused_download(
     };
     let context = project.root.join("context");
     std::fs::create_dir_all(&context).expect("context exists");
-    let source = PreparedArchive(response);
+    let source = PreparedArchive {
+        expected_url: release.url.clone(),
+        response,
+    };
     let refusal = VerifiedNextestSnapshot {
         source: &source,
     }
@@ -269,12 +277,12 @@ fn refused_download(
         0,
         "an unchecked archive must not stay in the cache"
     );
-    return refusal;
+    return (refusal, release);
 }
 
 #[test]
 fn nextest_download_with_a_refused_status_names_the_address_and_status() {
-    let error = refused_download(
+    let (error, release) = refused_download(
         "nextest-status",
         NextestFetchResponse {
             ok: false,
@@ -285,13 +293,13 @@ fn nextest_download_with_a_refused_status_names_the_address_and_status() {
     assert_eq!(error.name(), "NativeVerificationError");
     assert_eq!(
         error.message(),
-        format!("Downloading {} failed with status 503.", nextest_url())
+        format!("Downloading {} failed with status 503.", release.url)
     );
 }
 
 #[test]
 fn nextest_download_with_another_digest_is_refused_before_extraction() {
-    let error = refused_download(
+    let (error, release) = refused_download(
         "nextest-digest",
         NextestFetchResponse {
             ok: true,
@@ -301,11 +309,56 @@ fn nextest_download_with_another_digest_is_refused_before_extraction() {
     );
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(
-        error
-            .message()
-            .ends_with(format!("not the pinned {NEXTEST_SHA256}; nothing was extracted.").as_str()),
+        error.message().ends_with(
+            format!("not the pinned {}; nothing was extracted.", release.sha256).as_str()
+        ),
         "{}",
         error.message()
+    );
+}
+
+struct RefusedStatusSource;
+
+impl NextestArchiveSource for RefusedStatusSource {
+    fn fetch(
+        &self,
+        _url: &str,
+    ) -> Result<NextestFetchResponse, String> {
+        return Ok(NextestFetchResponse {
+            ok: false,
+            status: 503,
+            bytes: Vec::new(),
+        });
+    }
+}
+
+#[test]
+fn verified_nextest_snapshot_reads_the_lock_of_its_checkout() {
+    let project = make_project("verified-nextest-lock");
+    let url: &str = "https://example.invalid/cargo-nextest-9.8.7-musl.tar.gz";
+    let lock_text: String = format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"9.8.7\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"fixture-sha256\"}}}}}}}}}}"
+    );
+    std::fs::write(project.root.join("chromapm.lock.json"), lock_text)
+        .expect("project lock is written");
+    let environment = environment_for(&project, &Value::Null);
+    let mut output = BufferedOutput::default();
+    let mut runtime = FuzzCommandRuntime {
+        environment: &environment,
+        working_directory: project.source.as_path(),
+        output: &mut output,
+    };
+    let context = project.root.join("context");
+    std::fs::create_dir_all(&context).expect("context exists");
+    let error = VerifiedNextestSnapshot {
+        source: &RefusedStatusSource,
+    }
+    .copy_nextest(&mut runtime, context.as_path())
+    .expect_err("the refused status is an error");
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert_eq!(
+        error.message(),
+        format!("Downloading {url} failed with status 503.")
     );
 }
 

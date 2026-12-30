@@ -11,12 +11,12 @@
 //! ```
 
 use git_policy_cli_container_tests::source_snapshot_nextest::{
-    NEXTEST_VERSION,
     NextestArchiveSource,
     NextestFetchResponse,
     copy_nextest_with_tar,
     extract_nextest_archive,
     nextest_copy_lines,
+    nextest_release_from_lock_text,
 };
 use git_policy_cli_container_tests::source_snapshot_vendor::{
     VendorOptions,
@@ -57,6 +57,28 @@ fn named_case<'a>(
         }
     }
     panic!("fixture case {name} exists");
+}
+
+/// Build a lock with the recorded cargo-nextest row for replaying the captured files.
+fn recorded_nextest_lock_text(fixture: &Value) -> String {
+    let version: String = string(field(fixture, "nextestVersion"));
+    let checksum_case: &Value = named_case(fixture, "checksum-mismatch-refusal");
+    let message: &str = checksum_case["outcome"]["error"]["message"]
+        .as_str()
+        .expect("checksum mismatch message is text");
+    let checksum: &str = message
+        .split("not the pinned ")
+        .nth(1)
+        .expect("checksum mismatch message names the pinned digest")
+        .split(';')
+        .next()
+        .expect("checksum ends before the semicolon");
+    let url: String = format!(
+        "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{version}/cargo-nextest-{version}-x86_64-unknown-linux-musl.tar.gz"
+    );
+    return format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"{version}\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"{checksum}\"}}}}}}}}}}"
+    );
 }
 
 fn mapping_for(vendor: &Path) -> String {
@@ -213,7 +235,10 @@ impl NextestArchiveSource for FakeSource {
 #[test]
 fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
     let fixture: Value = read_fixture("nextest.json");
-    assert_eq!(NEXTEST_VERSION, string(field(&fixture, "nextestVersion")));
+    let recorded_lock: String = recorded_nextest_lock_text(&fixture);
+    let release = nextest_release_from_lock_text(recorded_lock.as_str(), "chromapm.lock.json")
+        .expect("the recorded lock names the nextest release");
+    assert_eq!(release.version, string(field(&fixture, "nextestVersion")));
     assert_eq!(strings(field(&fixture, "copyLines")), nextest_copy_lines());
     let behaviors: [(&str, FakeFetch, Option<(&str, u32)>); 4] = [
         ("download-status-refusal", FakeFetch::Status(503), None),
@@ -233,11 +258,16 @@ fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
         let case: &Value = named_case(&fixture, name);
         let scratch = scratch_dir("source-snapshot-nextest-");
         let root: PathBuf = scratch.path().to_path_buf();
+        write_mode(
+            &root.join("chromapm.lock.json"),
+            recorded_lock.as_str(),
+            0o644,
+        );
         if let Some((text, mode)) = cached {
             let cache: PathBuf = root.join("target/verification/nextest-cache");
             mkdir_mode(&cache, 0o755);
             write_mode(
-                &cache.join(format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz")),
+                &cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version)),
                 text,
                 mode,
             );
@@ -291,4 +321,108 @@ fn nextest_archive_extraction_places_the_runner_name() {
         std::fs::read_to_string(context.join("cargo-nextest")).expect("extracted file is readable"),
         "#!/bin/sh\n"
     );
+}
+
+struct LockAddressSource {
+    expected_url: String,
+    bytes: Vec<u8>,
+}
+
+impl NextestArchiveSource for LockAddressSource {
+    fn fetch(
+        &self,
+        url: &str,
+    ) -> Result<NextestFetchResponse, String> {
+        if url != self.expected_url.as_str() {
+            return Err(format!("asked {url}, not the lock's address"));
+        }
+        return Ok(NextestFetchResponse {
+            ok: true,
+            status: 200,
+            bytes: self.bytes.clone(),
+        });
+    }
+}
+
+struct RefusingSource;
+
+impl NextestArchiveSource for RefusingSource {
+    fn fetch(
+        &self,
+        _url: &str,
+    ) -> Result<NextestFetchResponse, String> {
+        return Err(String::from(
+            "the download must not start without the lock row",
+        ));
+    }
+}
+
+#[test]
+fn nextest_lock_release_address_and_checksum_drive_the_download() {
+    let scratch = scratch_dir("source-snapshot-nextest-lock-");
+    let root: PathBuf = scratch.path().to_path_buf();
+    let bytes: Vec<u8> = b"locked release archive bytes".to_vec();
+    let checksum: String =
+        git_policy_cli_container_tests::container_image_sha256::sha256_hex(bytes.as_slice());
+    let url: &str = "https://example.invalid/cargo-nextest-9.8.7-musl.tar.gz";
+    let lock_text: String = format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"9.8.7\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"{checksum}\"}}}}}}}}}}"
+    );
+    write_mode(&root.join("chromapm.lock.json"), lock_text.as_str(), 0o644);
+    let source = LockAddressSource {
+        expected_url: String::from(url),
+        bytes: bytes.clone(),
+    };
+    let result = copy_nextest_with_tar(
+        root.join("context").as_path(),
+        root.as_path(),
+        &source,
+        Path::new("true"),
+    );
+    assert!(result.is_ok(), "the lock supplies the download: {result:?}");
+    let archive: PathBuf = root
+        .join("target/verification/nextest-cache")
+        .join("cargo-nextest-9.8.7-musl.tar.gz");
+    assert_eq!(
+        std::fs::read(archive).expect("the cache holds the verified archive"),
+        bytes
+    );
+}
+
+#[test]
+fn nextest_lock_missing_row_names_the_lock_row_and_update_command() {
+    let locks: [(&str, &str); 2] = [
+        ("no nextest row", "{\"tools\":{}}"),
+        (
+            "no musl artifact row",
+            "{\"tools\":{\"cargo:cargo-nextest\":{\"version\":\"9.8.7\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/other.tar.gz\",\"sha256\":\"abc\"}}}}}",
+        ),
+    ];
+    for (label, lock_text) in locks {
+        let scratch = scratch_dir("source-snapshot-nextest-lock-missing-");
+        let root: PathBuf = scratch.path().to_path_buf();
+        let lock_path: PathBuf = root.join("chromapm.lock.json");
+        write_mode(&lock_path, lock_text, 0o644);
+        let result = copy_nextest_with_tar(
+            root.join("context").as_path(),
+            root.as_path(),
+            &RefusingSource,
+            Path::new("true"),
+        );
+        let error = result.expect_err("a lock without the row is refused");
+        let message: String = error.to_string();
+        assert!(
+            message.contains(path_text(&lock_path).as_str()),
+            "{label}: {message}"
+        );
+        assert!(
+            message.contains("cargo:cargo-nextest"),
+            "{label}: {message}"
+        );
+        assert!(message.contains("linux-x64-musl"), "{label}: {message}");
+        assert!(
+            message.contains("pants --no-pantsd run //:chromapm.update"),
+            "{label}: {message}"
+        );
+    }
 }
