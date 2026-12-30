@@ -115,7 +115,7 @@ async function resolveGlob({
 
   if (verbose) {
     console.error(
-      `[task-depends] ${position} glob "${pattern}" matched ${files.length} files`,
+      `[task-depends] ${position} glob "${pattern}" matched ${files.length} ${(files.length === 1) ? 'file' : 'files'}`,
     );
   }
 
