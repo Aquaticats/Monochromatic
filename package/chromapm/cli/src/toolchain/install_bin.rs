@@ -83,13 +83,19 @@ pub fn release_tag_url(artifact_url: &str) -> Result<String, ToolchainError> {
     if segments.len() < 6 || segments[2] != "releases" || segments[3] != "download" {
         return Err(release_refusal(artifact_url));
     }
-    let (owner, repo, tag) = (segments[0], segments[1], segments[4]);
+    // The tag is everything between `download` and the asset: a tag such as `cli/v1.9.4` holds a slash of its own,
+    // and GitHub writes it unescaped in the addresses of its assets.
+    let (owner, repo, tag) = (
+        segments[0],
+        segments[1],
+        segments[4..segments.len() - 1].join("/"),
+    );
     if owner.is_empty() || repo.is_empty() || tag.is_empty() {
         return Err(release_refusal(artifact_url));
     }
     return Ok(format!(
         "{GITHUB_PREFIX}{owner}/{repo}/releases/tag/{}",
-        percent_decode(tag)
+        percent_decode(&tag)
     ));
 }
 

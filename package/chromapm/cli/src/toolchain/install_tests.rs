@@ -851,6 +851,14 @@ fn release_tag_urls_are_derived_from_github_asset_urls_only() {
             .expect("derived"),
         "https://github.com/adoptium/t/releases/tag/jdk-21.0.13+9"
     );
+    // The address GitHub's API gives for an asset of the release `cli/v1.9.4`: the slash of the tag stands as it is.
+    assert_eq!(
+        release_tag_url(
+            "https://github.com/biomejs/biome/releases/download/cli/v1.9.4/biome-linux-x64"
+        )
+        .expect("derived"),
+        "https://github.com/biomejs/biome/releases/tag/cli/v1.9.4"
+    );
     for bad in [
         "https://example.com/o/r/releases/download/v1/a",
         "https://github.com/o/r/releases/latest",
