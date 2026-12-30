@@ -34,7 +34,7 @@ import {
 //region Constants
 
 /**
- The removal-lineage library arm names, copied from `package/git-policy/cli.e2e/fixtures/guest-removal-lineage/arms.json`, `table` (captureRevision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`).
+ The removal-lineage library arm names the archive list and the workflow select.
  */
 const REMOVAL_LINEAGE_ARM_NAMES: readonly string[] = [
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms',
@@ -43,6 +43,13 @@ const REMOVAL_LINEAGE_ARM_NAMES: readonly string[] = [
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
   'removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
   'removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
+  'the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::guest_tests::the_propagation_guest_arm_tests',
+  'the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::origin_verdict::live_tests::the_deferred_origin_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms_release::the_forced_act_guest_arm_release_tests',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_budget_splits_the_set_across_requests',
 ];
 
 /**
@@ -122,6 +129,30 @@ const REMOVAL_LINEAGE_ENVIRONMENT_WORDS: readonly string[] = [
   'CLI_GIT_ZFS_REMOVAL_FINISH_POOL=zfsstep16finish',
   'CLI_GIT_ZFS_REMOVAL_FINISH_PREFIX=/opt/openzfs-2.4.4',
   'CLI_GIT_ZFS_REMOVAL_FINISH_ROOT=/var/lib/zfs-step-16-finish-fixture',
+  'CLI_GIT_ZFS_PROPAGATION_GUEST=a-guest',
+  'CLI_GIT_ZFS_PROPAGATION_POOL=zfsstep18propagation',
+  'CLI_GIT_ZFS_PROPAGATION_CHECKOUT=/var/lib/zfs-step-18-propagation-fixture/checkout',
+  'CLI_GIT_ZFS_PROPAGATION_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=a-guest',
+  'CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep18deferredorigin',
+  'CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-18-deferred-origin-fixture',
+  'CLI_GIT_ZFS_FORCED_ACT_GUEST=a-guest',
+  'CLI_GIT_ZFS_FORCED_ACT_POOL=zfsstep18forcedactmain',
+  'CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/zfs-step-18-forced-act-main-fixture',
+  'CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST=a-guest',
+  'CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL=zfsstep18forcedactrelease',
+  'CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_FORCED_ACT_RELEASE_ROOT=/var/lib/zfs-step-18-forced-act-release-fixture',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST=a-guest',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN=/opt/openzfs-2.4.4/sbin',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_POOL=zfsstep16onerequest',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_ROOT=/var/lib/zfs-step-16-one-request-fixture',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_POOL=zfsstep16ahold',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_ROOT=/var/lib/zfs-step-16-a-hold-fixture',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_POOL=zfsstep16abudget',
+  'MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_ROOT=/var/lib/zfs-step-16-a-budget-fixture',
 ];
 
 //endregion Constants
@@ -170,9 +201,9 @@ function ordinaryPlanHoldsRemovalArms(): boolean {
 }
 
 /**
- Whether a suite-only word naming one removal-lineage arm selects only that arm for its share.
+ Whether a suite-only word naming any removal-lineage arm selects only that arm for its share.
 
- @returns whether the narrowed plan holds one arm in one share
+ @returns whether the narrowed plan holds that one arm in one share
 
  @example
  ```ts
@@ -180,41 +211,39 @@ function ordinaryPlanHoldsRemovalArms(): boolean {
  ```
  */
 function suiteOnlyWordSelectsOneRemovalArm(): boolean {
-  /**
-   The one removal-lineage arm the word names.
-   */
-  const named = REMOVAL_LINEAGE_ARM_NAMES.find(function resumeArm(name: string,): boolean {
-    return name.endsWith('::the_removal_resume_guest_arms',);
+  return REMOVAL_LINEAGE_ARM_NAMES.every(function eachArm(named: string,): boolean {
+    /**
+     The short function name the suite-only word spells.
+     */
+    const word = named.slice(named.lastIndexOf('::',) + 2,);
+    /**
+     The narrowed plan, with the joined switch the workflow sets for a non-empty word.
+     */
+    const plan = addSuitePlanOf({
+      listJson: REMOVAL_LINEAGE_LIST,
+      suiteOnly: word,
+      includeJoined: true,
+    },);
+    /**
+     The one share of the narrowed plan.
+     */
+    const [share,] = plan.shares;
+    if (share === undefined)
+      return false;
+    if (plan.names
+      .length
+      !== 1)
+      return false;
+    if (plan.names[0] !== named)
+      return false;
+    if (share.module !== REMOVAL_LINEAGE_ARM_MODULE)
+      return false;
+    if (share.names
+      .length
+      !== 1)
+      return false;
+    return share.names[0] === named;
   },);
-  if (named === undefined)
-    return false;
-  /**
-   The narrowed plan, with the joined switch the workflow sets for a non-empty word.
-   */
-  const plan = addSuitePlanOf({
-    listJson: REMOVAL_LINEAGE_LIST,
-    suiteOnly: 'the_removal_resume_guest_arms',
-    includeJoined: true,
-  },);
-  /**
-   The one share of the narrowed plan.
-   */
-  const [share,] = plan.shares;
-  if (share === undefined)
-    return false;
-  if (plan.names
-    .length
-    !== 1)
-    return false;
-  if (plan.names[0] !== named)
-    return false;
-  if (share.module !== REMOVAL_LINEAGE_ARM_MODULE)
-    return false;
-  if (share.names
-    .length
-    !== 1)
-    return false;
-  return share.names[0] === named;
 }
 
 /**
@@ -303,6 +332,62 @@ function environmentCarriesRemovalArms(): boolean {
 }
 
 /**
+ Whether each removal-lineage arm gets a pool and a folder of its own.
+
+ @returns whether the share names a distinct pool and folder for every arm
+
+ @example
+ ```ts
+ eachArmHasItsOwnPoolAndFolder(); // true
+ ```
+ */
+function eachArmHasItsOwnPoolAndFolder(): boolean {
+  /**
+   The environment assignments the removal-lineage share receives.
+   */
+  const words = joinedModuleEnvironmentWords({
+    module: REMOVAL_LINEAGE_ARM_MODULE,
+    hostname: 'a-guest',
+    sbin: '/opt/openzfs-2.4.4/sbin',
+  },);
+  /**
+   The pool and folder values keyed by their variable names.
+   */
+  const values = new Map<string, string>();
+  for (const word of words) {
+    /**
+     Where the variable name ends and its value starts.
+     */
+    const equals = word.indexOf('=',);
+    values.set(word.slice(0, equals,), word.slice(equals + 1,),);
+  }
+  /**
+   The pool values of every arm.
+   */
+  const pools = [...values.entries(),]
+    .filter(function poolOf([name,]: readonly [string, string],): boolean {
+      return name.endsWith('_POOL',);
+    },)
+    .map(function valueOf([, value,]: readonly [string, string],): string {
+      return value;
+    },);
+  /**
+   The folder values of every arm.
+   */
+  const folders = [...values.entries(),]
+    .filter(function folderOf([name,]: readonly [string, string],): boolean {
+      return name.endsWith('_ROOT',) || name.endsWith('_CHECKOUT',);
+    },)
+    .map(function valueOf([, value,]: readonly [string, string],): string {
+      return value;
+    },);
+  return (pools.length === REMOVAL_LINEAGE_ARM_NAMES.length)
+    && (folders.length === REMOVAL_LINEAGE_ARM_NAMES.length)
+    && (new Set(pools,).size === pools.length)
+    && (new Set(folders,).size === folders.length);
+}
+
+/**
  Whether the log reader and merge read a library suite row and fail an arm that printed SKIPPED.
 
  @returns whether the library row names its arm and a skipped arm fails
@@ -369,7 +454,7 @@ export async function holdTheRemovalLineageArmClaims({
     holds: ordinaryPlanHoldsRemovalArms(),
   },);
   hold({
-    claim: 'a suite-only word naming one removal-lineage arm selects only that arm for its share',
+    claim: 'a suite-only word naming any removal-lineage arm selects only that arm for its share',
     holds: suiteOnlyWordSelectsOneRemovalArm(),
   },);
   hold({
@@ -383,6 +468,10 @@ export async function holdTheRemovalLineageArmClaims({
   hold({
     claim: 'the removal-lineage share is given the guest, pool, prefix and root of every removal-lineage arm',
     holds: environmentCarriesRemovalArms(),
+  },);
+  hold({
+    claim: 'each removal-lineage arm gets a pool and a folder no other arm names',
+    holds: eachArmHasItsOwnPoolAndFolder(),
   },);
   hold({
     claim: 'a library suite result row names its arm and an arm that printed SKIPPED is failed',
