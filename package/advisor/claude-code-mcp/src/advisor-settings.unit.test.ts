@@ -620,8 +620,7 @@ await describe({
               + `const options = ${JSON.stringify(options,)};\n`
               + 'const first = await readAdvisorSettings(options);\n'
               + 'const second = await readAdvisorSettings(options);\n'
-              + 'process.stdout.write(JSON.stringify({ first, second }));\n'
-              + 'await new Promise((resolve) => setTimeout(resolve, 100));\n';
+              + 'process.stdout.write(JSON.stringify({ first, second }));\n';
             /**
              Child process running the two settings reads.
              */

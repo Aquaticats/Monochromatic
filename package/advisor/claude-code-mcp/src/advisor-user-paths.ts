@@ -1,11 +1,8 @@
 /**
  Paths of the Claude Code advisor server's files in the owner's folders.
 
- Settings live in the tool's configuration folder and the call ledger in its
- state folder, both inside `monochromatic-dev/advisor`, as
- `@monochromatic-dev/fs-path-tool-folders` resolves them for the running system.
- An absolute XDG folder still takes the place of the default one on Linux and
- macOS, and only an absolute XDG folder does so on Windows.
+ The settings lie in the configuration folder and the call ledger in the state folder that
+ `@monochromatic-dev/fs-path-tool-folders` gives for the tool `advisor`.
 
  @module
  */
@@ -16,48 +13,25 @@ import {
   posix,
   win32,
 } from 'node:path';
-import {
-  type ToolFolders,
-  toolFolders,
-} from '@monochromatic-dev/fs-path-tool-folders/ts';
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
-
-//region Constants
+import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
 
 /**
- Vendor folder under the owner's configuration and state folders.
- */
-const VENDOR_FOLDER_NAME = 'monochromatic-dev';
-
-/**
- Server folder inside the vendor folder.
+ Name of the advisor's own folder.
  */
 const ADVISOR_FOLDER_NAME = 'advisor';
 
 /**
- Settings file name inside the server folder.
+ Settings file name in the configuration folder.
  */
 const SETTINGS_FILE_NAME = 'claude-code.jsonc';
 
 /**
- Call ledger file name inside the server folder.
+ Ledger file name in the state folder.
  */
 const LEDGER_FILE_NAME = 'calls.jsonl';
 
 /**
- Folder below the home folder the earlier Windows location kept settings in.
- */
-const LEGACY_CONFIG_FOLDER = '.config';
-
-//endregion Constants
-
-//region Types
-
-/**
- Sources for the owner's home and configuration folder overrides.
-
- Both default to the running process so callers normally pass nothing, while
- tests pass a disposable home and an empty environment.
+ What decides where the advisor's files lie, so tests name every system without reading the real one.
  */
 export type AdvisorUserPathOptions = {
   /**
@@ -65,138 +39,30 @@ export type AdvisorUserPathOptions = {
    */
   readonly home?: string;
   /**
-   Environment holding the folder overrides, defaulting to the process environment.
+   Environment holding the folder variables, defaulting to the process environment.
    */
   readonly environment?: Readonly<NodeJS.ProcessEnv>;
   /**
-   System whose folder rules apply, defaulting to the running process's system.
+   System whose folders apply, defaulting to the running one.
    */
   readonly platform?: NodeJS.Platform;
 };
 
-//endregion Types
-
-//region Helpers
-
 /**
- Keeps only the absolute XDG overrides on Linux and macOS, matching the rule
- this package used before it shared the folder resolution.
+ Path functions of the system whose folders apply.
 
- Windows keeps every value so the shared resolver applies its own absolute rule.
+ @param platform - system whose folders apply
 
- @param platform - system deciding the folder rules
-
- @param environment - environment holding XDG overrides
-
- @returns environment with non-absolute non-Windows XDG overrides removed
+ @returns functions that join with that system's separator
 
  @example
  ```ts
- environmentWithUsableXdgOverrides({ platform: 'linux', environment: { XDG_CONFIG_HOME: 'relative' } });
+ pathsOf({ platform: 'win32', }).join('C:\\a', 'b',); // 'C:\\a\\b'
  ```
  */
-function environmentWithUsableXdgOverrides(
-  {
-    platform,
-    environment,
-  }: {
-    readonly platform: NodeJS.Platform;
-    readonly environment: Readonly<NodeJS.ProcessEnv>;
-  },
-): Readonly<NodeJS.ProcessEnv> {
-  if (platform === 'win32')
-    return environment;
-  /**
-   Configured XDG configuration folder, when it is absolute.
-   */
-  const config = environment.XDG_CONFIG_HOME;
-  /**
-   Configured XDG state folder, when it is absolute.
-   */
-  const state = environment.XDG_STATE_HOME;
-  return {
-    ...((config !== undefined) && posix.isAbsolute(config,) ? { XDG_CONFIG_HOME: config, } : {}),
-    ...((state !== undefined) && posix.isAbsolute(state,) ? { XDG_STATE_HOME: state, } : {}),
-  };
+function pathsOf({ platform = process.platform, }: AdvisorUserPathOptions,): typeof posix {
+  return platform === 'win32' ? win32 : posix;
 }
-
-/**
- Resolves the advisor's folders through the shared tool-folder rule.
-
- @param options - owner's home folder, environment and system overrides
-
- @returns the advisor's four folders
-
- @example
- ```ts
- advisorFolders({ home: '/home/owner', environment: {}, platform: 'linux' });
- ```
- */
-function advisorFolders(options: AdvisorUserPathOptions,): ToolFolders {
-  /**
-   Owner's home folder, defaulting to the runtime's home folder.
-   */
-  const home = options.home ?? homedir();
-  /**
-   Environment holding the folder overrides, defaulting to the process environment.
-   */
-  const environment = options.environment ?? process.env;
-  /**
-   System whose folder rules apply, defaulting to the running process's system.
-   */
-  const platform = options.platform ?? process.platform;
-  return toolFolders({
-    tool: ADVISOR_FOLDER_NAME,
-    platform,
-    environment: environmentWithUsableXdgOverrides({
-      platform,
-      environment,
-    },),
-    home,
-  },);
-}
-
-/**
- Joins one file name inside a folder using the separator of the given system.
-
- @param folder - folder holding the file
-
- @param fileName - file name inside the folder
-
- @param platform - system deciding the separator
-
- @returns path of the file inside the folder
-
- @example
- ```ts
- fileInsideFolder({ folder: 'C:\\Users\\example\\AppData\\Roaming', fileName: 'claude-code.jsonc', platform: 'win32' });
- ```
- */
-function fileInsideFolder(
-  {
-    folder,
-    fileName,
-    platform,
-  }: {
-    readonly folder: string;
-    readonly fileName: string;
-    readonly platform: NodeJS.Platform;
-  },
-): string {
-  if (platform === 'win32')
-    return win32.join(
-      folder,
-      fileName,
-    );
-  return posix.join(
-    folder,
-    fileName,
-  );
-}
-
-//endregion Helpers
-
-//region Public API
 
 /**
  Resolve the settings file path inside the owner's configuration folder.
@@ -211,12 +77,21 @@ function fileInsideFolder(
  ```
  */
 export function advisorSettingsFilePath(options: AdvisorUserPathOptions = {},): string {
-  return fileInsideFolder({
-    folder: nonNullishOrThrow(advisorFolders(options,)
-      .config,),
-    fileName: SETTINGS_FILE_NAME,
-    platform: options.platform ?? process.platform,
+  /**
+   Folders of the advisor.
+   */
+  const folders = toolFolders({
+    ...options,
+    tool: ADVISOR_FOLDER_NAME,
   },);
+  /**
+   Path functions of the asked system.
+   */
+  const paths = pathsOf(options,);
+  return paths.join(
+    folders.config,
+    SETTINGS_FILE_NAME,
+  );
 }
 
 /**
@@ -232,19 +107,28 @@ export function advisorSettingsFilePath(options: AdvisorUserPathOptions = {},): 
  ```
  */
 export function advisorLedgerFilePath(options: AdvisorUserPathOptions = {},): string {
-  return fileInsideFolder({
-    folder: nonNullishOrThrow(advisorFolders(options,)
-      .state,),
-    fileName: LEDGER_FILE_NAME,
-    platform: options.platform ?? process.platform,
+  /**
+   Folders of the advisor.
+   */
+  const folders = toolFolders({
+    ...options,
+    tool: ADVISOR_FOLDER_NAME,
   },);
+  /**
+   Path functions of the asked system.
+   */
+  const paths = pathsOf(options,);
+  return paths.join(
+    folders.state,
+    LEDGER_FILE_NAME,
+  );
 }
 
 /**
- Resolve the settings file path the earlier Windows version read under the home
- folder, used only when the new settings file is absent.
+ Resolve the settings file path of the versions that knew no Windows folders. It is read on Windows when the settings file
+ is absent.
 
- @param options - owner's home folder and environment overrides
+ @param home - owner's home folder
 
  @returns settings file path under the home folder's `.config` folder
 
@@ -253,18 +137,12 @@ export function advisorLedgerFilePath(options: AdvisorUserPathOptions = {},): st
  legacyAdvisorSettingsFilePath({ home: '/home/owner' });
  ```
  */
-export function legacyAdvisorSettingsFilePath(options: AdvisorUserPathOptions = {},): string {
-  /**
-   Owner's home folder, defaulting to the runtime's home folder.
-   */
-  const home = options.home ?? homedir();
+export function legacyAdvisorSettingsFilePath({ home = homedir(), }: AdvisorUserPathOptions = {},): string {
   return join(
     home,
-    LEGACY_CONFIG_FOLDER,
-    VENDOR_FOLDER_NAME,
+    '.config',
+    'monochromatic-dev',
     ADVISOR_FOLDER_NAME,
     SETTINGS_FILE_NAME,
   );
 }
-
-//endregion Public API

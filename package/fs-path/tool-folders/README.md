@@ -1,71 +1,69 @@
 # @monochromatic-dev/fs-path-tool-folders
 
-Resolves where one tool of this repository keeps its configuration,
+Says where one tool of this repository keeps its configuration,
 state,
-data and cache folders on Linux,
+data and cache on Linux,
 macOS and Windows.
-It reads no disk,
-and the system,
-environment and home folder are inputs so every system is tested on Linux.
+It reads no disk and makes no folder.
+
+```ts
+// any package of this repository
+import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
+
+const { config, cache, } = toolFolders({ tool: 'advisor', },);
+```
+
+`platform`,
+`environment` and `home` may be given too,
+so a test on Linux can ask for every system.
 
 ## Folders
 
-`toolFolders({ tool, platform, environment, home })` returns the four folders below `monochromatic-dev/<tool>`.
-`platform` defaults to `process.platform`,
-`environment` to `process.env` and `home` to the runtime's home folder.
+Each folder is `monochromatic-dev/<tool>` below one of these:
 
-Linux and macOS use the XDG Base Directory Specification folders:
+- Configuration:
+  `$XDG_CONFIG_HOME`,
+  else `~/.config`,
+  on Windows `%APPDATA%`.
+- State:
+  `$XDG_STATE_HOME`,
+  else `~/.local/state`,
+  on Windows `%LOCALAPPDATA%`.
+- Data:
+  `$XDG_DATA_HOME`,
+  else `~/.local/share`,
+  on Windows `%LOCALAPPDATA%`.
+- Cache:
+  `$XDG_CACHE_HOME`,
+  else `~/.cache`,
+  on Windows `%LOCALAPPDATA%`.
 
-- configuration in `$XDG_CONFIG_HOME` when set and non-empty,
-   else `~/.config`;
-- state in `$XDG_STATE_HOME` when set and non-empty,
-   else `~/.local/state`;
-- data in `$XDG_DATA_HOME` when set and non-empty,
-   else `~/.local/share`;
-- cache in `$XDG_CACHE_HOME` when set and non-empty,
-   else `~/.cache`.
+An XDG variable wins on Windows too.
+Only an absolute path counts,
+as [the XDG specification](https://specifications.freedesktop.org/basedir/latest/) says;
+on Windows it also has to name a drive or a server.
+When Windows names no folder,
+the usual one below the home folder is taken:
+`AppData\Roaming` or `AppData\Local`.
 
-Each base folder gets `monochromatic-dev/<tool>` below it.
-A set non-empty XDG variable wins even when it is relative,
-and an empty variable counts as unset.
-A missing or empty home folder with no XDG variable yields no folder for that kind.
+macOS has the folders of Linux,
+because the tools that asked before this package did it so.
+Nothing else was decided for it.
 
-Windows uses the Windows folders:
+## Where the rule comes from
 
-- configuration in `%APPDATA%\monochromatic-dev\<tool>`;
-- state,
-   data and cache in `%LOCALAPPDATA%\monochromatic-dev\<tool>`.
+The folders on Windows and the precedence of the XDG variables are the owner's decision,
+in [the answers of 2026-12-20](../../../doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md)
+and [issue 7146](https://github.com/Aquaticats/Monochromatic/issues/7146),
+which lists the tools that still have to move.
+The rest is **Written by Claude**.
+`package/async-prompt/cli` holds the rule for Windows in Rust.
 
-A set non-empty XDG variable that is an absolute Windows path wins on Windows too.
-A relative or empty XDG variable falls back to the Windows folder.
-A missing or empty `APPDATA` or `LOCALAPPDATA` with no usable XDG variable yields no folder for that kind.
-Windows paths use backslashes and a trailing separator on a base folder is joined once.
+## Checks
 
-## macOS
-
-Nothing was decided for macOS.
-The packages that resolve their own folders today mostly keep the XDG layout there:
-`package/advisor/claude-code-mcp` uses `~/.config` and `~/.local/state`,
-`package/scratch/parent` and `package/wg/core-allowedips` use `~/.cache`,
-and `package/env-local-json/core` uses `~/.config`.
-`package/logger/core` is the exception,
-keeping logs in `~/Library/Logs/monochromatic`.
-This package keeps the Linux XDG rule on macOS.
-
-## Verification
-
-`pants --no-pantsd export-codegen //package/fs-path/tool-folders:test.unit` runs the unit tests.
-`pants --no-pantsd export-codegen //package/fs-path/tool-folders:lint.types` type-checks them.
-`pants --no-pantsd export-codegen //package/fs-path/tool-folders:lint.oxlint` lints them.
-
-Status:
-unapproved and non-final,
-written by Claude on 2026-12-30,
-citing no owner acceptance and no review by another vendor.
-The Windows layout and the XDG precedence come from issue 7146.
-The decision record is
-`doc/decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md`,
-in its section about where async-prompt keeps its files on Windows.
-The edge cases follow the Rust rule here:
-`package/async-prompt/cli/src/keeping_what_a_folder_needed/where_the_state_of_a_folder_lives.rs`,
-and its tests.
+```sh
+# from the root of the repository
+pants --no-pantsd export-codegen //package/fs-path/tool-folders:test.unit
+pants --no-pantsd export-codegen //package/fs-path/tool-folders:lint.types
+pants --no-pantsd export-codegen //package/fs-path/tool-folders:lint.oxlint
+```
