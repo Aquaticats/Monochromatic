@@ -3537,13 +3537,16 @@ or its mount lacks the option),
 and a worktree deleted without Git leaves its service too.
 Those leftovers end at the first connection,
 when the service starts and finds the worktree gone,
-or when the command named next runs.
+or when the command named next or the service's daily upkeep pass runs.
 The pool of finished private repositories that worktree's commits filled is not a service:
 no service runs it,
 and the next wrapped command in the repository removes it (see "State on disk").
 `git monochromatic-git-policy-cli service stop-units-of-removed-worktrees` ends those:
 it takes no options and looks at every instance of the account,
 not at one repository.
+The commit service's own upkeep runs the same sweep at most once a day,
+as a slow job of the blocking pool at idle disk priority,
+and never before a commit or a push that waits.
 Each service writes the Git directory of its worktree into a note beside its address
 (`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/<hash>.git-dir`),
 which lives as long as the instance's own files do;
@@ -3619,10 +3622,21 @@ and the next sweep removes it once both are over,
 so until that sweep runs `git monochromatic-git-policy-cli doctor` counts the instance and names this command.
 A refused stop is named with the reason and makes the exit status 1;
 running the command again tries it again.
-It starts nothing,
-nothing runs it by itself,
+The command starts nothing,
+nothing runs the command by itself,
 and no unit it concerns is enabled for login.
-Nobody has to run it for the journals to go.
+The service's upkeep runs the same sweep once a day on its own,
+so nobody has to run the command for the journals to go.
+A pass takes an exclusive hold on the note
+`<state>/monochromatic-git-policy-cli/service-units-sweep`,
+which holds `running <seconds>` while the pass runs and `done <seconds>` once it finished:
+another service leaves the pass alone while the hold is taken,
+a pass waits a day after `done` and ten minutes after an abandoned `running`,
+and each pass writes one line to the service's journal saying how many services it ended and journals it removed,
+kept or failed to end.
+What the command keeps,
+the upkeep keeps too,
+and `doctor`'s count names what a pass keeps.
 A serving service also removes what gone worktrees left in the state folder,
 at most 500 folders in a pass and at least a minute between passes,
 in a background job at idle disk priority.

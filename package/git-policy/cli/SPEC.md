@@ -24556,12 +24556,12 @@ It keeps the journal,
 the note and the socket file instead,
 names the journal in its own log when it holds work a person may want,
 and leaves the removal to the sweep that asks whether its service is gone
-(`service stop-units-of-removed-worktrees`),
+(`service stop-units-of-removed-worktrees` and the daily stop-units pass of the service's upkeep),
 which finds the instance by the note it kept.
 It ends with status 0,
 not a refusal,
 because `Restart=on-failure` would start a refused unit again,
-and a socket that could not be stopped is left to `service stop-units-of-removed-worktrees` and to `doctor`'s count.
+and a socket that could not be stopped is left to that sweep and to `doctor`'s count.
 The sweep removes the instance's service journal with the socket and the note when it holds nothing else:
 the records of the batches that landed,
 once no client of the instance can still read them,
@@ -25052,6 +25052,25 @@ and a forwarded index writer's event-driven wait for the service's own hold on t
 A forwarded index writer that finds a foreign `index.lock` ends as native Git ends it.
 
 ### What the state folder keeps, and when it goes
+
+The serving service's upkeep also runs the sweep of removed worktrees,
+as a slow job of its blocking pool at idle disk priority,
+at most once a day and never before a commit or a push that waits
+(`service_stop_units_pass.rs`).
+The pass takes an exclusive `flock` on
+`<state>/monochromatic-git-policy-cli/service-units-sweep`,
+which holds `running <seconds>` while the pass runs and `done <seconds>` once it finished;
+another service leaves the pass alone while the hold is taken,
+a pass waits a day after `done` and ten minutes after an abandoned `running`,
+and each pass writes one line to the service's journal with how many services it ended and journals it removed,
+kept or failed to end.
+The pass calls the commanded sweep's own function with the same proofs:
+what the command keeps,
+the pass keeps,
+the command stays for a person,
+and `doctor`'s count still names what a pass keeps.
+
+
 
 The commit service's state is under `<state>/monochromatic-git-policy-cli/service/`
 (`<state>` is `XDG_STATE_HOME`,
