@@ -17,6 +17,7 @@
  */
 
 import cargoPublishRunJobWithoutMachine from './cargo-publish-run-job-without-machine.json' with { type: 'json' };
+import cargoPublishRun52717816734 from './cargo-publish-run-52717816734.json' with { type: 'json' };
 import cargoPublishRunPassed from './cargo-publish-run-passed.json' with { type: 'json' };
 import cargoPublishRunReleaseFailedOnMissingArchive from './cargo-publish-run-release-failed-on-missing-archive.json' with { type: 'json' };
 import cargoPublishRunReleaseFailedOnMissingArchiveAnnotations from './cargo-publish-run-release-failed-on-missing-archive-annotations.json' with { type: 'json' };
@@ -43,6 +44,14 @@ export const recordedReleaseRunFailed: unknown = releaseRunFailed;
  2026-11-11T01:07:58Z. Recorded 2026-11-11.
  */
 export const recordedCargoPublishRunPassed: unknown = cargoPublishRunPassed;
+
+/**
+ `cargo-publish.yml` run `52717816734` of `monochromatic-git-policy-cli` 0.6.1-alpha.153, while the release was out
+ and merged to `main` and the long checks beside it still ran: its job list names `create-release-alpha-tested` and
+ `merge-release` through their real GitHub jobs answer. Recorded 2026-12-30 with
+ `gh run view 52717816734 --repo Aquaticats/Monochromatic --json=createdAt,status,conclusion,workflowName,headBranch,jobs`.
+ */
+export const recordedCargoPublishRun52717816734: unknown = cargoPublishRun52717816734;
 
 /**
  `cargo-publish.yml` run `51442259610`, attempt 1, asked with `--attempt 1` and `--json=...,attempt`: GitHub had no

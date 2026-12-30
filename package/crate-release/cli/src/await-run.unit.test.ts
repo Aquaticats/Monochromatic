@@ -14,6 +14,7 @@ import {
   releaseWorkflowName,
 } from './constants.ts';
 import {
+  recordedCargoPublishRun52717816734,
   recordedCargoPublishRunPassed,
   recordedReleaseRunFailed,
   recordedReleaseRunPassed,
@@ -89,10 +90,20 @@ const previousVersion = '0.6.0';
  @param entries - the runs
  @returns the finished call
  */
-function listingOf(entries: readonly { readonly databaseId: number; readonly headSha: string; readonly createdAt: string }[]): ProgramResult {
+function listingOf(entries: readonly {
+  readonly databaseId: number;
+  readonly headSha: string;
+  readonly createdAt: string;
+  readonly headBranch?: string;
+}[]): ProgramResult {
   return answer(JSON.stringify({
-    workflow_runs: entries.map(function restEntry({ databaseId, headSha, createdAt }) {
-      return { id: databaseId, head_sha: headSha, created_at: createdAt };
+    workflow_runs: entries.map(function restEntry({ databaseId, headSha, createdAt, headBranch }) {
+      return {
+        id: databaseId,
+        head_sha: headSha,
+        created_at: createdAt,
+        ...(headBranch === undefined ? {} : { head_branch: headBranch }),
+      };
     }),
   }));
 }
@@ -917,6 +928,43 @@ await describe({
                 + 'wait for them with: crate-release-await --crate forbidden-strings --wait-for-checks 500 0.6.1',
             );
             expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'ends at the release for the job list of run 52717816734 once its deciding jobs passed while the long checks still run',
+          fn: async () => {
+            const realOptions: AwaitOptions = {
+              ...options,
+              crateName: 'monochromatic-git-policy-cli',
+              manifestPath: 'package/git-policy/cli/Cargo.toml',
+              version: '0.6.1-alpha.153',
+            };
+            const result = await record({
+              awaitOptions: realOptions,
+              answers: {
+                list: listingOf([{
+                  databaseId: 902,
+                  headSha: publishSha,
+                  createdAt: '2026-12-30T09:06:40Z',
+                  headBranch: 'release/monochromatic-git-policy-cli-0.6.1-alpha.153',
+                }]),
+                versions: new Map([[publishSha, realOptions.version]]),
+                publish: answer(JSON.stringify(recordedCargoPublishRun52717816734)),
+                releaseView: answer(JSON.stringify({
+                  assets: [{
+                    name: expandTemplate({
+                      template: options.assetTemplates[0] ?? '',
+                      crateName: realOptions.crateName,
+                      version: realOptions.version,
+                    }),
+                  }],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain('cargo-publish.yml run 902: deciding jobs passed, checks still running');
+            expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-git-policy-cli-v0.6.1-alpha.153');
           },
         }),
         it({
