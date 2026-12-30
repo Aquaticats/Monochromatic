@@ -138,7 +138,9 @@ export async function sourceFilesInRepository(repoRoot: string,): Promise<Readon
    Source paths present at the snapshot.
    */
   const sourcePaths = new Set<string>();
-  for (const entry of listed.stdout.split('\0',)) {
+  const listedEntries = listed.stdout
+    .split('\0',);
+  for (const entry of listedEntries) {
     if (entry === '')
       continue;
     /**
@@ -148,7 +150,10 @@ export async function sourceFilesInRepository(repoRoot: string,): Promise<Readon
     /**
      Status tag of the listed record.
      */
-    const status = entry.slice(0, separator,);
+    const status = entry.slice(
+      0,
+      separator,
+    );
     /**
      Repository-relative path of the listed record.
      */
