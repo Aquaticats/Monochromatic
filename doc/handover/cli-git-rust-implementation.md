@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-29T23:06:00-05:00
+## Current state at 2026-12-29T23:25:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
@@ -103,7 +103,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-29T23:06:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-29T23:25:00-05:00.
 
 ### With authors
 
@@ -116,13 +116,14 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
-  The capture and the proof read on several threads
-  (branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`),
-  which waits for the cause of one red ZFS test;
-  the unmount beside the repair and two listings asked at once
-  (branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-beside-the-finish`),
-  which are in their run of the ZFS suite;
-  and the preflight
+  On `main` and in no release:
+  the capture and the proof on several threads,
+  the unmount beside the repair,
+  and two listings asked at once.
+  The ZFS suite ran on each branch alone;
+  the rehearsal of the next release runs it on all of them together.
+  With an author:
+  the preflight
   (branch `perf/git-policy-cli-the-preflight-of-a-zfs-add-is-quicker`).
 - A try of the commit service to settle an unfinished add once never came to an end in the ZFS suite,
   and the cause is not known (task 325,

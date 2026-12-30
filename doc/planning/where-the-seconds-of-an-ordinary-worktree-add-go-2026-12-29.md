@@ -1591,7 +1591,7 @@ which opens each folder and examines each tracked path on the calling thread.
 `compare_digest` (`add_frozen_proof.rs`) also searches the list of digests from its start for every path.
 Both only read,
 so several threads can share the paths.
-It is built on the branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`:
+It is on `main`:
 contiguous parts of the ordered paths are read side by side,
 and the first refused path in their order is the one named.
 Run [52668760920](https://github.com/Aquaticats/Monochromatic/actions/runs/52668760920) measured old and new in turns,
@@ -1601,10 +1601,17 @@ The proof took a median of 1,004 ms before and 419 ms after.
 The snapshot step,
 which held the capture on that machine,
 and the proof took 1,405 ms together before and 620 ms after.
-The branch is not on `main`:
-its run of the ZFS suite was red in one test of the commit service
-([52671849017](https://github.com/Aquaticats/Monochromatic/actions/runs/52671849017)),
-and whether the change causes that is being measured.
+Its run of the ZFS suite was red in one test,
+in which a try of the commit service to settle an interrupted add did not end within a minute
+([52671849017](https://github.com/Aquaticats/Monochromatic/actions/runs/52671849017)).
+The same test then passed eight times of eight with the change
+([52674691477](https://github.com/Aquaticats/Monochromatic/actions/runs/52674691477))
+and eight times of eight without it
+([52674694599](https://github.com/Aquaticats/Monochromatic/actions/runs/52674694599)).
+The service does not run the changed code:
+only `run_a_zfs_add` reaches the capture and the proof,
+and only a typed add calls it.
+The cause of the red test is not known.
 
 ### Two listings of the restore are asked at once
 
@@ -1614,7 +1621,7 @@ one after the other.
 Neither needs the answer of the other.
 In a worktree of this repository the two took 377 to 423 ms in turn and 190 to 209 ms together,
 in each of seven rounds on 2026-12-29.
-The change is on the branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-beside-the-finish`,
+The change is on `main`,
 together with the next one.
 
 ### The origin snapshot is unmounted beside the package repair
