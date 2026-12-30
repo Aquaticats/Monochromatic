@@ -1,0 +1,1107 @@
+[
+  {
+    "file": "package/claude-code-plugin/source/src/handler/session-start-local-generated-files.unit.test.ts",
+    "id": "0221",
+    "control": false
+  },
+  {
+    "file": "package/claude-code-plugin/stop-reminder/src/missing-key-notification.unit.test.ts",
+    "id": "0262",
+    "control": false
+  },
+  {
+    "file": "package/claude-cpu-cap/daemon/src/install.unit.test.ts",
+    "id": "0274",
+    "control": false
+  },
+  {
+    "file": "package/config/opensnitch-ebpf-module-rebuild/src/rebuild.unit.test.ts",
+    "id": "0315",
+    "control": false
+  },
+  {
+    "file": "package/config/sudo-request-notice/src/how-long-the-login-step-holds-sudo-up.unit.test.ts",
+    "id": "0356",
+    "control": false
+  },
+  {
+    "file": "package/config/sudo-request-notice/src/notice-command-reads-as-the-shell-would-take-it.unit.test.ts",
+    "id": "0357",
+    "control": false
+  },
+  {
+    "file": "package/config/sudo-request-notice/src/show-sudo-request.unit.test.ts",
+    "id": "0360",
+    "control": false
+  },
+  {
+    "file": "package/dependency-catalog/cli-tighten/src/version-resolve.unit.test.ts",
+    "id": "0494",
+    "control": false
+  },
+  {
+    "file": "package/desktop-notification/core/src/post-notification-command.unit.test.ts",
+    "id": "0517",
+    "control": false
+  },
+  {
+    "file": "package/desktop-notification/core/src/post-notification-speed.unit.test.ts",
+    "id": "0518",
+    "control": false
+  },
+  {
+    "file": "package/desktop-notification/core/src/post-notification.unit.test.ts",
+    "id": "0519",
+    "control": false
+  },
+  {
+    "file": "package/desktop-notification/core/src/post-withdrawable-notification.unit.test.ts",
+    "id": "0520",
+    "control": false
+  },
+  {
+    "file": "package/env-local-json/core/src/discovery.unit.test.ts",
+    "id": "0577",
+    "control": false
+  },
+  {
+    "file": "package/env-local-json/core/src/exec.unit.test.ts",
+    "id": "0578",
+    "control": false
+  },
+  {
+    "file": "package/env-local-json/core/src/identity.unit.test.ts",
+    "id": "0581",
+    "control": false
+  },
+  {
+    "file": "package/env-local-json/core/src/read.unit.test.ts",
+    "id": "0583",
+    "control": false
+  },
+  {
+    "file": "package/env-local-json/core/src/write.unit.test.ts",
+    "id": "0587",
+    "control": false
+  },
+  {
+    "file": "package/fs-id/core/src/answer-parsing-time-grows-with-its-lines.unit.test.ts",
+    "id": "0605",
+    "control": false
+  },
+  {
+    "file": "package/fs-id/core/src/identity-text.unit.test.ts",
+    "id": "0606",
+    "control": false
+  },
+  {
+    "file": "package/fs-id/core/src/resolve-fs-id.unit.test.ts",
+    "id": "0607",
+    "control": false
+  },
+  {
+    "file": "package/garage-file-sync/linux-client/src/alert-entry-on-a-private-bus.unit.test.ts",
+    "id": "0625",
+    "control": false
+  },
+  {
+    "file": "package/garage-file-sync/linux-client/src/kopia-snapshot-all/kopia-snapshot-all-alert.unit.test.ts",
+    "id": "0635",
+    "control": false
+  },
+  {
+    "file": "package/git-clone-size/cli/src/objects-size.unit.test.ts",
+    "id": "0647",
+    "control": false
+  },
+  {
+    "file": "package/gradle/switch-library-sites/src/how-long-a-build-with-the-script-takes.unit.test.ts",
+    "id": "0658",
+    "control": false
+  },
+  {
+    "file": "package/gradle/switch-library-sites/src/switch-library-sites.unit.test.ts",
+    "id": "0659",
+    "control": false
+  },
+  {
+    "file": "package/gradle/write-library-checksums/src/write-checksums.unit.test.ts",
+    "id": "0663",
+    "control": false
+  },
+  {
+    "file": "package/hardware-error/watch/src/recorder.unit.test.ts",
+    "id": "0677",
+    "control": false
+  },
+  {
+    "file": "package/hardware-error/watch/src/watch.unit.test.ts",
+    "id": "0688",
+    "control": false
+  },
+  {
+    "file": "package/hardware-error/watch/src/watcher-posts-its-findings-on-a-private-bus.unit.test.ts",
+    "id": "0689",
+    "control": false
+  },
+  {
+    "file": "package/kwin/key-helper/src/nvim.unit.test.ts",
+    "id": "0758",
+    "control": false
+  },
+  {
+    "file": "package/logger/core/src/sink/file-retention-sweep.unit.test.ts",
+    "id": "0797",
+    "control": true
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/dprint-toml-inline-table.unit.test.ts",
+    "id": "0985",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-changed-entries.unit.test.ts",
+    "id": "0996",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-deny-list.unit.test.ts",
+    "id": "0997",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-link-target-text.unit.test.ts",
+    "id": "0998",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-push-scope.unit.test.ts",
+    "id": "0999",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-whole-tree.unit.test.ts",
+    "id": "1000",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/repo-tools-setup.unit.test.ts",
+    "id": "1080",
+    "control": false
+  },
+  {
+    "file": "package/monorepo-task/core-exec/src/validate-kotlin-linter-central-bundle.unit.test.ts",
+    "id": "1110",
+    "control": false
+  },
+  {
+    "file": "package/music-player/desktop-e2e/src/compositor-path.unit.test.ts",
+    "id": "1129",
+    "control": false
+  },
+  {
+    "file": "package/music-player/desktop-e2e/src/image.unit.test.ts",
+    "id": "1140",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-clone-of-a-reactos-guest-is-refused.unit.test.ts",
+    "id": "1267",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-cold-sizes-and-list-start-one-aws-program.unit.test.ts",
+    "id": "1268",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-create-or-a-clone-refuses-a-name-a-machine-holds.unit.test.ts",
+    "id": "1270",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-create-refuses-an-image-identifier-a-plain-object-inherits.unit.test.ts",
+    "id": "1271",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-cut-off-template-bake-leaves-no-cached-template.unit.test.ts",
+    "id": "1274",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-gcloud-listing-starts-the-processes-it-needs.unit.test.ts",
+    "id": "1276",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-local-create-or-a-clone-refuses-a-name-a-machine-holds.unit.test.ts",
+    "id": "1277",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-plain-bake-waits-as-long-as-its-guest-works.unit.test.ts",
+    "id": "1278",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-run-commit-save-waits-while-the-guest-writes.unit.test.ts",
+    "id": "1280",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-run-whose-destroy-could-not-confirm-says-so.unit.test.ts",
+    "id": "1281",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-windows-bake-binds-its-virtio-storage-driver-before-the-switch.unit.test.ts",
+    "id": "1282",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/a-windows-desktop-bake-uses-its-disk-and-answer-file.unit.test.ts",
+    "id": "1283",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/an-image-bake-starts-in-a-unit-of-its-own.unit.test.ts",
+    "id": "1286",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/an-update-renews-the-cachyos-images.unit.test.ts",
+    "id": "1287",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/asks-each-place-in-turn/a-full-provider-sends-run-commit-to-the-next.unit.test.ts",
+    "id": "1288",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/asks-each-place-in-turn/amazon-is-one-more-place-in-the-chain.unit.test.ts",
+    "id": "1290",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/asks-each-place-in-turn/auto-knows-the-hosts.unit.test.ts",
+    "id": "1292",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts",
+    "id": "1295",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/a-cold-sizes-asks-each-page-once.unit.test.ts",
+    "id": "1296",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/aws-direct-reads.unit.test.ts",
+    "id": "1297",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/aws-machine.unit.test.ts",
+    "id": "1298",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/aws-sizes.unit.test.ts",
+    "id": "1299",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/aws-stored-image.unit.test.ts",
+    "id": "1300",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/how-fast-aws-sizes-reads-kept-answers.unit.test.ts",
+    "id": "1301",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/kept-offers.unit.test.ts",
+    "id": "1302",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/read-aws-kept-files.unit.test.ts",
+    "id": "1303",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/read-aws.unit.test.ts",
+    "id": "1304",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/run-commit.unit.test.ts",
+    "id": "1305",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/aws/write-aws.unit.test.ts",
+    "id": "1306",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam-container/a-beam-container-runs-on-the-cheapest-tier-with-room.unit.test.ts",
+    "id": "1307",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam-container/a-beam-container-starts-plain-cachyos.unit.test.ts",
+    "id": "1308",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam-container/no-beam-image-older-than-a-day-is-used.unit.test.ts",
+    "id": "1309",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-beam-command-whose-output-is-too-large-is-named.unit.test.ts",
+    "id": "1310",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-client-that-lost-its-process-manager-is-not-a-failed-command.unit.test.ts",
+    "id": "1311",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-command-that-does-not-start-is-sent-again.unit.test.ts",
+    "id": "1312",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-pulled-file-is-whole-or-the-pull-says-so.unit.test.ts",
+    "id": "1314",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-run-commit-whose-output-is-too-large-keeps-its-status.unit.test.ts",
+    "id": "1315",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/a-run-that-was-cut-off-leaves-no-machine-for-good.unit.test.ts",
+    "id": "1316",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/beam-backend.unit.test.ts",
+    "id": "1317",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/beam-parts.unit.test.ts",
+    "id": "1318",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/beam-stored-image-bake.unit.test.ts",
+    "id": "1319",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/beam-stored-image.unit.test.ts",
+    "id": "1320",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/beam/listing-incomplete.unit.test.ts",
+    "id": "1321",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/container-default-size.unit.test.ts",
+    "id": "1322",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-gcloud-program-delete-is-asked-again.unit.test.ts",
+    "id": "1328",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-gcloud-pull-and-push-of-a-file-only-root-may-read.unit.test.ts",
+    "id": "1329",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-gcloud-run-commit-starts-its-programs.unit.test.ts",
+    "id": "1330",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-job-that-needs-a-graphics-card.unit.test.ts",
+    "id": "1331",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-job-that-needs-kvm-gets-a-machine-that-has-it.unit.test.ts",
+    "id": "1332",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-kept-disk-that-is-gone-does-not-end-a-run.unit.test.ts",
+    "id": "1333",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-killed-run-commit-leaves-no-machine-of-any-worktree.unit.test.ts",
+    "id": "1334",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-machine-made-for-one-command-has-an-end.unit.test.ts",
+    "id": "1335",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-machine-types-list-that-arrives-cut-off.unit.test.ts",
+    "id": "1336",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-run-commit-ended-early-leaves-no-disk.unit.test.ts",
+    "id": "1337",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/a-run-commit-pull-brings-back-a-file-only-root-may-read.unit.test.ts",
+    "id": "1338",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/delete-after.unit.test.ts",
+    "id": "1340",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/fixture.gcloud-world.unit.test.ts",
+    "id": "1342",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-backend.unit.test.ts",
+    "id": "1343",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-cachyos-dev-tools.unit.test.ts",
+    "id": "1344",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-cachyos-plain.unit.test.ts",
+    "id": "1345",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-listing-requests.unit.test.ts",
+    "id": "1349",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-round-3.unit.test.ts",
+    "id": "1350",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-run-commit-stored-image.unit.test.ts",
+    "id": "1351",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gcloud-stored-image.unit.test.ts",
+    "id": "1352",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/gone-machine-folder-sweep.unit.test.ts",
+    "id": "1353",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/iap-nat-and-kept-pairs.unit.test.ts",
+    "id": "1354",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/kept-machine-types-callers.unit.test.ts",
+    "id": "1356",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/kept-ssh-connection.unit.test.ts",
+    "id": "1358",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/run-commit-connection-drop.unit.test.ts",
+    "id": "1360",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/run-commit-disk-of-a-living-run.unit.test.ts",
+    "id": "1361",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/gcloud/run-commit-ssh-ready.unit.test.ts",
+    "id": "1362",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hetzner/labelled-server-listing.unit.test.ts",
+    "id": "1369",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/a-damaged-host-note-hides-no-whole-one.unit.test.ts",
+    "id": "1376",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/a-destroy-write-keeps-a-new-create-note.unit.test.ts",
+    "id": "1377",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/a-failed-host-read-quotes-the-host-answer.unit.test.ts",
+    "id": "1378",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/a-kept-host-connection-outlives-its-opener.unit.test.ts",
+    "id": "1379",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/a-note-gone-before-its-read-is-no-note.unit.test.ts",
+    "id": "1380",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/an-old-host-notes-file-is-moved-once.unit.test.ts",
+    "id": "1381",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/host-machine-lifecycle.unit.test.ts",
+    "id": "1384",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/hosts.unit.test.ts",
+    "id": "1385",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/how-fast-a-listing-without-a-host-is.unit.test.ts",
+    "id": "1386",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/reads-ten-host-notes-in-one-call.unit.test.ts",
+    "id": "1387",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hosts/two-reads-at-once-use-a-host-shell-no-op.unit.test.ts",
+    "id": "1389",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/addresses-and-deadline.unit.test.ts",
+    "id": "1390",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/base-image.unit.test.ts",
+    "id": "1392",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/run-commit.unit.test.ts",
+    "id": "1396",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/windows-base-dev-tools.unit.test.ts",
+    "id": "1397",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/windows-base.unit.test.ts",
+    "id": "1398",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/windows-machine.unit.test.ts",
+    "id": "1399",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/hyper-v/windows-run-commit.unit.test.ts",
+    "id": "1400",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/memory-for-a-rented-machine.unit.test.ts",
+    "id": "1404",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/ovh/incomplete-listing.unit.test.ts",
+    "id": "1417",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/podman/a-podman-command-output-and-deadline-are-named-briefly.unit.test.ts",
+    "id": "1424",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/run-commit/a-git-question-that-fails-says-why.unit.test.ts",
+    "id": "1429",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/stored-cloud-images/stored-image-rules.unit.test.ts",
+    "id": "1435",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/run-commit.unit.test.ts",
+    "id": "1436",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/utm-base.unit.test.ts",
+    "id": "1438",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/utm-macos-keys-and-delete-after.unit.test.ts",
+    "id": "1439",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/utm-macos.unit.test.ts",
+    "id": "1440",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/utm-windows.unit.test.ts",
+    "id": "1441",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/utm/utm.unit.test.ts",
+    "id": "1442",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/which-providers-meet-a-need.unit.test.ts",
+    "id": "1443",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/backend/windows-sandbox/windows-sandbox.unit.test.ts",
+    "id": "1444",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/branch-scan-kept-listings.unit.test.ts",
+    "id": "1447",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/cli-file-transfer.unit.test.ts",
+    "id": "1452",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/cli-libvirt.unit.test.ts",
+    "id": "1453",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/cli-moves-images-once.unit.test.ts",
+    "id": "1454",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/cli-session-daemon-fallback.unit.test.ts",
+    "id": "1455",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/cli-session-daemon.unit.test.ts",
+    "id": "1456",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/destroy-leaves-no-folder.unit.test.ts",
+    "id": "1459",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/destroy-reads-a-name-or-an-identifier.unit.test.ts",
+    "id": "1460",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/destroy-refuses-a-listed-invalid-machine-name.unit.test.ts",
+    "id": "1461",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/destroy-says-which-step-stopped.unit.test.ts",
+    "id": "1462",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/destroy-waits-for-the-hetzner-delete-action.unit.test.ts",
+    "id": "1463",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/dev-tools-cachyos-template.unit.test.ts",
+    "id": "1464",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/dev-tools-template-create.unit.test.ts",
+    "id": "1470",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/dev-tools-template-update.unit.test.ts",
+    "id": "1471",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/dev-tools-ubuntu-template.unit.test.ts",
+    "id": "1472",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/fixed-image-templates.unit.test.ts",
+    "id": "1477",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/list-shows-a-shared-names-identifier.unit.test.ts",
+    "id": "1492",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/move-images-into-the-cache-folder.unit.test.ts",
+    "id": "1497",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/ready-line.unit.test.ts",
+    "id": "1506",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/remove-run-commit-template.unit.test.ts",
+    "id": "1507",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/run-commit-lock-label.unit.test.ts",
+    "id": "1513",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/run-commit-template-before-command.unit.test.ts",
+    "id": "1518",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/run-commit.unit.test.ts",
+    "id": "1520",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/session-daemon-leaving.unit.test.ts",
+    "id": "1523",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/session-daemon-memory.unit.test.ts",
+    "id": "1524",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/session-daemon-placement.unit.test.ts",
+    "id": "1525",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/two-bakes-at-once-each-have-a-machine-of-their-own.unit.test.ts",
+    "id": "1531",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/update-keeps-cached-images-until-replacement-is-whole.unit.test.ts",
+    "id": "1532",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/update-only-what-changed.unit.test.ts",
+    "id": "1533",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/wait-for-a-guest-to-shut-down.unit.test.ts",
+    "id": "1538",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/windows-dev-tools-bake.unit.test.ts",
+    "id": "1539",
+    "control": false
+  },
+  {
+    "file": "package/mvm/cli/src/windows-dev-tools-update.unit.test.ts",
+    "id": "1541",
+    "control": false
+  },
+  {
+    "file": "package/open-code-review-issue/cli/src/how-fast-the-open-code-review-issue-command-starts.unit.test.ts",
+    "id": "1558",
+    "control": false
+  },
+  {
+    "file": "package/pi-plugin/agent-settled-notification/src/settled-notification-on-a-private-bus.unit.test.ts",
+    "id": "1690",
+    "control": false
+  },
+  {
+    "file": "package/pi-plugin/bash-poke/src/shell-resolution-real-shells.unit.test.ts",
+    "id": "1726",
+    "control": false
+  },
+  {
+    "file": "package/pi-plugin/refresh-before-load/src/local-generated-files.unit.test.ts",
+    "id": "1838",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-key-in-a-start-file-of-every-shell-is-hidden.unit.test.ts",
+    "id": "1893",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts",
+    "id": "1901",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-pwsh-value-is-what-pwsh-exports-or-a-stop.unit.test.ts",
+    "id": "1902",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-scope-starts-inside-the-runs-unit-against-a-real-manager.unit.test.ts",
+    "id": "1911",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-socket-bound-under-the-temporary-folder-of-a-run-fits-its-path.unit.test.ts",
+    "id": "1916",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/a-throwaway-git-folder-leaves-no-commit-service.unit.test.ts",
+    "id": "1920",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/an-agent-container-ends-when-its-run-ends.unit.test.ts",
+    "id": "1926",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/before-a-run-is-made.unit.test.ts",
+    "id": "1934",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/bringing-the-built-files-of-the-pi-plugins-up-to-date.unit.test.ts",
+    "id": "1935",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/bringing-the-drivers-built-files-up-to-date.unit.test.ts",
+    "id": "1936",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts",
+    "id": "1948",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/every-name-a-store-declares-is-armed-from-every-place.unit.test.ts",
+    "id": "1955",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/every-source-answers-absent-could-not-or-values.unit.test.ts",
+    "id": "1956",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.unit.test.ts",
+    "id": "1981",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/path-in-a-unit-property-against-a-real-manager.unit.test.ts",
+    "id": "2011",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/scratch-folder-of-a-run.unit.test.ts",
+    "id": "2044",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/secret-value-masking-extension.unit.test.ts",
+    "id": "2045",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/secret-values-of-this-machine.unit.test.ts",
+    "id": "2048",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/short-path-to-the-temporary-folder-of-a-run.unit.test.ts",
+    "id": "2053",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/the-agent-watch-names-ended-silent-spinning-and-turn-capped-agents.unit.test.ts",
+    "id": "2069",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/the-call-a-stand-in-runs.unit.test.ts",
+    "id": "2071",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/the-git-folders-a-unit-may-write.unit.test.ts",
+    "id": "2080",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/the-next-free-machine-prefix.unit.test.ts",
+    "id": "2087",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/the-write-and-sync-probe-started-as-its-unit-starts-it.unit.test.ts",
+    "id": "2108",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/wake-a-run-whose-work-outlives-its-turn.unit.test.ts",
+    "id": "2121",
+    "control": false
+  },
+  {
+    "file": "package/pi-shared/subagent-driver/src/work-the-run-left-running.unit.test.ts",
+    "id": "2130",
+    "control": false
+  },
+  {
+    "file": "package/plasma/systemtray-two-rows/src/how-fast-the-tray-gets-two-rows.unit.test.ts",
+    "id": "2143",
+    "control": false
+  },
+  {
+    "file": "package/pnpm-override/shim-proper-lockfile/index.unit.test.ts",
+    "id": "2148",
+    "control": false
+  },
+  {
+    "file": "package/repository-move/cli/src/guided-runner.unit.test.ts",
+    "id": "2162",
+    "control": false
+  },
+  {
+    "file": "package/rgffplay/cli/src/index.unit.test.ts",
+    "id": "2171",
+    "control": false
+  },
+  {
+    "file": "package/search-fetch/core/src/config-store.unit.test.ts",
+    "id": "2191",
+    "control": false
+  },
+  {
+    "file": "package/search-fetch/core/src/migrate-shells.unit.test.ts",
+    "id": "2202",
+    "control": false
+  },
+  {
+    "file": "package/search-fetch/core/src/migrate.unit.test.ts",
+    "id": "2203",
+    "control": false
+  },
+  {
+    "file": "package/shell-argument/core/src/shell-quote.unit.test.ts",
+    "id": "2219",
+    "control": false
+  },
+  {
+    "file": "package/terminal-recording/readme-images/src/asg-render.unit.test.ts",
+    "id": "2312",
+    "control": false
+  },
+  {
+    "file": "package/test-harness/core/src/fuzz-run-count.unit.test.ts",
+    "id": "2393",
+    "control": true
+  },
+  {
+    "file": "package/test-harness/core/src/using-temp-directory.unit.test.ts",
+    "id": "2418",
+    "control": true
+  },
+  {
+    "file": "package/typeface/aquaticat/src/build-font-woff2.unit.test.ts",
+    "id": "2490",
+    "control": false
+  },
+  {
+    "file": "package/wg/cli-quicker/src/application-exemption.unit.test.ts",
+    "id": "2703",
+    "control": false
+  },
+  {
+    "file": "package/wg/cli-quicker/src/tunnel-up.unit.test.ts",
+    "id": "2765",
+    "control": false
+  },
+  {
+    "file": "package/zip-writer/core/src/index.unit.test.ts",
+    "id": "2779",
+    "control": false
+  }
+]
