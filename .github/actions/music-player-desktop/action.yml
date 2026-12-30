@@ -81,7 +81,6 @@ runs:
         CARGO_INCREMENTAL: '0'
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
-        NEXTEST_VERSION: '0.9.148'
         FLAVOR: ${{ fromJSON(inputs.platform).flavor }}
         JOB_NAME: ${{ fromJSON(inputs.platform).name }}
       with:
@@ -117,9 +116,6 @@ runs:
     - name: Install cargo-nextest (macOS)
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}
       shell: bash
-      env:
-        NEXTEST_VERSION: '0.9.148'
-        NEXTEST_SHA256: '6c23b7fb4ca82c571fc8dfedbab45bfa773d45918f933170c85d21cd7f4b852b'
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-macos-nextest
     - name: Run macOS tests before release compilation
       if: ${{ fromJSON(inputs.platform).os == 'macos' && inputs.alpha != 'true' }}

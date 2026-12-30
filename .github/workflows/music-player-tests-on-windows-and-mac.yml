@@ -88,7 +88,7 @@ jobs:
         uses: ./.github/actions/music-player-desktop
         with:
           platform: >-
-            {"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"${{ (inputs.machines == 'github') && 'windows-2025' || 'nscloud-windows-2022-amd64-8x16' }}","flavor":"msvc","nextest-target":"x86_64-pc-windows-msvc","nextest-sha256":"bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15"}
+            {"os":"windows","arch":"x64","target":"x86_64-pc-windows-msvc","name":"msvc-x64","runner":"${{ (inputs.machines == 'github') && 'windows-2025' || 'nscloud-windows-2022-amd64-8x16' }}","flavor":"msvc"}
           dry_run: 'true'
           save_cache: ${{ github.ref == 'refs/heads/main' }}
           alpha: 'false'

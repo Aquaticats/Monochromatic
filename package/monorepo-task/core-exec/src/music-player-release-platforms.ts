@@ -175,8 +175,6 @@ export const PLATFORMS: readonly Platform[] = [
       runner: 'windows-2025',
       target: 'x86_64-pc-windows-msvc',
       flavor: 'msvc',
-      'nextest-target': 'x86_64-pc-windows-msvc',
-      'nextest-sha256': 'bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15',
     },
   },
   {
@@ -205,8 +203,6 @@ export const PLATFORMS: readonly Platform[] = [
       flavor: 'gnu',
       msystem: 'UCRT64',
       'msys-dir': 'ucrt64',
-      'nextest-target': 'x86_64-pc-windows-msvc',
-      'nextest-sha256': 'bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15',
     },
   },
   {
@@ -230,8 +226,6 @@ export const PLATFORMS: readonly Platform[] = [
       runner: 'windows-11-arm',
       target: 'aarch64-pc-windows-msvc',
       flavor: 'msvc',
-      'nextest-target': 'aarch64-pc-windows-msvc',
-      'nextest-sha256': 'e8b2681657565435b95caf029512cb9e5782db13ad908ca02b1828b92b579dda',
     },
   },
   {

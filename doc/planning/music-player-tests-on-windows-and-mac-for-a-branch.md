@@ -219,8 +219,8 @@ Its path list starts the nightly check when something the desktop tests read cha
   - `package/monorepo-task/core-exec/src/music-player-desktop-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-action*`
   - `package/monorepo-task/core-exec/src/music-player-windows-tests-*.py`
-  - `package/monorepo-task/core-exec/src/music-player-nextest-download.ts`
   - `package/monorepo-task/core-exec/src/music-player-release-action-support.ts`
+  - `package/monorepo-task/core-exec/src/nextest-release-from-lock.ts`
   - `package/monorepo-task/core-exec/src/windows-nextest-install.ts`
   - `package/monorepo-task/core-exec/src/pants-setup.ts` and its `pants-setup-*.ts` siblings
   - `package/monorepo-task/core-exec/src/github-actions-step-support*`

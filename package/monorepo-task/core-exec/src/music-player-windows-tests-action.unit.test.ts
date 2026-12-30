@@ -181,42 +181,71 @@ await describe({
   name: 'music player windows tests action step program',
   children: [
     it({
-      name: 'install-nextest checks the archive SHA-256 before unpacking and appends path and ready marker',
+      name: 'install-nextest checks the locked archive against its published checksum, prints the version and appends PATH',
       fn: async function installsNextest() {
         await using fixture = await createStepFixture();
+        const version = '1.2.3';
+        const target = 'x86_64-pc-windows-msvc';
+        const releaseName = `cargo-nextest-${version}-${target}`;
+        await fixture.writeLock({ tools: { 'cargo:cargo-nextest': { version, }, }, },);
         const archive = await fixture.makeArchive({
-          name: 'cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz',
+          name: `${releaseName}.tar.gz`,
           top: '',
           members: { 'cargo-nextest.exe': 'binary\n', },
         },);
-        const url = 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz';
-        await fixture.answerCurl([{ urlIncludes: url, status: 200, bodyFile: archive.path, },],);
+        const release = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/`;
+        await fixture.answerCurl([
+          { urlIncludes: `${release}${releaseName}.sha256`, status: 200, body: `${archive.sha256} *${releaseName}.tar.gz\n`, },
+          { urlIncludes: `${release}${releaseName}.tar.gz`, status: 200, bodyFile: archive.path, },
+        ],);
         await fixture.writeProgram({
           name: 'cygpath',
           source: String.raw`process.stdout.write("C:\\runner\\nextest\n");`,
         },);
-        const snapshot = { RUNNER_TEMP: fixture.runnerTemp, };
-        const extra = {
-          ...snapshot,
-          NEXTEST_TARGET: 'x86_64-pc-windows-msvc',
-          NEXTEST_SHA256: archive.sha256,
-          NEXTEST_VERSION: '0.9.148',
-        };
-        const run = await runWindows({ fixture, step: 'install-nextest', extra, },);
+        const run = await runWindows({ fixture, step: 'install-nextest', extra: { RUNNER_TEMP: fixture.runnerTemp, }, },);
         expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(`installed cargo-nextest ${version} for ${target}`);
         expect(run.githubPath,).toBe('C:\\runner\\nextest\n',);
-        expect(run.githubEnv,).toBe(`PLAYER_NEXTEST_READY=${archive.sha256}\n`,);
+        expect(run.githubEnv,).toBe('',);
         expect(
           await exists(join(fixture.runnerTemp, 'nextest/cargo-nextest.exe',),),
         ).toBe(true,);
-        const wrong = await runWindows({
-          fixture,
-          step: 'install-nextest',
-          extra: { ...extra, NEXTEST_SHA256: createHash('sha256',).update('wrong',).digest('hex',), },
+      },
+    },),
+    it({
+      name: 'install-nextest unpacks nothing when the archive does not match the archive checksum its release publishes',
+      fn: async function refusesMismatchedNextest() {
+        await using fixture = await createStepFixture();
+        const version = '1.2.3';
+        const target = 'x86_64-pc-windows-msvc';
+        const releaseName = `cargo-nextest-${version}-${target}`;
+        await fixture.writeLock({ tools: { 'cargo:cargo-nextest': { version, }, }, },);
+        const archive = await fixture.makeArchive({
+          name: `${releaseName}.tar.gz`,
+          top: '',
+          members: { 'cargo-nextest.exe': 'binary\n', },
         },);
+        const release = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/`;
+        await fixture.answerCurl([
+          {
+            urlIncludes: `${release}${releaseName}.sha256`,
+            status: 200,
+            body: `${createHash('sha256',).update('wrong',).digest('hex',)} *${releaseName}.tar.gz\n`,
+          },
+          { urlIncludes: `${release}${releaseName}.tar.gz`, status: 200, bodyFile: archive.path, },
+        ],);
+        await fixture.writeProgram({
+          name: 'cygpath',
+          source: String.raw`process.stdout.write("C:\\runner\\nextest\n");`,
+        },);
+        const wrong = await runWindows({ fixture, step: 'install-nextest', extra: { RUNNER_TEMP: fixture.runnerTemp, }, },);
         expect(wrong.status,).toBe(1,);
         expect(wrong.githubPath,).toBe('',);
         expect(wrong.githubEnv,).toBe('',);
+        expect(wrong.stdout,).not.toContain('installed cargo-nextest');
+        expect(
+          await exists(join(fixture.runnerTemp, 'nextest/cargo-nextest.exe',),),
+        ).toBe(false,);
       },
     },),
     it({

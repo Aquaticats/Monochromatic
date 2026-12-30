@@ -10,7 +10,7 @@ import {
   runProgram,
   say,
 } from './github-actions-step-support.ts';
-import { installNextestOnWindows, } from './windows-nextest-install.ts';
+import { installLockedNextestOnWindows, } from './windows-nextest-install.ts';
 
 /**
  Installs cargo-nextest and verifies its archive's SHA-256 before unpacking it, the "Install cargo-nextest" step.
@@ -24,31 +24,10 @@ import { installNextestOnWindows, } from './windows-nextest-install.ts';
  */
 export async function installWindowsNextest(): Promise<void> {
   /**
-   The CPU and OS part of the nextest archive name.
-   */
-  const nextestTarget = requiredEnvironment('NEXTEST_TARGET',);
-  /**
-   The SHA-256 the platform table records for that archive.
-   */
-  const nextestSha256 = requiredEnvironment('NEXTEST_SHA256',);
-  /**
-   The nextest version the desktop action passes in.
-   */
-  const nextestVersion = requiredEnvironment('NEXTEST_VERSION',);
-  /**
    The runner temporary folder.
    */
   const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
-  await installNextestOnWindows({
-    version: nextestVersion,
-    target: nextestTarget,
-    sha256: nextestSha256,
-    runnerTemp,
-  },);
-  await appendToRunnerFile({
-    variable: 'GITHUB_ENV',
-    text: `PLAYER_NEXTEST_READY=${nextestSha256}\n`,
-  },);
+  await installLockedNextestOnWindows({ runnerTemp, },);
 }
 
 /**

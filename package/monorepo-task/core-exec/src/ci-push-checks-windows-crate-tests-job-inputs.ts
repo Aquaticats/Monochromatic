@@ -60,6 +60,7 @@ export const WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/repo-tools-setup-release-archive.ts',
   'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   'package/monorepo-task/core-exec/src/rustup-default-toolchain-of-a-runner.ts',
+  'package/monorepo-task/core-exec/src/nextest-release-from-lock.ts',
   'package/monorepo-task/core-exec/src/windows-nextest-install.ts',
   'package/monorepo-task/core-exec/src/windows-nextest-setup.ts',
 ];

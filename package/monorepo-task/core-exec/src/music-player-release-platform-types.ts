@@ -118,14 +118,6 @@ export type WindowsTestLeg = {
    Folder of the MSYS2 environment inside the runner; the MSVC legs have none.
    */
   readonly 'msys-dir'?: string;
-  /**
-   Target `cargo nextest` runs for, which is the MSVC target even in the GNU job.
-   */
-  readonly 'nextest-target': string;
-  /**
-   SHA-256 of the `cargo-nextest` archive for that target.
-   */
-  readonly 'nextest-sha256': string;
 };
 
 /**

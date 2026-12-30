@@ -5453,11 +5453,13 @@ The crates share one build folder under the runner's temporary folder and are bu
 debugging data.
 Nothing is cached between runs.
 The repository's tool setup publishes programs for Linux alone,
-so `src/windows-nextest-setup.ts` installs cargo-nextest at the version `chromapm.lock.json` records
-and checks the archive against the SHA-256 its release publishes,
-which the lock does not record.
-`src/windows-nextest-install.ts` holds the download,
-which the player's Windows tests action shares.
+so `src/nextest-release-from-lock.ts` reads cargo-nextest's version from `chromapm.lock.json`,
+checks a runner's archive against the SHA-256 its release publishes,
+which the lock does not record,
+and unpacks it after printing the version it installed.
+`src/windows-nextest-setup.ts` and `src/windows-nextest-install.ts` add the Windows path setup,
+and the player's Windows,
+macOS and Flatpak test steps share the same download.
 
 #### What it runs and reads
 

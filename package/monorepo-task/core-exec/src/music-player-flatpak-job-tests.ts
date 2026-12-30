@@ -27,7 +27,6 @@ import {
 } from 'node:path';
 
 import {
-  requiredEnvironment,
   runProgramOrEnd,
   say,
 } from './github-actions-step-support.ts';
@@ -38,7 +37,10 @@ import {
   readManifest,
   WORK_FOLDER,
 } from './music-player-flatpak-job-manifest.ts';
-import { downloadNextestArchive, } from './music-player-nextest-download.ts';
+import {
+  downloadLockedNextestArchive,
+  lockedNextestVersion,
+} from './nextest-release-from-lock.ts';
 import { FLATPAK_APPLICATION_ID, } from './music-player-release-platforms.ts';
 
 /**
@@ -146,10 +148,9 @@ async function prepareSandbox(): Promise<Sandbox> {
     ),
     { recursive: true, },
   );
-  await downloadNextestArchive({
-    version: requiredEnvironment('NEXTEST_VERSION',),
-    archive: `cargo-nextest-${requiredEnvironment('NEXTEST_VERSION',)}-x86_64-unknown-linux-gnu.tar.gz`,
-    sha256: requiredEnvironment('NEXTEST_SHA256',),
+  await downloadLockedNextestArchive({
+    version: await lockedNextestVersion(),
+    target: 'x86_64-unknown-linux-gnu',
     destination: join(
       kept,
       'test-tools',
