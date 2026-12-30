@@ -17,7 +17,7 @@ jobs:
       - id: check
         env:
           SHARD: ${{ matrix.shard }}
-        run: node -e "process.exit(process.env.SHARD === '1' ? (process.env.GITHUB_RUN_ATTEMPT === '1' ? 1 : 0) : 0)"
+        run: node -e "process.exit(Number(process.env.SHARD == 1) * Number(process.env.GITHUB_RUN_ATTEMPT == 1))"
   consumer-of-failing-job:
     needs: matrix-fail
     if: ${{ always() }}
@@ -41,7 +41,7 @@ jobs:
         continue-on-error: true
         env:
           SHARD: ${{ matrix.shard }}
-        run: node -e "process.exit(process.env.SHARD === '1' ? (process.env.GITHUB_RUN_ATTEMPT === '1' ? 1 : 0) : 0)"
+        run: node -e "process.exit(Number(process.env.SHARD == 1) * Number(process.env.GITHUB_RUN_ATTEMPT == 1))"
   consumer-of-hidden-job:
     needs: matrix-hidden
     if: ${{ always() }}
