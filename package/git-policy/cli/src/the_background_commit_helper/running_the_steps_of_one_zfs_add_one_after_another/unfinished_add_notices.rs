@@ -68,7 +68,21 @@ use super::add_proof_unanswered::{
 /// ```ts
 /// import { slotOfAnAttempt } from './unfinished_add_record_names';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::slot_of_an_attempt;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
+    attempt_name,
+    slot_of_an_attempt,
+};
+/// Import the reading of one slot's binding record.
+/// What:
+///  `read_binding` reads the binding record a slot's add wrote.
+/// Why:
+///  A command checks that the add it read is still there after it writes its attempt note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readBinding } from './record-publication';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 /// Import the record of a try and what goes with it.
 /// What:
 ///  The record,
@@ -303,6 +317,33 @@ pub(super) fn what_a_command_elsewhere_says(
         return Some(format!(
             "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` was left alone, because no record of asking for it could be written ({error})\n"
         ));
+    }
+    // What: `read_binding` answers the add's binding record now, after the ask note was written.
+    //  `matches!` with a guard is true only when the readable record still names this add's nonce.
+    // Why:  A rollback, removal or finish can end the add between the listing and this write;
+    //  an ask note written then must not outlive the add it speaks of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stillTheAdd = readBinding(home, slot)?.nonce === meeting.record.nonce;
+    // ```
+    let still_the_add: bool = matches!(
+        read_binding(home.as_path(), slot),
+        Ok(current) if current.nonce.as_str() == meeting.record.nonce.as_str()
+    );
+    if !still_the_add {
+        // What: `read_attempt` with this add's nonce is Some only while the note on disk is this command's.
+        // Why:  a new add at the same slot may have written its own note, and that one must stay.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (readAttempt(home, slot, nonce)) unlink(join(home, attemptName(slot)));
+        // ```
+        if read_attempt(home.as_path(), slot, Some(nonce)).is_some() {
+            let _removed: std::io::Result<()> =
+                std::fs::remove_file(home.join(attempt_name(slot).as_str()));
+        }
+        return None;
     }
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),

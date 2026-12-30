@@ -37,6 +37,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
     GONE_AFTER_A_CUT_OFF_ADD,
     GONE_AFTER_A_FINISHED_REMOVAL,
+    GONE_WITH_NOTHING_LEFT,
     HIDDEN_BY_ITS_OWN_MOUNTED_CLONE,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts;
@@ -154,6 +155,7 @@ pub(crate) fn the_short_route_section(
     let mut never_scanned: usize = 0;
     let mut removed: usize = 0;
     let mut cut_off: usize = 0;
+    let mut nothing_left: usize = 0;
     // The holders answers that are the same for every clone nobody ever asked to unmount.
     let mut routine_holders: Vec<CheckOutcome> = Vec::new();
     for clone in &facts.route.clones {
@@ -193,6 +195,10 @@ pub(crate) fn the_short_route_section(
                     }
                     if detail.starts_with(GONE_AFTER_A_CUT_OFF_ADD) {
                         cut_off += 1;
+                        continue;
+                    }
+                    if detail.starts_with(GONE_WITH_NOTHING_LEFT) {
+                        nothing_left += 1;
                         continue;
                     }
                 }
@@ -273,6 +279,11 @@ pub(crate) fn the_short_route_section(
     if cut_off != 0 {
         counted.push(format!(
             "zfs: slot-identity: folders missing after an add that was cut off: {cut_off}"
+        ));
+    }
+    if nothing_left != 0 {
+        counted.push(format!(
+            "zfs: slot-identity: folders missing with nothing left: {nothing_left}"
         ));
     }
     if !others.is_empty() {

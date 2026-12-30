@@ -30,6 +30,42 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May cargo-shadow be released and installed with the repaired updater
+
+Written on 2026-12-30.
+Needed before the next nightly update,
+or that night no Rust library moves.
+
+The nightly update of the Rust libraries stopped whole when one library was refused.
+The repair is on `main` since 2026-12-30 08:10
+([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)):
+now only the library that brought the refused one in stays at its version,
+and everything else moves.
+Tried on this repository,
+it moved 32 versions and held one library back for the refused `sqlstate`.
+Those 32 versions are on `main` too,
+and the whole test run with them was green.
+The nightly update runs the installed program,
+which does not have the repair yet.
+
+The choices,
+best first:
+
+- Release `0.1.5-alpha.74` and install it (recommended).
+  For it:
+  the libraries move again every night,
+  also when a later library is refused.
+  Against it:
+  nothing known;
+  besides this repair the release holds only newer versions of the libraries the program is built from.
+- Wait for more changes.
+  For it:
+  one release fewer.
+  Against it:
+  every night until then ends without an update.
+
+Release ranks first because waiting costs an update each night and gains nothing.
+
 ## May the number of file watches for containers be set back to normal
 
 Written on 2026-12-30.
@@ -65,9 +101,10 @@ waiting gains nothing.
 ## May the new version of the library sqlstate be used, although it names another source than before
 
 Written on 2026-12-30.
-Nothing urgent hangs on it once the updater holds back only what it must
-(branch `fix/cargo-shadow-cli-a-refused-new-crate-holds-back-what-brought-it`).
-Until then no Rust library moves in the nightly update.
+Not urgent.
+The repaired updater holds back only what brings this library in,
+and today that is one library,
+`jsonschema` 0.68.0.
 
 The nightly update refuses a library whose new version names another source than the one before,
 because that is how a library that was taken over would look.
@@ -98,7 +135,7 @@ best first:
   as for the four libraries of 2026-12-25.
   For it:
   the checks found an ordinary handover to a known project,
-  and the updates move again tonight.
+  and the library that waits for it moves again.
   Against it:
   `diesel` stands in our lock files,
   although nothing of ours talks to a database.
@@ -106,12 +143,11 @@ best first:
   For it:
   two libraries fewer in the lock files.
   Against it:
-  every later version of `email_address` waits as well,
-  fixes included,
-  and the updates move only when the repaired updater is released.
+  every later version of `email_address` and of what needs it waits as well,
+  fixes included.
 
-Allow ranks first because the evidence is good and the updates move at once;
-staying costs waiting and gains only shorter lock files.
+Allow ranks first because the evidence is good and nothing has to wait;
+staying gains only shorter lock files.
 
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 

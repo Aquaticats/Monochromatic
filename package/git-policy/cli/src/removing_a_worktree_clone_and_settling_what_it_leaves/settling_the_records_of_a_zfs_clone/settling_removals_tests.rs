@@ -9,6 +9,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::lock_file_bytes;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
@@ -105,6 +106,40 @@ fn the_whole_order_removes_everything() {
     assert!(!binding_path(&made).exists());
     assert!(!made.registration.exists());
     assert!(!made.slot_path.join(".git").exists());
+}
+
+/// What:
+///  An attempt record beside the binding goes with the binding in the whole order.
+/// Why:
+///  A rolled-back or removed add leaves no ask note that would outlive every record of the add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(home, attemptName(SLOT)), 'state=asked\n');
+/// makeTheRemovals(to, steps, claim);
+/// expect(exists(attemptPath)).toBe(false);
+/// ```
+#[test]
+fn the_whole_order_removes_an_attempt_record_beside_the_binding() {
+    let (made, mut claim) = ready("settling-removals-attempt");
+    let record = read_the_record(made.common.as_path(), SLOT).expect("the record reads");
+    let home: std::path::PathBuf = home_folder(made.common.as_path());
+    let attempt: std::path::PathBuf = home.join(attempt_name(SLOT));
+    std::fs::write(attempt.as_path(), b"state=asked\n").expect("an attempt record");
+    let to: RemovalsToMake<'_> = the_removals(&made, &record);
+    let steps = the_steps(TheOrderFacts {
+        checkout_begun: false,
+        plan_stands: false,
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
+    });
+    let _gone: RemovalsGone =
+        make_the_removals(&to, steps.as_slice(), &mut claim).expect("the removals are made");
+    assert!(
+        !attempt.exists(),
+        "the attempt record goes with the binding"
+    );
 }
 
 /// The records-only order leaves the registration and the pointer,

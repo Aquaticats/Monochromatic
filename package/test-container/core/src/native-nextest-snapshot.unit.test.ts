@@ -1,12 +1,15 @@
 /**
- The nextest archive download retries a lost connection through the shared policy, verifies the pinned checksum, and fails
- a resolved HTTP error or a wrong checksum at once.
+ The nextest snapshot reads the release, address and SHA-256 from the nearest `chromapm.lock.json`, retries a lost
+ connection through the shared policy, verifies the lock's checksum, and fails a resolved HTTP error, a wrong checksum
+ or a lock without the complete row at once.
  */
 
 import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   readFile,
   stat,
+  writeFile,
 } from 'node:fs/promises';
 import {
   createServer,
@@ -21,7 +24,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { downloadNextestArchive, } from './native-nextest-snapshot.ts';
+import {
+  copyNextest,
+  downloadNextestArchive,
+  nextestReleaseForWorkingDirectory,
+} from './native-nextest-snapshot.ts';
 import { NativeVerificationError, } from './native-verification-process.ts';
 
 /**
@@ -50,6 +57,31 @@ const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
 
 /**
+ Made-up cargo-nextest release version of the fixture locks; no released cargo-nextest carries it.
+ */
+const FIXTURE_NEXTEST_VERSION = '9.8.7';
+
+/**
+ Archive address the fixture lock records for the made-up release.
+ */
+const FIXTURE_NEXTEST_URL = `https://example.invalid/cargo-nextest-${FIXTURE_NEXTEST_VERSION}-musl.tar.gz`;
+
+/**
+ Lock row of cargo-nextest in `chromapm.lock.json`.
+ */
+const NEXTEST_LOCK_ROW = 'cargo:cargo-nextest';
+
+/**
+ Lock platform of the static x86-64 musl runner.
+ */
+const NEXTEST_LOCK_PLATFORM = 'linux-x64-musl';
+
+/**
+ Command that records a newer tool release in the lock.
+ */
+const LOCK_UPDATE_COMMAND = 'pants --no-pantsd run //:chromapm.update';
+
+/**
  Digest of the served bytes, computed independently of the module under test.
 
  @param bytes - text to digest
@@ -65,6 +97,58 @@ function sha256OfText(bytes: string,): string {
   return createHash('sha256',)
     .update(bytes,)
     .digest('hex',);
+}
+
+/**
+ Text of a lock that records a cargo-nextest release with the given archive.
+
+ @param url - archive address the lock records
+
+ @param sha256 - archive digest the lock records
+
+ @returns the lock text
+
+ @example
+ ```ts
+ lockTextOf({ url: FIXTURE_NEXTEST_URL, sha256: sha256OfText(BODY_TEXT), });
+ ```
+ */
+function lockTextOf({
+  url,
+  sha256,
+}: {
+  readonly url: string;
+  readonly sha256: string;
+},): string {
+  return JSON.stringify({
+    tools: {
+      [NEXTEST_LOCK_ROW]: {
+        version: FIXTURE_NEXTEST_VERSION,
+        artifacts: {
+          [NEXTEST_LOCK_PLATFORM]: {
+            url,
+            sha256,
+          },
+        },
+      },
+    },
+  },);
+}
+
+/**
+ Sentence a lock without the complete cargo-nextest musl row refuses with.
+
+ @param lockPath - path of the lock that was read
+
+ @returns the refusal sentence
+
+ @example
+ ```ts
+ absentNextestRowSentence('/repo/chromapm.lock.json',);
+ ```
+ */
+function absentNextestRowSentence(lockPath: string,): string {
+  return `${lockPath} names no complete tools.${NEXTEST_LOCK_ROW} row with a ${NEXTEST_LOCK_PLATFORM} url and sha256; run \`${LOCK_UPDATE_COMMAND}\` to record the cargo-nextest release and commit the lock`;
 }
 
 /**
@@ -180,6 +264,7 @@ await describe({
         const archive = join(directory.path, 'cargo-nextest-musl.tar.gz',);
         await downloadNextestArchive({
           archive,
+          version: FIXTURE_NEXTEST_VERSION,
           url: server.url,
           sha256: sha256OfText(BODY_TEXT,),
           retryDelayMilliseconds: SHORT_RETRY_DELAY_MILLISECONDS,
@@ -206,6 +291,7 @@ await describe({
         const caught = await caughtOf(async function downloadMissing() {
           await downloadNextestArchive({
             archive,
+            version: FIXTURE_NEXTEST_VERSION,
             url: server.url,
             sha256: sha256OfText(BODY_TEXT,),
             retryDelayMilliseconds: SHORT_RETRY_DELAY_MILLISECONDS,
@@ -233,6 +319,7 @@ await describe({
         const caught = await caughtOf(async function downloadWrongChecksum() {
           await downloadNextestArchive({
             archive,
+            version: FIXTURE_NEXTEST_VERSION,
             url: server.url,
             sha256: sha256OfText('other bytes\n',),
             retryDelayMilliseconds: SHORT_RETRY_DELAY_MILLISECONDS,
@@ -240,6 +327,129 @@ await describe({
         },);
         expect(caught,).toBeInstanceOf(NativeVerificationError,);
         expect((await stat(archive, { throwIfNoEntry: false, },)) === undefined,).toBe(true,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: nextestReleaseForWorkingDirectory.name,
+  children: [
+    it({
+      name: 'reads the made-up release, address and digest from the nearest lock above the working folder',
+      fn: async function releaseFromNearestLock() {
+        await using directory = await usingTempDirectory({ prefix: 'nextest-lock-read-', },);
+        /**
+         Working folder two levels below the lock.
+         */
+        const workingDirectory = join(
+          directory.path,
+          'one',
+          'two',
+        );
+        await mkdir(workingDirectory, { recursive: true, },);
+        /**
+         Digest the fixture lock records for the served bytes.
+         */
+        const sha256 = sha256OfText(BODY_TEXT,);
+        /**
+         Path of the fixture lock above the working folder.
+         */
+        const lockPath = join(directory.path, 'chromapm.lock.json',);
+        await writeFile(lockPath, lockTextOf({ url: FIXTURE_NEXTEST_URL, sha256, },),);
+        expect(await nextestReleaseForWorkingDirectory({ workingDirectory, },),).toEqual({
+          version: FIXTURE_NEXTEST_VERSION,
+          url: FIXTURE_NEXTEST_URL,
+          sha256,
+        },);
+      },
+    },),
+    ...([
+      ['a lock without the cargo-nextest row', JSON.stringify({ tools: {}, },),],
+      ['a lock whose cargo-nextest row has no musl artifact', JSON.stringify({
+        tools: {
+          [NEXTEST_LOCK_ROW]: {
+            version: FIXTURE_NEXTEST_VERSION,
+            artifacts: {
+              'linux-x64': {
+                url: FIXTURE_NEXTEST_URL,
+                sha256: sha256OfText(BODY_TEXT,),
+              },
+            },
+          },
+        },
+      },),],
+    ] as const).map(function missingRowTest([label, lockText,],) {
+      return it({
+        name: `refuses ${label} naming the lock, row, platform and update command`,
+        fn: async function missingRowRefused() {
+          await using directory = await usingTempDirectory({ prefix: 'nextest-lock-missing-', },);
+          /**
+           Working folder below the lock.
+           */
+          const workingDirectory = join(directory.path, 'nested',);
+          await mkdir(workingDirectory, { recursive: true, },);
+          /**
+           Path of the fixture lock that lacks the complete row.
+           */
+          const lockPath = join(directory.path, 'chromapm.lock.json',);
+          await writeFile(lockPath, lockText,);
+          const caught = await caughtOf(async function readIncompleteLock() {
+            await nextestReleaseForWorkingDirectory({ workingDirectory, },);
+          },);
+          expect(caught,).toBeInstanceOf(NativeVerificationError,);
+          expect((caught as Error).message,).toBe(absentNextestRowSentence(lockPath,),);
+        },
+      },);
+    },),
+  ],
+},);
+
+await describe({
+  name: copyNextest.name,
+  children: [
+    it({
+      name: 'asks the lock address and compares the lock digest before extracting anything',
+      fn: async function copyFromLockMismatch() {
+        await using directory = await usingTempDirectory({ prefix: 'nextest-lock-copy-', },);
+        await using server = await loopbackServerDroppingFirst({
+          failures: 0,
+          answer: {
+            status: HTTP_OK,
+            body: BODY_TEXT,
+          },
+        },);
+        /**
+         Working folder two levels below the lock.
+         */
+        const workingDirectory = join(
+          directory.path,
+          'one',
+          'two',
+        );
+        await mkdir(workingDirectory, { recursive: true, },);
+        /**
+         Digest the fixture lock records, different from the served bytes.
+         */
+        const recordedSha256 = sha256OfText('other bytes\n',);
+        await writeFile(
+          join(directory.path, 'chromapm.lock.json',),
+          lockTextOf({ url: server.url, sha256: recordedSha256, },),
+        );
+        /**
+         Build context receiving nothing because the digest differs.
+         */
+        const context = join(directory.path, 'context',);
+        await mkdir(context, { recursive: true, },);
+        const caught = await caughtOf(async function copyMismatchedLock() {
+          await copyNextest({ context, workingDirectory, },);
+        },);
+        expect(caught,).toBeInstanceOf(NativeVerificationError,);
+        expect((caught as Error).message,).toContain(
+          `The cargo-nextest ${FIXTURE_NEXTEST_VERSION} archive has SHA-256 ${sha256OfText(BODY_TEXT,)}`,
+        );
+        expect((caught as Error).message,).toContain(recordedSha256,);
+        expect(server.requests,).toEqual(['/cargo-nextest.tar.gz',],);
       },
     },),
   ],

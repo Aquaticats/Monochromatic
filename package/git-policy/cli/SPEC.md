@@ -826,6 +826,12 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   or after a cut-off add that left no clone bound (`<slot>.capture`),
   where no binding,
   no live claim and no Git registration holds the name;
+  a recorded folder that is gone with no clone,
+  no snapshot,
+  no registration,
+  no mount and no clone record of it left,
+  under its own line,
+  with the slot's line still printed by `--every-line`;
   and a slot whose cut-off add sweep left its `<slot>.swept` mark,
   which passes with what the sweep proved:
   records of a cut-off add with no slot folder;
@@ -7507,10 +7513,20 @@ A service with only such a pending record is not kept busy by it and can still e
 An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
 whose Git registration stands not,
-whose slot shows no mount and no folder,
+whose slot shows no mount,
+whose slot folder comes last and is either absent or a real folder with no entry which `rmdir` removes,
 and whose slot claim no living command holds:
+an empty slot folder goes only after those four proofs hold,
+and a slot folder holding any entry or a symbolic link stays with its reason;
+a slot whose only record is its `<slot>.attempt` note counts as such a record too,
+an ask of a command that ended with no binding,
+clone,
+snapshot,
+registration,
+mount or folder behind it;
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
+and the line says when the empty slot folder went too,
 so `doctor` tells the slot apart from a folder a person deleted by hand;
 the next add that registers that slot name removes the mark,
 whichever route copies the worktree.

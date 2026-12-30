@@ -23,9 +23,13 @@ such as `@monochromatic-dev/test-container-core/ts/native-test-base.ts`.
 - `native-container-scratch.ts`:
   `nativeScratchBase` and `createNativeContext`.
 - `native-nextest-snapshot.ts`:
-  `nextestVersion`,
+  `NextestRelease`,
+  `nextestReleaseForWorkingDirectory`,
   `nextestCopyLines`,
   `copyNextest` and `downloadNextestArchive`.
+  The release version,
+  address and checksum come from the nearest `chromapm.lock.json` row,
+  the `tools.cargo:cargo-nextest` row for `linux-x64-musl`.
 - `native-fuzz-base-image.ts`:
   the CachyOS base image resolver,
   pull and naming rules for fuzz Containerfiles.

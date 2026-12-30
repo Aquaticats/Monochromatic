@@ -3707,8 +3707,16 @@ and counts the rest at the end under one line that names `--every-line`:
   registration,
   mount or folder was left is a passing check with that proof,
   its `<slot>.swept` mark standing in place of the records it replaced.
-  A folder neither accounts for is printed:
-  it can mean lost work.
+  A recorded folder missing while no clone,
+  snapshot,
+  registration,
+  mount or clone record of it is left is counted under its own line:
+  nothing of it can be brought back or removed,
+  and `--every-line` still prints the slot's line.
+  A folder neither accounts for,
+  with a clone or snapshot in the pool or its registration standing,
+  is printed:
+  it can mean lost work or something a person can still recover or remove.
   A slot that Git still registers,
   that has a binding or that a process claims is never counted this way.
 - Ordinary Git worktrees,
@@ -3827,9 +3835,14 @@ beginning `zfs: unfinished add:`,
 with the whole reason and the command that removes it.
 A cut-off add record whose clone,
 snapshot,
-registration,
-mount and folder are all gone is removed by itself with one line in the service journal,
+registration and mount are all gone,
+and whose slot folder is either gone or an empty real folder the sweep removes last with `rmdir`,
+is removed by itself with one line in the service journal,
 leaving its `<slot>.swept` mark in place of the records it took;
+a slot folder holding any entry or a symbolic link stays with its records and its reason,
+and the line that removes an empty folder says that the empty folder went too;
+that includes a slot whose only record is `<slot>.attempt` with an ask of a command that ended,
+with no add behind it;
 `doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
 the next add that registers the slot name removes that mark,
 whichever way it copies the worktree;
@@ -4187,8 +4200,13 @@ answers the unmount as done and ends the record (issue 7217).
 A record whose folder is gone without such an unmount,
 including one an earlier release left,
 can still stand after its worktree folder has gone.
-The doctor lists every missing path.
-The first missing folder with a matching record gets the recovery instructions for that report.
+`doctor --every-line` lists every missing path.
+The short report counts a missing folder with no clone,
+no snapshot,
+no registration,
+no mount and no clone record of it left,
+because nothing of it can be brought back or removed.
+The first missing folder with a matching record that still needs a person gets the recovery instructions for that report.
 A missing folder alone cannot confirm a successful removal.
 Keep the record.
 Choose a fresh name for a new ZFS clone.
