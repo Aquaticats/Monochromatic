@@ -277,7 +277,7 @@ fn the_upkeep_removes_the_journal_note_and_socket_of_a_removed_worktree() {
     // The repository whose upkeep item runs.
     let repository: PathBuf = machine.root.join("repository");
     // A real repository for Git's own maintenance in the upkeep.
-    let _init = crate::running_the_real_git_program::the_word_a_typed_line_names_and_runs_git_for_it::transaction_git::run_git(
+    let _init = crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git(
         &git_context(),
         &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
             repository.as_path(),
