@@ -422,6 +422,7 @@ adhoc_tool(
     args=[
         "--test",
         "bin/port-betterleaks-parse.test.ts",
+        "bin/port-betterleaks-pcre.test.ts",
         "bin/rust-test-output.test.ts",
         "bin/guard-verdict.test.ts",
         "bin/evidence-root.test.ts",
