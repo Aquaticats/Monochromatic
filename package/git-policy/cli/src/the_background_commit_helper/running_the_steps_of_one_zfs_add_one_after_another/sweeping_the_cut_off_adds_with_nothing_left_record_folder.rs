@@ -21,21 +21,32 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     clean_removes_name,
     give_way_name,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::list_file_owner;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    list_file_owner,
+    remove_lists_for_slot,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLONE_INVENTORY_SUFFIX,
     ORIGIN_INVENTORY_SUFFIX,
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
     AttemptState,
     read_attempt,
+    write_attempt,
 };
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The records one add at one slot leaves in the record folder.
-pub(super) fn add_record_names(slot: &str) -> Vec<String> {
+fn add_record_names(slot: &str) -> Vec<String> {
     return vec![
         String::from(binding_name(slot)),
         capture_name(slot),
@@ -70,7 +81,7 @@ pub(super) fn add_record_names(slot: &str) -> Vec<String> {
 /// ```ts
 /// const untold = readAttempt(home, slot)?.state === 'done';
 /// ```
-pub(super) fn an_untold_end_stands(
+fn an_untold_end_stands(
     home: &Path,
     slot: &str,
 ) -> bool {
@@ -182,4 +193,88 @@ pub(super) fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> 
         }
     }
     return Ok(slots);
+}
+
+/// What:
+///  Leave the sweep's mark in place of one slot's records and then remove them,
+///  keeping the claim generation files.
+/// Why:
+///  Doctor must still tell a swept cut-off add from a folder a person deleted by hand,
+///  and writing the mark before removing anything keeps that truth if the pass is killed between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveTheMarkAndRemoveTheRecords(home: string, slot: string): Result<void, string>;
+/// ```
+pub(super) fn leave_the_mark_and_remove_the_records(
+    home: &Path,
+    slot: &str,
+) -> Result<(), String> {
+    // What: the mark is one private file named for the slot, beside the records it replaces.
+    // Why:  it survives the removal without growing the store by more than the records took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mark = join(home, `${slot}${SWEPT_CUT_OFF_ADD_SUFFIX}`);
+    // ```
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    // What: `replace_private_file` publishes the mark whole in one rename.
+    // Why:  a kill leaves either no mark with the records still standing or the whole mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // replacePrivateFile(mark, 'swept\n');
+    // ```
+    if let Err(error) = replace_private_file(mark.as_path(), b"swept\n") {
+        return Err(format!(
+            "the mark of the swept cut-off add `{slot}` cannot be written at {} ({error}), so its records stay",
+            mark.display()
+        ));
+    }
+    remove_capture(home, slot);
+    // The word that the add ended stays until a command has told it.
+    let untold: Option<String> = if an_untold_end_stands(home, slot) {
+        Some(attempt_name(slot))
+    } else {
+        None
+    };
+    for name in add_record_names(slot) {
+        if untold.as_ref() == Some(&name) {
+            continue;
+        }
+        let path: PathBuf = home.join(name.as_str());
+        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+    }
+    remove_lists_for_slot(home, slot);
+    return Ok(());
+}
+
+/// Record why the sweep could not settle one slot,
+/// once for the slot,
+/// where `doctor` shows it;
+/// the word that the add ended is never written over before somebody was told.
+pub(super) fn note_why(
+    home: &Path,
+    slot: &str,
+    nonce: &str,
+    why: &str,
+) {
+    let same: bool = match read_attempt(home, slot, None) {
+        Some(attempt) => {
+            attempt.state == AttemptState::Done
+                || (attempt.state == AttemptState::Stays && attempt.said == why)
+        }
+        None => false,
+    };
+    if same {
+        return;
+    }
+    let attempt: Attempt = Attempt {
+        state: AttemptState::Stays,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::from(why),
+        tries: 0,
+    };
+    let _written: std::io::Result<()> = write_attempt(home, slot, nonce, &attempt);
 }
