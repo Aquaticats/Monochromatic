@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T15:16:38-05:00
+## Current state at 2026-12-30T15:47:42-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T15:16:38-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T15:47:42-05:00.
 
 ### With authors
 
@@ -171,12 +171,13 @@ A change of ZFS code gets one run of the ZFS suite before.
   What changed since 0.7.0 stands in `package/forbidden-strings/cli/CHANGELOG.md`;
   the version would be 0.8.0,
   because five forms of rule files are refused now.
+  The dry run of its release was green on 2026-12-30,
+  and the owner is asked.
   A check that turns red when a scan gets slower is being written
   ([issue 228](https://github.com/Aquaticats/Monochromatic/issues/228));
-  the owner is asked about the release when it is on `main`.
-- The tests of the music player on Windows and macOS runners name an older `cargo-nextest` by hand
-  instead of the locked one.
-  It is being mended (branch `ci/music-player-the-windows-and-mac-tests-use-the-locked-nextest`).
+  the release does not wait for it.
+- The tests of the music player on Windows and macOS runners use the locked `cargo-nextest` since `dcae60db0c3`.
+  Its Flatpak job got the same change and shows it at the next release of the player.
 - [What TypeScript unit tests write into the home of whoever runs them](../audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30.md) is measured:
   an empty home at a short path breaks three of 2,779 files.
   [The wrapper's Rust tests](../audit/which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30.md)
@@ -197,6 +198,7 @@ A change of ZFS code gets one run of the ZFS suite before.
 ### For the owner, asked when the owner is there
 
 - Whether version 154 of the wrapper is released and installed for the account.
+- Whether the scanner `forbidden-strings` is released as 0.8.0.
 - Whether Pi sessions still get the limits planned in August
   ([issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
 - Whether `cargo-shadow` is released and installed with the repaired updater;
