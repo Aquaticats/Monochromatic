@@ -458,7 +458,8 @@ fn count_arm(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_program()
             .expect("strace is on PATH on the rented machine");
     let strace_word: String = strace.to_str().expect("UTF-8 strace path").to_owned();
-    let arguments: [&str; 5] = [
+    let arguments: [&str; 6] = [
+        "-f",
         "-c",
         "-o",
         summary_word.as_str(),
@@ -509,7 +510,7 @@ fn measure_the_daily_pass_cost() {
     let none: (u64, u64, u64) = count_arm("measure-count-none", 0);
     let hundred: (u64, u64, u64) = count_arm("measure-count-hundred", 100);
     let mut ratios: Vec<f64> = Vec::new();
-    for round in 0..4 {
+    for round in 0..9 {
         let order: [usize; 2] = if round % 2 == 0 { [0, 100] } else { [100, 0] };
         let mut pair_none: f64 = 0.0;
         let mut pair_hundred: f64 = 0.0;
