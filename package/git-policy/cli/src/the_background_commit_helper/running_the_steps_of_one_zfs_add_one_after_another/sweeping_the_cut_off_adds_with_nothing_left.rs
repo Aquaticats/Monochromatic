@@ -4,7 +4,8 @@
 //!  no snapshot in the pool,
 //!  no Git registration,
 //!  no mount at its slot,
-//!  and no folder at its slot.
+//!  and no folder at its slot,
+//!  or only an empty real folder which the sweep removes last with `rmdir`.
 //! Why:
 //!  Such a record names an add that can neither be resumed nor rolled back:
 //!  every object it would speak of is gone,
@@ -82,7 +83,15 @@ enum Left {
 ///    opening the slot answers nothing mounted there,
 ///    which fails as a missing slot before any mount is read;
 ///  - no folder:
-///    `symlink_metadata` answers `NotFound` for the slot.
+///    the slot is absent,
+///    or is a real folder with no entry,
+///    which `rmdir` removes without following a link.
+///    The folder comes last,
+///    so a clone,
+///    a snapshot,
+///    a registration or a mount that stands keeps an empty folder too.
+///    A folder holding any entry stays,
+///    with the reason the sweep always gave it.
 fn settle_this_slot(
     common_dir: &Path,
     home: &Path,
@@ -110,22 +119,6 @@ fn settle_this_slot(
         Some(path) => path,
         None => parent.join(slot),
     };
-    // Proof five: no folder stands at the slot, so no mount point is there either.
-    match std::fs::symlink_metadata(slot_path.as_path()) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Ok(_) => {
-            return Err(Left::Still(format!(
-                "the slot folder {} still stands",
-                slot_path.display()
-            )));
-        }
-        Err(error) => {
-            return Err(Left::Unknown(format!(
-                "the slot folder {} cannot be examined ({error})",
-                slot_path.display()
-            )));
-        }
-    }
     // Proof four: the mount table shows nothing mounted at the slot.
     let clone_name: &str = match binding.as_ref() {
         Some(record) => record.clone_dataset.as_str(),
@@ -191,10 +184,68 @@ fn settle_this_slot(
             }
         }
     }
+    // Proof five: no folder is left at the slot, or its empty folder is removed now.
+    let empty_folder_went: bool = remove_the_empty_slot_folder(slot_path.as_path())?;
     leave_the_mark_and_remove_the_records(home, slot).map_err(Left::Unknown)?;
+    if empty_folder_went {
+        return Ok(Some(format!(
+            "removed the cut-off add record of `{slot}`: no clone, no snapshot, no registration and no mount is left, and the empty slot folder went too"
+        )));
+    }
     return Ok(Some(format!(
         "removed the cut-off add record of `{slot}`: no clone, no snapshot, no registration, no mount and no folder is left"
     )));
+}
+
+/// What:
+///  Remove the slot folder when it is a real empty folder,
+///  or answer that no folder stood.
+/// Why:
+///  `rmdir` is the kernel's own check that the folder has no entry and is no mount point,
+///  so no look before it can be outdated.
+///  A link or a folder holding anything keeps today's reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTheEmptySlotFolder(slotPath: string): boolean; // true when an empty folder went
+/// ```
+fn remove_the_empty_slot_folder(slot_path: &Path) -> Result<bool, Left> {
+    // What: the one reason a folder that stays is given, as the sweep always gave it.
+    // Why:  the call that refused `rmdir` does not change that reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const still = `the slot folder ${slotPath} still stands`;
+    // ```
+    let still: String = format!("the slot folder {} still stands", slot_path.display());
+    // What: `symlink_metadata` looks at the slot itself and never follows a link.
+    // Why:  a link to an empty folder is not a real slot folder and stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = lstatSync(slotPath);
+    // ```
+    return match std::fs::symlink_metadata(slot_path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Ok(found) if found.file_type().is_dir() => {
+            // What: `remove_dir` is the kernel's `rmdir`, which refuses a folder with an entry or a mount.
+            // Why:  the refusal is the proof the folder still holds something, without an earlier look going stale.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { rmdirSync(slotPath); return true; } catch { return false; }
+            // ```
+            match std::fs::remove_dir(slot_path) {
+                Ok(()) => Ok(true),
+                Err(_refusal) => Err(Left::Still(still.clone())),
+            }
+        }
+        Ok(_) => Err(Left::Still(still)),
+        Err(error) => Err(Left::Unknown(format!(
+            "the slot folder {} cannot be examined ({error})",
+            slot_path.display()
+        ))),
+    };
 }
 
 /// What:

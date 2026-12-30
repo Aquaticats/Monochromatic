@@ -238,7 +238,8 @@
 //!   what sweeps the records of cut-off adds whose clone,
 //!   snapshot,
 //!   registration,
-//!   mount and folder are all gone.
+//!   mount and folder are gone,
+//!   or whose slot holds only an empty folder it removes with `rmdir`.
 //! - `unfinished_add_attempts.rs`:
 //!   the commit service's one try to settle each unfinished add.
 //!

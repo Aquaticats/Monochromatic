@@ -7507,10 +7507,14 @@ A service with only such a pending record is not kept busy by it and can still e
 An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
 whose Git registration stands not,
-whose slot shows no mount and no folder,
+whose slot shows no mount,
+whose slot folder comes last and is either absent or a real folder with no entry which `rmdir` removes,
 and whose slot claim no living command holds:
+an empty slot folder goes only after those four proofs hold,
+and a slot folder holding any entry or a symbolic link stays with its reason;
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
+and the line says when the empty slot folder went too,
 so `doctor` tells the slot apart from a folder a person deleted by hand;
 the next add that registers that slot name removes the mark,
 whichever route copies the worktree.

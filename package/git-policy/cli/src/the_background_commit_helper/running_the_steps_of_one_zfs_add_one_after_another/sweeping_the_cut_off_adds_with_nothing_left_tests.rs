@@ -2,7 +2,8 @@
 //!  Controls of the sweep that removes a cut-off add record whose clone,
 //!  snapshot,
 //!  registration,
-//!  mount and folder are all gone.
+//!  mount and folder are all gone,
+//!  and of a slot holding only an empty folder the sweep removes with `rmdir`.
 //! Why:
 //!  The real pool is the guest arms' subject;
 //!  these controls prove the five proofs,
@@ -15,6 +16,11 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     take_claim,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    AttemptState,
+    read_attempt,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
     common_directory_in,
@@ -185,12 +191,18 @@ fn each_of_the_five_proofs_missing_keeps_the_record_and_says_why() {
     );
     assert!(home.join(format!("{slot}.binding")).exists());
 
-    // A folder standing at the slot.
+    // A folder standing at the slot with an entry in it.
     std::fs::create_dir_all(slot_path.as_path()).expect("the slot folder");
+    std::fs::write(slot_path.join("an-entry"), b"work\n").expect("an entry in the slot folder");
     let folder_lines: Vec<String> =
         sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert!(folder_lines.is_empty(), "folder stands: {folder_lines:?}");
     assert!(home.join(format!("{slot}.binding")).exists());
+    assert!(
+        slot_path.join("an-entry").exists(),
+        "the entry in the slot folder stays"
+    );
+    std::fs::remove_file(slot_path.join("an-entry")).expect("the entry goes");
     std::fs::remove_dir(slot_path.as_path()).expect("the slot folder goes");
 
     // A Git registration standing.
@@ -431,5 +443,390 @@ fn two_services_at_once_both_finish_and_the_record_goes_once() {
     let said: usize = first_lines.len() + second_lines.len();
     assert_eq!(said, 1, "{first_lines:?} {second_lines:?}");
     assert!(!home.join(format!("{slot}.capture")).exists());
+    remove(root.as_path());
+}
+
+/// The slot folder under one fixture checkout's `.claude/worktrees` parent.
+fn slot_folder_in(
+    root: &Path,
+    slot: &str,
+) -> PathBuf {
+    return root.join(".claude").join("worktrees").join(slot);
+}
+
+/// Publish one registered add's binding and its capture record for a fixture slot.
+fn plant_registered_cut_off_add(
+    root: &Path,
+    common: &Path,
+    slot: &str,
+) -> BindingRecord {
+    let slot_path: PathBuf = slot_folder_in(root, slot);
+    let registration: PathBuf = common.join("worktrees").join(slot);
+    let record: BindingRecord = record_naming(
+        Phase::Registered,
+        slot_path.as_path(),
+        registration.as_path(),
+        Some(format!("gitdir: /fixture/.git/worktrees/{slot}\n").into_bytes()),
+    );
+    publish_under(common, &record, slot);
+    let home: PathBuf = home_folder(common);
+    plant_record(home.as_path(), slot, ".capture");
+    return record;
+}
+
+/// The reason the sweep wrote into a slot's attempt record for `doctor`.
+fn written_reason(
+    home: &Path,
+    slot: &str,
+) -> String {
+    let attempt = read_attempt(home, slot, None).expect("the sweep wrote a reason for doctor");
+    assert_eq!(
+        attempt.state,
+        AttemptState::Stays,
+        "the sweep recorded that the add stays"
+    );
+    return attempt.said;
+}
+
+/// An empty slot folder whose other four proofs hold goes with its records in one pass,
+/// with and without a binding,
+/// and the line says that the empty folder went too.
+#[test]
+fn an_empty_slot_folder_with_nothing_else_goes_with_its_records_in_one_pass() {
+    let root: PathBuf = fixture("sweep-cut-off-empty-folder");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let bound_slot: &str = "empty-bound-slot";
+    let _bound_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), bound_slot);
+    let bound_path: PathBuf = slot_folder_in(root.as_path(), bound_slot);
+    std::fs::create_dir_all(bound_path.as_path()).expect("the bound slot's empty folder");
+    let unbound_slot: &str = "empty-unbound-slot";
+    let unbound_path: PathBuf = slot_folder_in(root.as_path(), unbound_slot);
+    std::fs::create_dir_all(unbound_path.as_path()).expect("the unbound slot's empty folder");
+    plant_record(home.as_path(), unbound_slot, ".capture");
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    for (slot, path, had_binding) in [
+        (bound_slot, bound_path.as_path(), true),
+        (unbound_slot, unbound_path.as_path(), false),
+    ] {
+        let line: &String = lines
+            .iter()
+            .find(|line| return line.contains(slot))
+            .unwrap_or_else(|| panic!("no line names {slot}: {lines:?}"));
+        assert!(
+            line.contains(&format!("removed the cut-off add record of `{slot}`")),
+            "the line says the record went: {line}"
+        );
+        assert!(
+            line.contains("the empty slot folder went too"),
+            "the line says the empty folder went: {line}"
+        );
+        assert!(!path.exists(), "{slot}: the empty folder went");
+        assert!(
+            !home.join(format!("{slot}.capture")).exists(),
+            "{slot}: the capture went"
+        );
+        assert!(
+            home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+                .exists(),
+            "{slot}: the sweep left its mark"
+        );
+        if had_binding {
+            assert!(
+                !home.join(format!("{slot}.binding")).exists(),
+                "{slot}: the binding went"
+            );
+        }
+    }
+    remove(root.as_path());
+}
+
+/// A slot folder with one file stays with its records and today's reason,
+/// while an empty slot folder beside it goes.
+#[test]
+fn a_slot_folder_with_one_file_stays_with_todays_reason_while_an_empty_folder_goes() {
+    let root: PathBuf = fixture("sweep-cut-off-folder-with-file");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let filled_slot: &str = "folder-with-one-file";
+    let _filled_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), filled_slot);
+    let filled_path: PathBuf = slot_folder_in(root.as_path(), filled_slot);
+    std::fs::create_dir_all(filled_path.as_path()).expect("the filled slot folder");
+    std::fs::write(filled_path.join("kept.txt"), b"work\n").expect("the kept file");
+    let empty_slot: &str = "empty-beside-the-file";
+    let _empty_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), empty_slot);
+    let empty_path: PathBuf = slot_folder_in(root.as_path(), empty_slot);
+    std::fs::create_dir_all(empty_path.as_path()).expect("the empty slot folder beside it");
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains(empty_slot), "{lines:?}");
+    assert!(filled_path.join("kept.txt").exists(), "the entry stays");
+    assert!(filled_path.exists(), "the filled folder stays");
+    assert!(
+        home.join(format!("{filled_slot}.binding")).exists(),
+        "the filled slot's binding stays"
+    );
+    assert!(
+        home.join(format!("{filled_slot}.capture")).exists(),
+        "the filled slot's capture stays"
+    );
+    assert!(
+        !home
+            .join(format!("{filled_slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands for the filled slot"
+    );
+    assert_eq!(
+        written_reason(home.as_path(), filled_slot),
+        format!("the slot folder {} still stands", filled_path.display()),
+        "the filled slot keeps today's reason"
+    );
+    assert!(!empty_path.exists(), "the empty folder beside it went");
+    assert!(
+        home.join(format!("{empty_slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "the empty slot was swept"
+    );
+    remove(root.as_path());
+}
+
+/// A link to an empty folder stays with its records,
+/// while a real empty slot folder beside it goes.
+#[test]
+fn a_link_to_an_empty_folder_stays_while_a_real_empty_folder_goes() {
+    let root: PathBuf = fixture("sweep-cut-off-link-to-empty");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let linked_slot: &str = "link-to-empty";
+    let _linked_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), linked_slot);
+    let linked_path: PathBuf = slot_folder_in(root.as_path(), linked_slot);
+    let target: PathBuf = root.join("empty-target-folder");
+    std::fs::create_dir_all(target.as_path()).expect("the target empty folder");
+    std::fs::create_dir_all(linked_path.parent().expect("the worktrees parent"))
+        .expect("the worktrees parent");
+    std::os::unix::fs::symlink(target.as_path(), linked_path.as_path())
+        .expect("the link to the empty folder");
+    let real_slot: &str = "real-empty-beside-link";
+    let _real_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), real_slot);
+    let real_path: PathBuf = slot_folder_in(root.as_path(), real_slot);
+    std::fs::create_dir_all(real_path.as_path()).expect("the real empty slot folder");
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains(real_slot), "{lines:?}");
+    assert!(!real_path.exists(), "the real empty folder went");
+    let link_facts = std::fs::symlink_metadata(linked_path.as_path()).expect("the link stays");
+    assert!(
+        link_facts.file_type().is_symlink(),
+        "the link was not removed or replaced"
+    );
+    assert!(target.exists(), "the linked empty folder still stands");
+    assert!(
+        home.join(format!("{linked_slot}.binding")).exists(),
+        "the linked slot's binding stays"
+    );
+    assert!(
+        home.join(format!("{linked_slot}.capture")).exists(),
+        "the linked slot's capture stays"
+    );
+    assert!(
+        !home
+            .join(format!("{linked_slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands for the linked slot"
+    );
+    assert_eq!(
+        written_reason(home.as_path(), linked_slot),
+        format!("the slot folder {} still stands", linked_path.display()),
+        "the linked slot keeps today's reason"
+    );
+    remove(root.as_path());
+}
+
+/// A pool stand-in that places one entry in the slot folder when the pool is asked,
+/// which is between the other proofs and the folder's removal.
+struct PoolThatPlacesAnEntry {
+    slot_path: PathBuf,
+    placed: std::cell::Cell<bool>,
+}
+
+impl PoolThatPlacesAnEntry {
+    /// Place the entry once,
+    /// while the proof is under way.
+    fn place_the_entry(&self) {
+        if self.placed.get() {
+            return;
+        }
+        std::fs::write(self.slot_path.join("late-entry"), b"late work\n")
+            .expect("the late entry in the slot folder");
+        self.placed.set(true);
+    }
+}
+
+impl PoolLook for PoolThatPlacesAnEntry {
+    fn object_is_absent(
+        &self,
+        _name: &str,
+    ) -> Result<bool, String> {
+        self.place_the_entry();
+        return Ok(true);
+    }
+
+    fn pool_is_readable(&self) -> Result<(), String> {
+        self.place_the_entry();
+        return Ok(());
+    }
+}
+
+/// An entry that appears after the proofs began keeps the slot folder and its records,
+/// because the kernel's `rmdir` refuses a folder that holds it.
+#[test]
+fn an_entry_that_appears_between_the_proofs_and_the_removal_keeps_the_folder_and_records() {
+    let root: PathBuf = fixture("sweep-cut-off-late-entry");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let slot: &str = "late-entry-slot";
+    let _record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), slot);
+    let slot_path: PathBuf = slot_folder_in(root.as_path(), slot);
+    std::fs::create_dir_all(slot_path.as_path()).expect("the slot folder empty at the start");
+    let pool: PoolThatPlacesAnEntry = PoolThatPlacesAnEntry {
+        slot_path: slot_path.clone(),
+        placed: std::cell::Cell::new(false),
+    };
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &pool);
+    assert!(
+        pool.placed.get(),
+        "the pool was asked before the folder was removed"
+    );
+    assert!(
+        slot_path.join("late-entry").exists(),
+        "the entry appeared between the proofs and the removal"
+    );
+    assert!(lines.is_empty(), "nothing was swept: {lines:?}");
+    assert!(slot_path.exists(), "the folder stays");
+    assert!(
+        home.join(format!("{slot}.binding")).exists(),
+        "the binding stays"
+    );
+    assert!(
+        home.join(format!("{slot}.capture")).exists(),
+        "the capture stays"
+    );
+    assert!(
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands"
+    );
+    assert_eq!(
+        written_reason(home.as_path(), slot),
+        format!("the slot folder {} still stands", slot_path.display()),
+        "the folder keeps today's reason"
+    );
+    remove(root.as_path());
+}
+
+/// An empty slot folder whose clone still stands in the pool stays with its records,
+/// and its reason names the clone rather than the folder.
+#[test]
+fn an_empty_folder_whose_clone_still_stands_stays_with_the_clone_reason() {
+    let root: PathBuf = fixture("sweep-cut-off-empty-folder-clone-left");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let slot: &str = "empty-with-clone";
+    let record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), slot);
+    let slot_path: PathBuf = slot_folder_in(root.as_path(), slot);
+    std::fs::create_dir_all(slot_path.as_path()).expect("the empty slot folder");
+    let pool: FakePool = FakePool {
+        held: BTreeSet::from([record.clone_dataset.clone()]),
+        readable: true,
+    };
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &pool);
+    assert!(lines.is_empty(), "nothing was swept: {lines:?}");
+    assert!(slot_path.exists(), "the empty folder stays");
+    assert!(
+        home.join(format!("{slot}.binding")).exists(),
+        "the binding stays"
+    );
+    assert!(
+        home.join(format!("{slot}.capture")).exists(),
+        "the capture stays"
+    );
+    assert!(
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands"
+    );
+    assert_eq!(
+        written_reason(home.as_path(), slot),
+        format!(
+            "the clone `{}` still stands in the pool",
+            record.clone_dataset
+        ),
+        "the clone's proof stops the sweep before the folder is removed"
+    );
+    remove(root.as_path());
+}
+
+/// An empty slot folder whose claim a living command holds stays untouched,
+/// while an unclaimed empty slot folder beside it goes.
+#[test]
+fn an_empty_folder_whose_claim_a_living_command_holds_stays_untouched_while_another_empty_folder_goes()
+ {
+    let root: PathBuf = fixture("sweep-cut-off-empty-folder-live-claim");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    let claimed_slot: &str = "claimed-empty";
+    let _claimed_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), claimed_slot);
+    let claimed_path: PathBuf = slot_folder_in(root.as_path(), claimed_slot);
+    std::fs::create_dir_all(claimed_path.as_path()).expect("the claimed empty slot folder");
+    let free_slot: &str = "free-empty";
+    let _free_record: BindingRecord =
+        plant_registered_cut_off_add(root.as_path(), common.as_path(), free_slot);
+    let free_path: PathBuf = slot_folder_in(root.as_path(), free_slot);
+    std::fs::create_dir_all(free_path.as_path()).expect("the unclaimed empty slot folder");
+    let prefix = claim_prefix(claimed_slot);
+    let _claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the claim") {
+        ClaimOutcome::Held(claim) => claim,
+        ClaimOutcome::Busy(_) => panic!("the slot started free"),
+    };
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains(free_slot), "{lines:?}");
+    assert!(!lines[0].contains(claimed_slot), "{lines:?}");
+    assert!(claimed_path.exists(), "the claimed empty folder stays");
+    assert!(
+        home.join(format!("{claimed_slot}.binding")).exists(),
+        "the claimed slot's binding stays"
+    );
+    assert!(
+        home.join(format!("{claimed_slot}.capture")).exists(),
+        "the claimed slot's capture stays"
+    );
+    assert!(
+        !home
+            .join(format!("{claimed_slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "no swept mark stands for the claimed slot"
+    );
+    assert!(
+        !home.join(format!("{claimed_slot}.attempt")).exists(),
+        "no note is written beside a living command's record"
+    );
+    assert!(!free_path.exists(), "the unclaimed empty folder went");
+    assert!(
+        home.join(format!("{free_slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "the unclaimed slot was swept"
+    );
     remove(root.as_path());
 }
