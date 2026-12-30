@@ -188,7 +188,8 @@ fn main() {
         .take_while(|character| character.is_ascii_digit())
         .collect();
     let rest = &digits_and_rest[digits.len()..];
-    let changed: u32 = digits.parse::<u32>().expect("format version is a number") + 1;
+    // Two further on, since the reader can bridge the neighbor of the format it was built for.
+    let changed: u32 = digits.parse::<u32>().expect("format version is a number") + 2;
     let updated = format!("{before}{marker}{spacing}{changed}{rest}");
     fs::write(&path, updated).expect("write the mismatched rustdoc JSON");
 }
@@ -389,6 +390,45 @@ fn lists_a_crate_whose_library_name_differs_from_its_package_name() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), "answer\n");
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}
+
+/// What:
+///     Checks that statics and an extern type beside the functions change nothing in the list.
+/// Why:
+///     Rustdoc changed how it writes exactly these two kinds,
+///     and a nightly can write the new form before `rustdoc-types` reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runTool(folder, [manifest, '--list']).stdout).toBe('answer\ninner::deep\n');
+/// ```
+#[test]
+fn statics_and_extern_types_beside_the_functions_change_nothing() {
+    let folder = make_standalone_crate(
+        "list-statics",
+        "list-statics",
+        None,
+        concat!(
+            "#![feature(extern_types)]\n",
+            "pub static LOCAL: u64 = 7;\n",
+            "unsafe extern \"C\" {\n    pub static FOREIGN: u64;\n    pub type Opaque;\n}\n",
+            "pub fn answer() -> u32 {\n    return 11;\n}\n",
+            "pub mod inner {\n    pub static DEEP: u8 = 1;\n    pub fn deep() {}\n}\n",
+        ),
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let output: Output = run_tool(folder.path(), &[path_text(&manifest), "--list"]);
+    assert_eq!(
+        output.status.code(),
+        Some(SUCCESS_STATUS),
+        "rust-cli-fy --list failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "answer\ninner::deep\n"
+    );
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
 }
 

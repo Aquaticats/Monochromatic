@@ -191,6 +191,10 @@ then run `file-enforcer write` and update `package/fy/cli-rust/Cargo.lock`,
 or select a nightly whose rustdoc writes the expected format version,
 checking a candidate dated nightly with `rustup toolchain install` and its rustdoc JSON output,
 then selecting it for `rust-cli-fy` with `RUSTUP_TOOLCHAIN`.
+One pair of neighbors is read alike:
+version 62 changed only how rustdoc writes statics and extern types,
+which the listing never reads,
+so a build that reads 61 or 62 also lists a crate from a document of the other.
 When the versions match but parsing still fails,
 the serde error is reported instead.
 A rustdoc build failure,

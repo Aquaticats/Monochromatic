@@ -69,6 +69,16 @@ use rustdoc_types::{
 /// ```
 use serde::Deserialize;
 /// What:
+///     `Value` is one untyped JSON value.
+/// Why:
+///     Items of a neighboring format are taken out before the typed read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Value = unknown;
+/// ```
+use serde_json::Value;
+/// What:
 ///     `fs` removes a stale JSON file before rustdoc runs,
 ///     and `File` opens the fresh rustdoc JSON file for reading.
 ///     Their sibling `fs::read` would copy the whole file into memory before parsing.
@@ -323,14 +333,90 @@ fn open_rustdoc_file(path: &Path) -> Result<BufReader<File>, CliError> {
 }
 
 /// What:
+///     The format version that changed statics and extern types and nothing else.
+/// Why:
+///     A nightly can write a format days before `rustdoc-types` publishes the matching release.
+///     Rust commit `db471ee58a7d` of 2026-12-24 made this version:
+///     it gave `Static` and `ExternType` an `extern_abi` and made a static's `expr` optional.
+///     The listing reads neither kind,
+///     so a document of this version and one of the version before it list the same functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FORMAT_THAT_CHANGED_ONLY_STATICS_AND_EXTERN_TYPES = 62;
+/// ```
+const FORMAT_THAT_CHANGED_ONLY_STATICS_AND_EXTERN_TYPES: u32 = 62;
+
+/// What:
+///     Whether a document of format `written` differs from the format this build reads only in statics and extern types.
+/// Why:
+///     Only these two neighbors were compared,
+///     so every other pair of versions stays refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const differs = (written) => Math.abs(written - FORMAT_VERSION) === 1 && Math.max(written, FORMAT_VERSION) === CHANGED;
+/// ```
+fn differs_only_in_statics_and_extern_types(written: u32) -> bool {
+    return written.abs_diff(FORMAT_VERSION) == 1
+        && written.max(FORMAT_VERSION) == FORMAT_THAT_CHANGED_ONLY_STATICS_AND_EXTERN_TYPES;
+}
+
+/// What:
+///     Whether one item of the document's index is a static or an extern type.
+/// Why:
+///     Rustdoc writes an item's kind as the one key of `inner`,
+///     and an extern type of the older format as a plain word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isStaticOrExternType = ({ inner }) => inner === 'extern_type' || 'static' in inner || 'extern_type' in inner;
+/// ```
+fn is_static_or_extern_type(item: &Value) -> bool {
+    return match item.get("inner") {
+        Some(Value::Object(kind)) => {
+            kind.contains_key("static") || kind.contains_key("extern_type")
+        }
+        Some(Value::String(kind)) => kind == "extern_type",
+        _ => false,
+    };
+}
+
+/// What:
+///     Reads the document without its statics and extern types.
+/// Why:
+///     Their fields are the ones the neighboring format writes in another shape,
+///     and the listing passes over both kinds and over an id the index does not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const document = JSON.parse(text);
+/// document.index = Object.fromEntries(Object.entries(document.index).filter(([, item]) => !isStaticOrExternType(item)));
+/// ```
+fn crate_without_statics_and_extern_types(
+    reader: BufReader<File>
+) -> Result<Crate, serde_json::Error> {
+    // `from_reader` reads the document as untyped JSON first.
+    let mut document: Value = serde_json::from_reader(reader)?;
+    // `get_mut` borrows the index so entries can be taken out of it.
+    if let Some(Value::Object(index)) = document.get_mut("index") {
+        index.retain(|_id, item| return !is_static_or_extern_type(item));
+    }
+    // `from_value` turns what is left into the typed crate.
+    return serde_json::from_value(document);
+}
+
+/// What:
 ///     `read_rustdoc_crate` checks the JSON format version and then reads the whole rustdoc crate.
 /// Why:
-///     A mismatched format fails with both versions and both fixes instead of a partial list or a serde error.
+///     A mismatched format fails with both versions and both fixes instead of a partial list or a serde error,
+///     unless the two formats differ only in what the listing never reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readRustdocCrate(path: string): Crate {
 ///   const probe = JSON.parse(readFileSync(path));
+///   if (differsOnlyInStaticsAndExternTypes(probe.format_version)) return crateWithoutStaticsAndExternTypes(path);
 ///   if (probe.format_version !== FORMAT_VERSION) throw new FormatMismatchError(probe.format_version, FORMAT_VERSION);
 ///   return JSON.parse(readFileSync(path));
 /// }
@@ -349,7 +435,8 @@ pub(crate) fn read_rustdoc_crate(path: &Path) -> Result<Crate, CliError> {
         }
     };
     // The format version must match the schema this build was compiled with.
-    if probe.format_version != FORMAT_VERSION {
+    let bridged: bool = differs_only_in_statics_and_extern_types(probe.format_version);
+    if probe.format_version != FORMAT_VERSION && !bridged {
         return Err(CliError::new(format!(
             concat!(
                 "rustdoc JSON at {} has format_version {}, but this build of rust-cli-fy uses rustdoc-types FORMAT_VERSION {}. ",
@@ -369,10 +456,15 @@ pub(crate) fn read_rustdoc_crate(path: &Path) -> Result<Crate, CliError> {
             FORMAT_VERSION
         )));
     }
-    // Reopen the file for the full crate parse now that the version is known to match.
+    // Reopen the file for the full crate parse now that the version is known to be readable.
     let crate_reader: BufReader<File> = open_rustdoc_file(path)?;
     // `from_reader` deserializes the whole rustdoc document into the typed crate.
-    let krate: Crate = match serde_json::from_reader(crate_reader) {
+    let parsed: Result<Crate, serde_json::Error> = if bridged {
+        crate_without_statics_and_extern_types(crate_reader)
+    } else {
+        serde_json::from_reader(crate_reader)
+    };
+    let krate: Crate = match parsed {
         Ok(krate) => krate,
         Err(error) => {
             return Err(CliError::new(format!(

@@ -45,15 +45,16 @@ use tempfile::{
 };
 
 /// What:
-///     `MISMATCHED_FORMAT_VERSION` is one higher than the format version this build reads.
+///     `MISMATCHED_FORMAT_VERSION` is beyond the format version this build reads and beyond its neighbor.
 /// Why:
-///     The mismatch control derives its boundary input from the relation instead of a bare number.
+///     The mismatch control derives its boundary input from the relation instead of a bare number,
+///     and a neighbor can be one the reader bridges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MISMATCHED_FORMAT_VERSION = FORMAT_VERSION + 1;
+/// const MISMATCHED_FORMAT_VERSION = FORMAT_VERSION + 2;
 /// ```
-const MISMATCHED_FORMAT_VERSION: u32 = FORMAT_VERSION + 1;
+const MISMATCHED_FORMAT_VERSION: u32 = FORMAT_VERSION + 2;
 
 /// What:
 ///     Creates a disposable folder under this package's build target.
