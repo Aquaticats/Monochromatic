@@ -877,6 +877,31 @@ await describe({
           },
         }),
         it({
+          name: 'says nothing of long checks after a release of a crate that has none, though GitHub lists them as skipped',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: 'create-release (forbidden-strings)', status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check', status: 'completed', conclusion: 'skipped', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests', status: 'completed', conclusion: 'skipped', steps: [] },
+                  ],
+                })),
+                curl: answer('{"version":{"created_at":"2026-11-11T01:30:00+00:00"}}'),
+                releaseView: happy.releaseView,
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.printed.join('\n')).not.toContain('long checks not run');
+            expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
           name: 'ends with 0 as soon as the deciding jobs passed and the release has its files, while the long checks still run',
           fn: async () => {
             const result = await record({
@@ -1322,6 +1347,63 @@ await describe({
             expect(result.status).toBe(failureExitCode);
             expect(result.printed).toContain('long check git-wrapper-release-check: not run');
             expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: green');
+          },
+        }),
+        it({
+          name: 'passes a rehearsal of a crate without long checks when GitHub lists them as skipped',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check', status: 'completed', conclusion: 'skipped', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests', status: 'completed', conclusion: 'skipped', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.printed.join('\n')).not.toContain('long check ');
+            expect(result.printed.at(-1)).toContain('REHEARSAL PASSED');
+          },
+        }),
+        it({
+          name: 'fails a rehearsal of a crate with long checks when GitHub lists both as skipped',
+          fn: async () => {
+            const result = await record({
+              awaitOptions: { ...options, expectsReleaseChecks: true },
+              answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check', status: 'completed', conclusion: 'skipped', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests', status: 'completed', conclusion: 'skipped', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed).toContain('long check git-wrapper-release-check: not run');
+            expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: not run');
           },
         }),
         it({

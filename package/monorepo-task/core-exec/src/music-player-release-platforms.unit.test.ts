@@ -186,7 +186,7 @@ await describe({
           },
         },),
         it({
-          name: 'gives the Windows test job one leg per Windows platform, each naming its linker and nextest archive',
+          name: 'gives the Windows test job one leg per Windows platform, each naming its linker',
           fn: async function windowsMatrix() {
             const legs = windowsTestLegs(PLATFORMS,);
             expect(legs.map(function nameOf(leg,) {
@@ -195,13 +195,6 @@ await describe({
             expect(legs.map(function flavorOf(leg,) {
               return leg.flavor;
             },),).toEqual(['msvc', 'gnu', 'msvc',],);
-            for (const leg of legs) {
-              expect(leg['nextest-target'].length,).toBeGreaterThan(0,);
-              expect(leg['nextest-sha256'].length,).toBe(64,);
-              expect(leg['nextest-sha256'].split('',).every(function isHex(character: string,): boolean {
-                return '0123456789abcdef'.includes(character,);
-              },),).toBe(true,);
-            }
           },
         },),
         it({

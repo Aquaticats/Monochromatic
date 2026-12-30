@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T14:51:00-05:00
+## Current state at 2026-12-30T15:47:42-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T14:51:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T15:47:42-05:00.
 
 ### With authors
 
@@ -151,10 +151,13 @@ A change of ZFS code gets one run of the ZFS suite before.
   Those of the mutation tests,
   `search-shadow`,
   the terminal recorder,
-  the repository linter and the player's tools are built through the shared builder on `main`.
-  The test images of the Git wrapper follow
-  (branch `fix/git-policy-cli-container-tests-image-builds-try-another-mirror`).
-  `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375).
+  the repository linter and the player's tools are built through the shared builder on `main`,
+  and those of the Git wrapper try another mirror by the same means (`c709dacdf45`).
+  `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375),
+  with a second way its image turned `main` red on 2026-12-30.
+- The nightly `CodeQL` run of 2026-12-30 was cut off at 90 minutes in its Rust part;
+  the limit is 140 minutes since `ab5d5cd6f77`.
+  The next nightly run shows whether that is enough.
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):
   two README recordings do not replay yet,
   `watch-updates-and-warns` of `file-enforcer/cli`,
@@ -163,6 +166,18 @@ A change of ZFS code gets one run of the ZFS suite before.
   whose build finds no crate `age` without a network.
 - `forbidden-strings --all` respects a `.gitignore` outside a repository since `004508521486`;
   [issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198) closes when a released scanner with it is in use.
+  Issues 7295,
+  225 and 222 wait for the same release.
+  What changed since 0.7.0 stands in `package/forbidden-strings/cli/CHANGELOG.md`;
+  the version would be 0.8.0,
+  because five forms of rule files are refused now.
+  The dry run of its release was green on 2026-12-30,
+  and the owner is asked.
+  A check that turns red when a scan gets slower is being written
+  ([issue 228](https://github.com/Aquaticats/Monochromatic/issues/228));
+  the release does not wait for it.
+- The tests of the music player on Windows and macOS runners use the locked `cargo-nextest` since `dcae60db0c3`.
+  Its Flatpak job got the same change and shows it at the next release of the player.
 - [What TypeScript unit tests write into the home of whoever runs them](../audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30.md) is measured:
   an empty home at a short path breaks three of 2,779 files.
   [The wrapper's Rust tests](../audit/which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30.md)
@@ -183,6 +198,9 @@ A change of ZFS code gets one run of the ZFS suite before.
 ### For the owner, asked when the owner is there
 
 - Whether version 154 of the wrapper is released and installed for the account.
+- Whether the scanner `forbidden-strings` is released as 0.8.0.
+- Whether Pi sessions still get the limits planned in August
+  ([issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
 - Whether `cargo-shadow` is released and installed with the repaired updater;
   until then no Rust library moves in the nightly update.
   Asked on 2026-12-30 from 08:43 to 10:43 and,

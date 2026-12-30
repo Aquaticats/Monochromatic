@@ -155,6 +155,49 @@ export function releaseCheckStates(outcome: RunOutcome): readonly ReleaseCheckJo
 }
 
 /**
+ Whether a run's long checks belong to its crate: the registry names some for the crate, or one of them really started.
+
+ The publish workflow holds the two checks for every crate, so GitHub lists them as skipped in the run of a crate that
+ has none.
+
+ @param outcome - what the run says about itself
+
+ @param expectsChecks - true when the registry names long checks for the crate
+
+ @returns whether a check that did not run is worth a line
+
+ @example
+ ```ts
+ longChecksBelongToTheCrate({ outcome, expectsChecks: false });
+ ```
+ */
+function longChecksBelongToTheCrate({
+  outcome,
+  expectsChecks,
+}: {
+  readonly outcome: RunOutcome;
+  readonly expectsChecks: boolean;
+}): boolean {
+  if (expectsChecks)
+    return true;
+  /**
+   The run's jobs that really started or still wait to.
+   */
+  const started = outcome.jobs
+    .filter(function wasNotSkipped(job) {
+      return job.conclusion !== 'skipped';
+    });
+  return started.some(function isCheckJob(job) {
+    return jobsNotDecidingRelease.some(function belongs(name) {
+      return belongsToCheck({
+        name,
+        jobName: job.name,
+      });
+    });
+  });
+}
+
+/**
  Describe the long checks beside a release that still run, already ended red or were not run, and how to wait for them.
 
  @param outcome - what the run says about itself
@@ -162,6 +205,8 @@ export function releaseCheckStates(outcome: RunOutcome): readonly ReleaseCheckJo
  @param runLink - link of the run, used for a check that carries none
 
  @param waitCommand - command that waits for the checks too
+
+ @param expectsChecks - true when the registry names long checks for the crate
 
  @returns one line, or a miss when every check passed or none exists
 
@@ -174,10 +219,12 @@ export function describeReleaseCheckStatus({
   outcome,
   runLink,
   waitCommand,
+  expectsChecks = false,
 }: {
   readonly outcome: RunOutcome;
   readonly runLink: string;
   readonly waitCommand: string;
+  readonly expectsChecks?: boolean;
 }): Lookup<string> {
   /**
    Checks whose jobs have not ended.
@@ -188,15 +235,24 @@ export function describeReleaseCheckStatus({
    */
   const red = releaseChecksThatDidNotPass(outcome);
   /**
-   Checks whose jobs GitHub listed but which did not run.
+   Whether this crate has long checks, so that one that did not run is worth a line.
    */
-  const notRun = releaseCheckStates(outcome)
-    .filter(function skipped({
-      state,
-      jobs,
-    }) {
-      return (state === 'not run') && (jobs.length > 0);
-    });
+  const hasLongChecks = longChecksBelongToTheCrate({
+    outcome,
+    expectsChecks,
+  });
+  /**
+   Checks of this crate whose jobs GitHub listed but which did not run.
+   */
+  const notRun = hasLongChecks
+    ? releaseCheckStates(outcome)
+      .filter(function skipped({
+        state,
+        jobs,
+      }) {
+        return (state === 'not run') && (jobs.length > 0);
+      })
+    : [];
   if ((going.length === 0)
     && (red.length === 0)
     && (notRun.length === 0))
@@ -290,24 +346,12 @@ export function formatRehearsalReport({
       ok: false,
     };
   /**
-   Whether any job of either long check was listed.
-   */
-  const { jobs } = outcome.value;
-  /**
-   Whether any job of either long check was listed.
-   */
-  const anyCheckJob = jobs.some(function isCheckJob(job) {
-    return jobsNotDecidingRelease.some(function belongs(name) {
-      return belongsToCheck({
-        name,
-        jobName: job.name,
-      });
-    });
-  });
-  /**
    Whether the report names the two long checks.
    */
-  const showChecks = expectsChecks || anyCheckJob;
+  const showChecks = longChecksBelongToTheCrate({
+    outcome: outcome.value,
+    expectsChecks,
+  });
   /**
    The states of the two long checks, when this crate has them.
    */

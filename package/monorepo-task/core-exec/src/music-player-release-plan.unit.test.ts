@@ -594,8 +594,6 @@ await describe({
                 flavor: 'gnu',
                 msystem: 'UCRT64',
                 'msys-dir': 'ucrt64',
-                'nextest-target': 'x86_64-pc-windows-msvc',
-                'nextest-sha256': 'bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15',
               },
             );
           },

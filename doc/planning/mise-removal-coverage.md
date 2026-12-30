@@ -350,8 +350,14 @@ Evidence:
 `chromapm.lock.json`,
 `package/chromapm/cli/README.md`,
 and `.config/mise/conf.d/30-toolchain-env.local.toml`.
-The lock records the four Linux platforms only;
-its `install` refuses on macOS,
+Note added 2026-12-30:
+commit `7b9a969175e` (2026-12-19) added macOS arm64 rows,
+so the lock records downloaded tools for the four Linux platforms and `macos-arm64`
+(`chromapm.lock.json`,
+`package/chromapm/cli/src/toolchain/update_resolve.rs`);
+`install` runs on an Apple silicon Mac and refuses an Intel Mac,
+Windows is no host at all and the lock carries no Windows row
+(`package/chromapm/cli/README.md`),
 and macOS and Windows provisioning parity stays unverified.
 
 Historical route,

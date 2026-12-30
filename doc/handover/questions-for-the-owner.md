@@ -30,6 +30,105 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May version 0.8.0 of the scanner forbidden-strings be released
+
+Written on 2026-12-30.
+Not urgent.
+
+`forbidden-strings` looks for texts that must not stand in a repository,
+such as secrets.
+Its last release is 0.7.0.
+
+What its users get:
+
+- `--all` respects `.gitignore` in a folder that is no Git repository too.
+- A rule that could never match,
+  because of how it is written,
+  is refused with its line.
+  Until now it was accepted and did nothing.
+- A rule file is compiled several times faster:
+  259 rules take 13.8 seconds instead of 103.3 on eight processors.
+- The README says how to install it and how to check a download.
+
+What they have to know:
+rule files with such a rule stop working until the line is changed,
+and a repository that has a `forbidden-strings.append.txt` uses it by default.
+That is why it would be 0.8.0 and not 0.7.1.
+[The changelog](../../package/forbidden-strings/cli/CHANGELOG.md) says how to rewrite each form.
+
+What was checked:
+a dry run of the release on 2026-12-30 was green,
+with the programs for all its systems built and 407 tests passed.
+Each changed behavior was compared with 0.7.0 side by side.
+Nothing has to be installed on this computer:
+the scanner is built into the Git program.
+
+The choices,
+best first:
+
+- Release it (recommended).
+  For it:
+  the four things above,
+  and four issues that wait for it can be closed.
+  Against it:
+  a user with one of the refused rules has to change a line.
+- Wait for more changes.
+  For it:
+  one release fewer.
+  Against it:
+  users go on with rules that silently do nothing.
+
+Releasing ranks first because the planned changes are in and a rule that does nothing is worse than one that is refused.
+
+## Shall Pi sessions still get the limits planned in August
+
+Written on 2026-12-30.
+Not urgent.
+
+In August you confirmed a plan that keeps a Pi session from using up this computer
+([the plan](../planning/pi-resource-limited-execution.md),
+[issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
+Nothing of it is in use,
+and two things have changed since:
+
+- The Pi runs that agents start have a limit for memory,
+  processors and time each.
+  Only a Pi you start by hand in a terminal has none.
+- The plan gives each command at most 4 GB of memory and two processors,
+  whatever the command is.
+  Later rules say the opposite:
+  each command is sized to what it does,
+  and a real job may use almost the whole computer.
+
+The choices,
+best first:
+
+- One limit for the whole session,
+  taken from the memory and processors of the computer when Pi starts,
+  and none for the single command (recommended).
+  For it:
+  a session that runs away ends alone,
+  and a large build still runs.
+  Against it:
+  one command can use up what its session has,
+  and a command that starts a unit of its own is outside the limit.
+- Build nothing,
+  and close the issue.
+  For it:
+  no work,
+  and the runs of agents are limited already.
+  Against it:
+  a Pi started by hand can still use up the memory.
+- Build the plan as it stands.
+  For it:
+  a single command cannot use up its session.
+  Against it:
+  every command that needs more than 4 GB is ended,
+  and the numbers were chosen when the computer had half the processors.
+
+One limit ranks before none because the session started by hand is the only one without a limit.
+None ranks before the plan as it stands because fixed small limits would end builds the later rules allow.
+
 ## May version 154 of the Git program be released and installed
 
 Written on 2026-12-30.

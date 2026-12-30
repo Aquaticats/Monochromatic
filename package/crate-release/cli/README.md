@@ -1358,6 +1358,9 @@ The command
     and each of the two Git wrapper checks is named green,
     red,
     still going or not run.
+    A crate whose registry entry has no `releaseChecks` has no such checks:
+    GitHub lists them as skipped in its run,
+    and neither a rehearsal nor a release names them.
     By default a rehearsal wait follows both checks to their end and is red when one is red or not run;
     `--no-wait-for-checks` ends it at the deciding jobs instead,
     as a real release wait ends by default.

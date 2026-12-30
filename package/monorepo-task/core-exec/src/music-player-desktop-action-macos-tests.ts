@@ -9,7 +9,10 @@ import {
   appendToRunnerFile,
   requiredEnvironment,
 } from './github-actions-step-support.ts';
-import { downloadNextestArchive, } from './music-player-nextest-download.ts';
+import {
+  downloadLockedNextestArchive,
+  lockedNextestVersion,
+} from './nextest-release-from-lock.ts';
 
 /**
  Downloads the cargo-nextest archive for macOS, checks its SHA-256, unpacks it and puts it on the job's PATH.
@@ -24,22 +27,17 @@ import { downloadNextestArchive, } from './music-player-nextest-download.ts';
  */
 export async function installMacOsNextest(): Promise<void> {
   /**
-   The nextest version the desktop action passes in.
+   The nextest version the lock records.
    */
-  const version = requiredEnvironment('NEXTEST_VERSION',);
-  /**
-   The SHA-256 the desktop action records for the archive.
-   */
-  const sha256 = requiredEnvironment('NEXTEST_SHA256',);
+  const version = await lockedNextestVersion();
   /**
    Where nextest is unpacked, under the runner's temporary folder.
    */
   const destination = `${requiredEnvironment('RUNNER_TEMP',)}/nextest`;
-  await downloadNextestArchive({
+  await downloadLockedNextestArchive({
     version,
     // One archive serves both Apple processors.
-    archive: `cargo-nextest-${version}-universal-apple-darwin.tar.gz`,
-    sha256,
+    target: 'universal-apple-darwin',
     destination,
     // macOS ships `shasum`.
     checksumProgram: 'shasum',

@@ -674,16 +674,23 @@ process.exit(0);
           name: 'install-nextest appends a CRLF cygpath answer without its carriage return',
           fn: async function installsNextestCrlf() {
             await using fixture = await createStepFixture();
+            const version = '1.2.3';
+            const target = 'x86_64-pc-windows-msvc';
+            const releaseName = `cargo-nextest-${version}-${target}`;
+            await fixture.writeLock({ tools: { 'cargo:cargo-nextest': { version, }, }, },);
             const archive = await fixture.makeArchive({
-              name: 'cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz',
+              name: `${releaseName}.tar.gz`,
               top: '',
               members: { 'cargo-nextest.exe': 'binary\n', },
             },);
             /**
-             The archive URL the stand-in curl answers.
+             The release address the stand-in curl answers.
              */
-            const url = 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-pc-windows-msvc.tar.gz';
-            await fixture.answerCurl([{ urlIncludes: url, status: 200, bodyFile: archive.path, },],);
+            const release = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/`;
+            await fixture.answerCurl([
+              { urlIncludes: `${release}${releaseName}.sha256`, status: 200, body: `${archive.sha256} *${releaseName}.tar.gz\n`, },
+              { urlIncludes: `${release}${releaseName}.tar.gz`, status: 200, bodyFile: archive.path, },
+            ],);
             await fixture.writeProgram({
               name: 'cygpath',
               source: String.raw`process.stdout.write("C:\\runner\\nextest\r\n");`,
@@ -692,12 +699,7 @@ process.exit(0);
               fixture,
               program: PROGRAMS.windowsTests,
               step: 'install-nextest',
-              extra: {
-                RUNNER_TEMP: fixture.runnerTemp,
-                NEXTEST_TARGET: 'x86_64-pc-windows-msvc',
-                NEXTEST_SHA256: archive.sha256,
-                NEXTEST_VERSION: '0.9.148',
-              },
+              extra: { RUNNER_TEMP: fixture.runnerTemp, },
             },);
             expect(run.status,).toBe(0,);
             expect(run.githubPath,).toBe('C:\\runner\\nextest\n',);

@@ -21,10 +21,6 @@ runs:
   using: composite
   steps:
     - name: Install cargo-nextest
-      if: ${{ env.PLAYER_NEXTEST_READY != fromJSON(inputs.platform).nextest-sha256 }}
-      env:
-        NEXTEST_TARGET: ${{ fromJSON(inputs.platform).nextest-target }}
-        NEXTEST_SHA256: ${{ fromJSON(inputs.platform).nextest-sha256 }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts install-nextest
     - name: Restore the cargo and target cache

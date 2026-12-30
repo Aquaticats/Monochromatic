@@ -709,14 +709,25 @@ process.exit(0);
       },
     },),
     ...[
-      { name: 'install-macos-nextest checks the archive, unpacks it and puts it on PATH', checksumStatus: 0, },
+      { name: 'install-macos-nextest checks the locked archive, prints the version, unpacks it and puts it on PATH', checksumStatus: 0, },
       { name: 'install-macos-nextest unpacks nothing when the checksum differs', checksumStatus: 1, },
     ].map(function installsNextest({ name, checksumStatus, },) {
       return it({
         name,
         fn: async function installsMacOsNextest() {
           await using fixture = await createStepFixture();
-          await fixture.writeProgram({ name: 'curl', source: recorder('curl', 'process.exit(0);',), },);
+          const version = '1.2.3';
+          const target = 'universal-apple-darwin';
+          const releaseName = `cargo-nextest-${version}-${target}`;
+          await fixture.writeLock({ tools: { 'cargo:cargo-nextest': { version, }, }, },);
+          /**
+           The release address the stand-in curl answers.
+           */
+          const release = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/`;
+          await fixture.answerCurl([
+            { urlIncludes: `${release}${releaseName}.sha256`, status: 200, body: `recorded-digest *${releaseName}.tar.gz\n`, },
+            { urlIncludes: `${release}${releaseName}.tar.gz`, status: 200, body: 'archive', },
+          ],);
           await fixture.writeProgram({
             name: 'shasum',
             source: recorder('shasum', `process.exit(${String(checksumStatus,)});`,),
@@ -725,13 +736,11 @@ process.exit(0);
           const run = await runDesktop({
             fixture,
             step: 'install-macos-nextest',
-            extra: {
-              NEXTEST_VERSION: '1.2.3',
-              NEXTEST_SHA256: 'recorded-digest',
-              RUNNER_TEMP: fixture.runnerTemp,
-            },
+            extra: { RUNNER_TEMP: fixture.runnerTemp, },
           },);
           expect(run.status,).toBe(checksumStatus,);
+          if (checksumStatus === 0)
+            expect(run.stdout,).toContain(`installed cargo-nextest ${version} for ${target}`);
           expect(await recordsOf(fixture, 'tar',),).toHaveLength(checksumStatus === 0 ? 1 : 0,);
           expect(run.githubPath,).toBe(checksumStatus === 0 ? `${fixture.runnerTemp}/nextest\n` : '',);
         },

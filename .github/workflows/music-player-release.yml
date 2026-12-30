@@ -525,9 +525,6 @@ jobs:
 
     - name: Run the package's tests inside the Flatpak runtime
       if: ${{ needs.detect.outputs.alpha != 'true' }}
-      env:
-        NEXTEST_VERSION: '0.9.148'
-        NEXTEST_SHA256: '223ba936714cc861a9cdedad5a8eb664dfdd69d6fbdf6cea6aa8184f523290dc'
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts test
 
     - name: Start the built bundle in a throwaway installation

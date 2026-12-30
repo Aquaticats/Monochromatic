@@ -331,20 +331,28 @@ async function testCase(
     put({ fixture, path: `${kept}/${APP}/target/release/music-player`, text: 'release build', },),
     put({ fixture, path: THEME_FIXTURE, text: 'theme', },),
   ],);
+  const version = '9.9.9';
+  const target = 'x86_64-unknown-linux-gnu';
+  const releaseName = `cargo-nextest-${version}-${target}`;
+  await fixture.writeLock({ tools: { 'cargo:cargo-nextest': { version, }, }, },);
   const archive = await fixture.makeArchive({
     name: 'cargo-nextest.tar.gz',
     top: '',
     members: { 'cargo-nextest': 'console.log("nextest");', },
   },);
-  await fixture.answerCurl([{ urlIncludes: 'cargo-nextest-9.9.9', status: 200, bodyFile: archive.path, },],);
+  const release = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/`;
+  await fixture.answerCurl([
+    {
+      urlIncludes: `${release}${releaseName}.sha256`,
+      status: 200,
+      body: `${recordedDigest ?? archive.sha256} *${releaseName}.tar.gz\n`,
+    },
+    { urlIncludes: `${release}${releaseName}.tar.gz`, status: 200, bodyFile: archive.path, },
+  ],);
   const run = await runStepOf({
     fixture,
     step: 'test',
-    env: {
-      NEXTEST_VERSION: '9.9.9',
-      NEXTEST_SHA256: recordedDigest ?? archive.sha256,
-      ...env,
-    },
+    env,
   },);
   return { run, fixture, };
 }
@@ -439,6 +447,7 @@ await describe({
             const { run, fixture, } = await testCase({},);
             await using disposable = fixture;
             expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('installed cargo-nextest 9.9.9 for x86_64-unknown-linux-gnu');
             const calls = await callsOf({ fixture: disposable, program: 'flatpak', },);
             expect(calls[0]?.args.slice(2,),).toEqual([
               `${ID}.Tests`,
