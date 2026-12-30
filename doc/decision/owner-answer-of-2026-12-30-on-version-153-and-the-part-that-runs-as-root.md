@@ -57,8 +57,14 @@ and worktrees were made and removed.
 
 ## What follows
 
-This part is Claude's decision;
-the owner has neither accepted nor rejected it.
+Asked in the question tool at 04:42 when root's copy should be replaced,
+with the choices "Only when its part changed",
+"With every version" and "A small program of its own",
+the owner chose
+`Only when its part changed (Recommended)`,
+with no words added.
+The option said that the version numbers of root and the account can differ then,
+and that the comparison does not cover outside libraries or the compiler.
 
 - Root's copy stays at `0.6.1-alpha.152`.
 - Root's copy is replaced,
