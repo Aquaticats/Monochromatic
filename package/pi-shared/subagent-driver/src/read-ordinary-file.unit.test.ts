@@ -119,7 +119,8 @@ function neverAnsweringOpen(): OpenAFile {
  ```
  */
 async function stillWaitingAfter({ milliseconds, }: { readonly milliseconds: number },): Promise<{ readonly stillWaiting: true }> {
-  await wait(milliseconds,);
+  // Without a reference the bound holds no finished test open.
+  await wait(milliseconds, undefined, { ref: false, },);
   return { stillWaiting: true, };
 }
 

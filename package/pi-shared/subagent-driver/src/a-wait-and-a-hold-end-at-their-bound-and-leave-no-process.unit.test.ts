@@ -40,8 +40,8 @@ const BOUND_SECONDS = 5;
 /**
  Seconds the stand-in `git` sleeps.
 
- It is the control the bounded command is compared with: the bound is one second, so a command that ends at its bound ends far
- before this sleep, and one that waits for the sleep does not.
+ It is the control the bounded command is compared with: a command that ends at its bound ends far before this sleep, and one
+ that waits for the sleep does not.
  */
 const STAND_IN_SLEEP_SECONDS = 60;
 

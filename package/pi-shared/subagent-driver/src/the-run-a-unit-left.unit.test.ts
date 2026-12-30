@@ -82,7 +82,8 @@ const REPORT_HANG_BOUND_MILLISECONDS = 60_000;
  ```
  */
 async function waitForTheTest({ milliseconds, }: { readonly milliseconds: number },): Promise<{ readonly stillWaiting: true }> {
-  await wait(milliseconds,);
+  // Without a reference the bound holds no finished test open.
+  await wait(milliseconds, undefined, { ref: false, },);
   return { stillWaiting: true, };
 }
 
