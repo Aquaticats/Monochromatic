@@ -188,37 +188,43 @@ await describe({
           { recursive: true, },
         );
         /**
-         Unit test files that call a record-writing entry and install no
-         isolation for its records.
+         The ordinary unit test files among them, this one left out.
          */
-        const withoutIsolation: string[] = [];
-        for (const file of files) {
-          if ((!file.endsWith('.unit.test.ts',))
-            || file.includes('.expensive.',)
-            || (file === THIS_FILE_NAME))
-            continue;
-          /**
-           Source text of this unit test file.
-           */
-          // oxlint-disable-next-line no-await-in-loop -- one file's text is read only to judge its isolation
-          const text = await readFile(join(import.meta.dirname, file,), 'utf8',);
-          /**
-           Whether the file calls an entry that can write a machine record.
-           */
-          const writesRecord = RECORD_WRITING_ENTRIES.some(function named(entry,) {
+        const unitTests = files.filter(function isOrdinaryUnitTest(file,) {
+          return file.endsWith('.unit.test.ts',)
+            && (!file.includes('.expensive.',))
+            && (file !== THIS_FILE_NAME);
+        },);
+        /**
+         Those files with their source text.
+         */
+        const sources = await Promise.all(unitTests.map(async function sourceOf(file,) {
+          return {
+            file,
+            text: await readFile(join(import.meta.dirname, file,), 'utf8',),
+          };
+        },),);
+        /**
+         Files that call an entry which can write a machine record.
+         */
+        const writers = sources.filter(function writesRecord({ text, },) {
+          return RECORD_WRITING_ENTRIES.some(function called(entry,) {
             return text.includes(`${entry}(`,);
           },);
-          if (!writesRecord)
-            continue;
-          /**
-           Whether the file keeps those records somewhere of its own.
-           */
-          const isolatesRecords = ISOLATION_MARKERS.some(function named(marker,) {
-            return text.includes(marker,);
+        },);
+        expect(writers.length,).toBeGreaterThan(0,);
+        /**
+         Those of them that keep the records nowhere of their own.
+         */
+        const withoutIsolation = writers
+          .filter(function keepsNoRecordsApart({ text, },) {
+            return !ISOLATION_MARKERS.some(function named(marker,) {
+              return text.includes(marker,);
+            },);
+          },)
+          .map(function fileOf({ file, },) {
+            return file;
           },);
-          if (!isolatesRecords)
-            withoutIsolation.push(file,);
-        }
         expect(withoutIsolation,).toEqual([],);
       },
       timeout: 60_000,
