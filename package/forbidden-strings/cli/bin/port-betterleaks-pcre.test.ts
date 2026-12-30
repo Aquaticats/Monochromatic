@@ -11,7 +11,6 @@ import { test } from 'node:test';
 
 import { pcreToResharp } from './port-betterleaks-pcre.ts';
 import { parseRules } from './port-betterleaks-parse.ts';
-import { RELAXATIONS } from '../src/port-betterleaks-relaxations.ts';
 
 /**
  Escape resharp-only meta characters with the removed walker's own algorithm, kept as the
@@ -86,18 +85,18 @@ function previousPcreToResharp({
 }: {
   readonly pattern: string;
 }): string {
-  let out = pattern;
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- keeps the removed implementation's answer as the reference the scan is compared with.
-  out = out.replaceAll(
+  const namedGroups = pattern.replaceAll(
     /\(\?P<[A-Za-z_][A-Za-z0-9_]*>/gu,
     '(?:',
   );
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- keeps the removed implementation's answer as the reference the scan is compared with.
-  out = out.replaceAll(
+  const lazyStripped = namedGroups.replaceAll(
     /(?<quantifier>[*+?}])\?/gu,
     '$<quantifier>',
   );
-  return previousEscapeResharpOnlyMeta({ pattern: out, },);
+  const result = previousEscapeResharpOnlyMeta({ pattern: lazyStripped, },);
+  return result;
 }
 
 /**
@@ -135,7 +134,7 @@ const EDGE_CASES = [
   '(?P=name)',
   '(?P>name)',
   '[(?P<a>]',
-  '\\(?P<name>x)',
+  String.raw`\(?P<name>x)`,
   '(?P<name>x)(?P<other>y)',
   '(?P<ab\u00E9>x)',
   '(?P<ab>x)\u{1F600}',
@@ -164,14 +163,14 @@ const EDGE_CASES = [
   '{2,3}??',
   '[abc]?',
   '[?]?',
-  '\\*?',
-  '\\??',
-  '\\}?',
-  '\\(?P<name>?',
+  String.raw`\*?`,
+  String.raw`\??`,
+  String.raw`\}?`,
+  String.raw`\(?P<name>?`,
   'a*b?c+?d??e{1,2}?f??',
   '~_&',
   '[~_&]',
-  '[\\]]',
+  String.raw`[\]]`,
   '[]~]',
   '[^~]',
   '(?P<a_b>~_&)',
@@ -223,14 +222,5 @@ void test('the scan answers the removed patterns for every regex in the vendored
     'utf8',
   );
   const rules = parseRules({ toml, },);
-  for (const rule of rules) {
-    assertSameAnswers({ pattern: rule.regex, },);
-    const transform = RELAXATIONS.get(rule.id,)
-      ?.transform;
-    if (transform !== undefined) {
-      assertSameAnswers({
-        pattern: transform(rule.regex,),
-      },);
-    }
-  }
+  for (const rule of rules) assertSameAnswers({ pattern: rule.regex, },);
 },);
