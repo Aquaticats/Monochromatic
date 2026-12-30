@@ -45,9 +45,12 @@ job `161827444906` (`container tests (6/6)`),
 Both pacman transactions installed the same versions:
 
 - `orca` `51.2-1` (red `installing orca...` and green `installing orca...`),
-- `gtk4` `1:4.24.2-1.1` (red `gtk4-1:4.24.2-1.1` and green `gtk4-1:4.24.2-1.1-x86_64_v4 downloading...`),
+- `gtk4` `1:4.24.2-1.1`
+  (red `gtk4-1:4.24.2-1.1` and green `gtk4-1:4.24.2-1.1-x86_64_v4 downloading...`),
 - `at-spi2-core` `2.62.2-1.1` (red and green `at-spi2-core 2.62.2-1.1` rows),
-- `speech-dispatcher` `0.12.1-3.1` (red `speech-dispatcher-0.12.1-3.1` and green `speech-dispatcher-0.12.1-3.1-x86_64_v4 downloading...`).
+- `speech-dispatcher` `0.12.1-3.1`
+  (red `speech-dispatcher-0.12.1-3.1`
+  and green `speech-dispatcher-0.12.1-3.1-x86_64_v4 downloading...`).
 
 The installed package versions therefore do not explain the difference.
 Two other differences were found and remain untested:
@@ -126,7 +129,8 @@ The readiness fallback is one second
 and late recovery re-sends keyboard focus through `refocus_surface`
 without toggling the toplevel's activated configure.
 The old troubleshooting record for the focused-before-active race is
-[`orca-51-2-dequeues-focused-before-active-skips-window-title.md`](orca-51-2-dequeues-focused-before-active-skips-window-title.md).
+[`orca-51-2-dequeues-focused-before-active-skips-window-title.md`](
+orca-51-2-dequeues-focused-before-active-skips-window-title.md).
 
 ## Next step
 
