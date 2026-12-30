@@ -119,6 +119,122 @@ await describe({
     },),
 
     it({
+      name: 'raises floors whose names are single-quoted, double-quoted, or escaped',
+      fn: async () => {
+        /**
+         Catalog using every TOML key spelling for a crate name.
+         */
+        const source = [
+          '[catalog]',
+          "'anyhow' = '>=1.0.0'",
+          '"serde" = ">=1.0.80"',
+          String.raw`"helix\u002Dcore" = ">=0.1.0"`,
+          '"renamed" = { version = ">=0.2.0", package = "real-name" }',
+          '',
+        ].join('\n',);
+        /**
+         One crate locking a higher release of every entry.
+         */
+        const crates: readonly CrateUsage[] = [{
+          crateDir: 'a',
+          uses: new Set(['anyhow', 'serde', 'helix-core', 'renamed',],),
+          lockVersions: new Map([
+            ['anyhow', ['1.0.104',],],
+            ['serde', ['1.0.220',],],
+            ['helix-core', ['0.2.0',],],
+            ['real-name', ['0.2.7',],],
+          ],),
+        },];
+        /**
+         Planned results from the parsed catalog.
+         */
+        const results = planCargoTighten({
+          document: parseRustCatalog({ source, sourcePath: 'rust-catalog.toml', },),
+          crates,
+        },);
+        expect(results.map(function toStatus(result,): string {
+          return `${result.status} ${result.name} ${result.newRequirement}`;
+        },),).toEqual([
+          'TIGHT anyhow >=1.0.104',
+          'TIGHT serde >=1.0.220',
+          'TIGHT helix-core >=0.2.0',
+          'TIGHT renamed >=0.2.7',
+        ],);
+        expect(rewriteCatalogFloors({ source, results, },),).toBe(
+          source
+            .replace("'anyhow' = '>=1.0.0'", "'anyhow' = '>=1.0.104'",)
+            .replace('"serde" = ">=1.0.80"', '"serde" = ">=1.0.220"',)
+            .replace(String.raw`"helix\u002Dcore" = ">=0.1.0"`, String.raw`"helix\u002Dcore" = ">=0.2.0"`,)
+            .replace('"renamed" = { version = ">=0.2.0", package = "real-name" }', '"renamed" = { version = ">=0.2.7", package = "real-name" }',),
+        );
+      },
+    },),
+
+    it({
+      name: 'rewrites a floor whose quoted name contains an equals sign',
+      fn: async () => {
+        /**
+         Quoted key with `=` inside it; splitting the line at the first `=` would misread the name.
+         */
+        const source = ['[catalog]', '"left=right" = ">=1"', '',].join('\n',);
+        expect(rewriteCatalogFloors({
+          source,
+          results: [{ name: 'left=right', status: 'TIGHT', oldRequirement: '>=1', newRequirement: '>=1.0.104', detail: '', },],
+        },),).toBe(source.replace('"left=right" = ">=1"', '"left=right" = ">=1.0.104"',),);
+      },
+    },),
+
+    it({
+      name: 'fails instead of reporting success when a planned entry is missing',
+      fn: async () => {
+        /**
+         Catalog without the entry the plan says was tightened.
+         */
+        const source = ['[catalog]', 'anyhow = ">=1"', '',].join('\n',);
+        /**
+         Thrown failure; the missing write must not pass as success.
+         */
+        let caught: unknown;
+        try {
+          rewriteCatalogFloors({
+            source,
+            results: [{ name: 'serde', status: 'TIGHT', oldRequirement: '>=1', newRequirement: '>=1.0.220', detail: '', },],
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('serde',);
+      },
+    },),
+
+    it({
+      name: 'fails when a planned entry exists only in a named catalog',
+      fn: async () => {
+        /**
+         Tightened name present only under `[catalogs.legacy]`, never in `[catalog]`.
+         */
+        const source = ['[catalog]', 'anyhow = ">=1"', '', '[catalogs.legacy]', 'serde = ">=1"', '',].join('\n',);
+        /**
+         Thrown failure; skipping the named catalog leaves the planned write undone.
+         */
+        let caught: unknown;
+        try {
+          rewriteCatalogFloors({
+            source,
+            results: [{ name: 'serde', status: 'TIGHT', oldRequirement: '>=1', newRequirement: '>=1.0.220', detail: '', },],
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('serde',);
+      },
+    },),
+
+    it({
       name: 'rewrites a literal-quoted requirement, preserving the single quotes',
       fn: async () => {
         /**
