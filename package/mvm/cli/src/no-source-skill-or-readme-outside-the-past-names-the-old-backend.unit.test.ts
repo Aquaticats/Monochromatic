@@ -2,8 +2,8 @@
  No source, skill or README outside the records of the past names the retired
  backend word, except the one module that refuses it.
 
- The records of the past keep the old name: the decision and planning pages,
- finished handovers, troubleshooting pages that quote an output, and the writer
+ The records of the past keep the old name: the audit, decision and planning
+ pages, finished handovers, troubleshooting pages that quote an output, and the writer
  note that records the rename itself.
 
  @module
@@ -41,6 +41,7 @@ const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
  Folders whose pages record the past and keep the old name.
  */
 const PAST_RECORD_PREFIXES: readonly string[] = [
+  'doc/audit/',
   'doc/decision/',
   'doc/handover/',
   'doc/planning/',
