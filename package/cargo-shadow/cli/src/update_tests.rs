@@ -256,7 +256,7 @@ fn lock_of(world: &World) -> String {
 fn run(
     world: &World,
     catalog_settings: &Settings,
-    cargo: &FakeCargo,
+    cargo: &dyn CargoRunner,
     registry: &dyn Registry,
     dry_run: bool,
     kind: &UpdateKind,
