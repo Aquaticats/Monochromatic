@@ -387,15 +387,15 @@ export async function ensureRuntimeImage(options: {
     baseImage: base.image,
   },);
 
-  if (options.skipImageBuild) {
-    if (await imageExists(reference,)) {
-      rl.info(`reusing image ${reference}`,);
-      return reference;
-    }
-    throw new Error(`image ${reference} missing and --skip-image-build was set`,);
+  if (await imageExists(reference,)) {
+    rl.info(`reusing image ${reference}`,);
+    return reference;
   }
 
-  rl.info(`ensuring image ${reference}`,);
+  if (options.skipImageBuild)
+    throw new Error(`image ${reference} missing and --skip-image-build was set`,);
+
+  rl.info(`building image ${reference}`,);
   /**
    Staged build context, disposed after the build ends.
    */
