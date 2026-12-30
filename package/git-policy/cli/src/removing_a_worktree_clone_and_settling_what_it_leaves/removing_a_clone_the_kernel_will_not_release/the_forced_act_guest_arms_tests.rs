@@ -1334,6 +1334,11 @@ fn phase_a_system_units_task(fixture: &Fixture) -> String {
         &[
             "--unit",
             THE_SYSTEM_UNITS_NAME,
+            // The manager answers a unit of this type once its program runs,
+            // which is after it entered the working directory:
+            // a unit of the ordinary type may still stand outside it,
+            // and the unmount below then meets no holder.
+            "--service-type=exec",
             working.as_str(),
             "/usr/bin/sleep",
             "infinity",

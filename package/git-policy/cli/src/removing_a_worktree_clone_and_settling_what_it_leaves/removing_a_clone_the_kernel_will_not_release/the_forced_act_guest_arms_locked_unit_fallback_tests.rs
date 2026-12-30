@@ -397,6 +397,9 @@ fn start_a_unit(
         String::from("--user"),
         String::from("--unit"),
         String::from(name),
+        // The manager answers a unit of this type once its program runs,
+        // so the namespace the phase reads is the program's own by then.
+        String::from("--service-type=exec"),
         String::from("--property=PrivateMounts=yes"),
         String::from("--property=PrivateUsers=yes"),
     ];

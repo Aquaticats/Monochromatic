@@ -192,6 +192,9 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
             "--user",
             "--unit",
             THE_UNITS_NAME,
+            // The manager answers a unit of this type once its program runs,
+            // so the namespace and the working directory the phase reads are the program's own by then.
+            "--service-type=exec",
             "--property=PrivateMounts=yes",
             "--property=PrivateUsers=yes",
             "/usr/bin/sleep",
@@ -563,19 +566,15 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
     ));
     fields.push((
         "namespace-after",
-        if Path::new(format!("/proc/{pid}/ns/mnt").as_str()).exists() {
-            "there"
-        } else {
-            "gone"
-        },
+        super::the_forced_act_guest_arms_locked_unit::what_is_left_of_the_holder(
+            format!("/proc/{pid}/ns/mnt").as_str(),
+        ),
     ));
     fields.push((
         "tasks-after",
-        if Path::new(format!("/proc/{pid}/cgroup").as_str()).exists() {
-            "there"
-        } else {
-            "gone"
-        },
+        super::the_forced_act_guest_arms_locked_unit::what_is_left_of_the_holder(
+            format!("/proc/{pid}/cgroup").as_str(),
+        ),
     ));
     fields.push((
         "hosts-copy",
