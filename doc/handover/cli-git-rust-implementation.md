@@ -172,6 +172,7 @@ and make one real add.
 ### `mvm`
 
 - Machines on the Windows computer (task 170):
+  Linux machines without a network under Hyper-V.
   Linux machines without a network under Hyper-V,
   and a long command that keeps its whole output in memory;
   a long command streams its output in branch `fix/mvm-cli-a-long-windows-command-streams-its-output`.
