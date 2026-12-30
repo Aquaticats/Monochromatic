@@ -3,23 +3,26 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
+import { CACHYOS_IMAGE_BUILD_ARGUMENT_NAME, } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
 import {
   RUNTIME_IMAGE_BUILD_LIMITS,
   runtimeImageBuildArguments,
+  runtimeImageBuildEnvironment,
 } from '../../dist/final/node/index.mjs';
 
 /**
- The argument vector of a fixture image build.
+ The shared image builder arguments of a fixture image build.
 
- @returns the arguments after `podman`
+ @returns the arguments after the builder program
 
  @example
  ```ts
  const args = fixtureArguments();
  ```
  */
-function fixtureArguments(): readonly string[] {
+function fixtureArguments() {
   return runtimeImageBuildArguments({
     contextDirectory: '/context',
     baseImage: 'docker.io/cachyos/cachyos-v4:latest',
@@ -31,36 +34,64 @@ await describe({
   name: runtimeImageBuildArguments.name,
   children: [
     it({
-      name: 'bounds the memory and the CFS quota of the runtime image build',
+      name: 'passes the memory and the CPU bounds as bounding flags',
       fn: async () => {
         const args = fixtureArguments();
-        expect(args,).toContain(`--memory=${RUNTIME_IMAGE_BUILD_LIMITS.memory}`,);
-        expect(args.some((argument,) => argument.startsWith('--cpu-period=',),),).toBe(true,);
-        expect(args.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
+        const boundingFlags = args
+          .filter((argument,) => argument.startsWith('--bounding-flag=',),)
+          .map((argument,) => argument.slice('--bounding-flag='.length,),);
+        expect(boundingFlags,).toEqual(
+          imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
+        );
+        expect(args,).toContain(`--bounding-flag=--memory=${RUNTIME_IMAGE_BUILD_LIMITS.memory}`,);
+        expect(args.some((argument,) => argument.startsWith('--bounding-flag=--cpu-quota=',),),).toBe(true,);
       },
     },),
     it({
       name: 'carries no option `podman build` lacks',
       fn: async () => {
         const args = fixtureArguments();
-        expect(args.some((argument,) => argument.startsWith('--blkio-weight',),),).toBe(false,);
-        expect(args.some((argument,) => argument.startsWith('--pids-limit',),),).toBe(false,);
+        expect(args.some((argument,) => argument.startsWith('--bounding-flag=--blkio-weight',),),).toBe(false,);
+        expect(args.some((argument,) => argument.startsWith('--bounding-flag=--pids-limit',),),).toBe(false,);
       },
     },),
     it({
-      name: 'keeps the build command, the base image argument and the context',
+      name: 'passes the base image only as the CACHYOS_IMAGE build argument and not as a local base image',
       fn: async () => {
         const args = fixtureArguments();
-        expect(args[0],).toBe('build',);
-        expect(args,).toContain('--tag',);
-        expect(args.at(-1,),).toBe('/context',);
+        const separator = args.indexOf('--',);
+        expect(separator,).toBeGreaterThan(-1,);
+        expect(args.slice(separator + 1,),).toEqual([
+          '--build-arg',
+          `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=docker.io/cachyos/cachyos-v4:latest`,
+        ],);
+        expect(args,).not.toContain('--base-image',);
       },
     },),
     it({
-      name: 'puts every bound before the context',
+      name: 'uses the staged context and the recipe inside it with the image reference',
       fn: async () => {
         const args = fixtureArguments();
-        expect(args.findIndex((argument,) => argument.startsWith('--memory=',),),).toBeLessThan(args.length - 1,);
+        expect(args[args.indexOf('--image',) + 1],).toBe('localhost/mutation-test-runtime:fixture',);
+        expect(args[args.indexOf('--context',) + 1],).toBe('/context',);
+        expect(args[args.indexOf('--containerfile',) + 1],).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: runtimeImageBuildEnvironment.name,
+  children: [
+    it({
+      name: 'puts the build temporary directory on tmpfs so the build context overlay mounts on an overlay root',
+      fn: async () => {
+        const environment = runtimeImageBuildEnvironment({
+          PATH: '/fixture/bin',
+          TMPDIR: '/fixture/tmp',
+        },);
+        expect(environment.TMPDIR,).toBe('/dev/shm',);
+        expect(environment.PATH,).toBe('/fixture/bin',);
       },
     },),
   ],

@@ -514,6 +514,10 @@ const THE_TESTS: &[(&str, &str)] = &[
         include_str!("../tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs"),
     ),
     ("tests/announce.rs", include_str!("../tests/announce.rs")),
+    (
+        "tests/containerfile_tooling.rs",
+        include_str!("containerfile_tooling.rs"),
+    ),
     ("tests/du_total.rs", include_str!("../tests/du_total.rs")),
     (
         "tests/how_much_disk_a_search_takes.rs",

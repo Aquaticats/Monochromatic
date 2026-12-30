@@ -120,6 +120,7 @@ fn a_changed_file_root_reaches_is_found() {
         reached_changed: vec![String::from(SHARED_PATH)],
         other_package_changes: Vec::new(),
         other_crates: Vec::new(),
+        left_out_version_requirements: Vec::new(),
     };
     assert_eq!(exit_status_of(&answer), 1);
     let printed: String = lines_of(&answer).join("\n");
@@ -144,6 +145,7 @@ fn a_changed_file_root_does_not_reach_is_ignored() {
         reached_changed: Vec::new(),
         other_package_changes: Vec::new(),
         other_crates: Vec::new(),
+        left_out_version_requirements: Vec::new(),
     };
     assert_eq!(exit_status_of(&answer), 0);
     let printed: String = lines_of(&answer).join("\n");
@@ -174,6 +176,7 @@ fn the_printed_lines_state_what_is_not_checked() {
         reached_changed: Vec::new(),
         other_package_changes: vec![String::from("package/other/crate/src/lib.rs")],
         other_crates: vec![String::from("monochromatic_starting_and_watching_programs")],
+        left_out_version_requirements: vec![String::from("package/other/crate/Cargo.toml: tokio")],
     };
     let printed: String = lines_of(&answer).join("\n");
     assert!(
@@ -191,6 +194,14 @@ fn the_printed_lines_state_what_is_not_checked() {
     assert!(printed.contains("not checked: Cargo.lock"), "{printed}");
     assert!(
         printed.contains("not checked: compiler or toolchain version"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("not checked: version requirements of outside libraries"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("package/other/crate/Cargo.toml: tokio"),
         "{printed}"
     );
 }
@@ -280,6 +291,7 @@ fn a_package_roots_code_uses_counts_as_changed() {
         reached_changed: Vec::new(),
         other_package_changes: vec![String::from("package/used/core-rust/src/lib.rs")],
         other_crates: vec![String::from("monochromatic_used_by_root")],
+        left_out_version_requirements: Vec::new(),
     };
     assert_eq!(exit_status_of(&answer), 1);
     let printed: String = lines_of(&answer).join("\n");

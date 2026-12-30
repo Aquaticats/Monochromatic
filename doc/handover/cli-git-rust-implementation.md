@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T10:52:00-05:00
+## Current state at 2026-12-30T11:57:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T10:52:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T11:57:00-05:00.
 
 ### With authors
 
@@ -117,8 +117,22 @@ A change of ZFS code gets one run of the ZFS suite before.
   the compiled rules stay ready in the repository;
   what cut-off worktree adds left behind goes by itself,
   and `doctor` only counts missing folders about which nobody can do anything (`49459e685a4`);
-  the service clears once a day what the services of removed worktrees left (`67dff12e4c3`).
-  Run `//package/git-policy/cli:native.release.root-part` before asking for a key touch.
+  the service clears once a day what the services of removed worktrees left (`67dff12e4c3`);
+  what the reading of the whole version found is mended (`c71ca592bf1`,
+  its run of `main` is green).
+  The rehearsal of 2026-12-30 was green in its release check;
+  one ZFS guest test was red,
+  because it looked once at a process entry the manager had not cleared yet.
+  The test waits for that now
+  (branch `fix/git-policy-cli-the-forced-act-test-waits-until-the-holder-is-reaped`,
+  which lands by itself after ten green rounds).
+  Root keeps `0.6.1-alpha.152`:
+  nothing of our own code that root runs has changed.
+  Run `//package/git-policy/cli:native.release.root-part` for the commit that is released.
+  It still counts outside libraries,
+  against the owner's answer;
+  that is with an author
+  (branch `fix/git-policy-cli-the-root-check-leaves-outside-library-versions-out`).
 - The nightly update of the Cargo locks gave up every new version over one crate it refused
   ([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
   Since `7ce0bce7a21` it holds back only the crate that brought the refused one in;
@@ -127,17 +141,24 @@ A change of ZFS code gets one run of the ZFS suite before.
   for which the owner is asked.
 - The nightly push checks of 2026-12-30
   ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)) were red for reasons the runs of `main` do not show,
-  because some checks run only at night:
-  - Guard checks of `package/ide/app` that were green the night before
-    (branch `fix/ide-app-the-guard-checks-that-turned-red-in-the-night`).
-  - The images of `package/nested-wayland-session/cli` and the Windows image of `package/music-player/desktop-app` call `podman build` themselves,
-    so they stop when one mirror lacks a file.
-    The first moves to the shared builder now
-    (branch `fix/nested-wayland-session-cli-the-test-image-uses-the-shared-builder`);
-    the other images that build directly follow once its result is read.
-    `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375).
-  - One test of the wrapper raced the walk it watches
-    (branch `fix/git-policy-cli-the-stop-test-waits-for-the-end-of-the-refusing-part`).
+  because some checks run only at night.
+  The repairs are on `main`:
+  the editor's guard checks (`8c69c8e93c9`),
+  the Wayland image (`4ebac5ba9e0`),
+  the Windows image of the player (`c2a58f4c255`) and the stop test (`97d7eb0f9a1`).
+  The macOS check of the semantic bridge got no machine from GitHub in 43 minutes and was cancelled.
+  The next nightly run shows whether they stay green.
+- Container images that call `podman build` themselves stop when one CachyOS mirror lacks a file.
+  They move to the shared builder one by one:
+  `mutation-test/cli` is on `main` (`16d1f89aab2`);
+  `search-shadow/cli`,
+  `terminal-recording/recorder`,
+  the repository linter,
+  the two tool images of the player and the test images of the Git wrapper are on their way
+  (branches `fix/<package>-…` with `shared-builder` or `try-another-mirror` in the name).
+  `config/pnpr`,
+  `forbidden-strings/core` and the ZFS gate image run no `pacman` and stay as they are.
+  `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):
   two README recordings do not replay yet,
   `watch-updates-and-warns` of `file-enforcer/cli`,
@@ -148,10 +169,10 @@ A change of ZFS code gets one run of the ZFS suite before.
   [issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198) closes when a released scanner with it is in use.
 - [What TypeScript unit tests write into the home of whoever runs them](../audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30.md) is measured:
   an empty home at a short path breaks three of 2,779 files.
-  The Rust tests of the wrapper are being measured the same way
-  (branch `docs/audit-what-the-git-programs-rust-tests-write-into-the-home`).
-  Only the measurement runs;
-  the change waits for the discussion of
+  [The wrapper's Rust tests](../audit/which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30.md)
+  are measured too:
+  one of 16,459 fails with an empty home.
+  The change waits for the discussion of
   [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
@@ -165,6 +186,7 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 ### For the owner, asked when the owner is there
 
+- Whether version 154 of the wrapper is released and installed for the account.
 - Whether `cargo-shadow` is released and installed with the repaired updater;
   until then no Rust library moves in the nightly update.
   Asked on 2026-12-30 from 08:43 to 10:43 without an answer.
@@ -172,7 +194,7 @@ A change of ZFS code gets one run of the ZFS suite before.
 - Whether version 0.2.0 of the library `sqlstate` is allowed,
   although it names another source than before.
   Only `jsonschema` 0.68.0 waits for it.
-  These three stand in [the questions with what was checked][owner-questions].
+  These four stand in [the questions with what was checked][owner-questions].
 - How tests get a home of their own by default,
   so that none reaches real state or another test's
   ([issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374)).

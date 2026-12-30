@@ -537,16 +537,15 @@ await describe({
       },
     },),
     it({
-      name: 'builds from the staged context with the recipe paths inside it',
+      name: 'builds from the staged context with the recipe path inside it',
       fn: async () => {
         const args = runtimeImageBuildArguments({
           contextDirectory: '/context',
           baseImage: 'docker.io/cachyos/cachyos-v4:latest',
           reference: 'localhost/mutation-test-runtime:fixture',
         },);
-        expect(args[args.indexOf('--file',) + 1],).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
-        expect(args[args.indexOf('--ignorefile',) + 1],).toBe('/context/package/mutation-test/cli/runtime/containerignore',);
-        expect(args.at(-1,),).toBe('/context',);
+        expect(args[args.indexOf('--containerfile',) + 1],).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
+        expect(args[args.indexOf('--context',) + 1],).toBe('/context',);
       },
     },),
   ],

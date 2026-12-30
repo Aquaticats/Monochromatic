@@ -202,3 +202,109 @@ fn the_screenshot_target_sizes_the_viewer_without_rewriting_markup() {
         "BUILD screenshot target should not rewrite a derived markup file"
     );
 }
+
+/// What:
+/// The file name of the shared image builder every package uses to build a container image.
+/// Why:
+/// That builder mounts the `pacman` wrapper that tries another mirror,
+/// so one mirror that lacks a file cannot turn the image build or its tests red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHARED_IMAGE_BUILDER = 'container-image-build-if-inputs-changed.ts';
+/// ```
+const SHARED_IMAGE_BUILDER: &str = "container-image-build-if-inputs-changed.ts";
+
+/// What:
+/// The exact call a task script uses when it runs `podman build` itself.
+/// Why:
+/// A task that keeps this call passes the mirror-retrying `pacman` wrapper by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIRECT_PODMAN_BUILD = "execFileSync('podman', ['build'";
+/// ```
+const DIRECT_PODMAN_BUILD: &str = "execFileSync('podman', ['build'";
+
+/// What:
+/// The option prefix the shared image builder receives for one bounding flag.
+/// Why:
+/// Without it the shared builder applies its own default memory and CPU bound,
+/// and this image's build must keep the 4 GiB and 4 CPU bound it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const IMAGE_BUILD_BOUNDING_FLAG = '--bounding-flag=';
+/// ```
+const IMAGE_BUILD_BOUNDING_FLAG: &str = "--bounding-flag=";
+
+/// What:
+/// The exact memory and CPU bound expression the Windows GNU image build has.
+/// Why:
+/// Checking that expression keeps the build at 4 GiB of memory and 4 CPUs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WINDOWS_IMAGE_BUILD_BOUND = "imageBuildLimitArguments({ memory: '4g', cpus: 4 })";
+/// ```
+const WINDOWS_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments({ memory: '4g', cpus: 4 })";
+
+/// What:
+/// The exact memory and CPU bound expression the icon and signing image builds have.
+/// Why:
+/// Checking that expression keeps both builds at 2 GiB of memory and 2 CPUs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOL_IMAGE_BUILD_BOUND = "imageBuildLimitArguments(toolBound)";
+/// ```
+const TOOL_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments(toolBound)";
+
+/// What:
+/// The temporary directory setting the shared image builder helper gives its build process.
+/// Why:
+/// Buildah's build-context overlay needs a tmpfs upper and work directory when the host root is overlayfs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TMPFS_BUILD_TEMPORARY_DIRECTORY = "TMPDIR: '/dev/shm'";
+/// ```
+const TMPFS_BUILD_TEMPORARY_DIRECTORY: &str = "TMPDIR: '/dev/shm'";
+
+/// What:
+/// The CachyOS image build targets go through the shared image builder with their existing bounds.
+/// Why:
+/// The old tasks called `podman build` themselves,
+/// so a CachyOS mirror that lacked a package file or signature stopped them.
+#[test]
+fn every_cachyos_image_uses_the_shared_image_builder() {
+    let source: String = package_file("BUILD");
+    let image_builds: [(&str, &str); 3] = [
+        ("image.windows-gnu", WINDOWS_IMAGE_BUILD_BOUND),
+        ("gen.icons", TOOL_IMAGE_BUILD_BOUND),
+        ("sign.windows", TOOL_IMAGE_BUILD_BOUND),
+    ];
+    for (target_name, expected_bound) in image_builds {
+        let target: String = target_block(&source, target_name);
+        assert!(
+            !target.contains(DIRECT_PODMAN_BUILD),
+            "BUILD {target_name} still runs podman build directly instead of the shared image builder"
+        );
+        assert!(
+            target.contains(SHARED_IMAGE_BUILDER),
+            "BUILD {target_name} names no shared image builder"
+        );
+        assert!(
+            target.contains(IMAGE_BUILD_BOUNDING_FLAG),
+            "BUILD {target_name} gives the shared image builder no bounding flag"
+        );
+        assert!(
+            target.contains(expected_bound),
+            "BUILD {target_name} must keep its image build bound {expected_bound}"
+        );
+        assert!(
+            target.contains(TMPFS_BUILD_TEMPORARY_DIRECTORY),
+            "BUILD {target_name} gives the shared image builder no tmpfs build temporary directory"
+        );
+    }
+}

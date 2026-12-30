@@ -72,9 +72,10 @@ jobs:
     # Nightly and by hand. A pull request does not wait an hour for it.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # The two longer parts took 59 minutes each: most of the crates in run 51705971074 on 2026-12-24 and the Git wrapper in
-    # run 52160610096 on 2026-12-27. The desktop app took 11.
-    timeout-minutes: 90
+    # This limit only ends a run that hangs. Most of the crates took 56 to 70 minutes in the five nights from 2026-12-25 to
+    # 2026-12-29, and the Git wrapper 38 to 63. A slow machine was still working at 90 minutes on 2026-12-30 (run
+    # 52734626663), so the limit is twice the longest run that finished.
+    timeout-minutes: 140
     permissions:
       actions: read
       contents: read
