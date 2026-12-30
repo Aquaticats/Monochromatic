@@ -120,31 +120,116 @@ function escapeResharpOnlyMeta({ pattern, }: { readonly pattern: string; },): st
  */
 export function pcreToResharp({ pattern, }: { readonly pattern: string; },): string {
   /**
-   Working copy threaded through the three rewrite passes below.
+   Opening marker of a named capture group in the upstream dialect.
    */
-  let out = pattern;
-  /* oxlint-disable no-restricted-syntax/no-regex -- both passes are one anchored sweep of a single upstream rule body: the first matches the literal `(?P<` prefix plus one identifier class, the second one quantified character followed by `?`. Neither nests a quantifier over a group, both run once over a body bounded by the vendored config, so each scan is linear and cannot backtrack. Issues 823 and 824 replace them with cursor walks. */
-  // Drop named-capture syntax: `(?P<name>...)` -> `(?:...)`. Resharp
-  // parses the named form but has no captures; making them non-capturing
-  // is the cleanest signal of intent.
-  out = out.replaceAll(
-    /\(\?P<[A-Za-z_][A-Za-z0-9_]*>/gu,
-    '(?:',
-  );
-  // Strip the trailing `?` in lazy quantifier suffixes: `*?` `+?` `??`
-  // and `}?` (the latter closes `{n}?`/`{n,m}?`/`{n,}?`). Resharp uses
-  // leftmost-longest semantics and errors on explicit lazy markers; the
-  // greedy form is the closest available behavior.
-  // Group-prefix forms `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!` do not
-  // match this pattern: the `?` there sits directly after `(`, never
-  // after `* + ? }`.
-  out = out.replaceAll(
-    /(?<quantifier>[*+?}])\?/gu,
-    '$<quantifier>',
-  );
-  /* oxlint-enable no-restricted-syntax/no-regex */
+  const NAMED_GROUP_OPEN = '(?P<';
+  /**
+   Non-capturing group opener that replaces the named form.
+   */
+  const NON_CAPTURING_OPEN = '(?:';
+  /**
+   Rewritten spans, kept as slices and joined once so no growing string is recopied per match.
+   */
+  const parts: string[] = [];
+  /**
+   Start of the unchanged run that follows the previous rewritten span.
+   */
+  let unchangedStart = 0;
+  /**
+   Cursor into `pattern`, advanced past each rewritten span or by one character.
+   */
+  let cursor = 0;
+  while (cursor < pattern.length) {
+    /**
+     Character under the cursor; shorthand to avoid repeating `pattern.charAt(cursor)`.
+     */
+    const character = pattern.charAt(cursor,);
+    // Drop named-capture syntax: `(?P<name>...)` -> `(?:...)`. Resharp
+    // parses the named form but has no captures; making them non-capturing
+    // is the cleanest signal of intent.
+    /**
+     Whether a named capture group starts at the cursor.
+     */
+    const opensNamedGroup = (character === '(')
+      && pattern.startsWith(
+        NAMED_GROUP_OPEN,
+        cursor,
+      );
+    if (opensNamedGroup) {
+      /**
+       End of the identifier, advanced over its ASCII word characters.
+       */
+      let nameEnd = cursor + NAMED_GROUP_OPEN.length;
+      /**
+       First character of the name; it must be a letter or underscore.
+       */
+      const first = pattern.charAt(nameEnd,);
+      if (((first >= 'A') && (first <= 'Z'))
+        || ((first >= 'a') && (first <= 'z'))
+        || (first === '_')) {
+        nameEnd += 1;
+        while (nameEnd < pattern.length) {
+          /**
+           Character the name continues with, when it is still a word character.
+           */
+          const next = pattern.charAt(nameEnd,);
+          if (!(((next >= 'A') && (next <= 'Z'))
+            || ((next >= 'a') && (next <= 'z'))
+            || ((next >= '0') && (next <= '9'))
+            || (next === '_'))) break;
+          nameEnd += 1;
+        }
+        if (pattern.charAt(nameEnd,) === '>') {
+          parts.push(
+            pattern.slice(
+              unchangedStart,
+              cursor,
+            ),
+            NON_CAPTURING_OPEN,
+          );
+          cursor = nameEnd + 1;
+          unchangedStart = cursor;
+          continue;
+        }
+      }
+    }
+    // Strip the trailing `?` in lazy quantifier suffixes: `*?` `+?` `??`
+    // and `}?` (the latter closes `{n}?`/`{n,m}?`/`{n,}?`). Resharp uses
+    // leftmost-longest semantics and errors on explicit lazy markers; the
+    // greedy form is the closest available behavior. Group-prefix forms
+    // `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!` are not matched: their `?` sits
+    // directly after `(`, never after `* + ? }`.
+    /**
+     Whether a following `?` makes this character a lazy quantifier marker.
+     */
+    const isQuantifierCharacter = (character === '*')
+      || (character === '+')
+      || (character === '?')
+      || (character === '}');
+    if (isQuantifierCharacter && (pattern.charAt(cursor + 1,) === '?')) {
+      parts.push(
+        pattern.slice(
+          unchangedStart,
+          cursor,
+        ),
+        character,
+      );
+      cursor += 2;
+      unchangedStart = cursor;
+      continue;
+    }
+    cursor += 1;
+  }
+  parts.push(pattern.slice(unchangedStart,),);
+  /**
+   Body after both rewrites, before resharp-only meta escaping.
+   */
+  const rewritten = parts.join('',);
   // Escape resharp-only meta characters (`~`, `_`, `&`) that PCRE treats
   // as literal.
-  out = escapeResharpOnlyMeta({ pattern: out, },);
-  return out;
+  /**
+   Body with its resharp-only meta characters escaped, ready for the scanner.
+   */
+  const result = escapeResharpOnlyMeta({ pattern: rewritten, },);
+  return result;
 }
