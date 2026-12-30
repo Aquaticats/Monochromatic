@@ -634,6 +634,36 @@ for (let index = 0; index < ${String(ENTRIES_PER_CONCURRENT_WRITER,)}; index += 
             },
           },);
         },),
+        it({
+          name: 'names the Linux ledger path',
+          fn: async () => {
+            expect(advisorLedgerFilePath({
+              home: '/fixture/home',
+              environment: {},
+              platform: 'linux',
+            },),).toBe('/fixture/home/.local/state/monochromatic-dev/advisor/calls.jsonl',);
+          },
+        },),
+        it({
+          name: 'names the macOS ledger path',
+          fn: async () => {
+            expect(advisorLedgerFilePath({
+              home: '/fixture/home',
+              environment: {},
+              platform: 'darwin',
+            },),).toBe('/fixture/home/.local/state/monochromatic-dev/advisor/calls.jsonl',);
+          },
+        },),
+        it({
+          name: 'names the Windows ledger path under LOCALAPPDATA',
+          fn: async () => {
+            expect(advisorLedgerFilePath({
+              home: String.raw`C:\Users\example`,
+              environment: { LOCALAPPDATA: String.raw`C:\Users\example\AppData\Local`, },
+              platform: 'win32',
+            },),).toBe(String.raw`C:\Users\example\AppData\Local\monochromatic-dev\advisor\calls.jsonl`,);
+          },
+        },),
       ],
     },),
   ],

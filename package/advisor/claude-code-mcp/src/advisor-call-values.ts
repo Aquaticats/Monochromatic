@@ -49,7 +49,7 @@ export function nonBlankText(value: unknown,): string | typeof NOT_A_NON_BLANK_S
 
  @param home - optional home folder override
 
- @param environment - environment holding XDG overrides
+ @param environment - environment holding folder overrides
 
  @returns user path options with home present only when supplied
 

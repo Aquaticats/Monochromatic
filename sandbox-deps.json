@@ -187,6 +187,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
+      },
       "@monochromatic-dev/jsonc-edit-core-ts": {
         "kind": "workspace",
         "path": "package/jsonc-edit/core-ts"
@@ -2986,6 +2990,20 @@
       "@playwright/test": {
         "kind": "store",
         "version": "1.66.1"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/fs-path/tool-folders": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
       },
       "@types/node": {
         "kind": "store",

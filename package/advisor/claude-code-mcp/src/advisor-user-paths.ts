@@ -1,19 +1,26 @@
 /**
  Paths of the Claude Code advisor server's files in the owner's folders.
 
- Settings live under the owner's configuration folder and the call ledger under
- the owner's state folder, both inside `monochromatic-dev/advisor`. The home
- folder comes from the caller or the runtime, never from a typed path, and an
- absolute XDG folder takes the place of the default one.
+ Settings live in the tool's configuration folder and the call ledger in its
+ state folder, both inside `monochromatic-dev/advisor`, as
+ `@monochromatic-dev/fs-path-tool-folders` resolves them for the running system.
+ An absolute XDG folder still takes the place of the default one on Linux and
+ macOS, and only an absolute XDG folder does so on Windows.
 
  @module
  */
 
 import { homedir, } from 'node:os';
 import {
-  isAbsolute,
   join,
+  posix,
+  win32,
 } from 'node:path';
+import {
+  type ToolFolders,
+  toolFolders,
+} from '@monochromatic-dev/fs-path-tool-folders/ts';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 //region Constants
 
@@ -37,6 +44,11 @@ const SETTINGS_FILE_NAME = 'claude-code.jsonc';
  */
 const LEDGER_FILE_NAME = 'calls.jsonl';
 
+/**
+ Folder below the home folder the earlier Windows location kept settings in.
+ */
+const LEGACY_CONFIG_FOLDER = '.config';
+
 //endregion Constants
 
 //region Types
@@ -53,9 +65,13 @@ export type AdvisorUserPathOptions = {
    */
   readonly home?: string;
   /**
-   Environment holding the XDG folder overrides, defaulting to the process environment.
+   Environment holding the folder overrides, defaulting to the process environment.
    */
   readonly environment?: Readonly<NodeJS.ProcessEnv>;
+  /**
+   System whose folder rules apply, defaulting to the running process's system.
+   */
+  readonly platform?: NodeJS.Platform;
 };
 
 //endregion Types
@@ -63,48 +79,119 @@ export type AdvisorUserPathOptions = {
 //region Helpers
 
 /**
- Resolve an XDG base folder, ignoring an empty or relative override.
+ Keeps only the absolute XDG overrides on Linux and macOS, matching the rule
+ this package used before it shared the folder resolution.
 
- @param configured - value the environment carries for the base folder, or absent
+ Windows keeps every value so the shared resolver applies its own absolute rule.
 
- @param home - owner's home folder
+ @param platform - system deciding the folder rules
 
- @param fallbackFolder - folder relative to the home folder when no usable override exists
+ @param environment - environment holding XDG overrides
 
- @returns absolute base folder
+ @returns environment with non-absolute non-Windows XDG overrides removed
 
  @example
  ```ts
- xdgBaseFolder({ configured: '/xdg', home: '/home/owner', fallbackFolder: '.config' });
+ environmentWithUsableXdgOverrides({ platform: 'linux', environment: { XDG_CONFIG_HOME: 'relative' } });
  ```
  */
-function xdgBaseFolder(
+function environmentWithUsableXdgOverrides(
   {
-    configured,
-    home,
-    fallbackFolder,
+    platform,
+    environment,
   }: {
-    readonly configured?: string;
-    readonly home: string;
-    readonly fallbackFolder: string;
+    readonly platform: NodeJS.Platform;
+    readonly environment: Readonly<NodeJS.ProcessEnv>;
+  },
+): Readonly<NodeJS.ProcessEnv> {
+  if (platform === 'win32')
+    return environment;
+  /**
+   Configured XDG configuration folder, when it is absolute.
+   */
+  const config = environment.XDG_CONFIG_HOME;
+  /**
+   Configured XDG state folder, when it is absolute.
+   */
+  const state = environment.XDG_STATE_HOME;
+  return {
+    ...((config !== undefined) && posix.isAbsolute(config,) ? { XDG_CONFIG_HOME: config, } : {}),
+    ...((state !== undefined) && posix.isAbsolute(state,) ? { XDG_STATE_HOME: state, } : {}),
+  };
+}
+
+/**
+ Resolves the advisor's folders through the shared tool-folder rule.
+
+ @param options - owner's home folder, environment and system overrides
+
+ @returns the advisor's four folders
+
+ @example
+ ```ts
+ advisorFolders({ home: '/home/owner', environment: {}, platform: 'linux' });
+ ```
+ */
+function advisorFolders(options: AdvisorUserPathOptions,): ToolFolders {
+  /**
+   Owner's home folder, defaulting to the runtime's home folder.
+   */
+  const home = options.home ?? homedir();
+  /**
+   Environment holding the folder overrides, defaulting to the process environment.
+   */
+  const environment = options.environment ?? process.env;
+  /**
+   System whose folder rules apply, defaulting to the running process's system.
+   */
+  const platform = options.platform ?? process.platform;
+  return toolFolders({
+    tool: ADVISOR_FOLDER_NAME,
+    platform,
+    environment: environmentWithUsableXdgOverrides({
+      platform,
+      environment,
+    },),
+    home,
+  },);
+}
+
+/**
+ Joins one file name inside a folder using the separator of the given system.
+
+ @param folder - folder holding the file
+
+ @param fileName - file name inside the folder
+
+ @param platform - system deciding the separator
+
+ @returns path of the file inside the folder
+
+ @example
+ ```ts
+ fileInsideFolder({ folder: 'C:\\Users\\example\\AppData\\Roaming', fileName: 'claude-code.jsonc', platform: 'win32' });
+ ```
+ */
+function fileInsideFolder(
+  {
+    folder,
+    fileName,
+    platform,
+  }: {
+    readonly folder: string;
+    readonly fileName: string;
+    readonly platform: NodeJS.Platform;
   },
 ): string {
-  if (configured === undefined)
-    return join(
-      home,
-      fallbackFolder,
+  if (platform === 'win32')
+    return win32.join(
+      folder,
+      fileName,
     );
-  if (configured === '')
-    return join(
-      home,
-      fallbackFolder,
-    );
-  if (!isAbsolute(configured,))
-    return join(
-      home,
-      fallbackFolder,
-    );
-  return configured;
+  return posix.join(
+    folder,
+    fileName,
+  );
 }
 
 //endregion Helpers
@@ -114,7 +201,7 @@ function xdgBaseFolder(
 /**
  Resolve the settings file path inside the owner's configuration folder.
 
- @param options - owner's home folder and environment overrides
+ @param options - owner's home folder, environment and system overrides
 
  @returns absolute settings file path
 
@@ -124,38 +211,18 @@ function xdgBaseFolder(
  ```
  */
 export function advisorSettingsFilePath(options: AdvisorUserPathOptions = {},): string {
-  /**
-   Owner's home folder, defaulting to the runtime's home folder.
-   */
-  const home = options.home ?? homedir();
-  /**
-   Environment holding the XDG override, defaulting to the process environment.
-   */
-  const environment = options.environment ?? process.env;
-  /**
-   Configured XDG configuration folder, absent when the environment leaves it unset.
-   */
-  const configuredConfigHome = environment.XDG_CONFIG_HOME;
-  /**
-   Owner's configuration folder as XDG names it or under the home folder.
-   */
-  const configHome = xdgBaseFolder({
-    ...(configuredConfigHome === undefined ? {} : { configured: configuredConfigHome, }),
-    home,
-    fallbackFolder: '.config',
-  });
-  return join(
-    configHome,
-    VENDOR_FOLDER_NAME,
-    ADVISOR_FOLDER_NAME,
-    SETTINGS_FILE_NAME,
-  );
+  return fileInsideFolder({
+    folder: nonNullishOrThrow(advisorFolders(options,)
+      .config,),
+    fileName: SETTINGS_FILE_NAME,
+    platform: options.platform ?? process.platform,
+  },);
 }
 
 /**
  Resolve the call ledger path inside the owner's state folder.
 
- @param options - owner's home folder and environment overrides
+ @param options - owner's home folder, environment and system overrides
 
  @returns absolute call ledger path
 
@@ -165,38 +232,38 @@ export function advisorSettingsFilePath(options: AdvisorUserPathOptions = {},): 
  ```
  */
 export function advisorLedgerFilePath(options: AdvisorUserPathOptions = {},): string {
+  return fileInsideFolder({
+    folder: nonNullishOrThrow(advisorFolders(options,)
+      .state,),
+    fileName: LEDGER_FILE_NAME,
+    platform: options.platform ?? process.platform,
+  },);
+}
+
+/**
+ Resolve the settings file path the earlier Windows version read under the home
+ folder, used only when the new settings file is absent.
+
+ @param options - owner's home folder and environment overrides
+
+ @returns settings file path under the home folder's `.config` folder
+
+ @example
+ ```ts
+ legacyAdvisorSettingsFilePath({ home: '/home/owner' });
+ ```
+ */
+export function legacyAdvisorSettingsFilePath(options: AdvisorUserPathOptions = {},): string {
   /**
    Owner's home folder, defaulting to the runtime's home folder.
    */
   const home = options.home ?? homedir();
-  /**
-   Environment holding the XDG override, defaulting to the process environment.
-   */
-  const environment = options.environment ?? process.env;
-  /**
-   Configured XDG state folder, absent when the environment leaves it unset.
-   */
-  const configuredStateHome = environment.XDG_STATE_HOME;
-  /**
-   State folder relative to the home folder when XDG names none.
-   */
-  const fallbackStateFolder = join(
-    '.local',
-    'state',
-  );
-  /**
-   Owner's state folder as XDG names it or under the home folder.
-   */
-  const stateHome = xdgBaseFolder({
-    ...(configuredStateHome === undefined ? {} : { configured: configuredStateHome, }),
-    home,
-    fallbackFolder: fallbackStateFolder,
-  });
   return join(
-    stateHome,
+    home,
+    LEGACY_CONFIG_FOLDER,
     VENDOR_FOLDER_NAME,
     ADVISOR_FOLDER_NAME,
-    LEDGER_FILE_NAME,
+    SETTINGS_FILE_NAME,
   );
 }
 
