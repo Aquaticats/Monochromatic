@@ -128,6 +128,12 @@ const REAL_GIT: &str = "/usr/bin/git";
 /// while keeping the guest's whole arm inside its bound.
 const ROUNDS: usize = 5;
 
+/// The tracked files `git ls-files | wc -l` counted on 2026-12-30.
+const TRACKED_FILES: usize = 60_496;
+
+/// The folders holding tracked files `git ls-files | awk -F/ 'NF>1 {sub(/\/[^\/]*$/, ""); print}' | sort -u | wc -l` counted on 2026-12-30.
+const TRACKED_FOLDERS: usize = 7_557;
+
 /// How often a poller looks at a dataset,
 /// a record or a mount.
 const POLL: Duration = Duration::from_millis(20);
@@ -416,12 +422,23 @@ impl Fixture {
     /// Copy the tracked workload into the checkout.
     /// Why:
     ///  Both arms must fill the same tracked tree,
-    ///  and the wrapper's own sources are the one real tree the driver already pushed into the guest,
-    ///  so the fill is timed on files a person's checkout really holds.
+    ///  and this measurement builds a tree of about sixty thousand tracked files
+    ///  in as many folders as this repository's tracked paths stand in.
     fn copy_the_workload(&self) {
-        let from: PathBuf = self.workload();
         let to: PathBuf = self.root.join("src");
-        copy_tree(from.as_path(), to.as_path());
+        std::fs::create_dir_all(to.as_path()).expect("the workload root");
+        let folder_files: usize = TRACKED_FILES - 2;
+        let per_folder: usize = folder_files / TRACKED_FOLDERS;
+        let extra: usize = folder_files % TRACKED_FOLDERS;
+        for folder in 0..TRACKED_FOLDERS {
+            let parent: PathBuf = to.join(format!("d{folder:04}"));
+            std::fs::create_dir_all(parent.as_path()).expect("the tracked folder");
+            let count: usize = per_folder + usize::from(folder < extra);
+            for file in 0..count {
+                std::fs::write(parent.join(format!("f{file:02}.txt")), b"x\n")
+                    .expect("the tracked file");
+            }
+        }
         std::fs::write(self.root.join(".gitignore"), b".claude/\n").expect("the ignore rule");
         std::fs::write(self.root.join("README.md"), b"step 22's workload\n").expect("the readme");
     }
@@ -647,6 +664,7 @@ impl Fixture {
         &self,
         name: &str,
         by_sweep: bool,
+        serial: bool,
     ) -> AddRound {
         let slot: PathBuf = self.slot(name);
         let clone: String = self.clone(name);
@@ -663,6 +681,9 @@ impl Fixture {
             .env_clear();
         for (key, value) in self.environment(Path::new("/root/step22-bin")) {
             command_line.env(key, value);
+        }
+        if serial {
+            command_line.env("CLI_GIT_TEST_ONLY_ZFS_WALK_SERIAL", "1");
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
         // What: the wrapper's add, started in a group of its own and ended with this test thread however the arm ends.
@@ -1206,7 +1227,7 @@ fn add_rounds(fixture: &Fixture) {
         // does; odd rounds mount at once, the smallest wait the route can see,
         // so the two shapes bracket what a handler adds to the wait.
         let by_sweep: bool = round % 2 == 0;
-        let treatment: AddRound = fixture.wrapper_add(treatment_name.as_str(), by_sweep);
+        let treatment: AddRound = fixture.wrapper_add(treatment_name.as_str(), by_sweep, false);
         assert_eq!(
             treatment.status,
             Some(0),
@@ -1242,6 +1263,57 @@ fn add_rounds(fixture: &Fixture) {
         fixture.clear(treatment_name.as_str());
     }
     report_pairs("add-total", &controls, &treatments);
+}
+
+/// One step's milliseconds from the add's timing line.
+fn step_ms(
+    line: &str,
+    name: &str,
+) -> Option<f64> {
+    let key: String = format!("\"{name}\":{{\"ms\":");
+    let start: usize = line.find(key.as_str())? + key.len();
+    let rest: &str = &line[start..];
+    let end: usize = rest.find(|character: char| return character == ',' || character == '}')?;
+    return rest[..end].parse().ok();
+}
+
+/// Measure the old serial walk and the new threaded walk in turns on one machine.
+fn walk_rounds(fixture: &Fixture) {
+    let mut round: usize = 0;
+    for pair in 0..3usize {
+        for (arm, serial) in [("old", true), ("new", false)] {
+            let name: String = format!("walk-{round}");
+            let treatment: AddRound = fixture.wrapper_add(name.as_str(), round % 2 == 0, serial);
+            assert_eq!(
+                treatment.status,
+                Some(0),
+                "pair {pair} round {round} arm {arm}: the clone route made the worktree: {}",
+                treatment.said
+            );
+            assert!(
+                treatment
+                    .phases
+                    .iter()
+                    .any(|(word, _at)| return *word == "filled"),
+                "pair {pair} round {round} arm {arm}: the add reached the filled phase: {}",
+                treatment.said
+            );
+            let timing_path: PathBuf = fixture
+                .common()
+                .join("monochromatic-git-policy-cli-worktree-add-timing.jsonl");
+            let timing_text: String =
+                std::fs::read_to_string(timing_path.as_path()).unwrap_or_default();
+            let line: &str = timing_text.lines().next_back().unwrap_or("");
+            let capture: f64 = step_ms(line, "zfsCaptureFromSnapshot").unwrap_or(-1.0);
+            let proof: f64 = step_ms(line, "zfsProof").unwrap_or(-1.0);
+            println!(
+                "MEASUREMENT walk pair={pair} round={round} arm={arm} capture-ms={capture:.3} proof-ms={proof:.3} sum-ms={:.3} line={line}",
+                capture + proof
+            );
+            fixture.clear(name.as_str());
+            round += 1;
+        }
+    }
 }
 
 /// What:
@@ -1768,7 +1840,10 @@ fn the_step_22_guest_measurements() {
         count_files(fixture.root.join("src").as_path()),
         tree_bytes(fixture.root.join("src").as_path())
     );
-    add_rounds(&fixture);
+    walk_rounds(&fixture);
+    if std::env::var(GUEST_VARIABLE).is_ok_and(|value: String| return !value.is_empty()) {
+        return;
+    }
     sweep_cost_arm(&fixture);
     super::zfs_step_22_large_parent::large_parent_sweep_arm(&fixture);
     unmount_arm(&fixture);

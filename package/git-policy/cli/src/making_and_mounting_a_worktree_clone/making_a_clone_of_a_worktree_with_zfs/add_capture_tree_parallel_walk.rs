@@ -339,7 +339,11 @@ pub(super) fn walk_paths_through_visitor<V: PathWalk + 'static>(
     visitor: V,
 ) -> Result<Vec<V::Output>, String> {
     let host: HostResources = HostResources::read();
-    let workers: usize = walk_workers(items.len(), &host);
+    let serial: bool = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_ZFS_WALK_SERIAL").is_some();
+    let workers: usize = match serial {
+        true => 1,
+        false => walk_workers(items.len(), &host),
+    };
     return walk_paths_through_visitor_with_workers(root_path, items, visitor, workers);
 }
 
