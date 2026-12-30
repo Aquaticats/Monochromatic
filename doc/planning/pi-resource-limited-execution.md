@@ -242,8 +242,8 @@ The host measured on 2026-12-30 has:
 - 32 logical CPUs;
 - 61.7 GiB physical memory;
 - 189.7 GiB swap;
-- `~/.pi/agent/bin` as the first `PATH` entry;
-- no existing file in `~/.pi/agent/bin`.
+- no `~/.pi/agent/bin/pi`,
+  and a shell path that `~/.pi/agent/bin` does not lead.
 
 A disposable `systemd-run --user --scope` probe applied:
 
