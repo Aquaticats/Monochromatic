@@ -300,6 +300,21 @@ pub(crate) const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
     "It hides the underlying folder, so its recorded identity cannot be checked while mounted.";
 
 /// What:
+///  The words of the line for a recorded folder that is missing while no clone,
+///  snapshot,
+///  registration,
+///  mount or clone record of it is left.
+/// Why:
+///  Nothing of that folder can be brought back or removed,
+///  so `doctor` counts it as needing nobody while `--every-line` still prints it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GONE_WITH_NOTHING_LEFT = 'The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left';
+/// ```
+pub(crate) const GONE_WITH_NOTHING_LEFT: &str = "The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left";
+
+/// What:
 ///  The slot names whose records in the clone record folder say what became of a missing folder.
 /// Why:
 ///  A folder that vanished without either record is the only one that can mean lost work,
@@ -319,6 +334,11 @@ pub(crate) struct RecordsLeft {
     pub(crate) cut_off_adds: BTreeSet<String>,
     /// Slots whose cut-off add was proved to have left nothing and whose records the sweep replaced with `<slot>.swept`.
     pub(crate) swept_cut_off_adds: BTreeSet<String>,
+    /// Slots whose folder is missing and of which no clone,
+    /// snapshot,
+    /// registration,
+    /// mount or clone record is left.
+    pub(crate) nothing_left: BTreeSet<String>,
 }
 
 /// What:

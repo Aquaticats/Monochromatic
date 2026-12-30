@@ -279,6 +279,38 @@ fn the_records_left(
     return left;
 }
 
+/// What:
+///  The recorded slots whose folder is gone and of which nothing else is left.
+/// Why:
+///  A missing folder with no clone,
+///  snapshot,
+///  registration,
+///  mount or clone record cannot be restored or removed,
+///  so `doctor` counts it as needing nobody.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gone = slotsWithNothingLeft(storeSlots, slots, common, parent, rows, cloneSlots, poolListingKnown);
+/// ```
+pub(super) fn slots_with_nothing_left(
+    _store_slots: &[String],
+    _slots: &SlotNames,
+    _common: &Path,
+    _parent: &Path,
+    _rows: &[MountFacts],
+    _clone_slots: &BTreeSet<String>,
+    _pool_listing_known: bool,
+) -> BTreeSet<String> {
+    // What:     an empty set until the classification lands in the next commit.
+    // Why:      it lets the failing controls compile against this signature.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Set<string>();
+    // ```
+    return BTreeSet::new();
+}
+
 /// Read the live pool only when the account actually has clone bindings.
 pub(super) fn the_worktrees_read(
     mounts: &MountCheckFacts,

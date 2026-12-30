@@ -24,6 +24,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::{
     GONE_AFTER_A_FINISHED_REMOVAL,
+    GONE_WITH_NOTHING_LEFT,
     RecordsLeft,
     SWEPT_CUT_OFF_ADD_SAYS,
     SlotIdentityFacts,
@@ -278,6 +279,42 @@ fn a_swept_cut_off_add_is_no_finding_and_says_nothing_was_left() {
     assert!(detail.contains("Nothing needs doing"), "{detail}");
     assert!(!detail.contains("deleted the folder by hand"), "{detail}");
     assert!(!detail.contains("work that was not committed"), "{detail}");
+}
+
+/// What:
+///  A recorded slot missing with no clone,
+///  snapshot,
+///  registration,
+///  mount or clone record left
+///  is a finding whose own words name what is gone and say nothing needs doing.
+/// Why:
+///  The short report counts it by those words,
+///  and a person reading the long report must still see the slot and why it asks nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(slotOutcomeWithRecords(facts, { nothingLeft: new Set([CLONE_SLOT]) }).detail)
+///   .toStartWith(GONE_WITH_NOTHING_LEFT);
+/// ```
+#[test]
+fn a_missing_recorded_slot_with_nothing_left_says_so_and_needs_nobody() {
+    let facts: RouteFacts = missing_recorded_slot();
+    let mut records_left: RecordsLeft = RecordsLeft::default();
+    records_left.nothing_left.insert(String::from(CLONE_SLOT));
+    let outcome: CheckOutcome = slot_outcome_with_records(&facts, &records_left);
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = outcome
+    else {
+        panic!("a missing folder with nothing left stays a reported line: {outcome:?}");
+    };
+    assert!(detail.starts_with(GONE_WITH_NOTHING_LEFT), "{detail}");
+    assert!(detail.contains("no clone"), "{detail}");
+    assert!(detail.contains("no snapshot"), "{detail}");
+    assert!(detail.contains("no registration"), "{detail}");
+    assert!(detail.contains("no mount"), "{detail}");
+    assert!(detail.contains("Nothing needs doing"), "{detail}");
 }
 
 /// A folder a person deleted by hand stays a finding about lost work.

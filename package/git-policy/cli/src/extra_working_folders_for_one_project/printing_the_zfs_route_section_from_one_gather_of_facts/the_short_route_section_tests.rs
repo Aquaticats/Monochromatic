@@ -305,6 +305,51 @@ fn every_line_names_each_answer_of_the_same_facts() {
     assert_eq!(named, expected, "{said}");
 }
 
+/// What:
+///  A recorded folder missing with nothing of it left is counted under its own words,
+///  and `--every-line` still prints its line.
+/// Why:
+///  Such a folder asks nothing of a person,
+///  so the short report must keep it off the findings list without hiding it from the long one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(counted).toContain('zfs: slot-identity: folders missing with nothing left: 1');
+/// expect(everyLine).toContain('finding: .claude/worktrees/nothing-left');
+/// ```
+#[test]
+fn a_missing_folder_with_nothing_left_is_counted_and_still_printed_for_every_line() {
+    let mut facts: MachineRouteFacts = made_up_facts();
+    facts.route.slots.push(gone("nothing-left"));
+    facts.route.store.slots.push(SlotRecordFacts {
+        name: String::from("nothing-left"),
+        facts: RecordFacts::Read {
+            recorded: String::from("nothing-left"),
+        },
+    });
+    facts
+        .needing_nobody
+        .records_left
+        .nothing_left
+        .insert(String::from("nothing-left"));
+    let mut counted: Vec<String> = Vec::new();
+    let said: String = the_short_route_section(&facts, &mut counted);
+    assert!(!said.contains(".claude/worktrees/nothing-left"), "{said}");
+    assert!(
+        counted.contains(&String::from(
+            "zfs: slot-identity: folders missing with nothing left: 1"
+        )),
+        "{counted:?}"
+    );
+    let every_line: String = the_route_section(&facts);
+    assert!(
+        every_line.contains(
+            "zfs: slot-identity: finding: .claude/worktrees/nothing-left: The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left"
+        ),
+        "{every_line}"
+    );
+}
+
 /// An unknown holders answer is counted only where it is the one every unasked clone gives.
 #[test]
 fn a_holder_scan_that_was_asked_for_or_failed_twice_is_printed() {
