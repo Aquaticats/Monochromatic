@@ -189,7 +189,6 @@ export function createSearchFetchServer(options: CreateSearchFetchServerOptions,
 
 //region Public re-exports
 
-export { diagnosticLogger, } from './diagnostic-logger.ts';
 export {
   createResponseStore,
   ResourceReadError,
