@@ -19,8 +19,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { runGh, } from './daily-update-check-effects.ts';
 import {
   REPOSITORY,
-  runLogOf,
+  runJobLogsOf,
 } from './daily-update-job-logs.ts';
+import { MEASURED_TIME_LISTS, } from './ci-push-checks-measured-time.ts';
+import { ownMeasuredTimeLinesOf, } from './ci-push-checks-measured-times-log.ts';
 import {
   isRecord,
   renewedMeasuredTimeFiles,
@@ -49,14 +51,62 @@ const PUSH_CHECKS_WORKFLOW = 'push-checks.yml';
 const RUNS_LISTED = 10;
 
 /**
- The job name prefixes whose logs print measured times.
+ The lists each measuring job's own check fills, by the start of the job's name.
  */
-const MEASURED_TIME_JOB_PREFIXES: readonly string[] = [
-  'TypeScript package type checks and tests',
-  'Rust crate tests',
-  'Rust Clippy and rustfmt',
-  'closure rule check',
+const MEASURED_TIME_LISTS_BY_JOB_PREFIX: readonly {
+  readonly prefix: string;
+  readonly lists: readonly string[]
+}[] = [
+  {
+    prefix: 'TypeScript package type checks and tests',
+    lists: [
+      MEASURED_TIME_LISTS.packageTests,
+      MEASURED_TIME_LISTS.packageTestFiles,
+    ],
+  },
+  {
+    prefix: 'Rust crate tests',
+    lists: [MEASURED_TIME_LISTS.rustTests,],
+  },
+  {
+    prefix: 'Rust Clippy and rustfmt',
+    lists: [MEASURED_TIME_LISTS.rustLint,],
+  },
+  {
+    prefix: 'closure rule check',
+    lists: [MEASURED_TIME_LISTS.closurePackages,],
+  },
 ];
+
+/**
+ The measured-time lines of one job that its own check printed.
+
+ @param name - the job's name
+
+ @param text - the job's log
+
+ @returns those lines, joined
+
+ @internal
+ */
+function ownLinesOfJob({
+  name,
+  text,
+}: {
+  readonly name: string;
+  readonly text: string;
+},): string {
+  /**
+   The entry of the check this job runs.
+   */
+  const measuringJob = MEASURED_TIME_LISTS_BY_JOB_PREFIX.find(function measuresIn(job,): boolean {
+    return name.startsWith(job.prefix,);
+  },);
+  return ownMeasuredTimeLinesOf({
+    text,
+    lists: measuringJob?.lists ?? [],
+  },);
+}
 
 /**
  Parses the run-list answer, naming the list of runs in the refusal.
@@ -164,11 +214,18 @@ export async function renewMeasuredTimes({
   /* oxlint-disable eslint/no-await-in-loop -- one run's logs are read at a time. */
   for (const runId of runIds) {
     try {
-      logs.push(await runLogOf({
+      /**
+       What the measuring jobs of this run wrote.
+       */
+      const jobLogs = await runJobLogsOf({
         gh: askGithub,
         runId,
-        jobNamePrefixes: MEASURED_TIME_JOB_PREFIXES,
-      },),);
+        jobNamePrefixes: MEASURED_TIME_LISTS_BY_JOB_PREFIX.map(function prefixOf(job,): string {
+          return job.prefix;
+        },),
+      },);
+      logs.push(jobLogs.map(ownLinesOfJob,)
+        .join('\n',),);
       lines.push(`measured times: read run ${String(runId,)}`,);
     }
     catch (error) {

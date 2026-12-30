@@ -12,10 +12,10 @@
  other checks before, and the nightly renewal corrects them from the Rust tests check's own runs.
  The entry of `package/fy/cli-rust` is the time its suite took in the job `heavy-linux` of run 51761382025 on
  2026-12-25, because the Rust tests check ran it under the removed `rust-cli-fy` check before.
- The entry of `package/git-policy/cli` is the `measured-time rust-tests package/git-policy/cli 2028626` line of run
- 52299716029 on 2026-12-28, on a GitHub machine with the longer limit of `ci-push-checks-rust-job-prerequisites.data.ts`:
- 16,106 tests. The `846986` of run 52211180476 before it came from a suite of 13,834 tests, and the usual limit of
- 1,200 s stopped the task in the runs between the two.
+ The entry of `package/git-policy/cli` is the `measured-time rust-tests package/git-policy/cli 1564413` line of run
+ 52701048160 on 2026-12-30, on a GitHub machine with the longer limit of `ci-push-checks-rust-job-prerequisites.data.ts`:
+ 16,444 tests. The renewal of that night had taken a sample line of a unit test for a measurement and written `0`, so
+ the plan of that run gave the longest crate no Namespace machine and the run took 40 minutes.
 
  @module
  */

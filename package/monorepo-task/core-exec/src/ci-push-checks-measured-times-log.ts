@@ -21,6 +21,44 @@ const MEASURED_TOKEN = 'measured-time ';
 const LIST_NAMES: readonly string[] = Object.values(MEASURED_TIME_LISTS,);
 
 /**
+ Keeps the measured-time lines of one job log that name a list this job's own check measures.
+
+ A job's log also holds what its tests print, and a test of this very code prints sample lines of other lists: one of
+ them once renewed the time of the Git wrapper's tests to zero.
+
+ @param text - the job log
+
+ @param lists - the names of the lists this job's check measures
+
+ @returns those lines, joined
+
+ @internal
+ */
+export function ownMeasuredTimeLinesOf({
+  text,
+  lists,
+}: {
+  readonly text: string;
+  readonly lists: readonly string[];
+},): string {
+  return text.split('\n',)
+    .filter(function namesAnOwnList(rawLine: string,): boolean {
+      /**
+       Where the measured-time word starts.
+       */
+      const tokenAt = rawLine.indexOf(MEASURED_TOKEN,);
+      if (tokenAt === (-1)) return false;
+      /**
+       The list name after it.
+       */
+      const [list,] = rawLine.slice(tokenAt + MEASURED_TOKEN.length,)
+        .split(' ',);
+      return (list !== undefined) && lists.includes(list,);
+    },)
+    .join('\n',);
+}
+
+/**
  Reads every measured time one job log holds, by list name and item.
 
  @param text - the job log

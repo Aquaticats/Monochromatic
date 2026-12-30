@@ -478,6 +478,44 @@ await describe({
             expect((caught as Error).message,).toContain('was not JSON',);
           },
         },),
+        it({
+          name: 'takes a time only from the job of its own check, not from a sample line a test of another job printed',
+          fn: async () => {
+            /**
+             The fake `gh` with one run: the Rust tests job measured the crate, and a test in the TypeScript job, which
+             comes after it, printed a sample line for the same crate.
+             */
+            const { runGh, } = ghOf({
+              runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-29T12:26:17Z', event: 'schedule', },], },),
+              jobAnswers: new Map([[5, JSON.stringify({ jobs: [{ id: 51, name: 'Rust crate tests (1/1)', }, { id: 52, name: MEASURED_JOB_NAME, },], },),],],),
+              logAnswers: new Map<number, FakeAnswer>([
+                [51, { exitCode: 0, stdout: 'measured-time rust-tests package/b/core-rust 98765', stderr: '', },],
+                [52, { exitCode: 0, stdout: 'measured-time rust-tests package/b/core-rust 0\nmeasured-time package-tests package/moved/core 200000', stderr: '', },],
+              ],),
+            },);
+            /**
+             What the renewal decided.
+             */
+            const result = await renewMeasuredTimes({
+              readText: async function read(path: string,) {
+                return CURRENT_TEXTS.get(path,) ?? '{}';
+              },
+              pathExists: async function exists() {
+                return true;
+              },
+              runGh,
+            },);
+            /**
+             The renewed text by path.
+             */
+            const byPath = new Map(result.files
+              .map(function entryOf(file,) {
+                return [file.path, file.text,];
+              },),);
+            expect(JSON.parse(byPath.get(LIST_PATHS.rustTests,) ?? '{}',),).toStrictEqual({ 'package/b/core-rust': 98_765, },);
+            expect((JSON.parse(byPath.get(LIST_PATHS.packageTests,) ?? '{}',) as Record<string, number>)['package/moved/core'],).toBe(200_000,);
+          },
+        },),
       ],
     },),
     describe({

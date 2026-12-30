@@ -130,7 +130,15 @@ export async function runJobsOf({
 }
 
 /**
- Reads the logs of the jobs whose names start with one of the given prefixes, joined.
+ One job's name and its log.
+ */
+export type NamedJobLog = {
+  readonly name: string;
+  readonly text: string;
+};
+
+/**
+ Reads the logs of the jobs whose names start with one of the given prefixes.
 
  @param gh - the update's `gh`
 
@@ -138,16 +146,16 @@ export async function runJobsOf({
 
  @param jobNamePrefixes - the job name prefixes to read
 
- @returns the chosen jobs' logs, joined, empty when no job matches
+ @returns the chosen jobs' names and logs, empty when no job matches
 
  @throws Error when a jobs read or a log read fails
 
  @example
  ```ts
- await runLogOf({ gh, runId: 1, jobNamePrefixes: ['TypeScript package type checks and tests'] });
+ await runJobLogsOf({ gh, runId: 1, jobNamePrefixes: ['TypeScript package type checks and tests'] });
  ```
  */
-export async function runLogOf({
+export async function runJobLogsOf({
   gh,
   runId,
   jobNamePrefixes,
@@ -155,7 +163,7 @@ export async function runLogOf({
   readonly gh: CheckEffects['gh'];
   readonly runId: number;
   readonly jobNamePrefixes: readonly string[];
-},): Promise<string> {
+},): Promise<readonly NamedJobLog[]> {
   /**
    The jobs that ran on a GitHub machine and whose names start with one of the prefixes. A skipped job has no log, and
    asking for one would lose the whole run. The lists hold what a GitHub machine takes: the plan compares that with the
@@ -186,10 +194,7 @@ export async function runLogOf({
         return name.startsWith(prefix,);
       },);
     },);
-  /**
-   Each chosen job's log.
-   */
-  const logs = await Promise.all(chosen.map(async function logOf(job: unknown,): Promise<string> {
+  return await Promise.all(chosen.map(async function logOf(job: unknown,): Promise<NamedJobLog> {
     /**
      The job's identifier.
      */
@@ -199,12 +204,17 @@ export async function runLogOf({
     },);
     if (((typeof id) !== 'number') && ((typeof id) !== 'string'))
       throw new Error(`job of run ${String(runId,)} has no identifier`,);
-    return await readJobLog({
-      gh,
-      jobId: id,
-    },);
+    return {
+      name: String(fieldOf({
+        value: job,
+        key: 'name',
+      },),),
+      text: await readJobLog({
+        gh,
+        jobId: id,
+      },),
+    };
   },),);
-  return logs.join('\n',);
 }
 
 /**
