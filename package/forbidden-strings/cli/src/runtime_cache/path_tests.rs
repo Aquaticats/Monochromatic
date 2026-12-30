@@ -14,6 +14,7 @@ use super::{
     CacheRootError,
     HostPlatform,
     SourceDigest,
+    WINDOWS_PUBLISHER_DIRECTORY,
     cache_location,
     digest_hex,
     resolve_cache_root,
@@ -133,8 +134,32 @@ fn windows_native_root_is_derived() {
     };
     assert_eq!(
         resolve_cache_root(&environment, HostPlatform::Windows).expect("Windows root"),
-        PathBuf::from("C:\\Users\\alice\\AppData\\Local"),
+        PathBuf::from("C:\\Users\\alice\\AppData\\Local").join(WINDOWS_PUBLISHER_DIRECTORY),
     );
+}
+
+/// An XDG cache folder set to an absolute Windows path wins over the local application-data root,
+///  and one that is not absolute there is passed over.
+#[test]
+fn windows_takes_only_an_absolute_xdg_root() {
+    let local = "C:\\Users\\alice\\AppData\\Local";
+    for (xdg, expected) in [
+        ("D:\\caches", "D:\\caches"),
+        ("relative\\caches", local),
+        ("/c/caches", local),
+        ("", local),
+    ] {
+        let environment = CacheEnvironment {
+            xdg_cache_home: Some(OsString::from(xdg)),
+            local_app_data: Some(OsString::from(local)),
+            ..CacheEnvironment::default()
+        };
+        assert_eq!(
+            resolve_cache_root(&environment, HostPlatform::Windows).expect("Windows root"),
+            PathBuf::from(expected).join(WINDOWS_PUBLISHER_DIRECTORY),
+            "XDG_CACHE_HOME was {xdg:?}",
+        );
+    }
 }
 
 /// Missing native root reports unavailable without exposing environment values.

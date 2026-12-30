@@ -519,6 +519,26 @@ core_exec_unit_reads = core_exec_test_reads + [
     "../../../speed_test_entries.json",
 ]
 
+# Inputs of the expensive unit suites: the core-exec tests, the bash-poke terminal suite and the desktop notification
+# programs its whole-path suite builds from source with Cargo.
+expensive_unit_test_reads = core_exec_shared_reads + [
+    "../../desktop-notification/c-library/BUILD",
+    "../../desktop-notification/c-library/Cargo.lock",
+    "../../desktop-notification/c-library/Cargo.toml",
+    "../../desktop-notification/c-library/examples/**",
+    "../../desktop-notification/c-library/src/**",
+    "../../desktop-notification/core-rust/BUILD",
+    "../../desktop-notification/core-rust/Cargo.lock",
+    "../../desktop-notification/core-rust/Cargo.toml",
+    "../../desktop-notification/core-rust/src/**",
+    "../../pi-plugin/bash-poke/BUILD",
+    "../../pi-plugin/bash-poke/README.md",
+    "../../pi-plugin/bash-poke/package.json",
+    "../../pi-plugin/bash-poke/rolldown.node.config.ts",
+    "../../pi-plugin/bash-poke/src/**",
+    "../../pi-plugin/bash-poke/tsconfig.json",
+]
+
 # task //package/monorepo-task/core-exec:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1193,6 +1213,38 @@ adhoc_tool(
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=core_exec_shared_reads + core_exec_test_reads,
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FORBIDDEN_STRINGS_RULES",
+        "PNPM_CONFIG_STORE_DIR",
+        "SLINT_EMIT_DEBUG_INFO",
+        "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
+    ],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/monorepo-task/core-exec:test:expensive-unit-tests
+# Workspace: runs the explicit expensive unit suites and builds the programs they read in the checkout
+adhoc_tool(
+    name="test.expensive-unit-tests",
+    runnable="//:node",
+    args=["src/run-expensive-unit-tests.ts"],
+    execution_dependencies=[
+        ":sources",
+        "//:gitignore",
+        ":build",
+        "//package/desktop-notification/core:build",
+        "//package/pi-plugin/bash-poke:build",
+    ],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=expensive_unit_test_reads,
     extra_env_vars=[
         "PATH",
         "HOME",

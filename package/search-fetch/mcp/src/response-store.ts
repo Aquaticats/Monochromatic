@@ -17,20 +17,16 @@ import {
   ResourceNotFoundError,
   type ResourceProvider,
 } from '@monochromatic-dev/mcp-stdio/ts';
+import { diagnosticLogger, } from './diagnostic-logger.ts';
 
 //region Logger
-
-/**
- Logger root for the search-fetch MCP server.
- */
-const searchFetchMcpLogger = tagged({ tag: 'search-fetch-mcp', },);
 
 /**
  Module logger.
  */
 const l = tagged({
   tag: 'response-store',
-  l: searchFetchMcpLogger,
+  l: diagnosticLogger,
 },);
 
 //endregion Logger

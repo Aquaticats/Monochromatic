@@ -67,6 +67,10 @@ export {
   type SourceImport,
 } from './import-specifiers-in-source.ts';
 export {
+  type SourceToken,
+  tokenizeSource,
+} from './import-specifier-tokenizer.ts';
+export {
   type DependencySpecifiers,
   type PackageFileSet,
   type PackageManifest,
@@ -160,6 +164,11 @@ export {
   takeImageUpdateFailure,
 } from './daily-update-image-update-failures.ts';
 export * from './testing-daily-update.ts';
+export {
+  EXPENSIVE_UNIT_TESTS_LEFT_OUT,
+  EXPENSIVE_UNIT_TEST_FILES,
+  type ExpensiveUnitTestLeftOut,
+} from './expensive-unit-test-files.ts';
 export * from './testing-daily-update-merge-guard.ts';
 export * from './testing-daily-update-failed-steps-and-patch-holds.ts';
 export {

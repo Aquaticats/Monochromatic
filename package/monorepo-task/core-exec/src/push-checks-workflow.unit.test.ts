@@ -1778,7 +1778,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs each task in the heavy Linux job only when the plan selects its check, and installs tmux for the bash-poke suite before it starts',
+          name: 'runs the expensive unit suites in the heavy Linux job only when the plan selects the check, and installs tmux and dbus before they start',
           fn: async () => {
             /**
              The heavy Linux job's steps, in the order the runner runs them.
@@ -1788,8 +1788,7 @@ await describe({
              The checks whose own steps run one package task each.
              */
             const expected = [
-              ['bash-poke-tui', '//package/pi-plugin/bash-poke:test.tui',],
-              ['tsrs-filter', '//package/monorepo-task/core-exec:test.tsrs-filter',],
+              ['expensive-unit-tests', '//package/monorepo-task/core-exec:test.expensive-unit-tests',],
             ] as const;
             for (const [id, task,] of expected) {
               /**
@@ -1804,25 +1803,25 @@ await describe({
               expect(step?.fields.get('run',),).toBe(`pants --no-pantsd export-codegen ${task}`,);
             }
             /**
-             The tmux install step, which runs on the runner image that has no tmux.
+             The tmux and dbus install step, which runs on the runner image that has no tmux.
              */
             const tmuxAt = steps.findIndex(function isTmux(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Install tmux for the bash-poke terminal suite';
+              return step.fields.get('name',) === 'Install tmux and dbus for the expensive unit suites';
             },);
             expect(tmuxAt,).toBeGreaterThanOrEqual(0,);
             /**
-             Where the bash-poke suite step stands.
+             Where the expensive unit suites step stands.
              */
             const suiteAt = steps.findIndex(function isSuite(step: WorkflowStep,): boolean {
-              return (step.fields.get('id',) ?? '') === 'bash-poke-tui';
+              return (step.fields.get('id',) ?? '') === 'expensive-unit-tests';
             },);
             expect(suiteAt,).toBeGreaterThan(tmuxAt,);
             /**
-             The tmux install step's own lines.
+             The tmux and dbus install step's own lines.
              */
             const tmux = steps[tmuxAt];
-            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-bash-poke-tui-runs == \'true\'',);
-            expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends tmux',);
+            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-expensive-unit-tests-runs == \'true\'',);
+            expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends tmux dbus',);
           },
         },),
         it({

@@ -65,6 +65,7 @@ export {
   type ToolOutputSchema,
 } from './protocol-tool.ts';
 export { defineTool, } from './server-define-tool.ts';
+export { createDiagnosticLogger, } from './diagnostic-logger.ts';
 export {
   MissingProtocolVersionError,
   UnsupportedProtocolVersionError,

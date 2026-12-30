@@ -116,12 +116,8 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `${RUN_OWN_PROGRAM}ci-push-checks-cargo-shadow-suite.ts`,
   ],
   [
-    'bash-poke-tui',
-    'pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui',
-  ],
-  [
-    'tsrs-filter',
-    'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter',
+    'expensive-unit-tests',
+    'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.expensive-unit-tests',
   ],
   [
     'fs-id-linux',

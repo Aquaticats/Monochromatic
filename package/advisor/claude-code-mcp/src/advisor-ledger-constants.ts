@@ -4,10 +4,8 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { createDiagnosticLogger, } from '@monochromatic-dev/mcp-stdio/ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
-
-import { diagnosticLogger, } from './diagnostic-logger.ts';
 
 //region Constants
 
@@ -34,6 +32,8 @@ export const INVALID_LEDGER_LINE: unique symbol = Symbol('advisor/invalid-ledger
 /**
  Module logger root for ledger reads and writes.
  */
-export const ledgerLogger: Logger = tagged({ tag: 'advisor-claude-code-mcp/advisor-call-ledger', },);
+export const ledgerLogger: Logger = createDiagnosticLogger({
+  tag: 'advisor-claude-code-mcp/advisor-call-ledger',
+},);
 
 //endregion Constants
