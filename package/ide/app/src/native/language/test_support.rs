@@ -5,7 +5,8 @@
 //!  so a test may make its disposable project the working directory,
 //!  as the application does at startup;
 //!  Helix roots servers there.
-//!  The scripted server is the `ide-scripted-lsp` binary beside the test binary,
+//!  The scripted server is the `ide-scripted-lsp` binary in the package's target profile
+//!  or in a folder above the test binary,
 //! built by the task before the tests run;
 //!  its answers come from `IDE_SCRIPTED_*` variables.
 
