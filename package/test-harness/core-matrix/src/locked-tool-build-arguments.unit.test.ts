@@ -23,6 +23,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   LOCK_FILE_NAME,
   LockedToolBuildArgumentsError,
+  lockedToolArchiveFromText,
   lockedToolBuildArgumentsFromText,
   readLockedToolBuildArguments,
   ZIG_LOCK_PLATFORM_BY_HOST_ARCHITECTURE,
@@ -67,6 +68,40 @@ const FIXTURE_CARGO_ABOUT_VERSION = '1.2.3';
  Version the fixture lock records for `cargo-nextest`.
  */
 const FIXTURE_CARGO_NEXTEST_VERSION = '4.5.6';
+
+/**
+ Lock platform the fixture cargo-nextest archive is filed under.
+ */
+const FIXTURE_NEXTEST_PLATFORM = 'linux-x64-musl';
+
+/**
+ Archive address the fixture lock records for cargo-nextest.
+ */
+const FIXTURE_NEXTEST_URL = 'https://example.invalid/cargo-nextest-fixture.tar.gz';
+
+/**
+ Archive checksum the fixture lock records for cargo-nextest.
+ */
+const FIXTURE_NEXTEST_SHA256 = 'fixture-archive-sha256';
+
+/**
+ Sentence a lock without the complete cargo-nextest row refuses with.
+ */
+const FIXTURE_NEXTEST_ABSENT = 'chromapm.lock.json names no complete cargo-nextest row';
+
+/**
+ Lock text carrying a cargo-nextest release with its musl archive.
+ */
+const FIXTURE_NEXTEST_LOCK = JSON.stringify({
+  tools: {
+    'cargo:cargo-nextest': {
+      version: FIXTURE_CARGO_NEXTEST_VERSION,
+      artifacts: {
+        [FIXTURE_NEXTEST_PLATFORM]: { url: FIXTURE_NEXTEST_URL, sha256: FIXTURE_NEXTEST_SHA256, },
+      },
+    },
+  },
+},);
 
 /**
  Lock text with a Zig archive for one platform and a `cargo-about` version.
@@ -187,6 +222,59 @@ await describe({
                   hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
                 },)
               ).toThrow(LockedToolBuildArgumentsError,);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: lockedToolArchiveFromText.name,
+      children: [
+        it({
+          name: 'returns the version, archive address and checksum of the tool artifact',
+          fn: async () => {
+            expect(lockedToolArchiveFromText({
+              lockText: FIXTURE_NEXTEST_LOCK,
+              tool: 'cargo-nextest',
+              platform: FIXTURE_NEXTEST_PLATFORM,
+              absent: FIXTURE_NEXTEST_ABSENT,
+            },),).toEqual({
+              version: FIXTURE_CARGO_NEXTEST_VERSION,
+              url: FIXTURE_NEXTEST_URL,
+              sha256: FIXTURE_NEXTEST_SHA256,
+            },);
+          },
+        },),
+        it({
+          name: 'refuses a lock without the row, the platform artifact or a field, with the absent sentence',
+          fn: async () => {
+            for (const lockText of [
+              '{"tools":{}}',
+              JSON.stringify({
+                tools: {
+                  'cargo:cargo-nextest': {
+                    version: FIXTURE_CARGO_NEXTEST_VERSION,
+                    artifacts: { 'linux-x64': { url: FIXTURE_NEXTEST_URL, sha256: FIXTURE_NEXTEST_SHA256, }, },
+                  },
+                },
+              },),
+              JSON.stringify({
+                tools: {
+                  'cargo:cargo-nextest': {
+                    version: FIXTURE_CARGO_NEXTEST_VERSION,
+                    artifacts: { [FIXTURE_NEXTEST_PLATFORM]: { url: FIXTURE_NEXTEST_URL, sha256: '', }, },
+                  },
+                },
+              },),
+            ]) {
+              expect(() =>
+                lockedToolArchiveFromText({
+                  lockText,
+                  tool: 'cargo-nextest',
+                  platform: FIXTURE_NEXTEST_PLATFORM,
+                  absent: FIXTURE_NEXTEST_ABSENT,
+                },)
+              ).toThrow(FIXTURE_NEXTEST_ABSENT,);
             }
           },
         },),
