@@ -912,9 +912,7 @@ await describe({
             expect(secondWorld.ran.filter(function built(line) {
               return line.startsWith('built ',);
             },).length,).toBe(1,);
-            expect(secondWorld.ran.some(function typeChecked(line) {
-              return line === 'type checked';
-            },),).toBe(false,);
+            expect(secondWorld.ran.includes('type checked',),).toBe(false,);
           },
         },),
         it({
@@ -961,9 +959,7 @@ await describe({
               return outcome.verdict === 'passed';
             },),).toBe(true,);
             expect(world.partRuns,).toStrictEqual([],);
-            expect(world.ran.some(function whole(line) {
-              return line === 'tested whole package';
-            },),).toBe(true,);
+            expect(world.ran.includes('tested whole package',),).toBe(true,);
           },
         },),
         it({

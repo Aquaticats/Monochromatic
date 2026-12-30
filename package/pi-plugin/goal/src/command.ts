@@ -89,9 +89,11 @@ function parseGoalCommand(args: string,): ParsedGoalCommand {
       diagnostic: GOAL_USAGE,
     };
   }
-  if (REMOVED_COMMAND_PREFIXES.some(function prefixWasRemoved(candidate,) {
-    return candidate === prefix;
-  },)) {
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const removedPrefixes: readonly string[] = REMOVED_COMMAND_PREFIXES;
+  if (removedPrefixes.includes(prefix,)) {
     return {
       kind: 'rejected',
       diagnostic: GOAL_USAGE,

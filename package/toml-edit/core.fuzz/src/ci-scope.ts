@@ -149,9 +149,7 @@ function eventRevision(name: string,): string {
 function relevantPath(path: string,): boolean {
   return PACKAGE_PREFIXES.some(function matchesPackage(prefix: string,): boolean {
     return path.startsWith(prefix,);
-  },) || CONTRACT_PATHS.some(function matchesContract(file: string,): boolean {
-    return path === file;
-  },);
+  },) || CONTRACT_PATHS.includes(path,);
 }
 
 //endregion Input and path contracts

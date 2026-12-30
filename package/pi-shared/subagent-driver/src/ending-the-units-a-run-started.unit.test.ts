@@ -199,9 +199,7 @@ await describe({
               problems: [],
             },);
             expect(await readFile(join(cgroupRoot, 'test', 'probe-a.scope', 'cgroup.kill',), 'utf8',),).toBe('1',);
-            expect(asked.some(function killedByManager(line,) {
-              return line === 'systemctl --user kill --signal=SIGKILL probe-b.service';
-            },),).toBe(true,);
+            expect(asked.includes('systemctl --user kill --signal=SIGKILL probe-b.service',),).toBe(true,);
             expect(asked.some(function mentionsOwn(line,) {
               return line.includes('pi-own.service',);
             },),).toBe(false,);

@@ -353,9 +353,11 @@ type GivenLimit = {
  @returns true for `--memory`, `--cpus` and `--pids-limit`
  */
 function isLimitFlag(argument: string,): argument is ContainerLimitFlag {
-  return limitFlags.some(function isSame(flag,) {
-    return flag === argument;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = limitFlags;
+  return known.includes(argument,);
 }
 
 /**

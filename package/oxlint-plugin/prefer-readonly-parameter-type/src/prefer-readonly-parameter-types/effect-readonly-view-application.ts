@@ -289,10 +289,7 @@ export function readonlyViewElementApplications({
         receiverType,
       },);
     },);
-  if (observedPositions
-    .some(function undescribed(positions,): boolean {
-      return positions === OBSERVED_POSITIONS_UNAVAILABLE;
-    },))
+  if (observedPositions.includes(OBSERVED_POSITIONS_UNAVAILABLE,))
     return READONLY_VIEW_UNDISCHARGED;
   /**
    Default-library member this call selected, absent when it cannot be named.

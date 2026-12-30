@@ -32,9 +32,11 @@ export type HostBackendKind = (typeof HOST_BACKEND_KINDS)[number];
  ```
  */
 export function isHostBackendKind(value: string,): value is HostBackendKind {
-  return HOST_BACKEND_KINDS.some(function same(kind,) {
-    return kind === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = HOST_BACKEND_KINDS;
+  return known.includes(value,);
 }
 
 /**

@@ -587,10 +587,7 @@ async function refusalOf(resolve: () => Promise<unknown>,): Promise<unknown> {
  ```
  */
 function namesOneOfTheResolversImages(reference: string,): boolean {
-  return Object.values(CACHYOS_IMAGE_BY_LEVEL,)
-    .some(function isTheReference(allowed) {
-      return allowed === reference;
-    },);
+  return Object.values(CACHYOS_IMAGE_BY_LEVEL,).includes(reference,);
 }
 
 /**

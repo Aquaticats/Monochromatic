@@ -346,9 +346,11 @@ function runInvocation(
  ```
  */
 function isSearchFetchVerb(token: string,): token is SearchFetchVerb {
-  return searchFetchVerbs.some(function matchesVerb(verb,) {
-    return verb === token;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = searchFetchVerbs;
+  return known.includes(token,);
 }
 
 /**

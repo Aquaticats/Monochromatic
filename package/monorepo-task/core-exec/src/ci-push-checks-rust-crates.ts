@@ -45,9 +45,7 @@ export function isRustCrateFolder(folder: string,): boolean {
    */
   const parts = folder.split('/',);
   if ((parts.length < CRATE_FOLDER_MIN_PARTS) || (parts[0] !== 'package')) return false;
-  if (parts.some(function isEmpty(part: string,): boolean {
-    return part === '';
-  },)) return false;
+  if (parts.includes('',)) return false;
   return !parts.some(function isFixture(part: string,): boolean {
     return (part === 'fixtures') || (part === 'tests');
   },);

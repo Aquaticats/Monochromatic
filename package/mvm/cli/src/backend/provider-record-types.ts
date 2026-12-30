@@ -83,9 +83,11 @@ export const HOST_PROVIDER_NAMES: readonly HostProviderName[] = [
  ```
  */
 export function isHostProviderName(value: string,): value is HostProviderName {
-  return HOST_PROVIDER_NAMES.some(function same(name,) {
-    return name === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = HOST_PROVIDER_NAMES;
+  return known.includes(value,);
 }
 
 /**
@@ -154,9 +156,11 @@ export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
  ```
  */
 export function isProviderName(value: string,): value is ProviderName {
-  return PROVIDER_NAMES.some(function same(name,) {
-    return name === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = PROVIDER_NAMES;
+  return known.includes(value,);
 }
 
 /**
@@ -173,9 +177,11 @@ export function isProviderName(value: string,): value is ProviderName {
  ```
  */
 export function isRecordProviderName(value: string,): value is RecordProviderName {
-  return RECORD_PROVIDER_NAMES.some(function same(name,) {
-    return name === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = RECORD_PROVIDER_NAMES;
+  return known.includes(value,);
 }
 
 /**
