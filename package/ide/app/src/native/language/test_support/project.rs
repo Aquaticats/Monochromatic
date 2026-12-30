@@ -81,6 +81,54 @@ pub(in crate::native::language) fn location(
 }
 
 /// What:
+///  The built scripted server program the native window tests start.
+/// Why:
+///  Cargo puts the program in the package's profile folder.
+///  The test binary stands under that folder in `deps`,
+///  or below `build/<package>/<hash>/out` when Cargo's build folder has its own layout,
+///  and with a separate `CARGO_BUILD_BUILD_DIR` it stands outside that folder altogether.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scriptedServerProgram(testBinary: string): string | undefined
+/// ```
+fn scripted_server_program(test_binary: &Path) -> Option<PathBuf> {
+    let built = option_env!("CARGO_BIN_EXE_ide-scripted-lsp").map(PathBuf::from);
+    if let Some(path) = built
+        && path.is_file()
+    {
+        return Some(path);
+    }
+    // What: `ancestors()` yields the path itself, then each folder above it;
+    //       `find` stops at the first that holds the server.
+    // Why: A build whose test binary lies below the package's target folder holds the server in an ancestor.
+    if let Some(above) = test_binary
+        .ancestors()
+        .skip(1)
+        .map(|folder| return folder.join("ide-scripted-lsp"))
+        .find(|candidate| return candidate.is_file())
+    {
+        return Some(above);
+    }
+    // What: `profile` is the folder of the test binary's build profile.
+    // Why: With a separate build folder the test binary stands outside the package's target folder,
+    //      while the server still stands in the package's target profile folder.
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    let package_profile = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join(profile)
+        .join("ide-scripted-lsp");
+    if package_profile.is_file() {
+        return Some(package_profile);
+    }
+    return None;
+}
+
+/// What:
 ///  Language definitions for the scripted server with extra `IDE_SCRIPTED_*` variables.
 ///       `command` replaces the server program,
 ///  for the missing-program case.
@@ -95,24 +143,12 @@ pub(in crate::native::language) fn definitions(
     variables: &[(&str, &str)],
     command: Option<&str>,
 ) -> String {
-    // What: `ancestors()` yields the path itself, then each folder above it; `find` stops at the first that holds the server.
-    // Why: Cargo puts the server in the profile folder (`target/debug`), and the test binary some levels below it: in `deps`
-    //      until its build folder got a layout of its own, in `build/<package>/<hash>` and below since.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const program = foldersAbove(testBinary).map((folder) => join(folder, 'ide-scripted-lsp')).find(isFile) ?? 'ide-scripted-lsp';
-    // ```
     let test_binary = std::env::current_exe().expect("test executable");
-    let program = test_binary
-        .ancestors()
-        .skip(1)
-        .map(|folder| return folder.join("ide-scripted-lsp"))
-        .find(|candidate| return candidate.is_file())
+    let program = scripted_server_program(&test_binary)
         .unwrap_or_else(|| return PathBuf::from("ide-scripted-lsp"));
     assert!(
         command.is_some() || program.is_file(),
-        "build ide-scripted-lsp before the native tests: no folder above {} holds it",
+        "build ide-scripted-lsp before the native tests: no profile folder or folder above {} holds it",
         test_binary.display()
     );
     let program_text = program.display().to_string();

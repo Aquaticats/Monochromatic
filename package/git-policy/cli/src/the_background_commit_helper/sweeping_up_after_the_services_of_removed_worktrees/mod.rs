@@ -34,6 +34,8 @@
 //!   which worktree a service belongs to,
 //!   whether it is gone,
 //!   and the ending of its service through the record it left.
+//! - `service_stop_units_pass.rs`:
+//!   the daily pass of the service's upkeep that runs the sweep under one account-wide hold.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,3 +75,6 @@ pub mod service_state_cleaning_task;
 /// whether it is gone,
 /// and the ending of its service through the record it left.
 pub mod service_units_of_removed_worktrees;
+
+/// The daily pass of the service's upkeep that runs the sweep under one account-wide hold.
+pub mod service_stop_units_pass;

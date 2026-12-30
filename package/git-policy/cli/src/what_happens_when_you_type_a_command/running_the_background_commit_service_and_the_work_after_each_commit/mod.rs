@@ -81,6 +81,9 @@
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
+//! - `runtime_folder_of_a_service_address.rs`:
+//!   the runtime folder a service belongs to,
+//!   read from the address it listens at.
 //! - `service_main.rs`:
 //!   the service as a mode of the one executable:
 //!   the words that select it and the start of the service.
@@ -171,6 +174,10 @@ pub mod service_server_connection_handling;
 /// The acceptor of connections:
 /// one task that starts a task per connection.
 pub mod service_server_accept_connections_as_tasks;
+
+/// The runtime folder a service belongs to,
+/// read from the address it listens at.
+mod runtime_folder_of_a_service_address;
 
 /// The service as a mode of the one executable:
 /// the words that select it and the start of the service.

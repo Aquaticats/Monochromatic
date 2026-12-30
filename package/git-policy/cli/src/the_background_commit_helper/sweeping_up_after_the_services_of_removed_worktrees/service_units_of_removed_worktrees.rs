@@ -240,6 +240,27 @@ pub fn stop_units_of_a_gone_worktree(
 }
 
 /// What:
+///  Whether the note of an instance names this very process.
+/// Why:
+///  A sweep that runs inside a commit service must not end that service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const itself = readNote(pidNote(socketDirectory, instance))?.pid === process.pid;
+/// ```
+fn is_the_service_that_sweeps(
+    folders: &UnitFolders<'_>,
+    instance: &str,
+) -> bool {
+    let note: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::path(
+        folders.runtime_dir.join(SOCKET_DIRECTORY).as_path(),
+        instance,
+    );
+    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::read(note.as_path())
+        .is_some_and(|service| return u32::try_from(service.pid) == Ok(std::process::id()));
+}
+
+/// What:
 /// Ends the service of every instance whose worktree is gone,
 /// and removes the note,
 /// the socket file and the claim file of each one that was ended,
@@ -273,6 +294,11 @@ pub fn stop_units_of_gone_worktrees(folders: &UnitFolders<'_>) -> SweepOutcome {
         ..SweepOutcome::default()
     };
     for instance in &surveyed.gone {
+        // The upkeep runs this sweep inside a service whose own worktree can go meanwhile.
+        // Why: that service ends by itself, and a pass that ended it would leave the rest of the list undone.
+        if is_the_service_that_sweeps(folders, instance.as_str()) {
+            continue;
+        }
         match stop_units_of_a_gone_worktree(folders, instance) {
             // The service of this instance was ended.
             Ok(true) => outcome.stopped.push(instance.clone()),

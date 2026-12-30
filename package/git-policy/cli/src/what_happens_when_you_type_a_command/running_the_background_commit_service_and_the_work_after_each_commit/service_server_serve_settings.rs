@@ -78,6 +78,18 @@ pub struct ServeSettings {
     /// and a control passes its own,
     /// so the loop is checked without a manager.
     pub own_units_stop: fn(&str, &Path) -> bool,
+    /// What:
+    ///  The runtime folder and the state folder of the account whose removed worktrees' units the upkeep clears,
+    ///  as a pair of owned paths.
+    /// Why:
+    ///  The daily stop-units pass looks at every instance of the account,
+    ///  and `None` is a service that serves no named instance or has no state folder of the unit shape.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const accountFolders: [string, string] | undefined;
+    /// ```
+    pub(crate) account_folders: Option<(PathBuf, PathBuf)>,
 }
 
 impl ServeSettings {
@@ -96,6 +108,7 @@ impl ServeSettings {
             journal_restore_ceiling: START_CEILING,
             own_units_stop:
                 crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_when_the_worktree_is_gone,
+            account_folders: None,
         };
     }
 }

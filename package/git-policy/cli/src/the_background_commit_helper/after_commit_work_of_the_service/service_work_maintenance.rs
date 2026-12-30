@@ -225,6 +225,54 @@ fn prune_the_timing_logs_and_the_saved_copies(folders: (std::path::PathBuf, std:
     prune_the_saved_copies(folders);
 }
 
+/// What:
+///  Runs the daily pass over the commit services of removed worktrees in its state and runtime folders,
+///  at idle disk priority.
+/// Why:
+///  The pass reads every instance of the account,
+///  and the job runs on a blocking thread so no work a person waits for reads behind it.
+///  `(runtime, state)` is the pair of owned folders the job takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopUnitsPassInAJob([runtime, state]: [string, string]): void
+/// ```
+fn stop_units_pass_in_a_job((runtime_dir, state_dir): (std::path::PathBuf, std::path::PathBuf)) {
+    // What: lowers this thread's disk priority until the guard goes out of scope.
+    // Why:  the sweep reads the account's state at idle priority so a person's work reads first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using quiet = LoweredIoPriority.lower();
+    // ```
+    let _quiet: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::LoweredIoPriority::lower();
+    // What: the runtime and state folders as the sweep's `UnitFolders` borrows them.
+    // Why:  the sweep names both places for every instance.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folders = { runtimeDir: runtime, stateDir: state };
+    // ```
+    let folders =
+        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders {
+            runtime_dir: runtime_dir.as_path(),
+            state_dir: Some(state_dir.as_path()),
+        };
+    // What: runs the pass when its note says one is due.
+    // Why:  the pass itself decides from its note whether a day has passed or another service holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // runTheStopUnitsPassIfDue(folders, new Date(), SHIPPED_LIMITS);
+    // ```
+    let _ran: bool = crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_stop_units_pass::run_the_stop_units_pass_if_due(
+        &folders,
+        std::time::SystemTime::now(),
+        &crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_stop_units_pass::SHIPPED_LIMITS,
+    );
+}
+
 pub(crate) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
@@ -298,6 +346,37 @@ pub(crate) fn maintenance_awaiting<'a>(
                 warn(
                     "the pass over the timing logs and the saved copies goes on beside the upkeep",
                 );
+            }
+        }
+        // What: runs the daily stop-units pass when this service knows the account's folders.
+        // Why:  a removed worktree's journal, note and socket go without a person typing the command.
+        //       It is a slow job, so a commit or a push that waits never reads behind it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (handlers.accountFolders) await runInABlockingJob(() => stopUnitsPassInAJob(handlers.accountFolders));
+        // ```
+        if let Some((runtime_dir, state_dir)) = handlers.account_folders() {
+            let folders: (std::path::PathBuf, std::path::PathBuf) =
+                (runtime_dir.to_path_buf(), state_dir.to_path_buf());
+            match run_a_job_awaited_no_longer_than(
+                AFTER_COMMIT_STATE_CEILING,
+                folders,
+                stop_units_pass_in_a_job,
+            )
+            .await
+            {
+                TheAnswerOfAJobAwaited::Ran(()) => {}
+                TheAnswerOfAJobAwaited::NotRun => {
+                    warn(
+                        "no pass over the commit services of removed worktrees ran: no place of the blocking pool came in time",
+                    );
+                }
+                TheAnswerOfAJobAwaited::NoAnswer => {
+                    warn(
+                        "the pass over the commit services of removed worktrees goes on beside the upkeep",
+                    );
+                }
             }
         }
         for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
