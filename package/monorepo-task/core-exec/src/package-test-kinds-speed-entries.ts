@@ -109,10 +109,11 @@ function isFields(value: unknown,): value is Readonly<Record<string, unknown>> {
  ```
  */
 function isSpeedTestEntryKind(value: string,): value is SpeedTestEntryKind {
-  return SPEED_TEST_ENTRY_KINDS
-    .some(function isKind(kind,): boolean {
-      return kind === value;
-    },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = SPEED_TEST_ENTRY_KINDS;
+  return known.includes(value,);
 }
 
 /**

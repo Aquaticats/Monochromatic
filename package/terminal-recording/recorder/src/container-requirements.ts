@@ -180,9 +180,11 @@ export type ContainerRequirements = {
  ```
  */
 export function isContainerCapability(value: string,): value is ContainerCapability {
-  return KNOWN_CONTAINER_CAPABILITIES.some(function matches(candidate,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = KNOWN_CONTAINER_CAPABILITIES;
+  return known.includes(value,);
 }
 
 /**
@@ -198,9 +200,11 @@ export function isContainerCapability(value: string,): value is ContainerCapabil
  ```
  */
 export function isContainerSysctl(value: string,): value is ContainerSysctl {
-  return KNOWN_CONTAINER_SYSCTLS.some(function matches(candidate,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = KNOWN_CONTAINER_SYSCTLS;
+  return known.includes(value,);
 }
 
 /**
@@ -219,9 +223,11 @@ export function isContainerSysctl(value: string,): value is ContainerSysctl {
  ```
  */
 export function isContainerPackage(value: string,): value is ContainerPackage {
-  return KNOWN_CONTAINER_PACKAGES.some(function matches(candidate,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = KNOWN_CONTAINER_PACKAGES;
+  return known.includes(value,);
 }
 
 /**
@@ -239,9 +245,11 @@ export function isContainerPackage(value: string,): value is ContainerPackage {
 export function isContainerKernelModule(
   value: string,
 ): value is ContainerKernelModule {
-  return KNOWN_CONTAINER_KERNEL_MODULES.some(function matches(candidate,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = KNOWN_CONTAINER_KERNEL_MODULES;
+  return known.includes(value,);
 }
 
 /**

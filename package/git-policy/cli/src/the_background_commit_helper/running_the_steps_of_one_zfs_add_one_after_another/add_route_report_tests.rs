@@ -68,7 +68,10 @@ fn a_zfs_attempt_records_only_its_own_answer() {
                 ));
             });
             assert_eq!(declined, None);
-            assert!(!begin_step("orphan"), "no recorder remains after a decline");
+            assert!(
+                !begin_step("orphan").is_recorded(),
+                "no recorder remains after a decline"
+            );
             assert_eq!(
                 std::fs::read_to_string(&file).expect("same log"),
                 before_decline

@@ -121,9 +121,11 @@ function unwrap({ text, }: { readonly text: string; },): string {
    The first character, which decides whether a pair is present.
    */
   const first = text.charAt(0,);
-  if (QUOTES.some(function isQuote(quote,) {
-    return quote === first;
-  },) && (text.length >= 2)
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const quotes: readonly string[] = QUOTES;
+  if (quotes.includes(first,) && (text.length >= 2)
     && text.endsWith(first,))
     return text.slice(
       1,

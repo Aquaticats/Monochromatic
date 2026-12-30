@@ -166,7 +166,7 @@ pub(crate) fn serve_snapshot(
     context: &GitContext,
 ) -> Result<Served, Ended> {
     verify_association(bound)?;
-    let prepare_target_entered: bool = begin_step("prepareTarget");
+    let prepare_target_entered = begin_step("prepareTarget");
     let prepare_target_outcome = prepare_target(source, plan, context, bound);
     end_step(prepare_target_entered);
     let target: Target = prepare_target_outcome?;
@@ -175,7 +175,7 @@ pub(crate) fn serve_snapshot(
     // The written paths are the fence's, so the snapshot's index names them without stat data and the checkout below
     // writes them: no step between that install and that write vouches for the source's bytes there.
     let written: std::collections::HashSet<Vec<u8>> = fence.git_writes.iter().cloned().collect();
-    let take_snapshot_entered: bool = begin_step("takeSnapshot");
+    let take_snapshot_entered = begin_step("takeSnapshot");
     let take_snapshot_outcome = take_snapshot(
         source,
         plan,
@@ -201,13 +201,13 @@ pub(crate) fn serve_snapshot(
     // A snapshot of a source with changes carries them, and one the source changed under carries the wrong bytes: both are
     //  reset to the new worktree's HEAD from the index the snapshot carries, which is one instant with its files.
     if source.dirty.is_some() || state == CopyState::ChangedUnderCopy {
-        let restore_dirty_entered: bool = begin_step("restoreDirty");
+        let restore_dirty_entered = begin_step("restoreDirty");
         let restore_dirty_outcome =
             restore_dirty(source, &target, stage, run_git, context, &environment);
         end_step(restore_dirty_entered);
         restore_dirty_outcome?;
     } else {
-        let apply_difference_entered: bool = begin_step("applyDifference");
+        let apply_difference_entered = begin_step("applyDifference");
         let apply_difference_outcome = apply_difference(source, &target, stage, run_git);
         end_step(apply_difference_entered);
         apply_difference_outcome?;
@@ -231,7 +231,7 @@ pub(crate) fn serve_snapshot(
     // if (fence.gitWrites.length > 0) checkoutIndexThroughGit(stage, bound.admin, context, fence.gitWrites);
     // ```
     if !fence.git_writes.is_empty() {
-        let write_entered: bool = begin_step("writeConversions");
+        let write_entered = begin_step("writeConversions");
         let write_outcome =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_write::checkout_index_through_git(
                 target.admin.as_path(),
@@ -267,7 +267,7 @@ pub(crate) fn serve_snapshot(
         });
     }
     crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot::record_made_of_the_stage(source, stage, *made);
-    let exchange_entered: bool = begin_step("exchange");
+    let exchange_entered = begin_step("exchange");
     let exchange_outcome = put_in_place(
         stage,
         plan.destination.as_path(),
@@ -280,7 +280,7 @@ pub(crate) fn serve_snapshot(
     //  killed after the swap leaves a trash a service will empty, where a manifest that lived only in memory left one nothing
     //  would ever name.
     let handed_later: Option<PendingTrash> = pending.and_then(record_before_the_rung_returns);
-    let settle_displaced_entered: bool = begin_step("settleDisplaced");
+    let settle_displaced_entered = begin_step("settleDisplaced");
     let settle_displaced_outcome = settle_displaced(
         stage,
         plan.destination.as_path(),

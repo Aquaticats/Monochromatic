@@ -198,7 +198,7 @@ pub(crate) fn clone_with_entries(
     };
     let positions: Vec<usize> = (0..entries.len()).collect();
     let unshared: AtomicBool = AtomicBool::new(false);
-    let entries_entered: bool = begin_step("cloneEntries");
+    let entries_entered = begin_step("cloneEntries");
     let cloned: ClonedEntries = clone_the_entries(EntriesToClone {
         entries,
         positions: positions.as_slice(),

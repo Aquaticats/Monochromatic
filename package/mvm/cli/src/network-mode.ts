@@ -81,9 +81,11 @@ export const DEFAULT_NETWORK_MODE: NetworkMode = 'user';
  ```
  */
 export function isNetworkMode(value: unknown,): value is NetworkMode {
-  return NETWORK_MODES.some(function isThisWord(word,) {
-    return word === value;
-  },);
+  /**
+   The same list, typed so that any value can be looked up in it.
+   */
+  const known: readonly unknown[] = NETWORK_MODES;
+  return known.includes(value,);
 }
 
 //endregion The modes

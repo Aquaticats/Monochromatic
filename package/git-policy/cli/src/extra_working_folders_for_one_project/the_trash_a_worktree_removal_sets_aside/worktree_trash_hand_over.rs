@@ -387,7 +387,7 @@ fn repair_and_hand_over_with(
         }
     };
     // Save even a refusal until after repair so it cannot suppress the other jobs.
-    let recording: bool = begin_step("handOverTrash");
+    let recording = begin_step("handOverTrash");
     let item: WorkItem = trash_item(pending);
     let recorded: Result<Recorded, String> = record_item(&item);
     let held = match recorded {
@@ -398,7 +398,7 @@ fn repair_and_hand_over_with(
     repair.repair();
     // Release before any wake. A service responding immediately can now take the item.
     drop(held);
-    let waking: bool = begin_step("handOverTrash");
+    let waking = begin_step("handOverTrash");
     let told: Result<(), String> =
         wake_for_trash(context, pending, notices, reach, &item, recorded);
     end_step(waking);

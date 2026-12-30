@@ -47,20 +47,18 @@ use crate::gate_verdict_wait::{
     WaitParameters,
     wait_for_gate_verdict,
 };
-/// Import the check mark and commit readers.
-use crate::remote_prepare_gate_script_words::{
-    CHECK_END_MARK,
-    check_source_name_of,
+/// Import the check status and commit readers shared with the checks merge.
+use crate::github_release_check_checks::{
+    check_statuses_of,
+    checks_commit_of,
 };
-/// Import the mark a checks log uses to name the commit it checked.
-use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
+/// Import the short check name the marks use.
+use crate::remote_prepare_gate_script_words::check_source_name_of;
 /// Import the checks answer lines and the gate verdict with shells.
 use crate::remote_verdict_verdict::{
     checks_answer_lines_of,
     gate_verdict_with_shells_of,
 };
-/// Import the timed log line reader the checks log is parsed with.
-use crate::rented_options_log_lines::timed_lines_of;
 /// Import the controls and btrfs skip readers the gate verdict uses.
 use crate::rented_options_summary::{
     btrfs_not_run_controls_of,
@@ -74,38 +72,6 @@ use std::time::{
     SystemTime,
     UNIX_EPOCH,
 };
-
-/// One check's last reported status in a checks log.
-fn check_statuses_of(checks_text: &str) -> std::collections::BTreeMap<String, String> {
-    let mut statuses: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
-    for line in timed_lines_of(checks_text) {
-        let Some(at) = line.text.find(CHECK_END_MARK) else {
-            continue;
-        };
-        let after_mark: &str = &line.text[at + CHECK_END_MARK.len()..];
-        let mut words = after_mark.trim().split(' ');
-        let Some(name) = words.next() else {
-            continue;
-        };
-        if name.is_empty() {
-            continue;
-        }
-        let status: String = words.next().unwrap_or("").to_string();
-        statuses.insert(name.to_string(), status);
-    }
-    return statuses;
-}
-
-/// The commit a checks log says it checked.
-pub fn checks_commit_of(checks_text: &str) -> Option<String> {
-    for line in timed_lines_of(checks_text) {
-        if let Some((_before, after)) = line.text.split_once(CHECKS_COMMIT_MARK) {
-            return Some(after.trim().to_string());
-        }
-    }
-    return None;
-}
 
 /// What:
 ///  `prepare_answers_of` writes the answer records a gate verdict reads.
@@ -203,6 +169,32 @@ pub fn gate_final_status_of(
     script_status: i32,
 ) -> i32 {
     let controls_ran: bool = pid_namespace_controls_ran(log_text);
+    return gate_final_status_with_controls_of(log_text, script_status, controls_ran);
+}
+
+/// What:
+///  `gate_final_status_without_controls_of` judges one share's gate log,
+///  whose PID-namespace controls run in another job.
+/// Why:
+///  a share that skips the repeated controls must still be judged for its shadow and shell proofs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateFinalStatusWithoutControlsOf({ logText, scriptStatus }): number
+/// ```
+pub fn gate_final_status_without_controls_of(
+    log_text: &str,
+    script_status: i32,
+) -> i32 {
+    return gate_final_status_with_controls_of(log_text, script_status, true);
+}
+
+/// Judge a gate log with the controls answer its caller knows.
+fn gate_final_status_with_controls_of(
+    log_text: &str,
+    script_status: i32,
+    controls_ran: bool,
+) -> i32 {
     let btrfs_unacknowledged: usize = btrfs_not_run_controls_of(log_text).unacknowledged_controls;
     let podman_shadow_accepted: bool = podman_shadow_verdict_lines_of(log_text).1;
     let (_shell_lines, shells_accepted) = shells_verdict_lines_of(log_text);

@@ -194,7 +194,7 @@ fn settle_observed(
             Some(root) => RecoveryDestinations::OnlyThisWorktree(root),
             None => RecoveryDestinations::NoWorktree,
         };
-    let recover_entered: bool = begin_step("recover");
+    let recover_entered = begin_step("recover");
     let recover_outcome = recover_pending_worktree_copies(
         observation.common_dir.as_path(),
         destinations,

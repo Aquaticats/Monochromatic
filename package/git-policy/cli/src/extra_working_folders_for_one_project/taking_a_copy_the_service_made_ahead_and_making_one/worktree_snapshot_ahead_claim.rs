@@ -129,7 +129,7 @@ fn claim_the_newest_proven(
             continue;
         }
         let entry: PathBuf = folder_path.join(&name);
-        let proving: bool = begin_step("snapshotAheadProof");
+        let proving = begin_step("snapshotAheadProof");
         let proven: Result<Proof, String> = prove_the_copy(source, entry.as_path(), environment);
         end_step(proving);
         match proven {
@@ -398,7 +398,7 @@ pub fn look_for_a_snapshot_ahead(
             return AheadLook::None;
         }
     };
-    let waiting: bool = begin_step("snapshotAheadWait");
+    let waiting = begin_step("snapshotAheadWait");
     let waited: Waited = wait_for_one(
         source,
         stage,

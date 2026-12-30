@@ -130,11 +130,11 @@ const MESSAGE_ID = 'directReference';
  ```
  */
 function isAllowedBuiltinCallback({ name, }: { readonly name: string; },): boolean {
-  return ALLOWED_BUILTIN_CALLBACKS.some(
-    function isAllowedBuiltinCandidate(candidate,): boolean {
-      return candidate === name;
-    },
-  );
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = ALLOWED_BUILTIN_CALLBACKS;
+  return known.includes(name,);
 }
 
 /**
@@ -150,11 +150,11 @@ function isAllowedBuiltinCallback({ name, }: { readonly name: string; },): boole
  ```
  */
 function isIgnoredReceiverName({ name, }: { readonly name: string; },): boolean {
-  return IGNORED_RECEIVER_NAMES.some(
-    function isIgnoredReceiverCandidate(candidate,): boolean {
-      return candidate === name;
-    },
-  );
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = IGNORED_RECEIVER_NAMES;
+  return known.includes(name,);
 }
 
 /**
@@ -170,11 +170,11 @@ function isIgnoredReceiverName({ name, }: { readonly name: string; },): boolean 
  ```
  */
 function isArrayCallbackMethod({ name, }: { readonly name: string; },): boolean {
-  return ARRAY_CALLBACK_METHODS.some(
-    function isArrayCallbackMethodCandidate(candidate,): boolean {
-      return candidate === name;
-    },
-  );
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = ARRAY_CALLBACK_METHODS;
+  return known.includes(name,);
 }
 
 /**
@@ -190,11 +190,11 @@ function isArrayCallbackMethod({ name, }: { readonly name: string; },): boolean 
  ```
  */
 function isAllowedCallbackWrapperName({ name, }: { readonly name: string; },): boolean {
-  return ALLOWED_CALLBACK_WRAPPER_NAMES.some(
-    function isAllowedCallbackWrapperCandidate(candidate,): boolean {
-      return candidate === name;
-    },
-  );
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = ALLOWED_CALLBACK_WRAPPER_NAMES;
+  return known.includes(name,);
 }
 
 /**

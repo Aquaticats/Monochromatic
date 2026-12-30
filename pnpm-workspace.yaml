@@ -101,7 +101,7 @@ catalog:
   '@optique/core': '>=1.4.0'
   # TODO: deprecate Optique
   '@optique/run': '>=1.4.0'
-  '@oxlint/plugins': '>=1.99.0'
+  '@oxlint/plugins': '>=1.100.0'
   '@playwright/test': '>=1.66.1'
   # The predicate library package/type-guard/core builds its guards on.
   '@sindresorhus/is': '>=8.1.0'
@@ -171,7 +171,7 @@ catalog:
   'node-pty': '1.1.0'
   'openai': '>=6.22.0'
   'opentype.js': '>=2.0.2'
-  'oxlint': '>=1.99.0'
+  'oxlint': '>=1.100.0'
   'p-limit': '>=7.3.3'
   # p-memoize-fork.fuzz differential subject; not a runtime dependency anywhere.
   'p-memoize': '>=9.0.0'

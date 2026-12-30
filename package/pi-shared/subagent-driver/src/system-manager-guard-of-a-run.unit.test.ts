@@ -357,9 +357,7 @@ function theCallsOf({ name, }: { readonly name: AProgramTheGuardStandsInFor },):
       },
     ];
   }
-  if (STAND_IN_PROGRAMS.some(function sameAsThisName(one,) {
-    return one === name;
-  },)) {
+  if (STAND_IN_PROGRAMS.includes(name,)) {
     return [
       {
         what: 'the call every stand-in is given',

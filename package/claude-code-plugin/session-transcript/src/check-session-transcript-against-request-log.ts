@@ -36,9 +36,11 @@ const EXIT_NOT_COMPARABLE = 2;
  @returns whether the text is one of the accepted selectors
  */
 function isRequestSelector(value: string,): value is RequestSelector {
-  return REQUEST_SELECTORS.some(function equals(candidate,) {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = REQUEST_SELECTORS;
+  return known.includes(value,);
 }
 
 /**

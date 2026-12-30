@@ -47,6 +47,11 @@ fn run_program(
     let scratch = scratch_dir("program-stages");
     let environment = GateProgramEnvironment {
         image_tag: None,
+        suite_partition: None,
+        suite_test_list_file: None,
+        run_pid_namespace_controls: true,
+        run_suite: true,
+        run_clippy: true,
     };
     let crate_directory = scratch_dir("program-stages-crate");
     return run_the_gate_program(

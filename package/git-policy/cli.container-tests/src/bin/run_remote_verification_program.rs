@@ -138,12 +138,33 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::GATE_IMAGE_
     about = "Runs the rented gate program: PID-namespace controls, images, suite and Clippy.",
     disable_version_flag = true
 )]
-struct RunRemoteVerificationProgramCommand {}
+struct RunRemoteVerificationProgramCommand {
+    /// The nextest hash partition of the suite this share runs.
+    #[arg(long = "suite-partition", value_name = "EXPR")]
+    suite_partition: Option<String>,
+    /// The file this share writes its image's full test list to.
+    #[arg(long = "suite-test-list-file", value_name = "PATH")]
+    suite_test_list_file: Option<String>,
+    /// Skip the four PID-namespace controls in this job.
+    #[arg(long = "without-pid-namespace-controls")]
+    without_pid_namespace_controls: bool,
+    /// Skip the suite stage in this job.
+    #[arg(long = "without-suite")]
+    without_suite: bool,
+    /// Skip the Clippy stage in this job.
+    #[arg(long = "without-clippy")]
+    without_clippy: bool,
+}
 
 /// Read the environment the gate program reads.
-fn environment_of_process() -> GateProgramEnvironment {
+fn environment_of_process(command: &RunRemoteVerificationProgramCommand) -> GateProgramEnvironment {
     return GateProgramEnvironment {
         image_tag: env::var(GATE_IMAGE_TAG_VARIABLE).ok(),
+        suite_partition: command.suite_partition.clone(),
+        suite_test_list_file: command.suite_test_list_file.clone(),
+        run_pid_namespace_controls: !command.without_pid_namespace_controls,
+        run_suite: !command.without_suite,
+        run_clippy: !command.without_clippy,
     };
 }
 
@@ -162,12 +183,12 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, RemoteVerdictError> {
             return Ok(0);
         }
     };
-    let _parsed = parsed;
+    let environment: GateProgramEnvironment = environment_of_process(&parsed);
     let operations: SystemProgramOperations = SystemProgramOperations::new();
     let mut console: ProcessConsole = ProcessConsole;
     return run_the_gate_program(
         &operations,
-        &environment_of_process(),
+        &environment,
         crate_directory().as_path(),
         Path::new(GATE_SCRATCH_ROOT),
         &mut console,

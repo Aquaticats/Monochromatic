@@ -100,10 +100,10 @@ pub(crate) fn choose_rung(
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck,
     >,
 ) -> (Rung, Option<SlowRoute>) {
-    let refusals_entered: bool = begin_step("refusals");
+    let refusals_entered = begin_step("refusals");
     let snapshot_refusal: Option<String> = snapshot_refusal(identity, plan);
     end_step(refusals_entered);
-    let refusals_again_entered: bool = begin_step("refusals");
+    let refusals_again_entered = begin_step("refusals");
     let clone_refusal: Option<String> = clone_refusal(identity, plan);
     end_step(refusals_again_entered);
     // The cheap refusal comes first in the sentence: it is the structural one, which no commit or wait removes.
@@ -136,14 +136,14 @@ pub(crate) fn choose_rung(
     // if (snapshotRefusal === undefined) sizesBesideTheCheck = startBesideTheCheck(context, identity);
     // ```
     if snapshot_refusal.is_none() {
-        let start_entered: bool = begin_step("startBesideTheCheck");
+        let start_entered = begin_step("startBesideTheCheck");
         *sizes_beside =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_size_read_start::start_beside_the_check(
                 context, identity,
             );
         end_step(start_entered);
     }
-    let check_source_entered: bool = begin_step("checkSource");
+    let check_source_entered = begin_step("checkSource");
     let check_source_outcome = source_or_dirty(context, identity);
     end_step(check_source_entered);
     let source: SnapshotSource = match check_source_outcome {
@@ -202,7 +202,7 @@ pub(crate) fn choose_rung(
         // ```ts
         // const fence = fenceTheClone(source, context); // throws the reason the rung cannot be proven
         // ```
-        let snapshot_fence_entered: bool = begin_step("conversionFence");
+        let snapshot_fence_entered = begin_step("conversionFence");
         let snapshot_fence_outcome: Result<Fence, String> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_size_read::fence_the_clone_with_the_read_beside_the_check(&source, context, sizes_beside);
         end_step(snapshot_fence_entered);
         match snapshot_fence_outcome {
@@ -223,7 +223,7 @@ pub(crate) fn choose_rung(
                 // const skip = source.dirty ? undefined : skipReasonForTheTargetTree(source, context, plan, fence.gitWrites.length > 0, (changed) => firstWrittenChange(fence, changed));
                 // if (skip) return { rung: git, slow: explainDecline(skip) };
                 // ```
-                let skip_entered: bool = begin_step("targetTreeDifference");
+                let skip_entered = begin_step("targetTreeDifference");
                 let skip: Option<String> = match source.dirty.is_none() {
                     true => {
                         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_target_tree_skip::skip_reason_for_the_target_tree(
@@ -246,7 +246,7 @@ pub(crate) fn choose_rung(
                     );
                 }
                 // A claim the caller recorded before Git names this add's stage already, so the rung reuses it.
-                let claim_stage_entered: bool = begin_step("claimStage");
+                let claim_stage_entered = begin_step("claimStage");
                 let claim_stage_outcome = match held.take() {
                     Some(recorded) => Ok(recorded),
                     None => {
@@ -313,7 +313,7 @@ pub(crate) fn choose_rung(
         // ```ts
         // const attributes = fenceTheAttributes(source, context); // throws the reason the rung cannot be proven
         // ```
-        let conversion_fence_entered: bool = begin_step("conversionFence");
+        let conversion_fence_entered = begin_step("conversionFence");
         let attributes_outcome: Result<AttributeFence, String> =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence_attributes::fence_the_attributes(
                 &source, context,
@@ -352,7 +352,7 @@ pub(crate) fn choose_rung(
         // const limit = entries && declineBeforeCloning(source, entries, attributes.bytesTheClonesCarry());
         // if (limit) return { rung: git, slow: explainDecline(limit) };
         // ```
-        let entries_entered: bool = begin_step("trackedEntries");
+        let entries_entered = begin_step("trackedEntries");
         let entries: Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::tracked_entries(&source);
         end_step(entries_entered);
@@ -419,7 +419,7 @@ pub(crate) fn choose_rung(
             #[cfg(feature = "measurement-routes")]
             CloneFence::BeforeTheClone(decided) => !decided.git_writes.is_empty(),
         };
-        let skip_entered: bool = begin_step("targetTreeDifference");
+        let skip_entered = begin_step("targetTreeDifference");
         let skip: Option<String> =
             crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_target_tree_skip::skip_reason_for_the_target_tree(
                 &source,
@@ -438,7 +438,7 @@ pub(crate) fn choose_rung(
             );
         }
         // The record comes first: without it a killed add could not be removed, so the rung is not tried.
-        let claim_stage_again_entered: bool = begin_step("claimStage");
+        let claim_stage_again_entered = begin_step("claimStage");
         let claim_stage_again_outcome = match held.take() {
             Some(recorded) => Ok(recorded),
             None => claim_stage_for_add(source.common_dir.as_path(), plan.destination.as_path()),

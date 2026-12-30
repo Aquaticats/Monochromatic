@@ -157,9 +157,11 @@ export const THE_REFUSAL_COMES_FROM_THE_GUARD =
  ```
  */
 export function isAProgramThatEndsTheMachine(program: AProgramTheGuardStandsInFor,): program is MachineEndingProgram {
-  return PROGRAMS_THAT_END_THE_MACHINE.some(function sameAsThisName(one,) {
-    return one === program;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = PROGRAMS_THAT_END_THE_MACHINE;
+  return known.includes(program,);
 }
 
 /**
@@ -175,9 +177,11 @@ export function isAProgramThatEndsTheMachine(program: AProgramTheGuardStandsInFo
  ```
  */
 export function isAProgramTheGuardStandsInFor(name: string,): name is AProgramTheGuardStandsInFor {
-  return LINK_NAMES_OF_THE_GUARD.some(function sameAsThisName(one,) {
-    return one === name;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = LINK_NAMES_OF_THE_GUARD;
+  return known.includes(name,);
 }
 
 /**

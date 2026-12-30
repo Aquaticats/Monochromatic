@@ -20,6 +20,7 @@
 /// import { type HeldJudgement } from './command_push.ts';
 /// ```
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
+
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
 /// What a command that only finishes hands back.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
@@ -97,6 +98,8 @@ pub struct PushForward {
     pub stack: bool,
     /// Whether a failed push ends well when its destinations hold everything it sends.
     pub(crate) held: HeldJudgement,
+    /// What upstream settings the typed push asked Git to record for the branches it publishes.
+    pub(crate) upstream: UpstreamRequest,
     /// The directory the typed push's Git works in,
     ///  read from the executable's entry after every `-C` of its global options,
     ///  and nothing when the caller could name none.
@@ -107,6 +110,46 @@ pub struct PushForward {
     ///  with `--git-dir` and `--work-tree` resolved once from the starting directory.
     ///  The questions and the merge name the same repository from the working directory.
     pub(crate) repository_prefix: Vec<OsString>,
+}
+
+/// What:
+///  What the person's push asked of `branch.<name>.remote`,
+///  `branch.<name>.merge` and `branch.<name>.rebase`.
+/// Why:
+///  `--set-upstream` applies to every branch the push publishes,
+///  while `push.autoSetupRemote` applies only to the branch a bare push sends when it has no upstream yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UpstreamRequest = { explicit: boolean; autoBranch?: string; setupRebase: boolean };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct UpstreamRequest {
+    /// Whether `--set-upstream` was enabled on the push.
+    pub(crate) explicit: bool,
+    /// The branch `push.autoSetupRemote` would set an upstream for,
+    /// when the push leaves its refspec to Git and the branch has none.
+    pub(crate) auto_branch: Option<String>,
+    /// Whether `branch.autoSetupRebase` asks for `branch.<name>.rebase = true`.
+    pub(crate) setup_rebase: bool,
+}
+
+impl UpstreamRequest {
+    /// What:
+    ///  Whether this push asked to record an upstream for the local branch `branch`.
+    /// Why:
+    ///  Only a published branch whose name this request covers receives the setting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// request.appliesTo(branch)
+    /// ```
+    pub(crate) fn applies_to(
+        &self,
+        branch: &str,
+    ) -> bool {
+        return self.explicit || self.auto_branch.as_deref() == Some(branch);
+    }
 }
 
 /// What:

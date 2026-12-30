@@ -51,9 +51,11 @@ export const ZIG_LOCK_PLATFORM_BY_HOST_ARCHITECTURE = {
  ```
  */
 export function isLockedBuildArgumentTool(value: unknown,): value is LockedBuildArgumentTool {
-  return LOCKED_BUILD_ARGUMENT_TOOLS.some(function isValue(candidate: LockedBuildArgumentTool,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any value can be looked up in it.
+   */
+  const known: readonly unknown[] = LOCKED_BUILD_ARGUMENT_TOOLS;
+  return known.includes(value,);
 }
 
 /**

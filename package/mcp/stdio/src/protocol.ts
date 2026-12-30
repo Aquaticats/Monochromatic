@@ -43,9 +43,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = [PROTOCOL_VERSION,
 export function isSupportedProtocolVersion(
   { version, }: { readonly version: string; },
 ): boolean {
-  return SUPPORTED_PROTOCOL_VERSIONS.some(function matchesVersion(supported,) {
-    return supported === version;
-  },);
+  return SUPPORTED_PROTOCOL_VERSIONS.includes(version,);
 }
 
 //endregion

@@ -329,9 +329,7 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },): RunCommand {
         stderr: '',
       };
     }
-    if (request.words.some(function isTheBundlersWord(word: string,): boolean {
-      return word === BUNDLER_WORD;
-    },)) {
+    if (request.words.includes(BUNDLER_WORD,)) {
       /**
        The folder the stand-in bundler writes into, which is the checkout's own built folder.
        */

@@ -22568,11 +22568,6 @@ What was asked decides whether the failure is judged
   A tag or a branch the destination lacks,
   or a reference still to be removed,
   keeps the refusal.
-- Judged,
-  then pushed once more:
-  a push that records an upstream (`--set-upstream` or `push.autoSetupRemote`).
-  Git records no upstream for a refused reference and does record it for one it finds up to date;
-  the second push's status is the command's.
 - Left to Git:
   `--porcelain`,
   whose reader was told of a refused reference;
@@ -22587,7 +22582,7 @@ What was asked decides whether the failure is judged
   because no reference shows whether the server received either;
   a configuration that cannot be read;
   and a push that records an upstream and also forces or removes something,
-  because its second push could overwrite what arrived in between.
+  which ends as Git ends it.
 
 The integration of a push that lost a race to other commits is narrower and follows only when the destinations
 do not hold what the push sends.
@@ -22619,10 +22614,21 @@ A conflict publishes nothing,
 moves no branch or worktree,
 and names the merge and the way forward in words.
 
-A typed push that records an upstream (`--set-upstream` or `push.autoSetupRemote`)
-runs once more after the branch the push sent follows the published merge,
-so Git records the upstream on the branch.
-A push whose settings ask for no upstream records none.
+A typed push that records an upstream (`--set-upstream`,
+or `push.autoSetupRemote` for a branch that has none,
+as Git decides it) has the upstream recorded locally for each branch it published once that publication ends,
+also when options or settings left the judgement to Git
+and also when the local branch could not follow the merge.
+The record sets the same `branch.<name>.remote` and `branch.<name>.merge` Git's own successful push would have written,
+and `branch.<name>.rebase` to `true` where `branch.autoSetupRebase` asks for it.
+An upstream the branch already has changes only where Git's own push would change it:
+`--set-upstream` overwrites it and `push.autoSetupRemote` does not.
+No second push runs to record it,
+so nothing is published that the push the person typed did not send.
+When the record cannot be written,
+one line names Git's reason and a command that records the setting,
+and the exit status stays the one of the publication.
+A push that asked for no upstream records none.
 
 ### Git LFS upload before a push
 
@@ -30640,8 +30646,17 @@ Each line has `schemaVersion`,
 `otherMs`,
 `work` and `notes`.
 `steps` maps a step name to `{ms, calls}`;
-steps are disjoint (a step inside another is taken out of the outer one) and `otherMs` is what no step covers,
-so the steps and `otherMs` add up to `totalMs`.
+a step inside another is taken out of the outer one,
+while steps that overlap may add up to more than `totalMs`.
+`otherMs` is the time no step covers,
+outside the union of all steps' stretches,
+so the covered time and `otherMs` add up to `totalMs`.
+A step counts on whichever thread of the add it runs.
+Until `0.6.1-alpha.152` only the calling thread's steps were recorded,
+and two Git steps awaited together could take each other's time,
+so a step that contains others,
+such as `zfsFinish`,
+`git ls-files` and `git check-ignore` do not compare with a later release.
 A managed ZFS candidate starts recording when it passes the checkout and account checks.
 If this route answers,
 `notes.route` is `zfs` and `exitCode` is zero on success or the refusal's own code.

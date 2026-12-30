@@ -369,9 +369,7 @@ await describe({
         expect(events.some(function destroyed(event,) {
           return event.startsWith('first:destroy:',);
         },),).toBe(true,);
-        expect(events.some(function fetched(event,) {
-          return event === 'second:fetch:git';
-        },),).toBe(true,);
+        expect(events.includes('second:fetch:git',),).toBe(true,);
       },
     },),
     it({
