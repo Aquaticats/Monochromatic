@@ -308,3 +308,8 @@ pub fn git_step_label(arguments: &[OsString]) -> String {
     }
     return String::from("git");
 }
+
+/// The controls of overlapping steps.
+#[cfg(test)]
+#[path = "add_timing_overlapping_steps_tests.rs"]
+mod overlapping_steps_tests;
