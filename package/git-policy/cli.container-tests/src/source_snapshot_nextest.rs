@@ -1,24 +1,47 @@
 //! What:
-//!  The pinned `cargo-nextest` snapshot and its checksum-guarded extraction.
+//!  The locked `cargo-nextest` snapshot and its checksum-guarded extraction.
 //! Why:
 //!  The fuzz image has no network and needs the static musl runner,
-//!  so the host verifies the pinned archive before extracting it into the build context.
+//!  so the host verifies the archive the lock names before extracting it into the build context.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // import { copyNextest, nextestCopyLines, nextestVersion } from './native-nextest-snapshot.ts';
+//! // import { copyNextest, nextestCopyLines, nextestRelease } from './native-nextest-snapshot.ts';
 //! ```
 
 /// What:
-///  `resolve_lexically` resolves the cache folder as Node's `path.resolve` does.
+///  `path_text` renders a path as UTF-8 text and `resolve_lexically` resolves a relative path without the filesystem.
 /// Why:
-///  The cache path is computed relative to the process working directory.
+///  The lock path and cache folder are spelled the same way every message and Node-compatible cache lookup expects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // resolve('target/verification', 'nextest-cache');
+/// // path.resolve('target/verification', 'nextest-cache').toString();
 /// ```
-use crate::fuzz_options_paths::resolve_lexically;
+use crate::fuzz_options_paths::{
+    path_text,
+    resolve_lexically,
+};
+/// What:
+///  `LOCK_FILE_NAME` is the repository toolchain lock file's name.
+/// Why:
+///  the image reads its cargo-nextest release from the checkout's own lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOCK_FILE_NAME = 'chromapm.lock.json';
+/// ```
+use crate::container_image_base_image_constants::LOCK_FILE_NAME;
+/// What:
+///  `tool_artifact_in_lock_text` reads one tool's release and platform archive from lock text.
+/// Why:
+///  the crate's existing lock reader already walks the lock's JSON shape for other tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { toolArtifactInLockText } from './remote-machine-pins.ts';
+/// ```
+use crate::remote_machine_pins::tool_artifact_in_lock_text;
 /// What:
 ///  `run_command` runs tar without a shell through the shared supervisor.
 /// Why:
@@ -69,40 +92,140 @@ use std::path::{
 };
 
 /// What:
-///  `NEXTEST_VERSION` is the pinned `cargo-nextest` release.
+///  `NEXTEST_LOCK_ROW` is the lock row's tool id for cargo-nextest.
 /// Why:
-///  Every gate image uses the same runner version.
+///  the images read the release,
+///  address and checksum from this row rather than typing them here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nextestVersion = '0.9.148';
+/// const NEXTEST_LOCK_ROW = 'cargo:cargo-nextest';
 /// ```
-pub const NEXTEST_VERSION: &str = "0.9.148";
+const NEXTEST_LOCK_ROW: &str = "cargo:cargo-nextest";
 /// What:
-///  `NEXTEST_SHA256` is the pinned SHA-256 of the static musl release archive.
+///  `NEXTEST_LOCK_PLATFORM` is the lock artifact platform of the static musl runner.
 /// Why:
-///  The downloaded bytes must match this exact archive before anything is extracted.
+///  the fuzz build image needs the statically linked x86-64 musl executable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nextestSha256 = 'bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97';
+/// const NEXTEST_LOCK_PLATFORM = 'linux-x64-musl';
 /// ```
-pub const NEXTEST_SHA256: &str = "bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97";
+const NEXTEST_LOCK_PLATFORM: &str = "linux-x64-musl";
 
 /// What:
-///  The release archive URL for the pinned version.
+///  `NextestRelease` holds the version,
+///  archive address and SHA-256 a lock names for cargo-nextest.
 /// Why:
-///  Both the download and its refusal sentence name the same URL.
+///  every download,
+///  cache check and extraction uses the values read together from the checkout's lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nextestUrl = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestVersion}/cargo-nextest-${nextestVersion}-x86_64-unknown-linux-musl.tar.gz`;
+/// type NextestRelease = { readonly version: string; readonly url: string; readonly sha256: string };
 /// ```
-pub fn nextest_url() -> String {
-    // Fill the version into the pinned release URL.
-    return format!(
-        "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{NEXTEST_VERSION}/cargo-nextest-{NEXTEST_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NextestRelease {
+    /// The release version string from the lock row.
+    pub version: String,
+    /// The archive download address from the lock artifact row.
+    pub url: String,
+    /// The lowercase hexadecimal SHA-256 digest from the lock artifact row.
+    pub sha256: String,
+}
+
+/// What:
+///  `nextest_release_from_lock_text` reads the locked cargo-nextest release,
+///  address and checksum from lock text.
+/// Why:
+///  the image build takes the runner the lock names and refuses a lock missing the row with a repair sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextestReleaseFromLockText({ lockText, lockPath }): NextestRelease { ... }
+/// ```
+pub fn nextest_release_from_lock_text(
+    lock_text: &str,
+    lock_path: &str,
+) -> Result<NextestRelease, SourceSnapshotError> {
+    // Build the sentence a lock without the complete row refuses with.
+    let absent_sentence: String = format!(
+        "{lock_path} names no complete tools.{NEXTEST_LOCK_ROW} row with a {NEXTEST_LOCK_PLATFORM} url and sha256; run `pants --no-pantsd run //:chromapm.update` to record the cargo-nextest release and commit the lock"
     );
+    // Read the row with the crate's existing lock reader.
+    let artifact = match tool_artifact_in_lock_text(
+        lock_text,
+        lock_path,
+        NEXTEST_LOCK_ROW,
+        NEXTEST_LOCK_PLATFORM,
+        absent_sentence.as_str(),
+    ) {
+        Ok(value) => value,
+        Err(failure) => {
+            return Err(SourceSnapshotError::NextestLockRefused {
+                message: failure.message().to_owned(),
+            });
+        }
+    };
+    return Ok(NextestRelease {
+        version: artifact.release,
+        url: artifact.tarball_url,
+        sha256: artifact.tarball_sha256,
+    });
+}
+
+/// What:
+///  `nextest_release_for_working_directory` finds the checkout lock above a working directory and reads its nextest release.
+/// Why:
+///  the images are built from a checkout's package folder,
+///  so the lock is the nearest chromapm.lock.json above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextestReleaseForWorkingDirectory({ workingDirectory }): NextestRelease { ... }
+/// ```
+pub fn nextest_release_for_working_directory(
+    working_directory: &Path,
+) -> Result<NextestRelease, SourceSnapshotError> {
+    // Start from an absolute spelling of the working directory.
+    let start: PathBuf = if working_directory.is_absolute() {
+        resolve_lexically(working_directory, Path::new("."))
+    } else {
+        let current = match std::env::current_dir() {
+            Ok(path) => path,
+            Err(error) => {
+                return Err(SourceSnapshotError::Io {
+                    message: error.to_string(),
+                });
+            }
+        };
+        resolve_lexically(current.as_path(), working_directory)
+    };
+    // Walk upward from the package folder to the checkout root's lock.
+    let mut directory: Option<&Path> = Some(start.as_path());
+    while let Some(current) = directory {
+        let candidate: PathBuf = current.join(LOCK_FILE_NAME);
+        match std::fs::read_to_string(candidate.as_path()) {
+            Ok(text) => {
+                let lock_path: String = path_text(candidate.as_path());
+                return nextest_release_from_lock_text(text.as_str(), lock_path.as_str());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                directory = current.parent();
+            }
+            Err(error) => {
+                return Err(SourceSnapshotError::NextestLockRefused {
+                    message: format!("{}: {error}", path_text(candidate.as_path())),
+                });
+            }
+        }
+    }
+    return Err(SourceSnapshotError::NextestLockRefused {
+        message: format!(
+            "no {LOCK_FILE_NAME} in {} or any directory above it, so the images cannot read the locked cargo-nextest; run from inside the repository that holds the lock",
+            path_text(start.as_path())
+        ),
+    });
 }
 
 /// What:
@@ -222,9 +345,9 @@ pub fn extract_nextest_archive(
 pub fn download_verified_archive(
     archive: &Path,
     source: &dyn NextestArchiveSource,
+    release: &NextestRelease,
 ) -> Result<(), SourceSnapshotError> {
-    let url: String = nextest_url();
-    let response: NextestFetchResponse = match source.fetch(url.as_str()) {
+    let response: NextestFetchResponse = match source.fetch(release.url.as_str()) {
         Ok(response) => response,
         Err(message) => {
             return Err(SourceSnapshotError::DownloadRequestFailed {
@@ -234,16 +357,16 @@ pub fn download_verified_archive(
     };
     if !response.ok {
         return Err(SourceSnapshotError::NextestDownloadFailed {
-            url,
+            url: release.url.clone(),
             status: response.status,
         });
     }
     let actual: String = sha256_hex(&response.bytes);
-    if actual != NEXTEST_SHA256 {
+    if actual != release.sha256 {
         return Err(SourceSnapshotError::NextestChecksumMismatch {
-            version: String::from(NEXTEST_VERSION),
+            version: release.version.clone(),
             actual,
-            expected: String::from(NEXTEST_SHA256),
+            expected: release.sha256.clone(),
         });
     }
     // Write the verified archive into the cache only after the digest matches.
@@ -271,6 +394,8 @@ pub fn copy_nextest_with_tar(
     source: &dyn NextestArchiveSource,
     tar_program: &Path,
 ) -> Result<(), SourceSnapshotError> {
+    // Read the release from the checkout lock above the working directory.
+    let release: NextestRelease = nextest_release_for_working_directory(working_directory)?;
     // Resolve the cache folder below the working directory.
     let cache: PathBuf = resolve_lexically(
         working_directory,
@@ -281,8 +406,8 @@ pub fn copy_nextest_with_tar(
             message: error.to_string(),
         });
     }
-    // Name the cached archive exactly as TypeScript does.
-    let archive_name: String = format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz");
+    // Name the cached archive after the locked release version.
+    let archive_name: String = format!("cargo-nextest-{}-musl.tar.gz", release.version);
     let archive: PathBuf = cache.join(&archive_name);
     // Read the cached archive only when the folder names it.
     let mut cached: Option<Vec<u8>> = None;
@@ -316,11 +441,11 @@ pub fn copy_nextest_with_tar(
     }
     // Download only when the cached archive is absent or has the wrong digest.
     let needs_download: bool = match &cached {
-        Some(bytes) => sha256_hex(bytes) != NEXTEST_SHA256,
+        Some(bytes) => sha256_hex(bytes) != release.sha256,
         None => true,
     };
     if needs_download {
-        download_verified_archive(&archive, source)?;
+        download_verified_archive(&archive, source, &release)?;
     }
     // Extract the verified archive into the build context.
     return extract_nextest_archive(&archive, context, working_directory, tar_program);

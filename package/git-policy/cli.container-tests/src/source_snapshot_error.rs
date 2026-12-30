@@ -97,6 +97,12 @@ pub enum SourceSnapshotError {
         /// Message from the archive source.
         message: String,
     },
+    /// The lock could not supply the pinned nextest release.
+    NextestLockRefused {
+        /// Sentence naming the lock,
+        /// row or command that repairs it.
+        message: String,
+    },
     /// An operating system call failed.
     Io {
         /// Operating system error text.
@@ -257,6 +263,11 @@ impl std::fmt::Display for SourceSnapshotError {
                 );
             }
             SourceSnapshotError::DownloadRequestFailed {
+                message,
+            } => {
+                return write!(formatter, "{message}");
+            }
+            SourceSnapshotError::NextestLockRefused {
                 message,
             } => {
                 return write!(formatter, "{message}");

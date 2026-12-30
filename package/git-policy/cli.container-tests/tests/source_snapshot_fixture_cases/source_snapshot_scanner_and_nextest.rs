@@ -11,12 +11,12 @@
 //! ```
 
 use git_policy_cli_container_tests::source_snapshot_nextest::{
-    NEXTEST_VERSION,
     NextestArchiveSource,
     NextestFetchResponse,
     copy_nextest_with_tar,
     extract_nextest_archive,
     nextest_copy_lines,
+    nextest_release_from_lock_text,
 };
 use git_policy_cli_container_tests::source_snapshot_vendor::{
     VendorOptions,
@@ -235,7 +235,10 @@ impl NextestArchiveSource for FakeSource {
 #[test]
 fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
     let fixture: Value = read_fixture("nextest.json");
-    assert_eq!(NEXTEST_VERSION, string(field(&fixture, "nextestVersion")));
+    let recorded_lock: String = recorded_nextest_lock_text(&fixture);
+    let release = nextest_release_from_lock_text(recorded_lock.as_str(), "chromapm.lock.json")
+        .expect("the recorded lock names the nextest release");
+    assert_eq!(release.version, string(field(&fixture, "nextestVersion")));
     assert_eq!(strings(field(&fixture, "copyLines")), nextest_copy_lines());
     let behaviors: [(&str, FakeFetch, Option<(&str, u32)>); 4] = [
         ("download-status-refusal", FakeFetch::Status(503), None),
@@ -255,16 +258,12 @@ fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
         let case: &Value = named_case(&fixture, name);
         let scratch = scratch_dir("source-snapshot-nextest-");
         let root: PathBuf = scratch.path().to_path_buf();
-        write_mode(
-            &root.join("chromapm.lock.json"),
-            recorded_nextest_lock_text(&fixture).as_str(),
-            0o644,
-        );
+        write_mode(&root.join("chromapm.lock.json"), recorded_lock.as_str(), 0o644);
         if let Some((text, mode)) = cached {
             let cache: PathBuf = root.join("target/verification/nextest-cache");
             mkdir_mode(&cache, 0o755);
             write_mode(
-                &cache.join(format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz")),
+                &cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version)),
                 text,
                 mode,
             );
@@ -330,7 +329,7 @@ impl NextestArchiveSource for LockAddressSource {
         &self,
         url: &str,
     ) -> Result<NextestFetchResponse, String> {
-        if url != self.expected_url {
+        if url != self.expected_url.as_str() {
             return Err(format!("asked {url}, not the lock's address"));
         }
         return Ok(NextestFetchResponse {

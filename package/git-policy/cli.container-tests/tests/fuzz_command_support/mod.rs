@@ -26,7 +26,7 @@ use git_policy_cli_container_tests::fuzz_command_process::{
 };
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
 use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
-use git_policy_cli_container_tests::source_snapshot_nextest::NEXTEST_VERSION;
+use git_policy_cli_container_tests::source_snapshot_nextest::nextest_release_for_working_directory;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::env;
@@ -323,11 +323,14 @@ impl NextestSnapshot for StandInNextestSnapshot {
         runtime: &mut FuzzCommandRuntime<'_>,
         context: &Path,
     ) -> Result<(), FuzzCommandError> {
+        let release = nextest_release_for_working_directory(runtime.working_directory)
+            .expect("the project lock names the nextest release");
         let cache: PathBuf = runtime
             .working_directory
             .join("target/verification/nextest-cache");
         fs::create_dir_all(&cache).expect("nextest cache folder is created");
-        let archive: PathBuf = cache.join(format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz"));
+        let archive: PathBuf =
+            cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version));
         fs::write(&archive, b"fixture-archive\n").expect("fixture archive is written");
         let arguments: Vec<String> = vec![
             String::from("--extract"),
