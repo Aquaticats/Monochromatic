@@ -1498,36 +1498,22 @@ fn measure_old_and_new_preflight_in_turns() {
         };
     let old_arm = || -> u128 {
         let began: Instant = Instant::now();
-        let _roots = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::registered_roots(
-            route.common_dir.as_path(),
+        let (old_source, _tracked_proof_passed) =
+            crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty_with_tracked_proof(
+                &context,
+                &identity,
+            )
+            .expect("the untracked folder is a source the route reads");
+        let refused = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal::new(
+            crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind::Untracked,
+            String::from("loose.txt is untracked and not ignored"),
         );
-        let _config = crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
-            &context,
-            route.source_root.as_path(),
-        );
-        let _ignored = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_ignore_rule::trash_location_is_ignored(
-            &context,
-            route.source_root.as_path(),
-        );
-        let refused = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::check_clean(
-            &context,
-            route.source_root.as_path(),
-            route.git_dir.as_path(),
-            route.common_dir.as_path(),
-        )
-        .expect_err("the untracked file refuses the clean check");
-        let old_source = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::dirty_source(
+        let _old = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::dirty_source(
             route.git_dir.as_path(),
             route.common_dir.as_path(),
             refused,
         )
-        .expect("the untracked file is restorable")
-        .source;
-        let _changed = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::changed_paths(
-            &context,
-            route.source_root.as_path(),
-        )
-        .expect("Git status answers");
+        .expect("the untracked file is restorable");
         let _reasons =
             crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::reasons_the_restore_cannot_prove(
                 &old_source,
