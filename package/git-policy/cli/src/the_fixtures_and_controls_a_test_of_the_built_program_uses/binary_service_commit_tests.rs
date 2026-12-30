@@ -819,13 +819,14 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
 }
 
 /// Real Git with `git-lfs` reachable,
-/// in the fixture's hermetic environment.
-fn git_with_lfs(
+/// in the fixture's hermetic environment,
+/// and its answer whether it succeeded or refused.
+fn git_with_lfs_output(
     fixture: &Fixture,
     repo: &Path,
     lfs: &Path,
     arguments: &[&str],
-) {
+) -> Output {
     // What: the `git-lfs` run, given the bound the shared backstop names, which one native Git command of this
     //       harness carries in its own `timeout` line.
     // Why:  a Git or a `git-lfs` that never answers fails this control by name instead of holding the test binary.
@@ -834,7 +835,7 @@ fn git_with_lfs(
     // ```ts
     // const output = outputOfWithinBound(command, SHARED.backstop);
     // ```
-    let mut command: Command = Command::new("/usr/bin/git");
+    let mut command: Command = Command::new(crate::support_program_names_and_time_bound::REAL_GIT);
     command
         .current_dir(repo)
         .env_clear()
@@ -850,14 +851,260 @@ fn git_with_lfs(
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .args(arguments);
-    let output: Output =
-        output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
-            .expect("git runs");
+    return output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+        .expect("git runs");
+}
+
+/// Real Git with `git-lfs` reachable,
+/// in the fixture's hermetic environment,
+/// and required to succeed.
+fn git_with_lfs(
+    fixture: &Fixture,
+    repo: &Path,
+    lfs: &Path,
+    arguments: &[&str],
+) {
+    let output: Output = git_with_lfs_output(fixture, repo, lfs, arguments);
     assert!(
         output.status.success(),
         "git {arguments:?}: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+/// The staged entry of the tracked LFS asset,
+/// read from the index alone.
+fn the_staged_large_file_line(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    return query(fixture, repo, &["ls-files", "--stage", "--", "asset.bin"]);
+}
+
+/// Makes the tracked large file and the ordinary file modified in a repository,
+/// stages the large file when `staged`,
+/// and answers the large file's staged line before any store is made read-only.
+fn prepare_a_scoped_lfs_fixture(
+    fixture: &Fixture,
+    repo: &Path,
+    lfs: &Path,
+    staged: bool,
+) -> String {
+    git_with_lfs(
+        fixture,
+        repo,
+        lfs,
+        &["lfs", "install", "--local", "--skip-repo"],
+    );
+    std::fs::write(
+        repo.join(".gitattributes"),
+        "*.bin filter=lfs diff=lfs merge=lfs -text\n",
+    )
+    .expect("attributes");
+    std::fs::write(repo.join("asset.bin"), vec![7u8; 4 << 20]).expect("asset");
+    std::fs::write(repo.join("owned.txt"), "base\n").expect("owned file");
+    git_with_lfs(
+        fixture,
+        repo,
+        lfs,
+        &["add", ".gitattributes", "asset.bin", "owned.txt"],
+    );
+    git_with_lfs(fixture, repo, lfs, &["commit", "--quiet", "--message=base"]);
+    let mut modified: Vec<u8> = std::fs::read(repo.join("asset.bin")).expect("the asset bytes");
+    modified.extend_from_slice(b"asset modified\n");
+    std::fs::write(repo.join("asset.bin"), modified).expect("modified asset");
+    std::fs::write(repo.join("owned.txt"), "base\nowned\n").expect("edited owned file");
+    if staged {
+        git_with_lfs(fixture, repo, lfs, &["add", "asset.bin"]);
+        // What: a modification time later than the index file's own.
+        // Why:  it makes Git compare the staged asset through its clean filter in the
+        //       same commit, rather than trust the recorded stat data.
+        let later: std::time::SystemTime = std::time::SystemTime::now() + Duration::from_secs(5);
+        std::fs::File::options()
+            .write(true)
+            .open(repo.join("asset.bin"))
+            .expect("asset")
+            .set_modified(later)
+            .expect("touch");
+    }
+    // What: an index file older than the files its entries record.
+    // Why:  Git treats an entry as new as the index as racily clean and
+    //       reads it through its clean filter in the same commit, the state
+    //       the failing arms need whatever second the fixture runs in.
+    let old: std::time::SystemTime = std::time::SystemTime::now() - Duration::from_secs(60);
+    std::fs::File::options()
+        .write(true)
+        .open(repo.join(".git").join("index"))
+        .expect("index")
+        .set_modified(old)
+        .expect("age index");
+    return the_staged_large_file_line(fixture, repo);
+}
+
+/// Removes the LFS temporary folder and makes the store read-only when `read_only`,
+/// or gives the store its ordinary write permission back otherwise.
+fn set_the_lfs_store(
+    repo: &Path,
+    read_only: bool,
+) {
+    let store: PathBuf = repo.join(".git").join("lfs");
+    if read_only {
+        let temporary: PathBuf = store.join("tmp");
+        let _removed: std::io::Result<()> = std::fs::remove_dir_all(&temporary);
+        std::fs::set_permissions(
+            &store,
+            <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o555),
+        )
+        .expect("the LFS store becomes read-only");
+    } else {
+        std::fs::set_permissions(
+            &store,
+            <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755),
+        )
+        .expect("the LFS store becomes writable");
+    }
+}
+
+/// Issue 1770's three arms:
+/// a scoped commit beside a modified tracked LFS asset,
+/// with a writable store or with an unwritable one without `tmp`,
+/// the large file unstaged or staged.
+/// Through the wrapper every arm lands `owned.txt` and leaves the large file as it was;
+/// real Git lands the writable arm and,
+/// where it re-reads the unrelated entry,
+/// refuses an unwritable arm
+/// with the LFS clean-filter error.
+#[test]
+fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
+    let Some(program) = super::real_git_lfs_the_run_requires::required(
+        "the three scoped commit arms beside an LFS asset",
+    ) else {
+        return;
+    };
+    let lfs: PathBuf = program
+        .parent()
+        .expect("a program has a folder")
+        .to_path_buf();
+    let arms: &[(&str, bool, bool)] = &[
+        ("writable", false, false),
+        ("readonly-unstaged", true, false),
+        ("readonly-staged", true, true),
+    ];
+    for &(label, read_only, staged) in arms {
+        let wrapper_fixture: Fixture = fixture(format!("service-lfs-1770-{label}").as_str());
+        let repo: PathBuf = repository(&wrapper_fixture, OsStr::new("repo"));
+        let staged_before: String =
+            prepare_a_scoped_lfs_fixture(&wrapper_fixture, &repo, lfs.as_path(), staged);
+        let name: String = format!("lfs1770-{label}-{}", std::process::id());
+        let mut service: Running = start(&wrapper_fixture, name.as_str());
+        set_the_lfs_store(&repo, read_only);
+        let mut command: Command = wrapped_commit(
+            &wrapper_fixture,
+            &repo,
+            &["commit", "--message", "x", "--", "owned.txt"],
+        );
+        let path: String = command
+            .get_envs()
+            .find(|(key, _)| {
+                return *key == "PATH";
+            })
+            .and_then(|(_, value)| {
+                return value.map(|set| {
+                    return set.to_string_lossy().into_owned();
+                });
+            })
+            .unwrap_or_default();
+        command
+            .env("PATH", format!("{path}:{}", lfs.display()))
+            .env("XDG_RUNTIME_DIR", runtime_for(name.as_str()));
+        let observed = output_of_within_bound(&mut command, commit_ceiling());
+        set_the_lfs_store(&repo, false);
+        let ran: Output = observed.expect("the wrapped commit runs");
+        let stderr: String = String::from_utf8_lossy(&ran.stderr).into_owned();
+        assert!(ran.status.success(), "wrapper arm {label}: {stderr}");
+        assert!(
+            !stderr.contains("lfs/tmp") && !stderr.contains("Error cleaning"),
+            "wrapper arm {label}: {stderr}"
+        );
+        assert_eq!(
+            query(&wrapper_fixture, &repo, &["log", "-1", "--format=%s"]),
+            "x",
+            "wrapper arm {label}"
+        );
+        assert_eq!(
+            query(&wrapper_fixture, &repo, &["show", "HEAD:owned.txt"]),
+            "base\nowned",
+            "wrapper arm {label}"
+        );
+        assert_eq!(
+            the_staged_large_file_line(&wrapper_fixture, &repo),
+            staged_before,
+            "wrapper arm {label} left the large file staged as it was"
+        );
+        let current: Vec<u8> = std::fs::read(repo.join("asset.bin")).expect("the modified asset");
+        assert!(
+            current.ends_with(b"asset modified\n"),
+            "wrapper arm {label} rewrote the large file"
+        );
+        let _killed = service.kill();
+        // What: the service is ended and reaped as the guard drops it.
+        // Why:  a control that ends here leaves no service or child running.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // drop(service);
+        // ```
+        drop(service);
+        remove_settled(&wrapper_fixture);
+
+        let real_fixture: Fixture = fixture(format!("real-git-lfs-1770-{label}").as_str());
+        let real_repo: PathBuf = repository(&real_fixture, OsStr::new("repo"));
+        let real_before: String =
+            prepare_a_scoped_lfs_fixture(&real_fixture, &real_repo, lfs.as_path(), staged);
+        set_the_lfs_store(&real_repo, read_only);
+        let real: Output = git_with_lfs_output(
+            &real_fixture,
+            &real_repo,
+            lfs.as_path(),
+            &["commit", "--message", "x", "--", "owned.txt"],
+        );
+        set_the_lfs_store(&real_repo, false);
+        let real_stderr: String = String::from_utf8_lossy(&real.stderr).into_owned();
+        if real.status.success() {
+            // What: a Git that does not re-read an unrelated entry still lands
+            // the named file alone.
+            // Why:  Git versions differ on whether a pathless re-read of an
+            // unrelated modified entry runs its clean filter here.
+            assert_eq!(
+                query(&real_fixture, &real_repo, &["log", "-1", "--format=%s"]),
+                "x",
+                "real Git arm {label}"
+            );
+        } else {
+            assert!(
+                real_stderr.contains("lfs/tmp")
+                    && real_stderr.contains("clean filter 'lfs' failed"),
+                "real Git arm {label}: {real_stderr}"
+            );
+            assert_eq!(
+                query(&real_fixture, &real_repo, &["log", "-1", "--format=%s"]),
+                "base",
+                "real Git arm {label} made a commit"
+            );
+        }
+        assert_eq!(
+            the_staged_large_file_line(&real_fixture, &real_repo),
+            real_before,
+            "real Git arm {label} left the large file staged as it was"
+        );
+        let real_current: Vec<u8> =
+            std::fs::read(real_repo.join("asset.bin")).expect("the modified asset");
+        assert!(
+            real_current.ends_with(b"asset modified\n"),
+            "real Git arm {label} rewrote the large file"
+        );
+        remove_settled(&real_fixture);
+    }
 }
 
 /// The switches `unshare` takes before the program it runs in the namespace this control needs.

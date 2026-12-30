@@ -6235,6 +6235,20 @@ run_shell_command(
     tags=["manual"],
 )
 
+# task //package/git-policy/cli:native:release:root-part
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="native.release.root-part",
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin report_root_part_changed -- \"$@\"",
+    execution_dependencies=[
+        ":sources",
+        "//:gitignore",
+        "//package/git-policy/cli.container-tests:sources",
+    ],
+    workdir=".",
+    tags=["manual"],
+)
+
 # task //package/git-policy/cli:native:release:wait
 # Workspace: reads host session variables or host state from the workspace
 run_shell_command(
