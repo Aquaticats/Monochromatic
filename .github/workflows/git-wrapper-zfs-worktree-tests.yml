@@ -1,6 +1,7 @@
-# Runs the ZFS worktree-add suite on throwaway GitHub runners: one job builds the nextest archive and
-# lists its tests, a matrix of jobs each runs one measured-time share on its own fresh runner, and a last
-# job turns the downloaded share logs into the one result that is red when a share or test is missing.
+# Runs the ZFS worktree-add suite on throwaway GitHub runners: one job builds the present native_binary
+# archive and lists its tests, one job builds the removal-lineage library archive and lists its tests, a
+# matrix of jobs runs each present share and one job runs the library share, and a last job turns the
+# downloaded share logs into the one result that is red when a build, share or test is missing or red.
 # The program that prepares the machine and divides the suite lives in package/zfs/request-to-openzfs-kernel-device/e2e.
 name: git-wrapper-zfs-worktree-tests
 
@@ -18,7 +19,7 @@ on:
         type: string
         default: ''
       archive-run:
-        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        description: 'Run id whose zfs-add-tests-build and zfs-add-tests-library-build artifacts the build jobs reuse; empty builds them here'
         required: false
         type: string
         default: ''
@@ -40,7 +41,7 @@ on:
         type: string
         default: ''
       archive-run:
-        description: 'Run id whose zfs-add-tests-build artifact the build job reuses; empty builds it here'
+        description: 'Run id whose zfs-add-tests-build and zfs-add-tests-library-build artifacts the build jobs reuse; empty builds them here'
         required: false
         type: string
         default: ''
@@ -114,7 +115,7 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || !(contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms'))) }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -176,6 +177,67 @@ jobs:
           path: ${{ runner.temp }}/add-tests-build
           if-no-files-found: error
           # The archive folder holds workspace/.config/nextest.toml; hidden files must travel or the share refuses the build.
+          include-hidden-files: true
+
+  library-build:
+    name: build the ZFS library removal tests archive
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms')) }}
+    runs-on: ubuntu-latest
+    # The library build compiles the lib test program alone beside the present build; 30 minutes matches the present job.
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Download the library archive an earlier run built
+        if: ${{ inputs.archive-run != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-library-build
+          path: ${{ runner.temp }}/library-tests-build
+          run-id: ${{ inputs.archive-run }}
+          github-token: ${{ github.token }}
+
+      - name: Install the Rust toolchain the lock records
+        if: ${{ inputs.archive-run == '' }}
+        uses: ./.github/actions/rust-toolchain-setup
+
+      - name: Install cargo-nextest at the version the lock records
+        if: ${{ inputs.archive-run == '' }}
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+
+      - name: Build the library tests archive and list its tests
+        if: ${{ inputs.archive-run == '' }}
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-library-archive --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/library-build-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Plan the library share
+        id: plan
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-plan --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/library-build-logs" --suite-repeat "$SUITE_REPEAT"
+
+      - name: Upload the library archive, its list and its plan
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: zfs-add-tests-library-build
+          path: ${{ runner.temp }}/library-tests-build
+          if-no-files-found: error
           include-hidden-files: true
 
   shares:
@@ -255,9 +317,78 @@ jobs:
           path: ${{ runner.temp }}/suite-logs
           if-no-files-found: ignore
 
+  library-share:
+    name: share (${{ matrix.module }} ${{ matrix.index }})
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms')) }}
+    needs: [library-build, module]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.library-build.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the commit to test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned Node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+
+      - name: Read this runner's kernel release
+        id: kernel
+        run: |
+          printf 'release=' > "$GITHUB_OUTPUT"
+          cat /proc/sys/kernel/osrelease >> "$GITHUB_OUTPUT"
+
+      # The library share restores the same module cache the present shares use, and saves a miss as they do.
+      - name: Restore the built OpenZFS module and userspace
+        id: module-cache-restore
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+
+      - name: Download the library archive, its list and its plan
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-library-build
+          path: ${{ runner.temp }}/library-tests-build
+
+      - name: Run the removal-lineage library share on this machine
+        id: share
+        env:
+          BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
+          LOG_DIRECTORY: ${{ runner.temp }}/suite-logs/suite-share-${{ matrix.module }}
+          SHARE_INDEX: ${{ matrix.index }}
+          ZFS_MODULE_CACHE_DIR: ${{ runner.temp }}/zfs-module-cache
+          INCLUDE_JOINED: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_call' || inputs.suite-only != '') && '1' || '' }}
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --log-dir "$LOG_DIRECTORY" --suite-share-index "$SHARE_INDEX" --suite-repeat "$SUITE_REPEAT" --wrapper-repository "$GITHUB_WORKSPACE"
+
+      - name: Save the built OpenZFS module and userspace
+        if: ${{ steps.module-cache-restore.outputs.cache-hit != 'true' && steps.share.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/zfs-module-cache
+          key: zfs-module-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.kernel.outputs.release }}-${{ hashFiles('package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts') }}
+
+      - name: Upload this share's log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: suite-share-${{ matrix.module }}
+          path: ${{ runner.temp }}/suite-logs
+          if-no-files-found: ignore
+
   check:
     name: check every share and test
-    needs: [build, shares]
+    needs: [build, library-build, shares, library-share]
     if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
@@ -276,10 +407,19 @@ jobs:
           install-dependencies: 'false'
 
       - name: Download the archive, its list and its plan
+        if: ${{ (inputs.suite-only || '') == '' || !(contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms')) }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: zfs-add-tests-build
           path: ${{ runner.temp }}/add-tests-build
+
+      - name: Download the library archive, its list and its plan
+        if: ${{ (inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') }}
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: zfs-add-tests-library-build
+          path: ${{ runner.temp }}/library-tests-build
 
       - name: Download every share log
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -289,11 +429,12 @@ jobs:
           # Each artifact already holds its suite-share-N folder; merging keeps one folder, not two nested copies.
           merge-multiple: true
 
-      - name: Fail when a share or a test is missing or red
+      - name: Fail when a build, share or test is missing or red
         env:
           BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+          LIBRARY_BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
           SUITE_LOGS_DIRECTORY: ${{ runner.temp }}/suite-logs
-        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-check --backend this-machine --name zfs-add-suite --add-tests-build-dir "$BUILD_DIRECTORY" --library-tests-build-dir "$LIBRARY_BUILD_DIRECTORY" --suite-logs-dir "$SUITE_LOGS_DIRECTORY" --log-dir "${{ runner.temp }}/check-logs"
 
   restart:
     name: restart the boot unit and stop-line arms in a container on this runner

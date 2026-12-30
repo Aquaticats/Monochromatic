@@ -33,6 +33,19 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 };
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The end of a reconcile integration,
+/// its plan,
+/// and the words of its run.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::{
+    Integrated,
+    Reconcile,
+    wording_of,
+};
+/// What every line a run adds begins with,
+/// which the line about a push that sent nothing repeats.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
+/// The failure a stop of the integration answers.
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
@@ -380,6 +393,95 @@ pub(crate) fn source_branch_ref(
                 &format!("the source branch of the failed push could not be read: {error}"),
             );
             None
+        }
+    };
+}
+
+/// What:
+///  Say on `stderr` that nothing is left to push.
+/// Why:
+///   Git's refusal stands on the screen,
+///  and the person reads why the command ends with success all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayTheRemoteHoldsIt(stderr): void
+/// ```
+pub(crate) fn say_the_remote_holds_it(stderr: &mut dyn Write) {
+    // Terminal output error: the report is advisory; the exit status already carries the result.
+    let _written = writeln!(
+        stderr,
+        "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
+        run_line_prefix("push")
+    );
+}
+
+/// What:
+///  The status the stacking ends in when the integration stopped on a failure of its own,
+///  and the line that says so.
+/// Why:
+///   The loop stopped on a command that failed,
+/// and its own report cannot say so,
+///  nor can the exit status,
+/// which stays Git's rejection of the push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWordsOfAStoppedIntegration(plan, ended, error): number
+/// ```
+pub(crate) fn the_words_of_a_stopped_integration(
+    plan: &Reconcile,
+    ended: i32,
+    error: SingleFlightError,
+    stderr: &mut dyn Write,
+) -> i32 {
+    debug(TAG, &format!("stacking the failed push stopped: {error}"));
+    let wording = wording_of(plan);
+    let remote: &str = plan.destination.remote.as_str();
+    let kept: &str = plan.local.as_str();
+    // Terminal output error: the report is advisory; the exit status already carries the result.
+    let _written = writeln!(
+        stderr,
+        "{}the integration of {remote}/{} into {} did not finish, so {remote}/{} may or may not have taken the merge; \
+         {kept} is kept in this repository either way. What stopped it:\n{error}",
+        wording.line_prefix, wording.short, wording.merged_into, wording.short
+    );
+    return ended;
+}
+
+/// What:
+///  The status the stacking ends in when the integration answered.
+/// Why:
+///   A merge that was published ends `0`,
+/// a run that integrated nothing keeps the push's own status,
+/// and a run that published nothing prints what it found,
+///  so the person's report is what Git said plus what the wrapper added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWordsOfAnIntegration(plan, ended, integratedAnswer): number
+/// ```
+pub(crate) fn the_words_of_an_integration(
+    plan: &Reconcile,
+    ended: i32,
+    integrated_answer: Result<Integrated, SingleFlightError>,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let integrated: Integrated = match integrated_answer {
+        Ok(integrated) => integrated,
+        Err(error) => {
+            return the_words_of_a_stopped_integration(plan, ended, error, stderr);
+        }
+    };
+    return match integrated {
+        Integrated::NotDivergent(_) => ended,
+        Integrated::Finished(attempt) => {
+            let text: &str = attempt.output.trim();
+            if !text.is_empty() {
+                // Terminal output error: the report is advisory; the exit status already carries the result.
+                let _written = writeln!(stderr, "{text}");
+            }
+            return i32::try_from(attempt.exit_code).unwrap_or(1);
         }
     };
 }

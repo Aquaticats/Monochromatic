@@ -35,6 +35,10 @@ export type Options = {
    */
   readonly addTestsBuildDir?: string;
   /**
+   The folder the library tests build writes the removal-lineage archive, list and plan into, or `undefined` for another step.
+   */
+  readonly libraryTestsBuildDir?: string;
+  /**
    How many guests the `zfs-add-suite` step shares the add tests over, or `undefined` for its own default of two.
    */
   readonly suiteGuests?: number;
@@ -213,6 +217,7 @@ export async function parseFixtureOptions(): Promise<Options> {
     args: rest,
     options: {
       'add-tests-build-dir': { type: 'string', },
+      'library-tests-build-dir': { type: 'string', },
       backend: { type: 'string', },
       crate: { type: 'string', },
       'delete-after': { type: 'string', },
@@ -267,6 +272,9 @@ export async function parseFixtureOptions(): Promise<Options> {
     ),
     keepGuest: values['keep-guest'] ?? false,
     ...((addTestsBuildDir === undefined) ? {} : { addTestsBuildDir: resolve(addTestsBuildDir,), }),
+    ...((values['library-tests-build-dir'] === undefined) ? {} : {
+      libraryTestsBuildDir: resolve(values['library-tests-build-dir'],),
+    }),
     ...((values['suite-guests'] === undefined) ? {} : {
       suiteGuests: parseSuiteGuestCount(values['suite-guests'],),
     }),

@@ -399,6 +399,9 @@ systemd-run --user --unit=queue-each-held-brief-whose-waits-merged-each-time-mai
 
 ## The session's scratch expires, and two archives stand in its place
 
+The two archives named in this section were deleted on 2026-12-29 with the owner's answer
+([the answers](../decision/owner-answers-of-2026-12-29-on-version-152-root-and-the-system-log.md)).
+
 The cleaner `systemd-tmpfiles-clean.timer` runs daily at 05:24,
 and removes what under `~/temp` nobody touched for a day.
 The session's tools,

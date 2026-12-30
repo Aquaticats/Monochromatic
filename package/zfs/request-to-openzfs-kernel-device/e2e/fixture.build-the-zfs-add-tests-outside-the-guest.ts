@@ -432,8 +432,9 @@ export async function requireCompleteZfsAddTestsBuild(buildDirectory: string,): 
  The shell script the Ubuntu 24.04 container runs to produce the nextest archive.
 
  It installs the C toolchain the dependency build scripts need, then runs the same test selection the old guest build
- used: `--release --locked --features test-only-switches --test native_binary`.
- The archive holds the `native_binary` test binary and the wrapper binary it starts through `NEXTEST_BIN_EXE_`.
+ used: `--release --locked --features test-only-switches --lib --test native_binary`.
+ The archive holds the `lib` and `native_binary` test binaries and the wrapper binary the native binary starts through
+ `NEXTEST_BIN_EXE_`.
 
  @returns the script text passed to the container's `sh -ec`
  
@@ -450,7 +451,7 @@ export function zfsAddTestsBuildContainerScript(): string {
     'apt-get install --yes --no-install-recommends build-essential ca-certificates pkg-config',
     'mkdir --parents /add-tests-build/cargo-home /add-tests-build/cargo-target',
     'rm --force /add-tests-build/add-tests.tar.zst',
-    'cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /add-tests-build/add-tests.tar.zst --target-dir /add-tests-build/cargo-target',
+    'cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file /add-tests-build/add-tests.tar.zst --target-dir /add-tests-build/cargo-target',
   ].join('\n',);
 }
 

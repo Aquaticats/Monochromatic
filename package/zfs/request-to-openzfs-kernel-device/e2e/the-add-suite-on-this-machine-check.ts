@@ -17,12 +17,16 @@ import {
 import {
   ACCOUNT_TEST_NAME,
   type AddSuiteShare,
+  suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
   addSuiteCoverageProblemsOf,
 } from './the-add-suite-ran-name-coverage.ts';
 import {
   ADD_SUITE_MAIN_MODULE,
+  REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
+  suiteOnlySelectsLibraryProgram,
+  suiteOnlySelectsPresentProgram,
 } from './the-add-suite-selected-modules.ts';
 import {
   mergeAddSuiteLogs,
@@ -31,89 +35,21 @@ import {
 import {
   resultNamesOfLog,
 } from './the-add-suite-result-rows.ts';
-import type {
-  Options,
-} from './the-options-a-guest-run-names.ts';
 import {
-  buildDirectoryOf,
+  librarySavedPlanOf,
+  suitePlanOfJson,
+} from './the-add-suite-check-saved-plan.ts';
+import {
+  NO_LOG_TEXT,
+  optionalLogOf,
+} from './the-add-suite-check-log-file.ts';
+import {
   printEndLines,
   SUITE_PLAN_FILE,
   type SavedSuitePlan,
 } from './the-add-suite-on-this-machine.ts';
 
-/**
- The text a missing log file leaves, a symbol so no real log can equal it.
-
- Used where a share's log artifact is absent: the check job must name that share missing instead of reading empty text.
- */
-const NO_LOG_TEXT: unique symbol = Symbol('missing share log file text');
-
 //region The last check job
-
-/**
- Whether one parsed JSON value is a saved suite plan.
-
- @param value - the parsed JSON value
-
- @returns whether it carries the plan fields this checker reads
- */
-function isSavedSuitePlan(value: unknown,): value is SavedSuitePlan {
-  if (((typeof value) !== 'object') || (value === null))
-    return false;
-  return ('shareCount' in value)
-    && ((typeof value.shareCount) === 'number')
-    && ('accountSelected' in value)
-    && ((typeof value.accountSelected) === 'boolean')
-    && ('suiteRepeats' in value)
-    && ((typeof value.suiteRepeats) === 'number')
-    && ('testNames' in value)
-    && Array.isArray(value.testNames)
-    && ('names' in value)
-    && Array.isArray(value.names)
-    && ('wholeNames' in value)
-    && Array.isArray(value.wholeNames)
-    && ('shares' in value)
-    && Array.isArray(value.shares);
-}
-
-/**
- Parse the saved plan text this run wrote into its build folder.
-
- @param text - the saved plan's JSON text
-
- @returns the plan, with the fields the checker reads
-
- @throws Error when the text is not a saved plan
- */
-function suitePlanOfJson(text: string,): SavedSuitePlan {
-  /**
-   The parsed JSON value, checked before it is trusted as a plan.
-   */
-  const parsed: unknown = JSON.parse(text,);
-  if (!isSavedSuitePlan(parsed,))
-    throw new Error('the build folder holds no saved suite plan this checker can read',);
-  return parsed;
-}
-
-/**
- Read one share's log, or a missing share's reason.
-
- @param path - the log file path
- 
- @returns the log text, or no text when absent
- */
-async function optionalLogOf(path: string,): Promise<string | typeof NO_LOG_TEXT> {
-  try {
-    return await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error) {
-    console.log(`zfs add suite: no log at ${path}: ${String(error,)}`);
-    return NO_LOG_TEXT;
-  }
-}
 
 /**
  The account share’s log part and the arm’s failure words, read from the account log when selected.
@@ -175,16 +111,26 @@ async function accountShareOutcomeOf({
 }
 
 /**
+ The options the last check reads: the downloaded build plan folders, share logs and narrowing word.
+ */
+export type AddSuiteCheckOptions = {
+  readonly addTestsBuildDir?: string;
+  readonly libraryTestsBuildDir?: string;
+  readonly suiteLogsDir?: string;
+  readonly suiteOnly?: string;
+};
+
+/**
  Check every share's log and fail when a share is missing, a test did not run, or a test is red.
 
- @param options - run options naming the build folder and the downloaded share logs folder
+ @param options - run options naming the build folders and the downloaded share logs folder
 
  @example
  ```ts
  await runThisMachineAddSuiteCheck(options);
  ```
  */
-export async function runThisMachineAddSuiteCheck(options: Options,): Promise<void> {
+export async function runThisMachineAddSuiteCheck(options: AddSuiteCheckOptions,): Promise<void> {
   /**
    The downloaded share logs folder, read once so the async helpers see a present path.
    */
@@ -194,25 +140,59 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
   if (options.addTestsBuildDir === undefined)
     throw new Error('the suite check needs --add-tests-build-dir <directory>',);
   /**
-   Where the archive, its list and the local nextest copy are written by this GitHub job.
+   The present build folder holding its saved plan.
    */
-  const buildDirectory = buildDirectoryOf(options,);
+  const buildDirectory = options.addTestsBuildDir;
   /**
-   The plan the build job wrote, kept whole because the check job has only the downloaded folder.
+   The narrowing word from the option or environment, so the check knows which builder ran.
    */
-  const saved = suitePlanOfJson(
-    await readFile(
-      join(
-        buildDirectory,
-        SUITE_PLAN_FILE,
+  const suiteOnly = suiteOnlyWordOf(((options.suiteOnly === undefined) ? {} : { explicit: options.suiteOnly, }),);
+  /**
+   Whether this run built and shared the present native_binary program.
+   */
+  const presentSelected = suiteOnlySelectsPresentProgram(suiteOnly,);
+  /**
+   Whether this run built and shared the library removal arms program.
+   */
+  const librarySelected = suiteOnlySelectsLibraryProgram(suiteOnly,);
+  /**
+   The library build folder holding its saved plan when the library program ran.
+   */
+  const libraryBuildDirectory = options.libraryTestsBuildDir;
+  if (librarySelected && ((libraryBuildDirectory === undefined) || (libraryBuildDirectory === '')))
+    throw new Error('the suite check needs --library-tests-build-dir <directory> when the library arms are selected',);
+  /**
+   The plan the present build job wrote, or the empty plan when the library word skipped that job.
+   */
+  const saved: SavedSuitePlan = presentSelected
+    ? suitePlanOfJson(
+      await readFile(
+        join(
+          buildDirectory,
+          SUITE_PLAN_FILE,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
-  );
+    )
+    : {
+      shareCount: 0,
+      accountSelected: false,
+      suiteRepeats: 1,
+      testNames: [],
+      names: [],
+      wholeNames: [],
+      shares: [],
+    };
+  /**
+   The plan the library build job wrote, when the library program ran.
+   */
+  const librarySaved = librarySelected
+    ? await librarySavedPlanOf(libraryBuildDirectory ?? '',)
+    : undefined;
   /**
    Every test share’s part log in share order, so the merged summary follows the matrix.
    */
-  const parts = await Promise.all(saved.shares
+  const parts: AddSuitePartLog[] = await Promise.all(saved.shares
     .filter(function notAccount(share: AddSuiteShare,): boolean {
       return share.module !== 'add-account';
     },)
@@ -250,6 +230,44 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
    Why the account arm failed, carried separately because the account test has no ordinary row.
    */
   const {accountFailure} = accountShare;
+  if (librarySaved !== undefined) {
+    /**
+     The library share's nextest log path in the downloaded share logs folder.
+     */
+    const libraryLogPath = join(
+      suiteLogsDir,
+      REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER,
+      'step10-suite.log',
+    );
+    /**
+     The library share's draft or final nextest log text, or the missing marker.
+     */
+    const libraryText = await optionalLogOf(libraryLogPath,);
+    if (libraryText === NO_LOG_TEXT)
+      throw new Error(`the library share's log artifact is missing at '${libraryLogPath}'`,);
+    /**
+     The library plan's one removal-lineage share.
+     */
+    const [libraryShare] = librarySaved.shares;
+    if (libraryShare === undefined)
+      throw new Error('the library tests build plan names no share for the library arms',);
+    parts.push({
+      label: `${libraryShare.module} (share-${String(libraryShare.index,)})`,
+      assignedNames: libraryShare.names,
+      text: libraryText,
+    },);
+  }
+  /**
+   Every test the present and library plans name, so a missing or red library arm is judged with the rest.
+   */
+  const expectedNames: readonly string[] = [
+    ...saved.names,
+    ...((librarySaved === undefined) ? [] : librarySaved.names),
+  ];
+  /**
+   The number of times each selected test ran, from the plan that ran this check's selected program.
+   */
+  const suiteRepeats = (presentSelected ? saved.suiteRepeats : (librarySaved?.suiteRepeats ?? 1));
   /**
    The reboot and power-cut tests, named as not run because a cloud runner cannot cycle its guest.
    */
@@ -274,18 +292,37 @@ export async function runThisMachineAddSuiteCheck(options: Options,): Promise<vo
    Mismatches between rows and archive, thrown because a silent gap would read as a pass.
    */
   const coverageProblems = addSuiteCoverageProblemsOf({
-    expectedNames: saved.names,
+    expectedNames,
     ranNames,
-    expectedRuns: saved.suiteRepeats,
+    expectedRuns: suiteRepeats,
   },);
+  /**
+   The library plan's whole test names, none when the library program did not run.
+   */
+  const libraryWholeNames = (librarySaved === undefined) ? [] : librarySaved.wholeNames;
+  /**
+   The present plan's whole test names.
+   */
+  const savedWholeNames = saved.wholeNames;
+  /**
+   How many tests the present archive lists.
+   */
+  const savedWholeCount = savedWholeNames.length;
+  /**
+   How many tests the library archive lists.
+   */
+  const libraryWholeCount = libraryWholeNames.length;
+  /**
+   How many tests both archives list, so a narrowed summary says how many of the whole suite ran.
+   */
+  const wholeTestCount = savedWholeCount + libraryWholeCount;
   /**
    The merged log and its failed and never-ran names, the words the check job prints and judges.
    */
   const merged = mergeAddSuiteLogs({
     parts,
-    expectedNames: saved.names,
-    wholeTestCount: saved.wholeNames
-      .length,
+    expectedNames,
+    wholeTestCount,
     splitArmNames,
     elapsedSeconds: 0,
     ...((accountFailure === '') ? {} : {
