@@ -7785,6 +7785,11 @@ and how to land it;
 the saved commit stays on its side ref.
 The next command in the worktree that has the typed branch checked out says the same once,
 unless that branch has reached its target by then.
+When the typed branch no longer exists,
+the next command in the worktree that has the target branch checked out says the notice once,
+says plainly that the branch no longer exists,
+and removes it,
+since whether its change reached the target cannot be asked of a branch that is gone.
 The words wait in `monochromatic-git-policy-cli/unmade-merge-notices` under the shared Git directory.
 Nothing is made again,
 and no notice is left,

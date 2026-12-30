@@ -18267,6 +18267,11 @@ on the commit path:
   or a refusing tree check) the command says which merge did not land and why,
   and leaves the same words for the next command of the worktree that has the typed branch checked out,
   said once and only while the branch has not reached its target.
+  When the typed branch no longer exists,
+  the next command of the worktree that has the target branch checked out says the notice once,
+  says plainly that the branch no longer exists,
+  and removes it,
+  since whether the change reached the target cannot be asked of a branch that is gone.
   A target that already holds the typed ref gets no second merge and no notice.
   When the typed branch was set back since,
   so that nothing but the side ref names the commit that was to be merged,

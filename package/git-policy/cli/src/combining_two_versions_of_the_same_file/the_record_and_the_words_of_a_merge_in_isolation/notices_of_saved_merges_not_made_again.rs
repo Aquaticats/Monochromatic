@@ -1,7 +1,8 @@
 //! What:
 //!  The line a worktree hears when a saved merge of its branch was not made again:
 //!  written by the command that tried,
-//!  read by the next command in the worktree that has that branch checked out.
+//!  read by the next command in the worktree that has that branch checked out,
+//!  and by the next command in the worktree of its target when the branch is gone.
 //! Why:
 //!  The person whose branch it is took the saved merge for done,
 //!  and the command that tried may be another session's
@@ -154,6 +155,7 @@ pub(crate) fn leave_the_notice(
 ///  the notices meant for the branch this worktree has checked out.
 /// Why:
 ///  A notice whose branch has reached its target since is no longer true and goes unsaid.
+///  A notice whose branch is gone is told to the worktree of its target and goes.
 ///  A notice that cannot be read or removed stays for a later command and stops nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -229,33 +231,101 @@ pub(crate) fn tell_the_notices<W: Write + ?Sized>(
                 .map(|found| return String::from_utf8_lossy(&found.stdout).trim().to_owned())
                 .unwrap_or_default();
         });
-        if here.as_str() != source {
+        // What: the merged branch's own worktree checks the notice and whether the merge landed since.
+        // Why:  that is the worktree the notice was left for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (here === source) { const landed = ...; if (tryUnlink(entry) && !landed) out.write(line); continue; }
+        // ```
+        if here.as_str() == source {
+            // What: `is_some` is whether `merge-base` answered with status 0: the branch is in its target.
+            // Why:  a merge made by hand since is not missing any more.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const landed = git(['merge-base', '--is-ancestor', source, target]).succeeded;
+            // ```
+            let landed: bool = answer(
+                context,
+                worktree_root,
+                &["merge-base", "--is-ancestor", source, target],
+            )
+            .is_some();
+            // What: `remove_file` first, and the line only when this command is the one that removed it.
+            // Why:  two commands reading one notice say it once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (tryUnlink(entry) && !landed) out.write(line);
+            // ```
+            if std::fs::remove_file(entry.path()).is_ok() && !landed {
+                let _noted = out.write_all(line.as_bytes());
+            }
             continue;
         }
-        // What: `is_some` is whether `merge-base` answered with status 0: the branch is in its target.
-        // Why:  a merge made by hand since is not missing any more.
+        // What: the target's worktree hears the notice when the branch it names is gone.
+        // Why:  no worktree can check out a branch that no longer exists.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const landed = git(['merge-base', '--is-ancestor', source, target]).succeeded;
+        // if (here !== target || branchExists(context, worktreeRoot, source) !== false) continue;
         // ```
-        let landed: bool = answer(
-            context,
-            worktree_root,
-            &["merge-base", "--is-ancestor", source, target],
-        )
-        .is_some();
-        // What: `remove_file` first, and the line only when this command is the one that removed it.
-        // Why:  two commands reading one notice say it once.
+        if here.as_str() != target || branch_exists(context, worktree_root, source) != Some(false) {
+            continue;
+        }
+        // What: `remove_file` first, and the line and its ending only when this command removed it.
+        // Why:  two commands reading one notice say it once, and a failed removal says nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (tryUnlink(entry) && !landed) out.write(line);
+        // if (tryUnlink(entry)) { out.write(line); out.write(goneLine(source, target)); }
         // ```
-        if std::fs::remove_file(entry.path()).is_ok() && !landed {
+        if std::fs::remove_file(entry.path()).is_ok() {
+            let typed: &str = source.strip_prefix("refs/heads/").unwrap_or(source);
+            let branch: &str = target.strip_prefix("refs/heads/").unwrap_or(target);
             let _noted = out.write_all(line.as_bytes());
+            let _noted = writeln!(
+                out,
+                "monochromatic-git-policy-cli: the branch {typed} no longer exists, so whether its change reached {branch} cannot be checked."
+            );
         }
     }
+}
+
+/// What:
+///  Whether a branch ref still exists,
+///  or nothing when Git did not answer.
+/// Why:
+///  Only an answer that the branch is absent lets its notice go from the target's worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function branchExists(context, root, branch): boolean | undefined;
+/// ```
+fn branch_exists(
+    context: &GitContext,
+    worktree_root: &Path,
+    branch: &str,
+) -> Option<bool> {
+    // What: `show-ref --verify --quiet` ends 0 for a branch that exists and 1 for one that does not.
+    // Why:  any other ending is no answer, so the notice stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = tryRunGit(context, root, ['show-ref', '--verify', '--quiet', branch]);
+    // return found?.code === 0 ? true : found?.code === 1 ? false : undefined;
+    // ```
+    let found: GitOutput = run_git(
+        context,
+        &GitRequest::new(worktree_root, &["show-ref", "--verify", "--quiet", branch]),
+    )
+    .ok()?;
+    return match found.code {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    };
 }
 
 /// What:
