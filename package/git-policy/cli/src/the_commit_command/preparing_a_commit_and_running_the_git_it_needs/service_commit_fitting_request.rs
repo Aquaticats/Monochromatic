@@ -52,7 +52,7 @@ pub(crate) fn embedded_that_fits(
     tree: &Option<String>,
 ) -> Option<Embedded> {
     let made: &Embedded = embedded.as_ref()?;
-    if ready.needs_native {
+    if true {
         return None;
     }
     return fits_the_line(ready, native_inputs, id, made, tree)
