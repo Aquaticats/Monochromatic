@@ -105,7 +105,7 @@ pub struct EnteredStep {
 
 impl EnteredStep {
     /// Whether a recording took this step.
-    pub fn is_recorded(self) -> bool {
+    pub(crate) fn is_recorded(self) -> bool {
         return self.frame.is_some();
     }
 }

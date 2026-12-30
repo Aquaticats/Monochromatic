@@ -305,14 +305,14 @@ impl Recorder {
         id: u64,
         at: Duration,
     ) {
-        let mut position: Option<usize> = None;
+        let mut found: Option<usize> = None;
         for (index, frame) in self.open.iter().enumerate() {
             if frame.id == id {
-                position = Some(index);
+                found = Some(index);
                 break;
             }
         }
-        let Some(position) = position else {
+        let Some(position) = found else {
             return;
         };
         let frame: OpenFrame = self.open.remove(position);

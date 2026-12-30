@@ -165,22 +165,22 @@ fn two_overlapping_steps_on_the_calling_thread_keep_their_own_times() {
 
             // Second begun ends first, while the first stays open through the hold.
             begin(common.clone(), true);
-            let first = begin_step(FIRST);
+            let first_nested = begin_step(FIRST);
             std::thread::sleep(EVENT_HOLD);
-            let second = begin_step(SECOND);
-            end_step(second);
-            end_step(first);
+            let second_nested = begin_step(SECOND);
+            end_step(second_nested);
+            end_step(first_nested);
             finish(0);
             let nested: serde_json::Value = last_record(common.as_path());
             assert_eq!(step_calls(&nested, FIRST), 1, "{nested}");
             assert_eq!(step_calls(&nested, SECOND), 1, "{nested}");
-            let first_ms: f64 = step_ms(&nested, FIRST);
-            let second_ms: f64 = step_ms(&nested, SECOND);
+            let first_ms_nested: f64 = step_ms(&nested, FIRST);
+            let second_ms_nested: f64 = step_ms(&nested, SECOND);
             assert!(
-                first_ms >= EVENT_HOLD.as_millis() as f64,
+                first_ms_nested >= EVENT_HOLD.as_millis() as f64,
                 "the first step owned the hold: {nested}"
             );
-            assert!(first_ms > second_ms, "{nested}");
+            assert!(first_ms_nested > second_ms_nested, "{nested}");
             remove(root.as_path());
         },
     );
@@ -273,13 +273,13 @@ fn two_overlapping_steps_awaited_on_one_task_keep_their_own_times() {
             let nested: serde_json::Value = last_record(common.as_path());
             assert_eq!(step_calls(&nested, FIRST), 1, "{nested}");
             assert_eq!(step_calls(&nested, SECOND), 1, "{nested}");
-            let first_ms: f64 = step_ms(&nested, FIRST);
-            let second_ms: f64 = step_ms(&nested, SECOND);
+            let first_ms_nested: f64 = step_ms(&nested, FIRST);
+            let second_ms_nested: f64 = step_ms(&nested, SECOND);
             assert!(
-                first_ms >= EVENT_HOLD.as_millis() as f64,
+                first_ms_nested >= EVENT_HOLD.as_millis() as f64,
                 "the first step owned the hold: {nested}"
             );
-            assert!(first_ms > second_ms, "{nested}");
+            assert!(first_ms_nested > second_ms_nested, "{nested}");
             remove(root.as_path());
         },
     );
@@ -328,7 +328,7 @@ fn two_overlapping_steps_across_threads_keep_their_own_times() {
 
             // Second begun ends first wholly on another thread, while the first stays open.
             begin(common.clone(), true);
-            let first = begin_step(FIRST);
+            let first_nested = begin_step(FIRST);
             std::thread::sleep(EVENT_HOLD);
             std::thread::scope(|scope| {
                 let second_step = scope.spawn(|| {
@@ -339,18 +339,18 @@ fn two_overlapping_steps_across_threads_keep_their_own_times() {
                     .join()
                     .expect("the thread running the second step");
             });
-            end_step(first);
+            end_step(first_nested);
             finish(0);
             let nested: serde_json::Value = last_record(common.as_path());
             assert_eq!(step_calls(&nested, FIRST), 1, "{nested}");
             assert_eq!(step_calls(&nested, SECOND), 1, "{nested}");
-            let first_ms: f64 = step_ms(&nested, FIRST);
-            let second_ms: f64 = step_ms(&nested, SECOND);
+            let first_ms_nested: f64 = step_ms(&nested, FIRST);
+            let second_ms_nested: f64 = step_ms(&nested, SECOND);
             assert!(
-                first_ms >= EVENT_HOLD.as_millis() as f64,
+                first_ms_nested >= EVENT_HOLD.as_millis() as f64,
                 "the first step owned the hold: {nested}"
             );
-            assert!(first_ms > second_ms, "{nested}");
+            assert!(first_ms_nested > second_ms_nested, "{nested}");
             remove(root.as_path());
         },
     );
