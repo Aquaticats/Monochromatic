@@ -66,12 +66,25 @@ export function vanishedSourceError({
 //region Source files
 
 /**
- Reads the repository's source file list and removes tracked files already deleted.
+ Status tag `git ls-files -t` gives a tracked path that sparse checkout leaves out of the working tree.
+ */
+const SKIP_WORKTREE_STATUS = 'S';
+
+/**
+ Separator between a `git ls-files -t` status tag and the path.
+ */
+const STATUS_TAG_SEPARATOR = ' ';
+
+/**
+ Reads the repository's source file list and removes tracked files already deleted
+ or left out of the working tree by a sparse checkout.
 
  Tracked files plus untracked files that are not ignored are the repository's
- sources. A tracked file deleted in the working tree was already absent before
- staging and keeps the existing skipped-file behaviour; a source file that
- disappears after this snapshot is a staging failure.
+ sources, except tracked paths outside the sparse checkout, which are absent
+ before staging starts and stay out of the context. A tracked file deleted in
+ the working tree was already absent before staging and keeps the existing
+ skipped-file behaviour; a source file that disappears after this snapshot is a
+ staging failure.
 
  @param repoRoot - Repository root to list
 
@@ -93,6 +106,7 @@ export async function sourceFilesInRepository(repoRoot: string,): Promise<Readon
         '-C',
         repoRoot,
         'ls-files',
+        '-t',
         '-z',
         '--cached',
         '--others',
@@ -120,11 +134,31 @@ export async function sourceFilesInRepository(repoRoot: string,): Promise<Readon
     .filter(function nonEmpty(path: string,): boolean {
       return path !== '';
     },),);
-  return new Set(listed.stdout
-    .split('\0',)
-    .filter(function nonEmpty(path: string,): boolean {
-      return (path !== '') && (!deletedPaths.has(path,));
-    },),);
+  /**
+   Source paths present at the snapshot.
+   */
+  const sourcePaths = new Set<string>();
+  for (const entry of listed.stdout.split('\0',)) {
+    if (entry === '')
+      continue;
+    /**
+     Separator between the status tag and the path in one listed record.
+     */
+    const separator = entry.indexOf(STATUS_TAG_SEPARATOR,);
+    /**
+     Status tag of the listed record.
+     */
+    const status = entry.slice(0, separator,);
+    /**
+     Repository-relative path of the listed record.
+     */
+    const path = entry.slice(separator + STATUS_TAG_SEPARATOR.length,);
+    if (status === SKIP_WORKTREE_STATUS)
+      continue;
+    if (!deletedPaths.has(path,))
+      sourcePaths.add(path,);
+  }
+  return sourcePaths;
 }
 
 //endregion Source files
