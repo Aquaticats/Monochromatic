@@ -1726,11 +1726,7 @@ fn a_set_upstream_push_after_a_moved_remote_records_the_upstream() {
 fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
     let fixture: Fixture = fixture("stack-no-upstream");
     let race: Race = race(&fixture, 0);
-    git(
-        &fixture,
-        race.repo.as_path(),
-        &["config", "push.autoSetupRemote", "false"],
-    );
+    git(&fixture, race.repo.as_path(), &["config", "push.autoSetupRemote", "false"]);
     let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
     let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
     let observed: Observed = run_wrapped(
