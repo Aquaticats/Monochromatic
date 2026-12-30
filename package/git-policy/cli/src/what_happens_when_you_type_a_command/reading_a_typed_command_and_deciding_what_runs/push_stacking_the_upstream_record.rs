@@ -135,9 +135,9 @@ fn remote_names_push_refspecs(
         Some(word) => word.to_string_lossy().into_owned(),
         None => {
             let mut chosen: Option<String> =
-                last_text(snapshot, &format!("branch.{branch}.pushRemote"));
+                last_text(snapshot, &format!("branch.{branch}.pushremote"));
             if chosen.is_none() {
-                chosen = last_text(snapshot, "remote.pushDefault");
+                chosen = last_text(snapshot, "remote.pushdefault");
             }
             if chosen.is_none() {
                 chosen = last_text(snapshot, &format!("branch.{branch}.remote"));
@@ -448,3 +448,8 @@ pub(crate) fn record_upstreams(
         }
     }
 }
+
+/// The controls of the upstream request.
+#[cfg(test)]
+#[path = "push_stacking_the_upstream_record_tests.rs"]
+mod tests;

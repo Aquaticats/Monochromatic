@@ -959,10 +959,10 @@ run the real Git unchanged.
    naming the command that brings it to the merge from a checkout of that branch.
   A push that records an upstream (`--set-upstream`,
    or `push.autoSetupRemote` for a branch that has none) has the same `branch.<name>.remote`,
-  `branch.<name>.merge`
+   `branch.<name>.merge`
    and,
   where `branch.autoSetupRebase` asks,
-  `branch.<name>.rebase` written locally for each branch it published,
+   `branch.<name>.rebase` written locally for each branch it published,
    also when the branch did not follow the merge and when options or settings left the judgement to Git;
    no second push runs.
    An upstream the branch already has changes only where Git's own push would change it:

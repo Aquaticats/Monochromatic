@@ -22580,7 +22580,9 @@ What was asked decides whether the failure is judged
   `push.pushOption`,
   `push.gpgSign`),
   because no reference shows whether the server received either;
-  and a configuration that cannot be read.
+  a configuration that cannot be read;
+  and a push that records an upstream and also forces or removes something,
+  which ends as Git ends it.
 
 The integration of a push that lost a race to other commits is narrower and follows only when the destinations
 do not hold what the push sends.
