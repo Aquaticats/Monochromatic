@@ -16,8 +16,8 @@
 //! // how-fast-a-scan-is.test.ts
 //! ```
 
-// The `wait4` call exists on Unix only, so this file is empty elsewhere.
-#![cfg(unix)]
+// The `wait4` call and the layout of its `rusage` record are Linux's, so this file is empty elsewhere.
+#![cfg(target_os = "linux")]
 
 /// What:
 ///     The whole comparison of two programs:
