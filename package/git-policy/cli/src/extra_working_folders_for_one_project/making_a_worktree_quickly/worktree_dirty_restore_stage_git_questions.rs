@@ -29,6 +29,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
     Target,
@@ -36,6 +37,9 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 };
 use std::ffi::OsString;
 use std::path::Path;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "stageListings";
 
 /// What:
 ///  The words of the query that lists the stage's ignored paths under the stage's own rules,
@@ -250,7 +254,8 @@ pub(crate) fn listed_ignored(
 }
 
 /// The stage's untracked and ignored paths asked at the same time on the runtime.
-/// When no runtime can be entered they run one after the other in today's order.
+/// When no runtime can be entered they run one after the other,
+/// the untracked paths first.
 pub(crate) fn listed_untracked_and_ignored(
     context: &GitContext,
     target: &Target,
@@ -258,7 +263,13 @@ pub(crate) fn listed_untracked_and_ignored(
 ) -> StageListings {
     return match run_on_runtime(listed_both_awaiting(context, target, stage)) {
         Ok(answers) => answers,
-        Err(_) => listed_in_turn(context, target, stage),
+        Err(refusal) => {
+            debug(
+                TAG,
+                format!("the two listings run one after the other, because {refusal}").as_str(),
+            );
+            listed_in_turn(context, target, stage)
+        }
     };
 }
 
@@ -281,7 +292,7 @@ async fn listed_both_awaiting(
 /// What:
 ///  The two stage listings one after the other.
 /// Why:
-///  A caller with no runtime keeps today's order and stops at the first failure.
+///  A caller with no runtime asks for the untracked paths first and stops at the first failure.
 fn listed_in_turn(
     context: &GitContext,
     target: &Target,
