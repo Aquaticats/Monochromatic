@@ -15,8 +15,16 @@
 
 /// Import the debug log line used when no service took the record.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-/// Import the claim and record helpers of the queue.
+/// Import the runner of a blocking job.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+/// Import the queue answer whether a filling waits behind a claimed relink of its worktree.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_behind_a_claimed_relink;
+/// Import the check whether a live process holds a service address.
+use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::accepts;
+/// Import the claim and record helpers of the queue,
+/// and the pause between two looks of its claim wait.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_claim::{
+    CLAIM_POLL_PAUSE,
     HeldRelinkClaim,
     QueuedBack,
     claim_of_a_service_that_ended_of_kind,
@@ -38,11 +46,12 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     TakingBackTheRecord,
     WhatTheCargoLookCameTo,
 };
-/// Import the borrowed and owned filesystem paths.
+/// Import the borrowed and owned filesystem paths and the wait span.
 use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairCargoLook";
@@ -213,4 +222,96 @@ pub(super) fn check_claimed(
         reason,
         millis,
     ));
+}
+
+/// What:
+///  What the claim check of one look record answered.
+/// Why:
+///   A service that claimed the look itself holds it;
+///  a live service that holds a relink of the same worktree holds the look behind it;
+///  and any other answer leaves the look to the add.
+///
+pub(super) enum LookClaim {
+    /// The look record left `pending` and the service claimed it.
+    Claimed,
+    /// The look record stays pending behind a relink claim of a live service.
+    WaitingBehindRelink,
+    /// No service took the look record or its relink claim.
+    NotClaimed,
+}
+
+/// What the one look at a pending look record found.
+enum PendingLookState {
+    /// The look record still waits for a claim
+    /// and no claimed relink of its worktree holds it back.
+    Pending,
+    /// A service claimed the look record.
+    Claimed,
+    /// The look record waits behind a claimed relink of a live service.
+    WaitingBehindRelink,
+    /// A relink record of the worktree is claimed
+    /// and no live process answers at the service address.
+    RelinkClaimNotLive,
+}
+
+/// What:
+///  One look at whether the look record `id` is claimed
+///  or waits behind a claimed relink of its worktree,
+///  as a job of the blocking pool.
+/// Why:
+///   The queue looks and the socket check are storage work
+///  and never run on the runtime that waits for the answer.
+///
+fn pending_look_state_in_a_job(state: (PathBuf, String, Bind)) -> PendingLookState {
+    let (work_dir, id, address): (PathBuf, String, Bind) = state;
+    if !pending_record(work_dir.as_path(), id.as_str()).exists() {
+        return PendingLookState::Claimed;
+    }
+    if !filling_waits_behind_a_claimed_relink(id.as_str(), work_dir.as_path()) {
+        return PendingLookState::Pending;
+    }
+    if accepts(&address) {
+        return PendingLookState::WaitingBehindRelink;
+    }
+    return PendingLookState::RelinkClaimNotLive;
+}
+
+/// What:
+///  Whether the look record `id` was claimed within `wait`
+///  or waits behind a claimed relink of a live service,
+///  polling its own record and no other.
+/// Why:
+///   The prewarm kind cannot be claimed while a relink record of the same worktree stands,
+///  so waiting for the look record's own claim would always end in no claim;
+///  the answer tells that wait apart from a service that took nothing.
+///
+pub(super) async fn the_look_claimed(
+    work_dir: &Path,
+    id: &str,
+    address: &Bind,
+    wait: Duration,
+) -> LookClaim {
+    let until: tokio::time::Instant = tokio::time::Instant::now() + wait;
+    loop {
+        let state: (PathBuf, String, Bind) =
+            (work_dir.to_path_buf(), String::from(id), address.clone());
+        match run_a_job_or_in_turn(state, pending_look_state_in_a_job).await {
+            Ok(PendingLookState::Claimed) => return LookClaim::Claimed,
+            Ok(PendingLookState::WaitingBehindRelink) => return LookClaim::WaitingBehindRelink,
+            Ok(PendingLookState::RelinkClaimNotLive) => return LookClaim::NotClaimed,
+            Ok(PendingLookState::Pending) => {}
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the claim of {id} was not checked: {refusal}").as_str(),
+                );
+                return LookClaim::NotClaimed;
+            }
+        }
+        let remaining: Duration = until.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return LookClaim::NotClaimed;
+        }
+        tokio::time::sleep(CLAIM_POLL_PAUSE.min(remaining)).await;
+    }
 }

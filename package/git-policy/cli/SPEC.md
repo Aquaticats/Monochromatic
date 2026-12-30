@@ -11316,10 +11316,34 @@ of which the two that rewrite link layouts in place are the service's work whene
   or the answer cannot be read,
   the whole group is settled before the answer
   and its workspaces are read by `cargo metadata` and repaired or handed to the filling exactly as before.
-  When no service takes that record,
-  the add makes that look itself before it answers,
+  A look record is of the `prewarm` kind,
+  so it cannot be claimed while a relink record of its worktree is pending,
+  claimed or recovering;
+  a filling writes inside its worktree,
+  and so do the relink's tool installs.
+  When the service read the wake and a live service holds the claim of a relink of the same worktree,
+  the add treats the look as handed over at once:
+  the look record stays pending,
+  the add waits for no claim of it,
+  and the add makes no look itself,
+  and its line says handed over and names the record.
+  The service claims the look and makes it,
+  with the filling its plans choose,
+  when the relink has ended,
+  whether the relink succeeded or failed,
+  without another command and without another wake from a person's command.
+  When no service answers,
+  or the relink is not claimed by a live service,
+  the add makes the look itself before it answers,
   as it does for the relink record,
-  and settles or removes the record after its own look.
+  and settles or removes the record after its own look,
+  so nobody looks at the same workspaces twice.
+  When the service ends while the relink runs,
+  the look record has the same fate as the relink record:
+  both stay queued for the next service,
+  which recovers the relink and then runs the look,
+  and the add's line already named the look record.
+  A worktree with no relink is handed over as before.
   A removal that comes while the service looks holds the claimed record exclusively,
   and the service pauses before the next workspace's work exactly as the filling pauses before the next folder (`CopyPause`).
   The line the add prints for a look the service holds names the record and the queue's states,

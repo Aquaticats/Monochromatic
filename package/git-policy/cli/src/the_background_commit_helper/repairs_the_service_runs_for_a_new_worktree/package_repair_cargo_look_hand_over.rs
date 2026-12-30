@@ -37,16 +37,17 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
-/// Import the claim wait of the queue.
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_claim::the_service_claimed;
 /// Import the prewarm record constructor.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::item_of_payload;
 /// Import the look answer functions shared with the claim check.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_answer::{
     ClaimedCheck,
     ClaimedOutcome,
+    LookClaim,
     check_claimed,
+    held_finding,
     own_after_declined,
+    the_look_claimed,
 };
 /// Import the look request and its encoder.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_look_request::CargoLookRequest;
@@ -311,8 +312,10 @@ pub(crate) async fn hand_the_look_over(
             id,
             address,
             destination,
-        } => {
-            if the_service_claimed(work_dir.as_path(), id.as_str(), RELINK_CLAIM_WAIT).await {
+        } => match the_look_claimed(work_dir.as_path(), id.as_str(), &address, RELINK_CLAIM_WAIT)
+            .await
+        {
+            LookClaim::Claimed => {
                 let millis: u128 = began.elapsed().as_millis();
                 let claimed_state: ClaimedCheck = (work_dir, id, address, destination, millis);
                 match run_a_job_or_in_turn(claimed_state, check_claimed).await {
@@ -323,14 +326,24 @@ pub(crate) async fn hand_the_look_over(
                         queued: None,
                     },
                 }
-            } else {
+            }
+            LookClaim::WaitingBehindRelink => {
+                let millis: u128 = began.elapsed().as_millis();
+                WhatTheCargoLookCameTo::Held(held_finding(
+                    millis,
+                    destination.as_path(),
+                    work_dir.as_path(),
+                    id.as_str(),
+                ))
+            }
+            LookClaim::NotClaimed => {
                 let reason: String = format!(
                     "the commit service read the wake and did not claim the record {id} within {RELINK_CLAIM_WAIT:?}"
                 );
                 let millis: u128 = began.elapsed().as_millis();
                 own_after_declined(work_dir, id, destination, reason, millis)
             }
-        }
+        },
     };
     steps.note("cargoLookHandOver", began.elapsed());
     return answer;
