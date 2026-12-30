@@ -221,9 +221,11 @@ const LIFECYCLE_COMMANDS: readonly PodmanLifecycleCommand[] = [
  ```
  */
 function isALifecycleCommand(word: string,): word is PodmanLifecycleCommand {
-  return LIFECYCLE_COMMANDS.some(function sameAsThisWord(one,) {
-    return one === word;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = LIFECYCLE_COMMANDS;
+  return known.includes(word,);
 }
 
 /**

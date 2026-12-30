@@ -121,10 +121,11 @@ function literalIsCallArgument(
   const { parent, } = consumer;
   if (!isCallExpression(parent,))
     return false;
-  return parent.arguments
-    .some(function isThisArgument(argument,): boolean {
-      return argument === consumer;
-    },);
+  /**
+   The arguments, typed so that any node can be looked up in them.
+   */
+  const argumentNodes: readonly Node[] = parent.arguments;
+  return argumentNodes.includes(consumer,);
 }
 
 /**
@@ -315,12 +316,13 @@ function useEscapes({
    * where "not escaping" means "reported elsewhere" instead of "fully attributed". */
   if (isCallExpression(parent,)) {
     /**
+     The arguments, typed so that any node can be looked up in them.
+     */
+    const argumentNodes: readonly Node[] = parent.arguments;
+    /**
      Whether this value is one of the call's arguments.
      */
-    const isArgument = parent.arguments
-      .some(function isThisArgument(argument,): boolean {
-        return argument === node;
-      },);
+    const isArgument = argumentNodes.includes(node,);
     if (isArgument)
       return false;
   }

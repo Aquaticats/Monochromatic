@@ -99,9 +99,7 @@ await describe({
                 return path.startsWith(`${SHORTEST_NAME}/`,) && path.includes(SHORTEST_TRACK_TITLE,);
               },).length,
             ).toBe(1,);
-            expect(paths.some(function isShortestName(path,) {
-              return path === `${SHORTEST_NAME}/01 ${SHORTEST_TRACK_TITLE}.${TRACK_EXTENSION}`;
-            },),).toBe(true,);
+            expect(paths.includes(`${SHORTEST_NAME}/01 ${SHORTEST_TRACK_TITLE}.${TRACK_EXTENSION}`,),).toBe(true,);
             const longest = paths.reduce(function longer(longestPath, path,) {
               return path.length > longestPath.length ? path : longestPath;
             },);

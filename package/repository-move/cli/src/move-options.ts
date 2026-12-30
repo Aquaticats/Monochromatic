@@ -189,9 +189,11 @@ function numberFlag(
  @returns true when it names a pass
  */
 function isPass(value: string,): value is MovePass {
-  return PASSES.some(function same(pass,) {
-    return pass === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = PASSES;
+  return known.includes(value,);
 }
 
 /**

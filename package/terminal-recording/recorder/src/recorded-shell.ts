@@ -241,10 +241,11 @@ export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>>
  ```
  */
 export function isRecordedShellName(value: unknown,): value is RecordedShellName {
-  return ((typeof value) === 'string')
-    && RECORDED_SHELL_NAMES.some(function matches(candidate,): boolean {
-      return candidate === value;
-    },);
+  /**
+   The same list, typed so that any value can be looked up in it.
+   */
+  const known: readonly unknown[] = RECORDED_SHELL_NAMES;
+  return known.includes(value,);
 }
 
 /**

@@ -58,9 +58,11 @@ export const VIRTUAL_MACHINE_NEEDS: readonly VirtualMachineNeed[] = [
  ```
  */
 export function isVirtualMachineNeed(value: string,): value is VirtualMachineNeed {
-  return VIRTUAL_MACHINE_NEEDS.some(function same(need,) {
-    return need === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = VIRTUAL_MACHINE_NEEDS;
+  return known.includes(value,);
 }
 
 /**

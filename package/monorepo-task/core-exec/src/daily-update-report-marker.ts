@@ -92,9 +92,11 @@ function hasWhitespace(text: string,): boolean {
  ```
  */
 function isGithubCheckId(text: string,): text is GithubCheckId {
-  return GITHUB_CHECK_IDS.some(function isSame(id: GithubCheckId,): boolean {
-    return id === text;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = GITHUB_CHECK_IDS;
+  return known.includes(text,);
 }
 
 /**

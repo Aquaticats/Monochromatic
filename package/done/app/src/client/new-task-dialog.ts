@@ -16,11 +16,9 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import type { Task, } from '../lib/types.ts';
-import type { TaskDetail, } from './component/task-detail.ts';
+// Importing the class also registers the `<task-detail>` custom element.
+import { TaskDetail, } from './component/task-detail.ts';
 import { api, } from './lib/api.ts';
-// Side-effect import: registers the `<task-detail>` custom element
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
-import './component/task-detail.ts';
 
 //region Logging
 
@@ -82,12 +80,10 @@ type NewTaskDialog = {
  ```
  */
 export function createNewTaskDialog(): NewTaskDialog {
-  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- createElement returns HTMLElement but task-detail is registered as TaskDetail */
   /**
    Live instance of the custom element so its imperative API stays accessible.
    */
-  const detail = document.createElement('task-detail',) as TaskDetail;
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
+  const detail = new TaskDetail();
 
   /**
    Popover host containing the detail panel; toggled by `openPanel`/`closePanel`.

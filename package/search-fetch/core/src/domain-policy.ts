@@ -231,9 +231,7 @@ function normalizeBlocklistEntry(entry: string,): string {
    Local value for labels.
    */
   const labels = normalized.split(DOT,);
-  if (labels.some(function isEmptyLabel(label,) {
-    return label === '';
-  },))
+  if (labels.includes('',))
     throw new Error(`blocklist entry ${JSON.stringify(entry,)} must not include empty labels`);
   if (!hasOnlyAllowedHostSuffixChars(normalized,))
     throw new Error(`blocklist entry ${JSON.stringify(entry,)} contains invalid host characters`);

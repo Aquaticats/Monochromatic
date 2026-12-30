@@ -52,9 +52,7 @@ export function applyKey({
     return {
       ...entry,
       isTerminal: value.split(';',)
-        .some(function matchTerminal(cat,) {
-          return cat === 'TerminalEmulator';
-        },),
+        .includes('TerminalEmulator',),
     };
   }
   if (key === 'Hidden')

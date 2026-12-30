@@ -258,9 +258,7 @@ export async function holdTheAddSuiteArchiveClaims({
       && statusThreeCombinedLog.includes('1 passed',)
       && (!statusThreeCombinedLog.includes('no test ran',))
       && statusThreeRun.calls
-        .some(function destroysArchive(call: string,): boolean {
-          return call === `--backend gcloud destroy ${statusThreeMachine}`;
-        },),
+        .includes(`--backend gcloud destroy ${statusThreeMachine}`,),
   },);
 }
 

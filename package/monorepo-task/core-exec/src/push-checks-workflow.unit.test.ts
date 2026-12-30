@@ -956,9 +956,7 @@ await describe({
             expect(valueOfKey({ lines: environment, key: 'GIT_HTTP_LOW_SPEED_LIMIT', },),).toBe(
               `\${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}`,
             );
-            expect(LINES.some(function isInput(line: string,): boolean {
-              return line === '      no-enforce-download-speed:';
-            },),).toBe(true,);
+            expect(LINES.includes('      no-enforce-download-speed:',),).toBe(true,);
             for (const job of JOBS) {
               /**
                Whether the job's checkout asks for file contents only after its fetch.

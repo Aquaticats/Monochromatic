@@ -874,9 +874,7 @@ await describe({
               command: waiting,
               condition: async () => {
                 const log = await readFile(fixture.ghLog, 'utf8',);
-                return log.split('\n',).some(function isRunCheck(line,) {
-                  return line === 'api repos/Aquaticats/Monochromatic/actions/runs/100';
-                },);
+                return log.split('\n',).includes('api repos/Aquaticats/Monochromatic/actions/runs/100',);
               },
             },);
             await writeList({ fixture, lines: [secondAttempt,], },);

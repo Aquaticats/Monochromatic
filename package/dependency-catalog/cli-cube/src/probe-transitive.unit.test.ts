@@ -79,11 +79,13 @@ function manifestFor(name: string,): {
    */
   const dependencies: Record<string, string> = {};
   /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const rootNames: readonly string[] = ROOT_NAMES;
+  /**
    Whether `name` is one of the two root packages the walks start from.
    */
-  const isRoot = ROOT_NAMES.some(function matchesRoot(root,): boolean {
-    return root === name;
-  },);
+  const isRoot = rootNames.includes(name,);
   if (isRoot) {
     for (let index = 0; index < DEPENDENCIES_PER_WALK; index += 1) {
       dependencies[`${name}-dep-${String(index,)}`] = FIXTURE_VERSION;
