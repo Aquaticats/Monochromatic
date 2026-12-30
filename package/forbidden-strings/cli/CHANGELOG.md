@@ -39,6 +39,11 @@ so an artifact cached for the file does not bypass them.
 
 Compiling a rule file now compiles the whole set first and tries single rules only to name a failing one,
 so the 259-rule baseline takes 13.8 s instead of 103.3 s on eight processors (2026-12-30).
+On Windows the cache of compiled rules moves from `%LOCALAPPDATA%\forbidden-strings`
+to `%LOCALAPPDATA%\monochromatic-dev\forbidden-strings`,
+and an absolute `XDG_CACHE_HOME` wins there too.
+The old folder may be deleted.
+
 Building the crate no longer runs a build script that compiles the built-in rules,
 which removes that script's 4.1 GB memory and 16.7 s on eight processors (2026-12-30).
 
