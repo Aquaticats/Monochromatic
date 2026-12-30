@@ -1295,7 +1295,7 @@ fn a_checkout_with_an_aged_tracked_file(name: &str) -> (PathBuf, RouteFacts, Add
 /// ```
 fn reset_the_preflight_question_counts() {
     crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::DIRTY_SOURCE_CALLS.with(|count| count.set(0));
-    super::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS.with(|count| count.set(0));
+    crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS.with(|count| count.set(0));
 }
 
 /// What:
@@ -1321,7 +1321,7 @@ fn dirty_source_calls() -> usize {
 /// const directoryQuestionCalls = () => directoryQuestionCallCount;
 /// ```
 fn directory_question_calls() -> usize {
-    return super::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS
+    return crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS
         .with(|count| count.get());
 }
 

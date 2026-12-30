@@ -58,16 +58,16 @@ use std::path::Path;
 /// Tag used for diagnostics from this module.
 const TAG: &str = "addSourceTheRestoreCannotProve";
 
-/// What:
-///  How many times this thread asked whether a tracked path holds a directory.
-/// Why:
-///  A control of the preflight reads this count rather than a duration,
-///  so it shows that a source whose tracked proof passed asks this question no second time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let directoryQuestionCalls = 0;
-/// ```
+// What:
+//  How many times this thread asked whether a tracked path holds a directory.
+// Why:
+//  A control of the preflight reads this count rather than a duration,
+//  so it shows that a source whose tracked proof passed asks this question no second time.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let directoryQuestionCalls = 0;
+// ```
 #[cfg(test)]
 thread_local! {
     /// The calls this thread made.

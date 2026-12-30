@@ -56,16 +56,16 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 };
 use std::path::Path;
 
-/// What:
-///  How many times this thread asked `dirty_source` to read the source's state afresh.
-/// Why:
-///  A control of the preflight reads this count rather than a duration,
-///  so it shows that an untracked-only source reuses the tracked proof instead of reading the state again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let dirtySourceCalls = 0;
-/// ```
+// What:
+//  How many times this thread asked `dirty_source` to read the source's state afresh.
+// Why:
+//  A control of the preflight reads this count rather than a duration,
+//  so it shows that an untracked-only source reuses the tracked proof instead of reading the state again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let dirtySourceCalls = 0;
+// ```
 #[cfg(test)]
 thread_local! {
     /// The calls this thread made.
