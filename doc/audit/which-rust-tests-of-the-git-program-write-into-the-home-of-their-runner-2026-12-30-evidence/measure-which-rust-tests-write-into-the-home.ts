@@ -134,6 +134,7 @@ function prepareFolders(runner: string): { readonly gid: number; readonly uid: n
   mkdirSync('/h', { mode: 0o755, recursive: true });
   mkdirSync('/r', { mode: 0o755, recursive: true });
   mkdirSync('/root/measure', { mode: 0o755, recursive: true });
+  mkdirSync('/root/.cargo', { mode: 0o755, recursive: true });
   mkdirSync('/home/ubuntu', { mode: 0o755, recursive: true });
   chmodSync('/root', 0o755);
   chownSync('/h', account.uid, account.gid);
