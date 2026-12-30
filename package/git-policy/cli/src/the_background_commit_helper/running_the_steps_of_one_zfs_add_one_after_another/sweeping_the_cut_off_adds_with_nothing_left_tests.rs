@@ -504,8 +504,7 @@ fn an_empty_slot_folder_with_nothing_else_goes_with_its_records_in_one_pass() {
     let unbound_path: PathBuf = slot_folder_in(root.as_path(), unbound_slot);
     std::fs::create_dir_all(unbound_path.as_path()).expect("the unbound slot's empty folder");
     plant_record(home.as_path(), unbound_slot, ".capture");
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert_eq!(lines.len(), 2, "{lines:?}");
     for (slot, path, had_binding) in [
         (bound_slot, bound_path.as_path(), true),
@@ -561,8 +560,7 @@ fn a_slot_folder_with_one_file_stays_with_todays_reason_while_an_empty_folder_go
         plant_registered_cut_off_add(root.as_path(), common.as_path(), empty_slot);
     let empty_path: PathBuf = slot_folder_in(root.as_path(), empty_slot);
     std::fs::create_dir_all(empty_path.as_path()).expect("the empty slot folder beside it");
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains(empty_slot), "{lines:?}");
     assert!(filled_path.join("kept.txt").exists(), "the entry stays");
@@ -617,8 +615,7 @@ fn a_link_to_an_empty_folder_stays_while_a_real_empty_folder_goes() {
         plant_registered_cut_off_add(root.as_path(), common.as_path(), real_slot);
     let real_path: PathBuf = slot_folder_in(root.as_path(), real_slot);
     std::fs::create_dir_all(real_path.as_path()).expect("the real empty slot folder");
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains(real_slot), "{lines:?}");
     assert!(!real_path.exists(), "the real empty folder went");
@@ -701,8 +698,7 @@ fn an_entry_that_appears_between_the_proofs_and_the_removal_keeps_the_folder_and
         slot_path: slot_path.clone(),
         placed: std::cell::Cell::new(false),
     };
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &pool);
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &pool);
     assert!(
         pool.placed.get(),
         "the pool was asked before the folder was removed"
@@ -722,7 +718,9 @@ fn an_entry_that_appears_between_the_proofs_and_the_removal_keeps_the_folder_and
         "the capture stays"
     );
     assert!(
-        !home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}")).exists(),
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
         "no swept mark stands"
     );
     assert_eq!(
@@ -761,12 +759,17 @@ fn an_empty_folder_whose_clone_still_stands_stays_with_the_clone_reason() {
         "the capture stays"
     );
     assert!(
-        !home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}")).exists(),
+        !home
+            .join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
         "no swept mark stands"
     );
     assert_eq!(
         written_reason(home.as_path(), slot),
-        format!("the clone `{}` still stands in the pool", record.clone_dataset),
+        format!(
+            "the clone `{}` still stands in the pool",
+            record.clone_dataset
+        ),
         "the clone's proof stops the sweep before the folder is removed"
     );
     remove(root.as_path());
@@ -775,7 +778,8 @@ fn an_empty_folder_whose_clone_still_stands_stays_with_the_clone_reason() {
 /// An empty slot folder whose claim a living command holds stays untouched,
 /// while an unclaimed empty slot folder beside it goes.
 #[test]
-fn an_empty_folder_whose_claim_a_living_command_holds_stays_untouched_while_another_empty_folder_goes() {
+fn an_empty_folder_whose_claim_a_living_command_holds_stays_untouched_while_another_empty_folder_goes()
+ {
     let root: PathBuf = fixture("sweep-cut-off-empty-folder-live-claim");
     let common: PathBuf = common_directory_in(root.as_path());
     let home: PathBuf = home_folder(common.as_path());
@@ -794,8 +798,7 @@ fn an_empty_folder_whose_claim_a_living_command_holds_stays_untouched_while_anot
         ClaimOutcome::Held(claim) => claim,
         ClaimOutcome::Busy(_) => panic!("the slot started free"),
     };
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains(free_slot), "{lines:?}");
     assert!(!lines[0].contains(claimed_slot), "{lines:?}");
