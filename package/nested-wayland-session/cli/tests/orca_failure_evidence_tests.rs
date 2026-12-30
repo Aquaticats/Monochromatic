@@ -22,8 +22,10 @@ use what_a_failed_session_leaves::speech_failure_evidence;
 /// Creates a fresh scratch directory below the build output directory for one test.
 fn scratch_directory(name: &str) -> Result<PathBuf> {
     // `CARGO_TARGET_TMPDIR` keeps scratch under the build output instead of the system temporary directory.
-    let directory: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("nws-orca-failure-evidence-{}-{name}", std::process::id()));
+    let directory: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "nws-orca-failure-evidence-{}-{name}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory)?;
     return Ok(directory);
@@ -137,7 +139,11 @@ fn speech_failure_evidence_says_when_activation_precedes_listener_registration()
         "2026-12-29T14:25:08.878000Z Registering event listener (:1.3, object:state-changed:active) on the a11y bus\n",
     );
     fs::write(&session_log, session_text)?;
-    write_orca_debug_log(&runtime, session_process, "14:25:08.900000 - SPEECH OUTPUT: 'Yes button'\n")?;
+    write_orca_debug_log(
+        &runtime,
+        session_process,
+        "14:25:08.900000 - SPEECH OUTPUT: 'Yes button'\n",
+    )?;
     // The summary line must state the observed order rather than leaving it to the reader.
     let evidence: String = speech_failure_evidence(&session_log, &runtime, session_process);
     assert!(
