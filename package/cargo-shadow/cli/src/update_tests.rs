@@ -256,7 +256,7 @@ fn lock_of(world: &World) -> String {
 fn run(
     world: &World,
     catalog_settings: &Settings,
-    cargo: &FakeCargo,
+    cargo: &dyn CargoRunner,
     registry: &dyn Registry,
     dry_run: bool,
     kind: &UpdateKind,
@@ -2870,5 +2870,257 @@ fn an_update_stops_before_any_work_when_a_mandatory_recovery_finish_fails() {
         cargo.commands.borrow().is_empty(),
         "cargo was asked {:?} although the earlier run's journal could not be finished",
         cargo.commands.borrow()
+    );
+}
+
+/// The lockfile before the update:
+/// `jsonschema` 0.67.0 depends on `email_address` 0.3.0,
+/// and an unrelated `other` 1.0.0 stands beside them.
+fn chain_before_lock() -> String {
+    return format!(
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\ndependencies = [\"jsonschema\"]\n\n[[package]]\nname = \"jsonschema\"\nversion = \"0.67.0\"\nsource = \"{REGISTRY}\"\ndependencies = [\"email_address\"]\n\n[[package]]\nname = \"email_address\"\nversion = \"0.3.0\"\nsource = \"{REGISTRY}\"\n\n[[package]]\nname = \"other\"\nversion = \"1.0.0\"\nsource = \"{REGISTRY}\"\n"
+    );
+}
+
+/// The lockfile the update resolves first:
+/// `email_address` 0.3.1 brings in `diesel` 2.4.1,
+/// which requires the policy-refused `sqlstate` 0.2.0,
+/// while `jsonschema` moves to 0.68.0 and `other` to 1.0.1.
+fn chain_after_update_lock() -> String {
+    return format!(
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\ndependencies = [\"jsonschema\"]\n\n[[package]]\nname = \"jsonschema\"\nversion = \"0.68.0\"\nsource = \"{REGISTRY}\"\ndependencies = [\"email_address\"]\n\n[[package]]\nname = \"email_address\"\nversion = \"0.3.1\"\nsource = \"{REGISTRY}\"\ndependencies = [\"diesel\"]\n\n[[package]]\nname = \"diesel\"\nversion = \"2.4.1\"\nsource = \"{REGISTRY}\"\ndependencies = [\"sqlstate\"]\n\n[[package]]\nname = \"sqlstate\"\nversion = \"0.2.0\"\nsource = \"{REGISTRY}\"\n\n[[package]]\nname = \"other\"\nversion = \"1.0.1\"\nsource = \"{REGISTRY}\"\n"
+    );
+}
+
+/// The lockfile after `email_address` goes back to its locked 0.3.0:
+/// the refused leaf and its middle crate are gone,
+/// while `jsonschema` and `other` keep their new versions.
+fn chain_held_back_lock() -> String {
+    return format!(
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\ndependencies = [\"jsonschema\"]\n\n[[package]]\nname = \"jsonschema\"\nversion = \"0.68.0\"\nsource = \"{REGISTRY}\"\ndependencies = [\"email_address\"]\n\n[[package]]\nname = \"email_address\"\nversion = \"0.3.0\"\nsource = \"{REGISTRY}\"\n\n[[package]]\nname = \"other\"\nversion = \"1.0.1\"\nsource = \"{REGISTRY}\"\n"
+    );
+}
+
+/// The registry history of the chain's crates.
+/// `sqlstate` 0.2.0 is a token publish after a trusted 0.1.0,
+/// so the trust policy refuses 0.2.0;
+/// `young_older` makes 0.1.0 younger than the cutoff so no candidate passes the release age.
+fn chain_histories(young_older: bool) -> BTreeMap<String, Vec<VersionRecord>> {
+    let older_time: &str = if young_older {
+        "2026-10-29T00:00:00Z"
+    } else {
+        "2026-01-01T00:00:00Z"
+    };
+    let sqlstate_time: &str = if young_older {
+        "2026-10-29T06:00:00Z"
+    } else {
+        "2026-02-01T00:00:00Z"
+    };
+    return BTreeMap::from([
+        (
+            "jsonschema".to_string(),
+            vec![
+                trusted_publish("0.67.0", "2026-01-01T00:00:00Z"),
+                trusted_publish("0.68.0", "2026-02-01T00:00:00Z"),
+            ],
+        ),
+        (
+            "email_address".to_string(),
+            vec![
+                trusted_publish("0.3.0", "2026-01-01T00:00:00Z"),
+                trusted_publish("0.3.1", "2026-02-01T00:00:00Z"),
+            ],
+        ),
+        (
+            "diesel".to_string(),
+            vec![trusted_publish("2.4.1", "2026-02-01T00:00:00Z")],
+        ),
+        (
+            "sqlstate".to_string(),
+            vec![
+                trusted_publish("0.1.0", older_time),
+                token_publish("0.2.0", sqlstate_time),
+            ],
+        ),
+        (
+            "other".to_string(),
+            vec![
+                trusted_publish("1.0.0", "2026-01-01T00:00:00Z"),
+                trusted_publish("1.0.1", "2026-02-01T00:00:00Z"),
+            ],
+        ),
+    ]);
+}
+
+/// A fake cargo whose resolution writes the chain lockfile,
+/// whose `--precise` move of `sqlstate` is refused by cargo as in issue 7335,
+/// and whose `--precise` move of `email_address` back to 0.3.0 writes the held-back lockfile.
+struct ChainCargo {
+    commands: RefCell<Vec<String>>,
+    resolved: String,
+    held_back: String,
+}
+
+impl CargoRunner for ChainCargo {
+    fn run(
+        &self,
+        cwd: &Path,
+        args: &[String],
+    ) -> Result<CargoOutcome, String> {
+        self.commands.borrow_mut().push(args.join(" "));
+        let lock_path: PathBuf = cwd.join("Cargo.lock");
+        let generates: bool = args.iter().any(|argument| {
+            return argument == "generate-lockfile";
+        });
+        if generates {
+            fs::write(&lock_path, &self.resolved).map_err(|error| {
+                return error.to_string();
+            })?;
+            return Ok(CargoOutcome {
+                ok: true,
+                output: String::new(),
+                stdout: String::new(),
+            });
+        }
+        let precise_at: Option<usize> = args.iter().position(|argument| {
+            return argument == "--precise";
+        });
+        if let Some(position) = precise_at {
+            let package: &String = &args[position - 1];
+            let candidate: &String = &args[position + 1];
+            if package == "sqlstate@0.2.0" {
+                return Ok(CargoOutcome {
+                    ok: false,
+                    output:
+                        "failed to select a version for the requirement `sqlstate = \"^0.2.0\"`"
+                            .to_string(),
+                    stdout: String::new(),
+                });
+            }
+            if package == "email_address@0.3.1" && candidate == "0.3.0" {
+                fs::write(&lock_path, &self.held_back).map_err(|error| {
+                    return error.to_string();
+                })?;
+                return Ok(CargoOutcome {
+                    ok: true,
+                    output: String::new(),
+                    stdout: String::new(),
+                });
+            }
+        }
+        return Ok(CargoOutcome {
+            ok: true,
+            output: String::new(),
+            stdout: String::new(),
+        });
+    }
+}
+
+/// The refused leaf has an older release that passes the policy but no candidate resolves under its middle crate,
+/// so the nearest requiring crate that was locked older before the run (`email_address`) goes back to its locked version,
+/// and everything else still moves.
+#[test]
+fn a_refused_leaf_whose_older_release_does_not_resolve_holds_back_the_nearest_requiring_crate() {
+    let world: World = world(&chain_before_lock(), "");
+    let cargo: ChainCargo = ChainCargo {
+        commands: RefCell::new(Vec::new()),
+        resolved: chain_after_update_lock(),
+        held_back: chain_held_back_lock(),
+    };
+    let registry: FakeRegistry = FakeRegistry {
+        histories: chain_histories(false),
+    };
+
+    let report: UpdateReport = run(
+        &world,
+        &settings(),
+        &cargo,
+        &registry,
+        false,
+        &UpdateKind::Full,
+    )
+    .expect("updates");
+
+    assert!(report.written, "{:?}", report.problems);
+    assert_eq!(lock_of(&world), chain_held_back_lock());
+    assert!(
+        report.warnings.iter().any(|warning| {
+            return warning.contains("Set aside email_address@0.3.1")
+                && warning.contains("0.3.0")
+                && warning.contains("sqlstate@0.2.0")
+                && warning.contains("no older release");
+        }),
+        "the warning does not say which crate was held back, for which refused one, and why: {:?}",
+        report.warnings
+    );
+    let commands: Vec<String> = cargo.commands.borrow().clone();
+    assert!(
+        commands.iter().any(|command| {
+            return command == "update --package sqlstate@0.2.0 --precise 0.1.0";
+        }),
+        "{commands:?}"
+    );
+    assert!(
+        commands.iter().any(|command| {
+            return command == "update --package email_address@0.3.1 --precise 0.3.0";
+        }),
+        "{commands:?}"
+    );
+    assert!(
+        !commands.iter().any(|command| {
+            return command.contains("jsonschema") && command.contains("--precise");
+        }),
+        "the farther ancestor was moved instead of the nearest one: {commands:?}"
+    );
+}
+
+/// With no older release passing the policy either,
+/// the chain still holds back the requiring crate at its locked version.
+#[test]
+fn a_refused_leaf_with_no_older_candidate_still_holds_back_its_requiring_crate() {
+    let world: World = world(&chain_before_lock(), "");
+    let cargo: ChainCargo = ChainCargo {
+        commands: RefCell::new(Vec::new()),
+        resolved: chain_after_update_lock(),
+        held_back: chain_held_back_lock(),
+    };
+    let registry: FakeRegistry = FakeRegistry {
+        histories: chain_histories(true),
+    };
+
+    let report: UpdateReport = run(
+        &world,
+        &settings(),
+        &cargo,
+        &registry,
+        false,
+        &UpdateKind::Full,
+    )
+    .expect("updates");
+
+    assert!(report.written, "{:?}", report.problems);
+    assert_eq!(lock_of(&world), chain_held_back_lock());
+    assert!(
+        report.warnings.iter().any(|warning| {
+            return warning.contains("Set aside email_address@0.3.1")
+                && warning.contains("0.3.0")
+                && warning.contains("sqlstate@0.2.0")
+                && warning.contains("no older release");
+        }),
+        "{:?}",
+        report.warnings
+    );
+    let commands: Vec<String> = cargo.commands.borrow().clone();
+    assert!(
+        !commands.iter().any(|command| {
+            return command == "update --package sqlstate@0.2.0 --precise 0.1.0";
+        }),
+        "a candidate that fails the policy was tried: {commands:?}"
+    );
+    assert!(
+        commands.iter().any(|command| {
+            return command == "update --package email_address@0.3.1 --precise 0.3.0";
+        }),
+        "{commands:?}"
     );
 }

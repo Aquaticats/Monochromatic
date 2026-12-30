@@ -165,7 +165,7 @@ sha2 = { version = ">=0.11.3", default-features = false }
 signature = ">=3.0.0"
 ssh-key = { version = ">=0.7.1", default-features = false }
 time = ">=0.3.55"
-tokio = ">=1.55.0"
+tokio = ">=1.55.1"
 tokio-rustls = { version = ">=0.26.6", default-features = false }
 tokio-stream = ">=0.1.19"
 zeroize = { version = ">=1.9.2", default-features = false }

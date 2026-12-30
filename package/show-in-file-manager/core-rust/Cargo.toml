@@ -51,8 +51,8 @@ monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-inp
 [workspace.dependencies]
 futures-util = { version = ">=0.3.34", default-features = false }
 tracing = ">=0.1.45"
-zbus = ">=6.9.0"
-zruntime = { version = ">=0.2.5", default-features = false }
+zbus = ">=6.10.0"
+zruntime = { version = ">=0.3.0", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

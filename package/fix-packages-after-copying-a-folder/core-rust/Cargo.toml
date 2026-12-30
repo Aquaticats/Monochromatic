@@ -98,6 +98,6 @@ monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-inp
 libc = ">=0.2.192"
 rustix = ">=1.1.7"
 serde_json = ">=1.0.157"
-tokio = ">=1.55.0"
+tokio = ">=1.55.1"
 toml = ">=1.2.3"
 tracing = ">=0.1.45"
