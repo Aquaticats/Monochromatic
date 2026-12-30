@@ -24,6 +24,9 @@ the other source files named are under `package/git-policy/cli/src/` or
 
 With `0.6.1-alpha.152` the numbers moved:
 [measured with `0.6.1-alpha.152`](#measured-with-061-alpha152-at-2026-12-29t202807-0500).
+The program's own record names every step,
+which this page's first measurement did not have:
+[the steps of real adds](#the-steps-of-real-adds-read-at-2026-12-29t213800-0500).
 
 ## The answer
 
@@ -1525,8 +1528,68 @@ So in all five adds the claim could not come:
 the add waited for nothing,
 and then made the look itself.
 No work was lost and nothing was done twice.
-The mend is on the branch `perf/git-policy-cli-the-cargo-look-is-handed-over-behind-a-relink`.
+The mend is on `main` since 2026-12-29 21:26 and goes into the next release.
 
 Not checked:
 the two releases were measured nine hours apart and not in turns,
 so a small difference in the other steps says nothing.
+
+## The steps of real adds, read at 2026-12-29T21:38:00-05:00
+
+Every add writes the time of each step to `monochromatic-git-policy-cli-worktree-add-timing.jsonl` in the common Git folder.
+It held the adds that `0.6.1-alpha.152` made in this repository as ZFS clones between 20:26 and 21:08 on 2026-12-29,
+sixteen of them.
+The whole add took a median of 6,423 ms,
+from 5,474 to 9,459 ms.
+The steps with the largest medians,
+each with its smallest and largest value:
+
+- `zfsFinish`:
+  1,259 ms (717 to 1,445),
+  nearly all of it the package repair,
+  `repairCargo` 1,249 ms (696 to 1,425);
+- `zfsProof`:
+  893 ms (804 to 991);
+- `zfsCaptureFromSnapshot`:
+  875 ms (818 to 945);
+- all calls of `git ls-files` together:
+  645 ms (600 to 706);
+- `zfsRestore`:
+  446 ms (430 to 533);
+- `zfsPreflight`:
+  407 ms (156 to 562);
+- `zfsOriginSnapshotUnmount`:
+  313 ms (262 to 332);
+- `zfsLeaveOuts`:
+  258 ms (161 to 471),
+  of which the walk is 217 ms (120 to 331);
+- `git clean`:
+  203 ms (192 to 245).
+
+A step can hold the time of a Git call that is listed beside it,
+so the values do not add up to the whole.
+
+### The proof beside the leave-out walk is not built
+
+Candidate 4 runs the proof of the clone and the leave-out walk side by side.
+It can save at most the shorter of the two,
+which is the walk with a median of 217 ms.
+It was built on a branch before these numbers were read,
+with 1,196 more lines than it removed,
+and was given up:
+the capture and the proof offer more for less.
+Run [52660671915](https://github.com/Aquaticats/Monochromatic/actions/runs/52660671915) had measured a made-up tree
+of 60,000 files,
+where the walk took 12 to 13 ms because that tree has almost nothing to leave out;
+such a tree says nothing about this repository's walk.
+
+### The capture and the proof examine one path after another
+
+`zfsCaptureFromSnapshot` and `zfsProof` take 1,768 ms together by their medians.
+Both go through `walk_paths_through_visitor` (`add_capture_tree.rs`),
+which opens each folder and examines each tracked path on the calling thread.
+`compare_digest` (`add_frozen_proof.rs`) also searches the list of digests from its start for every path.
+Both only read,
+so several threads can share the paths.
+That is being built on the branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`
+and is measured old against new in turns before it is kept.

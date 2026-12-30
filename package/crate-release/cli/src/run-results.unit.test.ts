@@ -158,6 +158,25 @@ await describe({
           },
         }),
         it({
+          name: 'keeps the branch a listed run ran on when the answer gives one',
+          fn: async () => {
+            const result = parseDispatchedRuns(JSON.stringify({
+              workflow_runs: [{
+                id: 4,
+                head_sha: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+                created_at: '2026-11-01T11:00:00Z',
+                head_branch: 'release/dry-run-c-1.0.0',
+              }],
+            }));
+            expect(result.found ? result.value.runs : []).toEqual([{
+              runId: '4',
+              headSha: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+              createdAt: '2026-11-01T11:00:00Z',
+              headBranch: 'release/dry-run-c-1.0.0',
+            }]);
+          },
+        }),
+        it({
           name: 'finds no runs in an empty listing, which is not an error',
           fn: async () => {
             expect(parseDispatchedRuns('{"workflow_runs":[]}')).toEqual({ found: true, value: { runs: [], unreadableEntries: 0 } });

@@ -296,6 +296,7 @@ export async function dispatchRelease({
       version: options.to,
       runId,
       ...(options.repo === undefined ? {} : { repo: options.repo }),
+      ...(options.dryRun ? { dryRun: true } : {}),
     });
   }
 
