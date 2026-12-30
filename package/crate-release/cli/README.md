@@ -67,6 +67,13 @@ crates.io holds the version,
 the release holds the expected archives and the older version is yanked;
 it ends without waiting for the two long Git wrapper checks beside the release unless `--wait-for-checks` is given.
 A run that is red only because those checks failed still counts as passed.
+A rehearsal's wait instead reads the publish run on the dry-run branch,
+checks neither crates.io nor the release assets,
+names both Git wrapper checks as green,
+red,
+still going or not run,
+and waits for them by default;
+`--no-wait-for-checks` stops it at the deciding jobs as a real release wait does by default.
 The run outcomes,
 the crates.io time and the archive names on screen are the stand-ins' sample answers.
 
@@ -258,6 +265,10 @@ and both matter to whoever waits for it:
   not by the run's conclusion:
   the two Git wrapper checks beside a release do not hold it back,
   and a run that is red because they failed still counts as published.
+  A rehearsal starts both Git wrapper checks beside its release too,
+  in the same run,
+  and its wait follows them and names each one's state;
+  a check whose job was skipped is named as not run.
   Such a run is red on GitHub because a check job failed,
   while its publish,
   release and merge jobs ended on their own;
@@ -408,6 +419,7 @@ which nothing publishes from,
 and the publish run on it is a rehearsal:
 it tests,
 packages and builds every target of the crate,
+starts both Git wrapper checks when the workflow allows it,
 uploads and attests nothing,
 merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
 and deletes both branches.
@@ -1340,6 +1352,16 @@ The command
     also while checks run.
     A long check that already ended red is named plainly in that line and does not fail the release.
     A run with no long check jobs is followed to its own end as before.
+    A rehearsal publishes nothing:
+    its publish run is looked for on `release/dry-run-<crate>-<version>`,
+    crates.io and the release assets are not checked,
+    and each of the two Git wrapper checks is named green,
+    red,
+    still going or not run.
+    By default a rehearsal wait follows both checks to their end and is red when one is red or not run;
+    `--no-wait-for-checks` ends it at the deciding jobs instead,
+    as a real release wait ends by default.
+    `--dry-run` names the run as a rehearsal when its branch does not.
     While a deciding job is still building the wait keeps going,
     with a line per look naming the jobs it is still running,
     until the look limit.
@@ -1426,7 +1448,9 @@ Its publish check options (`--workflow`,
 `--asset-template`,
 `--user-agent`,
 `--max-time`) are those of the wait command,
-and `--wait-for-checks` makes it wait for the long checks beside the release as well.
+`--wait-for-checks` makes it wait for the long checks beside the release as well,
+and `--no-wait-for-checks` leaves a rehearsal wait at the deciding jobs
+while `--dry-run` names the run as a rehearsal.
 
 ## Push command
 

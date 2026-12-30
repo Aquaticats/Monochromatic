@@ -123,6 +123,21 @@ await describe({
           },
         }),
         it({
+          name: 'reads --no-wait-for-checks and --dry-run for a rehearsal wait',
+          fn: async () => {
+            const parsed = await parse([
+              '--crate',
+              'forbidden-strings',
+              '--no-wait-for-checks',
+              '--dry-run',
+              '123456789',
+              '0.6.1',
+            ]);
+            expect(parsed.noWaitForChecks).toBe(true);
+            expect(parsed.rehearsal).toBe(true);
+          },
+        }),
+        it({
           name: 'expects the source package alone of a library whose entry names it, unless the command line names assets',
           fn: async () => {
             const libraryRegistry = parseCrateRegistry(JSON.stringify({

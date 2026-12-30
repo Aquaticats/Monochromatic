@@ -1,4 +1,5 @@
 import {
+  defaultBranchName,
   failureExitCode,
   ghProgram,
   millisecondsPerSecond,
@@ -15,7 +16,10 @@ import { CrateReleaseError } from './error.ts';
 import { readPackageVersion } from './package-version.ts';
 import { askGithubWithinItsRateLimit } from './ask-github-within-its-rate-limit.ts';
 import { describeDuration } from './publish-results.ts';
-import { releaseBranchName } from './release-branch-names.ts';
+import {
+  rehearsalBranchName,
+  releaseBranchName,
+} from './release-branch-names.ts';
 import { selectPublishRun } from './publish-run-selection.ts';
 import {
   describeRunFailures,
@@ -145,10 +149,15 @@ async function readManifestVersion({
 async function findPublishRun({
   input,
   attempt,
+  rehearsal,
 }: {
   readonly input: LookInput;
   readonly attempt: number;
-}): Promise<Lookup<DispatchedRun>> {
+  readonly rehearsal: boolean;
+}): Promise<Lookup<{
+  readonly run: DispatchedRun;
+  readonly rehearsal: boolean;
+}>> {
   /**
    Parts of the input this attempt uses.
    */
@@ -159,16 +168,25 @@ async function findPublishRun({
     notBefore
   } = input;
   /**
+   The branch whose runs are listed.
+   */
+  const branch = rehearsal
+    ? rehearsalBranchName({
+      crate: options.crateName,
+      version: options.version,
+    })
+    : releaseBranchName({
+      crate: options.crateName,
+      version: options.version,
+    });
+  /**
    The listing of the runs of the release branch.
    */
   const listing = await run({
     program: ghProgram,
     args: buildDispatchedRunListArguments({
       workflow: options.workflow,
-      branch: releaseBranchName({
-        crate: options.crateName,
-        version: options.version,
-      }),
+      branch,
       limit: options.runLimit,
       ...repositoryScope(options)
     }),
@@ -192,12 +210,23 @@ async function findPublishRun({
       }
     })
     : missingValue(failureReason(listing));
-  if (lookup.found || (attempt >= options.attempts))
+  if (lookup.found) {
+    /**
+     Branch the found run ran on, when GitHub named one.
+     */
+    const { headBranch } = lookup.value;
+    return foundValue({
+      run: lookup.value,
+      rehearsal: rehearsal || (headBranch === branch),
+    });
+  }
+  if (attempt >= options.attempts)
     return lookup;
   await sleep(options.pollIntervalSeconds * millisecondsPerSecond);
   return await findPublishRun({
     input,
-    attempt: attempt + 1
+    attempt: attempt + 1,
+    rehearsal,
   });
 }
 
@@ -302,6 +331,7 @@ export async function awaitRelease({
             version: options.version,
             runId: options.releaseRunId,
             ...(options.repo === undefined ? {} : { repo: options.repo }),
+            ...(options.rehearsal === true ? { dryRun: true } : {}),
           })
         }`,
       );
@@ -330,6 +360,20 @@ export async function awaitRelease({
    */
   const { createdAt: releaseCreatedAt } = release.value;
   /**
+   Whether this wait follows a rehearsal: the command names it, or the release run was dispatched off the default
+   branch.
+   */
+  const releaseOutcome = release.value;
+  /**
+   The branch the release run ran on, when GitHub named one.
+   */
+  const { headBranch } = releaseOutcome;
+  /**
+   Whether this wait follows a rehearsal.
+   */
+  const rehearsal = (options.rehearsal === true)
+    || ((headBranch !== undefined) && (headBranch !== defaultBranchName));
+  /**
    The publish run the release run started, or why none turned up.
    */
   const publishRun = await findPublishRun({
@@ -339,7 +383,8 @@ export async function awaitRelease({
       sleep,
       notBefore: releaseCreatedAt
     },
-    attempt: 1
+    attempt: 1,
+    rehearsal,
   });
   if (!publishRun.found) {
     print(
@@ -348,8 +393,25 @@ export async function awaitRelease({
     print(`last result: ${publishRun.reason}`);
     return failureExitCode;
   }
-  print(`publish run built from ${publishRun.value
-    .headSha}`);
+  /**
+   The found publish run and its rehearsal flag.
+   */
+  const foundPublishRun = publishRun.value;
+  /**
+   The run and the rehearsal flag it carries.
+   */
+  const {
+    run: foundRun,
+    rehearsal: isRehearsal,
+  } = foundPublishRun;
+  /**
+   Commit and identifier of the publish run.
+   */
+  const {
+    headSha,
+    runId: publishRunId,
+  } = foundRun;
+  print(`publish run built from ${headSha}`);
   /**
    Command that waits for the long checks beside the release too.
    */
@@ -361,20 +423,25 @@ export async function awaitRelease({
       '--repo',
       options.repo
     ]),
+    ...(isRehearsal ? ['--dry-run'] : []),
     '--wait-for-checks',
     options.releaseRunId,
     options.version
   ].join(' ');
+  /**
+   Whether this wait follows the long checks of the publish run.
+   */
+  const waitForChecks = isRehearsal ? (options.noWaitForChecks !== true) : options.waitForChecks;
   return await checkPublishedRun({
     options,
     run: sparing,
     sleep,
-    runId: publishRun.value
-      .runId,
+    runId: publishRunId,
     print,
     // The publish run too: the jobs started again never ran, and they are what the missing crate or archives wait on.
     startAgain: true,
-    waitForChecks: options.waitForChecks,
-    checksWaitCommand
+    waitForChecks,
+    checksWaitCommand,
+    rehearsal: isRehearsal,
   });
 }

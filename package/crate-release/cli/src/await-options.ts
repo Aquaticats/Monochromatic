@@ -56,6 +56,14 @@ export type AwaitOptions = PublishCheckSettings & {
    */
   readonly waitForChecks: boolean;
   /**
+   True to stop a rehearsal wait when its deciding jobs settled, without waiting for its long checks.
+   */
+  readonly noWaitForChecks?: boolean;
+  /**
+   True when the command line names the run as a rehearsal, which is also read from the release run's branch.
+   */
+  readonly rehearsal?: boolean;
+  /**
    What becomes of the crate's older versions on crates.io once this one is out.
    */
   readonly olderVersions: OlderVersionsRule;
@@ -68,6 +76,8 @@ const awaitOptionDefinitions = {
   'root': { type: 'string' },
   'crate': { type: 'string' },
   'wait-for-checks': { type: 'boolean' },
+  'no-wait-for-checks': { type: 'boolean' },
+  'dry-run': { type: 'boolean' },
   ...publishCheckOptionDefinitions,
 } as const;
 
@@ -151,6 +161,22 @@ export async function parseAwaitArguments({
     root
   }));
   /**
+   Whether to wait for the long checks, when the command line names it.
+   */
+  const waitForChecks = switchGiven({
+    raw,
+    name: 'wait-for-checks'
+  });
+  /**
+   Whether the command line asks to leave a rehearsal wait before its long checks end.
+   */
+  const noWaitForChecks = switchGiven({
+    raw,
+    name: 'no-wait-for-checks'
+  });
+  if (waitForChecks && noWaitForChecks)
+    throw new CrateReleaseError('--wait-for-checks and --no-wait-for-checks cannot be combined.');
+  /**
    The repository snapshot whose pin files name the dependents.
    */
   const repositoryFiles = await readRepositoryReleaseFiles({ root: rootPath });
@@ -163,10 +189,12 @@ export async function parseAwaitArguments({
       option: '<version>',
       value: version
     }),
-    waitForChecks: switchGiven({
+    waitForChecks,
+    ...(noWaitForChecks ? { noWaitForChecks: true } : {}),
+    ...(switchGiven({
       raw,
-      name: 'wait-for-checks'
-    }),
+      name: 'dry-run'
+    }) ? { rehearsal: true } : {}),
     ...parsePublishCheckSettings({
       raw,
       entry,

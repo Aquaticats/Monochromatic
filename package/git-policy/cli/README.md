@@ -10846,6 +10846,13 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   A deciding job that failed ends it red at once,
   also while checks run;
   `--wait-for-checks` waits for the long checks too.
+  A rehearsal's publish run is found on its dry-run branch,
+  and starts both checks in the same run too;
+  `native.release.wait` names each check green,
+  red,
+  still going or not run,
+  waits for them by default and ends red when one is red or not run,
+  while `--no-wait-for-checks` stops it at the deciding jobs.
   Each run is read from what it says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,
   a run that failed names the job and the step that did not pass,

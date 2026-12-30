@@ -155,6 +155,7 @@ export type DispatchedRun = {
   readonly status?: string;
   readonly conclusion?: string;
   readonly htmlUrl?: string;
+  readonly headBranch?: string;
 };
 
 /**
@@ -184,6 +185,7 @@ function isListedRun(entry: unknown): entry is {
   readonly status?: string;
   readonly conclusion?: string;
   readonly html_url?: string;
+  readonly head_branch?: string;
 } {
   return isRecord(entry)
     && ((typeof entry.id) === 'number')
@@ -243,6 +245,7 @@ export function parseDispatchedRuns(listing: string): Lookup<DispatchedRuns> {
         ...(entry.status === undefined ? {} : { status: entry.status }),
         ...(entry.conclusion === undefined ? {} : { conclusion: entry.conclusion }),
         ...(entry.html_url === undefined ? {} : { htmlUrl: entry.html_url }),
+        ...(entry.head_branch === undefined ? {} : { headBranch: entry.head_branch }),
       };
     }),
     unreadableEntries: entries.length - readable.length
