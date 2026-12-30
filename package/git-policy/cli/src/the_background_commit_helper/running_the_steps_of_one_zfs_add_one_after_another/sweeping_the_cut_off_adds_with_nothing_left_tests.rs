@@ -924,3 +924,64 @@ fn an_empty_folder_whose_claim_a_living_command_holds_stays_untouched_while_anot
     );
     remove(root.as_path());
 }
+
+/// The note that says how an add ended,
+/// before any command has told it.
+fn plant_an_untold_end(
+    home: &Path,
+    slot: &str,
+) -> String {
+    let said: String = format!("the add of {slot} was rolled back, and no worktree stands there");
+    let done: Attempt = Attempt {
+        state: AttemptState::Done,
+        pid: u32::MAX,
+        seen: String::new(),
+        said: said.clone(),
+        tries: 0,
+    };
+    write_attempt(home, slot, "untold-end-nonce", &done).expect("the note writes");
+    return said;
+}
+
+/// The word that a worktree was not made stays until a command has told it:
+/// alone,
+/// beside records the sweep takes,
+/// and beside a folder that keeps the records.
+#[test]
+fn a_note_of_an_ended_add_nobody_was_told_of_outlasts_the_sweep() {
+    let root: PathBuf = fixture("sweep-cut-off-untold-end");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let alone: &str = "untold-alone";
+    let beside_records: &str = "untold-beside-records";
+    let beside_a_folder: &str = "untold-beside-a-folder";
+    plant_record(home.as_path(), beside_records, ".capture");
+    plant_record(home.as_path(), beside_a_folder, ".capture");
+    let folder: PathBuf = slot_folder_in(root.as_path(), beside_a_folder);
+    std::fs::create_dir_all(folder.as_path()).expect("the slot folder");
+    std::fs::write(folder.join("an-entry"), b"work\n").expect("an entry in the slot folder");
+    let slots: [&str; 3] = [alone, beside_records, beside_a_folder];
+    let said: Vec<String> = slots
+        .iter()
+        .map(|slot| return plant_an_untold_end(home.as_path(), slot))
+        .collect();
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(
+        lines.len(),
+        1,
+        "only the slot with a record goes: {lines:?}"
+    );
+    assert!(lines[0].contains(beside_records), "{lines:?}");
+    assert!(
+        !home.join(format!("{beside_records}.capture")).exists(),
+        "the record beside the note went"
+    );
+    for (slot, words) in slots.iter().zip(said) {
+        let note = read_attempt(home.as_path(), slot, None)
+            .unwrap_or_else(|| panic!("{slot}: the note nobody was told of is gone"));
+        assert_eq!(note.state, AttemptState::Done, "{slot}");
+        assert_eq!(note.said, words, "{slot}");
+    }
+    remove(root.as_path());
+}

@@ -1381,3 +1381,34 @@ fn the_sweep_leaves_the_service_of_another_repository_that_lives_alone() {
     );
     remove(machine.root.as_path());
 }
+
+/// The service that runs the sweep ends no pass by ending itself:
+/// its own worktree can go while it works,
+/// and it stops by itself then.
+#[test]
+fn the_sweep_leaves_the_service_that_runs_it_alone() {
+    let machine: Machine = machine("units-sweep-itself");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
+        .expect("the note of the worktree");
+    machine.a_killed_services_socket_of(instance.as_str());
+    let own: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::path(
+        machine.runtime.join(SOCKET_DIRECTORY).as_path(),
+        instance.as_str(),
+    );
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::write(
+        own.as_path(),
+        i32::try_from(std::process::id()).expect("a process number"),
+    )
+    .expect("the note that names this process");
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert_eq!(outcome.survey.gone, vec![instance.clone()]);
+    assert!(outcome.stopped.is_empty(), "{:?}", outcome.stopped);
+    assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+    assert!(
+        note_path(machine.runtime.as_path(), instance.as_str()).exists() && own.exists(),
+        "its notes stay for the sweep of another service"
+    );
+    remove(machine.root.as_path());
+}

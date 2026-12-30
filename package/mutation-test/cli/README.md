@@ -163,8 +163,10 @@ Every shard container also starts at the lowest disk weight,
 re-exported by `src/host/podman.ts`),
 and no flag raises it:
 a rootless container sits outside the launcher's unit and ignores the launcher's `IOWeight`.
-The runtime image build (`podman build`,
-which has no weight option) is bounded to 4 GiB and 4 CPUs
+The runtime image build runs through the repository's shared image builder (`container-image-build-if-inputs-changed`),
+which mounts the mirror-retrying `pacman` wrapper.
+An image whose content-derived name already exists is used as it is.
+Its `podman build` has no weight option and is bounded to 4 GiB and 4 CPUs
 (`RUNTIME_IMAGE_BUILD_LIMITS` in `src/host/image.ts`).
 
 Test selection:

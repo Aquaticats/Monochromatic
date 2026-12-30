@@ -84,6 +84,17 @@ const CONTAINER_IGNOREFILE = RUNTIME_IMAGE_CONTAINER_IGNOREFILE;
  */
 const TAG_HEX_LENGTH = 12;
 
+/**
+ Path of the repository's shared image builder program relative to the repository root.
+ */
+const SHARED_IMAGE_BUILDER_PATH = 'package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts';
+
+/**
+ Build temporary directory on tmpfs, so Buildah's build-context overlay mounts on a guest whose root is overlayfs
+ (doc/troubleshooting/podman-build-context-overlay-mount-fails-on-an-overlay-root.md).
+ */
+const RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY = '/dev/shm';
+
 //endregion Image constants
 
 //region Content hashing
@@ -261,7 +272,11 @@ async function imageExists(reference: string,): Promise<boolean> {
 //region Build arguments
 
 /**
- Arguments after `podman` that build the runtime image.
+ Arguments the repository's shared image builder receives to build the runtime image.
+
+The staged context already applies `containerignore`, so the builder needs no separate ignore file. The base image is
+only the `CACHYOS_IMAGE` build argument: naming it as a local base image would digest the base image's id, which changes
+when a first build pulls the remote base image and would make the second unchanged build rebuild.
 
  @param contextDirectory - absolute path of the staged build context
 
@@ -269,7 +284,7 @@ async function imageExists(reference: string,): Promise<boolean> {
 
  @param reference - content-derived tag of the image
 
- @returns `build` with its memory and CFS bound ahead of the build arguments
+ @returns shared image builder arguments with the memory and CFS bounds
 
  @example
  ```ts
@@ -286,24 +301,42 @@ export function runtimeImageBuildArguments({
   readonly reference: string;
 },): readonly string[] {
   return [
-    'build',
-    ...imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
-    '--build-arg',
-    `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
-    '--file',
+    '--image',
+    reference,
+    '--containerfile',
     join(
       contextDirectory,
       CONTAINERFILE,
     ),
-    '--ignorefile',
-    join(
-      contextDirectory,
-      CONTAINER_IGNOREFILE,
-    ),
-    '--tag',
-    reference,
+    '--context',
     contextDirectory,
+    ...imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,)
+      .map(function asBoundingFlag(flag,): string {
+        return `--bounding-flag=${flag}`;
+      },),
+    '--',
+    '--build-arg',
+    `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
   ];
+}
+
+/**
+ Environment the shared image builder runs with, so its `podman build` scaffolding stays on tmpfs.
+
+ @param environment - the caller's environment
+
+ @returns the caller's environment with `TMPDIR` on tmpfs
+
+ @example
+ ```ts
+ const environment = runtimeImageBuildEnvironment(process.env);
+ ```
+ */
+export function runtimeImageBuildEnvironment(environment: ForeignBorrowed<NodeJS.ProcessEnv>,): NodeJS.ProcessEnv {
+  return {
+    ...environment,
+    TMPDIR: RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY,
+  };
 }
 
 //endregion Build arguments
@@ -368,8 +401,12 @@ export async function ensureRuntimeImage(options: {
    */
   await using context = await createRuntimeImageContext({ repoRoot: options.repoRoot, },);
   await spawn(
-    'podman',
+    process.execPath,
     [
+      join(
+        options.repoRoot,
+        SHARED_IMAGE_BUILDER_PATH,
+      ),
       ...runtimeImageBuildArguments({
         contextDirectory: context.path,
         baseImage: base.image,
@@ -377,6 +414,8 @@ export async function ensureRuntimeImage(options: {
       },),
     ],
     {
+      cwd: options.repoRoot,
+      env: runtimeImageBuildEnvironment(process.env,),
       stdout: 'inherit',
       stderr: 'inherit',
     },
