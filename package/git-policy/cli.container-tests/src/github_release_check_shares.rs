@@ -227,7 +227,11 @@ pub fn check_gate_shares(
             let Some((status, name)) = nextest_result_row_of(text) else {
                 continue;
             };
-            ran_by.entry(name.clone()).or_default().push(index);
+            // A passed test is printed again beside its output after the summary, and that is no second run.
+            let shares_of_the_test: &mut Vec<usize> = ran_by.entry(name.clone()).or_default();
+            if shares_of_the_test.last() != Some(&index) {
+                shares_of_the_test.push(index);
+            }
             if status != "PASS" {
                 share_failed.insert(name.clone());
                 let key: String = format!("{status} {name}");

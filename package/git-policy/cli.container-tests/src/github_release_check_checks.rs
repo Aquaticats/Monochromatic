@@ -30,11 +30,13 @@ use std::path::Path;
 pub const CHECK_PART_ARTIFACT_PREFIX: &str = "checks-part-";
 /// Name of the checks log file in one part artifact.
 pub const CHECK_LOG_FILE_NAME: &str = "rented-checks.log";
-/// The tasks each of the two checks parts runs,
-/// balanced by the measured time each check took in run 52660180820.
+/// The tasks each checks part runs,
+/// balanced by the times of run 52687286660:
+/// the three packages of the first two parts compiled beside each other on one machine took 26 minutes,
+/// and the last part took 11.
 pub const CHECKS_TASK_PARTS: &[&[&str]] = &[
+    &["//package/git-policy/cli.container-tests:test"],
     &[
-        "//package/git-policy/cli.container-tests:test",
         "//package/git-policy/cli.mutation:test",
         "//package/git-policy/cli.fuzz:lint.types",
     ],
@@ -63,7 +65,8 @@ pub fn checks_tasks_of_part(
         return Ok(CHECKS_TASK_PARTS[part - 1].to_vec());
     }
     return Err(format!(
-        "checks part {part} of {part_count} is not known: name part 1 of 2, or part 1 of 1"
+        "checks part {part} of {part_count} is not known: name a part of {}, or part 1 of 1",
+        CHECKS_TASK_PARTS.len()
     ));
 }
 

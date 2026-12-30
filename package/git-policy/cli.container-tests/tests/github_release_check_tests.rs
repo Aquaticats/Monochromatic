@@ -617,6 +617,29 @@ fn release_check_missing_test_in_union_is_named_red() {
     );
 }
 
+/// The runner prints each passed test again beside its output once the summary is out.
+#[test]
+fn release_check_a_passed_test_printed_again_with_its_output_counts_once() {
+    let scratch = scratch_dir("shares-printed-again-");
+    let list: [&str; 2] = ["module::one", "module::two"];
+    let again: &str = "1798363005         PASS [   0.010s] (  1/1) monochromatic-git-policy-cli module::one\n1798363005     test module::one ... ok\n";
+    write_share(
+        scratch.path(),
+        1,
+        share_gate_log(&["module::one"], again, 0).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_gate_log(&["module::two"], "", 0).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 0, "{:?}", checked.problems);
+}
+
 #[test]
 fn release_check_test_in_two_shares_is_named_red() {
     let scratch = scratch_dir("shares-twice-");
@@ -1092,6 +1115,24 @@ fn release_check_checks_parts_cover_each_recorded_check_once() {
     assert!(checks_tasks_of_part(3, 2).is_err());
 }
 
+/// The workflow starts one machine for each part,
+/// and both its commands name the same count.
+#[test]
+fn release_check_the_workflow_starts_every_checks_part() {
+    let workflow: String = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../.github/workflows/git-wrapper-release-check.yml"),
+    )
+    .expect("the workflow of the release check");
+    let parts: Vec<String> = (1..=CHECKS_TASK_PARTS.len())
+        .map(|part| return part.to_string())
+        .collect();
+    assert!(workflow.contains(format!("part: [{}]", parts.join(", ")).as_str()));
+    let counted: String = format!("--part-count {}", CHECKS_TASK_PARTS.len());
+    assert_eq!(workflow.matches("--part-count ").count(), 2);
+    assert_eq!(workflow.matches(counted.as_str()).count(), 2);
+}
+
 /// What:
 ///  one checks part's script starts and requires only that part's tasks.
 /// Why:
@@ -1114,8 +1155,10 @@ fn release_check_checks_part_script_runs_only_its_part() {
             "missing mark check for {name}"
         );
     }
-    for task in CHECKS_TASK_PARTS[1] {
-        assert!(!script.contains(task), "other part's task {task} ran here");
+    for part in &CHECKS_TASK_PARTS[1..] {
+        for task in *part {
+            assert!(!script.contains(task), "other part's task {task} ran here");
+        }
     }
     assert!(script.contains("CHECKS-COMMIT:"));
     assert!(script.contains("'deadbeef'"));
