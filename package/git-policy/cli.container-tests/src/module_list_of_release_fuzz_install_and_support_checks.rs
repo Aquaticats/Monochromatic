@@ -16,6 +16,18 @@
 #[path = "release_host_command_arguments.rs"]
 pub mod release_host_command_arguments;
 
+/// The source files root's modes reach and the other crates they name.
+#[path = "root_part_changed_source_tree.rs"]
+pub mod root_part_changed_source_tree;
+
+/// The Git and archive reads the root-part release question makes.
+#[path = "root_part_changed_git.rs"]
+pub mod root_part_changed_git;
+
+/// The answer to the root-part release question and its printed lines.
+#[path = "root_part_changed_report.rs"]
+pub mod root_part_changed_report;
+
 /// The two refusal classes and the stable TypeScript error names.
 #[path = "release_smoke_error.rs"]
 pub mod release_smoke_error;
