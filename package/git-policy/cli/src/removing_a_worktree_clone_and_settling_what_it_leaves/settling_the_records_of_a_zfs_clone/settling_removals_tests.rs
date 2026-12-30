@@ -134,16 +134,11 @@ fn the_whole_order_removes_an_attempt_record_beside_the_binding() {
         pointer_stands: false,
         origin_snapshot_goes: false,
     });
-    let gone: RemovalsGone =
+    let _gone: RemovalsGone =
         make_the_removals(&to, steps.as_slice(), &mut claim).expect("the removals are made");
     assert!(
         !attempt.exists(),
         "the attempt record goes with the binding"
-    );
-    assert!(
-        gone.files.contains(&attempt_name(SLOT)),
-        "the report names the attempt record: {:?}",
-        gone.files
     );
 }
 

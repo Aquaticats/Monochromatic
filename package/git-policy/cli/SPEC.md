@@ -7509,6 +7509,12 @@ Before those tries it sweeps every cut-off add record of the repository whose cl
 whose Git registration stands not,
 whose slot shows no mount and no folder,
 and whose slot claim no living command holds:
+a slot whose only record is its `<slot>.attempt` note counts as such a record too,
+an ask of a command that ended with no binding,
+clone,
+snapshot,
+registration,
+mount or folder behind it;
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
 so `doctor` tells the slot apart from a folder a person deleted by hand;

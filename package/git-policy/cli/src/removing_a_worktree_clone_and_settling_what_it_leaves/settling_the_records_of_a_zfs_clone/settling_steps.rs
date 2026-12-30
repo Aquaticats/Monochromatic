@@ -9,7 +9,7 @@
 //!  then the registration,
 //!  then the plan,
 //!  then the two inventories,
-//!  then the binding,
+//!  then the binding and the attempt note beside it,
 //!  then the claim.
 //!  Where this run ends the origin snapshot,
 //!  that comes after the registration and before every record,
@@ -61,7 +61,8 @@ pub enum SettlingStep {
     /// `<slot>.clone-inventory`.
     TheCloneInventory,
     /// `<slot>.binding`,
-    /// the last witness.
+    /// the last witness,
+    /// and the attempt note beside it.
     TheBinding,
     /// The slot's claim,
     /// released after every record went.

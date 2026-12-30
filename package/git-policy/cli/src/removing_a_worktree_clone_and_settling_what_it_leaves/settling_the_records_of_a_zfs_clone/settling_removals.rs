@@ -25,6 +25,18 @@
 //! ```
 
 use crate::converting_the_main_checkout::single_owner_claim::OwnerClaim;
+/// Import the name of one slot's attempt record.
+/// What:
+///  `attempt_name` builds the file name of a slot's note about what its try or asking command came to.
+/// Why:
+///  A rollback or a removal takes that note with the binding,
+///  so no note of an ended add outlives every record of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { attemptName } from './unfinished-add-record-names';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_words::{
     LockStanding,
@@ -457,6 +469,17 @@ pub fn make_the_removals(
                     crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home.as_path(), to.slot);
                 }
                 gone.files.push(name);
+                // What: `matches!` answers whether this is the binding step.
+                // Why:  the attempt note stands beside the binding and goes with it,
+                //  after the binding is proved gone and before the claim is released.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (step === 'the-binding') { remove(join(home, attemptName(slot))); }
+                // ```
+                if matches!(step, SettlingStep::TheBinding) {
+                    remove_and_prove(home.join(attempt_name(to.slot)).as_path())?;
+                }
             }
             SettlingStep::TheOriginSnapshot => {
                 // The commit service's question, asked at the moment of the destroy.
