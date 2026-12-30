@@ -14,6 +14,9 @@
  the steps that exist for it alone. Each job's own setup is counted once, in
  {@link HEAVY_LINUX_SETUP_MILLISECONDS}.
 
+ Measured on 2026-12-30 in run 52862258670 of `push-checks.yml`,
+ the `expensive-unit-tests` step ran in 93 s.
+
  @module
  */
 
@@ -37,7 +40,7 @@ export const HEAVY_LINUX_CHECK_MILLISECONDS: Readonly<Record<string, number>> = 
   'build-p-map': 2_000,
   'build-toml-edit-core': 2_000,
   'cargo-shadow-suite': 333_000,
-  'expensive-unit-tests': 90_000,
+  'expensive-unit-tests': 93_000,
   'logger-fuzz': 44_000,
   'rust-frozen-lockfile': 45_000,
   'toml-edit-fuzz': 111_000,
