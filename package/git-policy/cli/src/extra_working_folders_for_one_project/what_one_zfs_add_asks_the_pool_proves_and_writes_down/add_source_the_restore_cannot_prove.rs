@@ -90,6 +90,25 @@ thread_local! {
 /// function reasonsTheRestoreCannotProve(source): string[]; // throws when a question cannot be asked
 /// ```
 pub fn reasons_the_restore_cannot_prove(source: &SnapshotSource) -> Result<Vec<String>, String> {
+    return reasons_the_restore_cannot_prove_when(source, false);
+}
+
+/// What:
+///  `reasons_the_restore_cannot_prove` told whether the source's tracked proof passed.
+/// Why:
+///  A passed tracked proof already compared every index entry with its file's type and stat data,
+///  so asking whether a tracked path holds a directory would be the same walk a second time.
+///  Every other source asks that question exactly as before,
+///  and the reasons stay in the same order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reasonsTheRestoreCannotProveWhen(source: SnapshotSource, trackedProofPassed: boolean): string[]
+/// ```
+pub(crate) fn reasons_the_restore_cannot_prove_when(
+    source: &SnapshotSource,
+    tracked_proof_passed: bool,
+) -> Result<Vec<String>, String> {
     let mut reasons: Vec<String> = Vec::new();
     // What: `let Some(changes) = ... else` takes the status listing out of the source, and leaves where there is none.
     // Why:  only a source with uncommitted changes has one, and only such a source is restored.
@@ -101,7 +120,8 @@ pub fn reasons_the_restore_cannot_prove(source: &SnapshotSource) -> Result<Vec<S
     let Some(changes) = source.dirty.as_ref() else {
         return Ok(reasons);
     };
-    if let Some(path) = a_directory_where_the_index_records_a_file(source)? {
+    if !tracked_proof_passed && let Some(path) = a_directory_where_the_index_records_a_file(source)?
+    {
         reasons.push(format!("{} is a directory where the index records a file, so the restored worktree could not equal Git's own checkout", shown(path.as_slice())));
     }
     let mut kept: Vec<String> =

@@ -56,7 +56,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::{
     SnapshotSource,
     snapshot_blocker,
-    source_or_dirty,
+    source_or_dirty_with_tracked_proof,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
@@ -128,8 +128,8 @@ pub(crate) fn preflight_the_add(
     //  "The restore").
     //  This replaces the interim of 2026-11-19 (issue 6452), which sent such an add
     //  to rung 3 until this step landed.
-    let source: SnapshotSource =
-        match source_or_dirty(context, &identity) {
+    let (source, tracked_proof_passed): (SnapshotSource, bool) =
+        match source_or_dirty_with_tracked_proof(context, &identity) {
             Ok(found) => found,
             // What: an open merge makes the route decline to the ladder, which finishes the add with Git's own checkout.
             // Why:  the clone would carry the open merge's state, and the fill's restore does not prove a source whose index has unmerged entries.
@@ -189,7 +189,10 @@ pub(crate) fn preflight_the_add(
     //  The checks above come first so every refusal a person can act on keeps its
     //  sentence;
     //  the device is opened after this, so a declined add asks it nothing.
-    match super::add_source_the_restore_cannot_prove::reasons_the_restore_cannot_prove(&source) {
+    match super::add_source_the_restore_cannot_prove::reasons_the_restore_cannot_prove_when(
+        &source,
+        tracked_proof_passed,
+    ) {
         Ok(reasons) if reasons.is_empty() => {}
         Ok(reasons) => {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("addPreflight", format!("the route declines a source its own restore cannot prove ({} reasons, the first {:?})", reasons.len(), reasons.first()).as_str());
