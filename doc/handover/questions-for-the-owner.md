@@ -30,6 +30,38 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May the number of file watches for containers be set back to normal
+
+Written on 2026-12-30.
+Not urgent.
+
+Since 2026-12-28 no program in a Podman container on this computer can watch files for changes.
+A trial of the music player set the number of watches to 0,
+and all containers share that number
+([what happened](../troubleshooting/rootless-podman-containers-share-the-limits-in-proc-sys-user.md)).
+Programs outside containers are not touched.
+It waits for the owner because it is a setting of the running system.
+
+The choices,
+best first:
+
+- Set it back now (recommended):
+  `podman unshare sh -c 'echo 2147483647 > /proc/sys/user/max_inotify_watches'`.
+  For it:
+  containers see changes again at once,
+  and the number is the one every new namespace starts with.
+  Against it:
+  nothing known.
+- Leave it until the next restart,
+  which sets it back by itself.
+  For it:
+  nobody does anything.
+  Against it:
+  until then a test or a recording that watches files in a container fails here or shows wrong results.
+
+Setting it back ranks first because it takes a second and ends wrong results;
+waiting gains nothing.
+
 ## May the new version of the library sqlstate be used, although it names another source than before
 
 Written on 2026-12-30.
