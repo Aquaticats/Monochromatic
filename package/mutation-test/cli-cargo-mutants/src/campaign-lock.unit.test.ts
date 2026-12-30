@@ -130,11 +130,18 @@ await describe({
           prefix: campaignClaimPrefix,
         });
         expect(holder.line).toBe('held');
-        const started = Date.now();
         const second = await attempt(directory.path);
         expect(second.lock).toEqual([]);
         expect(second.reason).toContain(`process ${String(holder.pid)}`);
-        expect(Date.now() - started).toBeLessThan(5_000);
+        // The refusal came back while the holder still owns the claim, so it did not wait for the holder to give it back.
+        expect(await liveOwnerOf({
+          directory: directory.path,
+          prefix: campaignClaimPrefix,
+        })).toEqual({
+          pid: holder.pid,
+          path: join(directory.path, `${campaignClaimPrefix}.1`),
+        });
+        expect(await claimFiles(directory.path)).toEqual([`${campaignClaimPrefix}.1`]);
       },
     }),
     it({
