@@ -179,3 +179,82 @@ fn ensure_cases_match_the_fixture() {
         );
     }
 }
+
+#[test]
+fn building_a_base_mounts_the_shared_pacman_mirror_retry_wrapper() {
+    let fixture: Value = test_base_fixture();
+    let (image_id, cachyos_image, limits) = fixed_values(&fixture);
+    let mirror = make_mirror("build-mounts-wrapper", "fixture", false);
+    let responses = vec![
+        ScriptedResponse {
+            status: Some(1),
+            signal: None,
+            stdout: String::new(),
+            stderr: String::from("missing\n"),
+        },
+        exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
+        exit_response(0, "", ""),
+        exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
+    ];
+    let layer = ScriptedTestBaseLayers::new(responses, mirror.scratch.path().to_path_buf());
+    let source = PulledCachyos {
+        cachyos_image: cachyos_image.clone(),
+        cachyos_image_id: image_id.clone(),
+    };
+    let mut warn = |_line: &str| {};
+    let result: Result<TestBase, TestBaseError> =
+        ensure_test_base(&limits, Some(&source), &mirror.locations, &layer, &mut warn);
+    let base: TestBase = match result {
+        Ok(value) => value,
+        Err(error) => panic!("ensure_test_base refused: {error}"),
+    };
+    assert_eq!(base.id, image_id, "the built image ID is handed on");
+    let records = layer.records.borrow();
+    let contexts = layer.context_paths.borrow();
+    assert_eq!(contexts.len(), 1, "one build context is made");
+    let context_path: &String = &contexts[0];
+    let wrapper_program = mirror
+        .locations
+        .repository_root
+        .join("package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts");
+    assert_eq!(
+        records.len(),
+        4,
+        "inspect, wrapper write, build and inspect run"
+    );
+    assert_eq!(
+        records[1].program, "node",
+        "the shared wrapper program runs"
+    );
+    assert_eq!(
+        records[1].args,
+        vec![
+            wrapper_program.to_string_lossy().into_owned(),
+            String::from("--directory"),
+            context_path.clone(),
+        ],
+        "the wrapper program writes into the build context"
+    );
+    let build_arguments: &Vec<String> = &records[2].args;
+    let volume_index: usize = build_arguments
+        .iter()
+        .position(|word| return word == "--volume")
+        .expect("the build carries a --volume flag");
+    assert_eq!(
+        build_arguments.get(volume_index + 1),
+        Some(&format!("{context_path}/pacman:/usr/local/bin/pacman:ro")),
+        "the build mounts the wrapper over /usr/local/bin/pacman read-only"
+    );
+    let tag_index: usize = build_arguments
+        .iter()
+        .position(|word| return word == "--tag")
+        .expect("the build carries a tag");
+    assert!(
+        volume_index < tag_index,
+        "the mount stands before the tag argument"
+    );
+    assert!(
+        layer.responses.borrow().is_empty(),
+        "every scripted response is consumed"
+    );
+}
