@@ -194,7 +194,9 @@ by the coordinating session's script `sum-memory-by-program-from-the-activity-lo
   132 processes recorded in the interval:
   resident 4772 MiB,
   swapped 2157 MiB.
-- A build script:
+- A build script,
+  the scanner's `build.rs`,
+  removed on 2026-12-30:
   resident 2912 MiB,
   swapped 0 MiB.
 - `helium`,
@@ -1739,7 +1741,9 @@ put the largest `rustc` of a round at the wrapper crate's test harness (`--test 
 the same unit in check mode peaked at 4084 to 4192 MiB,
 clippy's at 4295 to 4379 MiB,
 the crate without its tests in check mode at 1621 to 1657 MiB,
-and the `forbidden-strings` build script's run at 3756 MiB in every worktree where its output is not fresh.
+and,
+before the `forbidden-strings` build script was removed on 2026-12-30,
+its run at 3756 MiB in every worktree where its output was not fresh.
 From the Cargo,
 rustc and sccache sources it read,
 it inferred that `sccache` refuses a test unit (no crate type)

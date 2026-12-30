@@ -144,28 +144,28 @@ pub mod fuzz_api;
 pub const BUILTIN_RULES: &str = include_str!("../data/builtin-rules.txt");
 
 /// The builtin baseline precompiled into a serialized `RegexSet`,
-///  embedded at build time.
+///  committed beside the rule text and embedded into the binary.
 ///
 /// What:
-///      `include_bytes!(concat!(env!("OUT_DIR"), "/builtin-rules-precompiled.bin"))`
-///           bakes the byte blob `build.rs` produced from `data/builtin-rules.txt` into the binary.
+///      `include_bytes!("../data/builtin-rules-precompiled.bin")`
+///           bakes the committed byte blob compiled from `data/builtin-rules.txt` into the binary.
 ///  `&[u8]` is a read-only view of those bytes;
 ///  the runtime loader hands them to `load_precompiled`,
 ///  which the engine's validating `from_bytes` decodes without recompiling.
 /// Why:
 ///       Compiling the full baseline at startup is not viable (the migration measured tens of seconds),
-///  so the baseline is compiled once at build time
+///  so the baseline is compiled once by the package's generator
 ///           and only decoded at runtime.
 ///  Mutable runtime rules use their separate content-addressed per-user cache with text fallback.
 /// Gotcha:
-///    The blob is regenerated whenever `data/builtin-rules.txt` or the
-///           shared frx parser sources change (`build.rs` `rerun-if-changed`);
-///  editing the baseline file changes nothing until the crate is rebuilt.
+///    The blob is regenerated from `data/builtin-rules.txt` by
+///           `pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.precompiled`;
+///  the package's `builtin_precompiled` test fails when it is stale.
 pub const BUILTIN_PRECOMPILED: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/builtin-rules-precompiled.bin"));
+    include_bytes!("../data/builtin-rules-precompiled.bin");
 
 /// The builtin baseline's rule-name sidecar,
-///  embedded at build time.
+///  committed beside the rule text and embedded into the binary.
 ///
 /// One line per baseline rule,
 ///  in compiled order:
@@ -174,7 +174,7 @@ pub const BUILTIN_PRECOMPILED: &[u8] =
 ///  The loader pairs it with `BUILTIN_PRECOMPILED` so a baseline finding renders as
 /// `rule=<name>` instead of a drifting numeric index;
 ///  a count mismatch against the decoded set fails the load closed.
-pub const BUILTIN_NAMES: &str = include_str!(concat!(env!("OUT_DIR"), "/builtin-rules-names.txt"));
+pub const BUILTIN_NAMES: &str = include_str!("../data/builtin-rules-names.txt");
 
 /// Re-exports the forbidden-regex rule compiler's public surface.
 // What:     `pub use rule::frx::{...}` lifts the engine's rule-compiler entry

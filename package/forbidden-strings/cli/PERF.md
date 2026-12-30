@@ -1249,7 +1249,7 @@ Both subsets map their local ids back to original runtime rule ids before findin
 A valid runtime cache artifact reloads this matcher without recompiling rule text.
 
 The builtin baseline is embedded as a precompiled `RegexSet`
-(`to_bytes` at build time,
+(`to_bytes` by the package's `generate.precompiled` target,
 `from_bytes` at load) and appended after the runtime set under `--builtin-rules`,
 with its own rule-id offset and name sidecar.
 
@@ -1423,7 +1423,7 @@ Switching engines would require either dropping support
 for these rule shapes or maintaining two parsers and routing rules between them.
 
 The engine already serializes its compiled sets with `to_bytes` and reloads them with `from_bytes`;
-the embedded baseline is precompiled that way at build time,
+the embedded baseline is precompiled that way by the package's generator,
 and the runtime cache stores the compiled runtime matcher artifact.
 
 ## Comparison with betterleaks v1.1.2
