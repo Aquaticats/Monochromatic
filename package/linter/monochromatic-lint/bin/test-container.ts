@@ -301,19 +301,32 @@ async function buildAndRun({
    What the image build left behind.
    */
   const build = await runCaptured({
-    program: 'podman',
+    program: process.execPath,
     args: [
-      'build',
+      // The shared builder mounts a `pacman` that tries another mirror when one lacks a file.
+      resolve(
+        source,
+        '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts',
+      ),
+      '--image',
+      testImage,
+      '--containerfile',
+      join(
+        context,
+        'Containerfile',
+      ),
+      '--context',
+      context,
+      // The builder compares build arguments only, and the sources come from the context: podman's layer cache decides.
+      '--force',
+      '--bounding-flag=--memory=2g',
+      '--bounding-flag=--cpu-period=100000',
+      '--bounding-flag=--cpu-quota=200000',
+      '--',
       // The package manager step that installs the Rust toolchain reads the network on a cold layer cache; every
       // step after it copies files, and the run itself stays `--network=none`.
       '--pull=never',
       ...base.buildArguments,
-      '--memory=2g',
-      '--cpu-period=100000',
-      '--cpu-quota=200000',
-      '--tag',
-      testImage,
-      context,
     ],
     capture: false,
   });
