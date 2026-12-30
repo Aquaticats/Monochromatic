@@ -65,6 +65,35 @@ env:
   SUITE_REPEAT: ${{ inputs.suite-repeat || '' }}
 
 jobs:
+  select:
+    name: select the test programs this run needs
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      library: ${{ steps.choose.outputs.library }}
+      present: ${{ steps.choose.outputs.present }}
+    steps:
+      - name: Choose the present and library programs from the suite-only word
+        id: choose
+        env:
+          SUITE_ONLY: ${{ inputs.suite-only || '' }}
+        run: |
+          library=false
+          present=false
+          if [ -z "$SUITE_ONLY" ]; then
+            library=true
+            present=true
+          else
+            case "$SUITE_ONLY" in
+              *the_removal_lineage_guest_arms*|*the_removal_resume_guest_arms*|*the_removal_destruction_guest_arms*|*the_removal_completion_guest_arms*|*the_cancel_command_guest_arms*|*the_removal_finish_pass_guest_arms*|*the_propagation_guest_arm_tests*|*the_deferred_origin_guest_arms*|*the_forced_act_guest_arm_tests*|*the_forced_act_guest_arm_release_tests*|*snapshot_batch_arm_one_request_destroys_the_whole_set*|*snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled*|*snapshot_batch_arm_a_budget_splits_the_set_across_requests*)
+                library=true ;;
+              *)
+                present=true ;;
+            esac
+          fi
+          printf 'library=%s\npresent=%s\n' "$library" "$present" >> "$GITHUB_OUTPUT"
+
   module:
     name: build the guest OpenZFS module once
     if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
@@ -115,7 +144,8 @@ jobs:
 
   build:
     name: build the ZFS add tests archive
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || !(contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') || contains(inputs.suite-only || '', 'the_cancel_command_guest_arms') || contains(inputs.suite-only || '', 'the_removal_finish_pass_guest_arms'))) }}
+    needs: [select]
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.present == 'true' }}
     runs-on: ubuntu-latest
     # The build job took 11.3 minutes in run 52259374014; 30 minutes leaves room for a cold runner and the nextest cache.
     timeout-minutes: 30
@@ -181,7 +211,8 @@ jobs:
 
   library-build:
     name: build the ZFS library removal tests archive
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') || contains(inputs.suite-only || '', 'the_cancel_command_guest_arms') || contains(inputs.suite-only || '', 'the_removal_finish_pass_guest_arms')) }}
+    needs: [select]
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.library == 'true' }}
     runs-on: ubuntu-latest
     # The library build compiles the lib test program alone beside the present build; 30 minutes matches the present job.
     timeout-minutes: 30
@@ -319,8 +350,8 @@ jobs:
 
   library-share:
     name: share (${{ matrix.module }} ${{ matrix.index }})
-    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && ((inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') || contains(inputs.suite-only || '', 'the_cancel_command_guest_arms') || contains(inputs.suite-only || '', 'the_removal_finish_pass_guest_arms')) }}
-    needs: [library-build, module]
+    if: ${{ inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' && needs.select.outputs.library == 'true' }}
+    needs: [library-build, module, select]
     strategy:
       fail-fast: false
       matrix:
@@ -360,6 +391,15 @@ jobs:
           name: zfs-add-tests-library-build
           path: ${{ runner.temp }}/library-tests-build
 
+      # `the_forced_act_guest_arm_tests` starts a service unit through root's own user manager. A runner starts its job
+      # with no login session, so nothing listens on /run/user/0/bus until the manager lingers (run 52660372227).
+      - name: Give root a lingering user manager
+        run: |
+          systemctl --version | head -1
+          sudo loginctl enable-linger root
+          sudo systemctl start user@0.service
+          sudo test -S /run/user/0/bus
+
       - name: Run the removal-lineage library share on this machine
         id: share
         env:
@@ -388,7 +428,7 @@ jobs:
 
   check:
     name: check every share and test
-    needs: [build, library-build, shares, library-share]
+    needs: [select, build, library-build, shares, library-share]
     if: ${{ always() && inputs.suite-only != 'orders_a_real_boot' && inputs.suite-only != 'shutdown' }}
     runs-on: ubuntu-latest
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
@@ -407,14 +447,14 @@ jobs:
           install-dependencies: 'false'
 
       - name: Download the archive, its list and its plan
-        if: ${{ (inputs.suite-only || '') == '' || !(contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') || contains(inputs.suite-only || '', 'the_cancel_command_guest_arms') || contains(inputs.suite-only || '', 'the_removal_finish_pass_guest_arms')) }}
+        if: ${{ needs.select.outputs.present == 'true' }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: zfs-add-tests-build
           path: ${{ runner.temp }}/add-tests-build
 
       - name: Download the library archive, its list and its plan
-        if: ${{ (inputs.suite-only || '') == '' || contains(inputs.suite-only || '', 'the_removal_lineage_guest_arms') || contains(inputs.suite-only || '', 'the_removal_resume_guest_arms') || contains(inputs.suite-only || '', 'the_removal_destruction_guest_arms') || contains(inputs.suite-only || '', 'the_removal_completion_guest_arms') || contains(inputs.suite-only || '', 'the_cancel_command_guest_arms') || contains(inputs.suite-only || '', 'the_removal_finish_pass_guest_arms') }}
+        if: ${{ needs.select.outputs.library == 'true' }}
         continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
