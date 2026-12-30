@@ -36,17 +36,102 @@ const YAML_FILES = [
 ] as const;
 
 /**
- A version written out as numbers separated by dots.
+ Whether a character is an ASCII digit.
 
- The lookarounds keep a piece of a longer address, such as an action version comment's `v4.2.2`, from matching only its
- tail differently; a match is reported only on a line that also names nextest.
+ @param character - One character, or nothing past the line's end
+
+ @returns whether it is a digit
+
+ @example
+ ```ts
+ isDigit('7'); // true
+ ```
  */
-const WRITTEN_VERSION = /(?<![\d.])\d+\.\d+\.\d+(?![\d.])/u;
+function isDigit(character: string,): boolean {
+  return (character >= '0') && (character <= '9');
+}
 
 /**
- A SHA-256 digest written out in hexadecimal.
+ Whether a character is an ASCII hexadecimal digit.
+
+ @param character - One character, or nothing past the line's end
+
+ @returns whether it is a hexadecimal digit
+
+ @example
+ ```ts
+ isHexDigit('f'); // true
+ ```
  */
-const WRITTEN_DIGEST = /\b[0-9a-f]{64}\b/iu;
+function isHexDigit(character: string,): boolean {
+  return isDigit(character,)
+    || (((character >= 'a') && (character <= 'f')) || ((character >= 'A') && (character <= 'F')));
+}
+
+/**
+ Whether a line writes a version out as at least three dot-separated number groups.
+
+ @param line - One line of a workflow or action
+
+ @returns whether it holds such a version
+
+ @example
+ ```ts
+ hasWrittenVersion("NEXTEST_VERSION: '1.2.3'"); // true
+ ```
+ */
+function hasWrittenVersion(line: string,): boolean {
+  for (let index = 0; index < line.length; index += 1) {
+    if (!isDigit(line.charAt(index,),)) continue;
+    if ((index > 0) && (isDigit(line.charAt(index - 1,),) || (line.charAt(index - 1,) === '.'))) continue;
+    let cursor = index;
+    let groups = 0;
+    let valid = true;
+    while (cursor < line.length) {
+      const start = cursor;
+      while (isDigit(line.charAt(cursor,),)) cursor += 1;
+      if (cursor === start) {
+        valid = false;
+        break;
+      }
+      groups += 1;
+      if (line.charAt(cursor,) === '.') {
+        cursor += 1;
+        continue;
+      }
+      break;
+    }
+    if (valid && (groups >= 3) && (
+      (cursor >= line.length) || ((!isDigit(line.charAt(cursor,),)) && (line.charAt(cursor,) !== '.'))
+    )) return true;
+    index = cursor;
+  }
+  return false;
+}
+
+/**
+ Whether a line writes a SHA-256 digest out as exactly 64 hexadecimal characters.
+
+ @param line - One line of a workflow or action
+
+ @returns whether it holds such a digest
+
+ @example
+ ```ts
+ hasWrittenDigest(`${'0'.repeat(64)}`); // true
+ ```
+ */
+function hasWrittenDigest(line: string,): boolean {
+  return `${line}\n`.split('',)
+    .reduce(function scan(
+      state: { readonly run: number; readonly found: boolean; },
+      character: string,
+    ): { readonly run: number; readonly found: boolean; } {
+      if (isHexDigit(character,)) return { run: state.run + 1, found: state.found, };
+      return { run: 0, found: state.found || (state.run === 64), };
+    }, { run: 0, found: false, },)
+    .found;
+}
 
 /**
  The lines of one workflow or action that name a cargo-nextest version or checksum by hand.
@@ -71,8 +156,9 @@ function handNamedNextestOf({
 },): readonly string[] {
   return text.split('\n',)
     .flatMap(function offendingLine(line: string, index: number,): readonly string[] {
-      if (!/nextest/iu.test(line,)) return [];
-      if (!(WRITTEN_VERSION.test(line,) || WRITTEN_DIGEST.test(line,))) return [];
+      if (!line.toLowerCase()
+        .includes('nextest',)) return [];
+      if (!(hasWrittenVersion(line,) || hasWrittenDigest(line,))) return [];
       return [`${path}:${String(index + 1,)}: ${line.trim()}`,];
     },);
 }
