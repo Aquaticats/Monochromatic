@@ -597,7 +597,7 @@ fn the_stage_untracked_and_ignored_listings_are_asked_at_the_same_time() {
         root.as_path(),
         "git-holding-untracked-stage-listing",
         format!(
-            "#!/bin/sh\no=0\ni=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\nelif [ \"$o\" = 1 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
+            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
             ignored = ignored_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
@@ -651,7 +651,7 @@ fn a_failed_ignored_stage_listing_does_not_replace_the_failed_untracked_one() {
         root.as_path(),
         "git-refusing-both-stage-listings",
         format!(
-            "#!/bin/sh\no=0\ni=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\n  printf 'untracked listing refused\\n' >&2\n  exit 3\nfi\nexec {real} \"$@\"\n",
+            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\n  printf 'untracked listing refused\\n' >&2\n  exit 3\nfi\nexec {real} \"$@\"\n",
             ignored = ignored_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
@@ -702,7 +702,7 @@ fn a_failed_ignored_stage_listing_refuses_when_the_untracked_listing_succeeds() 
         root.as_path(),
         "git-refusing-the-ignored-stage-listing",
         format!(
-            "#!/bin/sh\no=0\ni=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
+            "#!/bin/sh\no=0\ni=0\ne=0\nfor arg in \"$@\"; do\n  if [ \"$arg\" = \"--others\" ]; then o=1; fi\n  if [ \"$arg\" = \"--ignored\" ]; then i=1; fi\n  if [ \"$arg\" = \"--no-empty-directory\" ]; then e=1; fi\ndone\nif [ \"$o\" = 1 ] && [ \"$i\" = 1 ]; then\n  printf 'ignored\\n' > '{ignored}'\n  printf 'ignored listing refused\\n' >&2\n  exit 3\nelif [ \"$o\" = 1 ] && [ \"$e\" = 0 ]; then\n  printf 'untracked\\n' > '{untracked}'\n  cat '{fifo}' > /dev/null\nfi\nexec {real} \"$@\"\n",
             ignored = ignored_started.display(),
             untracked = untracked_started.display(),
             fifo = fifo.display(),
