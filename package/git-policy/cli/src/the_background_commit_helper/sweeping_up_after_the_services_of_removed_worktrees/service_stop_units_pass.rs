@@ -285,6 +285,20 @@ fn hold_of_the_pass(note: &Path) -> Option<File> {
 }
 
 /// What:
+///  The number `word` spells,
+///  or nothing when it is not a decimal number.
+/// Why:
+///  A damaged note's number is no time a pass can be dated from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const secondsWord = (word: string): number | undefined => /^\d+$/.test(word) ? Number(word) : undefined;
+/// ```
+fn seconds_word(word: &str) -> Option<u64> {
+    return word.parse::<u64>().ok();
+}
+
+/// What:
 ///  Whether the pass is due now,
 ///  read from the note's first two words.
 /// Why:
@@ -336,10 +350,7 @@ fn pass_is_due(
     // ```ts
     // const stated = Number(words.next()); if (!Number.isInteger(stated)) return true;
     // ```
-    let Some(stated) = words
-        .next()
-        .and_then(|word| return word.parse::<u64>().ok())
-    else {
+    let Some(stated) = words.next().and_then(seconds_word) else {
         return true;
     };
     // What: a note that lies in the future is taken as old.

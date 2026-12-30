@@ -3627,8 +3627,7 @@ nothing runs the command by itself,
 and no unit it concerns is enabled for login.
 The service's upkeep runs the same sweep once a day on its own,
 so nobody has to run the command for the journals to go.
-A pass takes an exclusive hold on the note
-`<state>/monochromatic-git-policy-cli/service-units-sweep`,
+A pass takes an exclusive hold on the note `<state>/monochromatic-git-policy-cli/service-units-sweep`,
 which holds `running <seconds>` while the pass runs and `done <seconds>` once it finished:
 another service leaves the pass alone while the hold is taken,
 a pass waits a day after `done` and ten minutes after an abandoned `running`,

@@ -167,21 +167,8 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         context.git.clone(),
         crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
     )
-    .with_busy(Arc::clone(&busy));
-    // What: the account folders the upkeep's daily stop-units pass reads, when this run knows them.
-    // Why:  the pass looks at every instance of the account, not only this worktree's journal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const handlers = GitHandlers.new(...).withBusy(busy);
-    // if (settings.accountFolders) handlers.withAccountFolders(...settings.accountFolders);
-    // ```
-    let handlers: GitHandlers = match settings.account_folders.as_ref() {
-        Some((runtime_dir, state_dir)) => {
-            handlers.with_account_folders(runtime_dir.clone(), state_dir.clone())
-        }
-        None => handlers,
-    };
+    .with_busy(Arc::clone(&busy))
+    .with_optional_account_folders(settings.account_folders.as_ref());
     // The finished shadows this service drew ahead of the commits that ask for one, and the answers that take them: memory of
     //  this run only, so a restarted service hands out nothing it did not draw (`service_shadow_draw.rs`).
     let drawn: Arc<crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows> =

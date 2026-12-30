@@ -176,10 +176,29 @@ impl GitHandlers {
     /// const folders = handlers.accountFolders; // [string, string] | undefined
     /// ```
     pub(crate) fn account_folders(&self) -> Option<(&Path, &Path)> {
-        return self
-            .account_folders
-            .as_ref()
-            .map(|(runtime, state)| return (runtime.as_path(), state.as_path()));
+        return match self.account_folders.as_ref() {
+            Some((runtime, state)) => Some((runtime.as_path(), state.as_path())),
+            None => None,
+        };
+    }
+
+    /// What:
+    ///  The same handlers with account folders when the service knows both.
+    /// Why:
+    ///  The service's start gives the folders in one value and a control may give none.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handlers.withOptionalAccountFolders(folders)
+    /// ```
+    pub(crate) fn with_optional_account_folders(
+        mut self,
+        folders: Option<&(PathBuf, PathBuf)>,
+    ) -> GitHandlers {
+        if let Some((runtime_dir, state_dir)) = folders {
+            self.account_folders = Some((runtime_dir.clone(), state_dir.clone()));
+        }
+        return self;
     }
 
     /// The same handlers with variables added to the environment of every push;

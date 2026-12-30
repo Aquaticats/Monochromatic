@@ -25057,8 +25057,7 @@ The serving service's upkeep also runs the sweep of removed worktrees,
 as a slow job of its blocking pool at idle disk priority,
 at most once a day and never before a commit or a push that waits
 (`service_stop_units_pass.rs`).
-The pass takes an exclusive `flock` on
-`<state>/monochromatic-git-policy-cli/service-units-sweep`,
+The pass takes an exclusive `flock` on `<state>/monochromatic-git-policy-cli/service-units-sweep`,
 which holds `running <seconds>` while the pass runs and `done <seconds>` once it finished;
 another service leaves the pass alone while the hold is taken,
 a pass waits a day after `done` and ten minutes after an abandoned `running`,

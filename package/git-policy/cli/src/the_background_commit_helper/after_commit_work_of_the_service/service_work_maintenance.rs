@@ -226,8 +226,7 @@ fn prune_the_timing_logs_and_the_saved_copies(folders: (std::path::PathBuf, std:
 }
 
 /// What:
-///  Runs the daily pass over the commit services of removed worktrees
-///  in its state and runtime folders,
+///  Runs the daily pass over the commit services of removed worktrees in its state and runtime folders,
 ///  at idle disk priority.
 /// Why:
 ///  The pass reads every instance of the account,
