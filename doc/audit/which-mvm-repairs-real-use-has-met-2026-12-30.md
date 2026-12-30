@@ -145,7 +145,9 @@ One more hyper-v record,
 of a worktree `slow-fetch-win`,
 is not explained by these tests;
 it stays until the Windows computer answers.
-Two ovh records of `2026-12-28T21:57-05:00` are not traced to a command.
+Two ovh records of `2026-12-28T21:57-05:00` have the shape two ordinary unit tests leave,
+`package/mvm/cli/src/backend/ovh/exec.unit.test.ts` and `lifecycle.unit.test.ts` beside it,
+which answer for OVHcloud with a stand-in and rent nothing.
 The owner looked at OVHcloud on 2026-12-30:
 "I've checked OVH manually and there's nothing costing money in it."
 
