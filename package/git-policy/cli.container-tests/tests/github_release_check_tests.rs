@@ -854,7 +854,7 @@ fn beside_log(statuses: &[(&str, &str)]) -> String {
     }
     if statuses
         .iter()
-        .any(|(stage, status)| *stage == "pid-namespace controls" && *status == "0")
+        .any(|(stage, status)| return *stage == "pid-namespace controls" && *status == "0")
     {
         text.push_str("1798363001 PID NAMESPACE CONTROLS RAN: 4 of 4\n");
     }
