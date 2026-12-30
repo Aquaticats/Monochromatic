@@ -403,9 +403,16 @@ fn an_index_this_reader_does_not_know_refuses() {
 /// A committed repository with `folders * files_per_folder` tracked files,
 /// one file changed after the commit so the capture digests it,
 /// and the tracked paths in the index's order.
-fn a_wide_repository(name: &str, folders: usize, files_per_folder: usize) -> (PathBuf, Vec<Vec<u8>>) {
+fn a_wide_repository(
+    name: &str,
+    folders: usize,
+    files_per_folder: usize,
+) -> (PathBuf, Vec<Vec<u8>>) {
     let root: PathBuf = fixture(name);
-    git(root.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        root.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for folder in 0..folders {
         let directory: PathBuf = root.join(format!("g{folder:02}"));
@@ -463,11 +470,14 @@ fn the_capture_from_one_worker_and_from_several_is_the_same_bytes_in_the_same_or
         source_head: String::from("1111111111111111111111111111111111111111"),
         checkout_guid: DatasetGuid::parse("7").expect("the guid"),
     };
-    let one: Capture = capture_the_source_with(&input, Some(1))
-        .expect("one worker captures the tree");
-    let many: Capture = capture_the_source_with(&input, Some(folders))
-        .expect("several workers capture the tree");
-    assert_eq!(one, many, "the capture is the same value on one worker and on several");
+    let one: Capture =
+        capture_the_source_with(&input, Some(1)).expect("one worker captures the tree");
+    let many: Capture =
+        capture_the_source_with(&input, Some(folders)).expect("several workers capture the tree");
+    assert_eq!(
+        one, many,
+        "the capture is the same value on one worker and on several"
+    );
     assert_eq!(
         encode_capture(&one),
         encode_capture(&many),
@@ -478,7 +488,10 @@ fn the_capture_from_one_worker_and_from_several_is_the_same_bytes_in_the_same_or
         .iter()
         .map(|entry| return entry.path.clone())
         .collect();
-    assert_eq!(captured_paths, expected, "the entries keep the index's order");
+    assert_eq!(
+        captured_paths, expected,
+        "the entries keep the index's order"
+    );
     let changed: &Vec<u8> = expected.first().expect("one tracked path");
     assert_eq!(
         one.digests.len(),
@@ -507,19 +520,15 @@ fn threads_of_this_process() -> usize {
 
 #[test]
 fn a_small_capture_starts_no_thread() {
-    run_the_body_in_a_child_of_its_own(
-        module_path!(),
-        "a_small_capture_starts_no_thread",
-        || {
-            let root: PathBuf = a_repository("capture-small-no-thread");
-            let before: usize = threads_of_this_process();
-            let _capture: Capture = capture_of(root.as_path());
-            let after: usize = threads_of_this_process();
-            remove(root.as_path());
-            assert_eq!(
-                after, before,
-                "a tree below the break-even starts no thread"
-            );
-        },
-    );
+    run_the_body_in_a_child_of_its_own(module_path!(), "a_small_capture_starts_no_thread", || {
+        let root: PathBuf = a_repository("capture-small-no-thread");
+        let before: usize = threads_of_this_process();
+        let _capture: Capture = capture_of(root.as_path());
+        let after: usize = threads_of_this_process();
+        remove(root.as_path());
+        assert_eq!(
+            after, before,
+            "a tree below the break-even starts no thread"
+        );
+    });
 }

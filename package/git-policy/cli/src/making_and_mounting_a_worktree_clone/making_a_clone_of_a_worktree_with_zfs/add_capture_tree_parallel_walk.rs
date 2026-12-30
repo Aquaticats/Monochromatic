@@ -122,8 +122,7 @@ impl WalkControl {
         &self,
         position: usize,
     ) {
-        let _previous: usize =
-            self.earliest_refusal.fetch_min(position, Ordering::SeqCst);
+        let _previous: usize = self.earliest_refusal.fetch_min(position, Ordering::SeqCst);
     }
 
     /// Whether a job should stop before reading the entry at `position`.
@@ -186,11 +185,9 @@ impl<V: PathWalk> Clone for SliceJob<V> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SliceOutcome<V> = { start; output?; refusal? };
+/// type SliceOutcome<V> = { output?; refusal? };
 /// ```
 struct SliceOutcome<V: PathWalk> {
-    /// The first entry this slice owns.
-    start: usize,
     /// The slice's output once every entry of it was read.
     output: Option<V::Output>,
     /// The entry's position and the refusal it met.
@@ -225,14 +222,11 @@ fn visit_one_entry<V: PathWalk>(
             return None;
         }
     }
-    return Some(state.walker.visit(
-        state.slice,
-        state.item,
-        path,
-        found,
-        parent,
-        name,
-    ));
+    return Some(
+        state
+            .walker
+            .visit(state.slice, state.item, path, found, parent, name),
+    );
 }
 
 /// What:
@@ -262,7 +256,6 @@ fn run_one_slice<V: PathWalk>(
         if let Some(limit) = control {
             if limit.should_stop(position) {
                 return SliceOutcome {
-                    start,
                     output: None,
                     refusal: None,
                 };
@@ -289,14 +282,12 @@ fn run_one_slice<V: PathWalk>(
                     limit.refused_at(position);
                 }
                 return SliceOutcome {
-                    start,
                     output: None,
                     refusal: Some((position, reason)),
                 };
             }
             Ok(None) => {
                 return SliceOutcome {
-                    start,
                     output: None,
                     refusal: None,
                 };
@@ -307,7 +298,6 @@ fn run_one_slice<V: PathWalk>(
                     limit.refused_at(position);
                 }
                 return SliceOutcome {
-                    start,
                     output: None,
                     refusal: Some((position, reason)),
                 };
@@ -315,7 +305,6 @@ fn run_one_slice<V: PathWalk>(
         }
     }
     return SliceOutcome {
-        start,
         output: Some(walker.finish(slice)),
         refusal: None,
     };
@@ -404,12 +393,10 @@ pub(super) fn walk_paths_through_visitor_with_workers<V: PathWalk + 'static>(
         });
         start = end;
     }
-    let started: Result<
-        Vec<Result<SliceOutcome<V>, BlockingJobError>>,
-        _,
-    > = run_on_runtime(async move {
-        return run_all_side_by_side_on_the_runtime(jobs, run_slice_job::<V>).await;
-    });
+    let started: Result<Vec<Result<SliceOutcome<V>, BlockingJobError>>, _> =
+        run_on_runtime(async move {
+            return run_all_side_by_side_on_the_runtime(jobs, run_slice_job::<V>).await;
+        });
     let answers: Vec<Result<SliceOutcome<V>, BlockingJobError>> = match started {
         Ok(answers) => answers,
         Err(_refusal) => {

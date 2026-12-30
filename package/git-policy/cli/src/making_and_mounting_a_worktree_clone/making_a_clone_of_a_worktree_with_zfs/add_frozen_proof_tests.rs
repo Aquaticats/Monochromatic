@@ -251,27 +251,46 @@ fn a_path_the_capture_recorded_absent_and_the_clone_holds_is_refused() {
 
 #[test]
 fn several_digests_are_each_compared_with_their_own_path() {
-    let root: PathBuf = a_repository("proof-several-digests");
+    let root: PathBuf = fixture("proof-several-digests");
+    git(
+        root.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(root.join("plain.txt"), b"plain\n").expect("the first file");
+    std::fs::write(root.join("second.txt"), b"second\n").expect("the second file");
+    git(root.as_path(), &["add", "."]);
+    git(
+        root.as_path(),
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            "one",
+        ],
+    );
     let mut capture: Capture = capture_of(root.as_path());
     let plain_digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain\n");
-    let run_digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"#!/bin/sh\n");
+    let second_digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"second\n");
     // The digests stand in the reverse order of the entries,
     // so a lookup by entry position rather than by path compares a file with another path's digest.
     capture.digests = vec![
         CapturedDigest {
-            path: b"run.sh".to_vec(),
-            digest: run_digest,
+            path: b"second.txt".to_vec(),
+            digest: second_digest,
         },
         CapturedDigest {
             path: b"plain.txt".to_vec(),
             digest: plain_digest,
         },
     ];
-    prove_the_clone(&capture, root.as_path())
-        .expect("each file matches its own digest");
+    prove_the_clone(&capture, root.as_path()).expect("each file matches its own digest");
     capture.digests = vec![
         CapturedDigest {
-            path: b"run.sh".to_vec(),
+            path: b"second.txt".to_vec(),
             digest: [0; 32],
         },
         CapturedDigest {
@@ -280,9 +299,9 @@ fn several_digests_are_each_compared_with_their_own_path() {
         },
     ];
     let refusal: String =
-        prove_the_clone(&capture, root.as_path()).expect_err("run.sh's digest differs");
+        prove_the_clone(&capture, root.as_path()).expect_err("second.txt's digest differs");
     assert!(
-        refusal.contains("run.sh differs in its content"),
+        refusal.contains("second.txt differs in its content"),
         "{refusal}"
     );
     assert!(
@@ -297,10 +316,13 @@ fn the_proof_refuses_the_same_path_on_one_worker_and_on_several() {
     let root: PathBuf = a_repository("proof-same-refusal");
     let capture: Capture = capture_of(root.as_path());
     std::fs::write(root.join("plain.txt"), b"written later\n").expect("the control's write");
-    let one: String =
-        prove_the_clone_with_workers(&capture, root.as_path(), 1).expect_err("the write is refused");
-    let many: String =
-        prove_the_clone_with_workers(&capture, root.as_path(), 4).expect_err("the write is refused");
-    assert_eq!(one, many, "the refusal is the same on one worker and on several");
+    let one: String = prove_the_clone_with_workers(&capture, root.as_path(), 1)
+        .expect_err("the write is refused");
+    let many: String = prove_the_clone_with_workers(&capture, root.as_path(), 4)
+        .expect_err("the write is refused");
+    assert_eq!(
+        one, many,
+        "the refusal is the same on one worker and on several"
+    );
     remove(root.as_path());
 }

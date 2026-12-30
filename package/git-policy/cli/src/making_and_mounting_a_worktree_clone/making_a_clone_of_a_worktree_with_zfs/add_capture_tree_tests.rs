@@ -65,24 +65,19 @@ fn walk_paths<'a, T: 'a>(
     root_path: &Path,
     items: impl IntoIterator<Item = &'a T>,
     path_of: impl for<'i> Fn(&'i T) -> &'i [u8],
-    mut visit: impl FnMut(
-        &T,
-        &Path,
-        &FoundFacts,
-        Option<&std::fs::File>,
-        &OsStr,
-    ) -> Result<(), String>,
+    mut visit: impl FnMut(&T, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> Result<(), String>,
 ) -> Result<(), String> {
     let root: std::fs::File = open_walk_root(root_path)?;
     let mut cached: Option<(PathBuf, Option<std::fs::File>)> = None;
     for item in items {
-        examine_one_path(
+        let visited: Result<(), String> = examine_one_path(
             &root,
             &mut cached,
             path_of(item),
             (item, &mut visit),
             visit_with_closure,
         )?;
+        visited?;
     }
     return Ok(());
 }
@@ -403,9 +398,8 @@ fn the_first_refusal_in_entry_order_is_named_although_a_later_part_met_one_first
         later,
         earlier,
     };
-    let refusal: String =
-        walk_paths_through_visitor_with_workers(root.as_path(), items, walker, 2)
-            .expect_err("the walk refused");
+    let refusal: String = walk_paths_through_visitor_with_workers(root.as_path(), items, walker, 2)
+        .expect_err("the walk refused");
     assert_eq!(refusal, "the earlier refusal");
     remove(root.as_path());
 }
@@ -509,9 +503,8 @@ fn a_refusal_in_one_part_ends_the_other_parts_soon() {
         earlier: 2,
         later_start,
     };
-    let refusal: String =
-        walk_paths_through_visitor_with_workers(root.as_path(), items, walker, 2)
-            .expect_err("the walk refused");
+    let refusal: String = walk_paths_through_visitor_with_workers(root.as_path(), items, walker, 2)
+        .expect_err("the walk refused");
     assert_eq!(refusal, "the first refusal");
     let seen: Vec<usize> = seen.lock().expect("the seen lock").clone();
     let later_visits: usize = seen

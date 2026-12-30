@@ -414,16 +414,12 @@ fn capture_the_source_with(
     // try { walk(); } catch (reason) { throw new Error(`${reason}. Once that is mended, ...`); }
     // ```
     let walked = match workers {
-        Some(workers) => walk_paths_through_visitor_with_workers(
-            input.source_root,
-            entries,
-            walk,
-            workers,
-        ),
+        Some(workers) => {
+            walk_paths_through_visitor_with_workers(input.source_root, entries, walk, workers)
+        }
         None => walk_paths_through_visitor(input.source_root, entries, walk),
     };
-    let slices: Vec<CapturedSlice> =
-        walked.map_err(the_walk_refusal_with_the_next_command)?;
+    let slices: Vec<CapturedSlice> = walked.map_err(the_walk_refusal_with_the_next_command)?;
     let mut captured: Vec<CapturedEntry> = Vec::new();
     let mut digests: Vec<CapturedDigest> = Vec::new();
     for slice in slices {

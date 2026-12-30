@@ -139,8 +139,7 @@ fn prove_the_clone_with_worker_count(
             hexadecimal(capture.index.digest.as_slice())
         ));
     }
-    let mut digests: HashMap<Vec<u8>, [u8; 32]> =
-        HashMap::with_capacity(capture.digests.len());
+    let mut digests: HashMap<Vec<u8>, [u8; 32]> = HashMap::with_capacity(capture.digests.len());
     for digest in &capture.digests {
         if !digests.contains_key(digest.path.as_slice()) {
             digests.insert(digest.path.clone(), digest.digest);
@@ -205,7 +204,10 @@ impl PathWalk for ProofWalk {
         return compare_digest(&self.digests, entry, found, folder, name, path);
     }
 
-    fn finish(&self, _slice: ()) -> () {
+    fn finish(
+        &self,
+        _slice: (),
+    ) -> () {
         return ();
     }
 }
