@@ -136,10 +136,11 @@ pub(crate) fn parse_runtime_rules(text: &str) -> Result<Vec<RuntimeRuleInput>, L
 /// Parses the autodetected format (escaping literals,
 ///  applying the flag policy,
 /// stripping a BOM),
-///  then validates each rule through the engine to attribute a redacted,
-///  index-bearing error to the first offender,
-///  and finally assembles the combined set.
-///  Validation and assembly both go through `RegexSet::new`,
+///  then compiles all rules together on every processor.
+///  Only when that fails does each rule go through the engine alone,
+///  to attribute a redacted,
+///  index-bearing error to the first offender.
+///  Both ways go through `RegexSet::new`,
 ///  so no pattern is ever logged.
 ///  Errors carry only an opaque rule index and the engine's static reason,
 ///  never rule text.
@@ -147,10 +148,21 @@ pub fn compile_rules(text: &str) -> Result<CompiledRules, LoadError> {
     let rules = format::parse_rules(text)?;
     let (names, patterns): (Vec<Option<String>>, Vec<String>) =
         rules.into_iter().map(name_and_pattern_of).unzip();
-    // Validate rule by rule first: `RegexSet::new` over the whole slice reports
-    // only its first error without the offending index, so a per-rule pass
-    // recovers the index for the redacted diagnostic. Each single-rule set is
-    // discarded; the combined set is built once below.
+    // Compile everything together first: a set that compiles has no failing rule,
+    // so the slow pass over single rules is left out. On the 259-rule baseline
+    // that pass took about ten times as long as the set, on one processor.
+    let reason_of_the_set = match RegexSet::new(&patterns) {
+        Ok(set) => {
+            return Ok(CompiledRules {
+                set,
+                names,
+            });
+        }
+        Err(reason) => reason,
+    };
+    // `RegexSet::new` over the whole slice reports only its first error without
+    // the offending index, so a per-rule pass recovers the index for the redacted
+    // diagnostic.
     for (index, pattern) in patterns.iter().enumerate() {
         if let Err(reason) = RegexSet::new(std::slice::from_ref(pattern)) {
             return Err(LoadError::Compile {
@@ -159,21 +171,12 @@ pub fn compile_rules(text: &str) -> Result<CompiledRules, LoadError> {
             });
         }
     }
-    // Every rule compiled individually, so assembly cannot fail on a rule; any
-    // error here is a genuine engine invariant break, surfaced fail-closed with a
-    // sentinel index and the engine's static reason (still no rule text).
-    let set = match RegexSet::new(&patterns) {
-        Ok(set) => set,
-        Err(reason) => {
-            return Err(LoadError::Compile {
-                index: patterns.len(),
-                reason,
-            });
-        }
-    };
-    return Ok(CompiledRules {
-        set,
-        names,
+    // Every rule compiled alone, so the failure of the set is a genuine engine
+    // invariant break, surfaced fail-closed with a sentinel index and the engine's
+    // static reason (still no rule text).
+    return Err(LoadError::Compile {
+        index: patterns.len(),
+        reason: reason_of_the_set,
     });
 }
 
