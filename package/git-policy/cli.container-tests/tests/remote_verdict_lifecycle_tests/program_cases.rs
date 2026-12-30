@@ -252,7 +252,7 @@ fn release_check_gate_program_with_partition_lists_and_partitions_the_suite() {
         suite
             .args
             .windows(2)
-            .any(|pair| return pair == ["--partition", "hash:1/4"]),
+            .any(|pair| return pair[0] == "--partition" && pair[1] == "hash:1/4"),
         "{:?}",
         suite.args
     );
