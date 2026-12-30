@@ -178,7 +178,7 @@ fn a_session_command(
 ///  a service unit of the account's own manager with `PrivateMounts=yes`,
 ///  whose mount namespace the kernel then locks.
 ///  `PrivateUsers=yes` asks for the user namespace that locks it:
-///  the manager of root adds one by itself under systemd 255 and not on every newer runner.
+///  the manager of root adds one by itself under systemd 255 and none under systemd 259.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,14 +400,22 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
         clone_mounted,
         "the root namespace mounts the clone at the slot: {clone_said}"
     );
-    let (manager_runs, manager_said) =
+    // What: the manager's own word for its state, whatever status the question ended with.
+    // Why:  `systemctl is-system-running` ends with a failure for `degraded` too,
+    //       which is a manager that runs beside another unit of the account that failed, as on a GitHub runner.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fields.push(['manager', managerSaid === '' ? 'absent' : managerSaid]);
+    // ```
+    let (_ended_well, manager_said) =
         a_session_command(fixture, "systemctl", &["--user", "is-system-running"]);
     fields.push((
         "manager",
-        if manager_runs {
-            manager_said.as_str()
-        } else {
+        if manager_said.is_empty() {
             "absent"
+        } else {
+            manager_said.as_str()
         },
     ));
     let pid: i32 = start_the_unit(fixture);
@@ -526,7 +534,13 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
     // ```ts
     // const [read, entries] = theJournalEntriesSince(since);
     // ```
-    let (read, entries) = the_journal_entries_since(since.as_str());
+    // The journal takes an entry some time after it was sent, so the read is made again until the entry is there.
+    let deadline: Instant = Instant::now() + A_HARNESSES_COMMAND_DEADLINE;
+    let (mut read, mut entries) = the_journal_entries_since(since.as_str());
+    while !entries.contains(unit.as_str()) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+        (read, entries) = the_journal_entries_since(since.as_str());
+    }
     fields.push(("journal-read", if read { "yes" } else { "no" }));
     fields.push((
         "journal-entry",

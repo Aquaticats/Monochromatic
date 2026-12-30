@@ -1238,6 +1238,9 @@ No two arms share a pool name or a fixture folder,
 so all thirteen can run on one machine.
 `the_forced_act_guest_arm_tests` starts a service unit through root's own user manager,
 so the job gives root a lingering one before the share runs.
+It reads the entry of that stop back from the journal,
+so the share names the journal's socket in `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET`;
+without it a test build sends its entries nowhere.
 The snapshot arms build and tear down their own pools there,
 as the other arms do.
 Each joined module gets one fresh runner share of its own,

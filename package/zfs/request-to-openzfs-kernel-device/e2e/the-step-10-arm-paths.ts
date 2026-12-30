@@ -329,6 +329,8 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_FORCED_ACT_POOL=zfsstep18forcedactmain`,
     `CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
     `CLI_GIT_ZFS_FORCED_ACT_ROOT=${FORCED_ACT_MAIN_ROOT}`,
+    // A test build sends its journal entries nowhere unless this names a socket, and the arm reads the entry back.
+    `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST=${hostname}`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL=zfsstep18forcedactrelease`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX=${OPENZFS_PREFIX}`,

@@ -141,6 +141,7 @@ const REMOVAL_LINEAGE_ENVIRONMENT_WORDS: readonly string[] = [
   'CLI_GIT_ZFS_FORCED_ACT_POOL=zfsstep18forcedactmain',
   'CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4',
   'CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/zfs-step-18-forced-act-main-fixture',
+  'CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket',
   'CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST=a-guest',
   'CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL=zfsstep18forcedactrelease',
   'CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX=/opt/openzfs-2.4.4',
