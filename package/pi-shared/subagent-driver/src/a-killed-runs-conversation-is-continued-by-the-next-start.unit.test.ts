@@ -18,7 +18,9 @@
 import {
   type ChildProcess,
   execFile,
+  spawn,
 } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
   mkdtemp,
@@ -43,6 +45,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  killProcessGroup,
+  waitForProcessGroupGone,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 import {
   BYTES_IN_A_GIBIBYTE,
   FREE_SPACE_FLOOR_BYTES,
@@ -476,9 +482,9 @@ async function startTheFirstRun({
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
-   The first run, whose promise settles when the process does.
+   The first run, started in a process group of its own so the unit's whole group can be killed and waited for.
    */
-  const running = execFileAsync(process.execPath, [
+  const running = spawn(process.execPath, [
     new URL('drive-pi-subagent.ts', import.meta.url,).pathname,
     `--run-folder=${join(
       folder.runs,
@@ -497,40 +503,40 @@ async function startTheFirstRun({
       ...environment,
       STAND_IN_PI_SESSION_CONTENT: sessionContent,
     },
-    encoding: 'utf8',
-    timeout: A_START_MILLISECONDS,
+    stdio: ['ignore', 'ignore', 'ignore',],
+    detached: true,
   },);
   /**
    What this case has done with the run, so that ending it twice is one kill and one wait.
    */
   const state: { ended: boolean } = { ended: false, };
   /**
-   Waits for the process to be gone, which a killed run reports as a failure of its promise.
+   Waits for the process to be gone.
    */
   async function waitForItToEnd(): Promise<void> {
     if (state.ended) {
       return;
     }
     state.ended = true;
-    try {
-      await running;
-    }
-    catch (error) {
-      // The run this test killed leaves the failure of its promise, which names the signal it took and nothing this case wants.
-      if (!Error.isError(error,)) {
-        throw error;
-      }
+    if ((running.exitCode === null) && (running.signalCode === null)) {
+      await once(running, 'close',);
     }
   }
   /**
-   Sends the kill, and waits for the process to be gone.
+   Sends the kill to the whole process group, and waits until it is gone.
    */
   async function endByTheKill(): Promise<void> {
-    running.child.kill('SIGKILL',);
+    const { pid, } = running;
+    if ((pid !== undefined) && ((running.exitCode === null) || (running.signalCode === null))) {
+      killProcessGroup({ pid, },);
+    }
     await waitForItToEnd();
+    if (pid !== undefined) {
+      await waitForProcessGroupGone({ pid, },);
+    }
   }
   return {
-    process: running.child,
+    process: running,
     endByTheKill,
     async [Symbol.asyncDispose]() {
       await endByTheKill();

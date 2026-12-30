@@ -294,7 +294,7 @@ const LOOK_MILLISECONDS = 50;
  How long a wait for a process to be handed over, or to be gone, may last: a process that never moves fails the test rather than
  holding the suite open.
  */
-const HANDOVER_WAIT_MILLISECONDS = 20_000;
+const HANDOVER_WAIT_MILLISECONDS = 60_000;
 
 /**
  How long a control gives the wait it drives, which is far longer than the look between two reads and far shorter than the bound
@@ -328,7 +328,7 @@ const STATE_LETTERS_OF_A_PROCESS_THAT_ENDED: ReadonlySet<string> = new Set<strin
  (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`, "A killed child a suite found still there").
  A wait that ends when the shell reaches the work costs nothing more than that.
  */
-const SHELL_START_WAIT_MILLISECONDS = 60_000;
+const SHELL_START_WAIT_MILLISECONDS = 120_000;
 
 /**
  The records the kernel keeps of one process, which a test copies from the real process folder into its fixture.

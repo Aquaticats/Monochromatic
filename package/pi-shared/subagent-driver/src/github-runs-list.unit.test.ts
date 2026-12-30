@@ -32,6 +32,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  endProcessGroupAndWait,
+  killProcessGroup,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -82,15 +86,10 @@ const COMMAND_KILL_MILLISECONDS = 2 * COMMAND_DEADLINE_SECONDS * 1_000;
  The deadline of the wait whose subject is an absent list, in seconds: long enough for the stand-in writer start on a
  slow machine, and still a wait that ends by its own deadline.
  */
-const ABSENT_LIST_DEADLINE_SECONDS = 2;
+const ABSENT_LIST_DEADLINE_SECONDS = 5;
 
 /**
- How long the test waits for a process group it killed to leave the process table, in milliseconds.
- */
-const PROCESS_GROUP_GONE_MILLISECONDS = 60_000;
-
-/**
- How long to wait between two looks at a process group, in milliseconds.
+ How long to wait between two looks at a condition or process group, in milliseconds.
  */
 const LOOK_AGAIN_MILLISECONDS = 10;
 
@@ -126,61 +125,6 @@ type StartedWriter = {
   readonly ended: Promise<Readonly<Record<string, unknown>>>;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
-
-/**
- Kills one process group and ignores one that is already gone.
-
- @param request - the group's leader process number, whose negative is the group's own
-
- @example
- ```ts
- killProcessGroup({ pid: 1234 });
- ```
- */
-function killProcessGroup({ pid, }: { readonly pid: number },): void {
-  try {
-    process.kill(-pid, 'SIGKILL',);
-  }
-  catch (error) {
-    if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH'))) {
-      throw error;
-    }
-  }
-}
-
-/**
- Waits, bounded, for a process group no process is left in.
-
- @param request - the group's leader process number, whose negative is the group's own
-
- @example
- ```ts
- await waitForProcessGroupGone({ pid: 1234 });
- ```
- */
-async function waitForProcessGroupGone({ pid, }: { readonly pid: number },): Promise<void> {
-  /**
-   When this wait gives up.
-   */
-  const deadline = Date.now() + PROCESS_GROUP_GONE_MILLISECONDS;
-  /* oxlint-disable eslint/no-await-in-loop -- the kernel ends a killed group on its own schedule, so this looks again after a pause. */
-  for (;;) {
-    try {
-      process.kill(-pid, 0,);
-    }
-    catch (error) {
-      if (Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH')) {
-        return;
-      }
-      throw error;
-    }
-    if (Date.now() >= deadline) {
-      throw new Error(`process group ${String(pid,)} was still there after ${String(PROCESS_GROUP_GONE_MILLISECONDS,)} ms`,);
-    }
-    await wait(LOOK_AGAIN_MILLISECONDS,);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-}
 
 /**
  The stand-in `gh`: it serves one answer per call from the plan's route list and logs every call's arguments.
@@ -841,14 +785,14 @@ function startWriter({
       if (pid === undefined) {
         return;
       }
-      killProcessGroup({ pid, },);
       if ((child.exitCode === null) && (child.signalCode === null)) {
+        killProcessGroup({ pid, },);
         await once(
           child,
           'close',
         );
       }
-      await waitForProcessGroupGone({ pid, },);
+      await endProcessGroupAndWait({ pid, },);
     },
   };
 }

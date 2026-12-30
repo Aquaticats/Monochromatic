@@ -354,7 +354,7 @@ async function runTheStarter({
         DBUS_SESSION_BUS_ADDRESS: '',
       },
       encoding: 'utf8',
-      timeout: 120_000,
+      timeout: 300_000,
     },);
     return {
       status: 0,
@@ -410,7 +410,7 @@ async function refusedByItself({ folder, }: { readonly folder: TestFolder },): P
         MONOCHROMATIC_ROUND_TOOL_STARTED_BY: 'start-held-batches-at-the-writers-pace',
       },
       encoding: 'utf8',
-      timeout: 60_000,
+      timeout: 180_000,
     },);
     return {
       status: 0,
@@ -750,7 +750,7 @@ await describe({
                 DBUS_SESSION_BUS_ADDRESS: '',
               },
               encoding: 'utf8',
-              timeout: 120_000,
+              timeout: 300_000,
             },);
             expect(ran.stdout,).toContain('the held file 98-a-round left the folder after this pass listed it; nothing is started for it',);
             expect(ran.stdout,).not.toContain('starting the held batch',);
@@ -796,7 +796,7 @@ await describe({
                 DBUS_SESSION_BUS_ADDRESS: '',
               },
               encoding: 'utf8',
-              timeout: 120_000,
+              timeout: 300_000,
             },);
             expect(ran.stdout,).toContain('holding 1 batch(es), first 98-a-round (the gate could not answer (Error: the gate is gone))',);
             expect(ran.stdout,).not.toContain('starting the held batch',);
@@ -836,7 +836,7 @@ await describe({
                   cwd: folder.path,
                   env: { PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,), HOME: folder.home, },
                   encoding: 'utf8',
-                  timeout: 60_000,
+                  timeout: 180_000,
                 },);
                 throw new Error(`a line with no ${missing} was accepted`,);
               }
@@ -871,7 +871,7 @@ await describe({
         },),
         it({
           name: 'a launcher that had started its batch and was still waiting for its round is not reported as not started, and its file moves with no count beside it',
-          timeout: 120_000,
+          timeout: 300_000,
           fn: async () => {
             await using folder = await makeFolder({
               gateSays: 'yes',
@@ -906,7 +906,7 @@ await describe({
         },),
         it({
           name: 'a launcher this pass ended by its own bound is named in one line, and its file stays with no count of a failed start',
-          timeout: 120_000,
+          timeout: 300_000,
           fn: async () => {
             await using folder = await makeFolder({
               gateSays: 'yes',

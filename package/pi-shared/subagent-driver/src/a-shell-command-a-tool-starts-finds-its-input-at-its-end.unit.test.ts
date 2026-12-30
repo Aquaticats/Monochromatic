@@ -35,6 +35,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  endProcessGroupAndWait,
+  killProcessGroup,
+  waitForProcessGroupGone,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 
@@ -195,7 +200,10 @@ async function giveUpAfterTheBound({
   readonly standardError: string;
 },): Promise<never> {
   await wait(THE_PLAYS_OWN_WAIT_MILLISECONDS,);
-  standIn.kill('SIGKILL',);
+  if (standIn.pid !== undefined) {
+    killProcessGroup({ pid: standIn.pid, },);
+    await waitForProcessGroupGone({ pid: standIn.pid, },);
+  }
   throw new Error(
     `the stand-in Pi's bash call never ended within ${String(THE_PLAYS_OWN_WAIT_MILLISECONDS,)} ms: the command's standard input is not at its end, so a program reading it waits for good. Records written: ${records.map(function typeOf(one,) {
       return String(one.type,);
@@ -255,6 +263,7 @@ async function playOneShellCommand({ command, files = {}, }: PlayOfAShellCommand
         'pipe',
         'pipe',
       ],
+      detached: true,
     },
   );
   /**
@@ -315,7 +324,9 @@ async function playOneShellCommand({ command, files = {}, }: PlayOfAShellCommand
    The record the call ended with, which the arrival carries or the bound ends.
    */
   const ended = await Promise.race([arrival.promise, giveUpAfterTheBound({ standIn, records, standardError: standardError.text, },),],);
-  standIn.kill('SIGKILL',);
+  if (standIn.pid !== undefined) {
+    await endProcessGroupAndWait({ pid: standIn.pid, },);
+  }
   return keptOfTheCall(ended,);
 }
 

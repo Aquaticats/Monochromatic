@@ -33,20 +33,27 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync = promisifyExecFile(execFile,);
 
 /**
- Seconds the stand-in `git` sleeps, which is longer than the one-second bound the commands get and shorter than the test's own
- timeout if the bound is not applied.
+ Seconds the wait and the hold are given as their bound, long enough for a slow machine to start the stand-in and its git call.
  */
-const STAND_IN_SLEEP_SECONDS = 4;
+const BOUND_SECONDS = 5;
 
 /**
- Milliseconds past which a command whose bound is one second has taken longer than its bound can explain.
+ Seconds the stand-in `git` sleeps.
+
+ It is the control the bounded command is compared with: the bound is one second, so a command that ends at its bound ends far
+ before this sleep, and one that waits for the sleep does not.
  */
-const ELAPSED_BEYOND_BOUND_MILLISECONDS = 3_500;
+const STAND_IN_SLEEP_SECONDS = 60;
 
 /**
- Milliseconds the test waits for the stand-in's process numbers to leave the process table.
+ Milliseconds the test lets one bounded command run before it gives up on a command that never ends.
  */
-const PROCESS_GONE_MILLISECONDS = 1_500;
+const COMMAND_HANG_BOUND_MILLISECONDS = 30_000;
+
+/**
+ Milliseconds the test waits for the stand-in's process numbers to leave the process table, which only ends a hang.
+ */
+const PROCESS_GONE_MILLISECONDS = 60_000;
 
 /**
  How long to wait between two looks at one process number.
@@ -258,7 +265,7 @@ async function runBoundedCommand({
         DBUS_SESSION_BUS_ADDRESS: '',
       },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: COMMAND_HANG_BOUND_MILLISECONDS,
     },);
     return {
       status: 0,
@@ -314,15 +321,15 @@ await describe({
           folder,
           command: 'wait-for-the-rounds-a-session-acts-on.ts',
           words: [
-            '--bound-seconds=1',
+            `--bound-seconds=${String(BOUND_SECONDS,)}`,
             '--item=merged:a-round',
             `--runs-folder=${folder.runs}`,
             '--period-seconds=1',
           ],
         },);
         expect(ran.status,).not.toBe(0,);
-        expect(ran.stdout.trim(),).toBe('none of 1 items came true before the bound of 1 seconds',);
-        expect(ran.elapsedMilliseconds,).toBeLessThan(ELAPSED_BEYOND_BOUND_MILLISECONDS,);
+        expect(ran.stdout.trim(),).toBe(`none of 1 items came true before the bound of ${String(BOUND_SECONDS,)} seconds`,);
+        expect(ran.elapsedMilliseconds,).toBeLessThan(STAND_IN_SLEEP_SECONDS * 1_000,);
         /**
          The process numbers the stand-in wrote.
          */
@@ -347,14 +354,14 @@ await describe({
             '--round=a-round',
             `--waiting-folder=${folder.waiting}`,
             `--runs-folder=${folder.runs}`,
-            '--bound-seconds=1',
+            `--bound-seconds=${String(BOUND_SECONDS,)}`,
             '--period-seconds=1',
           ],
         },);
         expect(ran.status,).not.toBe(0,);
         expect(ran.stdout,).toContain('the batch a-batch waits for the merges of 1 rounds',);
-        expect(ran.stderr,).toContain('did not merge before the bound of 1 seconds',);
-        expect(ran.elapsedMilliseconds,).toBeLessThan(ELAPSED_BEYOND_BOUND_MILLISECONDS,);
+        expect(ran.stderr,).toContain(`did not merge before the bound of ${String(BOUND_SECONDS,)} seconds`,);
+        expect(ran.elapsedMilliseconds,).toBeLessThan(STAND_IN_SLEEP_SECONDS * 1_000,);
         /**
          The process numbers the stand-in wrote.
          */

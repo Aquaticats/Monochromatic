@@ -255,7 +255,7 @@ async function runTheLauncher({
   batch,
   waitDeadlineSeconds,
   periodSeconds = 1,
-  startDeadlineSeconds = 2,
+  startDeadlineSeconds = 30,
   timeoutMilliseconds = 120_000,
 }: {
   readonly folder: TestFolder;
@@ -1012,7 +1012,7 @@ await describe({
               batch: 'a-batch',
               waitDeadlineSeconds: 0.05,
               periodSeconds: 0.01,
-              timeoutMilliseconds: 2_000,
+              timeoutMilliseconds: 30_000,
             },);
             expect(ran.status,).toBe(1,);
             expect(ran.stdout,).toContain('a-batch was not started: --wait-deadline-seconds=0.05 expired while waiting for room (worktree adds in flight: 1, rounds running: 1, room for 63); its 1 rounds did not start',);

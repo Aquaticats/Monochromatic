@@ -24,6 +24,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  endProcessGroupAndWait,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -165,7 +168,7 @@ async function runTheCommand({
         ...environment,
       },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: 120_000,
     },);
     return {
       status: 0,
@@ -255,20 +258,7 @@ await describe({
         }
         await using runningLeader = {
           async [Symbol.asyncDispose](): Promise<void> {
-            try {
-              process.kill(-leaderPid, 'SIGKILL',);
-            }
-            catch (error) {
-              if ((!Error.isError(error,)) || (!('code' in error)) || (error.code !== 'ESRCH')) {
-                throw error;
-              }
-            }
-            if (leader.exitCode === null) {
-              await Promise.race([
-                once(leader, 'exit',),
-                wait(1_000,),
-              ],);
-            }
+            await endProcessGroupAndWait({ pid: leaderPid, },);
           },
         };
         await once(leader.stdout, 'data',);

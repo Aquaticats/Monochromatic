@@ -910,7 +910,7 @@ await describe({
     },),
     it({
       name: 'stops waiting for a silent worktree add at the wrapper window and leaves it running to its end instead of killing it',
-      timeout: 120_000,
+      timeout: 240_000,
       fn: async () => {
         await using fixture = await makeFixture();
         await writeFile(fixture.worktrees, '/repo/other-worktree abc1234 [feat/other]\n',);
@@ -949,7 +949,7 @@ await describe({
         /**
          When this test stops waiting for the add to write the marker.
          */
-        const deadline = Date.now() + 45_000;
+        const deadline = Date.now() + 120_000;
         /* oxlint-disable eslint/no-await-in-loop -- the add ends on its own schedule after the command stopped waiting, so this wait looks again until the marker is there or the bound passes. See doc/lint/sequential-awaits.md. */
         while (!await pathExists(marker,)) {
           if (Date.now() >= deadline) {

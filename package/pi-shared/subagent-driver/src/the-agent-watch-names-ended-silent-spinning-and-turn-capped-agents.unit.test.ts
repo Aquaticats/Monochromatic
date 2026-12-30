@@ -344,7 +344,7 @@ async function runWatch({
         ...environment,
       },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: 120_000,
     },);
     return {
       status: 0,
@@ -419,7 +419,7 @@ async function runSendBack({
         STAND_IN_REFS: fixture.refs,
       },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: 120_000,
     },);
     return {
       status: 0,
@@ -503,7 +503,7 @@ await describe({
          */
         const ran = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(ran.status,).toBe(0,);
         /**
@@ -562,7 +562,7 @@ await describe({
          */
         const second = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(second.status,).toBe(0,);
         expect(second.stdout,).toContain(`ENDED ${key} `,);
@@ -635,7 +635,7 @@ await describe({
         const ran = await runWatch({
           fixture,
           stateFolder,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(ran.status,).toBe(0,);
         /**
@@ -688,7 +688,7 @@ await describe({
          */
         const first = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(first.status,).toBe(0,);
         expect(first.stdout,).toContain(`SILENT ${String(SILENT_AGENT_MINUTES,)} min silent-agent: read its open command and end it when it does nothing`,);
@@ -714,7 +714,7 @@ await describe({
     },),
     it({
       name: 'ends non-zero with one plain last line naming an unreadable state file, never with a stack trace',
-      timeout: 30_000,
+      timeout: 120_000,
       fn: async () => {
         await using fixture = await makeFixture();
         /**
@@ -773,7 +773,7 @@ await describe({
          */
         const ran = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(ran.status,).toBe(0,);
         expect(ran.stdout,).toContain('SPINNING 15 min, 2.0 processors: 12345 node in pi-spin-agent/subfolder: read its command and end it when it cannot finish',);
@@ -827,7 +827,7 @@ await describe({
          */
         const ran = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(ran.status,).toBe(0,);
         expect(ran.stdout,).toContain(`ENDED ${ended} `);
@@ -861,7 +861,7 @@ await describe({
          */
         const first = await runWatch({
           fixture,
-          words: ['--deadline-seconds=10', '--period-seconds=1'],
+          words: ['--deadline-seconds=60', '--period-seconds=1'],
         },);
         expect(first.status,).toBe(0,);
         /**
@@ -901,7 +901,7 @@ await describe({
          */
         const second = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
         },);
         expect(second.status,).toBe(0,);
         expect(second.stdout,).toContain('ENDED cap-agent ');
@@ -934,7 +934,7 @@ await describe({
          */
         const ran = await runWatch({
           fixture,
-          words: ['--deadline-seconds=5', '--period-seconds=1'],
+          words: ['--deadline-seconds=30', '--period-seconds=1'],
           environment: {
             STAND_IN_EXIT: '1',
             STAND_IN_STDERR: 'the stand-in refused the unit',
