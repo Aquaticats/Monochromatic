@@ -180,6 +180,14 @@ async function backendAnswerOf({
       errorChunks.push(chunk,);
     },
   );
+  // The backend reads no body of a GET, so it may have ended before the empty body is written. The write then fails
+  // with EPIPE, which says nothing about the answer: its exit status and its output do.
+  child.stdin.on(
+    'error',
+    function collectWriteError(error: Error,): void {
+      errorChunks.push(Buffer.from(`writing the request body: ${error.message}\n`,),);
+    },
+  );
   child.stdin.end(body,);
   const [exitCode] = await once(
     child,

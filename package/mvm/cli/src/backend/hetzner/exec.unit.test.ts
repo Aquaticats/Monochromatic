@@ -31,8 +31,14 @@ import {
   DATA_DIR_ENV,
   hetznerClone,
   hetznerRun,
+  PROVIDER_RECORDS_DIR_ENV,
 } from '../../../dist/final/node/index.mjs';
 import { it, } from '../../fixture.test-limits.ts';
+
+process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-hetzner-exec-records-',
+),);
 
 //region Constants
 

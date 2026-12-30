@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T05:39:00-05:00
+## Current state at 2026-12-30T06:14:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T05:39:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T06:14:00-05:00.
 
 ### With authors
 
@@ -119,10 +119,16 @@ A change of ZFS code gets one run of the ZFS suite before.
   The log of the job says since `6ce19ed32ec` whether a crate was killed for lack of memory;
   when that line names a kill again,
   the memory one crate reserves (`package/monorepo-task/core-exec/src/ci-push-checks-rust-crates-at-once.ts`) is the next place.
-- Which repairs real use has met is read from the logs (task 466):
-  the [worktree repairs](../audit/which-worktree-repairs-real-use-has-met-2026-12-30.md) are read,
-  the commit and push repairs and those of `mvm` are with investigators
-  (branches `docs/audit-which-commit-and-push-repairs-real-use-has-met` and `docs/audit-which-mvm-repairs-real-use-has-met`).
+- A notice about a saved merge whose branch no longer exists is never told and never removed (task 468,
+  branch `fix/git-policy-cli-a-notice-of-a-gone-branch-is-told-and-goes`;
+  [the notice that was found](../audit/which-commit-and-push-repairs-real-use-has-met-2026-12-30.md)).
+- Which TypeScript unit tests write into the home of whoever runs them,
+  and which fail with an empty one,
+  is being measured (task 470,
+  branch `docs/audit-which-unit-tests-write-into-the-home-of-their-runner`).
+  Only the measurement runs;
+  the change waits for the discussion of
+  [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
@@ -135,6 +141,13 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 ### For the owner, asked when the owner is there
 
+- How tests get a home of their own by default,
+  so that none reaches real state or another test's
+  ([issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374)).
+  The owner said on 2026-12-30:
+  "Open a gh issue about this.
+  We'll discuss it further in the future."
+  Nothing of it is built before that.
 - Whether the relink may go on after the add has answered
   (task 114,
   with new numbers after task 369;
@@ -199,8 +212,7 @@ Each repair is in the installed release and has not been seen at work yet:
   7294 (a leftover worktree registration),
   7297 (a run-commit on local-beam-gcloud),
   7298 (one shallow fetch cuts history),
-  7313 (conflict markers in untouched files),
-  7315 (commit service housekeeping) and 7333 (a Beam command may not start).
+  7313 (conflict markers in untouched files) and 7333 (a Beam command may not start).
 - Daily update and Pi:
   7118 (pnpm lock update fails on an unused weval patch),
   7119 (`logger-core.fuzz` lint:types inside the daily update),

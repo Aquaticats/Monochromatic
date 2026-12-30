@@ -35,6 +35,7 @@ import { standingGitProgram, } from '@monochromatic-dev/test-harness-core/ts/git
 import {
   baseFileNameAtWindows,
   createHyperVRunCommitWindowsPort,
+  createProviderRecordStore,
   HOST_ROOT_FOLDER_ENV,
   HOST_SCP_COMMAND_ENV,
   HOSTS_FILE_ENV,
@@ -78,6 +79,9 @@ const REPOSITORY_LOCK = join(
 
 await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
 const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'hvrcwin-',),);
+const RECORDS = createProviderRecordStore({
+  dir: join(ROOT, 'provider-records',),
+},);
 const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mhw-',),);
 process.env.XDG_RUNTIME_DIR = SHORT_RUNTIME;
 
@@ -590,6 +594,7 @@ await describe({
                 provider: 'hyper-v',
               },],
               guestOs: 'windows',
+              records: RECORDS,
               root: fixture.work,
               validateName: () => {},
             },);
@@ -620,6 +625,7 @@ await describe({
                 provider: 'hyper-v',
               },],
               guestOs: 'windows',
+              records: RECORDS,
               root: dirty.work,
               validateName: () => {},
             },);
@@ -650,6 +656,7 @@ await describe({
                 provider: 'hyper-v',
               },],
               guestOs: 'windows',
+              records: RECORDS,
               root: unpushed.work,
               validateName: () => {},
             },);
@@ -679,6 +686,7 @@ await describe({
                   provider: 'hyper-v',
                 },],
                 guestOs: 'windows',
+                records: RECORDS,
                 root: fixture.work,
                 validateName: () => {},
               },);
@@ -795,6 +803,7 @@ await describe({
               provider: 'hyper-v',
             },],
             guestOs: 'windows',
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
@@ -848,6 +857,7 @@ await describe({
               provider: 'hyper-v',
             },],
             guestOs: 'windows',
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
@@ -880,6 +890,7 @@ await describe({
               provider: 'hyper-v',
             },],
             guestOs: 'windows',
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
@@ -899,10 +910,12 @@ await describe({
           const childScript = `
 const mod = await import(process.env.MVM_PROBE_ENTRY);
 const port = mod.createHyperVRunCommitWindowsPort({ host: process.env.MVM_PROBE_HOST });
+const records = mod.createProviderRecordStore({ dir: process.env.MVM_PROBE_RECORDS });
 await mod.runCommitWithPorts({
   args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['Write-Output', 'hi'] },
   attemptsFor: () => [{ create: { memoryGiB: 1, vcpus: 1, }, port, provider: 'hyper-v' }],
   guestOs: 'windows',
+  records,
   root: process.env.MVM_PROBE_WORK,
   validateName: () => {},
 });
@@ -915,6 +928,7 @@ await mod.runCommitWithPorts({
                 ...process.env,
                 MVM_PROBE_ENTRY: join(import.meta.dirname, '../../../dist/final/node/index.mjs',),
                 MVM_PROBE_HOST: HOST_ALIAS,
+                MVM_PROBE_RECORDS: RECORDS.dir,
                 MVM_PROBE_WORK: fixture.work,
               },
               stdio: ['ignore', 'pipe', 'pipe',],
@@ -959,6 +973,7 @@ await mod.runCommitWithPorts({
               provider: 'hyper-v',
             },],
             guestOs: 'windows',
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
@@ -995,6 +1010,7 @@ await mod.runCommitWithPorts({
                 provider: 'hyper-v',
               },],
               guestOs: 'windows',
+              records: RECORDS,
               root: fixture.work,
               validateName: () => {},
             },);
@@ -1026,6 +1042,7 @@ await mod.runCommitWithPorts({
                 provider: 'hyper-v',
               },],
               guestOs: 'windows',
+              records: RECORDS,
               root: fixture.work,
               validateName: () => {},
             },);
@@ -1066,6 +1083,7 @@ await mod.runCommitWithPorts({
               provider: 'hyper-v',
             },],
             guestOs: 'windows',
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
