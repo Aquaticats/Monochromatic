@@ -623,22 +623,22 @@ fn write_stream(
 /// // top-level stand-in script body
 /// ```
 fn main() {
-    // What: `program` is the program word this executable was linked as.
+    // What: `called_as` is the program word this executable was linked as.
     // Why:  the node link stands in for the owner's wrapper writer and answers its two name lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program = process.argv[1];
+    // const calledAs = process.argv[1];
     // ```
-    let program: String = std::env::args().next().unwrap_or_default();
+    let called_as: String = std::env::args().next().unwrap_or_default();
     // What: `invoked_as_node` reports whether this link is the node stand-in.
     // Why:  podman calls answer from the fixture configuration while node calls answer the shared wrapper writer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const invokedAsNode = program.endsWith('/node');
+    // const invokedAsNode = calledAs.endsWith('/node');
     // ```
-    let invoked_as_node: bool = program.rsplit('/').next() == Some("node");
+    let invoked_as_node: bool = called_as.rsplit('/').next() == Some("node");
     // What: `arguments` owns every word after the program name.
     // Why:  The fixture configuration matches on these words.
     //
