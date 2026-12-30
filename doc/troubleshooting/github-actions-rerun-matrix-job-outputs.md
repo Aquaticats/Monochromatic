@@ -1,10 +1,9 @@
 # GitHub Actions: a repeated matrix leg's outputs replace that leg's old outputs
 
-Note 2026-12-30T00:45:55-05:00:
-unapproved and non-final record written by Claude.
-Checked against GitHub documentation and hosted runs of a temporary workflow.
-Open:
-nothing in this repository changed for the branch that prompted the measurement.
+Written by Claude on 2026-12-30,
+checked against GitHub's documentation and hosted runs of a temporary workflow.
+Nothing in this repository had to change:
+the status job had been right.
 
 ## Symptom
 
