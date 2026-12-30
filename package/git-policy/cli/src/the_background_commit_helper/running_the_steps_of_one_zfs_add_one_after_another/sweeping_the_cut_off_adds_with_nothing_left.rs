@@ -23,13 +23,6 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     live_owner_at_generation,
     take_claim,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
-    Attempt,
-    AttemptState,
-    read_attempt,
-    write_attempt,
-};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
@@ -38,22 +31,20 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
     is_leave_out_list_temp_name,
-    remove_lists_for_slot,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
     claim_prefix,
     home_folder,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
-use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::leave_the_mark_and_remove_the_records;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::note_why;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slot_still_has_an_add_record;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
@@ -246,77 +237,6 @@ fn remove_the_empty_slot_folder(slot_path: &Path) -> Result<bool, Left> {
             slot_path.display()
         ))),
     };
-}
-
-/// What:
-///  Leave the sweep's mark in place of one slot's records and then remove them,
-///  keeping the claim generation files.
-/// Why:
-///  Doctor must still tell a swept cut-off add from a folder a person deleted by hand,
-///  and writing the mark before removing anything keeps that truth if the pass is killed between the two.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leaveTheMarkAndRemoveTheRecords(home: string, slot: string): Result<void, string>;
-/// ```
-fn leave_the_mark_and_remove_the_records(
-    home: &Path,
-    slot: &str,
-) -> Result<(), String> {
-    // What: the mark is one private file named for the slot, beside the records it replaces.
-    // Why:  it survives the removal without growing the store by more than the records took.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const mark = join(home, `${slot}${SWEPT_CUT_OFF_ADD_SUFFIX}`);
-    // ```
-    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
-    // What: `replace_private_file` publishes the mark whole in one rename.
-    // Why:  a kill leaves either no mark with the records still standing or the whole mark.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // replacePrivateFile(mark, 'swept\n');
-    // ```
-    if let Err(error) = replace_private_file(mark.as_path(), b"swept\n") {
-        return Err(format!(
-            "the mark of the swept cut-off add `{slot}` cannot be written at {} ({error}), so its records stay",
-            mark.display()
-        ));
-    }
-    remove_capture(home, slot);
-    for name in add_record_names(slot) {
-        let path: PathBuf = home.join(name.as_str());
-        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
-    }
-    remove_lists_for_slot(home, slot);
-    return Ok(());
-}
-
-/// Record why the sweep could not settle one slot,
-/// once for the slot,
-/// where `doctor` shows it.
-fn note_why(
-    home: &Path,
-    slot: &str,
-    nonce: &str,
-    why: &str,
-) {
-    let same: bool = match read_attempt(home, slot, None) {
-        Some(attempt) => attempt.state == AttemptState::Stays && attempt.said == why,
-        None => false,
-    };
-    if same {
-        return;
-    }
-    let attempt: Attempt = Attempt {
-        state: AttemptState::Stays,
-        pid: std::process::id(),
-        seen: String::new(),
-        said: String::from(why),
-        tries: 0,
-    };
-    let _written: std::io::Result<()> = write_attempt(home, slot, nonce, &attempt);
 }
 
 /// What:

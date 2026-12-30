@@ -344,7 +344,7 @@ fn a_missing_folder_with_nothing_left_is_counted_and_still_printed_for_every_lin
     let every_line: String = the_route_section(&facts);
     assert!(
         every_line.contains(
-            "zfs: slot-identity: finding: .claude/worktrees/nothing-left: The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left"
+            "zfs: slot-identity: finding: .claude/worktrees/nothing-left: The recorded folder is missing, and no clone, no registration and no mount is left"
         ),
         "{every_line}"
     );

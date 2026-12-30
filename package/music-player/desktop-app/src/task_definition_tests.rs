@@ -202,3 +202,76 @@ fn the_screenshot_target_sizes_the_viewer_without_rewriting_markup() {
         "BUILD screenshot target should not rewrite a derived markup file"
     );
 }
+
+/// What:
+/// The file name of the shared image builder every package uses to build a container image.
+/// Why:
+/// That builder mounts the `pacman` wrapper that tries another mirror,
+/// so one mirror that lacks a file cannot turn the image build or its tests red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHARED_IMAGE_BUILDER = 'container-image-build-if-inputs-changed.ts';
+/// ```
+const SHARED_IMAGE_BUILDER: &str = "container-image-build-if-inputs-changed.ts";
+
+/// What:
+/// The exact call a task script uses when it runs `podman build` itself.
+/// Why:
+/// A task that keeps this call passes the mirror-retrying `pacman` wrapper by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIRECT_PODMAN_BUILD = "execFileSync('podman', ['build'";
+/// ```
+const DIRECT_PODMAN_BUILD: &str = "execFileSync('podman', ['build'";
+
+/// What:
+/// The option prefix the shared image builder receives for one bounding flag.
+/// Why:
+/// Without it the shared builder applies its own default memory and CPU bound,
+/// and this image's build must keep the 4 GiB and 4 CPU bound it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const IMAGE_BUILD_BOUNDING_FLAG = '--bounding-flag=';
+/// ```
+const IMAGE_BUILD_BOUNDING_FLAG: &str = "--bounding-flag=";
+
+/// What:
+/// The exact memory and CPU bound expression the Windows GNU image build has.
+/// Why:
+/// Checking that expression keeps the build at 4 GiB of memory and 4 CPUs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WINDOWS_IMAGE_BUILD_BOUND = "imageBuildLimitArguments({ memory: '4g', cpus: 4 })";
+/// ```
+const WINDOWS_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments({ memory: '4g', cpus: 4 })";
+
+/// What:
+/// The Windows GNU image build target goes through the shared image builder with its existing bound.
+/// Why:
+/// The old task called `podman build` itself,
+/// so a CachyOS mirror that lacked a package file or signature stopped it.
+#[test]
+fn the_windows_image_uses_the_shared_image_builder() {
+    let source: String = package_file("BUILD");
+    let windows_image: String = target_block(&source, "image.windows-gnu");
+    assert!(
+        !windows_image.contains(DIRECT_PODMAN_BUILD),
+        "BUILD image.windows-gnu still runs podman build directly instead of the shared image builder"
+    );
+    assert!(
+        windows_image.contains(SHARED_IMAGE_BUILDER),
+        "BUILD image.windows-gnu names no shared image builder"
+    );
+    assert!(
+        windows_image.contains(IMAGE_BUILD_BOUNDING_FLAG),
+        "BUILD image.windows-gnu gives the shared image builder no bounding flag"
+    );
+    assert!(
+        windows_image.contains(WINDOWS_IMAGE_BUILD_BOUND),
+        "BUILD image.windows-gnu must keep its 4 GiB and 4 CPU image build bound"
+    );
+}
