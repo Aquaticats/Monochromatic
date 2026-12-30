@@ -408,12 +408,42 @@ fn the_first_refusal_in_entry_order_is_named_although_a_later_part_met_one_first
 #[derive(Default)]
 struct StopState {
     later_started: bool,
-    refusal_made: bool,
+    refusing_part_ended: bool,
+}
+
+/// How long either part of the refusal-ends-others control waits for the other.
+/// It only ends a walk that hangs;
+/// a walk that works never reaches it,
+/// however slow the machine is.
+const A_HANGING_PART_ENDS_AFTER: Duration = Duration::from_secs(60);
+
+/// The entries one part of the refusal-ends-others control kept,
+/// and the word that the part ended.
+/// The walk drops this only after it told the other parts to stop,
+/// so whoever waits for the word looks after the stop was given and not in the moment before.
+struct PartThatTellsItsEnd {
+    kept: Vec<usize>,
+    refused: bool,
+    state: Arc<(Mutex<StopState>, Condvar)>,
+}
+
+impl Drop for PartThatTellsItsEnd {
+    fn drop(&mut self) {
+        if !self.refused {
+            return;
+        }
+        self.state
+            .0
+            .lock()
+            .expect("the gate's lock")
+            .refusing_part_ended = true;
+        self.state.1.notify_all();
+    }
 }
 
 /// The walker of the refusal-ends-others control:
 /// the first slice refuses once the later slice has begun,
-/// and the later slice waits to see that refusal.
+/// and the later slice waits until the refusing slice has ended.
 struct StopWalk {
     state: Arc<(Mutex<StopState>, Condvar)>,
     seen: Arc<Mutex<Vec<usize>>>,
@@ -423,7 +453,7 @@ struct StopWalk {
 
 impl PathWalk for StopWalk {
     type Item = TestItem;
-    type Slice = Vec<usize>;
+    type Slice = PartThatTellsItsEnd;
     type Output = Vec<usize>;
 
     fn path_of<'a>(
@@ -433,13 +463,17 @@ impl PathWalk for StopWalk {
         return item.path.as_slice();
     }
 
-    fn new_slice(&self) -> Vec<usize> {
-        return Vec::new();
+    fn new_slice(&self) -> PartThatTellsItsEnd {
+        return PartThatTellsItsEnd {
+            kept: Vec::new(),
+            refused: false,
+            state: Arc::clone(&self.state),
+        };
     }
 
     fn visit(
         &self,
-        slice: &mut Vec<usize>,
+        slice: &mut PartThatTellsItsEnd,
         item: &Self::Item,
         _path: &Path,
         _found: &FoundFacts,
@@ -454,40 +488,39 @@ impl PathWalk for StopWalk {
             let (state, timeout) = self
                 .state
                 .1
-                .wait_timeout_while(held, Duration::from_secs(5), |waiting| {
-                    return !waiting.refusal_made;
+                .wait_timeout_while(held, A_HANGING_PART_ENDS_AFTER, |waiting| {
+                    return !waiting.refusing_part_ended;
                 })
                 .expect("the gate's wait");
-            if timeout.timed_out() || !state.refusal_made {
+            if timeout.timed_out() || !state.refusing_part_ended {
                 return Err(String::from("the earlier part never refused"));
             }
             return Ok(());
         }
         if item.index == self.earlier {
             let held = self.state.0.lock().expect("the gate's lock");
-            let (mut state, timeout) = self
+            let (state, timeout) = self
                 .state
                 .1
-                .wait_timeout_while(held, Duration::from_secs(5), |waiting| {
+                .wait_timeout_while(held, A_HANGING_PART_ENDS_AFTER, |waiting| {
                     return !waiting.later_started;
                 })
                 .expect("the gate's wait");
             if timeout.timed_out() || !state.later_started {
                 return Err(String::from("the other part never started"));
             }
-            state.refusal_made = true;
-            self.state.1.notify_all();
+            slice.refused = true;
             return Err(String::from("the first refusal"));
         }
-        slice.push(item.index);
+        slice.kept.push(item.index);
         return Ok(());
     }
 
     fn finish(
         &self,
-        slice: Vec<usize>,
+        mut slice: PartThatTellsItsEnd,
     ) -> Vec<usize> {
-        return slice;
+        return std::mem::take(&mut slice.kept);
     }
 }
 
@@ -511,13 +544,9 @@ fn a_refusal_in_one_part_ends_the_other_parts_soon() {
         .iter()
         .filter(|index| return **index >= later_start)
         .count();
-    assert!(
-        later_visits >= 1,
-        "the later slice really ran beside the earlier one"
-    );
-    assert!(
-        later_visits < 8,
-        "the later slice stopped soon after the refusal, visiting {later_visits} later entries"
+    assert_eq!(
+        later_visits, 1,
+        "the later slice visits the entry it held when the refusal came, and none after it"
     );
     remove(root.as_path());
 }

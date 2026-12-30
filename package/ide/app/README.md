@@ -5302,6 +5302,13 @@ Each script ends with one JSON verdict line per selected case
 (`guardCase`,
 `verdict`,
 and `reason`) and exits with status 1 when any verdict is red.
+When a case's answer in any phase is not the expected one,
+the log prints the end of that test run's own output,
+with the case name,
+the phase,
+and the test name,
+and says how much it showed when it cut the start;
+a run judged as expected prints only the JSON lines.
 Only types,
 the one-object call shape,
 and the few narrowings that the strict options demand were added to them;
