@@ -333,7 +333,7 @@ where
     if let Some((state, work)) = beside.take() {
         beside_answer = Some(work(state));
     }
-    let entries_entered: bool = begin_step("cloneEntries");
+    let entries_entered = begin_step("cloneEntries");
     let ran = match started {
         Ok(handle) => match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(handle) {
             Ok(joined) => match joined {

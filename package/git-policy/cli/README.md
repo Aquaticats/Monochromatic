@@ -13807,8 +13807,9 @@ behind other writers on a loaded machine.
 
 The wrapper appends one JSON line per `git worktree add` it serves to `<common Git directory>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
 beside the commit timing file.
-`steps` gives each step's milliseconds and calls (steps do not overlap,
-and `otherMs` is the rest of `totalMs`),
+`steps` gives each step's milliseconds and calls (a step inside another is taken out of the outer one,
+while steps that overlap may add up to more than `totalMs`,
+and `otherMs` is the time outside every step's stretch),
 `work` gives the time spent on worker threads by name (the Cargo workspaces,
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),

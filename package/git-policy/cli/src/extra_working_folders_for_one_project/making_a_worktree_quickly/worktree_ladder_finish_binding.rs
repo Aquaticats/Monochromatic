@@ -55,12 +55,12 @@ pub(crate) fn bind(
     source: &SnapshotSource,
     plan: &AddPlan,
 ) -> Result<Bound, String> {
-    let bind_registration_entered: bool = begin_step("bindRegistration");
+    let bind_registration_entered = begin_step("bindRegistration");
     let bind_registration_outcome =
         bind_registration(source.common_dir.as_path(), plan.destination.as_path());
     end_step(bind_registration_entered);
     let bound: Bound = bind_registration_outcome?;
-    let record_binding_entered: bool = begin_step("recordBinding");
+    let record_binding_entered = begin_step("recordBinding");
     let record_binding_outcome = claim.record_binding(&bound.binding);
     end_step(record_binding_entered);
     if let Err(error) = record_binding_outcome {
@@ -76,7 +76,7 @@ pub(crate) fn release_claim(
     claim: StageClaim,
     swapped: bool,
 ) {
-    let release_claim_entered: bool = begin_step("releaseClaim");
+    let release_claim_entered = begin_step("releaseClaim");
     let released: Result<(), WorktreeCopyError> = if swapped {
         claim.release_unsynced()
     } else {

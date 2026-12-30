@@ -147,7 +147,7 @@ impl StageClaim {
     /// await claim.markComplete();
     /// ```
     pub fn mark_complete(&self) -> Result<(), WorktreeCopyError> {
-        let file_entered: bool = begin_step("markCompleteFile");
+        let file_entered = begin_step("markCompleteFile");
         let marked: Result<(), WorktreeCopyError> = write_atomic(
             self.path.with_extension(&COMPLETE_SUFFIX[1..]).as_path(),
             b"complete",
@@ -156,7 +156,7 @@ impl StageClaim {
         end_step(file_entered);
         marked?;
         if let Some(parent) = self.path.parent() {
-            let directory_entered: bool = begin_step("markCompleteDirectory");
+            let directory_entered = begin_step("markCompleteDirectory");
             let synced: std::io::Result<()> = sync_directory(parent);
             end_step(directory_entered);
             synced.map_err(raw_failure_of)?;
@@ -183,7 +183,7 @@ impl StageClaim {
     /// await claim.markCompleteUnsynced();
     /// ```
     pub fn mark_complete_unsynced(&self) -> Result<(), WorktreeCopyError> {
-        let file_entered: bool = begin_step("markCompleteFile");
+        let file_entered = begin_step("markCompleteFile");
         let marked: Result<(), WorktreeCopyError> = write_atomic_unsynced(
             self.path.with_extension(&COMPLETE_SUFFIX[1..]).as_path(),
             b"complete",

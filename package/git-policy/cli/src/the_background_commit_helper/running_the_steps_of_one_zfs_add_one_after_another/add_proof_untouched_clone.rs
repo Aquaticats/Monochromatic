@@ -376,7 +376,7 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
             Vec::new(),
         ));
     };
-    let entered: bool = begin_step("zfsProofUntouched");
+    let entered = begin_step("zfsProofUntouched");
     let asked: Result<(AsItWasMade, Vec<String>), StepRefusal> =
         ask_and_unmount(place, record, made_with, every_entry, waiting);
     end_step(entered);

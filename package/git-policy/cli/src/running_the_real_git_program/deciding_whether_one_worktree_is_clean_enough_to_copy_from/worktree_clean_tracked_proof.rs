@@ -209,7 +209,7 @@ pub(crate) fn check_tracked(
             format!("{name} exists in {}", git_dir.display()),
         ));
     }
-    let read_index_and_tree_entered: bool = begin_step("readIndexAndTree");
+    let read_index_and_tree_entered = begin_step("readIndexAndTree");
     // Both proofs read the repository's own store, as `main`'s reader did: the question is about this worktree's own files.
     let read_index_and_tree_outcome = read_state(git_dir, common_dir);
     end_step(read_index_and_tree_entered);
@@ -261,7 +261,7 @@ pub(crate) fn the_tracked_proof_of_within(
     original_index_nanos: Option<u32>,
     read_limit: Option<u64>,
 ) -> Result<u64, CleanRefusal> {
-    let index_against_tree_entered: bool = begin_step("indexAgainstTree");
+    let index_against_tree_entered = begin_step("indexAgainstTree");
     let index_against_tree_outcome =
         index_differs_from_tree(state.entries.as_slice(), state.tree.as_slice());
     end_step(index_against_tree_entered);
@@ -270,7 +270,7 @@ pub(crate) fn the_tracked_proof_of_within(
     }
     return match environment {
         None => {
-            let walk_source_entered: bool = begin_step("walkSource");
+            let walk_source_entered = begin_step("walkSource");
             let walked: Option<CleanRefusal> =
                 tree_refusal(root, state.stats.as_slice(), state.index_seconds);
             end_step(walk_source_entered);

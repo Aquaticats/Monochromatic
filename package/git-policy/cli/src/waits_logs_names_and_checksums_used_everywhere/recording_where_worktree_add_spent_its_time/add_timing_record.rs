@@ -4,20 +4,22 @@
 //! Why:
 //!  The accounting is separate from the clock so that a control can drive it with chosen times:
 //!  a step inside another is taken out of the outer one,
-//!  so the steps are disjoint and what none covers is reported as `otherMs`.
+//!  so nested steps are disjoint,
+//!  while two steps that overlap may add up to more than the whole,
+//!  and what none covers is reported as `otherMs`.
 //!  The line is written once when the add ends,
 //!  in one `write`,
 //!  and a word with a quote or a newline is escaped,
 //!  so the lines of concurrent adds never interleave.
 //!  This file is one part of the module whose name it carries,
 //!  split because that module was over the line limit:
-//!  `add_timing_steps.rs` holds the recording of one thread and the steps it publishes,
+//!  `add_timing_steps.rs` holds the recording of one add and the steps it publishes,
 //!  and `add_timing.rs` holds the clock,
 //! the work of other threads and the file the line goes to.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const recorder = new Recorder(commonDir); recorder.enter('walkSource', at); recorder.leave(later);
+//! const recorder = new Recorder(commonDir); const id = recorder.enter('walkSource', at); recorder.leave(id, later);
 //! const line = recorder.line(total, exitCode);
 //! ```
 
@@ -38,14 +40,32 @@ pub const ADD_TIMING_SCHEMA_VERSION: u32 = 1;
 
 /// A step that has been entered and not yet left.
 #[derive(Debug)]
-struct Frame {
+struct OpenFrame {
+    /// The step's identity,
+    /// which its end carries back.
+    id: u64,
     /// The step's name.
     name: String,
     /// When the step was entered,
     /// since the recorder began.
     entered: Duration,
-    /// The time of the steps entered and left inside this one.
-    inside: Duration,
+}
+
+/// A step that has been left,
+/// kept until the record is written.
+#[derive(Debug)]
+struct ClosedFrame {
+    /// The step's identity,
+    /// which tells two equal stretches apart.
+    id: u64,
+    /// The step's name.
+    name: String,
+    /// When the step was entered,
+    /// since the recorder began.
+    entered: Duration,
+    /// When the step was left,
+    /// since the recorder began.
+    left: Duration,
 }
 
 /// What one step name has spent so far.
@@ -90,6 +110,65 @@ fn add_spent(
         own,
         calls: 1,
     });
+}
+
+/// What:
+///  Whether `outer` contains `inner` in time.
+/// Why:
+///   A nested step is taken out of the outer one,
+/// so a wholly contained stretch is inside it,
+/// and two stretches that merely overlap stay each their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contains = (outer, inner) => outer.id !== inner.id && outer.entered <= inner.entered && inner.left <= outer.left && (outer.entered < inner.entered || outer.left > inner.left || outer.id < inner.id);
+/// ```
+fn contains(
+    outer: &ClosedFrame,
+    inner: &ClosedFrame,
+) -> bool {
+    if outer.id == inner.id || outer.entered > inner.entered || inner.left > outer.left {
+        return false;
+    }
+    return outer.entered < inner.entered || outer.left > inner.left || outer.id < inner.id;
+}
+
+/// What:
+///  The total time covered by `intervals`,
+/// counting a stretch that two intervals share once.
+/// Why:
+///   Overlapping steps may cover the same moment,
+/// so the union is what a contained step or `otherMs` subtracts,
+/// and never the sum of overlapping stretches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const union = (intervals) => intervals.sort((a, b) => a.start - b.start).reduce(({ covered, end, last }, [start, stop]) => ...);
+/// ```
+fn union_duration(intervals: &[(Duration, Duration)]) -> Duration {
+    let mut ordered: Vec<(Duration, Duration)> = intervals.to_vec();
+    ordered.sort();
+    let mut covered: Duration = Duration::ZERO;
+    let mut current: Option<(Duration, Duration)> = None;
+    for (start, left) in ordered {
+        let end: Duration = left.max(start);
+        current = match current {
+            None => Some((start, end)),
+            Some((began, reached)) if start <= reached => {
+                // The interval overlaps or touches the open stretch, so the stretch reaches the farther end.
+                let farther: Duration = end.max(reached);
+                Some((began, farther))
+            }
+            Some((began, reached)) => {
+                covered += reached.saturating_sub(began);
+                Some((start, end))
+            }
+        };
+    }
+    if let Some((began, reached)) = current {
+        covered += reached.saturating_sub(began);
+    }
+    return covered;
 }
 
 /// What:
@@ -146,7 +225,7 @@ fn note_json((key, value): &(String, String)) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Recorder = { commonDir: string; open: Frame[]; spent: Spent[]; notes: [string, string][] };
+/// type Recorder = { commonDir: string; open: OpenFrame[]; closed: ClosedFrame[]; nextId: number; notes: [string, string][] };
 /// ```
 #[derive(Debug)]
 pub struct Recorder {
@@ -154,10 +233,12 @@ pub struct Recorder {
     common_dir: PathBuf,
     /// The steps entered and not left,
     /// the innermost last.
-    open: Vec<Frame>,
-    /// The time per step name,
-    /// in the order the names first appeared.
-    spent: Vec<Spent>,
+    open: Vec<OpenFrame>,
+    /// The steps left,
+    /// in the order they left.
+    closed: Vec<ClosedFrame>,
+    /// The identity the next entered step gets.
+    next_id: u64,
     /// Facts about the add that are words,
     /// not times (the route taken,
     /// why not the snapshot),
@@ -189,7 +270,8 @@ impl Recorder {
         return Self {
             common_dir,
             open: Vec::new(),
-            spent: Vec::new(),
+            closed: Vec::new(),
+            next_id: 0,
             notes: Vec::new(),
             start_millis,
             work: Vec::new(),
@@ -198,33 +280,48 @@ impl Recorder {
     }
 
     /// Enter the step `name` at `at`,
-    /// a time since the recorder began.
+    /// a time since the recorder began,
+    /// and answer the identity its end carries back.
     pub fn enter(
         &mut self,
         name: &str,
         at: Duration,
-    ) {
-        self.open.push(Frame {
+    ) -> u64 {
+        let id: u64 = self.next_id;
+        self.next_id += 1;
+        self.open.push(OpenFrame {
+            id,
             name: name.to_string(),
             entered: at,
-            inside: Duration::ZERO,
         });
+        return id;
     }
 
-    /// Leave the innermost step at `at`;
-    /// its own time is what the steps inside it left,
-    /// and the outer step loses the whole.
+    /// Leave the step whose identity is `id` at `at`;
+    /// the step keeps its own duration,
+    /// and records written later take out the stretches wholly inside it.
     pub fn leave(
         &mut self,
+        id: u64,
         at: Duration,
     ) {
-        let Some(frame) = self.open.pop() else { return };
-        let whole: Duration = at.saturating_sub(frame.entered);
-        let own: Duration = whole.saturating_sub(frame.inside);
-        if let Some(outer) = self.open.last_mut() {
-            outer.inside += whole;
+        let mut position: Option<usize> = None;
+        for (index, frame) in self.open.iter().enumerate() {
+            if frame.id == id {
+                position = Some(index);
+                break;
+            }
         }
-        add_spent(&mut self.spent, frame.name.as_str(), own);
+        let Some(position) = position else {
+            return;
+        };
+        let frame: OpenFrame = self.open.remove(position);
+        self.closed.push(ClosedFrame {
+            id: frame.id,
+            name: frame.name,
+            entered: frame.entered,
+            left: at.max(frame.entered),
+        });
     }
 
     /// Remove a fact noted earlier,
@@ -293,11 +390,24 @@ impl Recorder {
         total: Duration,
         exit_code: i32,
     ) -> String {
-        let mut covered: Duration = Duration::ZERO;
-        for each in &self.spent {
-            covered += each.own;
+        let mut spent: Vec<Spent> = Vec::new();
+        for frame in &self.closed {
+            let whole: Duration = frame.left.saturating_sub(frame.entered);
+            let mut inside: Vec<(Duration, Duration)> = Vec::new();
+            for other in &self.closed {
+                if contains(frame, other) {
+                    inside.push((other.entered, other.left));
+                }
+            }
+            let own: Duration = whole.saturating_sub(union_duration(inside.as_slice()));
+            add_spent(&mut spent, frame.name.as_str(), own);
         }
-        let steps: Vec<String> = self.spent.iter().map(spent_json).collect();
+        let mut intervals: Vec<(Duration, Duration)> = Vec::with_capacity(self.closed.len());
+        for frame in &self.closed {
+            intervals.push((frame.entered, frame.left));
+        }
+        let covered: Duration = union_duration(intervals.as_slice());
+        let steps: Vec<String> = spent.iter().map(spent_json).collect();
         let work: Vec<String> = self.work.iter().map(spent_json).collect();
         let notes: Vec<String> = self.notes.iter().map(note_json).collect();
         return format!(
@@ -318,7 +428,7 @@ impl Recorder {
     /// The innermost step the recorder has entered and not left,
     /// or nothing between two steps.
     pub(crate) fn innermost(&self) -> Option<String> {
-        let frame: &Frame = self.open.last()?;
+        let frame: &OpenFrame = self.open.last()?;
         return Some(frame.name.clone());
     }
 

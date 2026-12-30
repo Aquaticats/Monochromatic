@@ -98,7 +98,7 @@ pub fn run_git(
     if !request.beside_another_step {
         crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::clear_failed_step();
     }
-    let entered: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
+    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> = run_git_pausing(
         context,
         request,

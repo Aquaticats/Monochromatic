@@ -146,7 +146,7 @@ fn ask_the_pool(
     since: ChangeTime,
     counted_as: &str,
 ) -> Result<WhatTheObjectsSay, String> {
-    let entered: bool = begin_step("zfsProofChangedObjects");
+    let entered = begin_step("zfsProofChangedObjects");
     let said: Result<WhatTheObjectsSay, String> = what_the_pool_says_changed(
         record.clone_dataset.as_str(),
         record.origin_snapshot.as_str(),

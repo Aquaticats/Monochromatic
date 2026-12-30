@@ -116,7 +116,7 @@ pub(crate) fn abandon_the_read_beside_the_check(
         crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck,
     >
 ) {
-    let abandon_entered: bool = begin_step("abandonRead");
+    let abandon_entered = begin_step("abandonRead");
     let abandoned = sizes_beside.take();
     if let Some(read) = abandoned {
         read.abandon();

@@ -103,7 +103,7 @@ pub async fn run_git_awaiting(
     }
     let label: String =
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(request.arguments.as_slice());
-    let entered: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
+    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> =
         run_git_pausing_awaiting(context, request, START_RETRY_BUDGET).await;
     crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
